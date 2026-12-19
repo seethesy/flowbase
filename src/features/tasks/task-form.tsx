@@ -204,6 +204,7 @@ export function NewTaskDrawer({
       add
       onClose={onClose}
       className="task-quick"
+      usage="task.save"
       title={<T id="task-lists.new-task-drawer.new-task">New task</T>}
       onSubmit={save}
       error={error}

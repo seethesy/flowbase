@@ -33,6 +33,7 @@ import { NotificationBell } from "../../features/home/notifications";
 import { useUnreadMessages } from "../../features/home/messages-badge";
 import { useMarketingAnalyticsShown } from "../../features/home/marketing-analytics";
 import { useActivityTracking } from "../../app/useActivityTracking";
+import { useUsageRecording } from "../../app/useUsageRecording";
 import { LiveEditControls, LiveEditLayer } from "../../app/live-edit/live-edit";
 import { EditorProvider } from "../../app/live-edit/editor-context";
 // The Workspace Builder's shell loads only when an Admin edits.
@@ -570,6 +571,8 @@ export function AppShell() {
   const [motion, setMotion] = useState(false);
   const [motionEditing, setMotionEditing] = useState(false);
   useActivityTracking();
+  // App usage analytics: counts and timings, while the company collects.
+  useUsageRecording();
   // The Appearance saved on the person's user (Light, Dark, Match my device).
   useSavedAppearance();
   // The Sounds switch saved on the person's user.

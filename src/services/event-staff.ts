@@ -6,6 +6,7 @@ import {
 } from "../../shared/event-staff";
 import type { EventRoleCreate, SheetRoleUpdate } from "../../shared/schedule";
 import { at, request } from "./core";
+import { usageStep } from "../app/usage";
 
 // Staff roster and Production Leads. Every roster call answers with the
 // whole roster.
@@ -17,7 +18,10 @@ export const eventStaffApi = {
   roster: (eventId: string) =>
     request(eventRosterSchema, at("events", eventId, "roster")),
   addShift: (eventId: string, input: ShiftInput) =>
-    request(eventRosterSchema, at("events", eventId, "shifts"), "POST", input),
+    request(eventRosterSchema, at("events", eventId, "shifts"), "POST", input).then((roster) => {
+      usageStep("staff.assigned", { kind: "event", id: eventId });
+      return roster;
+    }),
   updateShift: (eventId: string, shiftId: string, input: ShiftInput) =>
     request(eventRosterSchema, shift(eventId, shiftId), "PUT", input),
   archiveShift: (eventId: string, shiftId: string, notifyRemovedStaff = false) =>

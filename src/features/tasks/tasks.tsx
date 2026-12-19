@@ -258,7 +258,7 @@ export function TaskDetail() {
     <section className="panel task-deleted">
       <p role="status"><T id="tasks.task-detail.deleted">Task deleted.</T></p>
       <div className="task-line-actions">
-        <Button onClick={async () => { try { await tasksApi.setArchived(id, false); setArchived(false); task.reload(); } catch (cause) { setError((cause as Error).message); } }}>
+        <Button data-usage="undo" onClick={async () => { try { await tasksApi.setArchived(id, false); setArchived(false); task.reload(); } catch (cause) { setError((cause as Error).message); } }}>
           <T id="tasks.task-detail.undo">Undo</T></Button>
         <Button asChild variant="outline"><Link to="/tasks"><T id="tasks.task-detail.back-to-tasks">Back to Tasks</T></Link></Button>
       </div>

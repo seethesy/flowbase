@@ -19,6 +19,7 @@ import {
   type TaskViewInput,
 } from "../../shared/tasks";
 import { request, requestOrNone, requestPage } from "./core";
+import { usageStep } from "../app/usage";
 
 // Tasks. Every write answers with the whole task. The dashboard,
 // saved views and templates live under it too.
@@ -40,7 +41,11 @@ export const tasksApi = {
   },
   dashboard: () => request(taskDashboardSchema, `${base}/dashboard`),
   get: (id: string) => request(taskSchema, task(id)),
-  create: (input: TaskInput) => request(taskSchema, base, "POST", input),
+  create: (input: TaskInput) =>
+    request(taskSchema, base, "POST", input).then((task) => {
+      usageStep("task.created", { kind: "task", id: task.id });
+      return task;
+    }),
   update: (id: string, input: TaskUpdate) =>
     request(taskSchema, task(id), "PATCH", input),
   // The row a list shows (no comments or checklist), or null when the

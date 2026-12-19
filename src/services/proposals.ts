@@ -17,6 +17,7 @@ import {
   type ProposalSentInput,
 } from "../../shared/proposals";
 import { at, query, request } from "./core";
+import { usageStep } from "../app/usage";
 import { putToStorage } from "./attachments";
 import { beoViewSchema } from "../../shared/beo";
 import type { EventDrinksInput } from "../../shared/drinks";
@@ -68,7 +69,11 @@ export const proposalsApi = {
   // The event's BEO from this proposal (Closing or Closed).
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
   submit: (id: string) => request(proposalDetailSchema, at("proposals", id, "submit"), "POST", {}),
-  recordSent: (id: string, input: ProposalSentInput) => request(proposalDetailSchema, at("proposals", id, "sent"), "POST", input),
+  recordSent: (id: string, input: ProposalSentInput) =>
+    request(proposalDetailSchema, at("proposals", id, "sent"), "POST", input).then((proposal) => {
+      usageStep("proposal.sent", { kind: "proposal", id });
+      return proposal;
+    }),
   contracts: (eventId: string) => request(contractSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/contracts`),
   recordContract: (id: string, input: RecordContractInput) => request(contractSchema, at("proposals", id, "contracts"), "POST", input),
   addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
@@ -78,7 +83,10 @@ export const proposalsApi = {
   signAddendum: (eventId: string, id: string, signedAt: string) =>
     request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
   create: (input: ProposalCreateInput) =>
-    request(proposalDetailSchema, "/api/proposals", "POST", input),
+    request(proposalDetailSchema, "/api/proposals", "POST", input).then((proposal) => {
+      usageStep("proposal.created", { kind: "proposal", id: proposal.id });
+      return proposal;
+    }),
   update: (id: string, input: ProposalInput) =>
     request(proposalDetailSchema, at("proposals", id), "PUT", input),
   // A new version from the template with these priced lines.

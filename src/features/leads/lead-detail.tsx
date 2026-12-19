@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { leadStatusSchema, type Lead, type LeadEvent } from "../../../shared/leads";
 import { pipelineStatuses } from "../../../shared/pipeline";
@@ -10,6 +10,7 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
+import { usageStep } from "../../app/usage";
 import { RecordPlaceholder, Button, ErrorText, FoldableSections, PageHeader, RecordLoadError } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
 import { PageEditActions } from "../../components/shared/page-edit";
@@ -44,7 +45,7 @@ function LeadEventBanner({ event }: { event: LeadEvent }) {
         </span>
       )}
       <Button variant="outline" asChild>
-        <Link to={`/events/${event.id}`}><T id="lead-detail.event-banner.open">Open event</T></Link>
+        <Link to={`/events/${event.id}`} data-usage="lead.open-event"><T id="lead-detail.event-banner.open">Open event</T></Link>
       </Button>
     </div>
   );
@@ -72,6 +73,11 @@ export function LeadDetail() {
   const saved = (next: Lead) => lead.replace(next);
   const cards = useLeadCards(l, { onSaved: saved, reload: lead.reload, pageEditing: editing });
   const status = useLeadStatusChange({ onSaved: saved, onError: setStatusError });
+  // An Inquiry lead on show: the qualify workflow starts (App usage analytics).
+  const inquiryId = l?.status === "inquiry" ? l.id : null;
+  useEffect(() => {
+    if (inquiryId) usageStep("lead.inquiry-opened", { kind: "lead", id: inquiryId });
+  }, [inquiryId]);
   const back = (
     <TrailBackLink to="/leads">
       <T id="lead-detail.lead-detail.all-leads">← All leads</T>

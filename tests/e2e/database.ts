@@ -1,6 +1,7 @@
 import postgres from "postgres";
 import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/postgres-js";
+import { eq } from "drizzle-orm";
 import type { Db } from "../../worker/db/client";
 import * as s from "../../worker/db/schema";
 import { seedUsers } from "../../worker/db/seed";
@@ -61,6 +62,9 @@ export async function resetBrowserDatabase(sections: Section[]) {
         })),
       );
     await db.insert(s.trucks).values(["Truck A", "Truck B", "Truck C"].map((name) => ({ name })));
+    // Usage collection starts off, so pages send no usage reports unless a
+    // spec about them turns it on (collectUsage below).
+    await db.insert(s.settings).values({ key: "usage", value: { enabled: false } });
     await db.insert(s.inventoryCategories).values([
       ...["Equipment", "Furniture", "Linen", "Tableware", "Glassware", "Bar", "Decor"]
         .map((name, sortOrder) => ({ kind: "rental", name, sortOrder })),
@@ -281,6 +285,11 @@ export async function seedInventory(seed: { items?: InventoryItem[] } = {}) {
           });
     }
   });
+}
+
+// Turns usage collection on (or off) for the whole company.
+export async function collectUsage(enabled = true) {
+  await browserDb((db) => db.update(s.settings).set({ value: { enabled } }).where(eq(s.settings.key, "usage")));
 }
 
 export async function seedLeads(

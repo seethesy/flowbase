@@ -69,6 +69,7 @@ import { Dialog as AppDialog } from "./dialog";
 export { Dialog as AppDialog, confirmDialog, discardChanges, type ConfirmOptions, type DialogSize, type DialogTone } from "./dialog";
 import { canSeeField, type FieldGroup } from "../../../shared/visibility";
 import type { Actor } from "../../../shared/access";
+import type { UsageControl } from "../../../shared/app-usage";
 import { usePermissions } from "../../app/permissions";
 import {
   csvDate,
@@ -1234,7 +1235,7 @@ export function DetailDrawer({
 // `footer` when a drawer can't use FormDrawer.
 // `added`: the record was just created, so the primary button shows a green
 // check with "Added" (keeping its width) until the form closes.
-export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled, added = false }: {
+export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled, added = false, usage }: {
   form: string;
   note?: ReactNode;
   onCancel: () => void;
@@ -1242,6 +1243,8 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
   saveLabel: ReactNode;
   saveDisabled?: boolean;
   added?: boolean;
+  // The save button's recording name for App usage analytics.
+  usage?: UsageControl;
 }) {
   const primary = useRef<HTMLButtonElement>(null);
   const [width, setWidth] = useState<number>();
@@ -1251,7 +1254,7 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
   return <>
     {note && <span className="form-actions__note">{note}</span>}
     <Button variant="outline" type="button" onClick={onCancel} disabled={added}>{cancelLabel}</Button>
-    <Button ref={primary} type="submit" form={form} disabled={saveDisabled && !added} aria-disabled={added || undefined}
+    <Button ref={primary} type="submit" form={form} disabled={saveDisabled && !added} aria-disabled={added || undefined} data-usage={usage}
       className={added ? "btn-added" : undefined} style={added && width ? { minWidth: width } : undefined}>
       {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></> : saveLabel}
     </Button>
@@ -1286,6 +1289,7 @@ export function FormDrawer({
   noValidate = true,
   footerNote,
   titleHint,
+  usage,
   children,
 }: {
   onClose: () => void;
@@ -1308,6 +1312,8 @@ export function FormDrawer({
   noValidate?: boolean;
   // A short line at the left of Cancel and Save (e.g. what is still required).
   footerNote?: ReactNode;
+  // The save button's recording name for App usage analytics.
+  usage?: UsageControl;
   children: ReactNode;
 }) {
   const formId = useId();
@@ -1347,7 +1353,7 @@ export function FormDrawer({
     <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
       card={size ?? (wide ? "lg" : "md")} failed={error}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
-        saveLabel={saveLabel} saveDisabled={Boolean(saveDisabled || saving || submitting)} added={added} />}>
+        saveLabel={saveLabel} saveDisabled={Boolean(saveDisabled || saving || submitting)} added={added} usage={usage} />}>
       <form
         id={formId}
         className={className}
@@ -1700,10 +1706,12 @@ export function KpiCard({
   // A short explanation of the number, shown on hover (and read by
   // screen readers) from a small info icon beside the label.
   tip?: string;
-  onClick: () => void;
+  // Opens what the number counts. Without it the tile is a plain figure.
+  onClick?: () => void;
 }) {
+  const Tile = onClick ? "button" : "div";
   return (
-    <button className="kpi-card" onClick={onClick}>
+    <Tile className={onClick ? "kpi-card" : "kpi-card kpi-card--static"} onClick={onClick}>
       <div className="kpi-top">
         <span>
           {label}
@@ -1718,8 +1726,8 @@ export function KpiCard({
       <strong>{value}</strong>
       <div className="kpi-bottom">
         <span>{comparison}</span>
-        <ArrowUpRight size={16} />
+        {onClick && <ArrowUpRight size={16} />}
       </div>
-    </button>
+    </Tile>
   );
 }
