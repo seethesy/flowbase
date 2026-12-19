@@ -9,7 +9,7 @@ import { actorFor } from "../../../shared/access";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { defaultPublishedTemplate } from "../../../worker/records/settings/document-templates";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { ensureEventInvoice, editInvoice, getInvoice, invoiceStatement, listInvoices, listInvoicesPage } from "../../../worker/records/sales/invoices";
+import { ensureEventInvoice, editInvoice, getInvoice, invoiceStatement, listInvoices, listInvoicesPage, unpaidInvoices } from "../../../worker/records/sales/invoices";
 import { updateSetting, getSettings } from "../../../worker/records/settings/settings";
 import { statementRows } from "../../../src/features/sales/invoices/invoice-model";
 import { overrideEventStatus } from "../../../worker/records/events/events";
@@ -191,6 +191,18 @@ describe("the invoices list", () => {
     expect((await listInvoices(db, actor, early.eventId)).map((row) => row.id)).toEqual([early.id]);
     // The list and the invoice say the same.
     for (const row of await listInvoices(db, sam)) expect(row).toEqual(await getInvoice(db, sam, row.id));
+  });
+
+  it("leaves archived events out of the full list and the unpaid invoices, but not out of the event's own", async () => {
+    const live = await invoiceOn("2026-10-01", sam.userId);
+    const archived = await invoiceOn("2026-10-02", sam.userId);
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, archived.eventId));
+    expect((await listInvoices(db, actor)).map((row) => row.id)).toEqual([live.id]);
+    expect((await listInvoices(db, sam)).map((row) => row.id)).toEqual([live.id]);
+    expect((await listInvoicesPage(db, actor, undefined, { limit: 10 })).rows.map((row) => row.id)).toEqual([live.id]);
+    expect((await unpaidInvoices(db, actor, 10)).map((row) => row.id)).toEqual([live.id]);
+    expect((await listInvoices(db, actor, archived.eventId)).map((row) => row.id)).toEqual([archived.id]);
+    expect((await getInvoice(db, actor, archived.id)).id).toBe(archived.id);
   });
 
   it("takes one query however many invoices there are", async () => {

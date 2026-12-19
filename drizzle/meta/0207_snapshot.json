@@ -1,6 +1,6 @@
 {
-  "id": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
-  "prevId": "2722d41a-1e64-4f89-9ed4-41370bfa05c3",
+  "id": "93cb75e4-5fcf-4514-9db5-03c49ad17b91",
+  "prevId": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6270,6 +6270,18 @@
         "source_key": {
           "name": "source_key",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "due_reminded_for": {
+          "name": "due_reminded_for",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "overdue_reminded_for": {
+          "name": "overdue_reminded_for",
+          "type": "date",
           "primaryKey": false,
           "notNull": false
         }
