@@ -193,8 +193,9 @@ test("with Sounds turned off nothing plays, and the choice is kept after reloadi
   await expect(menuSwitch).not.toBeChecked();
 
   await page.reload();
+  // No tasks yet: the page shows its empty state until the first is created.
+  await expect(page.getByRole("heading", { name: "Team tasks" })).toBeVisible();
   const tasks = page.getByRole("region", { name: "Tasks" });
-  await expect(tasks).toBeVisible();
   await forget(page);
   await page.getByRole("combobox", { name: "Type", exact: true }).click();
   await page.keyboard.press("Escape");

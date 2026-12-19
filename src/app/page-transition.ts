@@ -61,7 +61,8 @@ export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ def
 export const pageReady = () =>
   chunksLoading === 0 &&
   !(typeof document !== "undefined" && document.querySelector("#main-content [data-route-loading]")) &&
-  queryClient.isFetching({ predicate: (query) => query.state.data === undefined }) === 0;
+  // A query that already answered with an error has had its first load.
+  queryClient.isFetching({ predicate: (query) => query.state.data === undefined && query.state.status === "pending" }) === 0;
 
 // Calls `reveal` once `ready` holds for PAGE_READY_CHECKS checks in a row,
 // or after PAGE_WAIT_MS at most. Returns a cancel function.
