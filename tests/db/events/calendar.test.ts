@@ -486,7 +486,7 @@ describe("calendar layers", () => {
   });
 
   it("puts each truck's busy window at its New York times, on the events the viewer may open", async () => {
-    const { gala, brunch, october } = await seed();
+    const { gala, brunch, late, october } = await seed();
     await db.insert(schema.trucks).values({ id: calendarTruck, name: "Calendar truck" }).onConflictDoNothing({ target: schema.trucks.id });
     const assign = async (eventId: string, departsAt: string, returnsAt: string, archived = false) => {
       const [row] = await db
@@ -510,12 +510,18 @@ describe("calendar layers", () => {
     expect((await sam.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
     expect((await sue.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([brunchRun]);
     expect((await helper.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
-    // A window that only started before the range still shows in it.
-    const dayAfter = await admin.get<Calendar>("/api/calendar?from=2026-09-18&to=2026-09-18");
-    expect(dayAfter.layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
+    // Back at 11:30 PM New York time is still the event's day: nothing the day after.
+    expect((await admin.get<Calendar>("/api/calendar?from=2026-09-18&to=2026-09-18")).layers.trucks).toEqual([]);
+    // The late party's truck leaves at 8 PM and is back at 3 AM: it shows on
+    // the next New York day too, though it left before that day began.
+    const lateRun = await assign(late.id, "2026-09-26T00:00:00.000Z", "2026-09-26T07:00:00.000Z");
+    const nextDay = await admin.get<Calendar>("/api/calendar?from=2026-09-26&to=2026-09-26");
+    expect(nextDay.layers.trucks).toEqual([
+      { id: lateRun, truckName: "Calendar truck", eventId: late.id, eventTitle: "Late party", start: "2026-09-25T20:00", end: "2026-09-26T03:00" },
+    ]);
     // A Canceled event's truck isn't busy.
     await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, brunch.id));
-    expect((await admin.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
+    expect((await admin.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun, lateRun]);
   });
 
   it("puts orders on their way on their expected New York date, for those who may see the order lists", async () => {
