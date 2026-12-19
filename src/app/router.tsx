@@ -1,8 +1,8 @@
-import { crossfadePageChanges } from "./page-transition";
+import { crossfadePageChanges, lazyPage as lazy } from "./page-transition";
 import { T } from "./copy";
 
 import { PageGrid } from "./live-edit/page-grid";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { LoadingIndicator } from "../components/shared/loading";
 import {
   createHashRouter,
