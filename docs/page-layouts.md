@@ -1193,14 +1193,33 @@ Each page grid registers its `PageTools` (nested grids too).
   color per status across the app, in the page header's Status control, fields,
   tables, lists and the calendar alike. Pick up and Drop on task rows are
   ordinary buttons.
-- **Loading**: one `LoadingIndicator` (spinner and "Loading …" line,
-  `role="status"`) where something loads and the `TopLoadingBar` while a page's
-  first data or an indicator is on screen; neither shows for loads under
-  200 ms; still under `prefers-reduced-motion`. PDF views keep it until pages
-  are drawn. Only a first load is `loading` (`usePagedList`, `useResource`):
+- **Loading**: a first load shows a still placeholder shaped like what is
+  coming, in its own box (`src/components/shared/loading.tsx`): a table's
+  header bar and real column headers over grey rows in the table's row height
+  (`DataTable`'s `loading` or `paging.loading`, else `TablePlaceholder` with the
+  screen's columns; as many rows as the table last showed this session, else
+  a page; cards on a phone), a card's real header over lines sized like its
+  content (`CardPlaceholder`, list, stat, chart or text; `LoadingSkeleton` is
+  its plain form), a record page's title bar, facts row and cards placed by the
+  page's own `PageGrid`, so they follow its saved layout (`RecordPlaceholder`),
+  and a form's or drawer's labels over field boxes (`FormPlaceholder`). Each
+  card on a page loads on its own, so one slow card never blanks the page, and
+  a route change keeps the shell and placeholders only the content area. The
+  shapes take their size at once and appear only after 200 ms, so a fast load
+  shows nothing; one that showed stays at least 300 ms (`useLoadingHold`); they
+  never move, use `--placeholder-fill` in Light and Dark, and the region has
+  `aria-busy` and one "Loading…" status for screen readers. The real content,
+  an empty state or an error then takes the same box. The `TopLoadingBar` runs
+  while a page's first data or a placeholder is on screen, after the same
+  delay, still under `prefers-reduced-motion`. Only full-page document and print
+  views keep `LoadingIndicator` (a spinner and "Loading document…"), PDF views
+  until pages are drawn, and buttons keep their own in-button state;
+  `npm run check:loading` (in `npm run verify` and CI's static job) fails on a
+  "Loading…" line, a `LoadingIndicator` or a spinner anywhere else. Only a first load is
+  `loading` (`usePagedList`, `useResource`):
   loading again with rows on screen because the person asked (another filter
   or search, a reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed
-  (`aria-busy`), under a thin `TableRefreshBar` instead of the spinner, from its
+  (`aria-busy`), under a thin `TableRefreshBar` instead of a placeholder, from its
   `paging` or a `refreshing` prop. A background refresh (a live update, a
   reconnect, the fallback timer, renewed file links, the page shown again) is
   neither: the rows stay at full strength with no bar until its answer replaces

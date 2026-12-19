@@ -8,7 +8,7 @@ import { T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { DataTable, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section, EmptyState } from "../../components/shared";
+import { DataTable, ErrorText, PageHeader, RecordBubble, Section, EmptyState } from "../../components/shared";
 import { Button } from "../../components/ui/button";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -75,8 +75,8 @@ function MyShifts() {
   return (
     <Section title={<T id="schedule.my-shifts.title">My shifts</T>}
       action={<label className="checkbox-filter"><RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} /><T id="schedule.my-shifts.show-past">Show past</T></label>}>
-      {shifts.error ? <ErrorText message={shifts.error} /> : !shifts.data ? <LoadingSkeleton /> : shifts.data.length ? (
-        <DataTable copyKey="staffing.schedule.my-shifts" exportName="my-shifts" data={shifts.data} columns={shiftColumns()}
+      {shifts.error ? <ErrorText message={shifts.error} /> : !shifts.data || shifts.data.length ? (
+        <DataTable loading={!shifts.data} copyKey="staffing.schedule.my-shifts" exportName="my-shifts" data={shifts.data ?? []} columns={shiftColumns()}
           onRow={open} label={<T id="schedule.my-shifts.label">shifts</T>}
           rowClassName={(shift) => { const state = rowState(shift, now); return state ? `task-row--${state}` : undefined; }} />
       ) : (

@@ -170,6 +170,15 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A first load shows a placeholder shaped like the content, not a
+      // "Loading …" line.
+      "app-shell.app-shell.loading-screen",
+      "attachments.attachments.loading-files",
+      "beo-areas.beo-area-list.loading-the-drawing-tool",
+      "beo-layout-editor.layout-editor.loading-the-plan",
+      "messages.emoji.loading",
+      "proposal-page.loading",
+      "users.user-list.loading-users",
       // The Operations page has no lead cards and no Edit: a lead is edited
       // on its own page.
       "events.event-detail.save",

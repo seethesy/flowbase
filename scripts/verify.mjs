@@ -69,6 +69,7 @@ export function verifyChecks(changed, { tests, map, specs, manifest, exists = ex
   checks.push({ name: "docs links", phase: 1, command: "node", args: ["scripts/check-doc-links.mjs"] });
   checks.push({ name: "repo index", phase: 1, command: "node", args: ["scripts/repo-map.mjs", "--check"] });
   checks.push({ name: "FLOW keys", phase: 1, command: "node", args: ["scripts/check-tracking-keys.mjs"] });
+  if (relevant.length) checks.push({ name: "loading lines", phase: 1, command: "node", args: ["scripts/check-loading-lines.mjs"] });
   if (relevant.length) checks.push({ name: "live-edit keys manifest", phase: 1, command: "node", args: ["scripts/live-edit-keys.mjs", "--check"] });
   if (result.unit === "skip") skipped.push("Vitest: docs only, as in CI");
   else if (result.unit === "full") {

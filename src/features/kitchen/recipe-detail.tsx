@@ -1,4 +1,4 @@
-import { PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
@@ -15,7 +15,7 @@ import { queryClient } from "../../app/queryClient";
 import { useOpenFor } from "../../app/useOpenFor";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
-import { Button, ConfirmationDialog, FormField, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
+import { Button, ConfirmationDialog, FormField, Section, ErrorText } from "../../components/shared";
 import { Attachments } from "../common/attachments";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks } from "../common/list-fields";
@@ -229,6 +229,9 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
   );
 }
 
+// The page's code-default columns, for its grid and its placeholder.
+const recipeColumns = { above: ["at-a-glance"], columns: [["ingredients", "method"], ["dish", "tags", "scale", "associated-items", "photos"]], weights: [2, 1] };
+
 export function RecipeDetail() {
   const { id = "" } = useParams();
   const [searchParams] = useSearchParams();
@@ -286,7 +289,7 @@ export function RecipeDetail() {
     return <RecordLoadError load={recipe} backTo="/recipes" trail={back}
       title={<T id="recipes.recipe-detail.no-access">You can't open this recipe</T>} />;
   const r = recipe.data;
-  if (!r) return <LoadingSkeleton />;
+  if (!r) return <RecordPlaceholder pageKey="recipes.detail" columns={recipeColumns} />;
   const { draft } = edit;
   const parts: RecipeDraftEdit | null = draft && { draft, set: edit.set, update: edit.update, field: edit.field };
   // Each card's inputs, in the card, while the page is in Edit.
@@ -336,7 +339,7 @@ export function RecipeDetail() {
       )}
       <RecordPageLayout pageKey="recipes.detail">
       <PageGrid pageKey="recipes.detail"
-        columns={{ above: ["at-a-glance"], columns: [["ingredients", "method"], ["dish", "tags", "scale", "associated-items", "photos"]], weights: [2, 1] }}>
+        columns={recipeColumns}>
       <Block id="at-a-glance" name="At a glance" h={4}>
         <AtAGlance source="recipes" row={r as unknown as Record<string, unknown>}
           labels={{ category: <T id="recipes.glance.course">Course</T> }}

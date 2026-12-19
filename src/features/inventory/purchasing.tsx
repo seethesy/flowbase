@@ -10,7 +10,7 @@ import { usePermissions } from "../../app/permissions";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { centsLabel } from "./inventory-labels";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, FilterBar, FormDrawer, FormField, LoadingSkeleton, ErrorText } from "../../components/shared";
+import { Button, DataTable, FilterBar, FormDrawer, FormField, ErrorText } from "../../components/shared";
 import { orderListsApi } from "../../services/order-lists";
 import { weekday } from "../events/calendar-entries";
 import { LayoutItem } from "../../app/live-edit/layout-row";
@@ -127,10 +127,8 @@ export function OrderListsTable() {
           </p>
           {lists.error ? (
             <ErrorText message={lists.error} />
-          ) : !lists.data ? (
-            <LoadingSkeleton />
           ) : (
-            <DataTable
+            <DataTable loading={!lists.data}
               copyKey="purchasing.table"
               selection={{ rowId: (list) => list.id, ...deletable }}
               data={rows}

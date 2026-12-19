@@ -11,7 +11,7 @@ import { formatBusinessDate } from "../../../shared/time";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, EmptyState, FilterBar, LoadingSkeleton, PageHeader, Section, ErrorText } from "../../components/shared";
+import { Button, EmptyState, FilterBar, PageHeader, Section, ErrorText } from "../../components/shared";
 import { tasksApi } from "../../services/tasks";
 import { preparationApi } from "../../services/preparation";
 import { T, useCopy } from "../../app/copy";
@@ -188,14 +188,12 @@ export function TaskList() {
       </FilterBar>
       {list.error ? (
         <ErrorText message={list.error} />
-      ) : !list.data ? (
-        <LoadingSkeleton />
-      ) : list.data.length || term || search.value || list.refreshing || filterStateSet(filters) ? (
-        // The same task table as the Tasks subtab's cards. With a
-        // search or a filter it stays, so it says no tasks match and
-        // offers Clear filters.
+      ) : !list.data || list.data.length || term || search.value || list.refreshing || filterStateSet(filters) ? (
+        // The same task table as the Tasks subtab's cards (its header and
+        // grey rows on the first load). With a search or a filter it stays,
+        // so it says no tasks match and offers Clear filters.
         <div role="region" aria-label="Tasks">
-          <TaskTable tasks={list.data} staff={staff} copyKey="tasks.all.table" onChanged={list.reload} onError={setError} paging={list} search={search} />
+          <TaskTable tasks={list.data ?? []} staff={staff} copyKey="tasks.all.table" onChanged={list.reload} onError={setError} paging={list} search={search} />
         </div>
       ) : (
         <EmptyState icon={ClipboardList} title={<T id="task-lists.task-list.no-tasks">No tasks yet.</T>}
@@ -292,13 +290,11 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
         </p>)}
       {list.error ? (
         <ErrorText message={list.error} />
-      ) : !list.data ? (
-        <LoadingSkeleton />
-      ) : list.data.length ? (
-        // The shared task table with its column headers;
-        // the event's own column is left out.
+      ) : !list.data || list.data.length ? (
+        // The shared task table with its column headers (grey rows on
+        // the first load); the event's own column is left out.
         <div role="region" aria-label="Event tasks">
-          <TaskTable tasks={list.data} staff={staff} copyKey="events.operations.tasks" onChanged={list.reload} onError={setError}
+          <TaskTable tasks={list.data ?? []} staff={staff} copyKey="events.operations.tasks" onChanged={list.reload} onError={setError}
             paging={list} hidden={["eventTitle", "managers", "type", "position"]} />
         </div>
       ) : (

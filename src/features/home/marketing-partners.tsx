@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useDebounced, usePagedList } from "../../app/paging";
-import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble, SearchInput } from "../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, RecordBubble, SearchInput } from "../../components/shared";
 import { EmailText } from "../../components/shared/email-text";
 import { useFilterSet } from "../../components/filter-row";
 import { formatPhone } from "../../../shared/phone";
@@ -111,9 +111,8 @@ export function MarketingPartnersTable() {
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-partners.search.placeholder" />
       </FilterBar>
       {partners.error ? <ErrorText message={partners.error} />
-        : partners.loading && !partners.data ? <LoadingSkeleton />
         : (
-          <DataTable search={false} copyKey="marketing.partners-table" data={data} columns={columns}
+          <DataTable loading={!partners.data} search={false} copyKey="marketing.partners-table" data={data} columns={columns}
             rowHref={(vendor) => `/vendors/${vendor.id}`}
             label={<T id="marketing-partners.label">partners</T>}
             paging={partners}

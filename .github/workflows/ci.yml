@@ -93,6 +93,10 @@ jobs:
       # §4.3); keys stay in branches, commits, PRs and Linear.
       - run: npm run check:keys
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      # A first load shows a placeholder shaped like its content; only
+      # document and print views and buttons keep a "Loading…" indicator.
+      - run: npm run check:loading
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
       # A PR touching src/ or worker/routes/ adds a changelog entry
       # (changelog/README.md) or carries the `no-changelog` label. Labels are
       # read now, so after adding the label re-run this job.

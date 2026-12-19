@@ -17,7 +17,7 @@ import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core"
 import { preparationApi } from "../../services/preparation";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { Button, RecordBubble, Section, FoldableSections, InfoItem, LoadingSkeleton, ErrorText, UnsavedLeaveGuard, HintTip } from "../../components/shared";
+import { Button, RecordBubble, Section, FoldableSections, InfoItem, ErrorText, UnsavedLeaveGuard, HintTip, RecordPlaceholder, type RecordPlaceholderCard } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { isStale } from "../../components/stale-reload";
 import { ListSelect, ListSuggestions } from "../common/list-fields";
@@ -170,6 +170,22 @@ const openByDefault: ReadonlySet<HubSection> = new Set(["client", "proposal", "p
 
 // The API decides which sections the user may see; a section whose module doesn't
 // exist yet is never listed.
+// The event page's code-default columns, for its grid and its placeholder.
+const eventColumns = { columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] };
+// The cards the page's placeholder draws while the event loads, placed by
+// the page's saved layout: the ones most events show.
+const eventPlaceholderCards: RecordPlaceholderCard[] = [
+  { id: "at-a-glance", name: "At a glance", h: 4, variant: "stat" },
+  { id: "event-details", name: "Event details", h: 6 },
+  { id: "proposal", name: "Proposal", h: 2 },
+  { id: "kitchen-menu", name: "Kitchen menu", h: 2 },
+  { id: "payments", name: "Payments", h: 2 },
+  { id: "lead", name: "Lead", h: 4 },
+  { id: "client", name: "Client", h: 2 },
+  { id: "venue", name: "Venue", h: 2 },
+  { id: "staff", name: "Staff", h: 2 },
+];
+
 export function EventDetail() {
   const { id = "" } = useParams();
   const hub = useResource(
@@ -254,7 +270,7 @@ export function EventDetail() {
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}
       title={<T id="events.event-detail.no-access">You can't open this event</T>} />;
-  if (!hub.data) return <LoadingSkeleton />;
+  if (!hub.data) return <>{back}<RecordPlaceholder pageKey="events.detail" columns={eventColumns} cards={eventPlaceholderCards} /></>;
   const { event: e, client, sections, canEdit, canChangeStatus } = hub.data;
   // In Edit, the chosen event type shows the page as it will save.
   const internal = draft ? isInternalDraft(draft) : Boolean(e.internal);
@@ -733,7 +749,7 @@ export function EventDetail() {
       <RecordPageLayout pageKey="events.detail">
       <PageGrid
         pageKey="events.detail"
-        columns={{ columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] }}
+        columns={eventColumns}
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
         // The hub's sections, as block ids (key manifest).
         blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}

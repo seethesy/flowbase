@@ -12,7 +12,7 @@ import { utcToBusinessTime } from "../../../shared/time";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
-import { Button, DataTable, FilterBar, LoadingSkeleton, RecordBubble, SearchInput, ErrorText } from "../../components/shared";
+import { Button, DataTable, FilterBar, RecordBubble, SearchInput, ErrorText } from "../../components/shared";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks, useListLabels } from "../common/list-fields";
 import { KitchenHeading } from "./kitchen-screen";
@@ -207,10 +207,8 @@ export function RecipeList() {
       </FilterBar>
       {recipes.error ? (
         <ErrorText message={recipes.error} />
-      ) : recipes.loading && !recipes.data ? (
-        <LoadingSkeleton />
       ) : (
-        <DataTable search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="recipes.recipe-list" exportName="recipes"
+        <DataTable loading={!recipes.data} search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="recipes.recipe-list" exportName="recipes"
           data={data}
           columns={columns}
           rowHref={(recipe) => `/recipes/${recipe.id}`}

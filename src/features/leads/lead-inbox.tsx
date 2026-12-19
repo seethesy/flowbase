@@ -7,6 +7,7 @@ import { formatBusinessDate } from "../../../shared/time";
 import { formatCents } from "../../../shared/payments";
 import { usePageSize } from "../../components/shared/page-size";
 import { TablePager } from "../../components/shared/table-pager";
+import { rememberRowCount } from "../../components/shared/loading";
 import { useResource } from "../../app/useResource";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -30,7 +31,8 @@ import {
   Button,
   SearchInput,
   FilterBar,
-  LoadingSkeleton,
+  TablePlaceholder,
+  useLoadingHold,
   useTableSelection,
   ColumnResizeHandle,
   DateTimeCell,
@@ -70,6 +72,9 @@ import { LeadSourceBubble } from "./lead-source-bubble";
 import { SalespeopleNames, salespeopleText } from "../events/event-salesperson";
 
 // A lead's one-line summary, with its labels editable.
+// The lead table's key for its remembered row count.
+const LEAD_TABLE = "leads.inbox.table";
+
 export function SummaryLine({ lead }: { lead: LeadSummary }) {
   return (
     <>
@@ -152,6 +157,11 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { keepPrevious: true });
   const data = useMemo(() => sortLeads(leads.data ?? [], sort, direction), [leads.data, sort, direction]);
   const shown = data.slice((pageNumber - 1) * pageSize, pageNumber * pageSize);
+  // The first load's placeholder, and the rows it shows for the next one.
+  const firstLoad = useLoadingHold(!leads.data && !leads.error);
+  useEffect(() => {
+    if (leads.data && !firstLoad) rememberRowCount(LEAD_TABLE, shown.length);
+  }, [leads.data, firstLoad, shown.length]);
   const listedSources = useListLabels("lead_source");
   const sources = [...new Set([...listedSources, ...data.map((lead) => lead.source), ...source.split(",")].filter((value) => value && value !== "none"))];
   const ownerOptions = [{ value: "unassigned", label: <T id="leads.inbox.owner.unassigned">Unassigned</T> },
@@ -266,7 +276,12 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
       <ErrorText message={error} />
       {statusChange.alert}
       {selection.bar}
-      {leads.error ? <ErrorText message={leads.error} /> : leads.loading && !leads.data ? <LoadingSkeleton /> : phone ?
+      {leads.error ? <ErrorText message={leads.error} /> : firstLoad ?
+        <TablePlaceholder rowsKey={LEAD_TABLE} pageSize={pageSize} phone={phone} tableClassName="lead-pipeline-table"
+          columns={[<span key="warnings" className="sr-only"><T id="leads.inbox.column.warnings">Warnings</T></span>,
+            ...leadColumns.filter((column) => column.key !== DELETE_COLUMN || Boolean(deletable.onDelete)).map((column) => column.key === DELETE_COLUMN
+              ? <T key={column.key} id="shared.data-table.column.delete">Delete</T>
+              : <T key={column.key} id={`leads.inbox.column.${column.slug ?? copySlug(column.heading)}`}>{column.heading}</T>)]} /> : phone ?
         // On a phone each lead is a card: name, event, date, owner and status.
         <div className="table-card" aria-busy={leads.refreshing || undefined}>{leads.refreshing && <TableRefreshBar />}
           {shown.length ? <ul className="table-phone-cards">{shown.map((lead) => <LeadCard key={lead.id} lead={lead}

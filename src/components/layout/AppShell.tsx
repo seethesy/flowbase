@@ -22,7 +22,7 @@ import {
 import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
-import { DetailDrawer, LoadingIndicator, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
+import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -608,7 +608,7 @@ export function AppShell() {
           {/* Live edit lays the page out at the width staff see and scales it to fit. */}
           <div className="page-zoom">
           <HiddenPageGuard>
-            <Suspense fallback={<LoadingIndicator label={<T id="app-shell.app-shell.loading-screen">Loading screen…</T>} />}><Outlet /></Suspense>
+            <Suspense fallback={<LoadingSkeleton />}><Outlet /></Suspense>
           </HiddenPageGuard>
           </div>
           </FoldAllProvider>

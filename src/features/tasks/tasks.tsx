@@ -21,7 +21,7 @@ import { daysBetween } from "../../../shared/sub-rentals";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { optimistic } from "../../app/optimistic";
-import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
+import { RecordPlaceholder, Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
 import { InfoItem } from "../../components/shared/record-edit";
 import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck } from "../../components/shared/page-edit";
 import { confirmDialog } from "../../components/shared/dialog";
@@ -213,6 +213,9 @@ function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | nu
   </Section>;
 }
 
+// The page's code-default columns, for its grid and its placeholder.
+const taskColumns = { above: ["at-a-glance"], columns: [["details", "notes", "comments"], ["assignments", "attachments"]], weights: [2, 1] };
+
 export function TaskDetail() {
   const writeACommentPlaceholder = useCopy("tasks.task-detail.write-a-comment.placeholder", "Write a comment");
   const deleteQuestion = useCopy("tasks.task-detail.delete-confirm", "Delete this task?");
@@ -247,7 +250,7 @@ export function TaskDetail() {
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: choosing });
   const upcoming = useUpcomingEvents(choosing);
   if (task.error) return <ErrorText message={task.error} />;
-  if (!task.data) return <LoadingSkeleton />;
+  if (!task.data) return <RecordPlaceholder pageKey="tasks.detail" columns={taskColumns} />;
   const data = task.data;
   // After Delete: Undo, or back to the Tasks subtab.
   if (archived) return <>
@@ -376,7 +379,7 @@ export function TaskDetail() {
       <RecordPageLayout pageKey="tasks.detail">
       <RecordEditing source="tasks" editor={editor}>
       <PageGrid pageKey="tasks.detail" record={{ source: "tasks", id, row }}
-        columns={{ above: ["at-a-glance"], columns: [["details", "notes", "comments"], ["assignments", "attachments"]], weights: [2, 1] }}>
+        columns={taskColumns}>
       <Block id="at-a-glance" name="At a glance" h={4}>
         <AtAGlance source="tasks" row={row}
           labels={{ assignees: <T id="tasks.task-detail.assigned-to">Assignee</T>, overseer: <T id="tasks.task-detail.overseer">Manager</T> }}

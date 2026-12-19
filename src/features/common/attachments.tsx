@@ -8,7 +8,7 @@ import type {
 } from "../../../shared/attachments";
 import { attachmentsApi, uploadAttachment } from "../../services/attachments";
 import { useResource } from "../../app/useResource";
-import { Button, Section, ErrorText } from "../../components/shared";
+import { LinesPlaceholder, Button, Section, ErrorText } from "../../components/shared";
 import "./attachments.css";
 import { useUploadError } from "./upload-error";
 import { T } from "../../app/copy";
@@ -174,10 +174,10 @@ export function Attachments({
           ))}
         </ul></LayoutItem>
       ) : (
-        // The card's hint, one part whether loading or empty.
-        <LayoutItem id="attachments.hint" name="Files hint"><p className="muted">
-          {files.loading ? <T id="attachments.attachments.loading-files">Loading files…</T> : <T id="attachments.attachments.no-files-yet">No files yet.</T>}
-        </p></LayoutItem>
+        // The card's hint, one part whether loading (grey lines) or empty.
+        <LayoutItem id="attachments.hint" name="Files hint">
+          {files.loading ? <LinesPlaceholder /> : <p className="muted"><T id="attachments.attachments.no-files-yet">No files yet.</T></p>}
+        </LayoutItem>
       )}
     </Section>
   );
