@@ -99,18 +99,12 @@
   --progress-in_progress-fg: #5c4813;
   --progress-done-bg: #e0f2e4;
   --progress-done-fg: #1f5130;
-  /* Time tracking's kinds of work: the People view's Split bars
-     and colour key, one colour per activity type. */
-  --time-lead-follow-up: #327459;
-  --time-client-work: #2f8f8a;
-  --time-proposal-work: #6aa88a;
-  --time-event-planning: #c58b2a;
-  --time-beo-editing: #7b6fd0;
-  --time-prep: #d9a84e;
-  --time-assigning: #4a7fb5;
-  --time-inventory: #8a6d4f;
-  --time-kitchen: #c0574a;
-  --time-general: #a9b4ad;
+  /* Time tracking's four groups of work: the Split bars, the colour key
+     and each group's icon. */
+  --time-group-sales: #3f6fb5;
+  --time-group-planning: #2f6f54;
+  --time-group-operations: #c07a1c;
+  --time-group-other: #9aa6a0;
   /* app-wide visual defaults. Saved Admin styles (live edit) still
      win: they sit on the card's wrapper and switch these off (globals.css). */
   --hairline: 1px solid var(--border);

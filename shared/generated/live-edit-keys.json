@@ -5694,22 +5694,50 @@
     ],
     "time-tracking.time-reports.active-time-in-flowbase-per": [],
     "time-tracking.time-reports.all-users": [],
+    "time-tracking.time-reports.and": [],
     "time-tracking.time-reports.by-date": [],
     "time-tracking.time-reports.by-date-view": [],
     "time-tracking.time-reports.by-day": [],
     "time-tracking.time-reports.by-event-view": [],
     "time-tracking.time-reports.by-kind-of-work": [],
     "time-tracking.time-reports.by-record": [],
-    "time-tracking.time-reports.effort-per-booking": [],
-    "time-tracking.time-reports.effort-per-proposal": [],
-    "time-tracking.time-reports.events": [],
+    "time-tracking.time-reports.column.event": [],
+    "time-tracking.time-reports.column.people": [],
+    "time-tracking.time-reports.column.person": [],
+    "time-tracking.time-reports.column.split": [],
+    "time-tracking.time-reports.column.total": [],
     "time-tracking.time-reports.export-csv": [],
     "time-tracking.time-reports.from": [],
     "time-tracking.time-reports.hours-in-all": [
       "hours"
     ],
-    "time-tracking.time-reports.no-event-time-yet": [],
+    "time-tracking.time-reports.kinds-of-work": [],
+    "time-tracking.time-reports.lead-no-event-yet": [],
+    "time-tracking.time-reports.line.beo": [],
+    "time-tracking.time-reports.line.clients": [
+      "count"
+    ],
+    "time-tracking.time-reports.line.event-page": [],
+    "time-tracking.time-reports.line.lead": [
+      "name"
+    ],
+    "time-tracking.time-reports.line.none": [],
+    "time-tracking.time-reports.line.proposals.one": [
+      "count"
+    ],
+    "time-tracking.time-reports.line.proposals.other": [
+      "count"
+    ],
+    "time-tracking.time-reports.line.tasks": [
+      "count"
+    ],
+    "time-tracking.time-reports.no-time-in-range": [
+      "from",
+      "to"
+    ],
     "time-tracking.time-reports.no-time-recorded": [],
+    "time-tracking.time-reports.not-tied-to-a-record": [],
+    "time-tracking.time-reports.not-tied-to-an-event-or-lead": [],
     "time-tracking.time-reports.people": [],
     "time-tracking.time-reports.people-count.one": [
       "count"
@@ -5718,10 +5746,10 @@
       "count"
     ],
     "time-tracking.time-reports.people-view": [],
-    "time-tracking.time-reports.proposals": [],
     "time-tracking.time-reports.reports": [],
-    "time-tracking.time-reports.rows": [],
     "time-tracking.time-reports.select-all": [],
+    "time-tracking.time-reports.show-more": [],
+    "time-tracking.time-reports.time-by-event": [],
     "time-tracking.time-reports.time-by-person": [],
     "time-tracking.time-reports.time-tracking": [],
     "time-tracking.time-reports.to": [],
@@ -5969,6 +5997,8 @@
     "labels.task-status.",
     "labels.task-type.",
     "labels.time-activity.",
+    "labels.time-group.",
+    "labels.time-record.",
     "labels.timeline-kind.",
     "labels.user-status.",
     "labels.vendor-marketing-status.",
@@ -6603,8 +6633,7 @@
       "blocks": [
         "by-date",
         "effort",
-        "people",
-        "proposals"
+        "people"
       ],
       "fieldCards": []
     },
@@ -6990,7 +7019,6 @@
     "tasks.dashboard.table",
     "time-tracking.by-date",
     "time-tracking.by-event",
-    "time-tracking.by-proposal",
     "time-tracking.people",
     "vendors.vendor-list",
     "venues.venue-list"

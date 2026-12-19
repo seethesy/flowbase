@@ -4,10 +4,10 @@ import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
-import { addLocalDays, businessTimeToUtc, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
+import { addLocalDays, businessTimeToUtc, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 
-// Sales › Time Tracking filters every table by user (multi-select with
-// Select all) and shows time per day, user and context in the By date view.
+// Sales › Time Tracking filters every view by user (multi-select with
+// Select all) and shows each day's time per person in the By date view.
 test("filters time by user and lists it by date, newest first", async ({ page }) => {
   const today = utcToBusinessTime(new Date()).date;
   const [dayOne, dayTwo] = [addLocalDays(today, -2), addLocalDays(today, -1)];
@@ -22,7 +22,7 @@ test("filters time by user and lists it by date, newest first", async ({ page })
       userId, clientSessionId: randomUUID(), ...when, recordType: null, recordId: null, activity: "general",
     });
     await db.insert(s.activitySessions).values([
-      // Two sessions on one day for the same user and context are one row.
+      // Two sessions on one day for the same user are one row.
       session(a.id, at(dayTwo, "10:00", 30)),
       session(a.id, at(dayTwo, "11:00", 30)),
       session(a.id, at(dayOne, "10:00", 15)),
@@ -34,21 +34,21 @@ test("filters time by user and lists it by date, newest first", async ({ page })
   });
   await page.goto("/#/sales/time-tracking?view=by-date");
   const table = page.getByRole("region", { name: "Time by date" }).or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time by date" }) })).first();
-  // Only the seeded people's rows: the signed-in Admin's own browser time on
-  // this page is tracked too and may show up as a row for today.
-  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const rows = table.locator("tbody tr").filter({ hasText: new RegExp([a, b, c].map((user) => escape(names[user.id])).join("|")) });
+  // Only the seeded days: the signed-in Admin's own browser time on this page
+  // is tracked too and may show up as a row for today.
+  const days = table.locator(`tbody[data-date="${dayOne}"], tbody[data-date="${dayTwo}"]`);
+  const rows = days.locator("tr.time-open-row");
   await expect(rows).toHaveCount(4);
-  // One row per day/user/context with summed hours, newest day first.
-  // The day shows in the shared date format.
-  const [shownOne, shownTwo] = [formatBusinessDate(dayOne), formatBusinessDate(dayTwo)];
-  await expect(rows.first()).toContainText(shownTwo);
-  await expect(table.locator("tbody tr", { hasText: names[a.id] }).filter({ hasText: shownTwo })).toContainText("1.00");
-  await expect(rows.last()).toContainText(shownOne);
-  // Re-sorts by a header: longest or shortest first, whichever way it starts.
-  await table.getByRole("button", { name: "Hours" }).click();
-  await expect.poll(async () => [await rows.first().textContent(), await rows.last().textContent()]
-    .map((text) => (text ?? "").match(/\d+\.\d\d/)?.[0]).sort()).toEqual(["0.25", "2.00"]);
+  // One row per day and person with their total, newest day first; the day
+  // heads its rows in the shared date format.
+  await expect(days.getByRole("rowheader")).toHaveText([
+    `${formatBusinessWeekdayDate(dayTwo)} · 2 people · 3 h 00 min`,
+    `${formatBusinessWeekdayDate(dayOne)} · 2 people · 1 h 00 min`,
+  ]);
+  const second = table.locator(`tbody[data-date="${dayTwo}"]`);
+  await expect(second.locator("tr.time-open-row", { hasText: names[a.id] }).locator(".time-row-total")).toHaveText("1 h 00 min");
+  // Largest first within a day.
+  await expect(second.locator("tr.time-open-row").first()).toContainText(names[b.id]);
 
   // Two users show only their time; Select all brings everyone back.
   const users = page.getByTestId("time-report-users");

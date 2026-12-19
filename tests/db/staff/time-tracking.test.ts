@@ -12,7 +12,8 @@ import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import type { Client, EventInput, FlowEvent } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 import type { ProposalDetail } from "../../../shared/proposals";
-import type { TimeReport } from "../../../shared/time-tracking";
+import { type TimeReport } from "../../../shared/time-tracking";
+import { eventRows, proposalTotals } from "../../../shared/time-reports";
 import { utcToBusinessTime } from "../../../shared/time";
 
 // The event hub and activity time tracking against Postgres.
@@ -112,6 +113,8 @@ async function seed() {
   };
 }
 
+// By event's rows as [title (null for the last row), seconds, people].
+const jobs = (report: TimeReport) => eventRows(report).map((row) => [row.job?.title ?? null, row.seconds, row.people]);
 const MIN = 60_000;
 // One fixed "now" so session lengths are exact.
 const base = Date.now();
@@ -253,7 +256,7 @@ describe("time tracking", () => {
     expect(await db.select().from(activitySessions)).toHaveLength(0);
   });
 
-  it("reports effort per event and workload, scoped by role", async () => {
+  it("reports time by event and workload, scoped by role", async () => {
     const { gala, brunch } = await seed();
     await sam.post(
       "/api/time/sessions",
@@ -292,26 +295,13 @@ describe("time tracking", () => {
 
     const all = await manager.get<TimeReport>(`/api/time/report${range}`);
     expect(all.scope).toBe("all");
-    expect(all.effort).toEqual([
-      {
-        eventId: gala.id,
-        title: "Fall gala",
-        date: "2026-11-14",
-        clientName: "Juniper & Co.",
-        bookedTotalCents: null,
-        seconds: 15 * 60,
-        people: 2,
-      },
-      {
-        eventId: brunch.id,
-        title: "Board brunch",
-        date: "2026-11-14",
-        clientName: "Juniper & Co.",
-        bookedTotalCents: null,
-        seconds: 2 * 60,
-        people: 1,
-      },
+    // By event: each event's time and people, and Sam's time on no record last.
+    expect(jobs(all)).toEqual([
+      ["Fall gala", 15 * 60, 2],
+      ["Board brunch", 2 * 60, 1],
+      [null, 5 * 60, 1],
     ]);
+    expect(eventRows(all)[0].job).toEqual({ type: "event", id: gala.id, title: "Fall gala", date: "2026-11-14" });
     expect(all.workload).toHaveLength(4);
     expect(all.workload).toContainEqual({
       userId: people.sam,
@@ -324,8 +314,9 @@ describe("time tracking", () => {
       `/api/time/report${range}&userId=${people.helper}`,
     );
     expect(own.scope).toBe("own");
-    expect(own.effort.map((row) => [row.title, row.seconds])).toEqual([
-      ["Fall gala", 10 * 60],
+    expect(jobs(own)).toEqual([
+      ["Fall gala", 10 * 60, 1],
+      [null, 5 * 60, 1],
     ]);
     expect(own.workload.map((row) => [row.activity, row.seconds])).toEqual([
       ["event_planning", 10 * 60],
@@ -333,7 +324,7 @@ describe("time tracking", () => {
     ]);
 
     const sues = await sue.get<TimeReport>(`/api/time/report${range}`);
-    expect(sues.effort.map((row) => row.title)).toEqual(["Board brunch"]);
+    expect(jobs(sues).map(([title]) => title)).toEqual(["Board brunch"]);
     expect(sues.workload).toEqual([
       {
         userId: people.sue,
@@ -360,12 +351,11 @@ describe("time tracking", () => {
     );
     expect(before).toEqual({
       scope: "all",
-      effort: [],
-      proposals: [],
       workload: [],
-      byDate: [],
       byRecord: [],
       byDay: [],
+      entries: [],
+      records: [],
     });
   });
 
@@ -381,27 +371,32 @@ describe("time tracking", () => {
     const dayOf = (iso: string) => utcToBusinessTime(new Date(iso)).date;
 
     const two = await manager.get<TimeReport>(`/api/time/report${range}&userIds=${people.sam},${people.helper}`);
-    expect(two.effort.map((row) => [row.title, row.seconds])).toEqual([["Fall gala", 14 * 60]]);
+    expect(jobs(two)).toEqual([["Fall gala", 14 * 60, 2], [null, 60, 1]]);
     expect(new Set(two.workload.map((row) => row.userId))).toEqual(new Set([people.sam, people.helper]));
-    expect(two.byDate.every((row) => row.userId !== people.sue)).toBe(true);
+    expect(two.entries.every((row) => row.userId !== people.sue)).toBe(true);
 
     const sams = await manager.get<TimeReport>(`/api/time/report${range}&userIds=${people.sam}`);
-    const galaRows = sams.byDate.filter((row) => row.recordId === gala.id);
-    // One row per day: both gala sessions are one row unless midnight fell between them.
+    const galaRows = sams.entries.filter((row) => row.recordId === gala.id);
+    // One entry per day: both gala sessions are one unless midnight fell between them.
     const sameDay = dayOf(first.startedAt) === dayOf(second.startedAt);
     expect(galaRows.map((row) => row.seconds)).toEqual(sameDay ? [9 * 60] : [4 * 60, 5 * 60]);
-    expect(galaRows[0]).toMatchObject({ userId: people.sam, recordType: "event", what: "Fall gala", date: dayOf(second.startedAt) });
-    expect(sams.byDate.find((row) => row.recordId === null)).toMatchObject({ what: "General", seconds: 60, date: dayOf(general.startedAt) });
+    expect(galaRows[0]).toMatchObject({ userId: people.sam, recordType: "event", activity: "event_planning", date: dayOf(second.startedAt) });
+    expect(sams.records).toEqual([{
+      recordType: "event", recordId: gala.id, title: "Fall gala",
+      jobType: "event", jobId: gala.id, jobTitle: "Fall gala", jobDate: "2026-11-14",
+    }]);
+    expect(sams.entries.find((row) => row.recordId === null)).toMatchObject({ activity: "general", seconds: 60, date: dayOf(general.startedAt) });
     // Newest day first.
-    const dates = sams.byDate.map((row) => row.date);
+    const dates = sams.entries.map((row) => row.date);
     expect(dates).toEqual([...dates].sort().reverse());
 
     // Everyone again with no filter; someone without report rights sees only their own.
     const everyone = await manager.get<TimeReport>(`/api/time/report${range}`);
-    expect(new Set(everyone.byDate.map((row) => row.userId))).toEqual(new Set([people.sam, people.helper, people.sue]));
+    expect(new Set(everyone.entries.map((row) => row.userId))).toEqual(new Set([people.sam, people.helper, people.sue]));
     const own = await sue.get<TimeReport>(`/api/time/report${range}&userIds=${people.sam}`);
     expect(own.scope).toBe("own");
-    expect(own.byDate.map((row) => [row.userId, row.what])).toEqual([[people.sue, "Board brunch"]]);
+    expect(own.entries.map((row) => [row.userId, row.recordId])).toEqual([[people.sue, brunch.id]]);
+    expect(own.records.map((row) => row.title)).toEqual(["Board brunch"]);
   });
 
   // The People view's splits: per user and record (or kind of work)
@@ -489,38 +484,19 @@ describe("time tracking", () => {
 
     const all = await manager.get<TimeReport>(`/api/time/report${range}`);
     // The gala's row counts its own page, both proposals and its task.
-    expect(all.effort.map((row) => [row.title, row.seconds, row.people])).toEqual([
+    expect(jobs(all)).toEqual([
       ["Fall gala", 30 * 60, 2],
       ["Board brunch", 4 * 60, 1],
     ]);
-    expect(all.proposals).toEqual([
-      {
-        proposalId: dinner.id,
-        leadId: dinner.leadId,
-        title: "Gala dinner",
-        eventId: gala.id,
-        eventTitle: "Fall gala",
-        seconds: 15 * 60,
-        people: 2,
-      },
-      {
-        proposalId: brunchMenu.id,
-        leadId: brunchMenu.leadId,
-        title: "Brunch menu",
-        eventId: brunch.id,
-        eventTitle: "Board brunch",
-        seconds: 4 * 60,
-        people: 1,
-      },
-      {
-        proposalId: cocktails.id,
-        leadId: cocktails.leadId,
-        title: "Cocktail hour",
-        eventId: gala.id,
-        eventTitle: "Fall gala",
-        seconds: 3 * 60,
-        people: 1,
-      },
+    expect(eventRows(all)[0].lines.map((line) => [line.kind, line.seconds, line.recordIds.length])).toEqual([
+      ["proposals", 18 * 60, 2],
+      ["event", 10 * 60, 1],
+      ["tasks", 2 * 60, 1],
+    ]);
+    expect(proposalTotals(all)).toEqual([
+      { proposalId: dinner.id, title: "Gala dinner", jobTitle: "Fall gala", seconds: 15 * 60, people: 2 },
+      { proposalId: brunchMenu.id, title: "Brunch menu", jobTitle: "Board brunch", seconds: 4 * 60, people: 1 },
+      { proposalId: cocktails.id, title: "Cocktail hour", jobTitle: "Fall gala", seconds: 3 * 60, people: 1 },
     ]);
     expect(all.workload).toContainEqual({
       userId: people.sam,
@@ -531,16 +507,14 @@ describe("time tracking", () => {
 
     // Sam sees only his own time, on proposals of events he can open.
     const sams = await sam.get<TimeReport>(`/api/time/report${range}`);
-    expect(sams.proposals.map((row) => [row.title, row.seconds])).toEqual([
+    expect(proposalTotals(sams).map((row) => [row.title, row.seconds])).toEqual([
       ["Gala dinner", 10 * 60],
       ["Cocktail hour", 3 * 60],
     ]);
     // Sue can't open the gala, so her report never names its proposals.
     const sues = await sue.get<TimeReport>(`/api/time/report${range}`);
-    expect(sues.proposals.map((row) => row.title)).toEqual(["Brunch menu"]);
-    // Roles that can't read proposals get no proposal rows at all.
-    const helpers = await helper.get<TimeReport>(`/api/time/report${range}`);
-    expect(helpers.proposals).toEqual([]);
+    expect(proposalTotals(sues).map((row) => row.title)).toEqual(["Brunch menu"]);
+    expect(sues.records.map((row) => row.recordId)).not.toContain(dinner.id);
   });
 
   it("reports exactly the requested New York dates across daylight saving", async () => {
@@ -579,7 +553,77 @@ describe("time tracking", () => {
   });
 });
 
-describe("BEO time and booked totals", () => {
+// By event counts the time on a lead toward its event, and a lead with no
+// event yet gets its own row; nothing counts twice.
+describe("time by event", () => {
+  const on = (recordType: string, recordId: string | null, activity: string, from: number, to: number) => ({
+    id: sessionId(), startedAt: ago(from), endedAt: ago(to), recordType: recordId ? recordType : null, recordId, activity,
+  });
+
+  it("counts a lead's time toward its event, gives a lead with no event its own row, and gathers the rest last", async () => {
+    const { juniper, gala } = await seed();
+    const galaLead = await leadOfEvent(db, gala.id);
+    const [harbor] = await db.insert(schema.leads).values({
+      eventName: "Harbor picnic", name: "Pat Example", assignedSalespersonId: people.sam, eventDate: "2027-05-01",
+    }).returning();
+    const picnicMenu = await admin.post<ProposalDetail>("/api/proposals", { leadId: harbor.id, title: "Picnic menu" });
+    await sam.post("/api/time/sessions", {
+      sessions: [
+        on("lead", galaLead, "lead_follow_up", 60, 50),
+        on("event", gala.id, "event_planning", 50, 45),
+        on("lead", harbor.id, "lead_follow_up", 45, 41),
+        on("proposal", picnicMenu.id, "proposal_work", 41, 38),
+        on("client", juniper.id, "client_work", 38, 36),
+        on("none", null, "general", 36, 35),
+      ],
+    }, 200);
+
+    const all = await manager.get<TimeReport>(`/api/time/report${range}`);
+    const rows = eventRows(all);
+    // Time recorded only on leads used to leave By event empty; it now reaches
+    // the lead's event, and a lead with no event shows on its own.
+    expect(rows.map((row) => [row.job?.type ?? null, row.job?.title ?? null, row.seconds])).toEqual([
+      ["event", "Fall gala", 15 * 60],
+      ["lead", "Harbor picnic", 7 * 60],
+      [null, null, 3 * 60],
+    ]);
+    expect(rows[1].job?.date).toBe("2027-05-01");
+    expect(rows.map((row) => row.lines.map((line) => [line.kind, line.seconds]))).toEqual([
+      [["lead", 10 * 60], ["event", 5 * 60]],
+      [["lead", 4 * 60], ["proposals", 3 * 60]],
+      [["clients", 2 * 60], ["none", 60]],
+    ]);
+    // Every row adds up to its lines, and the rows to People's total.
+    for (const row of rows) expect(row.lines.reduce((sum, line) => sum + line.seconds, 0)).toBe(row.seconds);
+    const total = (list: { seconds: number }[]) => list.reduce((sum, row) => sum + row.seconds, 0);
+    expect(total(rows)).toBe(total(all.workload));
+
+    // Once the lead's event is made, its time shows under the event and the lead row goes.
+    const picnic = await admin.post<FlowEvent>("/api/events", { title: "Harbor picnic", date: "2027-05-01", startTime: "12:00", clientId: juniper.id, assignedSalespersonId: people.sam });
+    await db.update(schema.events).set({ leadId: harbor.id }).where(eq(schema.events.id, picnic.id));
+    await db.update(schema.leads).set({ eventId: picnic.id }).where(eq(schema.leads.id, harbor.id));
+    const after = eventRows(await manager.get<TimeReport>(`/api/time/report${range}`));
+    expect(after.map((row) => [row.job?.type ?? null, row.job?.title ?? null, row.seconds])).toEqual([
+      ["event", "Fall gala", 15 * 60],
+      ["event", "Harbor picnic", 7 * 60],
+      [null, null, 3 * 60],
+    ]);
+  });
+
+  it("reads time on a record the viewer can no longer open as not tied to an event or lead", async () => {
+    const { gala } = await seed();
+    await sam.post("/api/time/sessions", { sessions: [on("event", gala.id, "event_planning", 20, 10)] }, 200);
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, gala.id));
+    const report = await sam.get<TimeReport>(`/api/time/report${range}`);
+    expect(report.records).toEqual([{
+      recordType: "event", recordId: gala.id, title: null, jobType: null, jobId: null, jobTitle: null, jobDate: null,
+    }]);
+    expect(jobs(report)).toEqual([[null, 10 * 60, 1]]);
+    expect(eventRows(report)[0].lines.map((line) => line.kind)).toEqual(["none"]);
+  });
+});
+
+describe("BEO time", () => {
   const beoSession = (beoId: string, from: number, to: number) => ({
     id: sessionId(),
     startedAt: ago(from),
@@ -588,14 +632,6 @@ describe("BEO time and booked totals", () => {
     recordId: beoId,
     activity: "beo_editing",
   });
-  const schedule = (eventId: string, amountCents: number, archived = false) =>
-    db.insert(schema.paymentScheduleItems).values({
-      eventId,
-      kind: "balance",
-      amountCents,
-      dueDate: "2026-12-20",
-      ...(archived && { archivedAt: new Date() }),
-    });
 
   it("credits a BEO's time to that BEO's event", async () => {
     const { gala } = await seed();
@@ -620,9 +656,9 @@ describe("BEO time and booked totals", () => {
       ["event", "event_planning"],
     ]);
     const report = await sam.get<TimeReport>(`/api/time/report${range}`);
-    expect(report.effort).toHaveLength(1);
     // 10 minutes on the event plus 12 on its BEO.
-    expect(report.effort[0]).toMatchObject({ eventId: gala.id, seconds: 22 * 60, people: 1 });
+    expect(jobs(report)).toEqual([["Fall gala", 22 * 60, 1]]);
+    expect(eventRows(report)[0].lines.map((line) => [line.kind, line.seconds])).toEqual([["event", 10 * 60], ["beo", 12 * 60]]);
     expect(report.workload.map((row) => [row.activity, row.seconds]).sort()).toEqual([
       ["beo_editing", 12 * 60],
       ["event_planning", 10 * 60],
@@ -640,35 +676,5 @@ describe("BEO time and booked totals", () => {
     );
     expect(await db.select().from(activitySessions)).toHaveLength(0);
     await sue.post("/api/time/sessions", { sessions: [beoSession(others.id, 10, 5)] }, 200);
-  });
-
-  it("shows each booking's booked total next to its time, from its payment schedule", async () => {
-    const { gala, brunch } = await seed();
-    await schedule(gala.id, 100_000);
-    await schedule(gala.id, 50_000);
-    // An archived item doesn't count.
-    await schedule(gala.id, 99_999, true);
-    await sam.post("/api/time/sessions", { sessions: [onEvent(gala.id, 30, 20)] }, 200);
-    await sue.post("/api/time/sessions", { sessions: [onEvent(brunch.id, 30, 25)] }, 200);
-    const all = await manager.get<TimeReport>(`/api/time/report${range}`);
-    expect(
-      Object.fromEntries(all.effort.map((row) => [row.title, row.bookedTotalCents])),
-    ).toEqual({ "Fall gala": 150_000, "Board brunch": null });
-    const own = await sam.get<TimeReport>(`/api/time/report${range}`);
-    expect(own.effort.map((row) => [row.title, row.bookedTotalCents])).toEqual([
-      ["Fall gala", 150_000],
-    ]);
-  });
-
-  it("hides the booked total from users who may not see the event's money", async () => {
-    const { gala } = await seed();
-    await schedule(gala.id, 100_000);
-    await helper.post("/api/time/sessions", { sessions: [onEvent(gala.id, 20, 15)] }, 200);
-    const own = await helper.get<TimeReport>(`/api/time/report${range}`);
-    expect(own.effort).toHaveLength(1);
-    expect(own.effort[0].bookedTotalCents).toBeNull();
-    // The same event, seen by someone who may see its money.
-    const report = await admin.get<TimeReport>(`/api/time/report${range}`);
-    expect(report.effort[0]).toMatchObject({ bookedTotalCents: 100_000, people: 1 });
   });
 });

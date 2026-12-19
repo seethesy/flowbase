@@ -227,7 +227,8 @@
         "shared/skills.ts",
         "shared/schedule.ts",
         "shared/availability.ts",
-        "shared/time-tracking.ts"
+        "shared/time-tracking.ts",
+        "shared/time-reports.ts"
       ],
       "specs": [
         "tests/e2e/staff/**/*.spec.ts"

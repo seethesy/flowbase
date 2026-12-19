@@ -129,7 +129,7 @@ test("a saved view on one table doesn't appear on another table of the page", as
   await page.getByRole("textbox", { name: "Name this view" }).fill("Last month");
   await page.getByRole("textbox", { name: "Name this view" }).press("Enter");
   await expect(byDate.getByRole("combobox", { name: "Saved views" })).toHaveText("Last month");
-  // By event shows Effort per booking, another table with its own views.
+  // By event shows Time by event, another table with its own views.
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "By event" }).click();
   const effort = page.locator('.filter-row[data-block="effort"]');
   await effort.getByRole("combobox", { name: "Saved views" }).click();

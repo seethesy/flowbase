@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
@@ -70,15 +71,33 @@ test("People lists one row per person; a row opens on its splits", async ({ page
   expect(at(names[b.id])).toBeLessThan(at(names[a.id]));
   expect(at(names[a.id])).toBeLessThan(at(names[c.id]));
 
-  // A click opens By kind of work, adding up to the total.
+  // The colour key names the four groups, and each Split shows at most four
+  // parts, one per group with time.
+  await expect(people(page).getByRole("list", { name: "Kinds of work" }).getByRole("listitem"))
+    .toHaveText(["Sales", "Event planning", "Operations", "Other"]);
+  const parts = rowOf(page, names[a.id]).locator(".time-group-part");
+  await expect(parts).toHaveCount(2);
+  await expect(parts.nth(0)).toHaveAccessibleName("Event planning 1 h 00 min, 67%");
+  await expect(parts.nth(1)).toHaveAccessibleName("Other 30 min, 33%");
+  await expect(rowOf(page, names[c.id]).locator(".time-group-part")).toHaveAccessibleName("Operations 45 min, 100%");
+  // A part's tip, reached with the keyboard, lists the kinds of work in it.
+  await parts.nth(0).focus();
+  const tip = page.getByRole("tooltip").filter({ hasText: "Event planning · 1 h 00 min" });
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("Event prep 1 h 00 min");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+
+  // A click opens By kind of work, in the four groups, adding up to the total.
   await expect(opener(page, names[a.id])).toHaveAttribute("aria-expanded", "false");
   await opener(page, names[a.id]).click();
   await expect(opener(page, names[a.id])).toHaveAttribute("aria-expanded", "true");
   const split = people(page).getByTestId("time-person-split");
   await expect(split).toHaveCount(1);
-  await expect(split.locator("tr", { hasText: "Event prep" })).toContainText("1 h 00 min");
-  await expect(split.locator("tr", { hasText: "Event prep" })).toContainText("67%");
-  await expect(split.locator("tr", { hasText: "General" })).toContainText("30 min");
+  await expect(split.locator("tr", { hasText: "Event planning" })).toContainText("1 h 00 min");
+  await expect(split.locator("tr", { hasText: "Event planning" })).toContainText("67%");
+  await expect(split.locator("tr", { hasText: "Event planning" })).toContainText("Event prep 1 h 00 min");
+  await expect(split.locator("tr", { hasText: "Other" })).toContainText("30 min");
   await split.getByRole("button", { name: "By record" }).click();
   await expect(split.getByRole("link", { name: "Fall gala" })).toBeVisible();
   await expect(split.locator("tr", { hasText: "Fall gala" })).toContainText("1 h 00 min");
@@ -102,15 +121,23 @@ test("People lists one row per person; a row opens on its splits", async ({ page
   await expectNoCrowding(people(page).locator(".filter-row").first());
   await expectNoCrowding(personRows(page).first());
   await cancelEditing(page);
+
+  // Export CSV keeps the kind of work and adds its group.
+  const download = page.waitForEvent("download");
+  await people(page).getByRole("button", { name: "Export CSV" }).click();
+  const csv = await readFile((await (await download).path())!, "utf8");
+  const lines = csv.split(/\r?\n/);
+  expect(lines[0]).toContain("Person,Group,Kind of work,Time");
+  expect(lines.find((line) => line.includes(names[c.id]))).toContain("Operations,Kitchen,45 min");
 });
 
-test("By event shows Effort per booking, and an old Summary link opens it", async ({ page }) => {
+test("By event shows Time by event, and an old Summary link opens it", async ({ page }) => {
   await seed();
   await page.goto("/#/sales/time-tracking?view=summary");
   const views = page.getByRole("group", { name: "View" });
   await expect(views.getByRole("button", { name: "By event" })).toHaveAttribute("aria-pressed", "true");
-  const effort = page.getByRole("region", { name: "Effort per booking" })
-    .or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Effort per booking" }) })).first();
+  const effort = page.getByRole("region", { name: "Time by event" })
+    .or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time by event" }) })).first();
   await expect(effort.getByRole("link", { name: "Fall gala" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Workload" })).toHaveCount(0);
   await views.getByRole("button", { name: "People" }).click();
