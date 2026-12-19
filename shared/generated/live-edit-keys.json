@@ -19,6 +19,7 @@
     "app-shell.top-header.search-anything": [],
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
+    "app-shell.top-header.sounds": [],
     "app-update.notice.new-version": [],
     "app-update.notice.reload": [],
     "app-update.notice.save-first": [],
@@ -4523,6 +4524,9 @@
     "settings.skills.suggested-none": [],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
+    "settings.sounds.hint": [],
+    "settings.sounds.switch": [],
+    "settings.sounds.title": [],
     "settings.staff.title": [],
     "settings.system.attempts": [
       "attempts",
@@ -6606,7 +6610,8 @@
       "blocks": [
         "appearance",
         "email-settings",
-        "google-calendar"
+        "google-calendar",
+        "sounds"
       ],
       "fieldCards": []
     },

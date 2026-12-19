@@ -4,6 +4,8 @@ import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { Button, ErrorText, Section } from "../../../components/shared";
 import { T, useCopy } from "../../../app/copy";
 import { useAppearance } from "../../../app/appearance";
+import { useSounds } from "../../../app/sound-setting";
+import { RoundCheck } from "../../../components/ui/round-check";
 import { SegmentedControl } from "../../../components/ui/segmented-control";
 import type { Appearance } from "../../../../shared/appearance";
 import { usePermissions } from "../../../app/permissions";
@@ -25,6 +27,7 @@ export function MySettingsPage() {
     </Block>
     {google.data?.configured && <Block id="google-calendar" name="Google Calendar" h={6}><GoogleCalendarCard /></Block>}
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
+    <Block id="sounds" name="Sounds" h={4}><SoundsCard /></Block>
   </PageGrid>;
 }
 
@@ -136,6 +139,33 @@ function AppearanceCard() {
     <Section title={<T id="settings.appearance.title">Appearance</T>} collapsible>
       <p className="settings-hint"><T id="settings.appearance.hint">How Flowbase looks for you, on every device you sign in on. Match my device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light.</T></p>
       <SegmentedControl label={label} value={appearance} options={options} onChange={(next) => void pick(next)} />
+      <ErrorText message={error} />
+    </Section>
+  );
+}
+
+// Sounds: the app's soft sounds on presses, saves, deletes, errors, page
+// changes and new messages; on by default. Like Appearance it switches at
+// once, is remembered in this browser and saved on the person's user. The
+// profile menu has the same switch.
+function SoundsCard() {
+  const [on, choose] = useSounds();
+  const [error, setError] = useState("");
+  const toggle = async (next: boolean) => {
+    setError("");
+    try {
+      await choose(next);
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  };
+  return (
+    <Section title={<T id="settings.sounds.title">Sounds</T>} collapsible>
+      <p className="settings-hint"><T id="settings.sounds.hint">Soft sounds when you press a button, save, delete, change page, get an error or receive a new message. They follow your device's volume.</T></p>
+      <label className="settings-sounds">
+        <RoundCheck role="switch" checked={on} onChange={(event) => void toggle(event.target.checked)} />
+        <span><T id="settings.sounds.switch">Play sounds</T></span>
+      </label>
       <ErrorText message={error} />
     </Section>
   );

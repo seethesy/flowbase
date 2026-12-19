@@ -1,6 +1,6 @@
 {
-  "id": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
-  "prevId": "2722d41a-1e64-4f89-9ed4-41370bfa05c3",
+  "id": "4939356e-1b55-4346-b095-e8c2636765cc",
+  "prevId": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -664,6 +664,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'light'"
+        },
+        "sounds": {
+          "name": "sounds",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         }
       },
       "indexes": {

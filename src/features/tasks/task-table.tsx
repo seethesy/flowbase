@@ -146,7 +146,7 @@ function TaskRowActions({ task, manage, extra, onDone, onError }: {
   };
   const menu = [
     ...(kind === "drop" ? [{ value: "drop", label: <T id="task-lists.task-actions.drop">Drop</T>, text: "Drop" }] : []),
-    ...(manage && remove ? [{ value: "delete", label: <T id="task-lists.task-actions.delete">Delete</T>, text: "Delete" }] : []),
+    ...(manage && remove ? [{ value: "delete", label: <T id="task-lists.task-actions.delete">Delete</T>, text: "Delete", ownSound: true }] : []),
   ];
   return <div className="task-line-actions">
     {kind === "pick-up" && <Button variant="outline" className="task-pick-up" disabled={running} aria-label={`Pick up ${task.title}`} onClick={() => void run("claim")}>

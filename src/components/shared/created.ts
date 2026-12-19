@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { showToast } from "./toast";
+import { playSound } from "../../app/sounds";
 import "./created.css";
 
 // What an add form's Create hands back once the record exists, so every add
@@ -60,10 +61,12 @@ export function markCreated(id: string) {
 // The ids created in the last CREATED_GLOW_MS.
 export const useJustCreated = () => useSyncExternalStore(subscribe, snapshot, snapshot);
 
-// After the form closed: the row's glow, then the toast.
+// After the form closed: the row's glow, then the toast with the save sound
+// (the sound alone when there is no toast).
 export function announceCreated(record: Created) {
   if (record.id) markCreated(record.id);
   if (!record.quiet) showToast({ lead: record.lead, text: record.name, href: record.href, check: true });
+  else playSound("save");
 }
 
 // Plays the sequence for a Create that isn't a FormDrawer's (the client made
