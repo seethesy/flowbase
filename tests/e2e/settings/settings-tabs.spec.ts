@@ -232,7 +232,7 @@ test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fi
     const panel = page.locator("#sub-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
     // Measure the loaded content, not a first-load placeholder.
-    await expect(panel.locator("[aria-busy='true']")).toHaveCount(0);
+    await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
     if (path.startsWith("staff"))
       expect(await page.evaluate(() => document.documentElement.scrollHeight
         - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom)), path).toBeLessThan(2000);

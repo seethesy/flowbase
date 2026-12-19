@@ -624,7 +624,7 @@ export function AppShell() {
           {/* Live edit lays the page out at the width staff see and scales it to fit. */}
           <div className="page-zoom">
           <HiddenPageGuard>
-            <Suspense fallback={<LoadingSkeleton />}><Outlet /></Suspense>
+            <Suspense fallback={<div data-route-loading="" style={{ display: "contents" }}><LoadingSkeleton /></div>}><Outlet /></Suspense>
           </HiddenPageGuard>
           </div>
           </FoldAllProvider>

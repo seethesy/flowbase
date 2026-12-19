@@ -137,7 +137,9 @@ test("creating a task plays only the save sound; a failed save plays only Low th
 });
 
 test("Delete on a row plays only the delete sound and shows the Undo toast", async ({ page }) => {
+  // A second task keeps the table (and its Undo toast) on screen.
   await seedTask("Stack chairs");
+  await seedTask("Fold napkins");
   const tasks = await openTasks(page);
   const menu = tasks.getByRole("combobox", { name: "More for Stack chairs" });
   await menu.click();

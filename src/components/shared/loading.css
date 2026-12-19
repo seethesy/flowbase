@@ -57,7 +57,8 @@
 .placeholder-field__box { display: block; height: 38px; border-radius: 8px; background: var(--placeholder-fill); }
 .placeholder--card + .placeholder--card { margin-top: 12px; }
 /* A record page's placeholder: the title bar and the facts row. */
-.placeholder-record-header { display: grid; gap: 12px; margin-bottom: 16px; }
+/* Its top margin matches the record heading's, so the title doesn't move when the page arrives. */
+.placeholder-record-header { display: grid; gap: 12px; margin: 20px 0 16px; }
 .placeholder-record-title { display: block; width: 280px; max-width: 60%; height: 28px; border-radius: 6px; background: var(--placeholder-fill); }
 .placeholder-record-facts { display: flex; flex-wrap: wrap; gap: 24px; }
 .placeholder-fact { display: inline-block; width: 120px; height: 0.8em; border-radius: 4px; background: var(--placeholder-fill); }

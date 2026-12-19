@@ -55,9 +55,13 @@ export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ def
   });
 }
 
-// Whether the page on screen has what it needs to draw its first screen.
+// Whether the page on screen has what it needs to draw its first screen: its
+// code has loaded and rendered (the shell's route fallback, marked
+// data-route-loading, is gone) and none of its data is on its first load.
 export const pageReady = () =>
-  chunksLoading === 0 && queryClient.isFetching({ predicate: (query) => query.state.data === undefined }) === 0;
+  chunksLoading === 0 &&
+  !(typeof document !== "undefined" && document.querySelector("#main-content [data-route-loading]")) &&
+  queryClient.isFetching({ predicate: (query) => query.state.data === undefined }) === 0;
 
 // Calls `reveal` once `ready` holds for PAGE_READY_CHECKS checks in a row,
 // or after PAGE_WAIT_MS at most. Returns a cancel function.
