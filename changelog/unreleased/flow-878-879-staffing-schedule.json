@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "On the staffing sheet you can collapse an event to one line showing how many roles are filled, or use Collapse all and Expand all. Your choice is remembered.", "area": "Staffing", "link": "/staffing/schedule", "keys": ["FLOW-878"] }
+]

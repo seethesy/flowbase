@@ -324,3 +324,18 @@ export function matchPerson(value: string, staff: SchedulePerson[]) {
   const matches = staff.filter((person) => person.name.trim().toLowerCase() === typed);
   return matches.length === 1 ? matches[0] : null;
 }
+
+// A collapsed staffing sheet row's one line: how many roles have someone
+// (short while any role has no one; the open row counts the same way), then
+// the event's phases, or none for an internal event, which says Internal
+// instead.
+export function collapsedRowSummary(event: Pick<SheetEvent, "phases" | "internal"> & { roles: Pick<SheetRole, "name">[] }) {
+  const filled = event.roles.filter((role) => role.name).length;
+  return {
+    filled,
+    total: event.roles.length,
+    short: filled < event.roles.length,
+    internal: event.internal,
+    phases: event.internal ? [] : event.phases,
+  };
+}

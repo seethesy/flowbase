@@ -4257,6 +4257,8 @@
     "schedule.my-shifts.show-past": [],
     "schedule.my-shifts.title": [],
     "schedule.role.unavailable": [],
+    "schedule.staffing.collapse-all": [],
+    "schedule.staffing.expand-all": [],
     "schedule.staffing.title": [],
     "schedule.time-off.title": [],
     "schedule.view.availability": [],
@@ -5006,6 +5008,10 @@
     "staff.status.inactive": [],
     "staff.status.invited": [],
     "staffing-sheet.add-event": [],
+    "staffing-sheet.collapsed.filled": [
+      "filled",
+      "total"
+    ],
     "staffing-sheet.column.date": [],
     "staffing-sheet.column.event": [],
     "staffing-sheet.column.notes": [],
@@ -5062,6 +5068,12 @@
     "staffing-sheet.roles.filled": [
       "filled",
       "total"
+    ],
+    "staffing-sheet.row.collapse": [
+      "title"
+    ],
+    "staffing-sheet.row.expand": [
+      "title"
     ],
     "staffing-sheet.saved": [],
     "staffing-sheet.show-past": [],

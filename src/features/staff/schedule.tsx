@@ -1,4 +1,4 @@
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -23,6 +23,7 @@ import { AvailabilityCard } from "./availability";
 import { ScheduleAvailability } from "./schedule-availability";
 import { ScheduleGrid } from "./schedule-grid";
 import { StaffingSheet } from "./staffing-sheet";
+import { useSheetRowFolds } from "./sheet-row-folds";
 
 // Staffing › Schedule. Admin and Sales Manager plan the crew in the staffing
 // sheet (List, a read-only View until Edit) or the week Grid,
@@ -104,6 +105,7 @@ export function StaffingSchedulePage() {
   // ?event= comes from an event page's Open in Schedule.
   const [params] = useSearchParams();
   const focusEventId = params.get("event") ?? undefined;
+  const folds = useSheetRowFolds();
   return (
     <>
       <PageHeader pageKey="staffing.schedule" eyebrow={<T id="notes.schedule.eyebrow">Staffing</T>} title={<T id="notes.schedule.title">Schedule</T>}>
@@ -120,8 +122,17 @@ export function StaffingSchedulePage() {
       <PageGrid pageKey="staffing.schedule">
         {editor && <Block id="staffing" name="Staffing" h={24}>
           <Section title={view === "list" ? <T id="schedule.staffing.title">Staffing sheet</T>
-            : view === "grid" ? <T id="schedule.week.title">Week</T> : <T id="schedule.availability.title">Availability</T>}>
-            {view === "list" ? <StaffingSheet editing={editing} focusEventId={focusEventId} />
+            : view === "grid" ? <T id="schedule.week.title">Week</T> : <T id="schedule.availability.title">Availability</T>}
+            action={view === "list" && folds.listed.length > 0 ? <>
+              {/* Every row the sheet lists now (after the person filter and Show past). */}
+              <Button variant="outline" onClick={() => folds.set(folds.listed, true)}>
+                <ChevronUp size={16} aria-hidden="true" /><T id="schedule.staffing.collapse-all">Collapse all</T>
+              </Button>
+              <Button variant="ghost" onClick={() => folds.set(folds.listed, false)}>
+                <ChevronDown size={16} aria-hidden="true" /><T id="schedule.staffing.expand-all">Expand all</T>
+              </Button>
+            </> : undefined}>
+            {view === "list" ? <StaffingSheet editing={editing} focusEventId={focusEventId} folds={folds} />
               : view === "grid" ? <ScheduleGrid /> : <ScheduleAvailability />}
           </Section>
         </Block>}

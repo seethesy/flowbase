@@ -7,7 +7,7 @@ import { T } from "../../app/copy";
 // once the person folds or unfolds it, this device remembers that for them,
 // per page and card. Folding never touches the saved layout.
 
-const storageKey = (userId: string, pageKey: string, cardKey: string) =>
+export const cardFoldKey = (userId: string, pageKey: string, cardKey: string) =>
   `flowbase.card-fold.${userId}.${pageKey}.${cardKey}`;
 
 // A stored choice is "open" or "closed", with the card's fold stamp after a
@@ -26,7 +26,7 @@ export function readFolded(key: string, stamp?: string): boolean | null {
   }
 }
 
-function writeFolded(key: string, folded: boolean, stamp?: string) {
+export function writeFolded(key: string, folded: boolean, stamp?: string) {
   try {
     window.localStorage.setItem(key, `${folded ? "closed" : "open"}${stamp === undefined ? "" : `:${stamp}`}`);
   } catch {
@@ -42,7 +42,7 @@ export function useCardFold({ userId, pageKey, cardKey, defaultOpen, stamp }: {
   // The Admin's saved fold stamp for this card, when there is one.
   stamp?: string;
 }): [boolean, () => void, (folded: boolean) => void] {
-  const key = userId ? storageKey(userId, pageKey, cardKey) : null;
+  const key = userId ? cardFoldKey(userId, pageKey, cardKey) : null;
   const initial = () => (key ? readFolded(key, stamp) : null) ?? !defaultOpen;
   const [folded, setFolded] = useState(initial);
   // The Admin changed how the card starts (a new stamp, or a new default): the
