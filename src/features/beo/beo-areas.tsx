@@ -6,7 +6,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import { ANNOTATED_GROUP, areaPhotoGroups, type BeoArea, type BeoAreaKind, type BeoView } from "../../../shared/beo";
 import type { Attachment } from "../../../shared/attachments";
 import { useResource } from "../../app/useResource";
-import { Button, ErrorText } from "../../components/shared";
+import { CardPlaceholder, Button, ErrorText } from "../../components/shared";
 import { attachmentsApi, uploadAttachment } from "../../services/attachments";
 import { beoApi } from "../../services/beo";
 import { eventsApi } from "../../services/core";
@@ -265,7 +265,7 @@ export function BeoAreaList({
         </article>
       ))}
       {annotating && (
-        <Suspense fallback={<p className="muted"><T id="beo-areas.beo-area-list.loading-the-drawing-tool">Loading the drawing tool…</T></p>}>
+        <Suspense fallback={<CardPlaceholder variant="chart" />}>
           <LayoutEditor
             eventId={event.id}
             area={annotating}

@@ -10,7 +10,7 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, ErrorText, FoldableSections, LoadingSkeleton, PageHeader, RecordLoadError } from "../../components/shared";
+import { RecordPlaceholder, Button, ErrorText, FoldableSections, PageHeader, RecordLoadError } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
 import { PageEditActions } from "../../components/shared/page-edit";
 import { RecordHeaderActions } from "../../components/shared/record-header";
@@ -50,6 +50,9 @@ function LeadEventBanner({ event }: { event: LeadEvent }) {
   );
 }
 
+// The page's code-default columns, for its grid and its placeholder.
+const leadColumns = { columns: [["inquiry", "proposal", "communication-log", "history"], ["contact", "source", "salesperson", "notes", "duplicates", "payload"]], weights: [2, 1] };
+
 export function LeadDetail() {
   const { id = "" } = useParams();
   const { actor, can } = usePermissions();
@@ -78,7 +81,7 @@ export function LeadDetail() {
   if (lead.error)
     return <RecordLoadError load={lead} backTo="/leads" trail={back}
       title={<T id="lead-detail.lead-detail.no-access">You can't open this lead</T>} />;
-  if (!l || !cards) return <LoadingSkeleton />;
+  if (!l || !cards) return <RecordPlaceholder pageKey="leads.detail" columns={leadColumns} />;
   // The address of a lead merged into another opens the lead that was kept.
   if (l.id !== id) return <Navigate to={`/leads/${l.id}`} replace />;
   const canEdit = can("leads.update");
@@ -138,7 +141,7 @@ export function LeadDetail() {
       <RecordPageLayout pageKey="leads.detail">
         <PageGrid
           pageKey="leads.detail"
-          columns={{ columns: [["inquiry", "proposal", "communication-log", "history"], ["contact", "source", "salesperson", "notes", "duplicates", "payload"]], weights: [2, 1] }}
+          columns={leadColumns}
           record={{ source: "leads", id: l.id, row: l as unknown as Record<string, unknown> }}
         >
           <Block id="inquiry" name="Inquiry" h={8}><FoldableSections defaultOpen>{cards.inquiry}</FoldableSections></Block>

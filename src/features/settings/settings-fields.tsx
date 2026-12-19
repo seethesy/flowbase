@@ -2,7 +2,7 @@ import { Children, isValidElement, lazy, Suspense, type ReactNode } from "react"
 import { layoutItemGone, type BoxGrid } from "../../../shared/layout";
 import { defaultBoxGrid, boxGridOf } from "../../../shared/page-grid";
 import { BoxesView } from "../../components/layout-boxes";
-import { LoadingIndicator } from "../../components/shared";
+import { LoadingSkeleton } from "../../components/shared";
 import { usePageLayoutContext } from "../../app/live-edit/layout-state";
 import { T } from "../../app/copy";
 
@@ -43,7 +43,7 @@ export function SettingsFields({ cardKey, fields, children }: {
   const container = saved ?? defaultBoxGrid(items.map((field) => field.id));
   const set = (next: BoxGrid) => layout.update((doc) => ({ ...doc, fieldBoxes: { ...doc.fieldBoxes, [cardKey]: next } }));
   return <div className="layout-field-card editing" data-field-card={cardKey}>
-    <Suspense fallback={<LoadingIndicator compact />}>
+    <Suspense fallback={<LoadingSkeleton compact />}>
       <CardGridEditor label={`Fields of ${cardKey}`} source="settings-fields" container={container}
         onChange={set} renderField={renderField} allowedFields={items.map((field) => field.id)}
         actions={<button type="button" className="btn btn-ghost" disabled={!saved || container.boxes.some(layoutItemGone)}

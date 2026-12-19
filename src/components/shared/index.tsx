@@ -458,7 +458,7 @@ export {
   PlaceholderBar, PlaceholderRegion, TablePlaceholder, CardPlaceholder, FormPlaceholder, LinesPlaceholder,
   type CardPlaceholderVariant,
 } from "./loading";
-export { RecordPlaceholder, type RecordPlaceholderCard } from "./record-placeholder";
+export { RecordPlaceholder, placeholderCardsOf, type RecordPlaceholderCard } from "./record-placeholder";
 // A column header given as text is editable like any other built-in string.
 // A header the Admin renamed shows as written (it is the Admin's own
 // wording); headerCopyId names a header's wording key.

@@ -24,6 +24,7 @@ import { staffApi } from "../../services/staff";
 import { messagesApi } from "../../services/messages";
 import { approvalsApi } from "../../services/approvals";
 import {
+  RecordPlaceholder,
   created,
   Button,
   DataTable,
@@ -36,7 +37,6 @@ import {
   RequiredGroup,
   RequiredStatus,
   useRequiredFields,
-  LoadingSkeleton,
   PageHeader,
   RecordBubble,
   RoleText,
@@ -277,10 +277,8 @@ export function StaffDirectory() {
       <ErrorText message={bulkError} />
       {staff.error ? (
         <ErrorText message={staff.error} />
-      ) : staff.loading && !staff.data ? (
-        <LoadingSkeleton />
       ) : (
-        <DataTable search={false} copyKey="staff.staff-directory"
+        <DataTable loading={!staff.data} search={false} copyKey="staff.staff-directory"
           data={data}
           columns={columns}
           onRow={(member) => navigate(`/staff/${member.id}`)}
@@ -407,6 +405,9 @@ export function StaffDetail() {
 // saves them together. Admin changes everything; the person their own phone,
 // secondary email and work texts; Staff directory write (staff.skills.write)
 // the skills; everyone else reads it.
+// The page's code-default columns, for its grid and its placeholder.
+const staffColumns = { above: ["at-a-glance"], columns: [["staff-skills", "staff-facts", "staff-positions", "staff-availability", "staff-proposal"], ["staff-details", "staff-notes"]], weights: [2, 1] };
+
 export function StaffProfile({
   id,
   heading = true,
@@ -436,7 +437,7 @@ export function StaffProfile({
   const [notice, setNotice] = useState("");
   const staffMore = useStaffMore();
   if (member.error) return <ErrorText message={member.error} />;
-  if (!member.data) return <LoadingSkeleton />;
+  if (!member.data) return <RecordPlaceholder pageKey="staff.detail" columns={staffColumns} />;
   const data = member.data;
   const reload = async () => member.replace(await staffApi.get(data.id));
   // The page's Edit, or Cancel and Save changes while editing.
@@ -750,7 +751,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
     <RecordPageLayout pageKey="staff.detail">
     <RecordEditing source="staff" editor={editor}>
     <PageGrid pageKey="staff.detail" record={{ source: "staff", id: member.id, row }}
-      columns={{ above: ["at-a-glance"], columns: [["staff-skills", "staff-facts", "staff-positions", "staff-availability", "staff-proposal"], ["staff-details", "staff-notes"]], weights: [2, 1] }}>
+      columns={staffColumns}>
       <Block id="at-a-glance" name="At a glance" h={4}>
         <AtAGlance source="staff" row={row}
           labels={{ mobile: <T id="staff.glance.phone">Phone</T>, status: <T id="staff.glance.status">Status</T> }}

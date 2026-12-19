@@ -1,3 +1,4 @@
 [
-  { "kind": "Improved", "text": "Tables that take a moment to load show their column headers and grey rows in place of a Loading line, so the page no longer jumps when the rows arrive.", "area": "Other", "link": "/inventory", "keys": ["FLOW-948"] }
+  { "kind": "Improved", "text": "Tables that take a moment to load show their column headers and grey rows in place of a Loading line, so the page no longer jumps when the rows arrive.", "area": "Other", "link": "/inventory", "keys": ["FLOW-948"] },
+  { "kind": "Improved", "text": "Every page loads the same way: lists, Dashboard cards, record pages and forms show their own shape in grey until the details arrive, and the sidebar and header stay put.", "area": "Other", "keys": ["FLOW-949"] }
 ]

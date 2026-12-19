@@ -3,11 +3,11 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useId, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { type TaskDashboardSection, type TaskFilter, type TaskSummary } from "../../../shared/tasks";
+import { type TaskDashboard, type TaskDashboardSection, type TaskFilter, type TaskSummary } from "../../../shared/tasks";
 import type { StaffMember } from "../../../shared/staff";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, EmptyState, LoadingSkeleton, PageHeader, Section, ErrorText } from "../../components/shared";
+import { Button, EmptyState, PageHeader, Section, ErrorText } from "../../components/shared";
 import { tasksApi } from "../../services/tasks";
 import { T } from "../../app/copy";
 import { NewTaskDrawer, useActiveStaff } from "./task-form";
@@ -40,7 +40,10 @@ function DashboardCard({
   onChanged,
   onError,
   actions,
+  loading = false,
 }: {
+  // The dashboard's first load: the card's table header with grey rows.
+  loading?: boolean;
   title: ReactNode;
   // The card's accessible name.
   label: string;
@@ -60,8 +63,8 @@ function DashboardCard({
     <div role="region" aria-label={label}>
       <Section title={title}
         action={section.count > 0 ? <Link to={listLink(filter)}><T id="task-lists.dashboard-group.view-all">View all</T></Link> : undefined}>
-        {section.tasks.length
-          ? <TaskTable tasks={section.tasks} staff={staff} copyKey="tasks.dashboard.table" onChanged={onChanged} onError={onError} actions={actions} />
+        {loading || section.tasks.length
+          ? <TaskTable tasks={section.tasks} staff={staff} copyKey="tasks.dashboard.table" onChanged={onChanged} onError={onError} actions={actions} loading={loading} />
           : <EmptyState icon={icon} title={empty}
             action={onAdd && { label: <T id="task-lists.task-dashboard-page.new-task">New task</T>, onClick: onAdd }} />}
       </Section>
@@ -151,6 +154,13 @@ function QuickAssign({
   );
 }
 
+// The dashboard before its first answer: every card empty.
+const noSection = { count: 0, tasks: [] };
+const noTasksYet: TaskDashboard = {
+  all: noSection, mine: noSection, managing: noSection, overdue: noSection, today: noSection, upcoming: noSection,
+  overseeing: noSection, needsDelegation: null, needsApproval: noSection,
+};
+
 // /tasks: each person's home for their own work and the work they manage:
 // All Tasks, My Tasks, Managing and, for those who triage, Needs
 // Delegation. Done tasks stay for the Settings' "hide completed tasks after N
@@ -166,12 +176,14 @@ export function TaskDashboardPage() {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
   if (dashboard.error) return <ErrorText message={dashboard.error} />;
-  if (!dashboard.data || !actor) return <LoadingSkeleton />;
-  const data = dashboard.data;
+  // Until the first answer each card shows its table's header and grey rows.
+  const loading = !dashboard.data || !actor;
+  const data = dashboard.data ?? noTasksYet;
+  const userId = actor?.userId ?? "";
   const managed = data.all.tasks.filter((task) => task.managers.some((person) => person.id === manager));
   const all = manager ? { count: managed.length, tasks: managed } : data.all;
   const reload = () => dashboard.reload();
-  const card = { staff, onChanged: reload, onError: setError };
+  const card = { staff, onChanged: reload, onError: setError, loading };
   const add = () => setAdding(true);
   return (
     <>
@@ -195,12 +207,12 @@ export function TaskDashboardPage() {
             empty={<T id="task-lists.task-dashboard-page.no-tasks-yet">No tasks yet.</T>} onAdd={add} />
         </Block>
         <Block id="my-tasks" name="My tasks" h={16}>
-          <DashboardCard {...card} section={data.mine} filter={{ assigneeId: actor.userId, includeDone: "true" }}
+          <DashboardCard {...card} section={data.mine} filter={{ assigneeId: userId, includeDone: "true" }}
             label="My Tasks" title={<T id="task-lists.task-dashboard-page.my-tasks">My tasks</T>}
             empty={<T id="task-lists.task-dashboard-page.nothing-assigned-to-you">Nothing assigned to you.</T>} onAdd={add} />
         </Block>
         <Block id="overseeing" name="Managing" h={12}>
-          <DashboardCard {...card} section={data.managing} filter={{ overseerId: actor.userId, includeDone: "true" }}
+          <DashboardCard {...card} section={data.managing} filter={{ overseerId: userId, includeDone: "true" }}
             label="Managing" title={<T id="task-lists.task-dashboard-page.overseeing">Managing</T>}
             empty={<T id="task-lists.task-dashboard-page.you-don-t-oversee-any">{"You don't manage any open tasks."}</T>} onAdd={add} />
         </Block>

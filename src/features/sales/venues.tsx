@@ -1,5 +1,5 @@
 import { AddressInput } from "../events/address-input";
-import { created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder, created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { formatPhone } from "../../../shared/phone";
 import { useDeletable } from "../../app/live-edit/deletable";
@@ -32,7 +32,6 @@ import {
   Section,
   ConfirmationDialog,
   FormField,
-  LoadingSkeleton,
   ErrorText,
   FormDrawer,
   InfoItem,
@@ -143,10 +142,8 @@ export function VenueList() {
           </FilterBar>
           {venues.error ? (
             <ErrorText message={venues.error} />
-          ) : venues.loading && !venues.data ? (
-            <LoadingSkeleton />
           ) : (
-          <DataTable search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="venues.venue-list"
+          <DataTable loading={!venues.data} search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="venues.venue-list"
             data={data}
             columns={columns}
             onRow={(venue) => navigate(`/venues/${venue.id}`)}
@@ -551,6 +548,9 @@ function VenueFormFields({
   );
 }
 
+// The page's code-default columns, for its grid and its placeholder.
+const venueColumns = { above: ["at-a-glance", "event-history"], columns: [["venue-facts", "floor-plans", "aerial-images"], ["venue-contacts"]], weights: [2, 1] };
+
 export function VenueDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -586,7 +586,7 @@ export function VenueDetail() {
     return <RecordLoadError load={venue} backTo="/sales/network?view=venues" trail={back}
       title={<T id="venues.venue-detail.no-access">You can't open this venue</T>} />;
   const v = venue.data;
-  if (!v) return <LoadingSkeleton />;
+  if (!v) return <RecordPlaceholder pageKey="venues.detail" columns={venueColumns} />;
   const { draft, set } = edit;
   const text = (key: "address" | "loadInNotes" | "parkingNotes", label: string, rows = 0) =>
     draft &&
@@ -647,7 +647,7 @@ export function VenueDetail() {
       <RecordPageLayout pageKey="venues.detail">
         <RecordEditing source="venues" editor={editor}>
         <PageGrid pageKey="venues.detail" record={{ source: "venues", id: v.id, row }}
-          columns={{ above: ["at-a-glance", "event-history"], columns: [["venue-facts", "floor-plans", "aerial-images"], ["venue-contacts"]], weights: [2, 1] }}>
+          columns={venueColumns}>
         <Block id="at-a-glance" name="At a glance" h={4}>
           <AtAGlance source="venues" row={row} values={{
             jurisdiction: v.jurisdiction ?? "—",

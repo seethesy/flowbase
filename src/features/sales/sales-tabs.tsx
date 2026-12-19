@@ -5,7 +5,7 @@ import { usePagedList, usePagedSearch } from "../../app/paging";
 import { T, useCopy } from "../../app/copy";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ErrorText, FilterBar, LoadingSkeleton, PageHeader, Tabs } from "../../components/shared";
+import { ErrorText, FilterBar, PageHeader, Tabs } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
 import type { EventPeriod } from "../../../shared/core-records";
@@ -31,9 +31,8 @@ function PeriodEvents({ period }: { period: EventPeriod }) {
   const { search, term } = usePagedSearch();
   const events = usePagedList(["events", period, term], (cursor) => eventsApi.list({ period, search: term }, cursor));
   return events.error ? <ErrorText message={events.error} />
-    : events.loading && !events.data ? <LoadingSkeleton />
     : <>
-      <EventTable events={events.data ?? []} exportName={`${period}-events`} exportAll={events.loadAll}
+      <EventTable loading={!events.data} events={events.data ?? []} exportName={`${period}-events`} exportAll={events.loadAll}
         onSaved={() => events.reload()} paging={events} search={search} />
     </>;
 }

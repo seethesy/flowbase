@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Smile } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
-import { Button, SearchInput } from "../../components/shared";
+import { LinesPlaceholder, Button, SearchInput } from "../../components/shared";
 import type { EmojiGroup } from "./emoji-data";
 
 // The composer's emoji library: a button right of the message box
@@ -114,7 +114,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
             </div>
           )}
           {!data ? (
-            <p className="muted emoji-empty"><T id="messages.emoji.loading">Loading…</T></p>
+            <LinesPlaceholder lines={3} />
           ) : shown && shown.length ? (
             <div className="emoji-grid" role="listbox" aria-label={results ? "Matching emoji" : "Emoji"}>
               {shown.map(([emoji, names]) => (

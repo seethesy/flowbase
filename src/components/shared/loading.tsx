@@ -274,8 +274,10 @@ export function PlaceholderPhoneCards({ rows }: { rows: number }) {
 // the column names, then grey rows. `rowsKey` names the table for the last
 // known row count; `phone` draws the phone layout's cards instead. Tables
 // drawn by DataTable get this from its `loading` (or `paging.loading`).
-export function TablePlaceholder({ columns, rows, rowsKey, pageSize = 25, phone = false, label }: {
+export function TablePlaceholder({ columns, rows, rowsKey, pageSize = 25, phone = false, label, tableClassName }: {
   columns: ReactNode[];
+  // The real table's class, for its column widths and cell padding.
+  tableClassName?: string;
   rows?: number;
   rowsKey?: string;
   pageSize?: number;
@@ -288,7 +290,7 @@ export function TablePlaceholder({ columns, rows, rowsKey, pageSize = 25, phone 
     <PlaceholderRegion kind="table" label={label}>
       <div className="table-card">
         {phone ? <PlaceholderPhoneCards rows={count} /> : <div className="table-scroll">
-          <table>
+          <table className={tableClassName}>
             <thead><tr>{columns.map((column, index) => <th key={index}>{column}</th>)}</tr></thead>
             <tbody><PlaceholderRows columns={Math.max(1, columns.length)} rows={count} height={height} /></tbody>
           </table>

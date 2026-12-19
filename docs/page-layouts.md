@@ -1202,7 +1202,9 @@ Each page grid registers its `PageTools` (nested grids too).
   content (`CardPlaceholder`, list, stat, chart or text; `LoadingSkeleton` is
   its plain form), a record page's title bar, facts row and cards placed by the
   page's own `PageGrid`, so they follow its saved layout (`RecordPlaceholder`),
-  and a form's or drawer's labels over field boxes (`FormPlaceholder`). The
+  and a form's or drawer's labels over field boxes (`FormPlaceholder`). Each
+  card on a page loads on its own, so one slow card never blanks the page, and
+  a route change keeps the shell and placeholders only the content area. The
   shapes take their size at once and appear only after 200 ms, so a fast load
   shows nothing; one that showed stays at least 300 ms (`useLoadingHold`); they
   never move, use `--placeholder-fill` in Light and Dark, and the region has
@@ -1211,7 +1213,9 @@ Each page grid registers its `PageTools` (nested grids too).
   while a page's first data or a placeholder is on screen, after the same
   delay, still under `prefers-reduced-motion`. Only full-page document and print
   views keep `LoadingIndicator` (a spinner and "Loading document…"), PDF views
-  until pages are drawn, and buttons keep their own in-button state. Only a first load is
+  until pages are drawn, and buttons keep their own in-button state;
+  `npm run check:loading` (in `npm run verify` and CI's static job) fails on a
+  "Loading…" line, a `LoadingIndicator` or a spinner anywhere else. Only a first load is
   `loading` (`usePagedList`, `useResource`):
   loading again with rows on screen because the person asked (another filter
   or search, a reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed

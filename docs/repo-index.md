@@ -110,10 +110,10 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, store, unsavedEdits, useActivityTracking, useOpenFor, useResource, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (85), `tests/worker/` (57), `tests/e2e/core/` (30)
+- Tests: `tests/core/` (87), `tests/worker/` (57), `tests/e2e/core/` (32)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -194,8 +194,8 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | --- | --- | --- | --- |
 | `/print/sample` | `PrintSample` | `src/features/beo/print-sample.tsx` | beo |
 | `/print/recipes/client` | `ClientRecipePrint` | `src/features/kitchen/recipe-books.tsx` | kitchen |
-| `/offline` | `OfflineBeoList` | `src/features/beo/offline-beos.tsx` | beo |
-| `/offline/events/:id` | `OfflineBeoPage` | `src/features/beo/offline-beos.tsx` | beo |
+| `/offline` | `CardPlaceholder` | `src/components/shared/loading.tsx` | core |
+| `/offline/events/:id` | `CardPlaceholder` | `src/components/shared/loading.tsx` | core |
 | `/print/events/:id/beo` | `BeoPrint` | `src/features/beo/beo-print.tsx` | beo |
 | `/print/kitchen/events/:id` | `KitchenEventMenuPrint` | `src/features/kitchen/kitchen-event-menu.tsx` | kitchen |
 | `/print/recipes/:id` | `KitchenRecipePrint` | `src/features/kitchen/recipe-books.tsx` | kitchen |

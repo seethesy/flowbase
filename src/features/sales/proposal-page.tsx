@@ -23,6 +23,7 @@ import { FieldCard } from "../../app/live-edit/field-card";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import {
+  RecordPlaceholder,
   Button,
   ConfirmationDialog,
   ErrorText,
@@ -92,6 +93,9 @@ type EditDraft = {
   lines: LineDraft[];
   percentRows: PercentDraft[];
 };
+
+// The page's code-default columns, for its grid and its placeholder.
+const proposalColumns = { columns: [["document", "proposal-facts"], ["event", "client", "versions", "change-log"]], above: ["at-a-glance"], weights: [2, 1] };
 
 export function ProposalPage() {
   const { id = "" } = useParams();
@@ -181,7 +185,7 @@ export function ProposalPage() {
   const back = <TrailBackLink to={eventId ? `/events/${eventId}` : "/proposals"}><T id="proposal-page.back">← Back</T></TrailBackLink>;
   if (detail.error) return <>{back}<ErrorText message={detail.error} /></>;
   // Then the PDF view's own indicator, until its pages are drawn.
-  if (!detail.data) return <LoadingSkeleton label={<T id="proposal-page.loading">Loading proposal…</T>} />;
+  if (!detail.data) return <RecordPlaceholder pageKey="proposals.detail" columns={proposalColumns} />;
   const p = detail.data;
   const mayUpload = (uploadableProposalStages as readonly ProposalStage[]).includes(p.stage);
 
@@ -342,7 +346,7 @@ export function ProposalPage() {
         <div className={pageLayout.doc ? "document-page-layout" : "document-page-layout document-default-layout"}>
         <PageGrid pageKey="proposals.detail"
           record={{ source: "proposals", id: p.id, row: p as unknown as Record<string, unknown> }}
-          columns={{ columns: [["document", "proposal-facts"], ["event", "client", "versions", "change-log"]], above: ["at-a-glance"], weights: [2, 1] }}
+          columns={proposalColumns}
           blockIds={["at-a-glance", "document", "proposal-facts", "event", "client", "versions", "change-log"]}>
           <Block id="at-a-glance" name="At a glance" h={4}>
             {/* Event, Client, Total, Version; BEO.

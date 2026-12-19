@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Excalidraw, convertToExcalidrawElements, exportToBlob } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { ANNOTATED_GROUP, type BeoArea, type BeoView } from "../../../shared/beo";
-import { Button, ErrorText } from "../../components/shared";
+import { CardPlaceholder, Button, ErrorText } from "../../components/shared";
 import { attachmentsApi, uploadAttachment } from "../../services/attachments";
 import { beoApi } from "../../services/beo";
 import { T } from "../../app/copy";
@@ -155,7 +155,7 @@ export default function LayoutEditor({
           />
         </div>
       ) : (
-        !error && <p className="muted"><T id="beo-layout-editor.layout-editor.loading-the-plan">Loading the plan…</T></p>
+        !error && <CardPlaceholder variant="chart" />
       )}
     </div>
   );
