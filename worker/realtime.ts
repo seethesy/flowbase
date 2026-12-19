@@ -34,6 +34,8 @@ const NO_PING = [
   /^\/api\/home\/action-bar-pin\/?$/,
   // Speech to text: answers with text and keeps nothing anyone sees.
   /^\/api\/transcribe\/?$/,
+  // A person's own usage events: no screen shows them as they arrive.
+  /^\/api\/app-usage\/events\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];
@@ -84,6 +86,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/(staff-pay|time)(\/|$)/, ["time", "staff"]],
   // Roles and permissions change what everyone may see.
   [/^\/api\/(settings|permissions)(\/|$)/, ["settings"]],
+  // The App analytics collection switch.
+  [/^\/api\/app-usage(\/|$)/, ["settings"]],
   [/^\/api\/layout(\/|$)/, ["layout"]],
   [/^\/api\/copy(\/|$)/, ["copy"]],
 ];

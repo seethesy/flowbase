@@ -11,6 +11,7 @@ import { areaNoteKeys } from "../../../shared/area-notes";
 import { fieldRecordTypes } from "../../../shared/field-availability";
 import { backupRestoreResults, backupRunStatuses } from "../../../shared/backup-runs";
 import { type JSONContent } from "@tiptap/core";
+import { usageEventKinds, usageRecordKinds } from "../../../shared/app-usage";
 import type { GuideStep } from "../../../shared/help-guides";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
@@ -291,6 +292,62 @@ export const transcriptionUsage = pgTable(
     ok: boolean("ok").notNull(),
   },
   (table) => [index("transcription_usage_user_created_idx").on(table.userId, table.createdAt)],
+).enableRLS();
+// App usage analytics (shared/app-usage.ts): one row per event the browser
+// sent, kept 30 days. Counts, timings and codes only: no text, no user id,
+// no record id, no address. person_code, record_code and job_code are keyed
+// hashes the server makes with USAGE_CODE_SECRET. created_by and updated_by
+// stay null.
+export const usageEvents = pgTable(
+  "usage_events",
+  {
+    ...baseColumns(),
+    occurredAt: timestamptz("occurred_at").notNull(),
+    sessionCode: text("session_code").notNull(),
+    personCode: text("person_code").notNull(),
+    role: text("role").notNull(),
+    screen: text("screen").notNull(),
+    kind: text("kind", { enum: usageEventKinds }).notNull(),
+    name: text("name"),
+    durationMs: integer("duration_ms"),
+    count: integer("count"),
+    recordKind: text("record_kind", { enum: usageRecordKinds }),
+    recordCode: text("record_code"),
+    // The job the record belongs to: its lead, or its event when it has no lead.
+    jobCode: text("job_code"),
+    errorCode: text("error_code"),
+  },
+  (table) => [
+    index("usage_events_occurred_idx").on(table.occurredAt),
+    index("usage_events_job_idx").on(table.jobCode, table.occurredAt),
+    oneOf("usage_events_kind_check", table.kind, usageEventKinds),
+    oneOf("usage_events_record_kind_check", table.recordKind, usageRecordKinds),
+  ],
+).enableRLS();
+// Daily totals of usage_events, one row per New York day, kind, screen,
+// name, error code and role, kept 12 months. role is "" when the row
+// would describe fewer than 3 people.
+export const usageDailyTotals = pgTable(
+  "usage_daily_totals",
+  {
+    ...baseColumns(),
+    day: date("day", { mode: "string" }).notNull(),
+    kind: text("kind", { enum: usageEventKinds }).notNull(),
+    screen: text("screen").notNull(),
+    name: text("name").notNull().default(""),
+    errorCode: text("error_code").notNull().default(""),
+    role: text("role").notNull().default(""),
+    people: integer("people").notNull(),
+    events: integer("events").notNull(),
+    durationMs: bigint("duration_ms", { mode: "number" }).notNull().default(0),
+    medianDurationMs: integer("median_duration_ms"),
+    countTotal: integer("count_total").notNull().default(0),
+    medianCount: integer("median_count"),
+  },
+  (table) => [
+    uniqueIndex("usage_daily_totals_key_idx").on(table.day, table.kind, table.screen, table.name, table.errorCode, table.role),
+    oneOf("usage_daily_totals_kind_check", table.kind, usageEventKinds),
+  ],
 ).enableRLS();
 // Admin live text editing: the admin's wording for a built-in string,
 // keyed by its <T id>. A missing row means the default in code. Reset deletes the

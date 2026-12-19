@@ -378,7 +378,9 @@ export async function settingsHistory(
           ? "Company profile"
           : settingKey === "socials"
             ? "Marketing social links"
-            : "Defaults"
+            : settingKey === "usage"
+              ? "App analytics collection"
+              : "Defaults"
         : listKey
           ? `${listLabels[listKey]}: ${label}`
           : "List value",

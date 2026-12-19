@@ -21,6 +21,7 @@ const { sweeps, partial } = vi.hoisted(() => {
     cleanupJobs: vi.fn(async () => ({})),
     cleanupAttachments: vi.fn(async () => ({})),
     sendScheduleNotices: vi.fn(async () => 0),
+    runUsageRollup: vi.fn(async () => ({})),
   };
   // Keeps a module's other exports and swaps in the named sweeps.
   const partial = (names: (keyof typeof sweeps)[]) =>
@@ -42,6 +43,7 @@ vi.mock("../../worker/jobs/queue", partial(["runDueJobs"]));
 vi.mock("../../worker/jobs/cleanup", partial(["cleanupJobs"]));
 vi.mock("../../worker/attachments/cleanup", partial(["cleanupAttachments"]));
 vi.mock("../../worker/records/staff/schedule", partial(["sendScheduleNotices"]));
+vi.mock("../../worker/records/settings/app-usage", partial(["runUsageRollup"]));
 
 import { JobRegistry } from "../../worker/jobs/queue";
 import { runScheduledJobs, tickWork } from "../../worker/jobs/cron";
@@ -74,7 +76,7 @@ it("runs only the 5-minute sweeps at :05", async () => {
   expect(called()).toMatchObject({ emitDueTaskEvents: true, emitDueSoonTaskEvents: true, runDueJobs: true,
     sweepGoogleCalendars: true, sendScheduleNotices: true, scanProductionAlerts: false, emitAddendumReminders: false,
     emitPaymentReminders: false, scanCollectorHealth: false, refreshUsage: false, cleanupJobs: false,
-    cleanupAttachments: false });
+    cleanupAttachments: false, runUsageRollup: false });
   // The isolate's pending counts are written at the end of every run.
   expect(sweeps.flushUsage).toHaveBeenCalledTimes(1);
 });
@@ -93,7 +95,7 @@ it("runs everything at :00, and on request", async () => {
       scanProductionAlerts: true, emitAddendumReminders: true, emitPaymentReminders: true,
       scanSystemHealth: true, recordCronCompletion: true,
       scanCollectorHealth: true, refreshUsage: true, cleanupJobs: true, cleanupAttachments: true,
-      storeProviderMetrics: false });
+      runUsageRollup: true, storeProviderMetrics: false });
   }
 });
 

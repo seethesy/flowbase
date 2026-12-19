@@ -17,6 +17,7 @@ import { emitPaymentReminders } from "../records/sales/payments";
 import { scanCollectorHealth } from "../records/home/collector-health";
 import { flushUsage, providerMetricsConfigured, refreshUsage, storeProviderMetrics } from "../records/settings/usage";
 import { cleanupAttachments } from "../attachments/cleanup";
+import { runUsageRollup } from "../records/settings/app-usage";
 import { cleanupJobs } from "./cleanup";
 import { emitAddendumReminders } from "../records/sales/contracts";
 import { scanProductionAlerts } from "../records/events/production-alerts";
@@ -49,7 +50,8 @@ export function createJobRegistry(options: NotificationOptions = {}) {
 // Which sweeps a tick runs, from the tick's scheduled time, never the
 // clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch and the Google
 // Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
-// at :00 also reminders, collector health, usage and cleanup. Every sweep is
+// at :00 also reminders, collector health, usage, cleanup and the App analytics
+// roll-up. Every sweep is
 // state-based and idempotent, so a slower cadence only delays it. `everything`
 // (tests, manual runs, and any run without a scheduled time) runs them all.
 export type TickWork = { productionScan: boolean; hourly: boolean };
@@ -127,7 +129,9 @@ export async function runScheduledJobs(
         ...(await cleanupJobs(db, now)),
         ...(await cleanupAttachments(db, env, now)),
       }));
-      hourly = { addendumsDue, paymentReminders, ...cleaned };
+      // App analytics: daily totals and retention.
+      const usage = await sweep("app_usage_rollup", () => runUsageRollup(db, now));
+      hourly = { addendumsDue, paymentReminders, ...cleaned, ...usage };
     }
     await sweep("system_health", () => scanSystemHealth(db, now));
     // Every run ends by writing the isolate's pending counts.

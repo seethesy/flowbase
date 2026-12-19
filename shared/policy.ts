@@ -100,6 +100,9 @@ const adminOnly = [
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
+  // Settings › App analytics: the usage reports and the collection switch.
+  // Outside the Roles & permissions areas: Admin only.
+  "usage.analytics",
 ] as const;
 // Contact details and staff notes, and item and recipe costs: every
 // built-in role but Part Time Staff by default, through the "Contact details"
