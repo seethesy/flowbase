@@ -187,6 +187,12 @@
 .calendar-panel .calendar-shift .fc-event-time { color: var(--calendar-shift-fg); }
 .calendar-panel .calendar-kitchen .fc-event-title,
 .calendar-panel .calendar-kitchen .fc-event-time { color: var(--calendar-kitchen-fg); }
+.calendar-panel .calendar-truck { background: var(--calendar-truck-bg); border-color: var(--calendar-truck-border); color: var(--calendar-truck-fg); }
+.calendar-panel .calendar-delivery { background: var(--calendar-delivery-bg); border-color: var(--calendar-delivery-border); color: var(--calendar-delivery-fg); }
+.calendar-panel .calendar-truck .fc-event-title,
+.calendar-panel .calendar-truck .fc-event-time { color: var(--calendar-truck-fg); }
+.calendar-panel .calendar-delivery .fc-event-title,
+.calendar-panel .calendar-delivery .fc-event-time { color: var(--calendar-delivery-fg); }
 .calendar-layer-option {
   display: inline-flex;
   align-items: center;
@@ -202,6 +208,8 @@
 .calendar-swatch-shifts { background: var(--calendar-shift-bg); border-color: var(--calendar-shift-border); }
 .calendar-swatch-kitchen { background: var(--calendar-kitchen-bg); border-color: var(--calendar-kitchen-border); }
 .calendar-swatch-tasks { background: var(--calendar-task-bg); border-color: var(--calendar-task-border); }
+.calendar-swatch-trucks { background: var(--calendar-truck-bg); border-color: var(--calendar-truck-border); }
+.calendar-swatch-deliveries { background: var(--calendar-delivery-bg); border-color: var(--calendar-delivery-border); }
 /* Default views: save my view, clear it, and the Admin's role default. */
 .calendar-views {
   display: flex;

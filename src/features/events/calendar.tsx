@@ -13,6 +13,7 @@ import {
   calendarInternalChoices,
   calendarInternalLabels,
   calendarLayerLabels,
+  calendarLayerPermissions,
   calendarLayers,
   calendarStatusGroup,
   calendarStatusGroupLabels,
@@ -460,7 +461,7 @@ export function CalendarPage() {
           }
           options={[
             ...calendarLayers
-              .filter((layer) => layer !== "kitchen" || (can("events.read") && can("recipes.read")))
+              .filter((layer) => (calendarLayerPermissions[layer] ?? []).every((action) => can(action)))
               .map((layer) => ({
                 value: layer,
                 label: (

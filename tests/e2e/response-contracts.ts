@@ -142,7 +142,7 @@ import {
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
-import { calendarEventSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
+import { calendarEventSchema, calendarFeedSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
 import {
   googleCalendarStatusSchema,
   googleConnectSchema,
@@ -558,6 +558,8 @@ export function responseSchema(
   // side panel.
   if (resource === "calendar") {
     if (id === "views") return calendarViewsSchema;
+    // The person's private feed address (the feed itself is a file).
+    if (id === "feed") return calendarFeedSchema;
     if (id === "events") return calendarEventSchema;
     return calendarSchema;
   }

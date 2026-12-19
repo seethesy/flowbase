@@ -199,5 +199,29 @@ export function toCalendarEntries(
           extendedProps: { path: `/events/${menu.eventId}?tab=kitchen-menu`, layer: "kitchen" },
         }))
       : []),
+    // A truck's busy window, from departure until it is back, opening the
+    // event's Operations page (its Trucks card).
+    ...(layers.has("trucks")
+      ? calendar.layers.trucks.map((truck) => ({
+          id: `truck:${truck.id}`,
+          title: `${truck.truckName}: ${truck.eventTitle}`,
+          start: truck.start,
+          end: truck.end,
+          classNames: ["calendar-layer", "calendar-truck"],
+          extendedProps: { path: `/events/${truck.eventId}/operations`, layer: "trucks" },
+        }))
+      : []),
+    // An order on its way, all day on its expected delivery date, opening its
+    // order list.
+    ...(layers.has("deliveries")
+      ? calendar.layers.deliveries.map((delivery) => ({
+          id: `delivery:${delivery.id}`,
+          title: `Delivery: ${delivery.vendorName} · ${delivery.portalOrderNumber}${delivery.status === "partially_received" ? " · partly received" : ""}`,
+          start: delivery.date,
+          allDay: true,
+          classNames: ["calendar-layer", "calendar-delivery"],
+          extendedProps: { path: `/inventory/orders/${delivery.orderListId}`, layer: "deliveries" },
+        }))
+      : []),
   ];
 }

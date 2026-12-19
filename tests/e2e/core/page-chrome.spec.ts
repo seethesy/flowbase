@@ -79,20 +79,24 @@ test("the six tables show their last column or a fade, and the pager is one line
   });
   for (const path of ["/leads", "/tasks/all", "/staff", "/inventory", `/events/overview?date=${upcoming().date}`, "/sales/invoices"]) {
     await page.goto(`/#${path}`);
+    // The router keeps the last page on screen while the next page's code
+    // loads, so measure only once the last page's table has gone.
+    await expect(page.locator("[data-measured-page]"), path).toHaveCount(0);
     await expect(page.locator("tbody tr").first(), path).toBeVisible();
     const scroll = page.locator(".table-scroll").filter({ has: page.locator("tbody tr") }).first();
     await expect(scroll, path).toBeAttached();
     const fits = await scroll.evaluate((element) =>
       element.scrollWidth <= element.clientWidth + 1 || element.hasAttribute("data-scroll-more"));
     expect(fits, path).toBe(true);
-    for (const label of await page.locator(".pagination .table-page-size label").all()) {
-      const lines = await label.evaluate((element) => {
+    // The most lines a pager's "Rows per page" label takes, measured in one
+    // pass, so a table that redraws can't hand back a label it has dropped.
+    await expect.poll(() => page.locator(".pagination .table-page-size label").evaluateAll((labels) =>
+      Math.max(0, ...labels.map((element) => {
         const style = getComputedStyle(element);
         const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
         return element.getBoundingClientRect().height / Math.max(line, 36);
-      });
-      expect(lines, path).toBeLessThan(1.5);
-    }
+      }))), path).toBeLessThan(1.5);
+    await scroll.evaluate((element) => element.setAttribute("data-measured-page", ""));
   }
 });
 
