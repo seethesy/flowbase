@@ -95,6 +95,17 @@ test("By date: a heading per day and a row per person that opens onto their work
   await expectNoCrowding(card(page, "Time by date").locator(".filter-row").first());
   await cancelEditing(page);
 
+  // On a phone, rows and an opened row's lines fit without sideways scrolling.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(rowOf(second, a.id).getByRole("button", { name: names[a.id] }));
+  await expect(second.getByTestId("time-day-lines")).toBeVisible();
+  const sideways = await table.evaluate((node) => {
+    const box = node.closest(".table-scroll") as HTMLElement;
+    return Math.max(box.scrollWidth - box.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  });
+  expect(sideways).toBeLessThanOrEqual(1);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   // A line's record name opens that record.
   await open(rowOf(second, a.id).getByRole("button", { name: names[a.id] }));
   await second.getByTestId("time-day-lines").getByRole("link", { name: "Fall gala" }).first().click();
