@@ -1,13 +1,13 @@
-import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { and, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
   activityLabels,
   type activitySessionInputSchema,
-  type DateRow,
   type RecordRow,
+  type TimeRecord,
   type TimeReport,
+  type TrackedRecordType,
 } from "../../../shared/time-tracking";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { Db } from "../../db/client";
@@ -17,20 +17,17 @@ import {
   clients,
   events,
   leads,
-  paymentScheduleItems,
   proposals,
   tasks,
   users,
 } from "../../db/schema";
 import { ApiError } from "../../hono";
 import { can, timeReportScope } from "../../policy";
-import { canSeePayments } from "../../../shared/visibility";
 import { visibleEvents } from "../events/events";
 import { visibleClients } from "../sales/clients";
 import { visibleLeads } from "../leads/leads";
 import { visibleProposals } from "../sales/proposal-lead";
 import { visibleTasks } from "../tasks/tasks";
-import { salespersonIdsSql } from "../sales/salespeople";
 
 // Automatic activity time tracking. Sessions are always the caller's own:
 // the user comes from the sign-in, never from the request body.
@@ -108,15 +105,14 @@ export async function recordSessions(
   return { recorded: sessions.length };
 }
 
-const seconds = sql<number>`coalesce(sum(extract(epoch from (${activitySessions.endedAt} - ${activitySessions.startedAt}))), 0)::int`;
+// Each session counts in whole seconds, so every way of adding them up (per
+// person, per day, per record, per job) gives the same total.
+const seconds = sql<number>`coalesce(sum(round(extract(epoch from (${activitySessions.endedAt} - ${activitySessions.startedAt})))), 0)::int`;
 
-// The record a session was credited to, when it's that kind of record.
-const onRecord = (type: "proposal" | "task" | "beo", id: AnyPgColumn) =>
-  and(eq(activitySessions.recordType, type), eq(activitySessions.recordId, id));
-
-// Effort per booking (time per event, counting its proposals, tasks and BEO), time per
-// proposal and workload (time per user and activity type) for sessions
-// that started between two New York dates, inclusive.
+// Time for sessions that started between two New York dates, inclusive:
+// workload (per user and kind of work), the People view's splits, and the
+// entries (per day, user, record and kind of work) that the By date and By
+// event views are built from, with each record's title and job.
 export async function timeReport(
   db: Db,
   actor: Actor,
@@ -134,64 +130,11 @@ export async function timeReport(
     lt(activitySessions.startedAt, businessTimeToUtc(addLocalDays(filter.to, 1), "00:00")),
     userIds.length ? inArray(activitySessions.userId, userIds) : undefined,
   );
-  const people = sql<number>`count(distinct ${activitySessions.userId})::int`;
   const day = sql<string>`to_char(${activitySessions.startedAt} at time zone 'America/New_York', 'YYYY-MM-DD')`;
   // A session with no record groups by its kind of work; one on a record groups
   // by the record whatever the kind of work.
   const context = sql<string | null>`case when ${activitySessions.recordId} is null then ${activitySessions.activity} end`;
-  const [effort, proposalEffort, workload, dates, records, days] = await Promise.all([
-    db
-      .select({
-        eventId: events.id,
-        title: events.title,
-        startsAt: events.startsAt,
-        // An event may have no client.
-        clientName: sql<string>`coalesce(${clients.name}, '')`,
-        assignedSalespersonId: events.assignedSalespersonId,
-        // Every salesperson sees the event's booked total.
-        salespersonIds: salespersonIdsSql,
-        seconds,
-        people,
-      })
-      .from(activitySessions)
-      .leftJoin(proposals, onRecord("proposal", proposals.id))
-      .leftJoin(tasks, onRecord("task", tasks.id))
-      .leftJoin(beos, onRecord("beo", beos.id))
-      .innerJoin(
-        events,
-        sql`${events.id} = case ${activitySessions.recordType}
-          when 'event' then ${activitySessions.recordId}
-          when 'proposal' then (select e.id from ${events} e where e.lead_id = ${proposals.leadId} limit 1)
-          when 'task' then ${tasks.eventId}
-          when 'beo' then ${beos.eventId} end`,
-      )
-      .leftJoin(clients, eq(clients.id, events.clientId))
-      // An event the viewer can no longer see drops out of their report.
-      .where(and(where, visibleEvents(actor)))
-      .groupBy(events.id, events.title, events.startsAt, clients.name, events.assignedSalespersonId)
-      .orderBy(desc(seconds), events.title)
-      .limit(500),
-    // Proposals stay hidden from roles that can't read them.
-    can(actor, "proposals.read")
-      ? db
-          .select({
-            proposalId: proposals.id,
-            title: proposals.title,
-            leadId: leads.id,
-            eventId: events.id,
-            eventTitle: sql<string>`coalesce(${events.title}, nullif(${leads.eventName}, ''), ${leads.name})`,
-            seconds,
-            people,
-          })
-          .from(activitySessions)
-          .innerJoin(proposals, onRecord("proposal", proposals.id))
-          .innerJoin(leads, eq(leads.id, proposals.leadId))
-          .leftJoin(events, eq(events.leadId, leads.id))
-          .where(and(where, isNull(proposals.archivedAt), visibleProposals(actor)))
-          .groupBy(proposals.id, proposals.title, leads.id, leads.eventName, leads.name, events.id, events.title)
-          .orderBy(desc(seconds), proposals.title)
-          .limit(500)
-      : [],
+  const [workload, records, days, entries] = await Promise.all([
     db
       .select({
         userId: activitySessions.userId,
@@ -209,23 +152,6 @@ export async function timeReport(
         users.email,
       )
       .orderBy(activitySessions.userId, desc(seconds)),
-    db
-      .select({
-        date: day,
-        userId: activitySessions.userId,
-        userName: sql<string>`coalesce(nullif(${users.name}, ''), nullif(${users.email}, ''), ${activitySessions.userId}::text)`,
-        recordType: activitySessions.recordType,
-        recordId: activitySessions.recordId,
-        activity: sql<DateRow["activity"]>`min(${activitySessions.activity})`,
-        seconds,
-      })
-      .from(activitySessions)
-      .leftJoin(users, eq(users.id, activitySessions.userId))
-      .where(where)
-      .groupBy(day, activitySessions.userId, users.name, users.email, activitySessions.recordType,
-        activitySessions.recordId, context)
-      .orderBy(desc(day), desc(seconds))
-      .limit(2000),
     // The People view's By record and By day splits, whole for the
     // range (no row limit), so they add up to the person's total.
     db
@@ -246,80 +172,137 @@ export async function timeReport(
       .where(where)
       .groupBy(activitySessions.userId, day)
       .orderBy(activitySessions.userId, desc(day)),
+    // Whole for the range, so By date and By event add up to People's total.
+    db
+      .select({
+        date: day,
+        userId: activitySessions.userId,
+        recordType: activitySessions.recordType,
+        recordId: activitySessions.recordId,
+        activity: activitySessions.activity,
+        seconds,
+      })
+      .from(activitySessions)
+      .where(where)
+      .groupBy(day, activitySessions.userId, activitySessions.recordType, activitySessions.recordId, activitySessions.activity)
+      .orderBy(desc(day), desc(seconds)),
   ]);
-  // The booked total is the event's payment schedule total, shown only
-  // where the viewer may see the event's money (the payments visibility rule).
-  const shown = effort.filter((row) =>
-    canSeePayments(actor, { assignedSalespersonId: row.assignedSalespersonId, salespersonIds: row.salespersonIds }),
-  );
-  const booked = shown.length
-    ? await db
-        .select({
-          eventId: paymentScheduleItems.eventId,
-          total: sql<number>`coalesce(sum(${paymentScheduleItems.amountCents}), 0)::int`,
-        })
-        .from(paymentScheduleItems)
-        .where(
-          and(
-            inArray(paymentScheduleItems.eventId, shown.map((row) => row.eventId)),
-            isNull(paymentScheduleItems.archivedAt),
-          ),
-        )
-        .groupBy(paymentScheduleItems.eventId)
-    : [];
-  const bookedBy = new Map(booked.map((row) => [row.eventId, row.total]));
+  const described = await describeRecords(db, actor, entries);
+  const titles = new Map(described.map((record) => [`${record.recordType}:${record.recordId}`, record.title]));
   return {
     scope,
-    effort: effort.map(({ startsAt, assignedSalespersonId, salespersonIds, ...row }) => ({
-      ...row,
-      bookedTotalCents: canSeePayments(actor, { assignedSalespersonId, salespersonIds })
-        ? (bookedBy.get(row.eventId) ?? null)
-        : null,
-      date: utcToBusinessTime(startsAt).date,
-    })),
-    proposals: proposalEffort,
     workload: workload as TimeReport["workload"],
-    byDate: await withWhat(db, actor, dates),
-    byRecord: await withWhat(db, actor, records),
+    // A record the viewer can't see (or one since deleted) reads as the kind of work.
+    byRecord: records.map((row) => ({
+      ...row,
+      what: (row.recordType && row.recordId ? titles.get(`${row.recordType}:${row.recordId}`) : null)
+        ?? activityLabels[row.activity],
+    })),
     byDay: days,
+    entries: entries as TimeReport["entries"],
+    records: described,
   };
 }
 
-// The title of each row's record, looked up with the viewer's own visibility
-// rules; a record they can't see (or one since deleted) reads as the kind of work.
-async function withWhat<R extends Omit<RecordRow, "what">>(
+type Job = Pick<TimeRecord, "jobType" | "jobId" | "jobTitle" | "jobDate">;
+const NO_JOB: Job = { jobType: null, jobId: null, jobTitle: null, jobDate: null };
+const unique = (ids: (string | null)[]) => [...new Set(ids.filter((id): id is string => Boolean(id)))];
+
+// Each record the entries name, looked up with the viewer's own visibility
+// rules: its title and its job. An event's BEO and tasks belong to the event; a
+// lead, its proposals and the tasks logged on it belong to the lead's event
+// once it has one, else to the lead. A record the viewer can't open (or one
+// since deleted) has no title; one whose event they can't open has no job.
+async function describeRecords(
   db: Db,
   actor: Actor,
-  rows: R[],
-): Promise<(R & { what: string })[]> {
-  const ids = (type: RecordRow["recordType"]) =>
-    [...new Set(rows.filter((row) => row.recordType === type && row.recordId).map((row) => row.recordId!))];
-  const lookups = {
-    event: async (list: string[]) => db.select({ id: events.id, title: events.title }).from(events)
-      .where(and(inArray(events.id, list), isNull(events.archivedAt), visibleEvents(actor))),
-    lead: async (list: string[]) => db.select({ id: leads.id, title: sql<string>`coalesce(nullif(${leads.eventName}, ''), ${leads.name})` }).from(leads)
-      .where(and(inArray(leads.id, list), isNull(leads.archivedAt), visibleLeads(actor))),
-    client: async (list: string[]) => db.select({ id: clients.id, title: clients.name }).from(clients)
-      .where(and(inArray(clients.id, list), isNull(clients.archivedAt), visibleClients(actor))),
-    task: async (list: string[]) => db.select({ id: tasks.id, title: tasks.title }).from(tasks)
-      .where(and(inArray(tasks.id, list), isNull(tasks.archivedAt), visibleTasks(actor))),
-    proposal: async (list: string[]) => can(actor, "proposals.read")
-      ? db.select({ id: proposals.id, title: proposals.title }).from(proposals)
-        .where(and(inArray(proposals.id, list), isNull(proposals.archivedAt), visibleProposals(actor)))
+  entries: { recordType: TrackedRecordType | null; recordId: string | null }[],
+): Promise<TimeRecord[]> {
+  const keys = new Map<string, { recordType: TrackedRecordType; recordId: string }>();
+  for (const { recordType, recordId } of entries)
+    if (recordType && recordId) keys.set(`${recordType}:${recordId}`, { recordType, recordId });
+  const idsOf = (type: TrackedRecordType) =>
+    [...keys.values()].filter((key) => key.recordType === type).map((key) => key.recordId);
+  const when = <T>(ids: string[], load: () => Promise<T[]>) => (ids.length ? load() : Promise.resolve([] as T[]));
+  // Events are read whether or not the viewer may open them, so a lead whose
+  // event they can't open is never shown as a lead with no event yet.
+  const visible = sql<boolean>`coalesce((${visibleEvents(actor) ?? sql`true`}), false)`;
+  const eventRows = (condition: SQL) => db
+    .select({ id: events.id, title: events.title, startsAt: events.startsAt, leadId: events.leadId, visible })
+    .from(events)
+    .where(and(condition, isNull(events.archivedAt)));
+  const [beoRows, proposalRows, taskRows, clientRows] = await Promise.all([
+    when(idsOf("beo"), () => db.select({ id: beos.id, eventId: beos.eventId }).from(beos)
+      .where(and(inArray(beos.id, idsOf("beo")), isNull(beos.archivedAt)))),
+    can(actor, "proposals.read")
+      ? when(idsOf("proposal"), () => db.select({ id: proposals.id, title: proposals.title, leadId: proposals.leadId }).from(proposals)
+        .innerJoin(leads, eq(leads.id, proposals.leadId))
+        .where(and(inArray(proposals.id, idsOf("proposal")), isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor))))
       : [],
-    beo: async (list: string[]) => db.select({ id: beos.id, title: sql<string>`'BEO: ' || ${events.title}` }).from(beos)
-      .innerJoin(events, eq(beos.eventId, events.id))
-      .where(and(inArray(beos.id, list), isNull(beos.archivedAt), isNull(events.archivedAt), visibleEvents(actor))),
-  } as const;
-  const titles = new Map<string, string>();
-  await Promise.all(Object.entries(lookups).map(async ([type, lookup]) => {
-    const list = ids(type as RecordRow["recordType"]);
-    if (!list.length) return;
-    for (const row of await lookup(list)) titles.set(`${type}:${row.id}`, row.title);
-  }));
-  return rows.map((row) => ({
-    ...row,
-    what: (row.recordType && row.recordId ? titles.get(`${row.recordType}:${row.recordId}`) : undefined)
-      ?? activityLabels[row.activity],
-  }));
+    when(idsOf("task"), () => db.select({ id: tasks.id, title: tasks.title, eventId: tasks.eventId, leadId: tasks.leadId }).from(tasks)
+      .where(and(inArray(tasks.id, idsOf("task")), isNull(tasks.archivedAt), visibleTasks(actor)))),
+    when(idsOf("client"), () => db.select({ id: clients.id, title: clients.name }).from(clients)
+      .where(and(inArray(clients.id, idsOf("client")), isNull(clients.archivedAt), visibleClients(actor)))),
+  ]);
+  const leadIds = unique([
+    ...idsOf("lead"),
+    ...proposalRows.map((row) => row.leadId),
+    ...taskRows.map((row) => (row.eventId ? null : row.leadId)),
+  ]);
+  const eventIds = unique([
+    ...idsOf("event"),
+    ...beoRows.map((row) => row.eventId),
+    ...taskRows.map((row) => row.eventId),
+  ]);
+  const [leadRows, eventsById, eventsByLead] = await Promise.all([
+    when(leadIds, () => db.select({
+      id: leads.id,
+      title: sql<string>`coalesce(nullif(${leads.eventName}, ''), ${leads.name})`,
+      date: leads.eventDate,
+    }).from(leads).where(and(inArray(leads.id, leadIds), isNull(leads.archivedAt), visibleLeads(actor)))),
+    when(eventIds, () => eventRows(inArray(events.id, eventIds))),
+    when(leadIds, () => eventRows(inArray(events.leadId, leadIds))),
+  ]);
+  const event = new Map(eventsById.map((row) => [row.id, row]));
+  const leadEvent = new Map(eventsByLead.map((row) => [row.leadId!, row]));
+  const lead = new Map(leadRows.map((row) => [row.id, row]));
+  const eventJob = (row: { id: string; title: string; startsAt: Date; visible: boolean } | undefined): Job =>
+    row?.visible
+      ? { jobType: "event", jobId: row.id, jobTitle: row.title, jobDate: utcToBusinessTime(row.startsAt).date }
+      : NO_JOB;
+  const leadJob = (leadId: string | null): Job => {
+    if (!leadId) return NO_JOB;
+    if (leadEvent.has(leadId)) return eventJob(leadEvent.get(leadId));
+    const row = lead.get(leadId);
+    return row ? { jobType: "lead", jobId: row.id, jobTitle: row.title, jobDate: row.date } : NO_JOB;
+  };
+  const beo = new Map(beoRows.map((row) => [row.id, row]));
+  const proposal = new Map(proposalRows.map((row) => [row.id, row]));
+  const task = new Map(taskRows.map((row) => [row.id, row]));
+  const client = new Map(clientRows.map((row) => [row.id, row]));
+  const describe = (type: TrackedRecordType, id: string): { title: string | null } & Job => {
+    if (type === "event") {
+      const row = event.get(id);
+      return row?.visible ? { title: row.title, ...eventJob(row) } : { title: null, ...NO_JOB };
+    }
+    if (type === "beo") {
+      const row = event.get(beo.get(id)?.eventId ?? "");
+      return row?.visible ? { title: `BEO: ${row.title}`, ...eventJob(row) } : { title: null, ...NO_JOB };
+    }
+    if (type === "lead") {
+      const row = lead.get(id);
+      return row ? { title: row.title, ...leadJob(id) } : { title: null, ...NO_JOB };
+    }
+    if (type === "proposal") {
+      const row = proposal.get(id);
+      return row ? { title: row.title, ...leadJob(row.leadId) } : { title: null, ...NO_JOB };
+    }
+    if (type === "task") {
+      const row = task.get(id);
+      if (!row) return { title: null, ...NO_JOB };
+      return { title: row.title, ...(row.eventId ? eventJob(event.get(row.eventId)) : leadJob(row.leadId)) };
+    }
+    return { title: client.get(id)?.title ?? null, ...NO_JOB };
+  };
+  return [...keys.values()].map(({ recordType, recordId }) => ({ recordType, recordId, ...describe(recordType, recordId) }));
 }

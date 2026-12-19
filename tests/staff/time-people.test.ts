@@ -81,13 +81,31 @@ describe("peopleRows", () => {
     expect(row.name).toBe(ana);
   });
 
-  it("exports one CSV row per person and kind of work", () => {
+  it("splits each total into at most the four groups, adding up to it", () => {
+    for (const row of rows) {
+      expect(row.groups.length).toBeLessThanOrEqual(4);
+      expect(sum(row.groups)).toBe(row.seconds);
+    }
+    const ana = rows.find((row) => row.name === "Ana")!;
+    expect(ana.groups.map((group) => [group.group, group.seconds, group.share])).toEqual([
+      ["sales", 5 * H, 5 / 6],
+      ["other", H, 1 / 6],
+    ]);
+    // A group keeps the detailed kinds that make it up, longest first.
+    expect(ana.groups[0].kinds).toEqual([
+      { activity: "proposal_work", seconds: 3 * H },
+      { activity: "lead_follow_up", seconds: 2 * H },
+    ]);
+    expect(rows.find((row) => row.name === "Cy")!.groups.map((group) => group.group)).toEqual(["planning"]);
+  });
+
+  it("exports one CSV row per person and kind of work, with its group", () => {
     expect(peopleCsvRows(rows)).toEqual([
-      ["Cy", "Event prep", 9 * H],
-      ["Ana", "Proposal work", 3 * H],
-      ["Ana", "Lead follow-up", 2 * H],
-      ["Ana", "General", H],
-      ["Ben", "Kitchen", 30 * 60],
+      ["Cy", "Event planning", "Event prep", 9 * H],
+      ["Ana", "Sales", "Proposal work", 3 * H],
+      ["Ana", "Sales", "Lead follow-up", 2 * H],
+      ["Ana", "Other", "General", H],
+      ["Ben", "Operations", "Kitchen", 30 * 60],
     ]);
   });
 });

@@ -52,6 +52,8 @@ export const liveEditRenames: LiveEditRenames = {
     "calendar.google.disconnect": "settings.google-calendar.disconnect",
     // The pull list cards' button is just Regenerate.
     "event-preparation.event-pull-list-section.regenerate-pull-list": "event-preparation.event-pull-list-section.regenerate",
+    // Time tracking's By event card is Time by event.
+    "time-tracking.time-reports.effort-per-booking": "time-tracking.time-reports.time-by-event",
     // The Sales tracker and Invoices tables moved onto DataTable.
     "invoices.actions": "invoices.table.column.actions",
     "invoices.balance": "invoices.table.column.balance-due",
@@ -1228,6 +1230,14 @@ export const liveEditRenames: LiveEditRenames = {
       // the Workload table.
       "time-tracking.time-reports.summary-view",
       "time-tracking.time-reports.workload",
+      // By event lists each job once, opening onto its proposals, so the
+      // Effort per proposal table went; By date and By event are row lists
+      // that open in place, and an empty range is named.
+      "time-tracking.time-reports.effort-per-proposal",
+      "time-tracking.time-reports.events",
+      "time-tracking.time-reports.no-event-time-yet",
+      "time-tracking.time-reports.proposals",
+      "time-tracking.time-reports.rows",
       // The Events, Partners and Orders tabs' "will be listed
       // here" lines gave way to their tables.
       "marketing-area.events.empty",
@@ -1459,6 +1469,8 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.connections/system-status",
       // The People view (reports.time/people) replaces Workload.
       "reports.time/workload",
+      // By event opens each job onto its proposals: no Effort per proposal card.
+      "reports.time/proposals",
       // Marketing › Overview shows four cards in place of the Notes
       // and pinned note cards; Marketing analytics starts empty. The notes text
       // stays stored (Marketing › Notes lists it).

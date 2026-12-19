@@ -8,6 +8,7 @@ import { useResource } from "../../app/useResource";
 import { PageHeader, Section, Button, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
 import { leadsApi } from "../../services/leads";
 import { timeApi } from "../../services/time-tracking";
+import { activityLabels, eventRows, proposalTotals, workGroupLabels, workGroupOf, workGroups } from "../../../shared/time-tracking";
 import { operationalReportsApi } from "../../services/operational-reports";
 import { T } from "../../app/copy";
 
@@ -45,10 +46,21 @@ function OperationalReportsContent({ embedded, allowed }: { embedded: boolean; a
   const data = report.data;
   const timeData = time.data;
   const leadData = leads.data;
+  // Time per event (its lead, proposals, event page, BEO and tasks) and per
+  // proposal, and each person's time in the four groups of work.
+  const eventTime = timeData ? eventRows(timeData).flatMap((row) => (row.job?.type === "event" ? [{ ...row, job: row.job }] : [])) : [];
+  const proposalTime = timeData ? proposalTotals(timeData) : [];
+  const workload = (timeData?.workload ?? []).reduce<{ userId: string; name: string; group: (typeof workGroups)[number]; seconds: number }[]>((all, row) => {
+    const group = workGroupOf(row.activity);
+    const same = all.find((each) => each.userId === row.userId && each.group === group);
+    if (same) same.seconds += row.seconds;
+    else all.push({ userId: row.userId, name: row.userName ?? row.userId, group, seconds: row.seconds });
+    return all;
+  }, []).sort((a, b) => a.name.localeCompare(b.name) || workGroups.indexOf(a.group) - workGroups.indexOf(b.group));
   const rows: (string | number)[][] = [["Section", "Name", "Detail", "Count", "Value"],
-    ...(timeData?.effort.map((r) => ["Event time", r.title, r.date, r.people, r.seconds]) ?? []),
-    ...(timeData?.proposals.map((r) => ["Proposal time", r.title, r.eventTitle, r.people, r.seconds]) ?? []),
-    ...(timeData?.workload.map((r) => ["Workload", r.userName ?? r.userId, r.activity, 0, r.seconds]) ?? []),
+    ...eventTime.map((r) => ["Event time", r.job.title, r.job.date ?? "", r.people, r.seconds]),
+    ...proposalTime.map((r) => ["Proposal time", r.title, r.jobTitle, r.people, r.seconds]),
+    ...(timeData?.workload.map((r) => ["Workload", r.userName ?? r.userId, `${workGroupLabels[workGroupOf(r.activity)]} · ${activityLabels[r.activity]}`, 0, r.seconds]) ?? []),
     ...(leadData?.bySource.map((r) => ["Lead source", r.source, `${r.converted} converted`, r.leads, r.estimatedClosedCents]) ?? []),
     ...(leadData?.byChannel.map((r) => ["Lead channel", r.channel, `${r.converted} converted`, r.leads, r.estimatedClosedCents]) ?? []),
     ...(data?.rentals.map((r) => ["Rental", r.name, r.itemId, r.reservations, r.quantity]) ?? []),
@@ -68,15 +80,15 @@ function OperationalReportsContent({ embedded, allowed }: { embedded: boolean; a
     </Block>
       {data && timeData && leadData && (
       <Block id="time" name="Time per event and proposal" h={10}>
-      <Section title={<T id="operational-reports.operational-reports.time-per-event-and-proposal">Time per event and proposal</T>}><p><T id="operational-reports.operational-reports.events-proposals" values={{ count: timeData.effort.length, count2: timeData.proposals.length }}>{"{count} events · {count2} proposals"}</T></p>
-        <ul>{timeData.effort.map((r) => <li key={r.eventId}><RecordBubble kind="event" id={r.eventId}>{r.title}</RecordBubble><T id="operational-reports.operational-reports.min" values={{ round: Math.round(r.seconds / 60) }}>{": {round} min"}</T></li>)}</ul>
-        <ul>{timeData.proposals.map((r) => <li key={r.proposalId}><RecordBubble kind="proposal" id={r.proposalId}>{r.title}</RecordBubble><T id="operational-reports.operational-reports.min" values={{ round: Math.round(r.seconds / 60) }}>{": {round} min"}</T></li>)}</ul>
+      <Section title={<T id="operational-reports.operational-reports.time-per-event-and-proposal">Time per event and proposal</T>}><p><T id="operational-reports.operational-reports.events-proposals" values={{ count: eventTime.length, count2: proposalTime.length }}>{"{count} events · {count2} proposals"}</T></p>
+        <ul>{eventTime.map((r) => <li key={r.key}><RecordBubble kind="event" id={r.job.id}>{r.job.title}</RecordBubble><T id="operational-reports.operational-reports.min" values={{ round: Math.round(r.seconds / 60) }}>{": {round} min"}</T></li>)}</ul>
+        <ul>{proposalTime.map((r) => <li key={r.proposalId}><RecordBubble kind="proposal" id={r.proposalId}>{r.title}</RecordBubble><T id="operational-reports.operational-reports.min" values={{ round: Math.round(r.seconds / 60) }}>{": {round} min"}</T></li>)}</ul>
       </Section>
       </Block>
       )}
       {data && timeData && leadData && (
       <Block id="workload" name="Workload by person and activity" h={10}>
-      <Section title={<T id="operational-reports.operational-reports.workload-by-person-and-activity">Workload by person and activity</T>}><ul>{timeData.workload.map((r) => <li key={`${r.userId}:${r.activity}`}><T id="operational-reports.operational-reports.min-2" values={{ value: r.userName ?? r.userId, activity: r.activity, round: Math.round(r.seconds / 60) }}>{"{value} · {activity}: {round} min"}</T></li>)}</ul></Section>
+      <Section title={<T id="operational-reports.operational-reports.workload-by-person-and-activity">Workload by person and activity</T>}><ul>{workload.map((r) => <li key={`${r.userId}:${r.group}`}><T id="operational-reports.operational-reports.min-2" values={{ value: r.name, activity: workGroupLabels[r.group], round: Math.round(r.seconds / 60) }}>{"{value} · {activity}: {round} min"}</T></li>)}</ul></Section>
       </Block>
       )}
       {data && timeData && leadData && (

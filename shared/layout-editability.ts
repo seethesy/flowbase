@@ -71,7 +71,6 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "leads.inbox/lead-table": { tables: ["leads.inbox.table"] },
   "recipes.list/list": { tables: ["recipes.recipe-list"] },
   "reports.time/effort": { tables: ["time-tracking.by-event"] },
-  "reports.time/proposals": { tables: ["time-tracking.by-proposal"] },
   // The People view.
   "reports.time/people": { tables: ["time-tracking.people"] },
   // The By date view.

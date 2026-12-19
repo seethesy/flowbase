@@ -52,11 +52,6 @@
 .time-person { display: inline-flex; align-items: center; gap: 8px; }
 .time-person-chevron { flex: none; color: var(--muted); transition: transform 0.15s; }
 .time-person-chevron.is-open { transform: rotate(90deg); }
-.time-kind-bar { display: flex; width: 100%; min-width: 160px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--soft); }
-.time-kind-bar i { display: block; height: 100%; }
-.time-kind-key { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-weight: 400; color: var(--muted); }
-.time-kind-key > span { display: inline-flex; align-items: center; }
-.time-kind-dot { display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
 .time-split-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; }
 .time-split-tabs button {
   min-height: 28px;
@@ -71,10 +66,101 @@
 }
 .time-split-tabs button.is-on { border-color: var(--primary); background: var(--soft); color: var(--primary-text); font-weight: 600; }
 .time-split-table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 13px; }
-.time-split-table td { padding: 6px 8px; border-bottom: var(--hairline); background: none; }
+.time-split-table td { padding: 6px 8px; border-bottom: var(--hairline); background: none; white-space: normal; }
 .time-split-table td[data-numeric] { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .time-split-bar-cell { width: 30%; }
-.time-split-bar { display: block; height: 6px; border-radius: 3px; background: var(--primary); opacity: 0.55; }
+.time-split-bar { display: block; height: 6px; border-radius: 3px; background: var(--primary); }
+.time-split-kinds { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 2px 0 0 19px; font-size: 11px; color: var(--muted); }
 .time-people-total { margin: 0; padding: 10px 4px 0; font-size: 12px; color: var(--muted); }
 /* The view buttons (People · By event · By date) with room between them. */
 .time-report-views { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* The four groups of work: an icon in the group's colour beside its name. */
+.time-group-name { display: inline-flex; align-items: center; gap: 5px; }
+.time-group-icon { flex: none; }
+.time-group-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+/* A split bar in the groups; each part shows its kinds of work on hover or focus. */
+.time-group-bar { display: flex; width: 100%; min-width: 120px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--soft); }
+.time-group-part {
+  display: block;
+  flex: none;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: default;
+}
+.time-group-part:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; }
+.time-group-tip-head { display: block; margin-bottom: 4px; font-weight: 600; }
+.time-group-tip-head .time-group-name { display: inline-flex; }
+.time-group-tip-kinds { display: grid; gap: 2px; color: var(--muted); }
+
+/* By date and By event: rows that open in place onto their lines. */
+.time-report-table td.time-open-toggle,
+.time-report-table th:first-child { width: 28px; padding-right: 0; }
+.time-open-row { cursor: pointer; }
+.time-row-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.time-row-name { font-weight: 600; white-space: normal; }
+.time-row-name .record-bubble { font-weight: 500; }
+.time-row-date { margin-left: 8px; font-weight: 400; color: var(--muted); }
+.time-row-tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--text); font-size: 11px; font-weight: 500; }
+.time-row-none { color: var(--muted); font-weight: 400; }
+.time-row-split { width: 30%; min-width: 140px; }
+.time-row-total { width: 1%; }
+.time-day-head th { padding-top: 16px; background: none; color: var(--text); font-size: 12px; font-weight: 400; white-space: normal; }
+.time-open-detail td { padding: 0 15px 8px; background: none; white-space: normal; }
+.time-open-detail:hover { background: none; }
+.time-lines { margin: 0; padding: 0; list-style: none; }
+.time-lines li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-items);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--table-divider);
+}
+.time-lines li:last-child { border-bottom: 0; }
+.time-line-what { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+.time-line-types { color: var(--muted); }
+.time-line-time { flex: none; font-variant-numeric: tabular-nums; }
+.time-sort { padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; color: inherit; font: inherit; cursor: pointer; }
+
+/* On a phone the split bar sits under the name, the total stays on the
+   right, and opened lines wrap under the row. */
+@media (max-width: 640px) {
+  .time-report-table thead { display: none; }
+  .time-report-table tr.time-open-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-areas: "toggle name total" ". people people" ". split split";
+    align-items: center;
+    border-bottom: 1px solid var(--table-divider);
+  }
+  .time-report-table tr.time-open-row > td { border-bottom: 0; padding: 6px 8px; }
+  .time-report-table tr.time-open-row > td.time-open-toggle { grid-area: toggle; }
+  .time-report-table tr.time-open-row > td.time-row-name { grid-area: name; }
+  .time-report-table tr.time-open-row > td.time-row-total { grid-area: total; width: auto; }
+  .time-report-table tr.time-open-row > td.time-row-split { grid-area: split; width: auto; min-width: 0; }
+  .time-report-table tr.time-open-row > td[data-numeric]:not(.time-row-total) { grid-area: people; text-align: left; color: var(--muted); }
+  .time-report-table tr.time-open-detail { display: block; }
+  .time-report-table tr.time-open-detail > td { display: block; padding: 0 8px 8px 36px; }
+  .time-report-table tr.time-open-detail > td:empty { display: none; }
+  .time-report-table tr.time-day-head { display: block; }
+  .time-report-table tr.time-day-head > th { display: block; padding: 12px 8px 4px; }
+  .time-lines li { align-items: flex-start; }
+}

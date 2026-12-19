@@ -1,27 +1,39 @@
 import { proposalPath } from "../../../shared/proposals";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronRight, Clock, Download } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleEllipsis, Clock, Download, Package, TrendingUp, type LucideIcon } from "lucide-react";
 import { DateFilter, paramFilters, TableActions } from "../../components/filter-row";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   activityLabels,
+  dateCsvRows,
+  dateGroups,
+  eventCsvRows,
+  eventRows,
   peopleCsvRows,
   peopleRows,
   timeReportView,
-  type ActivityType,
-  type DateRow,
-  type EffortRow,
+  workGroupLabels,
+  workGroups,
+  type DateLine,
+  type EventRow,
+  type GroupSplit,
   type PersonRow,
-  type ProposalEffortRow,
   type RecordRow,
+  type TimeReport,
+  type TrackedRecordType,
+  type WorkGroup,
+  type WorkLine,
 } from "../../../shared/time-tracking";
-import { addLocalDays, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
-import { csvFileName, downloadCsv, toCsv } from "../../services/csv";
+import { addLocalDays, formatBusinessDate, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { csvDate, csvFileName, downloadCsv, toCsv } from "../../services/csv";
 import { timeApi } from "../../services/time-tracking";
 import { staffApi } from "../../services/staff";
 import { Dropdown } from "../../components/ui/Dropdown";
+import { placeHint } from "../../components/shared/add-form";
+import { LoadMore } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import {
   Button,
@@ -43,7 +55,7 @@ import "./time-tracking.css";
 
 import { trackingNoticeText } from "../../components/TrackingNotice";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
-import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
+import { LayoutRow } from "../../app/live-edit/layout-row";
 
 // The time tracking section of the Settings screen.
 export function TimeTrackingSettings() {
@@ -60,12 +72,7 @@ export function TimeTrackingSettings() {
   );
 }
 
-// The booking's booked total; a dash when none is recorded or the viewer
-// may not see it.
-const bookedTotal = (cents: number | null) =>
-  cents === null
-    ? "—"
-    : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 const duration = (seconds: number) => {
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return `${minutes} min`;
@@ -75,10 +82,9 @@ const duration = (seconds: number) => {
 const daysAgo = (days: number) =>
   addLocalDays(utcToBusinessTime(new Date()).date, -days);
 
-// Hours with two decimals for the By date table.
+// Hours with two decimals for the By date export.
 const hours = (seconds: number) => (seconds / 3600).toFixed(2);
-// The page a By date or By record row's record opens, when it has one the
-// viewer can see.
+// The page a By record row's record opens, when it has one the viewer can see.
 const recordPath = (row: Pick<RecordRow, "recordId" | "recordType" | "what" | "activity">) => {
   if (!row.recordId || row.what === activityLabels[row.activity]) return null;
   if (row.recordType === "event") return `/events/${row.recordId}`;
@@ -92,10 +98,19 @@ const recordPath = (row: Pick<RecordRow, "recordId" | "recordType" | "what" | "a
 const recordKind = (type: RecordRow["recordType"]): Exclude<RecordKind, "beo"> | null =>
   type === "event" || type === "lead" || type === "proposal" || type === "task" || type === "client" ? type : null;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-// Each kind of work's colour in the Split bars and the colour key (tokens.css).
-const kindColor = (activity: ActivityType) => `var(--time-${activity.replace(/_/g, "-")})`;
+// Each group's colour and icon, the same in every view (tokens.css); its name
+// always shows beside them, so colour is never the only cue.
+const groupColor = (group: WorkGroup) => `var(--time-group-${group})`;
+const groupIcons: Record<WorkGroup, LucideIcon> = {
+  sales: TrendingUp,
+  planning: CalendarDays,
+  operations: Package,
+  other: CircleEllipsis,
+};
 const ALL_USERS = "__all__";
 const isDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
+// By date shows this many days at a time, then Show more.
+const DAYS_PER_PAGE = 7;
 
 export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
   // Dates, users and the view live in the URL so a link reproduces the view.
@@ -113,6 +128,14 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
     return next;
   });
   const setSplit = (userId: string, mode: SplitMode) => setOpenRows((current) => new Map(current).set(userId, mode));
+  // By date's person rows and By event's rows open in place too, several at
+  // once; they stay open while the page is open, refreshes included.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const toggleOpened = (key: string) => setOpened((current) => {
+    const next = new Set(current);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
   // Clear goes back to the last 30 days and everyone.
   const filters = paramFilters(["from", "to", "users"], params, setParams);
   const setParam = (key: string, value: string | null) => setParams((current) => {
@@ -137,73 +160,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
   ].filter((option, index, all) => all.findIndex((other) => other.value === option.value) === index)
     .sort((a, b) => a.label.localeCompare(b.label));
   const selectAll = useCopy("time-tracking.time-reports.select-all", "Select all");
-  const dateColumns: ColumnDef<DateRow, unknown>[] = [
-    { accessorKey: "date", header: "Date" },
-    { accessorKey: "userName", header: "User" },
-    {
-      accessorKey: "what",
-      header: "What",
-      cell: ({ row }) => {
-        const path = recordPath(row.original);
-        const kind = recordKind(row.original.recordType);
-        return path && kind ? <RecordBubble kind={kind} id={row.original.recordId!} to={path}>{row.original.what}</RecordBubble> : row.original.what;
-      },
-    },
-    {
-      accessorKey: "seconds",
-      header: "Hours",
-      cell: (c) => hours(c.row.original.seconds),
-      meta: { csv: (row) => hours(row.seconds) },
-    },
-  ];
-  const effortColumns: ColumnDef<EffortRow, unknown>[] = [
-    {
-      accessorKey: "title",
-      header: "Event",
-      cell: (c) => (
-        <RecordBubble kind="event" id={c.row.original.eventId}>
-          {c.row.original.title}
-        </RecordBubble>
-      ),
-    },
-    { accessorKey: "date", header: "Date" },
-    { accessorKey: "clientName", header: "Client" },
-    {
-      accessorKey: "bookedTotalCents",
-      header: "Booked total",
-      cell: (c) => bookedTotal(c.row.original.bookedTotalCents),
-      meta: { csv: (row) => bookedTotal(row.bookedTotalCents) },
-    },
-    { accessorKey: "people", header: "People" },
-    {
-      accessorKey: "seconds",
-      header: "Time",
-      cell: (c) => duration(c.row.original.seconds),
-      meta: { csv: (row) => duration(row.seconds) },
-    },
-  ];
-  // A proposal's time also counts toward its event's row above.
-  const proposalColumns: ColumnDef<ProposalEffortRow, unknown>[] = [
-    {
-      accessorKey: "title",
-      header: "Proposal",
-      cell: (c) => (
-        <RecordBubble kind="proposal" id={c.row.original.proposalId}>
-          {c.row.original.title}
-        </RecordBubble>
-      ),
-    },
-    { accessorKey: "eventTitle", header: "Event" },
-    { accessorKey: "people", header: "People" },
-    {
-      accessorKey: "seconds",
-      header: "Time",
-      cell: (c) => duration(c.row.original.seconds),
-      meta: { csv: (row) => duration(row.seconds) },
-    },
-  ];
-  // One row per person with their total; Split is a bar coloured by
-  // kind of work.
+  // One row per person with their total; Split is a bar in the four
+  // groups of work.
   const peopleColumns: ColumnDef<PersonRow, unknown>[] = [
     {
       id: "person",
@@ -233,21 +191,45 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       enableSorting: false,
       enableGlobalFilter: false,
       meta: { numeric: false },
-      cell: ({ row }) => <KindBar kinds={row.original.kinds} />,
+      cell: ({ row }) => <GroupBar groups={row.original.groups} />,
     },
   ];
   const data = report.data;
   const people = useMemo(() => (data ? peopleRows(data) : []), [data]);
-  const shownKinds = [...new Set(people.flatMap((person) => person.kinds.map((kind) => kind.activity)))]
-    .sort((a, b) => Object.keys(activityLabels).indexOf(a) - Object.keys(activityLabels).indexOf(b));
+  const days = useMemo(() => (data ? dateGroups(data) : []), [data]);
+  const jobs = useMemo(() => (data ? eventRows(data) : []), [data]);
   const allSeconds = people.reduce((sum, person) => sum + person.seconds, 0);
+  // By date pages by day; a new range or set of people starts again.
+  const listKey = `${from}|${to}|${userIds.join(",")}`;
+  const [shown, setShown] = useState({ listKey, days: DAYS_PER_PAGE });
+  const shownDays = shown.listKey === listKey ? shown.days : DAYS_PER_PAGE;
   const exportPeople = () => downloadCsv(csvFileName("time by person"), toCsv(
-    ["Person", "Kind of work", "Time"],
-    peopleCsvRows(people).map(([name, kind, seconds]) => [name, kind, duration(seconds)]),
+    ["Person", "Group", "Kind of work", "Time"],
+    peopleCsvRows(people).map(([name, group, kind, seconds]) => [name, group, kind, duration(seconds)]),
   ));
-  // The report's filter row heads its first table, Time by date or
-  // Effort per booking.
+  const exportDates = () => data && downloadCsv(csvFileName("time by date"), toCsv(
+    ["Date", "User", "Group", "Kind of work", "What", "Hours"],
+    dateCsvRows(data).map(([date, user, group, kind, what, seconds]) => [csvDate(date), user, group, kind, what, hours(seconds)]),
+  ));
+  const exportEvents = () => downloadCsv(csvFileName("time by event"), toCsv(
+    ["Event", "Date", "Record", "Work", "Time"],
+    eventCsvRows(jobs).map(([event, date, record, work, seconds]) => [event, csvDate(date), record, work, duration(seconds)]),
+  ));
+  const exportButton = (onClick: () => void) => (
+    <Button variant="outline" onClick={onClick}>
+      <Download size={16} /><T id="time-tracking.time-reports.export-csv">Export CSV</T>
+    </Button>
+  );
+  // A range with no time says so, naming the range.
+  const noTime = (
+    <EmptyState icon={Clock}
+      title={<T id="time-tracking.time-reports.no-time-in-range" values={{ from: formatBusinessDate(from), to: formatBusinessDate(to) }}>{"No time recorded from {from} to {to}"}</T>}
+    />
+  );
+  // The report's filter row heads each view's card, with the groups'
+  // colour key under it.
   const filterRow = (
+    <>
       <FilterBar state={filters} actionsOf={`time-tracking.${view === "people" ? "people" : view}`}>
         {/* date pills, as on every list page. */}
         <DateFilter label={<T id="time-tracking.time-reports.from">From</T>} value={from} max={to}
@@ -289,7 +271,10 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
           </Button>
         </span>
       </FilterBar>
+      <GroupKey />
+    </>
   );
+  const state = report.error ? <ErrorText message={report.error} /> : !data ? <LoadingSkeleton /> : null;
   return (
     <>
       {!embedded && <PageHeader pageKey="reports.time"
@@ -308,21 +293,12 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       <PageGrid pageKey="reports.time">
       {view === "people" && (
       <Block id="people" name="Time by person" h={16}>
-          <Section title={<T id="time-tracking.time-reports.time-by-person">Time by person</T>}
-            action={shownKinds.length ? <LayoutItem id="time-tracking.kind-key" name="Colour key"><KindKey kinds={shownKinds} /></LayoutItem> : undefined}>
+          <Section title={<T id="time-tracking.time-reports.time-by-person">Time by person</T>}>
             {filterRow}
-            {report.error ? (
-              <ErrorText message={report.error} />
-            ) : !data ? (
-              <LoadingSkeleton />
-            ) : people.length ? (
+            {state ?? (people.length ? (
               <>
-                {/* one CSV row per person and kind of work. */}
-                <TableActions table="time-tracking.people">
-                  <Button variant="outline" onClick={exportPeople}>
-                    <Download size={16} /><T id="time-tracking.time-reports.export-csv">Export CSV</T>
-                  </Button>
-                </TableActions>
+                {/* one CSV row per person and kind of work, with its group. */}
+                <TableActions table="time-tracking.people">{exportButton(exportPeople)}</TableActions>
                 <DataTable copyKey="time-tracking.time-reports" tableKey="time-tracking.people"
                   data={people}
                   columns={peopleColumns}
@@ -345,7 +321,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
               <EmptyState icon={Clock}
                 title={<T id="time-tracking.time-reports.no-time-recorded">No time recorded</T>}
               />
-            )}
+            ))}
           </Section>
       </Block>
       )}
@@ -353,93 +329,334 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       <Block id="by-date" name="Time by date" h={16}>
           <Section title={<T id="time-tracking.time-reports.by-date">Time by date</T>}>
             {filterRow}
-            {report.error ? (
-              <ErrorText message={report.error} />
-            ) : !data ? (
-              <LoadingSkeleton />
-            ) : data.byDate.length ? (
-              <DataTable copyKey="time-tracking.time-reports" tableKey="time-tracking.by-date"
-                data={data.byDate}
-                columns={dateColumns}
-                label={<T id="time-tracking.time-reports.rows">rows</T>}
-                exportName="time by date"
-              />
-            ) : (
-              <EmptyState icon={Clock}
-                title={<T id="time-tracking.time-reports.no-time-recorded">No time recorded</T>}
-              />
-            )}
+            {state ?? (days.length ? (
+              <>
+                <TableActions table="time-tracking.by-date">{exportButton(exportDates)}</TableActions>
+                <DateTable days={days.slice(0, shownDays)} opened={opened} onToggle={toggleOpened} />
+                <LoadMore
+                  list={{ hasMore: shownDays < days.length, loadingMore: false, loadMore: () => setShown({ listKey, days: shownDays + DAYS_PER_PAGE }) }}
+                  label={<T id="time-tracking.time-reports.show-more">Show more</T>}
+                />
+              </>
+            ) : noTime)}
           </Section>
       </Block>
       )}
       {view === "by-event" && (
-      <Block id="effort" name="Effort per booking" h={16}>
-          <Section title={<T id="time-tracking.time-reports.effort-per-booking">Effort per booking</T>}>
+      <Block id="effort" name="Time by event" h={16}>
+          <Section title={<T id="time-tracking.time-reports.time-by-event">Time by event</T>}>
             {filterRow}
-            {report.error ? (
-              <ErrorText message={report.error} />
-            ) : !data ? (
-              <LoadingSkeleton />
-            ) : data.effort.length ? (
-              <DataTable copyKey="time-tracking.time-reports" tableKey="time-tracking.by-event"
-                data={data.effort}
-                columns={effortColumns}
-                label={<T id="time-tracking.time-reports.events">events</T>}
-                exportName="time by event"
-              />
-            ) : (
-              <EmptyState icon={Clock}
-                title={<T id="time-tracking.time-reports.no-event-time-yet">No event time yet</T>}
-              />
-            )}
+            {state ?? (data && jobs.length ? (
+              <>
+                <TableActions table="time-tracking.by-event">{exportButton(exportEvents)}</TableActions>
+                <EventTable rows={jobs} records={data.records} opened={opened} onToggle={toggleOpened} />
+              </>
+            ) : noTime)}
           </Section>
       </Block>
       )}
-          {view === "by-event" && data && data.proposals.length > 0 && (
-            <Block id="proposals" name="Effort per proposal" h={12}>
-            <Section title={<T id="time-tracking.time-reports.effort-per-proposal">Effort per proposal</T>}>
-              <DataTable copyKey="time-tracking.time-reports" tableKey="time-tracking.by-proposal"
-                data={data.proposals}
-                columns={proposalColumns}
-                label={<T id="time-tracking.time-reports.proposals">proposals</T>}
-                exportName="time by proposal"
-              />
-            </Section>
-            </Block>
-          )}
       </PageGrid>
     </>
   );
 }
 
+// A group's icon in its colour and its name.
+function GroupName({ group }: { group: WorkGroup }) {
+  const Icon = groupIcons[group];
+  return (
+    <span className="time-group-name">
+      <Icon size={13} aria-hidden className="time-group-icon" style={{ color: groupColor(group) }} />
+      <LabelT id="labels.time-group" value={group}>{workGroupLabels[group]}</LabelT>
+    </span>
+  );
+}
+
+// The colour key under the filter row: the four groups.
+function GroupKey() {
+  const label = useCopy("time-tracking.time-reports.kinds-of-work", "Kinds of work");
+  return (
+    <ul className="time-group-key" aria-label={label}>
+      {workGroups.map((group) => <li key={group}><GroupName group={group} /></li>)}
+    </ul>
+  );
+}
+
+// A split bar in the four groups. Hovering or focusing a group's part shows
+// its total and the detailed kinds of work that make it up.
+function GroupBar({ groups }: { groups: GroupSplit[] }) {
+  return (
+    <span className="time-group-bar">
+      {groups.map((group) => <GroupSegment key={group.group} group={group} />)}
+    </span>
+  );
+}
+
+function GroupSegment({ group }: { group: GroupSplit }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const part = useRef<HTMLButtonElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { setPosition(null); return; }
+    if (part.current && tip.current)
+      setPosition(placeHint(part.current.getBoundingClientRect(),
+        { width: tip.current.offsetWidth, height: tip.current.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight }));
+  }, [open]);
+  const style: CSSProperties = position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: "hidden" };
+  const content = (
+    <>
+      <strong className="time-group-tip-head"><GroupName group={group.group} />{` · ${duration(group.seconds)}`}</strong>
+      <span className="time-group-tip-kinds">
+        {group.kinds.map((kind) => (
+          <span key={kind.activity}>
+            <LabelT id="labels.time-activity" value={kind.activity}>{activityLabels[kind.activity]}</LabelT>
+            {` ${duration(kind.seconds)}`}
+          </span>
+        ))}
+      </span>
+    </>
+  );
+  return (
+    <>
+      <button ref={part} type="button" className="time-group-part"
+        style={{ width: `${group.share * 100}%`, background: groupColor(group.group) }}
+        aria-describedby={id}
+        onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+        onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
+        onClick={(event) => event.stopPropagation()}>
+        <span className="sr-only"><GroupName group={group.group} />{` ${duration(group.seconds)}, ${percent(group.share)}`}</span>
+      </button>
+      {open
+        ? createPortal(<span ref={tip} role="tooltip" id={id} className="hint-tip__text time-group-tip" data-open style={style}>{content}</span>, document.body)
+        : <span role="tooltip" id={id} className="hint-tip__text time-group-tip">{content}</span>}
+    </>
+  );
+}
+
+// The kinds of record a line's time touched: "lead and proposal".
+function RecordTypes({ types }: { types: TrackedRecordType[] }) {
+  const and = useCopy("time-tracking.time-reports.and", "and");
+  return (
+    <span className="time-line-types">
+      {types.map((type, index) => (
+        <Fragment key={type}>
+          {index > 0 && (index === types.length - 1 ? ` ${and} ` : ", ")}
+          <LabelT id="labels.time-record" value={type}>{recordTypeNames[type]}</LabelT>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+const recordTypeNames: Record<TrackedRecordType, string> = {
+  lead: "lead",
+  proposal: "proposal",
+  event: "event",
+  beo: "BEO",
+  task: "task",
+  client: "client",
+};
+
+// A row that opens in place: the chevron button says whether it's open; a
+// click anywhere on the row but a link opens it too.
+function OpenRow({ open, label, onToggle, children, detail, span }: {
+  open: boolean;
+  label: string;
+  // The columns after the chevron's, which the opened lines span.
+  span: number;
+  onToggle: () => void;
+  children: ReactNode;
+  detail: ReactNode;
+}) {
+  return (
+    <>
+      <tr className={open ? "time-open-row is-open" : "time-open-row"}
+        onClick={(event) => { if (!(event.target as HTMLElement).closest("a")) onToggle(); }}>
+        <td className="time-open-toggle">
+          <button type="button" className="time-row-toggle" aria-expanded={open} aria-label={label}
+            onClick={(event) => { event.stopPropagation(); onToggle(); }}>
+            <ChevronRight size={14} aria-hidden className={open ? "time-person-chevron is-open" : "time-person-chevron"} />
+          </button>
+        </td>
+        {children}
+      </tr>
+      {open && <tr className="time-open-detail"><td /><td colSpan={span}>{detail}</td></tr>}
+    </>
+  );
+}
+
+// By date: each day, newest first, with one row per person.
+function DateTable({ days, opened, onToggle }: { days: ReturnType<typeof dateGroups>; opened: ReadonlySet<string>; onToggle: (key: string) => void }) {
+  return (
+    <div className="table-scroll">
+      <table className="time-report-table" data-testid="time-by-date">
+        <thead>
+          <tr>
+            <th aria-hidden />
+            <th><T id="time-tracking.time-reports.column.person">Person</T></th>
+            <th><T id="time-tracking.time-reports.column.split">Split</T></th>
+            <th data-numeric><T id="time-tracking.time-reports.column.total">Total</T></th>
+          </tr>
+        </thead>
+        {days.map((day) => (
+          <tbody key={day.date} data-date={day.date}>
+            <tr className="time-day-head">
+              <th colSpan={4} scope="rowgroup">
+                <strong>{formatBusinessWeekdayDate(day.date)}</strong>
+                {" · "}
+                <Plural id="time-tracking.time-reports.people-count" count={day.people.length} one="{count} person" other="{count} people" />
+                {` · ${duration(day.seconds)}`}
+              </th>
+            </tr>
+            {day.people.map((person) => (
+              <OpenRow key={person.key} span={3} open={opened.has(person.key)} label={person.name} onToggle={() => onToggle(person.key)}
+                detail={<DateLines lines={person.lines} />}>
+                <td className="time-row-name">{person.name}</td>
+                <td className="time-row-split"><GroupBar groups={person.groups} /></td>
+                <td data-numeric className="time-row-total"><strong>{duration(person.seconds)}</strong></td>
+              </OpenRow>
+            ))}
+          </tbody>
+        ))}
+      </table>
+    </div>
+  );
+}
+
+// What a person worked on in a day: one line per job (or record) and group,
+// longest first. A line's name opens its record.
+function DateLines({ lines }: { lines: DateLine[] }) {
+  return (
+    <ul className="time-lines" data-testid="time-day-lines">
+      {lines.map((line) => (
+        <li key={line.key}>
+          <span className="time-line-what">
+            <GroupName group={line.group} />
+            {" · "}
+            {line.owner
+              ? <RecordBubble kind={line.owner.type} id={line.owner.id}>{line.owner.title}</RecordBubble>
+              : <T id="time-tracking.time-reports.not-tied-to-a-record">not tied to a record</T>}
+            {line.owner && <RecordTypes types={line.recordTypes} />}
+          </span>
+          <span className="time-line-time">{duration(line.seconds)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// By event: one row per job, largest first (or by date from the Event header),
+// with time tied to no event or lead last.
+type EventSort = "total" | "newest" | "oldest";
+function EventTable({ rows, records, opened, onToggle }: {
+  rows: EventRow[];
+  records: TimeReport["records"];
+  opened: ReadonlySet<string>;
+  onToggle: (key: string) => void;
+}) {
+  const [sort, setSort] = useState<EventSort>("total");
+  const noEvent = useCopy("time-tracking.time-reports.not-tied-to-an-event-or-lead", "Not tied to an event or lead");
+  const titles = useMemo(() => new Map(records.map((record) => [`${record.recordType}:${record.recordId}`, record.title])), [records]);
+  const sorted = sort === "total" ? rows : [...rows].sort((a, b) => {
+    if (!a.job || !b.job) return Number(!a.job) - Number(!b.job);
+    const order = (a.job.date ?? "").localeCompare(b.job.date ?? "");
+    return sort === "newest" ? -order : order;
+  });
+  return (
+    <div className="table-scroll">
+      <table className="time-report-table" data-testid="time-by-event">
+        <thead>
+          <tr>
+            <th aria-hidden />
+            <th aria-sort={sort === "total" ? "none" : sort === "newest" ? "descending" : "ascending"}>
+              <button type="button" className="time-sort" onClick={() => setSort(sort === "newest" ? "oldest" : "newest")}>
+                <T id="time-tracking.time-reports.column.event">Event</T>
+              </button>
+            </th>
+            <th data-numeric><T id="time-tracking.time-reports.column.people">People</T></th>
+            <th><T id="time-tracking.time-reports.column.split">Split</T></th>
+            <th data-numeric aria-sort={sort === "total" ? "descending" : "none"}>
+              <button type="button" className="time-sort" onClick={() => setSort("total")}>
+                <T id="time-tracking.time-reports.column.total">Total</T>
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((row) => (
+            <OpenRow key={row.key} span={4} open={opened.has(row.key)} label={row.job?.title ?? noEvent} onToggle={() => onToggle(row.key)}
+              detail={<EventLines row={row} titles={titles} />}>
+              <td className="time-row-name">
+                {row.job ? (
+                  <>
+                    <RecordBubble kind={row.job.type} id={row.job.id}>{row.job.title}</RecordBubble>
+                    {row.job.date && <span className="time-row-date">{formatBusinessDate(row.job.date)}</span>}
+                    {row.job.type === "lead" && <span className="time-row-tag"><T id="time-tracking.time-reports.lead-no-event-yet">Lead, no event yet</T></span>}
+                  </>
+                ) : <span className="time-row-none">{noEvent}</span>}
+              </td>
+              <td data-numeric><Plural id="time-tracking.time-reports.people-count" count={row.people} one="{count} person" other="{count} people" /></td>
+              <td className="time-row-split"><GroupBar groups={row.groups} /></td>
+              <td data-numeric className="time-row-total"><strong>{duration(row.seconds)}</strong></td>
+            </OpenRow>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// An opened By event row: its linked work, one line each, adding up to the row.
+// Each line opens its record, or the list of them on the job's page.
+function EventLines({ row, titles }: { row: EventRow; titles: Map<string, string | null> }) {
+  const jobPath = row.job ? `/${row.job.type === "event" ? "events" : "leads"}/${row.job.id}` : null;
+  const line = (work: WorkLine) => {
+    const [only] = work.recordIds;
+    const many = work.recordIds.length > 1;
+    const count = work.recordIds.length;
+    switch (work.kind) {
+      case "lead":
+        return <RecordBubble kind="lead" id={only}><T id="time-tracking.time-reports.line.lead" values={{ name: titles.get(`lead:${only}`) ?? "" }}>{"Lead · {name}"}</T></RecordBubble>;
+      case "proposals":
+        return <RecordBubble kind="proposal" id={only} to={many && jobPath ? jobPath : proposalPath(only)}>
+          <Plural id="time-tracking.time-reports.line.proposals" count={count} one="Proposals · {count} version" other="Proposals · {count} versions" />
+        </RecordBubble>;
+      case "event":
+        return <RecordBubble kind="event" id={only}><T id="time-tracking.time-reports.line.event-page">Event page</T></RecordBubble>;
+      case "beo":
+        return <RecordBubble kind="beo" to={!many && row.job ? `/events/${row.job.id}/beo/${only}` : jobPath ?? "/"}>
+          <T id="time-tracking.time-reports.line.beo">BEO</T>
+        </RecordBubble>;
+      case "tasks":
+        return <RecordBubble kind="task" id={only} to={many ? jobPath ?? "/tasks/all" : `/tasks/${only}`}>
+          <T id="time-tracking.time-reports.line.tasks" values={{ count }}>{"Tasks · {count}"}</T>
+        </RecordBubble>;
+      case "clients":
+        return <RecordBubble kind="client" id={only} to={many ? "/clients" : `/clients/${only}`}>
+          <T id="time-tracking.time-reports.line.clients" values={{ count }}>{"Clients · {count}"}</T>
+        </RecordBubble>;
+      default:
+        return <span className="time-row-none"><T id="time-tracking.time-reports.line.none">Not tied to a record</T></span>;
+    }
+  };
+  return (
+    <ul className="time-lines" data-testid="time-event-lines">
+      {row.lines.map((work) => (
+        <li key={work.kind} data-line={work.kind}>
+          <span className="time-line-what">{line(work)}</span>
+          <span className="time-line-time">{duration(work.seconds)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // An opened People row: the person's time by kind of work (the
-// default), by record or by New York day. Each split adds up to the row's total.
+// default, in the four groups), by record or by New York day. Each split adds
+// up to the row's total.
 type SplitMode = "kind" | "record" | "day";
-
-function KindBar({ kinds }: { kinds: PersonRow["kinds"] }) {
-  return (
-    <span className="time-kind-bar" role="img"
-      aria-label={kinds.map((kind) => `${activityLabels[kind.activity]} ${percent(kind.share)}`).join(", ")}>
-      {kinds.map((kind) => (
-        <i key={kind.activity} style={{ width: `${kind.share * 100}%`, background: kindColor(kind.activity) }}
-          title={`${activityLabels[kind.activity]}: ${duration(kind.seconds)}`} />
-      ))}
-    </span>
-  );
-}
-
-function KindKey({ kinds }: { kinds: ActivityType[] }) {
-  return (
-    <span className="time-kind-key">
-      {kinds.map((activity) => (
-        <span key={activity}>
-          <i className="time-kind-dot" style={{ background: kindColor(activity) }} aria-hidden />
-          <LabelT id="labels.time-activity" value={activity}>{activityLabels[activity]}</LabelT>
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function PersonSplitView({ person, mode, onMode }: { person: PersonRow; mode: SplitMode; onMode: (mode: SplitMode) => void }) {
   const tab = (value: SplitMode, label: ReactNode) => (
@@ -456,15 +673,22 @@ function PersonSplitView({ person, mode, onMode }: { person: PersonRow; mode: Sp
       </span>
       <table className="time-split-table">
         <tbody>
-          {mode === "kind" && person.kinds.map((kind) => (
-            <tr key={kind.activity}>
+          {mode === "kind" && person.groups.map((group) => (
+            <tr key={group.group}>
               <td>
-                <i className="time-kind-dot" style={{ background: kindColor(kind.activity) }} aria-hidden />
-                <LabelT id="labels.time-activity" value={kind.activity}>{activityLabels[kind.activity]}</LabelT>
+                <GroupName group={group.group} />
+                <span className="time-split-kinds">
+                  {group.kinds.map((kind) => (
+                    <span key={kind.activity}>
+                      <LabelT id="labels.time-activity" value={kind.activity}>{activityLabels[kind.activity]}</LabelT>
+                      {` ${duration(kind.seconds)}`}
+                    </span>
+                  ))}
+                </span>
               </td>
-              <td data-numeric>{duration(kind.seconds)}</td>
-              <td data-numeric>{percent(kind.share)}</td>
-              <td className="time-split-bar-cell"><span className="time-split-bar" style={{ width: `${kind.share * 100}%` }} /></td>
+              <td data-numeric>{duration(group.seconds)}</td>
+              <td data-numeric>{percent(group.share)}</td>
+              <td className="time-split-bar-cell"><span className="time-split-bar" style={{ width: `${group.share * 100}%`, background: groupColor(group.group) }} /></td>
             </tr>
           ))}
           {mode === "record" && person.records.map((record) => {

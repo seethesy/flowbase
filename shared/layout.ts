@@ -743,7 +743,6 @@ export const layoutTables: Record<string, LayoutTable> = {
   "lead-dashboard.by-salesperson": { title: "By salesperson", source: null, locked: [], code: [] },
   "lead-dashboard.by-status": { title: "By status", source: null, locked: [], code: [] },
   "time-tracking.by-event": { title: "By event", source: null, locked: [], code: [] },
-  "time-tracking.by-proposal": { title: "By proposal", source: null, locked: [], code: [] },
   // The People view (Workload is gone; People replaces it).
   "time-tracking.people": { title: "Time by person", source: null, locked: [], code: [] },
   "time-tracking.by-date": { title: "By date", source: null, locked: [], code: [] },
