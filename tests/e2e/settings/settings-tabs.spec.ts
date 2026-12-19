@@ -233,9 +233,17 @@ test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fi
     await expect(panel.locator("section.panel").first()).toBeVisible();
     // Measure the loaded content, not a first-load placeholder.
     await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
-    if (path.startsWith("staff"))
-      expect(await page.evaluate(() => document.documentElement.scrollHeight
-        - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom)), path).toBeLessThan(2000);
+    if (path.startsWith("staff")) {
+      const { height, parts } = await page.evaluate(() => ({
+        height: document.documentElement.scrollHeight
+          - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom),
+        // On failure, what takes the room: the page's parts and each card.
+        parts: [...document.querySelectorAll(".app-main > *, #main-content > *, #sub-panel [data-block-id]")]
+          .map((element) => `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}.${[...element.classList].join(".")}`
+            + `${(element as HTMLElement).dataset.blockId ? `[${(element as HTMLElement).dataset.blockId}]` : ""} ${Math.round(element.getBoundingClientRect().height)}px`),
+      }));
+      expect(height, `${path}\n${parts.join("\n")}`).toBeLessThan(2000);
+    }
     await startEditing(page);
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
     await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));

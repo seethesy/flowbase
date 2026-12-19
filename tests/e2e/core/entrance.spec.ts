@@ -230,14 +230,20 @@ test.describe("page changes", () => {
     expect(leads.placeholderSeen).toBe(false);
     await expect(page.locator("html.page-waiting")).toHaveCount(0);
 
-    // Back to Events, whose data is cached: straight in with content.
+    // Back to Events, whose data is cached: straight in with content. The
+    // held Leads responses are released first, so only Events' own loading counts.
+    await page.unroute("**/api/leads**");
     await watch.reset();
     await mainLink(page, "Events").click();
     await expect(page).toHaveURL(/#\/events/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect.poll(async () => (await watch.read()).shown.length).toBe(1);
     const events = await watch.read();
-    expect(events.shown[0] - events.crossfades[0]).toBeLessThan(200);
+    // On failure, the requests made while Events was held name what it waited for.
+    const fetched = await page.evaluate(([from, to]) => performance.getEntriesByType("resource")
+      .filter((entry) => entry.startTime >= from && entry.startTime <= to)
+      .map((entry) => `${new URL(entry.name).pathname}${new URL(entry.name).search} ${Math.round(entry.duration)}ms`), [events.crossfades[0], events.shown[0]]);
+    expect(events.shown[0] - events.crossfades[0], fetched.join("\n")).toBeLessThan(200);
     expect(events.placeholderSeen).toBe(false);
   });
 
