@@ -4,14 +4,16 @@ import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { answerDialog } from "../dialog";
-import { startEditing } from "../live-edit";
+import { phoneToggle, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { pickPerson } from "../person-picker";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
+import { emptyLayout } from "../../../shared/layout";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Staffing › Schedule on the real Worker and database: My shifts,
+// Staffing › My schedule and Schedule on the real Worker and database:
+// My shifts and My availability side by side, who sees the Schedule tab,
 // the staffing sheet in View and Edit, collapsed rows, the week Grid,
 // availability (more in availability.spec.ts), wrapped cells, record bubbles,
 // the person filter's shift table and live assignments
@@ -66,15 +68,26 @@ async function seedShifts() {
   });
 }
 
-test("a staff member sees their shifts and their availability, not the staffing sheet, and the API refuses it", async ({ browser }) => {
+test("a staff member opening Schedule lands on My schedule: its tab first, no Schedule tab, My shifts and My availability side by side; the API refuses the sheet", async ({ browser }) => {
   await seedShifts();
-  const context = await browser.newContext();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   await mockBrowserAuth(page, { userId: staffUser.id });
   const mineRequest = page.waitForRequest((request) => request.url().includes("/api/schedule/my-shifts"));
   await page.goto("/#/staffing/schedule");
+  await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
   const authorization = (await mineRequest).headers().authorization ?? "";
+  const tabs = page.getByRole("navigation", { name: "Staffing pages" });
+  await expect(tabs.getByRole("link").first()).toHaveText("My schedule");
+  await expect(tabs.getByRole("link", { name: "Schedule", exact: true })).toHaveCount(0);
+  // Side by side at 1280 wide: one row, two equal columns.
   const mine = sectionOf(page, "My shifts");
+  const availability = sectionOf(page, "My availability");
+  await expect(availability.getByRole("table", { name: "Usual week" })).toBeVisible();
+  const [left, right] = [(await mine.boundingBox())!, (await availability.boundingBox())!];
+  expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
+  expect(Math.abs(left.width - right.width)).toBeLessThan(4);
   const galaRow = mine.getByRole("row", { name: /Fall gala/ });
   await expect(galaRow).toContainText("4:00 PM");
   await expect(galaRow).toContainText("11:00 PM");
@@ -87,7 +100,56 @@ test("a staff member sees their shifts and their availability, not the staffing 
   expect(refused.status()).toBe(403);
   const write = await page.request.patch(`/api/schedule/sheet/events/${gala}`, { headers: { authorization }, data: { notes: "x" } });
   expect(write.status()).toBe(403);
+  // Under 760px the two cards stack, My shifts first.
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect.poll(async () => (await availability.boundingBox())!.y > (await mine.boundingBox())!.y + 20).toBe(true);
+  expect(Math.abs((await availability.boundingBox())!.x - (await mine.boundingBox())!.x)).toBeLessThan(2);
   await context.close();
+});
+
+test("the Admin sees My schedule then Schedule; Schedule keeps the sheet and Notes only, and a Schedule layout saved with the personal cards loads and saves", async ({ page }) => {
+  await seedShifts();
+  // Saved before My schedule: the sheet, then My shifts and My availability side by side, then Notes.
+  const line = (cols: number[]) => ({ height: 300, cols, merges: [], stacks: [] });
+  await browserDb((db) => db.insert(s.uiLayout).values({ pageKey: "staffing.schedule", updatedBy: seedUsers[0].id, layout: {
+    ...emptyLayout(),
+    grid: { rows: [line([10000]), line([5000, 5000]), line([10000])] },
+    blocks: [
+      { kind: "builtin", id: "staffing", x: 0, y: 0, w: 1, h: 1 },
+      { kind: "builtin", id: "my-shifts", x: 0, y: 1, w: 1, h: 1 },
+      { kind: "builtin", id: "time-off", x: 1, y: 1, w: 1, h: 1 },
+      { kind: "builtin", id: "pinned-note", x: 0, y: 2, w: 1, h: 1 },
+    ],
+  } }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staffing/schedule");
+  const tabs = page.getByRole("navigation", { name: "Staffing pages" }).getByRole("link");
+  await expect(tabs.nth(0)).toHaveText("My schedule");
+  await expect(tabs.nth(1)).toHaveText("Schedule");
+  await expect(page.getByRole("heading", { name: "Staffing sheet" })).toBeVisible();
+  await expect(sectionOf(page, "Notes")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My shifts", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "My availability", exact: true })).toHaveCount(0);
+  // 1280×800 with the page editor open: the sheet card's heading isn't crowded;
+  // the saved layout saves without the moved cards.
+  await startEditing(page);
+  await expectNoCrowding(sectionOf(page, "Staffing sheet").locator(".section-heading").first());
+  await (await phoneToggle(page, "Notes")).click();
+  await saveAndExit(page);
+  const saved = async () => (await browserDb((db) => db.select().from(s.uiLayout).where(eq(s.uiLayout.pageKey, "staffing.schedule"))))[0];
+  await expect.poll(async () => (await saved()).layout.blocks.map((block) => block.id).sort())
+    .toEqual(["pinned-note", "staffing"]);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Staffing sheet" })).toBeVisible();
+  // My schedule: the Admin's own shifts and availability, with the editor open.
+  await tabs.nth(0).click();
+  await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
+  await expect(page.getByRole("heading", { name: "My shifts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My availability", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staffing sheet" })).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(sectionOf(page, "My shifts").locator(".section-heading").first());
+  await expectNoCrowding(page.locator(".availability-card .availability-actions"));
 });
 
 test("the Admin plans the crew on the staffing sheet: phases, a role with its default time, a person and notes persist", async ({ page }) => {

@@ -306,7 +306,7 @@ const staffAssigned: Subscriber = async (job, db) => {
       userId: payload.userId,
       title: "Your schedule changed",
       body: lines.join("\n"),
-      link: "/staffing/schedule",
+      link: "/staffing/my-schedule",
       smsEligible: true,
     }];
   }

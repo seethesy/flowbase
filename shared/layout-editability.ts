@@ -93,7 +93,7 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "settings.history/history": { tables: ["settings.settings-history"] },
   "sops.library/procedures": { tables: ["sops.library"] },
   "staff.list/list": { tables: ["staff.staff-directory"] },
-  "staffing.schedule/my-shifts": { tables: ["staffing.schedule.my-shifts"] },
+  "staffing.my-schedule/my-shifts": { tables: ["staffing.schedule.my-shifts"] },
   "staff.payroll/exceptions": { tables: ["payroll.exceptions"] },
   "staff.payroll/pay": { tables: ["payroll.pay"] },
   "tasks.all/list": { tables: ["tasks.all.table"] },
@@ -226,9 +226,9 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("documents.overview", "notes", ["pinned-note"]),
   ...parts("staffing.schedule", "notes", ["pinned-note"]),
   // The staffing sheet, week Grid and Availability view are
-  // the page's own editor; the person's availability card.
+  // the page's own editor; My schedule's availability card.
   ...parts("staffing.schedule", "planning", ["staffing"]),
-  ...parts("staffing.schedule", "form", ["time-off"]),
+  ...parts("staffing.my-schedule", "form", ["time-off"]),
   ...parts("notes.doc", "notes", ["note"]),
   ...parts("notes.list", "mixed", ["notes-list"]),
   // Marketing › Notes' Tab notes, each Marketing tab's shared note.

@@ -7,6 +7,28 @@ import { layoutAsRead } from "../../worker/records/settings/layout-read";
 const builtin = (id: string, y: number) => ({ kind: "builtin" as const, id, x: 0, y, w: 12, h: 4 });
 const ids = (doc: LayoutDoc) => doc.blocks.map((block) => (block.kind === "builtin" ? block.id : block.kind));
 
+describe("a saved Staffing › Schedule layout from before My schedule", () => {
+  it("leaves out My shifts and My availability and closes up their row, keeping the sheet and Notes in place", () => {
+    const row = (cols: number[]) => ({ height: 300, cols, merges: [], stacks: [] });
+    const saved: LayoutDoc = {
+      ...emptyLayout(),
+      grid: { rows: [row([10000]), row([5000, 5000]), row([10000])] },
+      blocks: [
+        { kind: "builtin", id: "staffing", x: 0, y: 0, w: 1, h: 1 },
+        { kind: "builtin", id: "my-shifts", x: 0, y: 1, w: 1, h: 1 },
+        { kind: "builtin", id: "time-off", x: 1, y: 1, w: 1, h: 1 },
+        { kind: "builtin", id: "pinned-note", x: 0, y: 2, w: 1, h: 1 },
+      ],
+    };
+    const read = layoutAsRead("staffing.schedule", saved);
+    expect(read.grid.rows).toEqual([row([10000]), row([10000])]);
+    expect(read.blocks).toEqual([
+      { kind: "builtin", id: "staffing", x: 0, y: 0, w: 1, h: 1 },
+      { kind: "builtin", id: "pinned-note", x: 0, y: 1, w: 1, h: 1 },
+    ]);
+  });
+});
+
 describe("a saved layout that places a card the page no longer has", () => {
   it("opens the event page without the lead cards it placed, and keeps the Lead card", () => {
     const saved: LayoutDoc = {

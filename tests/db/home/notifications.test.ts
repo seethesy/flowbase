@@ -253,7 +253,7 @@ describe("fan-out", () => {
         type: "staff_assigned",
         title: "Your schedule changed",
         body: "New: Autumn gala, 2099-11-14, Server, 4PM–11:30PM",
-        link: "/staffing/schedule",
+        link: "/staffing/my-schedule",
       },
     ]);
     expect((await casey.call("GET", `/api/events/${gala.id}/roster`)).status).toBe(200);

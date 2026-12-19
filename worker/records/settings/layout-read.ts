@@ -20,12 +20,14 @@ function withoutDroppedBuiltins(pageKey: string, doc: LayoutDoc): LayoutDoc {
   return { ...doc, blocks: doc.blocks.filter((block) => block.kind !== "builtin" || known.includes(block.id)) };
 }
 
-// On the Marketing pages a built-in taken out for good (removed
-// blocks in shared/live-edit-renames.ts) closes up instead of leaving its cell
-// empty, so the old Notes and Canva designs cards leave no gap and the other
-// cards keep their places.
+// On the Marketing pages and Staffing › Schedule a built-in taken out
+// for good (removed blocks in shared/live-edit-renames.ts) closes up instead
+// of leaving its cell empty, so the old Notes and Canva designs cards, and the
+// personal cards that moved to My schedule, leave no gap and the other cards
+// keep their places.
+const closesUp = (pageKey: string) => pageKey.startsWith("marketing.") || pageKey === "staffing.schedule";
 function withRemovedClosed(pageKey: string, doc: LayoutDoc): LayoutDoc {
-  if (!pageKey.startsWith("marketing.")) return doc;
+  if (!closesUp(pageKey)) return doc;
   const prefix = `${pageKey}/`;
   const known = manifest.layout[pageKey]?.blocks ?? [];
   const ids = liveEditRenames.removed.blocks

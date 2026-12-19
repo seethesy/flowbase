@@ -3204,6 +3204,7 @@
     "nav.marketing": [],
     "nav.menus": [],
     "nav.messages": [],
+    "nav.my-schedule": [],
     "nav.my-settings": [],
     "nav.navigation": [],
     "nav.network": [],
@@ -4251,6 +4252,7 @@
     "schedule.edit.done": [],
     "schedule.edit.done-label": [],
     "schedule.edit.label": [],
+    "schedule.my-schedule.title": [],
     "schedule.my-shifts.label": [],
     "schedule.my-shifts.no-past": [],
     "schedule.my-shifts.none": [],
@@ -7007,12 +7009,17 @@
       ],
       "fieldCards": []
     },
-    "staffing.schedule": {
+    "staffing.my-schedule": {
       "blocks": [
         "my-shifts",
-        "pinned-note",
-        "staffing",
         "time-off"
+      ],
+      "fieldCards": []
+    },
+    "staffing.schedule": {
+      "blocks": [
+        "pinned-note",
+        "staffing"
       ],
       "fieldCards": []
     },
@@ -7194,6 +7201,7 @@
     "sales.pricing",
     "sales.time-tracking",
     "staffing",
+    "staffing.my-schedule",
     "staffing.notes",
     "staffing.payroll",
     "staffing.schedule",

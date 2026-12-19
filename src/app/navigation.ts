@@ -5,6 +5,7 @@ import { navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setN
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
 import { canSeePayments } from "../../shared/visibility";
+import { editsSchedule } from "../../shared/schedule";
 import { MY_SETTINGS_VIEW, settingsView } from "../../shared/settings-tabs";
 
 // The app's navigation map. The sidebar headings, the tabs at the top
@@ -127,7 +128,10 @@ export const navigationGroups: NavGroup[] = [
     copyId: "staffing",
     name: "Staffing",
     tabs: [
-      { copyId: "schedule", name: "Schedule", to: "/staffing/schedule", visible: "staff.read" },
+      // Each person's own shifts and availability, for everyone on Staffing.
+      { copyId: "my-schedule", name: "My schedule", to: "/staffing/my-schedule", visible: "staff.read" },
+      // The crew planner: only those who may edit the schedule.
+      { copyId: "schedule", name: "Schedule", to: "/staffing/schedule", visible: (actor) => can(actor, "staff.read") && editsSchedule(actor) },
       { copyId: "staff-directory", name: "Staff directory", to: "/staff", visible: "staff.read" },
       { copyId: "sops", name: "SOPs", to: "/sops", visible: "sops.read" },
       // Pay: Admin and Technical by default (the Staff pay area).

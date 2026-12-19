@@ -47,7 +47,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
     // BEOs on Events and on Documents too.
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
-    expect(tabs(admin, "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
+    expect(tabs(admin, "Staffing")).toEqual(["My schedule", "Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
     expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Photos"]);
     // Influencers, Content (was Photos), Partners, Events (was Movies
@@ -69,10 +69,10 @@ describe("navigation groups", () => {
     expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-    // Payroll is Admin and Technical only.
-    expect(tabs(staff, "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Notes"]);
-    expect(tabs(salesperson, "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Notes"]);
-    expect(tabs(actor("technical"), "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
+    // Payroll is Admin and Technical only; Schedule is for those who edit it.
+    expect(tabs(staff, "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Notes"]);
+    expect(tabs(salesperson, "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Notes"]);
+    expect(tabs(actor("technical"), "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
     expect(headings(staff)).toHaveLength(10);
     // Signed out, only pages that need no permission remain.
     expect(visibleGroups(null).map((group) => group.name)).toEqual(["Dashboard", "Documents"]);

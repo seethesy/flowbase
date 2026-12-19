@@ -86,7 +86,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### staff
 
-- `src/features/staff/`: availability, payroll, person-picker, schedule-availability, schedule-grid, schedule, skills, staff, staffing-sheet, time-tracking
+- `src/features/staff/`: availability, my-schedule, payroll, person-picker, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff, staffing-sheet, time-tracking
 - `worker/routes/staff/`: schedule, skills, staff-pay, staff, time-tracking
 - `worker/records/staff/`: availability, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
@@ -261,6 +261,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/vendors/:id` | `VendorDetail` | `src/features/inventory/vendors.tsx` | inventory |
 | `/staff` | `StaffDirectory` | `src/features/staff/staff.tsx` | staff |
 | `/staff/:id` | `StaffDetail` | `src/features/staff/staff.tsx` | staff |
+| `/staffing/my-schedule` | `MySchedulePage` | `src/features/staff/my-schedule.tsx` | staff |
 | `/staffing/schedule` | `StaffingSchedulePage` | `src/features/staff/schedule.tsx` | staff |
 | `/staffing/notes` | `NotesListPage` | `src/features/notes/notes-pages.tsx` | documents |
 | `/marketing/notes` | `NotesListPage` | `src/features/notes/notes-pages.tsx` | documents |

@@ -211,8 +211,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   joined card has a "New" chip in its name tag until the layout is next
   saved. One the code dropped isn't returned by `GET /api/layout` and its
   cell stays empty.
-  On the Marketing pages a built-in listed under removed blocks in
-  `shared/live-edit-renames.ts` closes up instead (`closeUp` in
+  On the Marketing pages and Staffing › Schedule a built-in listed under
+  removed blocks in `shared/live-edit-renames.ts` closes up instead (`closeUp` in
   `shared/page-grid.ts`): a row, column or stack row only it held goes, the
   columns left share 100% again, and the other cards keep their places.
 - **A page with no blocks in code** (an empty state such as "Nothing here
