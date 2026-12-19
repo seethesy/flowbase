@@ -1201,7 +1201,9 @@ Each page grid registers its `PageTools` (nested grids too).
   a page; cards on a phone), a card's real header over lines sized like its
   content (`CardPlaceholder`, list, stat, chart or text; `LoadingSkeleton` is
   its plain form), a record page's title bar, facts row and cards placed by the
-  page's own `PageGrid`, so they follow its saved layout (`RecordPlaceholder`),
+  page's own `PageGrid`, so they follow its saved layout (`RecordPlaceholder`;
+  its cards carry `data-placeholder-block`, so `data-block-id` names only the
+  loaded card),
   and a form's or drawer's labels over field boxes (`FormPlaceholder`). Each
   card on a page loads on its own, so one slow card never blanks the page, and
   a route change keeps the shell and placeholders only the content area. The

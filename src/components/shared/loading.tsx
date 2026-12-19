@@ -159,6 +159,11 @@ export function PlaceholderStatus({ label }: { label?: ReactNode }) {
 // Inside a placeholder region: a nested placeholder (a record page's cards)
 // draws only its shapes, so the page is announced and delayed once.
 const InPlaceholder = createContext(false);
+// Whether this part draws inside a placeholder. A record page's placeholder
+// lays its cards out on the page's own grid, which marks them
+// data-placeholder-block rather than data-block-id, so a card id names only
+// the loaded page's card.
+export const useInPlaceholder = () => useContext(InPlaceholder);
 
 // The region around a placeholder's shapes: aria-busy, the one status line,
 // the top bar's signal and the delay. Exported for shapes a screen draws

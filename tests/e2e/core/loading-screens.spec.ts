@@ -101,7 +101,7 @@ test("Event page: the record placeholder follows the saved layout and the header
   const placeholder = page.locator("[data-placeholder='record']");
   await expect(placeholder).toHaveClass(/placeholder--shown/);
   await expect(placeholder).toHaveAttribute("aria-busy", "true");
-  const block = (id: string) => placeholder.locator(`.page-grid-block[data-block-id="${id}"]`);
+  const block = (id: string) => placeholder.locator(`.page-grid-block[data-placeholder-block="${id}"]`);
   // Event details and Client side by side, Event notes below, as saved.
   const details = (await block("event-details").boundingBox())!;
   const client = (await block("client").boundingBox())!;
