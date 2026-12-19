@@ -211,7 +211,8 @@ test.describe("page changes", () => {
   test.use({ playEntrance: false });
 
   test("the old page fades at once and the new page fades in with its content, never as a placeholder", async ({ page }) => {
-    await page.goto("/#/events");
+    // The page the sidebar's Events opens, so going back to it finds its data loaded.
+    await page.goto("/#/events/overview");
     await expect(page).toHaveURL(/#\/events/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     const watch = await watchPageChanges(page);
