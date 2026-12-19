@@ -37,7 +37,7 @@ const people = {
   rae: "c8750000-0000-4000-8000-000000000003",
   casey: "c8750000-0000-4000-8000-000000000004",
 };
-const roles: Record<keyof typeof people, Role> = { admin: "admin", sam: "salesperson", rae: "salesperson", casey: "staff" };
+const roles: Record<keyof typeof people, Role> = { admin: "admin", sam: "salesperson", rae: "salesperson", casey: "part_time_staff" };
 const signedInAs = (who: keyof typeof people) => {
   const app = createApp({ withDb, resolveActor: async () => ({ userId: people[who], role: roles[who], employmentType: "full_time" }) });
   const call = (method: string, path: string, body?: unknown) =>
@@ -164,8 +164,9 @@ describe("templates never add tasks by themselves", () => {
 describe("which events a template is suggested for", () => {
   it("suggests from the moment the event exists, at Pending, Preparation and Finished", async () => {
     await newTemplate("Every event", { autoAdd: "all" });
+    // An event made by a lead reaching Closing starts at Pending.
     const pending = await clientEvent();
-    expect(pending.status).toBe("pending");
+    await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, pending.id));
     expect(await suggestedTitles(pending.id)).toEqual(["Every event task"]);
     const prepared = await booked({ title: "Prepared" });
     expect(await suggestedTitles(prepared.id)).toEqual(["Every event task"]);
