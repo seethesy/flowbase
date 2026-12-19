@@ -34,11 +34,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### home
 
-- `src/features/home/`: action-bar-button, action-bar, changelog-data, collector-health, content-library, dashboard-columns, dashboard, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, pinned-record, search, tab-notes, whats-new
-- `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search
-- `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search
-- Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
-- Tests: `tests/home/` (6), `tests/db/home/` (11), `tests/e2e/home/` (14)
+- `src/features/home/`: action-bar-button, action-bar, changelog-data, collector-health, content-library, dashboard-columns, dashboard, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, pinned-record, search, tab-notes, voice-capture, voice-panel, whats-new
+- `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
+- `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
+- Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
+- Tests: `tests/home/` (7), `tests/db/home/` (11), `tests/e2e/home/` (14)
 
 ### inventory
 
@@ -113,7 +113,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (85), `tests/worker/` (57), `tests/e2e/core/` (30)
+- Tests: `tests/core/` (85), `tests/worker/` (58), `tests/e2e/core/` (31)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -146,6 +146,7 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/staff-pay` | `staffPayRoutes` | `worker/routes/staff/staff-pay.ts` | staff |
 | `/api/schedule` | `scheduleRoutes` | `worker/routes/staff/schedule.ts` | staff |
 | `/api/places` | `placesRoutes` | `worker/routes/events/places.ts` | events |
+| `/api/transcribe` | `transcribeRoutes` | `worker/routes/home/transcribe.ts` | home |
 | `/api/events` | `eventStaffRoutes` | `worker/routes/events/event-staff.ts` | events |
 | `/api/events` | `eventInfluencerRoutes` | `worker/routes/home/influencers.ts` | home |
 | `/api/events` | `eventTimelineRoutes` | `worker/routes/events/event-timeline.ts` | events |

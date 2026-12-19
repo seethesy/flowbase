@@ -7,13 +7,16 @@ export const keepFocus = (event: { preventDefault: () => void }) => event.preven
 
 // An icon button on the bar: its name in a small label on hover, on keyboard
 // focus and on a long press, and as its accessible name.
-export function BarButton({ label, children, onPress, className, expanded, controls, ...rest }: {
+// A disabled button stays focusable and keeps its label (which says why),
+// but does nothing.
+export function BarButton({ label, children, onPress, className, expanded, controls, disabled, ...rest }: {
   label: string;
   children: ReactNode;
   onPress: (byKeyboard: boolean) => void;
   className?: string;
   expanded?: boolean;
   controls?: string;
+  disabled?: boolean;
   "data-bar-slot"?: string;
 }) {
   const [pressed, setPressed] = useState(false);
@@ -44,6 +47,7 @@ export function BarButton({ label, children, onPress, className, expanded, contr
       aria-expanded={expanded}
       aria-controls={controls}
       aria-haspopup={expanded === undefined ? undefined : "menu"}
+      aria-disabled={disabled || undefined}
       onPointerDown={start}
       onMouseDown={keepFocus}
       onPointerUp={end}
@@ -58,7 +62,7 @@ export function BarButton({ label, children, onPress, className, expanded, contr
           longPressed.current = false;
           return;
         }
-        onPress(event.detail === 0);
+        if (!disabled) onPress(event.detail === 0);
       }}
       {...rest}
     >

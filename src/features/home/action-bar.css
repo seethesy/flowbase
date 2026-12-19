@@ -219,3 +219,130 @@
 @media print {
   .action-bar-host { display: none; }
 }
+
+/* Voice actions (voice-panel.tsx): the recording strip in the bar and the
+   transcript panel above it. */
+.action-bar-stack { position: relative; display: flex; justify-content: center; }
+.voice-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: 10px;
+}
+.voice-strip__level {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+.voice-strip__level > span {
+  display: block;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--action-bar-recording);
+  transform-origin: center;
+  transition: transform 80ms linear;
+}
+.voice-strip__time {
+  color: var(--action-bar-recording);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.voice-strip[data-phase="transcribing"] .voice-strip__time { color: var(--sidebar-text-strong); font-weight: 500; }
+.voice-strip__stop,
+.voice-strip__discard {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-control);
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.voice-strip__stop { background: var(--sidebar-text-strong); color: var(--toast-bg); }
+.voice-strip__stop:disabled { opacity: 0.45; cursor: not-allowed; }
+.voice-strip__discard { background: transparent; color: var(--sidebar-text-strong); }
+.voice-strip__discard:hover { background: var(--sidebar-hover); }
+.voice-strip__stop:focus-visible,
+.voice-strip__discard:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.action-bar__button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.action-bar__button[aria-disabled="true"]:hover { background: transparent; }
+.voice-panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: var(--z-menu);
+  width: min(380px, calc(100vw - 2 * var(--space-4)));
+  margin-left: calc(min(380px, calc(100vw - 2 * var(--space-4))) / -2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 28px var(--popover-shadow);
+  animation: action-bar-in 150ms ease-out backwards;
+}
+.voice-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-items);
+  min-width: 0;
+}
+.voice-panel__title { margin: 0; font-size: 13px; font-weight: 600; }
+.voice-panel__tag {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.voice-panel__text {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  font: inherit;
+  font-size: 13px;
+}
+.voice-panel__note { margin: 0; color: var(--muted); font-size: 11px; }
+.voice-panel .error-message { margin: 0; }
+.voice-panel__actions { display: flex; align-items: center; gap: var(--space-2); }
+.voice-panel__spacer { flex: 1; }
+
+@media (max-width: 760px) {
+  .voice-strip__stop,
+  .voice-strip__discard { height: 44px; }
+  /* On a phone the panel is a bottom sheet above the bar, with 44px buttons. */
+  .voice-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom) + var(--action-bar-lift, 0px) + 56px);
+    width: auto;
+    margin: 0 var(--space-2);
+    border-radius: 16px;
+  }
+  .voice-panel .btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-panel { animation: none; }
+  .voice-strip__level > span { transition: none; }
+}

@@ -333,6 +333,8 @@
         "src/services/dashboard-layout.ts",
         "shared/action-bar-pin.ts",
         "src/services/action-bar-pin.ts",
+        "shared/transcription.ts",
+        "src/services/transcription.ts",
         "shared/messages.ts",
         "shared/notifications.ts",
         "shared/operational-reports.ts",
