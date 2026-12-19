@@ -263,10 +263,11 @@ export function StaffAccessCard() {
         <ErrorText message={error} />
         {notice && <p role="status">{notice}</p>}
         {resource.error && <p role="alert"><T id="users.user-list.unable-to-load-users">Unable to load users.</T></p>}
-        {/* one searchable table (Search above eight people), each
-            row with its role and actions; its header and grey rows on the first load. */}
+        {/* one searchable table (Search above eight people), ten people a
+            page by default, each row with its role and actions; its header
+            and grey rows on the first load. */}
         {!resource.error && (!resource.data || resource.data.length > 0) && <><FilterBar table="settings.staff-access">{null}</FilterBar>
-          <DataTable copyKey="settings.staff-access" data={resource.data ?? []} loading={!resource.data} columns={columns} stickyFirstColumn
+          <DataTable copyKey="settings.staff-access" data={resource.data ?? []} loading={!resource.data} columns={columns} stickyFirstColumn defaultPageSize={10}
             label={<T id="users.user-list.staff-access">Staff access</T>} /></>}
         {resource.data?.length === 0 && <p><T id="users.user-list.no-users-yet">No users yet.</T></p>}
       </Section>
