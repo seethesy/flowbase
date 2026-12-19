@@ -1,6 +1,6 @@
 # Home Dashboard
 
-The home Dashboard (`src/features/home/dashboard.tsx`, page key `dashboard.home`) shows each person their cards: Waiting for your approval (only when something waits), My Leads, My Tasks, All Tasks, Upcoming Events and Working Staff, plus any cards the Admin added. Their data comes from `GET /api/home/dashboard` (`worker/records/home/home-dashboard.ts`), which leaves out what the person's role can't read.
+The home Dashboard (`src/features/home/dashboard.tsx`, page key `dashboard.home`) shows each person their cards: Waiting for your approval (only when something waits), My Leads, My Tasks, All Tasks, Upcoming Events and Working Staff, plus any cards the Admin added. Each built-in card loads its own part, `GET /api/home/dashboard/<part>` with `leads` (My Leads), `tasks` (My Tasks and All Tasks), `events`, `staff` and `approvals` (`worker/records/home/home-dashboard.ts`, schemas in `shared/home-dashboard.ts`), so each card fills as soon as its own data is in while slower ones keep their placeholder, and a part that fails shows its error in its own card; `GET /api/home/dashboard` answers with every part at once. Each leaves out what the person's role can't read.
 
 ## The shared layout
 

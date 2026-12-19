@@ -70,7 +70,7 @@ test("Leads at 390px: the placeholder is the phone cards", async ({ page }) => {
 
 test("Dashboard: each card shows its header over its own placeholder, then its content, uncrowded with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const release = await holdResponses(page, "**/api/home/dashboard");
+  const release = await holdResponses(page, /\/api\/home\/dashboard\/(leads|tasks|events|staff|approvals)$/);
   await page.goto("/#/");
   const cards = page.locator(".dashboard-card");
   await expect(cards.first().locator("[data-placeholder='card'].placeholder--shown")).toBeVisible();
@@ -85,6 +85,21 @@ test("Dashboard: each card shows its header over its own placeholder, then its c
   await expectNoCrowding(page.locator(".dashboard-cards"));
   release();
   await expect(page.locator(".dashboard-card [data-placeholder='card']")).toHaveCount(0);
+});
+
+test("Dashboard: a card fills as soon as its own data is in, while a slower card keeps its placeholder", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const release = await holdResponses(page, /\/api\/home\/dashboard\/events$/);
+  await page.goto("/#/");
+  const events = page.locator(".dashboard-card--events");
+  const tasks = page.locator(".dashboard-card--my-tasks");
+  await expect(events.locator("[data-placeholder='card']")).toBeVisible();
+  await expect(tasks.locator("[data-placeholder='card']")).toHaveCount(0);
+  await expect(tasks.locator(".dashboard-card__scroll")).toBeVisible();
+  await expect(events.locator("[data-placeholder='card']")).toBeVisible();
+  release();
+  await expect(events.locator("[data-placeholder='card']")).toHaveCount(0);
+  await expect(events.locator(".dashboard-card__scroll")).toBeVisible();
 });
 
 test("Event page: the record placeholder follows the saved layout and the header stays put when the event arrives", async ({ page }) => {
