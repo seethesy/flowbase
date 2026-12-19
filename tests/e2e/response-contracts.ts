@@ -9,7 +9,7 @@ import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema 
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { transcriptionSchema } from "../../shared/transcription";
 import { operationalReportSchema } from "../../shared/operational-reports";
-import { homeDashboardSchema } from "../../shared/home-dashboard";
+import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
 import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
@@ -219,7 +219,8 @@ export function responseSchema(
     if (id === "unavailable") return path.split("/")[5] === "archive" ? z.unknown() : unavailableSchema;
     return shiftRowSchema.array();
   }
-  if (resource === "home" && id === "dashboard") return homeDashboardSchema;
+  // The whole Dashboard, or one built-in card's part.
+  if (resource === "home" && id === "dashboard") return action && isDashboardPart(action) ? dashboardPartSchemas[action] : homeDashboardSchema;
   // A person's own Dashboard arrangement: GET answers with it or null, PUT
   // with what was saved. DELETE answers 204.
   if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
