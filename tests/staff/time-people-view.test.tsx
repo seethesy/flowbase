@@ -54,7 +54,7 @@ function mount(path = "/sales/time-tracking", data: TimeReport = report) {
     if (url === "/api/staff") return Response.json([]);
     throw new Error(`Unexpected request ${url}`);
   });
-  render(
+  return render(
     <TestAuth>
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[path]}>
@@ -134,6 +134,24 @@ it("By date: a heading per day, a row per person that opens onto their work and 
   await waitFor(() => expect(reports).toBe(2));
   expect(within(table).getAllByRole("button", { name: "Ana Test" })[1].getAttribute("aria-expanded")).toBe("true");
   expect(within(table).getByTestId("time-day-lines")).toBeTruthy();
+});
+
+it("an opened row stays open when the page is drawn again, as the page editor does", async () => {
+  // The browser entry's own key, which the app gives every entry it opens.
+  window.history.replaceState({ key: "time-reports-test" }, "");
+  try {
+    const first = mount("/sales/time-tracking?view=by-date");
+    const toggle = within(await screen.findByTestId("time-by-date")).getAllByRole("button", { name: "Ana Test" })[1];
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    first.unmount();
+    mount("/sales/time-tracking?view=by-date");
+    const again = within(await screen.findByTestId("time-by-date")).getAllByRole("button", { name: "Ana Test" });
+    expect(again.map((row) => row.getAttribute("aria-expanded"))).toEqual(["false", "true"]);
+  } finally {
+    window.history.replaceState(null, "");
+    sessionStorage.clear();
+  }
 });
 
 it("By event: one row per job, opening onto its linked work", async () => {

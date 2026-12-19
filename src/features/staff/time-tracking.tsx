@@ -36,6 +36,7 @@ import { staffApi } from "../../services/staff";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { placeHint } from "../../components/shared/add-form";
 import { LoadMore } from "../../app/paging";
+import { useBackState } from "../../app/back-state";
 import { useResource } from "../../app/useResource";
 import {
   Button,
@@ -131,13 +132,12 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
   });
   const setSplit = (userId: string, mode: SplitMode) => setOpenRows((current) => new Map(current).set(userId, mode));
   // By date's person rows and By event's rows open in place too, several at
-  // once; they stay open while the page is open, refreshes included.
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const toggleOpened = (key: string) => setOpened((current) => {
-    const next = new Set(current);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+  // once; they stay open while the page is open (refreshes and the page
+  // editor's redraw included), and Back brings them back.
+  const [openKeys, setOpenKeys] = useBackState<string[]>("time-reports.open-rows", []);
+  const opened = useMemo(() => new Set(openKeys), [openKeys]);
+  const toggleOpened = (key: string) => setOpenKeys((current) =>
+    current.includes(key) ? current.filter((open) => open !== key) : [...current, key]);
   // Clear goes back to the last 30 days and everyone.
   const filters = paramFilters(["from", "to", "users"], params, setParams);
   const setParam = (key: string, value: string | null) => setParams((current) => {

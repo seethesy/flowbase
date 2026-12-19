@@ -42,7 +42,8 @@ async function seed() {
   });
 }
 
-// Opens a row unless it's open already (the editor redraws the page).
+// Opens a row unless it's open already (an open row stays open through the
+// page editor's redraw).
 const open = async (toggle: Locator) => {
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -88,9 +89,14 @@ test("By date: a heading per day and a row per person that opens onto their work
   await page.keyboard.press(" ");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
-  // At 1280×800 with the editor open, an opened row's lines don't crowd.
+  // At 1280×800 with the editor open, an opened row's lines don't crowd. The
+  // editor makes the page's controls inert, so the row opens first and stays
+  // open through the editor's redraw.
+  await open(toggle);
   await startEditing(page);
-  await open(rowOf(table.locator(`tbody[data-date="${dayTwo}"]`), a.id).getByRole("button", { name: names[a.id] }));
+  await expect(rowOf(table.locator(`tbody[data-date="${dayTwo}"]`), a.id).getByRole("button", { name: names[a.id] }))
+    .toHaveAttribute("aria-expanded", "true");
+  await expect(table.getByTestId("time-day-lines")).toBeVisible();
   await expectNoCrowding(table.locator(`tbody[data-date="${dayTwo}"]`));
   await expectNoCrowding(card(page, "Time by date").locator(".filter-row").first());
   await cancelEditing(page);
@@ -136,9 +142,12 @@ test("By event: a row per job that opens onto its linked work, the rest last", a
   await expect(lines.nth(1)).toContainText("30 min");
   await expect(lines.nth(1).getByRole("link", { name: /Event page/ })).toHaveAttribute("href", `#/events/${fallGala().id}`);
 
-  // At 1280×800 with the editor open, an opened row doesn't crowd.
+  // At 1280×800 with the editor open, the opened row (still open through the
+  // editor's redraw; the editor makes the page's controls inert) doesn't crowd.
   await startEditing(page);
-  await open(table.locator("tr.time-open-row", { hasText: "Fall gala" }).getByRole("button", { name: "Fall gala" }));
+  await expect(table.locator("tr.time-open-row", { hasText: "Fall gala" }).getByRole("button", { name: "Fall gala" }))
+    .toHaveAttribute("aria-expanded", "true");
+  await expect(table.getByTestId("time-event-lines")).toBeVisible();
   await expectNoCrowding(table);
   await cancelEditing(page);
 
