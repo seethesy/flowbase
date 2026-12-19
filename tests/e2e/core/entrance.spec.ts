@@ -171,7 +171,9 @@ async function watchPageChanges(page: Page) {
     }).observe(root, { attributes: true, attributeFilter: ["class"] });
     const frame = () => {
       if (!root.classList.contains("page-waiting")) {
-        for (const element of document.querySelectorAll("#main-content [data-loading], #main-content [aria-busy='true'], #main-content [class*='skeleton']")) {
+        // A placeholder on screen (one still inside its delay draws nothing;
+        // a background refresh's thin bar is not a placeholder).
+        for (const element of document.querySelectorAll("#main-content .placeholder--shown, #main-content .loading-indicator--shown, #main-content [class*='skeleton']")) {
           const box = element.getBoundingClientRect();
           if (box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden") seen.placeholderSeen = true;
         }
