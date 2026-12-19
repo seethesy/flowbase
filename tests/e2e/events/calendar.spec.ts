@@ -662,15 +662,16 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(day).not.toContainText("Fall gala");
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), []);
-  await startEditing(page);
-  await expectNoCrowding(page.locator(".filter-row").filter({ has: page.getByTestId("calendar-status") }).first());
-  await expectNoCrowding(page.getByTestId("calendar-this-week"));
-  await expectNoCrowding(page.getByTestId("calendar-next-week"));
-  // Every layer fits its row of the open Layers list.
+  // Every layer fits its row of the open Layers list. The editor makes page
+  // controls inert, so the list is checked before it opens.
   await page.getByRole("combobox", { name: "Layers" }).click();
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Expected deliveries" })).toBeVisible();
   await expectNoCrowding(page.getByRole("listbox").last());
   await page.keyboard.press("Escape");
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".filter-row").filter({ has: page.getByTestId("calendar-status") }).first());
+  await expectNoCrowding(page.getByTestId("calendar-this-week"));
+  await expectNoCrowding(page.getByTestId("calendar-next-week"));
 });
 
 // The calendar names each event by its status, in the status pills'
