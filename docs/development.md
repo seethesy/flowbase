@@ -209,6 +209,8 @@ If the build, a test or a migration fails, nothing is deployed and the previous 
 
 Runtime secrets such as `SENTRY_DSN` are Worker secrets (`wrangler secret put SENTRY_DSN --env production`), not build variables.
 
+App analytics turns people, records and jobs into codes with the Worker secret `USAGE_CODE_SECRET`, a long random value (`npx wrangler secret put USAGE_CODE_SECRET --env production`, and `--env dev` with a different value). Until it is set nothing is collected. Replacing it starts new codes, so earlier rows no longer join the new ones (see [App analytics](features/app-analytics.md)).
+
 **Rollback.** Roll back to the previous production deployment:
 
 ```sh
