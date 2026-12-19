@@ -14,9 +14,10 @@ import { useResource } from "../../app/useResource";
 import { Button, EmptyState, FilterBar, LoadingSkeleton, PageHeader, Section, ErrorText } from "../../components/shared";
 import { tasksApi } from "../../services/tasks";
 import { preparationApi } from "../../services/preparation";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { NewTaskDrawer, useActiveStaff, useUpcomingEvents } from "./task-form";
 import { TaskTable } from "./task-table";
+import { GenerateTasksDialog, useTaskSuggestions } from "./generate-tasks";
 import { filterStateSet, MultiFilter, SavedViewsMenu, type FilterState } from "../../components/filter-row";
 import { RoundCheck } from "../../components/ui/round-check";
 import "./tasks.css";
@@ -210,10 +211,10 @@ export function TaskList() {
   );
 }
 
-// The event hub's Tasks section: the event's tasks, adding one, and applying a
-// task template for people who delegate.
+// The event hub's Tasks section: the event's tasks, adding one, and Generate
+// tasks (what the matching task templates suggest, created only once ticked).
 export function EventTasksSection({ event }: { event: FlowEvent }) {
-  const { actor } = usePermissions();
+  const { actor, can } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = {
     eventId: event.id,
@@ -230,14 +231,22 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
   const staff = useActiveStaff(Boolean(list.data?.length));
   const tbdPullLines = pull.data?.lists.flatMap((each) => each.lines).filter((line) => line.tbd) ?? [];
   const [adding, setAdding] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
+  const writes = can("tasks.write");
+  // The empty state's count of what the templates suggest.
+  const suggested = useTaskSuggestions(event.id, writes && list.data?.length === 0);
+  const generate = <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>;
   return (
     <Section
       title={<T id="task-lists.event-tasks-section.tasks">Tasks</T>}
       action={
-        <Button onClick={() => setAdding(true)}>
-          <T id="task-lists.event-tasks-section.add-task">Add task</T>
-        </Button>
+        <span className="task-section-actions">
+          {writes && <Button variant="outline" onClick={() => setGenerating(true)}>{generate}</Button>}
+          <Button onClick={() => setAdding(true)}>
+            <T id="task-lists.event-tasks-section.add-task">Add task</T>
+          </Button>
+        </span>
       }
     >
       <ErrorText message={error} />
@@ -262,7 +271,21 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
             paging={list} hidden={["eventTitle", "managers", "type", "position"]} />
         </div>
       ) : (
-        <EmptyState icon={ClipboardList} title={<T id="task-lists.event-tasks-section.no-tasks-on-this-event">No tasks on this event yet.</T>} />
+        <EmptyState icon={ClipboardList}
+          title={<>
+            <T id="task-lists.event-tasks-section.no-tasks-yet">No tasks yet</T>
+            {(suggested.data?.count ?? 0) > 0 && <span className="task-empty__suggested">
+              <T id="task-lists.event-tasks-section.suggested-count" values={{
+                tasks: <Plural id="task-lists.event-tasks-section.suggested-tasks" count={suggested.data!.count} one="{count} suggested task" other="{count} suggested tasks" />,
+                templates: <Plural id="task-lists.event-tasks-section.suggested-templates" count={suggested.data!.templates} one="{count} template" other="{count} templates" />,
+              }}>{"{tasks} from {templates} match this event."}</T>
+            </span>}
+          </>}
+          action={writes ? { label: generate, onClick: () => setGenerating(true) } : undefined} />
+      )}
+      {generating && (
+        <GenerateTasksDialog event={event} onClose={() => setGenerating(false)}
+          onCreated={() => { list.reload(); suggested.reload(); }} />
       )}
       {/* Mounted only when open: its staff and event pickers load nothing until then. */}
       {adding && (

@@ -426,9 +426,7 @@ test("delegates from Needs delegation, then reassigns on the task", async ({
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: fullTimeStaff.name })).toHaveCount(0);
 });
 
-test("builds a task template and applies it to an event once", async ({ page }) => {
-  const event = { ...fallGala(), date: "2026-09-17", startTime: "18:00" };
-  await seedRecords({ clients: [juniper()], events: [event] });
+test("builds a task template", async ({ page }) => {
   await page.goto("/#/tasks/templates");
   await page.getByRole("button", { name: "New template" }).click();
   const editor = page.getByRole("dialog");
@@ -445,25 +443,6 @@ test("builds a task template and applies it to an event once", async ({ page }) 
   await expect(editor).toBeHidden();
   await expect(page.getByRole("heading", { name: "Balloon arch (Large)" })).toBeVisible();
   await expect(page.getByText("T-14 days · Production")).toBeVisible();
-
-  // The event's Tasks card is on Operations.
-  await page.goto(`/#/events/${event.id}/operations`);
-  await choose(page.getByLabel("Task template"), { label: "Balloon arch (Large)" });
-  await page.getByRole("button", { name: "Apply template" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Added 2 tasks." })).toBeVisible();
-  // The Tasks card is the shared task table (Task, Status, Assignee, Due).
-  const tasks = page.getByRole("region", { name: "Event tasks" });
-  const balloons = tasks.getByRole("row", { name: /Order balloons/ });
-  await expect(balloons).toContainText("Sep 3, 2026");
-  await expect(balloons).toContainText("6:00 PM");
-  const frame = tasks.getByRole("row", { name: /Inflate and build the frame/ });
-  await expect(frame).toContainText("Sep 16, 2026");
-  await expect(frame).toContainText("4:00 PM");
-  await page.getByRole("button", { name: "Apply template" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Added 0 tasks; 2 already on this event." }),
-  ).toBeVisible();
-  await expect(tasks.locator("tbody").getByRole("row")).toHaveCount(2);
 });
 
 // On the Tasks subtab's tables: the check circle, row colors, Pick up /

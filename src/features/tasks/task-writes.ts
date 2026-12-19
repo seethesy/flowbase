@@ -1,7 +1,8 @@
 import type { Query } from "@tanstack/react-query";
-import type { TaskBulkArchiveResult, TaskSummary, TaskUpdate } from "../../../shared/tasks";
+import { taskRowErrorSchema, type TaskBulkArchiveResult, type TaskCreateManyResult, type TaskManyRow, type TaskRowError, type TaskSummary, type TaskUpdate } from "../../../shared/tasks";
 import { mapRecords, optimistic } from "../../app/optimistic";
 import { queryClient } from "../../app/queryClient";
+import { ApiRequestError } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
 
 // Task clicks that show their result at once: ticking done, a status
@@ -66,4 +67,22 @@ export async function restoreTasks(ids: string[]) {
   const result = await tasksApi.setManyArchived(ids, false);
   await queryClient.invalidateQueries({ ...taskQueries, refetchType: "active" });
   if (result.skipped.length) throw new Error(result.skipped.map((row) => `${row.name} ${row.reason}`).join("; "));
+}
+
+// Several tasks created in one request (the review list's Create): all or
+// none. A refused request answers its message and, when the server named
+// them, the bad rows (indexes into `rows`). The same requestId sent again
+// returns the first answer, so a retry never makes a task twice.
+export type CreateTogether =
+  | { ok: true; result: TaskCreateManyResult }
+  | { ok: false; message: string; rows: TaskRowError[] };
+export async function createTasksTogether(requestId: string, rows: TaskManyRow[]): Promise<CreateTogether> {
+  try {
+    return { ok: true, result: await tasksApi.createMany({ requestId, rows }) };
+  } catch (error) {
+    const named = error instanceof ApiRequestError
+      ? taskRowErrorSchema.array().safeParse((error.body as { rows?: unknown } | null)?.rows)
+      : null;
+    return { ok: false, message: (error as Error).message, rows: named?.success ? named.data : [] };
+  }
 }

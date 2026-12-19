@@ -1,0 +1,227 @@
+/* The task review list (Generate tasks, Add several tasks, Taskify). */
+.app-dialog.task-review {
+  --dialog-width: 960px;
+}
+.task-review__shared {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--soft);
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+.task-review__shared-label {
+  flex-basis: 100%;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.task-review__field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.task-review__field > span:first-child {
+  font-weight: 500;
+}
+.task-review__record {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.task-review__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.task-review__clear:hover {
+  background: var(--soft);
+  color: var(--text);
+}
+.task-review__list {
+  display: grid;
+  gap: var(--space-3);
+}
+.task-review__group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+.task-review__group-head small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.task-review__rows {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.task-review__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 9rem) minmax(0, 10rem) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--hairline);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.task-review__row.is-open {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.task-review__row.is-invalid {
+  border-color: var(--error);
+}
+.task-review__row--done {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  color: var(--muted);
+  background: var(--soft);
+}
+.task-review__text {
+  display: grid;
+  min-width: 0;
+}
+.task-review__text strong,
+.task-review__text small,
+.task-review__due,
+.task-review__assignee {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-review__text small,
+.task-review__due,
+.task-review__assignee,
+.task-review__status {
+  color: var(--muted);
+}
+.task-review__due.is-own,
+.task-review__assignee.is-own {
+  color: var(--text);
+}
+.task-review__edit {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1.6fr) minmax(0, 1.4fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.task-review__cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-left: var(--space-1);
+  border-left: 3px solid transparent;
+  font-size: 11px;
+  color: var(--muted);
+}
+.task-review__cell input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* A cell following the strip shows its value in grey; one given its own
+   value has a green edge. */
+.task-review__cell.is-shared input,
+.task-review__cell.is-shared .fb-select__value {
+  color: var(--muted);
+}
+.task-review__cell.is-own {
+  border-left-color: var(--primary);
+}
+.task-review__due-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.task-review__due-inputs > * {
+  min-width: 0;
+}
+.task-review__flag,
+.task-review__error {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 11px;
+}
+.task-review__flag {
+  color: var(--warning);
+}
+.task-review__error {
+  color: var(--error);
+}
+.task-review__add {
+  justify-self: start;
+}
+.task-review__empty,
+.task-review__note {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.task-review .app-dialog-actions {
+  align-items: center;
+}
+.task-review__count {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Phone: a full-screen sheet; rows are cards that open to edit, and the
+   footer stays at the bottom. */
+@media (max-width: 640px) {
+  .app-dialog.task-review {
+    width: 100vw;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+  .task-review .app-dialog-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    border-top: var(--hairline);
+    padding: var(--space-3);
+  }
+  .task-review .app-dialog-actions .btn {
+    min-height: 44px;
+  }
+  .task-review__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .task-review__row .task-review__due,
+  .task-review__row .task-review__assignee {
+    grid-column: 2;
+  }
+  .task-review__edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .task-review__field {
+    flex: 1 1 100%;
+  }
+}
