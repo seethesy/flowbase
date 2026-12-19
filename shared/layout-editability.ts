@@ -75,6 +75,8 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "reports.time/people": { tables: ["time-tracking.people"] },
   // The By date view.
   "reports.time/by-date": { tables: ["time-tracking.by-date"] },
+  "settings.analytics/automation": { tables: ["settings.analytics.automation"] },
+  "settings.analytics/workflows": { tables: ["settings.analytics.workflows"] },
   "sales.pipeline/lead-table": { tables: ["leads.inbox.table"] },
   "sales.past-events/table": { tables: ["events.event-table"] },
   "settings.company/company": { fieldCards: ["company"] },
@@ -307,7 +309,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
   // Settings › App analytics: the range and role filters, the collection switch and the report.
   ...parts("settings.analytics", "controls", ["filters", "collection"]),
-  ...parts("settings.analytics", "report", ["headline", "journey", "automation", "workflows"]),
+  ...parts("settings.analytics", "report", ["headline", "journey"]),
   ...parts("sops.detail", "files", ["attachments"]),
   ...parts("sops.detail", "history", ["edit-history"]),
   ...parts("sops.detail", "notes", ["procedure"]),

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { screenFor } from "../../shared/app-usage";
 import { usageApi } from "../services/app-usage";
 import { useBusinessSettings } from "../services/settings";
+import { queryClient } from "./queryClient";
 import { usageRecorder } from "./usage";
 
 // How often the recorder checks for idleness and sends what's due (it sends
@@ -18,7 +19,7 @@ const editing = () => document.body.classList.contains("workspace-editing") || d
 // is read for one thing: the data-usage name of the control pressed.
 export function useUsageRecording() {
   const { pathname } = useLocation();
-  const status = useQuery({ queryKey: usageStatusKey, queryFn: usageApi.status, staleTime: 10 * 60_000, retry: false });
+  const status = useQuery({ queryKey: usageStatusKey, queryFn: usageApi.status, staleTime: 10 * 60_000, retry: false }, queryClient);
   const collecting = status.data?.collecting === true;
   const idleMinutes = useBusinessSettings().defaults.idleCutoffMinutes;
   useEffect(() => {

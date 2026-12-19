@@ -7088,6 +7088,8 @@
     "purchasing.table",
     "recipes.recipe-list",
     "sales.sales-tracker.table",
+    "settings.analytics.automation",
+    "settings.analytics.workflows",
     "settings.categories",
     "settings.deleted-records",
     "settings.import-log",
