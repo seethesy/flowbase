@@ -181,7 +181,7 @@ describe("PageGrid", () => {
     expect(region).toHaveAttribute("aria-busy", "true");
     await waitFor(() => expect(region.querySelectorAll(".page-grid-block")).toHaveLength(1));
     const block = region.querySelector<HTMLElement>(".page-grid-block")!;
-    expect(block.dataset.blockId).toBe("second");
+    expect(block.dataset.placeholderBlock).toBe("second");
     expect(block.style.gridColumn).toBe("2 / span 1");
     expect(block.querySelector(".section-heading h2")).toHaveTextContent("Second");
     expect(region.querySelector(".placeholder-record-title")).not.toBeNull();
