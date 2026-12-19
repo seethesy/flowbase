@@ -74,6 +74,8 @@ export type TaskReviewDialogProps = {
   groups?: TaskReviewGroup[];
   // Template tasks the record already has, listed greyed and never ticked.
   alreadyOn?: AlreadyOnTask[];
+  // A line above the list (Taskify: how many rows were left out).
+  lead?: ReactNode;
   // A line under the list, e.g. where the rows came from.
   note?: ReactNode;
   // Shown when there are no rows to tick.
@@ -202,6 +204,7 @@ export function TaskReviewDialog(props: TaskReviewDialogProps) {
       {ticked.length > createLimit && <p role="alert" className="error-message">
         <T id="tasks.review-list.too-many" values={{ count: createLimit }}>{"Create at most {count} tasks at once."}</T>
       </p>}
+      {props.lead && <p className="task-review__lead" role="status">{props.lead}</p>}
       <div className="task-review__list">
         {grouped.map(({ group, rows: inGroup }) => (
           <section key={group.key} className="task-review__group" aria-label={group.name}>

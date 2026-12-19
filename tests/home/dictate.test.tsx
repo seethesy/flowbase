@@ -108,10 +108,10 @@ async function record() {
 }
 
 describe("Dictate", () => {
-  it("is the first button on the bar, and is not drawn where the browser can't record", () => {
+  it("comes after Taskify on the bar, and is not drawn where the browser can't record", () => {
     const { unmount } = mount();
-    const buttons = screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll("[data-bar-button]");
-    expect(buttons[0]).toBe(dictate());
+    const slots = [...screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll("[data-bar-slot]")].map((button) => button.getAttribute("data-bar-slot"));
+    expect(slots).toEqual(["taskify", "taskify-menu", "dictate", "pin", "collapse"]);
     unmount();
     vi.stubGlobal("MediaRecorder", undefined);
     mount();

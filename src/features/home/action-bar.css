@@ -194,10 +194,19 @@
 .pin-menu__detail { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
 .pin-menu__divider { height: 1px; margin: 6px 4px; background: var(--border); }
 
+/* Taskify (taskify.tsx): the button, lit while text is selected, the arrow
+   beside it and its menu, which opens upward like the pin menu. */
+.taskify { position: relative; display: flex; align-items: center; }
+.taskify__button.is-lit { background: var(--primary); color: var(--on-fill); }
+.taskify__button.is-lit:hover { background: var(--primary-hover); }
+.taskify__count { font-variant-numeric: tabular-nums; }
+.action-bar__button.taskify__more { min-width: 20px; padding: 0 3px; }
+
 @media (max-width: 760px) {
   .app-shell:has(.action-bar-host) .app-main { padding-bottom: 44px; }
   .action-bar__button { min-width: 44px; height: 44px; }
   .pinned-record__name { max-width: 12ch; }
+  .action-bar__button.taskify__more { min-width: 28px; }
   /* On a phone the menu is a bottom sheet with 44px rows. */
   .pin-menu {
     position: fixed;

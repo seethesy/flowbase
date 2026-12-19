@@ -6,12 +6,13 @@ import { BarButton, keepFocus } from "./action-bar-button";
 import { PinnedRecordSlot } from "./pinned-record";
 import { useVoiceCapture } from "./voice-capture";
 import { useDictate } from "./dictate";
+import { useTaskify } from "./taskify";
 import { RecordingStrip, VoiceAnnouncer } from "./voice-panel";
 import "./action-bar.css";
 
 // The action bar: a small dark pill centred at the bottom of every
-// signed-in page that holds quick actions (Dictate, the pinned lead or
-// event, and Collapse). While a voice action records, the bar shows the
+// signed-in page that holds quick actions (Taskify, Dictate, the pinned lead
+// or event, and Collapse). While a voice action records, the bar shows the
 // recording strip in place of its buttons; its transcript panel opens above
 // the bar. A slot whose feature isn't built is not drawn, so the bar never
 // shows a dead button. Collapse leaves an "Actions" tab; the choice is kept
@@ -141,41 +142,53 @@ function Bar({ userId }: { userId: string }) {
   };
   const voice = useVoiceCapture();
   const dictate = useDictate(voice);
+  const taskify = useTaskify(voice);
   const recording = voice.phase === "starting" || voice.phase === "recording" || voice.phase === "transcribing";
   return (
     // aria-live keeps the bar reachable by assistive tech while a drawer or
     // dialog hides the rest of the page from it.
-    <div ref={host} className="action-bar-host" data-action-bar="" aria-live="polite"
-      style={{ "--action-bar-lift": `${lift}px` } as React.CSSProperties}>
-      {collapsed ? (
-        <button type="button" className="action-bar-tab"
-          onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => setCollapsed(false)}>
-          <T id="home.action-bar.tab">Actions</T>
-        </button>
-      ) : (
-        <div className="action-bar-stack">
-          {dictate.panel}
-          <div ref={toolbar} className="action-bar" role="toolbar" aria-label={toolbarLabel} aria-orientation="horizontal"
-            onKeyDown={roving.onKeyDown} onFocus={roving.onFocus}>
-            {recording ? <RecordingStrip voice={voice} focusStop={dictate.byKeyboard} /> : (
-              <>
-                {dictate.button && (
-                  <>
-                    {dictate.button}
-                    <span className="action-bar__divider" aria-hidden="true" />
-                  </>
-                )}
-                <PinnedRecordSlot />
-                <span className="action-bar__divider" aria-hidden="true" />
-                <BarButton label={collapseLabel} onPress={() => setCollapsed(true)} data-bar-slot="collapse">
-                  <ChevronDown size={18} aria-hidden="true" />
-                </BarButton>
-              </>
-            )}
+    <>
+      <div ref={host} className="action-bar-host" data-action-bar="" aria-live="polite"
+        style={{ "--action-bar-lift": `${lift}px` } as React.CSSProperties}>
+        {collapsed ? (
+          <button type="button" className="action-bar-tab"
+            onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => setCollapsed(false)}>
+            <T id="home.action-bar.tab">Actions</T>
+          </button>
+        ) : (
+          <div className="action-bar-stack">
+            {dictate.panel}
+            {taskify.panel}
+            <div ref={toolbar} className="action-bar" role="toolbar" aria-label={toolbarLabel} aria-orientation="horizontal"
+              onKeyDown={roving.onKeyDown} onFocus={roving.onFocus}>
+              {recording ? <RecordingStrip voice={voice} focusStop={dictate.byKeyboard || taskify.byKeyboard} /> : (
+                <>
+                  {taskify.button && (
+                    <>
+                      {taskify.button}
+                      <span className="action-bar__divider" aria-hidden="true" />
+                    </>
+                  )}
+                  {dictate.button && (
+                    <>
+                      {dictate.button}
+                      <span className="action-bar__divider" aria-hidden="true" />
+                    </>
+                  )}
+                  <PinnedRecordSlot />
+                  <span className="action-bar__divider" aria-hidden="true" />
+                  <BarButton label={collapseLabel} onPress={() => setCollapsed(true)} data-bar-slot="collapse">
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </BarButton>
+                </>
+              )}
+            </div>
+            <VoiceAnnouncer voice={voice} />
           </div>
-          <VoiceAnnouncer voice={voice} />
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+      {/* Outside the bar, so the dialog's presses aren't the bar's. */}
+      {taskify.dialog}
+    </>
   );
 }

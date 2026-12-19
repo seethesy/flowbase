@@ -1847,11 +1847,63 @@
     "home.action-bar.row-pull-lists": [],
     "home.action-bar.row-tasks": [],
     "home.action-bar.tab": [],
+    "home.action-bar.taskify": [],
+    "home.action-bar.taskify-lines.one": [
+      "count"
+    ],
+    "home.action-bar.taskify-lines.other": [
+      "count"
+    ],
+    "home.action-bar.taskify-more": [],
     "home.action-bar.tasks-open": [
       "count"
     ],
     "home.action-bar.toolbar": [],
     "home.action-bar.unpin": [],
+    "home.taskify.empty": [],
+    "home.taskify.from-selection": [],
+    "home.taskify.goes-to": [
+      "record"
+    ],
+    "home.taskify.goes-to-none": [],
+    "home.taskify.left-out.one": [
+      "count",
+      "limit"
+    ],
+    "home.taskify.left-out.other": [
+      "count",
+      "limit"
+    ],
+    "home.taskify.lines.one": [
+      "count"
+    ],
+    "home.taskify.lines.other": [
+      "count"
+    ],
+    "home.taskify.made-from-in.one": [
+      "count",
+      "source"
+    ],
+    "home.taskify.made-from-in.other": [
+      "count",
+      "source"
+    ],
+    "home.taskify.made-from-speech": [],
+    "home.taskify.made-from.one": [
+      "count"
+    ],
+    "home.taskify.made-from.other": [
+      "count"
+    ],
+    "home.taskify.make-tasks": [],
+    "home.taskify.say": [],
+    "home.taskify.select-first": [],
+    "home.taskify.tag": [
+      "record"
+    ],
+    "home.taskify.tag-none": [],
+    "home.taskify.title": [],
+    "home.taskify.voice-note": [],
     "home.voice.again": [],
     "home.voice.copied": [],
     "home.voice.copy": [],

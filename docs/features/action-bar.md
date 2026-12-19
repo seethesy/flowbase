@@ -1,6 +1,6 @@
 # Action bar
 
-The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a small dark pill centred at the bottom of the page area on every signed-in page. It holds quick actions: **Dictate**, a divider, the pinned lead or event, then a divider and **Collapse action bar** (named so it never clashes with a page's own Collapse control). A quick action whose feature isn't built is not drawn, so the bar never shows a dead button.
+The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a small dark pill centred at the bottom of the page area on every signed-in page. It holds quick actions: **Taskify** (with its arrow), a divider, **Dictate**, a divider, the pinned lead or event, then a divider and **Collapse action bar** (named so it never clashes with a page's own Collapse control). A quick action whose feature isn't built is not drawn, so the bar never shows a dead button.
 
 ## The bar
 
@@ -12,6 +12,17 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 - Not shown in print, while the live editor is open, or on pages without the app shell (sign-in, print and offline pages).
 - On a phone (760px wide or less) the buttons are 44px, the bar keeps clear of the screen's bottom safe area, and it fits a 360px screen on one line.
 - Keyboard: the bar is a toolbar named "Quick actions". Tab reaches it, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened.
+
+## Taskify
+
+Taskify (a checklist icon, `src/features/home/taskify.tsx`) turns text into tasks, reviewed in the shared review list (**Review tasks**, `TaskReviewDialog`, [Tasks](tasks.md)) before anything is created.
+
+- While text is selected on the page it lights up (filled green, with the line count) and its label reads "Taskify 2 selected lines". It reads a selection anywhere: page text (notes, messages, record fields), a text box or multi-line box (its own selection, kept when a keyboard user tabs to the bar) and the rich-text editor (its paragraphs and list items as lines), by mouse or by touch (`readSelection`, `src/features/home/selected-text.ts`). The selection when the button is pressed is used, so a tap that clears it doesn't lose it.
+- With text selected, pressing it opens Review tasks at once. With nothing selected it opens a small menu (like the pin menu; a bottom sheet on a phone) headed "Tasks go to <record>" or "Tasks go to no record", with **From selection** (greyed, "Select text first") and **Say the tasks**. The arrow beside the button ("More ways to Taskify") and a long press on a touch screen open the same menu with text selected too. Say the tasks is not drawn where the browser can't record, and is greyed with "Needs a connection" offline.
+- **Say the tasks** records exactly as Dictate does (the recording strip, up to a minute, Stop and Discard, the same messages). After Stop the transcript panel shows the text to edit, the tag "For: <record>", and Discard, Again and **Make tasks**. Nothing is created from the audio; Discard creates nothing and opens no list. Make tasks drops the transcript and opens Review tasks.
+- The text is split by fixed rules in the browser, never by an AI model and never sent anywhere (`taskifyText` in `src/features/tasks/taskify-split.ts`, one function for both): one task per line, list item or bullet; a selection that is one paragraph is split at sentence ends; bullets, numbers and checkbox marks are taken off, blank lines dropped and spaces trimmed; a line over 120 characters keeps its first sentence as the title and the rest as notes. A line that holds only a date, a time or both ("Dec 28", "12/28", "Friday", "tomorrow 2 PM", "Jan 4, 9:00 AM") is the due date of the task beside it: of the task below each date line when the first line is a date line, otherwise of the task above; one with no task on that side is ignored. A date with no year is the next such date, a date with no time is due at the end of that day, and a time alone is today's; today, tomorrow and weekdays are New York days. What was said is also split at "next", "also" and "then" when they begin a phrase, and a phrase that is only a date or time belongs to the task before it ("Order rentals. Friday at two." is one task due Friday at 2 PM).
+- Review tasks is the review list in entry mode: every row starts unticked, with its own due date from a date line (else the shared Due), and the duplicate flags of Add several tasks. The record is the pinned lead or event (an event when the pin has one, else the lead), else the lead or event whose page is open, else none; Due starts as today, Assignee and Manager as New task starts them. A line under the list says where the rows came from ("Made from 2 selected lines in Planning notes." or "Made from what you said."). At most 50 rows are made; a line above the list says how many more were left out. Create works as in Generate tasks.
+- Only people who may create tasks see Taskify.
 
 ## Dictate
 
@@ -25,7 +36,7 @@ Dictate (a microphone) speaks a short note or a field's text into the page (`src
 - Without a connection the button is greyed with the label "Needs a connection". A browser that can't record (no `MediaRecorder`, or neither WebM/Opus nor MP4/AAC) shows no Dictate button.
 - Messages in the panel: microphone blocked (how to allow it from the address bar's site settings), no microphone found, "Didn't catch that. Try again." for an empty transcript, "Couldn't transcribe. Try again." when the service fails, and the limit message; each with Again.
 - Screen readers hear "Recording", "Transcribing…" and "Transcript ready to check" (the bar's live region). On a phone the panel is a bottom sheet above the bar with 44px buttons.
-- The recorder and panel are shared by every voice action: `useVoiceCapture()` (`src/features/home/voice-capture.ts`: phase, elapsed, level, editable text, error; `start(purpose)`, `stop`, `discard`, `again`), `RecordingStrip` and `TranscriptPanel` (`src/features/home/voice-panel.tsx`), whose main button is the caller's (Insert or Copy for Dictate). The bar holds one capture and shows the panel of whichever action started it.
+- The recorder and panel are shared by every voice action: `useVoiceCapture()` (`src/features/home/voice-capture.ts`: phase, elapsed, level, editable text, error; `start(purpose)`, `stop`, `discard`, `again`), `RecordingStrip` and `TranscriptPanel` (`src/features/home/voice-panel.tsx`), whose main button is the caller's (Insert or Copy for Dictate, Make tasks for Taskify). The bar holds one capture and shows the panel of whichever action started it.
 
 ## Pinned lead or event
 

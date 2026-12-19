@@ -349,7 +349,8 @@
         "shared/marketing-orders.ts"
       ],
       "specs": [
-        "tests/e2e/home/**/*.spec.ts"
+        "tests/e2e/home/**/*.spec.ts",
+        "tests/e2e/tasks/taskify.spec.ts"
       ]
     }
   }

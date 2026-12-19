@@ -183,6 +183,11 @@
   color: var(--muted);
   font-size: 12px;
 }
+.task-review__lead {
+  margin: var(--space-2) 0;
+  color: var(--muted);
+  font-size: 12px;
+}
 .task-review .app-dialog-actions {
   align-items: center;
 }
