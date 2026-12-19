@@ -31,14 +31,14 @@ test("an Admin has My settings after Company, and the old Notifications address 
   await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
   // The test Worker has no Google secrets, so the card is hidden.
-  await expect(cards(page)).toHaveText(["My notifications", "Appearance", "Sounds"]);
+  await expect(cards(page)).toHaveText(["My notifications", "Calendar feed", "Appearance", "Sounds"]);
 });
 
 test("Connect Google Calendar returns to My settings showing Connected", async ({ page }) => {
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings?view=notifications");
-  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Appearance", "Sounds"]);
+  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds"]);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
   await expect(card).toContainText("Not connected.");
   status = { ...notConnected, connected: true, lastSyncedAt: "2026-12-10T15:00:00.000Z" };
@@ -70,21 +70,72 @@ test("a salesperson's Settings shows the same My settings tab and cards", async 
     await expect(page.getByRole("tablist").first().getByRole("tab").first()).toHaveText("My settings");
     await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
-    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Appearance", "Sounds"]);
+    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds"]);
     await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toBeVisible();
   } finally {
     await context.close();
   }
 });
 
+// The private calendar feed: an address calendar apps fetch without signing
+// in; a new address or Turn off stops the old one at once.
+test("Calendar feed gives a private address, explains Google's refresh, and stops an old address at once", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/#/settings?view=notifications");
+  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Calendar feed" }) });
+  await expect(card.getByTestId("calendar-feed-refresh")).toHaveText(
+    "Google Calendar refreshes subscribed calendars on its own schedule, often hours apart, so today's changes may not show there yet. Flowbase always has the latest.",
+  );
+  await expect(card.getByRole("textbox", { name: "Calendar feed address" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Get my calendar address" }).click();
+  const address = card.getByRole("textbox", { name: "Calendar feed address" });
+  await expect(address).toHaveValue(/\/api\/calendar\/feed\/[A-Za-z0-9_-]{43}\.ics$/);
+  const first = await address.inputValue();
+  // The address works without signing in.
+  const feed = await page.request.get(first);
+  expect(feed.status()).toBe(200);
+  expect(await feed.text()).toMatch(/^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
+  await card.getByRole("button", { name: "Copy address" }).click();
+  await expect(card.getByRole("status")).toHaveText("Address copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(first);
+
+  // A new address: the old one stops at once.
+  await card.getByRole("button", { name: "Make a new address" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Make a new address" }).click();
+  await expect(address).not.toHaveValue(first);
+  const second = await address.inputValue();
+  expect((await page.request.get(first)).status()).toBe(404);
+  expect((await page.request.get(second)).status()).toBe(200);
+  // Kept on reload.
+  await page.reload();
+  await expect(address).toHaveValue(second);
+
+  // Turn off: the address goes, and stops working.
+  await card.getByRole("button", { name: "Turn off" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Turn off" }).click();
+  await expect(card.getByRole("status")).toHaveText("Your calendar feed is off.");
+  await expect(address).toHaveCount(0);
+  expect((await page.request.get(second)).status()).toBe(404);
+  await expect(card.getByRole("button", { name: "Get my calendar address" })).toBeVisible();
+});
+
 test("My settings fits at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await stubGoogle(page, () => ({ ...notConnected, connected: true, needsReconnect: true }));
   await page.goto("/#/settings?view=notifications");
+  // The editor makes page controls inert, so the feed address is made first.
+  const feed = page.locator("section.panel", { has: page.getByRole("heading", { name: "Calendar feed" }) });
+  await feed.getByRole("button", { name: "Get my calendar address" }).click();
+  await expect(feed.getByRole("textbox", { name: "Calendar feed address" })).toBeVisible();
   await startEditing(page);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
   await expect(card.getByRole("button", { name: "Reconnect Google Calendar" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Disconnect" })).toBeVisible();
   await expectNoCrowding(card);
   await expectNoCrowding(page.getByRole("tablist").first());
+  // The Calendar feed card with its address, Copy and both buttons.
+  await expect(feed.getByRole("textbox", { name: "Calendar feed address" })).toBeVisible();
+  await expect(feed.getByRole("button", { name: "Copy address" })).toBeVisible();
+  await expect(feed.getByRole("button", { name: "Turn off" })).toBeVisible();
+  await expectNoCrowding(feed);
 });

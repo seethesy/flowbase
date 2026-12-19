@@ -11,7 +11,7 @@ import { transcriptionSchema } from "../../shared/transcription";
 import { usageBatchResultSchema, usageStatusSchema } from "../../shared/app-usage";
 import { usageReportSchema } from "../../shared/app-usage-reports";
 import { operationalReportSchema } from "../../shared/operational-reports";
-import { homeDashboardSchema } from "../../shared/home-dashboard";
+import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
 import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
@@ -144,7 +144,7 @@ import {
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
-import { calendarEventSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
+import { calendarEventSchema, calendarFeedSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
 import {
   googleCalendarStatusSchema,
   googleConnectSchema,
@@ -221,7 +221,8 @@ export function responseSchema(
     if (id === "unavailable") return path.split("/")[5] === "archive" ? z.unknown() : unavailableSchema;
     return shiftRowSchema.array();
   }
-  if (resource === "home" && id === "dashboard") return homeDashboardSchema;
+  // The whole Dashboard, or one built-in card's part.
+  if (resource === "home" && id === "dashboard") return action && isDashboardPart(action) ? dashboardPartSchemas[action] : homeDashboardSchema;
   // A person's own Dashboard arrangement: GET answers with it or null, PUT
   // with what was saved. DELETE answers 204.
   if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
@@ -559,6 +560,8 @@ export function responseSchema(
   // side panel.
   if (resource === "calendar") {
     if (id === "views") return calendarViewsSchema;
+    // The person's private feed address (the feed itself is a file).
+    if (id === "feed") return calendarFeedSchema;
     if (id === "events") return calendarEventSchema;
     return calendarSchema;
   }

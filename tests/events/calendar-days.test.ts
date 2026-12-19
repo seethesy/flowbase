@@ -47,6 +47,8 @@ const calendar: Calendar = {
     shifts: [],
     kitchen: [],
     tasks: [{ id: "t1", title: "Order linens", status: "todo", priority: "normal", due: "2026-09-17T09:00", dueHasTime: true, eventId: null }],
+    trucks: [],
+    deliveries: [],
   },
 };
 const grid = { from: "2026-08-30", to: "2026-10-03" };

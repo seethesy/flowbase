@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { and, desc, eq, gte, isNull, ne, sql } from "drizzle-orm";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
+import { notFound, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { eventShifts, eventStaffSlots, events, orderLists, kitchenMenus } from "../../db/schema";
 import { visibleEvents } from "../../records/events/events";
-import { homeDashboard } from "../../records/home/home-dashboard";
+import { dashboardPartLoaders, homeDashboard } from "../../records/home/home-dashboard";
+import { isDashboardPart } from "../../../shared/home-dashboard";
 import { getDashboardLayout, resetDashboardLayout, saveDashboardLayout } from "../../records/home/dashboard-layout";
 import { dashboardLayoutSchema } from "../../../shared/dashboard-layout";
 import { getPin, removePin, savePin } from "../../records/home/action-bar-pin";
@@ -17,6 +18,14 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
   routes.use("*", requireActor(options.resolveActor));
   routes.get("/dashboard", requirePermission("tasks.read"), async (c) =>
     c.json(await record(c, (db, actor) => homeDashboard(db, actor))));
+  // One built-in card's part (leads, tasks, events, staff, approvals), so each
+  // card fills as soon as its own data is in.
+  routes.get("/dashboard/:part", requirePermission("tasks.read"), async (c) => {
+    const part = c.req.param("part");
+    if (!isDashboardPart(part)) throw notFound("Dashboard part");
+    const load: (db: Parameters<typeof homeDashboard>[0], actor: Parameters<typeof homeDashboard>[1]) => Promise<object> = dashboardPartLoaders[part];
+    return c.json(await record(c, (db, actor) => load(db, actor)));
+  });
   // The signed-in person's own Dashboard arrangement. Everyone signed in
   // has one; nobody reads or changes anyone else's.
   routes.get("/dashboard-layout", requirePermission("auth.read"), async (c) =>

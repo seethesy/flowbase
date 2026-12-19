@@ -28,7 +28,7 @@ import {
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
 import { historyEntrySchema } from "../../shared/audit";
 import { versionContentSchema, versionEntrySchema, type VersionRestore } from "../../shared/version-history";
-import { calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
+import { CALENDAR_FEED_PATH, calendarFeedSchema, calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
 import type { Role } from "../../shared/access";
 import {
   costChangeSchema,
@@ -309,6 +309,11 @@ export const calendarApi = {
   views: () => request(calendarViewsSchema, "/api/calendar/views"),
   saveRole: (role: Role, filter: CalendarFilter | null) =>
     request(calendarViewsSchema, `/api/calendar/views/roles/${role}`, "PUT", { filter }),
+  // The signed-in person's private calendar feed address: read, make a new
+  // one (the old one stops working), turn it off.
+  feed: () => request(calendarFeedSchema, CALENDAR_FEED_PATH),
+  newFeed: () => request(calendarFeedSchema, CALENDAR_FEED_PATH, "POST"),
+  stopFeed: () => request(calendarFeedSchema, CALENDAR_FEED_PATH, "DELETE"),
 };
 
 export const inventoryApi = {
