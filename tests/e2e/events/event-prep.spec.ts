@@ -42,6 +42,9 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
   await mockBrowserAuth(page, { userId: manager().id });
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
+  // The loaded page's card, not the first-load placeholder's.
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await expect(page.locator("[data-placeholder='record']")).toHaveCount(0);
   const menu = page.locator('[data-block-id="kitchen-menu"]');
   await menu.scrollIntoViewIfNeeded();
   await unfold(menu);

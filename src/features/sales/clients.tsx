@@ -1,5 +1,5 @@
 import { fieldAvailable } from "../../../shared/field-availability";
-import { created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder, created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { formatPhone } from "../../../shared/phone";
@@ -42,7 +42,6 @@ import {
   ConfirmationDialog,
   EmptyState,
   FormField,
-  LoadingSkeleton,
   ErrorText,
   FormDrawer,
   InfoItem,
@@ -285,10 +284,8 @@ export function ClientList() {
           </FilterBar>
           {clients.error ? (
             <ErrorText message={clients.error} />
-          ) : clients.loading && !clients.data ? (
-            <LoadingSkeleton />
           ) : (
-          <DataTable search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="clients.client-list"
+          <DataTable loading={!clients.data} search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="clients.client-list"
             data={data}
             columns={columns}
             onRow={(client) => navigate(`/clients/${client.id}`)}
@@ -719,6 +716,9 @@ function ContactRows({ contacts, setContacts, field }: {
   );
 }
 
+// The page's code-default columns, for its grid and its placeholder.
+const clientColumns = { above: ["at-a-glance", "events"], columns: [["contacts", "communications"], ["client-facts", "files"]], weights: [2, 1] };
+
 export function ClientDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -752,7 +752,7 @@ export function ClientDetail() {
       title={<T id="clients.client-detail.no-access">You can't open this client</T>}
       trail={<TrailBackLink to="/sales/network"><T id="clients.client-detail.all-clients">← All clients</T></TrailBackLink>} />;
   const c = client.data;
-  if (!c) return <LoadingSkeleton />;
+  if (!c) return <RecordPlaceholder pageKey="clients.detail" columns={clientColumns} />;
   const { draft, set } = edit;
   // Only managers change the Salespeople, to active people whose
   // role may be a salesperson; for anyone else they stay read-only in Edit.
@@ -826,7 +826,7 @@ export function ClientDetail() {
       <RecordPageLayout pageKey="clients.detail">
         <RecordEditing source="clients" editor={editor}>
         <PageGrid pageKey="clients.detail" record={{ source: "clients", id: c.id, row }}
-          columns={{ above: ["at-a-glance", "events"], columns: [["contacts", "communications"], ["client-facts", "files"]], weights: [2, 1] }}>
+          columns={clientColumns}>
           <Block id="at-a-glance" name="At a glance" h={4}>
             <AtAGlance source="clients" row={row} values={{
               assignedSalespersonId: <SalespeopleNames people={c.salespeople} empty={<T id="clients.client-detail.none">None</T>} />,

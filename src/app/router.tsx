@@ -1,9 +1,9 @@
-import { crossfadePageChanges } from "./page-transition";
+import { crossfadePageChanges, lazyPage as lazy } from "./page-transition";
 import { T } from "./copy";
 
 import { PageGrid } from "./live-edit/page-grid";
-import { lazy, Suspense } from "react";
-import { LoadingIndicator } from "../components/shared/loading";
+import { Suspense } from "react";
+import { CardPlaceholder, LoadingIndicator } from "../components/shared/loading";
 import {
   createHashRouter,
   Navigate,
@@ -233,8 +233,8 @@ export const getRouter = () =>
     { path: "/print/sample", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><PrintSample /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/recipes/client", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><ClientRecipePrint /></Suspense>, errorElement: <RouteError /> },
     // Saved BEOs, read with no signal: outside the app shell too.
-    { path: "/offline", element: <Suspense fallback={<LoadingIndicator />}><OfflineBeoList /></Suspense>, errorElement: <RouteError /> },
-    { path: "/offline/events/:id", element: <Suspense fallback={<LoadingIndicator />}><OfflineBeoPage /></Suspense>, errorElement: <RouteError /> },
+    { path: "/offline", element: <Suspense fallback={<CardPlaceholder />}><OfflineBeoList /></Suspense>, errorElement: <RouteError /> },
+    { path: "/offline/events/:id", element: <Suspense fallback={<CardPlaceholder />}><OfflineBeoPage /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/events/:id/beo", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><BeoPrint /></Suspense>, errorElement: <RouteError /> },
     // A kitchen menu page's Print preview.
     { path: "/print/kitchen/events/:id", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><KitchenEventMenuPrint /></Suspense>, errorElement: <RouteError /> },

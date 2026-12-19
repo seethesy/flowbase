@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "sounds" boolean DEFAULT true NOT NULL;

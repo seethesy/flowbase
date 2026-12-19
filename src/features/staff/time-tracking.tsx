@@ -355,11 +355,9 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
             {filterRow}
             {report.error ? (
               <ErrorText message={report.error} />
-            ) : !data ? (
-              <LoadingSkeleton />
-            ) : data.byDate.length ? (
-              <DataTable copyKey="time-tracking.time-reports" tableKey="time-tracking.by-date"
-                data={data.byDate}
+            ) : !data || data.byDate.length ? (
+              <DataTable loading={!data} copyKey="time-tracking.time-reports" tableKey="time-tracking.by-date"
+                data={data?.byDate ?? []}
                 columns={dateColumns}
                 label={<T id="time-tracking.time-reports.rows">rows</T>}
                 exportName="time by date"
@@ -378,11 +376,9 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
             {filterRow}
             {report.error ? (
               <ErrorText message={report.error} />
-            ) : !data ? (
-              <LoadingSkeleton />
-            ) : data.effort.length ? (
-              <DataTable copyKey="time-tracking.time-reports" tableKey="time-tracking.by-event"
-                data={data.effort}
+            ) : !data || data.effort.length ? (
+              <DataTable loading={!data} copyKey="time-tracking.time-reports" tableKey="time-tracking.by-event"
+                data={data?.effort ?? []}
                 columns={effortColumns}
                 label={<T id="time-tracking.time-reports.events">events</T>}
                 exportName="time by event"

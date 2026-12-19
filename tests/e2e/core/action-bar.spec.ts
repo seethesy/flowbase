@@ -150,6 +150,9 @@ test("from an unrelated page the menu's BEO row opens that event's BEO", async (
   await seedGala({ beo: true });
   await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
   await page.goto("/#/tasks/all");
+  // Open the menu once the page has loaded, not while it draws its first rows.
+  await expect(page.getByRole("heading", { name: "Team tasks" })).toBeVisible();
+  await expect(page.locator("#main-content [aria-busy='true'], #main-content .placeholder-body")).toHaveCount(0);
   await pinButton(page).click();
   await expect(pinMenu(page)).toBeVisible();
   await expect(pinMenu(page).locator(".pin-menu__head")).toHaveText("Fall gala");

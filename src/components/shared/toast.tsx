@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Check, X } from "lucide-react";
 import { T } from "../../app/copy";
+import { playSound } from "../../app/sounds";
 import "./toast.css";
 
 // The app's one toast, at the bottom of the screen: bold first words, the
@@ -32,7 +33,9 @@ const subscribe = (listener: () => void) => {
   return () => { listeners.delete(listener); };
 };
 
+// A toast with the check (something created or saved) plays the save sound.
 export function showToast(message: ToastMessage) {
+  if (message.check) playSound("save");
   shown = { ...message, key: ++next };
   emit();
 }

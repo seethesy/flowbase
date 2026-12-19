@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FileText, Info, LayoutGrid, List } from "lucide-react";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { SegmentedControl } from "../../components/ui/segmented-control";
-import { EmptyState, FilterBar, LoadingSkeleton, PageHeader, SearchInput, ErrorText, rowOpenProps, useJustCreated } from "../../components/shared";
+import { EmptyState, FilterBar, PageHeader, SearchInput, ErrorText, rowOpenProps, TablePlaceholder, useJustCreated, useLoadingHold, usePhone } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
@@ -83,6 +83,8 @@ export function ProposalLibrary() {
   const gridLabel = useCopy("proposals.library.grid-view", "Grid");
   const { actor } = usePermissions();
   const files = useResource(["proposals", "files"], proposalsApi.files);
+  const firstLoad = useLoadingHold(!files.data && !files.error);
+  const phone = usePhone();
   // The proposal just added glows in the list.
   const fresh = useJustCreated();
   // With no default structured proposal template, the Admin is
@@ -125,7 +127,10 @@ export function ProposalLibrary() {
         <Link to="/settings?view=templates"><T id="proposals.library.set-up-template">Set one up in Settings › Templates</T></Link>
       </span>
     </p>}
-    {files.loading && !files.data ? <LoadingSkeleton />
+    {firstLoad ? <TablePlaceholder tableClassName="proposal-file-table" rowsKey="proposals.library" phone={phone || view !== "list"} columns={[
+        <T key="name" id="proposals.library.name">Name</T>, <T key="file" id="proposals.library.file">File</T>,
+        <T key="uploaded" id="proposals.library.uploaded">Uploaded</T>, <T key="event" id="proposals.library.event">Event</T>,
+        <span key="actions" className="sr-only"><T id="proposals.library.actions">Actions</T></span>]} />
       : !rows.length ? <EmptyState icon={FileText} title={<T id="proposals.library.no-proposals">No proposals</T>} />
       : view === "list"
         ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal files">

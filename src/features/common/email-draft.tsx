@@ -15,7 +15,7 @@ import {
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, DetailDrawer, ErrorText, LoadingSkeleton } from "../../components/shared";
+import { Button, DetailDrawer, ErrorText, FormPlaceholder } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { emailTemplatesApi } from "../../services/email-templates";
 import "./email-draft.css";
@@ -133,7 +133,8 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
         <Button type="button" disabled={!gmail} onClick={openGmail}><SquareArrowOutUpRight size={14} aria-hidden /><T id="email-draft.gmail">Open in Gmail</T></Button>
       </>}>
       <ErrorText message={templates.error || fill.error || error} />
-      {loading ? (!templates.error && !fill.error && <LoadingSkeleton compact />) : (
+      {loading ? (!templates.error && !fill.error && <FormPlaceholder labels={[<T key="template" id="email-draft.template">Template</T>,
+        <T key="to" id="email-draft.to">To</T>, <T key="subject" id="email-draft.subject">Subject</T>, <T key="body" id="email-draft.body">Message</T>]} />) : (
         <div className="email-draft">
           <label className="form-field">
             <span><T id="email-draft.template">Template</T></span>

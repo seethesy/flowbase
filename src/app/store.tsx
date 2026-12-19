@@ -9,6 +9,7 @@ import {
 import { recordSchemas } from "../../shared/records";
 import { createRecordService, type RecordService } from "../services/records";
 import { showToast } from "../components/shared/toast";
+import { CardPlaceholder } from "../components/shared/loading";
 
 function useCollection<T extends { id: string }>(service: RecordService<T>) {
   const [records, setRecords] = useState<T[]>([]);
@@ -69,7 +70,7 @@ export function DemoScreen({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [clients, proposals, inventory]);
   if (error) return <p role="alert">{error}</p>;
-  if (loading) return <p role="status">Loading…</p>;
+  if (loading) return <CardPlaceholder />;
   return children;
 }
 export function useDemo() {

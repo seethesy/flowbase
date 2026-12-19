@@ -1,6 +1,7 @@
 import { LayoutBlockContext } from "./layout-deletion";
 import { CardParts } from "./layout-row";
 import { screenScale } from "../../components/shared/screen-scale";
+import { useInPlaceholder } from "../../components/shared/loading";
 import {
   Children,
   createContext,
@@ -381,6 +382,8 @@ function GridView({
   // grid's; a grid inside a card keeps the usual fill).
   const inCard = useContext(GridNesting);
   const recordColumns = useRecordColumns() && !inCard;
+  // A placeholder's cards carry their id as data-placeholder-block.
+  const blockIdAttribute = useInPlaceholder() ? "data-placeholder-block" : "data-block-id";
   // The page's own defaults over the app's.
   const defaults = usePageDefaults(doc.defaults);
   // A folded card is only as tall as its header, and a row whose
@@ -470,7 +473,7 @@ function GridView({
           // content), the default for a record page's card in a column.
           // Folded: just its header.
           style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, folded, fillDefault), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
-          data-block-id={block.id}
+          {...{ [blockIdAttribute]: block.id }}
           {...(headingDeleted(pageKey, doc, block) && { role: "region", "aria-label": blockName(block, builtins) })}
           data-fill={(block.fill ?? fillDefault) ? undefined : "false"}
           data-folded={folds.folded.has(block.id) ? "true" : undefined}

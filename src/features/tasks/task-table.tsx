@@ -146,7 +146,7 @@ function TaskRowActions({ task, manage, extra, onDone, onError }: {
   };
   const menu = [
     ...(kind === "drop" ? [{ value: "drop", label: <T id="task-lists.task-actions.drop">Drop</T>, text: "Drop" }] : []),
-    ...(manage && remove ? [{ value: "delete", label: <T id="task-lists.task-actions.delete">Delete</T>, text: "Delete" }] : []),
+    ...(manage && remove ? [{ value: "delete", label: <T id="task-lists.task-actions.delete">Delete</T>, text: "Delete", ownSound: true }] : []),
   ];
   return <div className="task-line-actions">
     {kind === "pick-up" && <Button variant="outline" className="task-pick-up" disabled={running} aria-label={`Pick up ${task.title}`} onClick={() => void run("claim")}>
@@ -193,8 +193,12 @@ export function TaskTable({
   paging,
   search,
   hidden = [],
+  loading,
 }: {
   tasks: TaskSummary[];
+  // The first load: the table's header with grey rows (a paged list's
+  // comes with `paging`).
+  loading?: boolean;
   // Active staff, for the assignee (anyone, with or without an account) and
   // manager (Admin accounts) choices.
   staff: Pick<StaffMember, "id" | "name" | "active" | "hasAccount" | "role">[];
@@ -354,6 +358,7 @@ export function TaskTable({
       copyKey={copyKey}
       data={tasks}
       paging={paging}
+      loading={loading}
       search={search}
       columns={hidden.length ? columns.map((column) => column.id && hidden.includes(column.id) ? { ...column, meta: { ...column.meta, defaultHidden: true } } : column) : columns}
       onRow={(task) => navigate(`/tasks/${task.id}`)}

@@ -275,6 +275,9 @@ test("record-list cards have a pencil and save their setup; a built-in card list
 
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/clients/${juniper().id}`);
+  // Edit the loaded page, not its first-load placeholder.
+  await expect(page.locator("[data-placeholder='record']")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await edit(page);
   await expect((await selectBlock(page, "clients.detail", "Events")).getByRole("button", { name: "Edit Events", exact: true })).toBeEnabled();
   // A built-in card lists its parts instead of saying it can't be changed.

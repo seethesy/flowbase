@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, u
 import { createPortal } from "react-dom";
 import { Info, X } from "lucide-react";
 import { Plural, T, useCopy } from "../../app/copy";
+import { useErrorSound } from "../../app/sounds";
 import { nodeText, portalHost } from "../ui/Dropdown";
 import { InsideRecordLink, RecordBubble, type RecordKind } from "./record-bubble";
 import { useJustCreated } from "./created";
@@ -172,6 +173,7 @@ export function RequiredStatus({ missing, tried }: { missing: number; tried: boo
 // The banner at the top after a press with fields missing; `children`
 // says which, in the form's own words.
 export function MissingBanner({ count, children }: { count: number; children?: ReactNode }) {
+  useErrorSound(count > 0);
   if (!count) return null;
   return (
     <div className="add-form__banner" role="alert">

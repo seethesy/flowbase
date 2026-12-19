@@ -3,7 +3,7 @@ import { LayoutHeader, useLayoutBlockId } from "../../app/live-edit/layout-delet
 import { CardParts, FilterRow, LayoutRow, splitHeadingActions, useInPartsCard } from "../../app/live-edit/layout-row";
 import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
-import { LoadingIndicator, TableRefreshBar } from "./loading";
+import { CardPlaceholder, LinesPlaceholder, PlaceholderBody, PlaceholderPhoneCards, PlaceholderRegion, PlaceholderStatus, TableRefreshBar, placeholderRowCount, placeholderRowHeight, rememberRowCount, useLoadingHold, type CardPlaceholderVariant } from "./loading";
 import { EmptyState, type EmptyAction } from "./empty-state";
 import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
@@ -54,6 +54,7 @@ export { AutoGrowTextarea, autoGrowHeight } from "./auto-grow-textarea";
 export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, type RecordKind } from "./record-bubble";
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";
+import { playSound, useErrorSound } from "../../app/sounds";
 import { finishCreate, isCreated, useJustCreated } from "./created";
 export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate, isCreated, markCreated, useJustCreated, type Created } from "./created";
 export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from "./toast";
@@ -445,12 +446,20 @@ export { EmptyState, type EmptyAction };
 // What an empty table says while no filter or search is set: what
 // it holds (one line), its icon and how to add the first one.
 export type TableEmpty = { title: ReactNode; icon?: LucideIcon; action?: EmptyAction };
-// The app's loading indicator (shared/loading.tsx): a spinner and
-// "Loading…" in place after 200 ms, with the top bar running.
-export function LoadingSkeleton({ label, compact }: { label?: ReactNode; compact?: boolean } = {}) {
-  return <LoadingIndicator label={label} compact={compact} />;
+// A part of a screen loading for the first time, when it has no more
+// specific shape (shared/loading.tsx): a card's lines, or with `compact` two
+// short lines for a small part. Tables, record pages and forms use
+// TablePlaceholder (or DataTable's `loading`), RecordPlaceholder and
+// FormPlaceholder.
+export function LoadingSkeleton({ label, compact, variant }: { label?: ReactNode; compact?: boolean; variant?: CardPlaceholderVariant } = {}) {
+  return compact ? <LinesPlaceholder label={label} /> : <CardPlaceholder label={label} variant={variant} />;
 }
-export { LoadingIndicator, TableRefreshBar, TopLoadingBar, useDelayedFlag, LOADING_DELAY_MS } from "./loading";
+export {
+  LoadingIndicator, TableRefreshBar, TopLoadingBar, useDelayedFlag, useLoadingHold, LOADING_DELAY_MS, PLACEHOLDER_MIN_MS,
+  PlaceholderBar, PlaceholderRegion, TablePlaceholder, CardPlaceholder, FormPlaceholder, LinesPlaceholder,
+  type CardPlaceholderVariant,
+} from "./loading";
+export { RecordPlaceholder, placeholderCardsOf, type RecordPlaceholderCard } from "./record-placeholder";
 // A column header given as text is editable like any other built-in string.
 // A header the Admin renamed shows as written (it is the Admin's own
 // wording); headerCopyId names a header's wording key.
@@ -513,6 +522,11 @@ type DataTableProps<Row> = {
   // A list paged from the API (usePagedList): the pager fetches the
   // next API page when a page needs rows not loaded yet, in place of Load more.
   paging?: TablePaging;
+  // The first load: no rows yet. The table draws its header bar and column
+  // headers with grey rows (as many as it last showed, else a page) after
+  // LOADING_DELAY_MS, kept at least PLACEHOLDER_MIN_MS. A paged table takes
+  // it from `paging`.
+  loading?: boolean;
   // Loading again with these rows on screen (a usePagedList's or
   // useResource's `refreshing`): the rows dim under a thin bar. A paged table
   // takes it from `paging`.
@@ -520,6 +534,9 @@ type DataTableProps<Row> = {
   // A record page's own table: every row, no pager, so a
   // record's lines are never hidden on page 2.
   allRows?: boolean;
+  // Rows per page when neither the person nor the Admin chose one (one of
+  // PAGE_SIZES; else the usual default).
+  pageSize?: number;
   // What an empty table says while nothing is filtered (a title, or
   // a title, a line and how to add the first one). With a filter or search set
   // it says no rows match instead.
@@ -555,7 +572,7 @@ export type ColumnHeaderWrap = (columnId: string, content: ReactNode) => ReactNo
 export type TableSearch = { value: string; onChange: (value: string) => void };
 // `listKey` names the list (usePagedList's): the table starts again at page 1
 // when it changes, and not when a refresh changes the rows of the same list.
-export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean; listKey?: string };
+export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean; loading?: boolean; listKey?: string };
 // A row's own Delete button: deletes through the table's selection
 // onDelete, with the same Undo toast and Ctrl/Cmd+Z as the bulk bar.
 // Null outside a table, or when the table has no onDelete.
@@ -638,7 +655,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
       return width ? { ...column, meta: { ...column.meta, width } } : column;
     });
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
-    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize}
+    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize} defaultPageSize={props.pageSize}
       searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />;
     // A page table's header bar, here too when nothing is saved.
     // The Search box sits in it, or in a bar of its own.
@@ -655,7 +672,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
         <LayoutColumns copyKey={tableKey} columns={availableColumns(props.columns) as unknown as ColumnDef<unknown, unknown>[]}>
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
-              defaultPageSize={options?.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
+              defaultPageSize={options?.pageSize ?? props.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
               searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />
           )}
         </LayoutColumns>
@@ -730,6 +747,7 @@ function DataTableView<Row>({
   tableKey = copyKey,
   paging,
   refreshing = paging?.refreshing ?? false,
+  loading = paging?.loading ?? false,
   allRows = false,
   defaultPageSize,
   headerHidden = false,
@@ -851,6 +869,17 @@ function DataTableView<Row>({
   if (pageIndex > pageCount - 1 && !paging?.hasMore) setPageIndex(pageCount - 1);
   const more = Boolean(paging?.hasMore);
   const pageRows = table.getRowModel().rows;
+  // The first load's grey rows, held at least PLACEHOLDER_MIN_MS once shown;
+  // the rows a load showed are how many the next first load draws.
+  const placeholder = useLoadingHold(loading);
+  const placeholderRows = placeholderRowCount(tableKey, pageSize);
+  const tableRef = useRef<HTMLTableElement>(null);
+  useEffect(() => {
+    if (loading || placeholder) return;
+    const body = tableRef.current?.tBodies[0];
+    const count = body?.rows.length ?? 0;
+    rememberRowCount(tableKey, pageRows.length, body && count ? body.offsetHeight / count : undefined);
+  }, [loading, placeholder, tableKey, pageRows.length]);
   const fits = table.getVisibleLeafColumns().some((column) => column.columnDef.meta?.grow);
   const numericColumns = new Set(table.getVisibleLeafColumns().filter((column) => {
     const meta = column.columnDef.meta;
@@ -888,9 +917,10 @@ function DataTableView<Row>({
       className={["table-card", selecting.dragging ? "is-selecting" : ""].filter(Boolean).join(" ")}
       tabIndex={selection ? 0 : undefined}
       onKeyDown={selecting.onKeyDown}
-      aria-busy={refreshing || undefined}
+      aria-busy={refreshing || (placeholder && !cards) || undefined}
     >
       {refreshing && <TableRefreshBar />}
+      {placeholder && !cards && <PlaceholderStatus />}
       {rowHref && <RowNavigator target={navigator} />}
       {/* the card's first line: its name, Search, then its actions
           (those in the table's filter row when it has one). */}
@@ -915,7 +945,9 @@ function DataTableView<Row>({
       {selection && !cards && selecting.bar}
       <TableRemoveContext.Provider value={selection?.onDelete ? selecting.remove : null}>
       <TableRowIdContext.Provider value={selection?.onDelete ? (selection.rowId as (row: unknown) => string) : null}>
-      {cards ? (
+      {cards && placeholder ? (
+        <PlaceholderRegion kind="table"><PlaceholderPhoneCards rows={placeholderRows} /></PlaceholderRegion>
+      ) : cards ? (
         <ul className="table-phone-cards">
           {pageRows.map((row) => (
             <li key={row.id} tabIndex={onRow ? 0 : undefined}
@@ -930,7 +962,7 @@ function DataTableView<Row>({
           })}
         </ul>
       ) : <TableScroll>
-        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
+        <table ref={tableRef} className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {
@@ -971,7 +1003,9 @@ function DataTableView<Row>({
               })}
             </tr>
           </thead>
-          <tbody {...selecting.bodyProps}>
+          {placeholder ? <PlaceholderBody columns={Math.max(1, table.getVisibleLeafColumns().length)} rows={placeholderRows}
+            height={placeholderRowHeight(tableKey)}
+            editable={table.getVisibleLeafColumns().map((column) => Boolean(column.columnDef.meta?.edit && column.columnDef.meta.edit !== "none" && column.columnDef.meta.onEdit))} /> : <tbody {...selecting.bodyProps}>
             {pageRows.map((row, index) => {
               const detail = rowDetail?.(row.original);
               return <Fragment key={row.id}>
@@ -1035,23 +1069,27 @@ function DataTableView<Row>({
               )}
               </Fragment>;
             })}
-          </tbody>
+          </tbody>}
         </table>
       </TableScroll>}
       </TableRowIdContext.Provider>
       </TableRemoveContext.Provider>
-      {!total && (searching || filtered
+      {!placeholder && !total && (searching || filtered
         ? <EmptyState icon={Search}
           title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
           action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
-      {!allRows && <TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
+      {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
         more={more} nextDisabled={nextWanted} onPageSize={(size) => { setPageSize(size); setPageIndex(0); }}
         onPrevious={() => table.previousPage()}
-        onNext={() => (table.getCanNextPage() ? table.nextPage() : setNextWanted(true))} />}
+        onNext={() => (table.getCanNextPage() ? table.nextPage() : setNextWanted(true))} /></PagerPlace>}
     </div>
   );
+}
+// The pager keeps its place, unseen, while the first load's grey rows show.
+function PagerPlace({ hidden, children }: { hidden: boolean; children: ReactNode }) {
+  return hidden ? <div className="placeholder-pager" aria-hidden="true">{children}</div> : <>{children}</>;
 }
 // A form's centered card sizes. md (560px) for most forms, lg
 // (760px) for forms with two columns or tables, xl (960px) for imports with a
@@ -1219,6 +1257,9 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
     </Button>
   </>;
 }
+// How long after its onSubmit a form's save waits for an error to show
+// before it plays the save sound.
+const SAVE_SETTLE_MS = 60;
 // A create/edit form, a centered card since the card, a form whose submit calls
 // onSubmit with the form element, an error line above the fields, and Cancel /
 // Save. `before` renders above the error line (e.g. a stale-save conflict).
@@ -1278,6 +1319,11 @@ export function FormDrawer({
   // that comes before the disabled button has rendered.
   const pending = useRef(false);
   const [submitting, setSubmitting] = useState(false);
+  // A save that shows no error plays the save sound once the form has
+  // settled (SAVE_SETTLE_MS); a failed one plays the error sound with its
+  // error line.
+  const shownError = useRef(error);
+  shownError.current = error;
   const submit = async (form: HTMLFormElement) => {
     if (added || pending.current) return;
     pending.current = true;
@@ -1285,6 +1331,13 @@ export function FormDrawer({
     try {
       const result = await onSubmit(form);
       if (isCreated(result)) finishCreate(result, setAdded);
+      else window.setTimeout(() => {
+        // Still open with an error, a missing-field banner, or (an add form)
+        // nothing created: nothing was saved.
+        const open = form.isConnected;
+        if (shownError.current || (open && (add || form.querySelector("[role='alert']")))) return;
+        playSound("save");
+      }, SAVE_SETTLE_MS);
     } finally {
       pending.current = false;
       setSubmitting(false);
@@ -1311,7 +1364,8 @@ export function FormDrawer({
     </DetailDrawer>
   );
 }
-// A destructive confirm: the centered Dialog, not a drawer.
+// A destructive confirm: the centered Dialog, not a drawer. A confirm that
+// goes through plays the delete sound, one that fails the error sound.
 export function ConfirmationDialog({
   open,
   onClose,
@@ -1332,6 +1386,7 @@ export function ConfirmationDialog({
   description?: ReactNode;
 }) {
   const [error, setError] = useState("");
+  useErrorSound(error);
   return (
     <AppDialog
       open={open}
@@ -1346,9 +1401,11 @@ export function ConfirmationDialog({
         </Button>
         <Button
           variant="destructive"
+          ownSound
           onClick={async () => {
             try {
               await onConfirm();
+              playSound("delete");
             } catch (e) {
               setError((e as Error).message);
             }

@@ -31,14 +31,14 @@ test("an Admin has My settings after Company, and the old Notifications address 
   await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
   // The test Worker has no Google secrets, so the card is hidden.
-  await expect(cards(page)).toHaveText(["My notifications", "Appearance"]);
+  await expect(cards(page)).toHaveText(["My notifications", "Appearance", "Sounds"]);
 });
 
 test("Connect Google Calendar returns to My settings showing Connected", async ({ page }) => {
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings?view=notifications");
-  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Appearance"]);
+  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Appearance", "Sounds"]);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
   await expect(card).toContainText("Not connected.");
   status = { ...notConnected, connected: true, lastSyncedAt: "2026-12-10T15:00:00.000Z" };
@@ -70,7 +70,7 @@ test("a salesperson's Settings shows the same My settings tab and cards", async 
     await expect(page.getByRole("tablist").first().getByRole("tab").first()).toHaveText("My settings");
     await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
-    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Appearance"]);
+    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Appearance", "Sounds"]);
     await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toBeVisible();
   } finally {
     await context.close();

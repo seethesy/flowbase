@@ -17,6 +17,7 @@ import { Plural, T } from "../../app/copy";
 import { emptySelection, selectionReducer } from "./table-selection";
 import { fromRowControl } from "./row-open";
 import { ErrorText } from "./error-text";
+import { playSound, useErrorSound } from "../../app/sounds";
 
 // The selection, bulk bar, Delete key and Undo toast every data table shares.
 // DataTable uses it; a custom table (Leads) can too: spread
@@ -58,6 +59,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
   const [error, setError] = useState("");
   const idsRef = useRef(ids);
   idsRef.current = ids;
+  useErrorSound(error);
 
   // Only rows still on screen stay selected (after a page change or a delete).
   const selected = state.selected.filter((id) => ids.includes(id));
@@ -91,6 +93,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
       const table = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".table-card");
       try {
         const result = await options.onDelete(targets);
+        if (result.deleted.length) playSound("delete");
         dispatch({ type: "clear" });
         setToast({ ids: result.deleted, skipped: result.skipped });
         table?.focus();
@@ -191,7 +194,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
         </strong>
         {options.actions?.(selected, clear)}
         {options.onDelete && (
-          <Button variant="destructive" disabled={busy} onClick={() => void remove(selected)}>
+          <Button variant="destructive" ownSound disabled={busy} onClick={() => void remove(selected)}>
             <Trash2 size={14} />
             <T id="shared.table-selection.delete">Delete</T>
           </Button>

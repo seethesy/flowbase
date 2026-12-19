@@ -70,15 +70,14 @@ export function SopLibrary() {
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sops.sop-library.search-sops" />
         <SearchInput className="filter-search-pill" value={category} onChange={setCategory} placeholder={allCategoriesPlaceholder} copyId="sops.sop-library.all-categories.placeholder" />
       </FilterBar>
-      {!sops.data ? <LoadingSkeleton /> :
-        <DataTable search={false} copyKey="sops.library" exportName="sops" data={sops.data} columns={columns} refreshing={sops.refreshing}
+      <DataTable loading={!sops.data} search={false} copyKey="sops.library" exportName="sops" data={sops.data ?? []} columns={columns} refreshing={sops.refreshing}
           onRow={(row) => navigate(`/sops/${row.id}`)}
           empty={{
             title: <T id="sops.sop-library.no-sops-found">No SOPs yet.</T>,
             icon: BookOpen,
             action: { label: <T id="sops.sop-library.new-sop">New SOP</T>, to: "/sops/new", allowed: "sops.write" },
           }}
-          selection={{ rowId: (row) => row.id, ...deletable }} />}
+          selection={{ rowId: (row) => row.id, ...deletable }} />
     </Section>
     </Block>
     </PageGrid>

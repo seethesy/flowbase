@@ -227,10 +227,8 @@ export function VendorList() {
           </FilterBar>
           {vendors.error ? (
             <ErrorText message={vendors.error} />
-          ) : vendors.loading && !vendors.data ? (
-            <LoadingSkeleton />
           ) : (
-          <DataTable search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="vendors.vendor-list"
+          <DataTable loading={!vendors.data} search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="vendors.vendor-list"
             data={data}
             columns={columns}
             onRow={(vendor) => navigate(`/vendors/${vendor.id}`)}

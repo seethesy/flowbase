@@ -13,8 +13,10 @@ import {
   listUsers,
   resolveUser,
   saveAppearance,
+  saveSounds,
   trackingNoticeSeen,
   userAppearance,
+  userSounds,
   versionNoticeSeen,
 } from "../../../worker/records/settings/users";
 import { listHistory, writeAudit } from "../../../worker/audit/log";
@@ -199,6 +201,22 @@ it("Got it on the time tracking notice is saved for the person, not the browser"
   await dismissTrackingNotice(db, actor);
   const again = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(again.trackingNoticeSeenAt).toEqual(after.trackingNoticeSeenAt);
+});
+
+it("Sounds start on and are saved per person, not per browser", async () => {
+  const invited = await inviteUser(db, admin, input);
+  const actor = (await resolveUser(db, identity))!;
+  const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
+  const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(before.sounds).toBe(true);
+  expect(await userSounds(db, actor)).toEqual({ sounds: true });
+  expect(await saveSounds(db, actor, false)).toEqual({ sounds: false });
+  expect(await userSounds(db, { ...actor })).toEqual({ sounds: false });
+  // Only their own record.
+  expect(await userSounds(db, { userId: other.id, role: "part_time_staff" })).toEqual({ sounds: true });
+  // It leaves updated_at alone, so an open staff edit doesn't go stale.
+  const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(after.updatedAt).toEqual(before.updatedAt);
 });
 
 it("Appearance starts Light and is saved per person, not per browser", async () => {

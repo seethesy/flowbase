@@ -6,7 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Upload } from "lucide-react";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { Button, DataTable, DetailDrawer, FilterBar, LoadingSkeleton, PageHeader, RecordBubble, SearchInput, UploadDropZone, type DeleteResult, ErrorText } from "../../components/shared";
+import { Button, DataTable, DetailDrawer, FilterBar, PageHeader, RecordBubble, SearchInput, UploadDropZone, type DeleteResult, ErrorText } from "../../components/shared";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
 import { T, useCopy } from "../../app/copy";
@@ -197,9 +197,9 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
     </FilterBar>;
   const table = <>
     <ErrorText message={files.error} />
-    {files.loading && !files.data ? <LoadingSkeleton /> : <DataTable search={false} tableKey="documents.library" exportName={onlyType ? "templates" : "documents"} data={data} columns={columns} rowHref={documentPath} tip={rowLinkTip}
+    <DataTable loading={!files.data} search={false} tableKey="documents.library" exportName={onlyType ? "templates" : "documents"} data={data} columns={columns} rowHref={documentPath} tip={rowLinkTip}
       selection={{ rowId: (row) => row.id, onDelete: can("attachments.write") ? remove : undefined,
-        onRestore: can("attachments.write") ? async (ids) => { await Promise.all(ids.map((id) => documentsApi.restore(id))); reload(); } : undefined }} />}
+        onRestore: can("attachments.write") ? async (ids) => { await Promise.all(ids.map((id) => documentsApi.restore(id))); reload(); } : undefined }} />
   </>;
   return <>
     {onlyType ? <>

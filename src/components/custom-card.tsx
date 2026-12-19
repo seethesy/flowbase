@@ -17,7 +17,7 @@ import { usePageLayoutContext } from "../app/live-edit/layout-context";
 import { ApiRequestError } from "../services/core";
 import { OrganizerTable } from "./organizer-table";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
-import { EmptyState, ErrorText, FoldBody, LoadingIndicator, rowOpenProps, useCardFolding } from "./shared";
+import { CardPlaceholder, EmptyState, ErrorText, FoldBody, rowOpenProps, useCardFolding } from "./shared";
 
 // A custom card: a title, a source (this record, a related list or a
 // main list), and a table or boxes. The config is the same for everyone; the
@@ -164,7 +164,7 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
       ) : rows.error ? (
         <ErrorText message={(rows.error as Error).message} />
       ) : !rows.data ? (
-        <LoadingIndicator />
+        <CardPlaceholder />
       ) : !rows.data.length ? (
         <EmptyState icon={Database} title={<T id="layout.custom-card.no-data">No data</T>} />
       ) : problem === "no-fields" ? (

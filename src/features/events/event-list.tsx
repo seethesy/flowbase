@@ -69,8 +69,12 @@ export function EventTable({
   paging,
   allRows,
   search,
+  loading,
 }: {
   events: FlowEvent[];
+  // The first load: the table's header with grey rows (DataTable's loading;
+  // a paged list's comes with `paging`).
+  loading?: boolean;
   error?: string;
   // The Calendar tab's List view: Status first, the date and time in
   // one column, and the owner.
@@ -268,6 +272,7 @@ export function EventTable({
       exportAll={exportAll}
       selection={selection}
       paging={paging}
+      loading={loading}
       allRows={allRows}
       search={search}
     />

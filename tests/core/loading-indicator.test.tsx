@@ -2,9 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOADING_DELAY_MS, LoadingIndicator, TopLoadingBar } from "../../src/components/shared/loading";
-import { LoadingSkeleton } from "../../src/components/shared";
 
-// The in-place spinner and the top bar show only after the
+// The document views' spinner and the top bar show only after the
 // delay, so a fast load doesn't flash, and the status is announced throughout.
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -26,9 +25,9 @@ describe("the loading indicator", () => {
     expect(status.querySelector(".loading-text")).toHaveTextContent("Loading…");
   });
 
-  it("says what is loading, and LoadingSkeleton is the same indicator", () => {
-    render(<LoadingSkeleton label="Loading proposal…" />);
-    expect(screen.getByRole("status", { name: "Loading records" })).toHaveTextContent("Loading proposal…");
+  it("says what is loading", () => {
+    render(<LoadingIndicator label="Loading document…" />);
+    expect(screen.getByRole("status", { name: "Loading records" })).toHaveTextContent("Loading document…");
   });
 
   it("never shows when the load ends before the delay", () => {

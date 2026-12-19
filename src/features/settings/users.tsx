@@ -13,7 +13,7 @@ import {
 import { activeRoleKeys } from "../../../shared/access";
 import { useResource } from "../../app/useResource";
 import { request } from "../../services/core";
-import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, LoadingIndicator, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
+import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
 
 import { roleLabel } from "../../services/users";
 import { rolesApi } from "../../services/roles";
@@ -263,13 +263,11 @@ export function StaffAccessCard() {
         <ErrorText message={error} />
         {notice && <p role="status">{notice}</p>}
         {resource.error && <p role="alert"><T id="users.user-list.unable-to-load-users">Unable to load users.</T></p>}
-        {!resource.data && !resource.error && (
-          <LoadingIndicator compact label={<T id="users.user-list.loading-users">Loading users…</T>} />
-        )}
-        {/* one searchable table (Search above eight people), each
-            row with its role and actions. */}
-        {resource.data && resource.data.length > 0 && <><FilterBar table="settings.staff-access">{null}</FilterBar>
-          <DataTable copyKey="settings.staff-access" data={resource.data} columns={columns} stickyFirstColumn
+        {/* one searchable table (Search above eight people), ten people a
+            page by default, each row with its role and actions; its header
+            and grey rows on the first load. */}
+        {!resource.error && (!resource.data || resource.data.length > 0) && <><FilterBar table="settings.staff-access">{null}</FilterBar>
+          <DataTable copyKey="settings.staff-access" data={resource.data ?? []} loading={!resource.data} columns={columns} stickyFirstColumn pageSize={10}
             label={<T id="users.user-list.staff-access">Staff access</T>} /></>}
         {resource.data?.length === 0 && <p><T id="users.user-list.no-users-yet">No users yet.</T></p>}
       </Section>
