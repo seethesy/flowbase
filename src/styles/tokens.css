@@ -283,6 +283,12 @@
   --calendar-task-bg: #fef3c7;
   --calendar-task-border: #f59e0b;
   --calendar-task-fg: #78350f;
+  --calendar-truck-bg: #d8f1f5;
+  --calendar-truck-border: #0e8fa3;
+  --calendar-truck-fg: #0b4a55;
+  --calendar-delivery-bg: #fce7f3;
+  --calendar-delivery-border: #c0398a;
+  --calendar-delivery-fg: #6b1d4a;
   --status-cancelled-bg: #3f3f46;
   --status-received-bg: #20543f;
   --status-submitted-bg: #ede9fe;
@@ -659,6 +665,12 @@
     --calendar-task-bg: #2f2705;
     --calendar-task-border: #674720;
     --calendar-task-fg: #fdaf8a;
+    --calendar-truck-bg: #1b2f33;
+    --calendar-truck-border: #2a9db0;
+    --calendar-truck-fg: #96dceb;
+    --calendar-delivery-bg: #35212d;
+    --calendar-delivery-border: #b5508f;
+    --calendar-delivery-fg: #f5a8d6;
     --status-submitted-bg: #2b2737;
     --status-submitted-fg: #c5b9fc;
     --activity-1-bg: #25282c;

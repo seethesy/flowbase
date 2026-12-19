@@ -66,6 +66,8 @@ const signedInAs = (who: keyof typeof people) => {
   };
   return { call, send, get: <T>(path: string) => send<T>("GET", path) };
 };
+// A truck of this file's own, so the default fleet stays as it is.
+const calendarTruck = "c6300000-0000-4000-8000-0000000000c1";
 const admin = signedInAs("admin");
 const sam = signedInAs("sam");
 const sue = signedInAs("sue");
@@ -73,7 +75,7 @@ const helper = signedInAs("helper");
 const casey = signedInAs("casey");
 const kit = signedInAs("kit");
 
-const tables = sql`truncate table marketing_orders, calendar_views, kitchen_menu_lines, kitchen_menus, reservation_conflicts, reservations, event_staff_slots, event_shifts, task_comments, task_checklist_items, task_assignees, task_managers, tasks, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs cascade`;
+const tables = sql`truncate table vendor_orders, order_lists, truck_assignments, marketing_orders, calendar_views, kitchen_menu_lines, kitchen_menus, reservation_conflicts, reservations, event_staff_slots, event_shifts, task_comments, task_checklist_items, task_assignees, task_managers, tasks, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -96,6 +98,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await db.execute(tables);
+  await db.delete(schema.trucks).where(eq(schema.trucks.id, calendarTruck));
   await db.delete(schema.users).where(inArray(schema.users.id, Object.values(people)));
   await client.end();
 });
@@ -480,6 +483,67 @@ describe("calendar layers", () => {
     // No relation to either: assigned to neither, manages neither, not the salesperson.
     expect((await helper.get<Calendar>(september)).layers.tasks).toEqual([]);
     expect((await casey.get<Calendar>(september)).layers.tasks.map((task) => task.id)).toEqual([onSams.id, onSues.id]);
+  });
+
+  it("puts each truck's busy window at its New York times, on the events the viewer may open", async () => {
+    const { gala, brunch, october } = await seed();
+    await db.insert(schema.trucks).values({ id: calendarTruck, name: "Calendar truck" }).onConflictDoNothing({ target: schema.trucks.id });
+    const assign = async (eventId: string, departsAt: string, returnsAt: string, archived = false) => {
+      const [row] = await db
+        .insert(schema.truckAssignments)
+        .values({ truckId: calendarTruck, eventId, departsAt: new Date(departsAt), returnsAt: new Date(returnsAt), archivedAt: archived ? new Date() : null })
+        .returning();
+      return row.id;
+    };
+    // Leaves at 1 PM and is back at 11:30 PM New York time (EDT).
+    const galaRun = await assign(gala.id, "2026-09-17T17:00:00.000Z", "2026-09-18T03:30:00.000Z");
+    const brunchRun = await assign(brunch.id, "2026-09-20T12:00:00.000Z", "2026-09-20T18:00:00.000Z");
+    // Taken off its event, and outside the range.
+    await assign(gala.id, "2026-09-17T12:00:00.000Z", "2026-09-17T14:00:00.000Z", true);
+    await assign(october.id, "2026-10-20T20:00:00.000Z", "2026-10-21T02:00:00.000Z");
+    expect((await admin.get<Calendar>(september)).layers.trucks).toEqual([
+      { id: galaRun, truckName: "Calendar truck", eventId: gala.id, eventTitle: "Fall gala", start: "2026-09-17T13:00", end: "2026-09-17T23:30" },
+      { id: brunchRun, truckName: "Calendar truck", eventId: brunch.id, eventTitle: "Board brunch", start: "2026-09-20T08:00", end: "2026-09-20T14:00" },
+    ]);
+    // A salesperson sees the trucks of their own events; part-time staff
+    // those of the events they work on.
+    expect((await sam.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
+    expect((await sue.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([brunchRun]);
+    expect((await helper.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
+    // A window that only started before the range still shows in it.
+    const dayAfter = await admin.get<Calendar>("/api/calendar?from=2026-09-18&to=2026-09-18");
+    expect(dayAfter.layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
+    // A Canceled event's truck isn't busy.
+    await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, brunch.id));
+    expect((await admin.get<Calendar>(september)).layers.trucks.map((truck) => truck.id)).toEqual([galaRun]);
+  });
+
+  it("puts orders on their way on their expected New York date, for those who may see the order lists", async () => {
+    await seed();
+    const [list] = await db.insert(schema.orderLists).values({ fromDate: "2026-09-01", toDate: "2026-09-30", status: "ordered" }).returning();
+    const order = async (vendorName: string, status: "ordered" | "partially_received" | "received" | "cancelled", expectedDelivery: string, archived = false) => {
+      const [row] = await db
+        .insert(schema.vendorOrders)
+        .values({ orderListId: list.id, vendorName, status, portalOrderNumber: `PO-${vendorName}`, orderedOn: "2026-08-25", expectedDelivery, archivedAt: archived ? new Date() : null })
+        .returning();
+      return row.id;
+    };
+    const produce = await order("Produce", "ordered", "2026-09-15");
+    const linens = await order("Linens", "partially_received", "2026-09-30");
+    // Already in, cancelled, deleted, or outside the range.
+    await order("Ice", "received", "2026-09-16");
+    await order("Glassware", "cancelled", "2026-09-16");
+    await order("Paper", "ordered", "2026-09-10", true);
+    await order("Flowers", "ordered", "2026-10-01");
+    await order("Napkins", "ordered", "2026-08-31");
+    expect((await admin.get<Calendar>(september)).layers.deliveries).toEqual([
+      { id: produce, orderListId: list.id, vendorName: "Produce", portalOrderNumber: "PO-Produce", status: "ordered", date: "2026-09-15" },
+      { id: linens, orderListId: list.id, vendorName: "Linens", portalOrderNumber: "PO-Linens", status: "partially_received", date: "2026-09-30" },
+    ]);
+    // Only those who may see the order lists.
+    expect((await kit.get<Calendar>(september)).layers.deliveries).toEqual([]);
+    expect((await sam.get<Calendar>(september)).layers.deliveries).toEqual([]);
+    expect((await casey.get<Calendar>(september)).layers.deliveries).toEqual([]);
   });
 
   it("puts a day-before setup shift on its own date for everyone who may open the event", async () => {

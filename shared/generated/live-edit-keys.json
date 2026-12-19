@@ -4331,6 +4331,24 @@
       "value"
     ],
     "settings.automatic-tasks.suggested-title": [],
+    "settings.calendar-feed.copied": [],
+    "settings.calendar-feed.copy": [],
+    "settings.calendar-feed.copy-failed": [],
+    "settings.calendar-feed.get-address": [],
+    "settings.calendar-feed.how-to": [],
+    "settings.calendar-feed.intro": [],
+    "settings.calendar-feed.made": [],
+    "settings.calendar-feed.new-address": [],
+    "settings.calendar-feed.refresh": [],
+    "settings.calendar-feed.replace-body": [],
+    "settings.calendar-feed.replace-confirm": [],
+    "settings.calendar-feed.replace-title": [],
+    "settings.calendar-feed.stop": [],
+    "settings.calendar-feed.stop-body": [],
+    "settings.calendar-feed.stop-confirm": [],
+    "settings.calendar-feed.stop-title": [],
+    "settings.calendar-feed.stopped": [],
+    "settings.calendar-feed.title": [],
     "settings.company-settings.address": [],
     "settings.company-settings.company-email": [],
     "settings.company-settings.company-name": [],
@@ -6787,6 +6805,7 @@
     "settings.notifications": {
       "blocks": [
         "appearance",
+        "calendar-feed",
         "email-settings",
         "google-calendar",
         "sounds"
