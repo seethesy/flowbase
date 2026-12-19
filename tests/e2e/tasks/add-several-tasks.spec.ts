@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
-import { block } from "../record-page";
 import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { fallGala, juniper } from "../fixtures";
@@ -21,7 +20,8 @@ const staff = seedUsers.find((user) => user.role === "staff")!;
 const kitchenLead = seedUsers.find((user) => user.role === "kitchen_lead")!;
 const pending = () => ({ ...fallGala(), status: "pending" as const, date: "2027-03-20", startsAt: "2027-03-20T22:00:00.000Z" });
 const eventTasks = (eventId: string) => browserDb((db) => db.select().from(taskRows).where(eq(taskRows.eventId, eventId)));
-const tasksCard = (page: Page) => block(page, "tasks");
+// The event's Tasks card on Operations (block frames exist only while editing).
+const tasksCard = (page: Page) => page.locator('[data-hub-section="tasks"]').first();
 const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 test("Add several tasks makes three tasks with the shared due and assignee on the event it was opened from", async ({ page }) => {

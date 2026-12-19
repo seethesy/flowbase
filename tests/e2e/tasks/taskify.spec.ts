@@ -29,7 +29,7 @@ async function selectNoteLines(page: Page) {
   await page.getByLabel("New note title").fill("Planning notes");
   await page.getByRole("button", { name: "New note" }).click();
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
-  const editor = page.locator(".rich-text-editor .ProseMirror").first();
+  const editor = page.locator(".rich-text-editor").first();
   await editor.click();
   await page.keyboard.type("Call the florist");
   await page.keyboard.press("Enter");

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { TaskSuggestions } from "../../shared/tasks";
 import {
   blankRow,
+  untickOpen,
   errorsByKey,
   hasWork,
   pastedTitles,
@@ -123,6 +124,14 @@ describe("typing rows", () => {
     expect(flags.get(rows[0].key)).toBeUndefined();
     expect(flags.get(rows[1].key)).toBe("same-title");
     expect(flags.get(rows[2].key)).toBeUndefined();
+  });
+});
+
+describe("open tasks arriving after a title was typed", () => {
+  it("unticks a row already open on the record and leaves the others", () => {
+    const rows = [{ ...blankRow(), title: "Buy ice", ticked: true }, { ...blankRow(), title: "Order cake", ticked: true }];
+    expect(untickOpen(rows, ["buy ice "]).map((row) => row.ticked)).toEqual([false, true]);
+    expect(untickOpen(rows, [])).toBe(rows);
   });
 });
 

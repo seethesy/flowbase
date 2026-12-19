@@ -311,7 +311,7 @@ describe("preparation steps", () => {
     const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
     expect(row.status).toBe("preparation");
     const queued = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"));
-    expect(queued).toHaveLength(7);
+    expect(queued).toHaveLength(6);
     // Start planning is gone.
     expect((await sam.call("POST", `/api/events/${event.id}/planning/start`)).status).toBe(404);
   });
@@ -323,9 +323,9 @@ describe("preparation steps", () => {
     await sam.send("POST", `/api/events/${event.id}/status`, { status: "pending" });
     await sam.send("POST", `/api/events/${event.id}/status`, { status: "preparation" });
     await runJobs();
-    expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"))).toHaveLength(7);
+    expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"))).toHaveLength(6);
     expect((await db.select().from(schema.beos).where(eq(schema.beos.eventId, event.id)))).toHaveLength(1);
-    expect((await db.select().from(schema.eventPlanningSteps).where(eq(schema.eventPlanningSteps.eventId, event.id)))).toHaveLength(7);
+    expect((await db.select().from(schema.eventPlanningSteps).where(eq(schema.eventPlanningSteps.eventId, event.id)))).toHaveLength(6);
     expect(names(await pullList(event.id))).toHaveLength(4);
 
     // Choosing Finished on an event that never reached Closed starts nothing.
@@ -341,7 +341,7 @@ describe("preparation steps", () => {
     expect(created.status).toBe("preparation");
     const progress = await admin.send<PlanningProgress>("GET", `/api/events/${created.id}/planning`);
     expect(progress).toMatchObject({ started: true, startedBy: people.sam });
-    expect(progress.steps).toHaveLength(7);
+    expect(progress.steps).toHaveLength(6);
   });
 
   it("lets the Admin retry a step that failed, and nobody else", async () => {

@@ -89,7 +89,7 @@ test("a template saved with These event types before shows the same types under 
   await page.goto(page_);
   const prep = card(page, "Wedding prep");
   await expect(prep.getByRole("radiogroup", { name: "Suggest for" }).getByRole("radio", { name: "These event types" })).toBeChecked();
-  await expect(prep.locator(".type-bubble")).toHaveText(["Wedding", "Corporate"]);
+  await expect(prep.locator(".type-bubble")).toHaveText(["Corporate", "Wedding"]);
 });
 
 // Signs in once, as the Sales Manager, after the permissions change.

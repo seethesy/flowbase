@@ -131,6 +131,14 @@ export function rowFlags(rows: ReviewRow[], openTitles: readonly string[]): Map<
   return flags;
 }
 
+// When the record's open tasks arrive (or the record changes), a row whose
+// title is already on it is unticked; ticking it again afterwards sticks.
+export function untickOpen(rows: ReviewRow[], openTitles: readonly string[]): ReviewRow[] {
+  const open = new Set(openTitles.map(sameTitle));
+  if (!open.size || !rows.some((row) => row.ticked && open.has(sameTitle(row.title)))) return rows;
+  return rows.map((row) => (row.ticked && open.has(sameTitle(row.title)) ? { ...row, ticked: false } : row));
+}
+
 // A row's title typed in entry mode: a row is ticked once it first has a
 // title, unless that title is already on the record; and the list always
 // ends with one blank row.

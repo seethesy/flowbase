@@ -154,8 +154,9 @@ export function useTaskify(voice: VoiceCapture) {
   };
 
   const pick = selected ?? held.current;
+  // The button and its arrow are one split control, drawn joined.
   const button = (
-    <div className="taskify" ref={wrap} onPointerDownCapture={() => { held.current = readSelection(); }}>
+    <div className="taskify" data-joined ref={wrap} onPointerDownCapture={() => { held.current = readSelection(); }}>
       <BarButton label={lines ? (lines === 1 ? litOne : litOther) : label} onPress={press}
         onLongPress={() => openMenu(false)}
         className={`taskify__button${lines ? " is-lit" : ""}`} data-bar-slot="taskify">

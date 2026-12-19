@@ -9,7 +9,8 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 - Pressing a bar button never takes focus or the text selection from the page (the press's default is prevented), so an action can work on the focused field or the selected text.
 - Layers: the bar sits on `--z-action-bar`, above drawers and dialogs and below menus and toasts. Drawers and dialogs ignore presses and focus on the bar (`ignoreActionBar`, `src/components/shared/dialog.tsx`), so using it doesn't close them; the bar keeps taking presses while a drawer or dialog is open, and its `aria-live` keeps it reachable by assistive tech then.
 - It never covers a bar the page keeps along the bottom of the screen: the structured editors' phone Save bar (`.doc-phone-bar`), a drawer's or bottom sheet's buttons (`.drawer-foot`) and anything marked `data-bottom-bar`. When one of those is under it, the bar sits just above it (`--action-bar-lift`). The Back to top and Jump to bottom buttons stay at the right, clear of it.
-- Not shown in print, while the live editor is open, or on pages without the app shell (sign-in, print and offline pages).
+- A bottom sheet keeps room under its last line for the bar, which rises above the sheet's buttons.
+- Hidden while a select list is open (a list inside a drawer or dialog would otherwise sit under the bar). Not shown in print, while the live editor is open, or on pages without the app shell (sign-in, print and offline pages).
 - On a phone (760px wide or less) the buttons are 44px, the bar keeps clear of the screen's bottom safe area, and it fits a 360px screen on one line.
 - Keyboard: the bar is a toolbar named "Quick actions". Tab reaches it, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened.
 

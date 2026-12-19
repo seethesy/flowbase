@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { taskManagerRoles } from "../../../shared/access";
 import { taskStatusLabels, type TaskStatus } from "../../../shared/tasks";
@@ -34,6 +34,7 @@ import {
   tickedRows,
   toManyRows,
   typeTitle,
+  untickOpen,
   withTrailingBlank,
   type ReviewDue,
   type ReviewRecord,
@@ -115,6 +116,7 @@ export function TaskReviewDialog(props: TaskReviewDialogProps) {
   const openTitles = useMemo(() => (entry && record ? (open.data ?? []).filter((task) => task.status !== "done").map((task) => task.title) : []),
     [entry, record, open.data]);
   const flags = entry ? rowFlags(rows, openTitles) : new Map();
+  useEffect(() => { setRows((now) => untickOpen(now, openTitles)); }, [openTitles]);
 
   const ticked = tickedRows(rows);
   const tickable = rows.filter(hasTitle).length;

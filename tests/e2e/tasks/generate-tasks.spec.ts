@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
-import { block } from "../record-page";
 import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { fallGala, juniper } from "../fixtures";
@@ -20,7 +19,8 @@ const pending = () => ({ ...fallGala(), status: "pending" as const, date: "2027-
 const seedTemplate = (items: string[]) => browserDb((db) => createTaskTemplate(db, { userId: admin.id, role: "admin" },
   taskTemplateInputSchema.parse({ name: "Gala prep", autoAdd: "all", items: items.map((title) => ({ title, offsetDays: -2, time: "10:00" })) })));
 const eventTasks = (eventId: string) => browserDb((db) => db.select().from(taskRows).where(eq(taskRows.eventId, eventId)));
-const tasksCard = (page: Page) => block(page, "tasks");
+// The event's Tasks card on Operations (block frames exist only while editing).
+const tasksCard = (page: Page) => page.locator('[data-hub-section="tasks"]').first();
 const dialog = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 test("Generate tasks lists the template's tasks unticked and creates only the ticked ones, once", async ({ page }) => {
