@@ -384,10 +384,11 @@ function GroupKey() {
 }
 
 // A split bar in the four groups. Hovering or focusing a group's part shows
-// its total and the detailed kinds of work that make it up.
+// its total and the detailed kinds of work that make it up. The parts are
+// drawn joined as one bar (data-joined, for the crowding check).
 function GroupBar({ groups }: { groups: GroupSplit[] }) {
   return (
-    <span className="time-group-bar">
+    <span className="time-group-bar" data-joined="">
       {groups.map((group) => <GroupSegment key={group.group} group={group} />)}
     </span>
   );
