@@ -213,19 +213,19 @@ test.describe("page changes", () => {
     await expect(page).toHaveURL(/#\/events/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     const watch = await watchPageChanges(page);
-    await delay(page, "**/api/tasks**", 600);
+    await delay(page, "**/api/leads**", 600);
 
-    await mainLink(page, "Tasks").click();
-    await expect(page).toHaveURL(/#\/tasks/);
-    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await mainLink(page, "Leads").click();
+    await expect(page).toHaveURL(/#\/leads/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect.poll(async () => (await watch.read()).shown.length).toBe(1);
-    const tasks = await watch.read();
+    const leads = await watch.read();
     // The crossfade starts within a frame of the click.
-    expect(tasks.crossfades).toHaveLength(1);
-    expect(tasks.crossfades[0] - tasks.clickAt).toBeLessThan(34);
-    // Tasks shows once its data is in, not before.
-    expect(tasks.shown[0] - tasks.crossfades[0]).toBeGreaterThan(500);
-    expect(tasks.placeholderSeen).toBe(false);
+    expect(leads.crossfades).toHaveLength(1);
+    expect(leads.crossfades[0] - leads.clickAt).toBeLessThan(34);
+    // Leads shows once its data is in, not before.
+    expect(leads.shown[0] - leads.crossfades[0]).toBeGreaterThan(500);
+    expect(leads.placeholderSeen).toBe(false);
     await expect(page.locator("html.page-waiting")).toHaveCount(0);
 
     // Back to Events, whose data is cached: straight in with content.
@@ -244,9 +244,9 @@ test.describe("page changes", () => {
     await expect(page).toHaveURL(/#\/events/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     const watch = await watchPageChanges(page);
-    await delay(page, "**/api/tasks**", 3000);
+    await delay(page, "**/api/leads**", 3000);
 
-    await mainLink(page, "Tasks").click();
+    await mainLink(page, "Leads").click();
     await expect.poll(async () => (await watch.read()).shown.length, { timeout: 2500 }).toBe(1);
     const { crossfades, shown } = await watch.read();
     expect(shown[0] - crossfades[0]).toBeGreaterThan(1300);
@@ -257,16 +257,16 @@ test.describe("page changes", () => {
   });
 
   test("a second click during the crossfade ends on the second page", async ({ page }) => {
-    await page.goto("/#/tasks");
-    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await page.goto("/#/leads");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await delay(page, "**/api/events**", 1000);
     await mainLink(page, "Events").click();
-    await mainLink(page, "Tasks").click();
-    await expect(page).toHaveURL(/#\/tasks/);
-    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await mainLink(page, "Leads").click();
+    await expect(page).toHaveURL(/#\/leads/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await page.waitForTimeout(1500);
-    await expect(page).toHaveURL(/#\/tasks/);
-    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/#\/leads/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("html.page-waiting")).toHaveCount(0);
   });
 

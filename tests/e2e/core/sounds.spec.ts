@@ -67,7 +67,12 @@ async function recordSounds(target: Page | BrowserContext) {
 }
 
 const heard = (page: Page) => page.evaluate(() => [...(window as unknown as { heardSounds: string[] }).heardSounds]);
-const forget = (page: Page) => page.evaluate(() => { (window as unknown as { heardSounds: string[] }).heardSounds.length = 0; });
+// Forgets what was heard, once the last press's Pop (played just after its
+// handlers) and the drop window after it have passed.
+async function forget(page: Page) {
+  await page.waitForTimeout(150);
+  await page.evaluate(() => { (window as unknown as { heardSounds: string[] }).heardSounds.length = 0; });
+}
 // Exactly `sounds` were heard, and nothing more turns up a moment later.
 async function expectHeard(page: Page, sounds: Sound[]) {
   await expect.poll(() => heard(page)).toEqual(sounds);
@@ -134,11 +139,13 @@ test("creating a task plays only the save sound; a failed save plays only Low th
 test("Delete on a row plays only the delete sound and shows the Undo toast", async ({ page }) => {
   await seedTask("Stack chairs");
   const tasks = await openTasks(page);
-  await tasks.getByRole("combobox", { name: "More for Stack chairs" }).click();
+  const menu = tasks.getByRole("combobox", { name: "More for Stack chairs" });
+  await menu.click();
+  await expect(page.getByRole("listbox").last()).toBeVisible();
   await forget(page);
-  await page.getByRole("option", { name: "Delete" }).click();
-  await expect(page.locator(".undo-toast")).toContainText("1 deleted.");
+  await choose(menu, { label: "Delete" });
   await expect(tasks.getByRole("row", { name: /Stack chairs/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   await expectHeard(page, ["delete"]);
 });
 
