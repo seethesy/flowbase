@@ -29,7 +29,8 @@ export function GenerateTasksDialog({ event, onClose, onCreated }: {
   const title = <T id="tasks.generate-tasks.title">Generate tasks</T>;
   if (!suggestions.data)
     return (
-      <AppDialog open size="md" title={title} onClose={onClose}
+      // The same sheet as the list it turns into, so it doesn't jump.
+      <AppDialog open size="lg" className="task-review" title={title} onClose={onClose}
         actions={<Button variant="outline" onClick={onClose}><T id="tasks.generate-tasks.close">Close</T></Button>}>
         {suggestions.error ? <ErrorText message={suggestions.error} /> : <LoadingSkeleton />}
       </AppDialog>

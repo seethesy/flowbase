@@ -89,6 +89,7 @@ test("Generate tasks is a full-screen sheet on a phone, with reachable buttons",
   await page.goto(`/#/events/${event.id}/operations`);
   await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
   const review = dialog(page, "Generate tasks");
+  await expect(review.getByRole("button", { name: "Edit Print menus" })).toBeVisible();
   const box = (await review.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(389);
   expect(box.height).toBeGreaterThanOrEqual(843);
