@@ -135,7 +135,7 @@ export function PinnedRecordSlot() {
 }
 
 // Up and Down move between the menu's items.
-function moveInMenu(event: KeyboardEvent<HTMLElement>) {
+export function moveInMenu(event: KeyboardEvent<HTMLElement>) {
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
   const items = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]:not([aria-disabled])")];
   if (!items.length) return;

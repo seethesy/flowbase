@@ -69,7 +69,7 @@ export const tasks = pgTable(
     // The staff position expected to do it.
     position: text("position"),
     // The template item it came from. One task per item and event, even
-    // archived, so re-applying a template never brings back a task someone removed.
+    // archived, so a task someone removed is never suggested again.
     templateItemId: uuid("template_item_id"),
   },
   (table) => [
@@ -156,11 +156,22 @@ export const taskViews = pgTable(
     index("task_views_user_idx").on(table.userId, table.createdAt),
   ],
 ).enableRLS();
+// One create-many request (POST /api/tasks/many): the browser's id for it,
+// and the answer it got, so the same request sent again returns that answer
+// instead of creating the tasks twice. created_by is who sent it.
+export const taskCreateRequests = pgTable(
+  "task_create_requests",
+  {
+    ...baseColumns(),
+    createdIds: jsonb("created_ids").$type<string[]>().notNull().default([]),
+    skipped: jsonb("skipped").$type<{ row: number; title: string; reason: string }[]>().notNull().default([]),
+  },
+).enableRLS();
 // Task templates: reusable sets of tasks with due dates relative to an
 // event (shared/tasks.ts templateDueAt). Removing an item archives it, so tasks
-// already made from it stay matched to it. auto_add says which booked events the
-// template adds itself to: off, all (client events) or the types in
-// auto_event_types (shared/tasks.ts matchesProductionTemplate).
+// already made from it stay matched to it. auto_add (Suggest for) says which
+// events the template suggests its tasks for: off, all (client events) or the
+// types in auto_event_types (shared/tasks.ts matchesProductionTemplate).
 export const taskTemplates = pgTable(
   "task_templates",
   {

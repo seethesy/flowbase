@@ -1816,6 +1816,8 @@
       "version"
     ],
     "home.action-bar.collapse": [],
+    "home.action-bar.dictate": [],
+    "home.action-bar.dictate-offline": [],
     "home.action-bar.no-beo": [],
     "home.action-bar.no-event": [],
     "home.action-bar.no-kitchen-menu": [],
@@ -1844,11 +1846,90 @@
     "home.action-bar.row-pull-lists": [],
     "home.action-bar.row-tasks": [],
     "home.action-bar.tab": [],
+    "home.action-bar.taskify": [],
+    "home.action-bar.taskify-lines.one": [
+      "count"
+    ],
+    "home.action-bar.taskify-lines.other": [
+      "count"
+    ],
+    "home.action-bar.taskify-more": [],
     "home.action-bar.tasks-open": [
       "count"
     ],
     "home.action-bar.toolbar": [],
     "home.action-bar.unpin": [],
+    "home.taskify.empty": [],
+    "home.taskify.from-selection": [],
+    "home.taskify.goes-to": [
+      "record"
+    ],
+    "home.taskify.goes-to-none": [],
+    "home.taskify.left-out.one": [
+      "count",
+      "limit"
+    ],
+    "home.taskify.left-out.other": [
+      "count",
+      "limit"
+    ],
+    "home.taskify.lines.one": [
+      "count"
+    ],
+    "home.taskify.lines.other": [
+      "count"
+    ],
+    "home.taskify.made-from-in.one": [
+      "count",
+      "source"
+    ],
+    "home.taskify.made-from-in.other": [
+      "count",
+      "source"
+    ],
+    "home.taskify.made-from-speech": [],
+    "home.taskify.made-from.one": [
+      "count"
+    ],
+    "home.taskify.made-from.other": [
+      "count"
+    ],
+    "home.taskify.make-tasks": [],
+    "home.taskify.say": [],
+    "home.taskify.select-first": [],
+    "home.taskify.tag": [
+      "record"
+    ],
+    "home.taskify.tag-none": [],
+    "home.taskify.title": [],
+    "home.taskify.voice-note": [],
+    "home.voice.again": [],
+    "home.voice.copied": [],
+    "home.voice.copy": [],
+    "home.voice.copy-failed": [],
+    "home.voice.denied": [],
+    "home.voice.discard": [],
+    "home.voice.elapsed": [
+      "elapsed",
+      "limit"
+    ],
+    "home.voice.empty": [],
+    "home.voice.failed": [],
+    "home.voice.insert": [],
+    "home.voice.into": [
+      "field"
+    ],
+    "home.voice.into-field": [],
+    "home.voice.limit": [],
+    "home.voice.no-mic": [],
+    "home.voice.note": [],
+    "home.voice.note-copy": [],
+    "home.voice.ready": [],
+    "home.voice.recording": [],
+    "home.voice.stop": [],
+    "home.voice.transcribing": [],
+    "home.voice.transcript": [],
+    "home.voice.transcript-label": [],
     "imports.commit-summary.imported": [],
     "imports.commit-summary.imported-created-updated-unchanged-failed": [
       "created",
@@ -4198,10 +4279,6 @@
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
-    "settings.automatic-tasks.add-to": [],
-    "settings.automatic-tasks.added-to": [
-      "value"
-    ],
     "settings.automatic-tasks.all-events": [],
     "settings.automatic-tasks.all-events-hint": [],
     "settings.automatic-tasks.assignee": [],
@@ -4210,30 +4287,7 @@
     ],
     "settings.automatic-tasks.assignee.nobody": [],
     "settings.automatic-tasks.assignee.salespeople": [],
-    "settings.automatic-tasks.backfill.body.one": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.body.other": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.confirm.one": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.confirm.other": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.done": [
-      "events",
-      "tasks"
-    ],
-    "settings.automatic-tasks.backfill.not-now": [],
-    "settings.automatic-tasks.backfill.title.one": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.title.other": [
-      "count"
-    ],
-    "settings.automatic-tasks.change": [],
+    "settings.automatic-tasks.change-suggested": [],
     "settings.automatic-tasks.choose-types": [],
     "settings.automatic-tasks.condition-both": [
       "line",
@@ -4264,7 +4318,6 @@
     "settings.automatic-tasks.empty": [],
     "settings.automatic-tasks.empty-new": [],
     "settings.automatic-tasks.event-types": [],
-    "settings.automatic-tasks.hint": [],
     "settings.automatic-tasks.new-template": [],
     "settings.automatic-tasks.no-types": [],
     "settings.automatic-tasks.off": [],
@@ -4272,7 +4325,12 @@
       "name"
     ],
     "settings.automatic-tasks.save": [],
-    "settings.automatic-tasks.title": [],
+    "settings.automatic-tasks.suggest-for": [],
+    "settings.automatic-tasks.suggest-hint": [],
+    "settings.automatic-tasks.suggested-for": [
+      "value"
+    ],
+    "settings.automatic-tasks.suggested-title": [],
     "settings.company-settings.address": [],
     "settings.company-settings.company-email": [],
     "settings.company-settings.company-name": [],
@@ -5290,9 +5348,25 @@
     "task-lists.dashboard-table.tasks": [],
     "task-lists.dashboard-table.unassigned": [],
     "task-lists.event-tasks-section.add-task": [],
-    "task-lists.event-tasks-section.apply-template": [],
-    "task-lists.event-tasks-section.no-tasks-on-this-event": [],
+    "task-lists.event-tasks-section.generate-tasks": [],
+    "task-lists.event-tasks-section.no-tasks-yet": [],
     "task-lists.event-tasks-section.production-list-pull-quantity-tbd": [],
+    "task-lists.event-tasks-section.suggested-count": [
+      "tasks",
+      "templates"
+    ],
+    "task-lists.event-tasks-section.suggested-tasks.one": [
+      "count"
+    ],
+    "task-lists.event-tasks-section.suggested-tasks.other": [
+      "count"
+    ],
+    "task-lists.event-tasks-section.suggested-templates.one": [
+      "count"
+    ],
+    "task-lists.event-tasks-section.suggested-templates.other": [
+      "count"
+    ],
     "task-lists.event-tasks-section.tasks": [],
     "task-lists.event-tasks-section.who-is-assigned-to": [
       "title"
@@ -5300,6 +5374,7 @@
     "task-lists.event-tasks-section.who-is-building-the-balloon": [],
     "task-lists.new-task-drawer.add-a-time": [],
     "task-lists.new-task-drawer.add-notes": [],
+    "task-lists.new-task-drawer.add-several": [],
     "task-lists.new-task-drawer.assign-to": [],
     "task-lists.new-task-drawer.banner": [
       "fields"
@@ -5376,8 +5451,6 @@
     "task-templates.task-templates.task-templates": [],
     "task-templates.task-templates.tasks": [],
     "task-templates.template-editor.add-another-task": [],
-    "task-templates.template-editor.automatically-apply-when-a-mapped": [],
-    "task-templates.template-editor.automatically-apply-when-a-mapped-2": [],
     "task-templates.template-editor.blank-the-event-s-start": [],
     "task-templates.template-editor.cancel": [],
     "task-templates.template-editor.days": [],
@@ -5398,11 +5471,87 @@
     "task-templates.template-editor.save-template": [],
     "task-templates.template-editor.service-offering": [],
     "task-templates.template-editor.sop-link": [],
+    "task-templates.template-editor.suggested-only-when-line-type": [],
+    "task-templates.template-editor.suggested-only-when-offering": [],
     "task-templates.template-editor.task": [],
     "task-templates.template-editor.template-name": [],
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
+    "tasks.add-several-tasks.title": [],
+    "tasks.generate-tasks.close": [],
+    "tasks.generate-tasks.every-suggested": [],
+    "tasks.generate-tasks.title": [],
+    "tasks.review-list.add-row": [],
+    "tasks.review-list.already-on": [],
+    "tasks.review-list.already-on-event": [],
+    "tasks.review-list.already-on-lead": [],
+    "tasks.review-list.assignee": [],
+    "tasks.review-list.assignee-from-template": [],
+    "tasks.review-list.cancel": [],
+    "tasks.review-list.create.one": [
+      "count"
+    ],
+    "tasks.review-list.create.other": [
+      "count"
+    ],
+    "tasks.review-list.created.one": [
+      "count"
+    ],
+    "tasks.review-list.created.other": [
+      "count"
+    ],
+    "tasks.review-list.creating": [],
+    "tasks.review-list.default-managers": [],
+    "tasks.review-list.discard": [],
+    "tasks.review-list.discard-body": [],
+    "tasks.review-list.discard-title": [],
+    "tasks.review-list.done": [],
+    "tasks.review-list.due": [],
+    "tasks.review-list.due-from-template": [],
+    "tasks.review-list.edit": [],
+    "tasks.review-list.edit-row": [
+      "title"
+    ],
+    "tasks.review-list.events": [],
+    "tasks.review-list.for-all-rows": [],
+    "tasks.review-list.keep-editing": [],
+    "tasks.review-list.leads": [],
+    "tasks.review-list.manager": [],
+    "tasks.review-list.needs-delegation": [],
+    "tasks.review-list.no-due": [],
+    "tasks.review-list.no-record": [],
+    "tasks.review-list.nobody": [],
+    "tasks.review-list.notes": [],
+    "tasks.review-list.one-date": [],
+    "tasks.review-list.record": [],
+    "tasks.review-list.record.placeholder": [],
+    "tasks.review-list.removed": [],
+    "tasks.review-list.same-title": [],
+    "tasks.review-list.skipped.one": [
+      "count"
+    ],
+    "tasks.review-list.skipped.other": [
+      "count"
+    ],
+    "tasks.review-list.suggested": [
+      "count"
+    ],
+    "tasks.review-list.task": [],
+    "tasks.review-list.tick": [
+      "title"
+    ],
+    "tasks.review-list.ticked": [
+      "count"
+    ],
+    "tasks.review-list.ticked-of": [
+      "count",
+      "total"
+    ],
+    "tasks.review-list.too-many": [
+      "count"
+    ],
+    "tasks.review-list.untitled": [],
     "tasks.task-detail.another-event": [],
     "tasks.task-detail.assigned": [],
     "tasks.task-detail.assigned-to": [],

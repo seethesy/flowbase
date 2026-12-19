@@ -1,6 +1,6 @@
 # Action bar
 
-The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a small dark pill centred at the bottom of the page area on every signed-in page. It holds quick actions: the pinned lead or event, then a divider and **Collapse action bar** (named so it never clashes with a page's own Collapse control). A quick action whose feature isn't built is not drawn, so the bar never shows a dead button.
+The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a small dark pill centred at the bottom of the page area on every signed-in page. It holds quick actions: **Taskify** (with its arrow), a divider, **Dictate**, a divider, the pinned lead or event, then a divider and **Collapse action bar** (named so it never clashes with a page's own Collapse control). A quick action whose feature isn't built is not drawn, so the bar never shows a dead button.
 
 ## The bar
 
@@ -9,9 +9,35 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 - Pressing a bar button never takes focus or the text selection from the page (the press's default is prevented), so an action can work on the focused field or the selected text.
 - Layers: the bar sits on `--z-action-bar`, above drawers and dialogs and below menus and toasts. Drawers and dialogs ignore presses and focus on the bar (`ignoreActionBar`, `src/components/shared/dialog.tsx`), so using it doesn't close them; the bar keeps taking presses while a drawer or dialog is open, and its `aria-live` keeps it reachable by assistive tech then.
 - It never covers a bar the page keeps along the bottom of the screen: the structured editors' phone Save bar (`.doc-phone-bar`), a drawer's or bottom sheet's buttons (`.drawer-foot`) and anything marked `data-bottom-bar`. When one of those is under it, the bar sits just above it (`--action-bar-lift`). The Back to top and Jump to bottom buttons stay at the right, clear of it.
-- Not shown in print, while the live editor is open, or on pages without the app shell (sign-in, print and offline pages).
+- A bottom sheet keeps room under its last line for the bar, which rises above the sheet's buttons.
+- Hidden while a select list is open (a list inside a drawer or dialog would otherwise sit under the bar). Not shown in print, while the live editor is open, or on pages without the app shell (sign-in, print and offline pages).
 - On a phone (760px wide or less) the buttons are 44px, the bar keeps clear of the screen's bottom safe area, and it fits a 360px screen on one line.
 - Keyboard: the bar is a toolbar named "Quick actions". Tab reaches it, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened.
+
+## Taskify
+
+Taskify (a checklist icon, `src/features/home/taskify.tsx`) turns text into tasks, reviewed in the shared review list (**Review tasks**, `TaskReviewDialog`, [Tasks](tasks.md)) before anything is created.
+
+- While text is selected on the page it lights up (filled green, with the line count) and its label reads "Taskify 2 selected lines". It reads a selection anywhere: page text (notes, messages, record fields), a text box or multi-line box (its own selection, kept when a keyboard user tabs to the bar) and the rich-text editor (its paragraphs and list items as lines), by mouse or by touch (`readSelection`, `src/features/home/selected-text.ts`). The selection when the button is pressed is used, so a tap that clears it doesn't lose it.
+- With text selected, pressing it opens Review tasks at once. With nothing selected it opens a small menu (like the pin menu; a bottom sheet on a phone) headed "Tasks go to <record>" or "Tasks go to no record", with **From selection** (greyed, "Select text first") and **Say the tasks**. The arrow beside the button ("More ways to Taskify") and a long press on a touch screen open the same menu with text selected too. Say the tasks is not drawn where the browser can't record, and is greyed with "Needs a connection" offline.
+- **Say the tasks** records exactly as Dictate does (the recording strip, up to a minute, Stop and Discard, the same messages). After Stop the transcript panel shows the text to edit, the tag "For: <record>", and Discard, Again and **Make tasks**. Nothing is created from the audio; Discard creates nothing and opens no list. Make tasks drops the transcript and opens Review tasks.
+- The text is split by fixed rules in the browser, never by an AI model and never sent anywhere (`taskifyText` in `src/features/tasks/taskify-split.ts`, one function for both): one task per line, list item or bullet; a selection that is one paragraph is split at sentence ends; bullets, numbers and checkbox marks are taken off, blank lines dropped and spaces trimmed; a line over 120 characters keeps its first sentence as the title and the rest as notes. A line that holds only a date, a time or both ("Dec 28", "12/28", "Friday", "tomorrow 2 PM", "Jan 4, 9:00 AM") is the due date of the task beside it: of the task below each date line when the first line is a date line, otherwise of the task above; one with no task on that side is ignored. A date with no year is the next such date, a date with no time is due at the end of that day, and a time alone is today's; today, tomorrow and weekdays are New York days. What was said is also split at "next", "also" and "then" when they begin a phrase, and a phrase that is only a date or time belongs to the task before it ("Order rentals. Friday at two." is one task due Friday at 2 PM).
+- Review tasks is the review list in entry mode: every row starts unticked, with its own due date from a date line (else the shared Due), and the duplicate flags of Add several tasks. The record is the pinned lead or event (an event when the pin has one, else the lead), else the lead or event whose page is open, else none; Due starts as today, Assignee and Manager as New task starts them. A line under the list says where the rows came from ("Made from 2 selected lines in Planning notes." or "Made from what you said."). At most 50 rows are made; a line above the list says how many more were left out. Create works as in Generate tasks.
+- Only people who may create tasks see Taskify.
+
+## Dictate
+
+Dictate (a microphone) speaks a short note or a field's text into the page (`src/features/home/dictate.tsx`).
+
+- Pressing it records from the microphone (the browser asks the first time). The bar shows a level meter, the time as "0:07 of 1:00", **Stop** and **Discard** in place of its buttons; recording stops by itself at one minute. A mouse press leaves focus in the field; a keyboard press moves it to Stop, and Space or Enter there ends the recording.
+- After Stop the clip goes to speech to text ("Transcribing…"), then a panel opens above the bar: the transcript in an editable box, a tag "Into: <field name>" naming the field that had focus when Dictate was pressed (its label, accessible name or placeholder), and Discard, Again and **Insert**. With no text field in focus (or the field gone), **Copy** takes Insert's place and copies the text.
+- Insert puts the text at that field's cursor as a typed edit: plain text boxes, multi-line boxes and the rich-text editor (where it takes the formatting at the cursor and leaves the formatting around it alone). Undo works and the form counts it as an unsaved change; nothing is saved by Dictate itself. Nothing is inserted, saved or sent anywhere before Insert or Copy.
+- Again records a new clip and replaces the transcript. Discard and Esc close the panel (or drop the recording) and the text; Esc is taken by the panel first, so it doesn't close a form underneath. Inside an open form the panel keeps the focus it is given.
+- The recording lives in the browser's memory only until it is sent, then is dropped: never saved on the device (no local storage or IndexedDB) or kept for later. The microphone is released when recording ends.
+- Without a connection the button is greyed with the label "Needs a connection". A browser that can't record (no `MediaRecorder`, or neither WebM/Opus nor MP4/AAC) shows no Dictate button.
+- Messages in the panel: microphone blocked (how to allow it from the address bar's site settings), no microphone found, "Didn't catch that. Try again." for an empty transcript, "Couldn't transcribe. Try again." when the service fails, and the limit message; each with Again.
+- Screen readers hear "Recording", "Transcribing…" and "Transcript ready to check" (the bar's live region). On a phone the panel is a bottom sheet above the bar with 44px buttons.
+- The recorder and panel are shared by every voice action: `useVoiceCapture()` (`src/features/home/voice-capture.ts`: phase, elapsed, level, editable text, error; `start(purpose)`, `stop`, `discard`, `again`), `RecordingStrip` and `TranscriptPanel` (`src/features/home/voice-panel.tsx`), whose main button is the caller's (Insert or Copy for Dictate, Make tasks for Taskify). The bar holds one capture and shows the panel of whichever action started it.
 
 ## Pinned lead or event
 
@@ -31,3 +57,14 @@ Each person can pin one lead or event (`src/features/home/pinned-record.tsx`). T
 ## API
 
 `GET /api/home/action-bar-pin` answers with the signed-in person's pinned record (`pinnedRecordSchema`: name, lead and event ids, the proposals they can open, the rows they may open) or `null`; `PUT` with `{ kind: "lead" | "event" | "proposal", id }` pins it (404 for a record the person can't open) and answers with the pinned record; `DELETE` unpins (204). Every signed-in person may use them (`auth.read`), only for their own pin (`worker/records/home/action-bar-pin.ts`). They send no realtime ping: nobody else's screen changes.
+
+### Speech to text
+
+`POST /api/transcribe?seconds=<clip length>` takes one clip as the request body (`Content-Type` `audio/webm` or `audio/mp4`) and answers `{ text, seconds }` (`worker/routes/home/transcribe.ts`, `shared/transcription.ts`). Any signed-in person may use it; it sends no realtime ping.
+
+- Refused before any engine call: a clip over 60 seconds (`CLIP_TOO_LONG`, 413), over 4 MB (`CLIP_TOO_LARGE`, 413), or not WebM or MP4 by type or by its first bytes (`UNSUPPORTED_AUDIO`, 415). Over a person's limit: `RATE_LIMITED` (429). The engine failing or taking over 30 seconds: `TRANSCRIPTION_FAILED` (502, "Couldn't transcribe. Try again."). No engine available here: `TRANSCRIPTION_UNAVAILABLE` (503).
+- Silence answers empty text with 200.
+- The engine sits behind one interface (`worker/records/home/transcription.ts`). The Worker var `TRANSCRIBE_ENGINE` picks it: `workers-ai` (the default) is Cloudflare Workers AI Whisper (`@cf/openai/whisper-large-v3-turbo`) through the `AI` binding, in English with a hint of catering words and voice-activity filtering; `test` answers a fixed sentence without calling anything (the browser tests). The `AI` binding is set for the dev and production environments in `wrangler.jsonc`; plain `wrangler dev` has none and answers 503.
+- Nothing is kept: the clip is held in memory for the request only and never written to the database, file storage, logs, Sentry or the audit log; the text is returned and not logged or stored. Failures log only the engine and the kind of failure.
+- Use is counted, one row per clip sent to the engine in `transcription_usage`: who, when, the clip's seconds, the engine and whether it worked. No text and no audio.
+- Limits per person, counted from those rows: `TRANSCRIBE_PER_MINUTE` clips a minute (6 by default) and `TRANSCRIBE_PER_DAY` clips in 24 hours (150 by default), both Worker vars.

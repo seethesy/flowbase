@@ -65,6 +65,9 @@ export class ApiRequestError extends Error {
   // Set when an event's address names a lead: the lead's id, so the page
   // opens the lead in its place.
   readonly leadId: string | null;
+  // The whole error answer, for the fields a screen reads itself (the rows a
+  // create-many request refused).
+  body: unknown = null;
   constructor(
     status: number,
     code: string,
@@ -97,7 +100,7 @@ async function send(path: string, method = "GET", body?: unknown) {
     const error = apiErrorSchema.safeParse(json);
     const duplicate = duplicateErrorSchema.safeParse(json);
     const leadId = (json as { leadId?: unknown } | null)?.leadId;
-    throw new ApiRequestError(
+    throw Object.assign(new ApiRequestError(
       response.status,
       error.success ? error.data.error.code : "UNKNOWN",
       error.success
@@ -106,7 +109,7 @@ async function send(path: string, method = "GET", body?: unknown) {
       duplicate.success ? duplicate.data.duplicates : [],
       error.success ? error.data.error.requestId : null,
       typeof leadId === "string" ? leadId : null,
-    );
+    ), { body: json });
   }
   // A save marks stale what other screens have cached of the areas it changed,
   // as the API names them, so each such screen refetches

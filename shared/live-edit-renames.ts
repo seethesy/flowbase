@@ -34,6 +34,8 @@ export const liveEditRenames: LiveEditRenames = {
     "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
     // New proposal is on the lead page's Proposal card.
     "event-proposals.event-proposals-section.new-proposal": "lead-detail.proposal.new",
+    // An event's empty Tasks card reads "No tasks yet".
+    "task-lists.event-tasks-section.no-tasks-on-this-event": "task-lists.event-tasks-section.no-tasks-yet",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
     // Add staff without an account is the add form "New staff member
@@ -179,6 +181,27 @@ export const liveEditRenames: LiveEditRenames = {
       "messages.emoji.loading",
       "proposal-page.loading",
       "users.user-list.loading-users",
+      // Task templates only suggest their tasks: no back-fill offer on
+      // Settings › Events, and no Apply template on the event's Tasks card.
+      "settings.automatic-tasks.backfill.body.one",
+      "settings.automatic-tasks.backfill.body.other",
+      "settings.automatic-tasks.backfill.confirm.one",
+      "settings.automatic-tasks.backfill.confirm.other",
+      "settings.automatic-tasks.backfill.done",
+      "settings.automatic-tasks.backfill.not-now",
+      "settings.automatic-tasks.backfill.title.one",
+      "settings.automatic-tasks.backfill.title.other",
+      "task-lists.event-tasks-section.apply-template",
+      // Settings › Events › Automatic tasks is Suggested tasks: its title,
+      // sentence and "Add automatically to" say what templates do now, as do
+      // the templates page's "Suggested for" line and its editor's hints.
+      "settings.automatic-tasks.title",
+      "settings.automatic-tasks.hint",
+      "settings.automatic-tasks.add-to",
+      "settings.automatic-tasks.added-to",
+      "settings.automatic-tasks.change",
+      "task-templates.template-editor.automatically-apply-when-a-mapped",
+      "task-templates.template-editor.automatically-apply-when-a-mapped-2",
       // The Operations page has no lead cards and no Edit: a lead is edited
       // on its own page.
       "events.event-detail.save",

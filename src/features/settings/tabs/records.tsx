@@ -21,7 +21,7 @@ import { EventCardsSettingsCard } from "../event-cards-settings";
 import { DrinkPackagesCard } from "../drink-packages";
 import { settingsCardLink } from "../../../../shared/settings-tabs";
 import { PositionSkillsPicker, SkillsSettings } from "../skills-settings";
-import { AutomaticTasksCard } from "../automatic-tasks";
+import { SuggestedTasksCard } from "../automatic-tasks";
 import { SubTabs } from "./sub-tabs";
 import "../event-records-settings.css";
 
@@ -42,8 +42,8 @@ export function ListsTab() {
 }
 
 // Settings › Events: two sub-tabs, each its own page layout. Fields and cards
-// (the event fields and which cards the event page shows) and Automatic tasks
-// (which booked events each task template adds itself to).
+// (the event fields and which cards the event page shows) and Suggested tasks
+// (which events each task template is suggested for).
 export function EventsSettingsTab() {
   const manage = usePermissions().can("settings.manage");
   return <SubTabs copyKey="settings.events" tabs={[
@@ -51,8 +51,8 @@ export function EventsSettingsTab() {
       <Block id="fields" name="Fields" h={14}><FieldsCard /></Block>
       {manage && <Block id="event-cards" name="Event cards" h={14}><EventCardsSettingsCard /></Block>}
     </PageGrid> },
-    { tab: "automatic-tasks", name: "Automatic tasks", page: <PageGrid pageKey="settings.automatic-tasks">
-      <Block id="automatic-tasks" name="Automatic tasks" h={20}><AutomaticTasksCard /></Block>
+    { tab: "automatic-tasks", name: "Suggested tasks", page: <PageGrid pageKey="settings.automatic-tasks">
+      <Block id="automatic-tasks" name="Suggested tasks" h={20}><SuggestedTasksCard /></Block>
     </PageGrid> },
   ]} />;
 }

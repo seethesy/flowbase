@@ -277,6 +277,21 @@ export const usageCounters = pgTable(
   },
   (table) => [uniqueIndex("usage_counters_metric_period_idx").on(table.metric, table.period)],
 ).enableRLS();
+// Speech to text (/api/transcribe): one row per clip sent to the engine, so
+// cost and use can be seen and the per-person limits counted. Counts only:
+// never the audio or the transcript. user_id has no foreign key, so the count
+// outlives a removed person.
+export const transcriptionUsage = pgTable(
+  "transcription_usage",
+  {
+    ...baseColumns(),
+    userId: uuid("user_id").notNull(),
+    seconds: integer("seconds").notNull(),
+    engine: text("engine").notNull(),
+    ok: boolean("ok").notNull(),
+  },
+  (table) => [index("transcription_usage_user_created_idx").on(table.userId, table.createdAt)],
+).enableRLS();
 // Admin live text editing: the admin's wording for a built-in string,
 // keyed by its <T id>. A missing row means the default in code. Reset deletes the
 // row (wording, not record data, so nothing is kept). updated_by is the editor.

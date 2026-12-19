@@ -242,6 +242,8 @@
   --toast-bg: #202c27;
   --toast-border: #506457;
   --toast-shadow: #1a2d2220;
+  /* The action bar's recording level and time, on its dark pill. */
+  --action-bar-recording: #ff8f9c;
   /* Workspace Builder chrome and the colour picker (its spectrum never changes). */
   --editor: #4f46e5;
   --editor-soft: #eef2ff;

@@ -10,8 +10,9 @@ import type { Bindings } from "../../../worker/bindings";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type {
-  ApplyTemplateResult,
   Task,
+  TaskCreateManyResult,
+  TaskSuggestions,
   TaskDashboard,
   TaskSummary,
   TaskTemplate,
@@ -99,7 +100,7 @@ const notificationsOf = (who: keyof typeof people) =>
 const titlesOf = async (who: keyof typeof people) =>
   (await notificationsOf(who)).map((n) => n.title).sort();
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_views, task_template_items, task_templates, task_comments, task_checklist_items, task_assignees, task_managers, tasks, sop_versions, sops, notifications, notification_preferences, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, action_bar_pins, dashboard_layouts, users`;
+const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_views, task_create_requests, task_template_items, task_templates, task_comments, task_checklist_items, task_assignees, task_managers, tasks, sop_versions, sops, notifications, notification_preferences, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, action_bar_pins, dashboard_layouts, users`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -550,6 +551,7 @@ describe("task dashboard", () => {
 
 const balloonArch = {
   name: "Balloon arch (Large)",
+  autoAdd: "all",
   sopUrl: "https://docs.example/sop/balloon-arch",
   items: [
     { title: "Order balloons", type: "production", offsetDays: -14, time: null, position: "Production Lead" },
@@ -558,17 +560,31 @@ const balloonArch = {
   ],
 };
 
+// Generate tasks: an event's suggestions, then the ticked ones created
+// together, as the event page sends them.
+const suggestions = (as: ReturnType<typeof signedInAs>, eventId: string) =>
+  as.send<TaskSuggestions>("GET", `/api/tasks/suggestions?eventId=${eventId}`);
+const generate = async (eventId: string) => {
+  const found = await suggestions(manager, eventId);
+  return manager.send<TaskCreateManyResult>("POST", "/api/tasks/many", {
+    requestId: crypto.randomUUID(),
+    rows: found.groups.flatMap((group) => group.suggestions).map((each) => ({
+      title: each.title, notes: each.notes, dueAt: each.dueAt, assigneeIds: each.assignees.map((person) => person.id),
+      eventId, templateItemId: each.templateItemId,
+    })),
+  }, 200);
+};
+
 describe("task templates", () => {
   it("carries a library SOP into tasks created from a template", async () => {
     const sop = await manager.send<{ id: string }>("POST", "/api/sops", {
       title: "Load vehicles", category: "Production", content: { type: "doc", content: [{ type: "paragraph" }] },
     });
-    const template = await manager.send<TaskTemplate>("POST", "/api/tasks/templates", {
+    await manager.send<TaskTemplate>("POST", "/api/tasks/templates", {
       ...balloonArch, sopId: sop.id,
     });
     const wedding = await newEvent("Garden wedding", "2026-09-17", "18:00");
-    const applied = await manager.send<ApplyTemplateResult>("POST",
-      `/api/tasks/templates/${template.id}/apply`, { eventId: wedding.id }, 200);
+    const applied = await generate(wedding.id);
     expect(applied.created).toHaveLength(3);
     expect(applied.created.every((task) => task.sopId === sop.id)).toBe(true);
     const task = await manager.send<Task>("GET", `/api/tasks/${applied.created[0].id}`);
@@ -599,16 +615,11 @@ describe("task templates", () => {
     expect(audit).toMatchObject({ entityType: "task_template", action: "create" });
   });
 
-  it("applying Balloon arch (Large) to an event on 9/17 creates tasks with the right due dates", async () => {
-    const template = await manager.send<TaskTemplate>("POST", "/api/tasks/templates", balloonArch);
+  it("suggests Balloon arch (Large) for an event on 9/17 with the right due dates, and creates them so", async () => {
+    await manager.send<TaskTemplate>("POST", "/api/tasks/templates", balloonArch);
     const wedding = await newEvent("Garden wedding", "2026-09-17", "18:00");
-    const result = await manager.send<ApplyTemplateResult>(
-      "POST",
-      `/api/tasks/templates/${template.id}/apply`,
-      { eventId: wedding.id },
-      200,
-    );
-    expect(result.skipped).toBe(0);
+    const result = await generate(wedding.id);
+    expect(result.skipped).toEqual([]);
     expect(
       result.created.map((task) => [task.title, task.dueAt, task.eventId, task.position, task.assignees]),
     ).toEqual([
@@ -619,22 +630,19 @@ describe("task templates", () => {
       ["Install the arch", "2026-09-17T14:00:00.000Z", wedding.id, null, []],
     ]);
     const task = await manager.send<Task>("GET", `/api/tasks/${result.created[0].id}`);
-    expect(task).toMatchObject({ type: "production", description: `SOP: ${balloonArch.sopUrl}` });
+    expect(task).toMatchObject({ type: "production", notes: `SOP: ${balloonArch.sopUrl}` });
   });
 
-  it("re-applying adds nothing that exists, even archived, and only what's new", async () => {
+  it("suggests nothing that exists, even archived, and only what's new", async () => {
     const template = await manager.send<TaskTemplate>("POST", "/api/tasks/templates", balloonArch);
     const wedding = await newEvent("Garden wedding", "2026-09-17");
-    const apply = () =>
-      manager.send<ApplyTemplateResult>("POST", `/api/tasks/templates/${template.id}/apply`, { eventId: wedding.id }, 200);
-    const first = await apply();
+    const first = await generate(wedding.id);
     expect(first.created).toHaveLength(3);
-    const again = await apply();
-    expect(again).toEqual({ created: [], skipped: 3 });
-    // Someone removed a task they didn't need: it doesn't come back.
+    expect((await suggestions(manager, wedding.id)).count).toBe(0);
+    // Someone removed a task they didn't need: it isn't suggested again.
     await manager.call("POST", `/api/tasks/${first.created[2].id}/archive`);
-    expect((await apply()).created).toEqual([]);
-    // A task added to the template is the only one created.
+    expect((await suggestions(manager, wedding.id)).count).toBe(0);
+    // A task added to the template is the only one suggested.
     await manager.send<TaskTemplate>(
       "PUT",
       `/api/tasks/templates/${template.id}`,
@@ -647,40 +655,26 @@ describe("task templates", () => {
       },
       200,
     );
-    const added = await apply();
-    expect(added.created.map((task) => task.title)).toEqual(["Pack the pump"]);
-    expect(added.skipped).toBe(3);
+    const added = await generate(wedding.id);
+    expect(added.created.map((task) => [task.title, task.type])).toEqual([["Pack the pump", "prep"]]);
     const onEvent = await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, wedding.id));
     expect(onEvent).toHaveLength(4);
     // Another event gets its own set.
     const brunch = await newEvent("Sunday brunch", "2026-09-20", "10:00");
-    const other = await manager.send<ApplyTemplateResult>(
-      "POST",
-      `/api/tasks/templates/${template.id}/apply`,
-      { eventId: brunch.id },
-      200,
-    );
-    expect(other.created).toHaveLength(4);
+    expect((await generate(brunch.id)).created).toHaveLength(4);
   });
 
-  it("keeps applying to people who delegate and can open the event", async () => {
+  it("suggests only to people who can open the event, and nothing from an archived template", async () => {
     const template = await manager.send<TaskTemplate>("POST", "/api/tasks/templates", balloonArch);
     const wedding = await newEvent("Garden wedding", "2026-09-17");
-    expect(
-      (await pat.call("POST", `/api/tasks/templates/${template.id}/apply`, { eventId: wedding.id })).status,
-    ).toBe(403);
-    // A full-time staff member delegates but isn't on this event's roster.
-    expect(
-      (await casey.call("POST", `/api/tasks/templates/${template.id}/apply`, { eventId: wedding.id })).status,
-    ).toBe(404);
+    // A full-time staff member isn't on this event's roster.
+    expect((await casey.call("GET", `/api/tasks/suggestions?eventId=${wedding.id}`)).status).toBe(404);
     await manager.send(
       "POST",
       `/api/tasks/templates/${template.id}/archive`,
       undefined,
       204,
     );
-    expect(
-      (await manager.call("POST", `/api/tasks/templates/${template.id}/apply`, { eventId: wedding.id })).status,
-    ).toBe(404);
+    expect((await suggestions(manager, wedding.id)).count).toBe(0);
   });
 });

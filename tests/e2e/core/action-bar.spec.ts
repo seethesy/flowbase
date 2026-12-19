@@ -54,8 +54,9 @@ test("the bar is a toolbar the arrow keys move through, and each button names it
   const collapse = bar(page).getByRole("button", { name: "Collapse action bar" });
   await expect(collapse).toBeFocused();
   await expect(collapse.locator(".action-bar__label")).toHaveText("Collapse action bar");
+  // From the last button the arrows wrap round to the first.
   await page.keyboard.press("ArrowRight");
-  await expect(pinButton(page)).toBeFocused();
+  await expect(bar(page).locator("[data-bar-button]").first()).toBeFocused();
 });
 
 test("with a form open the bar is still there and works, and doesn't cover the form's buttons", async ({ page }) => {

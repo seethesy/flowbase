@@ -1,7 +1,7 @@
 import type { TaskTemplate, TaskTemplateAssignTo, TaskTemplateAutoAdd, TaskTemplateInput } from "../../../shared/tasks";
 import { formatBusinessTime } from "../../../shared/time";
 
-// Settings › Events › Automatic tasks: one template card's unsaved choices
+// Settings › Events › Suggested tasks: one template card's unsaved choices
 // (which events it adds itself to, and who gets each item's task), whether a
 // save calls for the "add to booked events" question, and the template input
 // the save sends.
@@ -34,16 +34,6 @@ export function draftChanged(template: TaskTemplate, draft: AutoTasksDraft) {
       const now = draft.assignees[item.id];
       return now && (now.assignTo !== item.assignTo || (now.assignTo === "person" && now.assigneeId !== item.assigneeId));
     });
-}
-
-// Saving asks whether to add the tasks to upcoming booked events when it
-// turns the template on, makes it All events, or adds an event type.
-export function asksBackfill(template: TaskTemplate, draft: AutoTasksDraft) {
-  if (draft.autoAdd === "off") return false;
-  if (template.autoAdd === "off") return true;
-  if (draft.autoAdd === "all") return template.autoAdd !== "all";
-  if (template.autoAdd === "all") return false;
-  return typesOf(draft).some((type) => !template.autoEventTypes.some((saved) => key(saved) === key(type)));
 }
 
 // A draft with "These event types" and none picked can't be saved.

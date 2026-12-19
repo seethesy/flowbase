@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Clock, Plus, Tag, User, X } from "lucide-react";
+import { CalendarDays, Clock, ListPlus, Plus, Tag, User, X } from "lucide-react";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { peopleOptions } from "../../components/ui/people-picker";
@@ -18,6 +18,7 @@ import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { LabelT, T, useCopy } from "../../app/copy";
 import { date as eventDay } from "../events/event-format";
+import { AddSeveralTasksDialog } from "./add-several-tasks";
 import "./tasks.css";
 
 // The new-task form, and the staff and upcoming-event pickers it shares
@@ -68,7 +69,8 @@ type Required = "title" | "managers";
 // New task as Quick add: a large Title, then one row of chips (Manager,
 // Assignee, Due, Event, Type) with starting values, so most tasks need only a
 // title; Add notes and Needs approval under them. Opened from an event's
-// Tasks section, Event starts as that event.
+// Tasks section, Event starts as that event. Add several swaps the form for
+// Add several tasks, keeping the chips' values as the shared ones.
 export function NewTaskDrawer({
   onClose,
   onCreated,
@@ -103,6 +105,7 @@ export function NewTaskDrawer({
   const [managers, setManagers] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [several, setSeveral] = useState(false);
   const form = useRef<HTMLDivElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const [eventSearch, setEventSearch] = useState("");
@@ -184,6 +187,15 @@ export function NewTaskDrawer({
       setSaving(false);
     }
   };
+  if (several)
+    return <AddSeveralTasksDialog firstTitle={title}
+      shared={{
+        record: event ? { kind: "event", id: event.id, title: event.title } : null,
+        due: dueDate ? { date: dueDate, time: due.kind !== "none" && time ? time : null } : null,
+        assigneeIds: assignees,
+        managerIds: delegates || mayManage ? selectedManagers : null,
+      }}
+      onClose={onClose} onCreated={() => onCreated()} />;
   const managedByYou = selectedManagers.length === 1 && selectedManagers[0] === actor.userId;
   const nameOf: Record<Required, string> = { title: "Title", managers: "Manager" };
 
@@ -286,6 +298,9 @@ export function NewTaskDrawer({
             : <button type="button" className="task-quick__add-notes" onClick={() => setNotesOpen(true)}>
               <Plus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-notes">Add notes</T>
             </button>}
+          <button type="button" className="task-quick__add-notes" onClick={() => setSeveral(true)}>
+            <ListPlus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-several">Add several</T>
+          </button>
           <span className="task-quick__approval">
             <label className="task-check">
               <RoundCheck checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />

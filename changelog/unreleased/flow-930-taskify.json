@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Taskify on the action bar turns selected lines of text into tasks you check in a review list before creating them, and a line holding only a date becomes the due date of the task beside it.", "area": "Other", "keys": ["FLOW-930"] },
+  { "kind": "New", "text": "Taskify's Say the tasks lets you say a few tasks aloud, fix the transcript, then review the tasks before anything is created.", "area": "Other", "keys": ["FLOW-931"] }
+]
