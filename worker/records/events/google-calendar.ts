@@ -11,7 +11,6 @@ import {
   type GoogleCalendarStatus,
   type GoogleEvent,
 } from "../../../shared/google-calendar";
-import { setPolicyMatrix } from "../../../shared/role-permissions";
 import { addLocalDays, BUSINESS_TIME_ZONE, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
@@ -36,7 +35,7 @@ import {
 import { ApiError } from "../../hono";
 import { enqueueJob, type JobRegistry } from "../../jobs/queue";
 import { visibleEvents } from "./events";
-import { loadMatrix } from "../settings/permissions";
+import { bindPolicy, loadMatrix } from "../settings/permissions";
 
 // Per-user Google Calendar sync.
 //
@@ -339,7 +338,7 @@ export async function syncUserCalendar(db: Db, env: Bindings | undefined, userId
     .from(users)
     .where(and(eq(users.id, userId), eq(users.status, "active"), isNull(users.archivedAt)));
   // The matrix decides what this person may see, as on a request.
-  setPolicyMatrix(await loadMatrix(db));
+  await bindPolicy(() => loadMatrix(db));
   const actor: Actor | null = user ? actorFor(user.id, user.role) : null;
   const from = new Date(now.getTime() - PAST_DAYS * 86_400_000);
   const to = new Date(now.getTime() + FUTURE_DAYS * 86_400_000);

@@ -3,6 +3,7 @@ import type { Job } from "../../shared/api";
 import type { Bindings } from "../bindings";
 import type { Db, DbLike } from "../db/client";
 import { jobs, type jobStatuses } from "../db/schema";
+import { withPolicyScope } from "../policy-scope";
 
 // Jobs, cron and domain events (ADR-09, ADR-10). Every cron run claims a
 // small batch so it stays inside the Workers Free 10 ms CPU budget; handlers spend
@@ -193,7 +194,8 @@ export async function runDueJobs(
   for (const job of claimed) {
     try {
       const handler = registry.get(job.type);
-      if (handler) await handler(job, { db, env: options.env });
+      // Each job binds its own permissions matrix and roles.
+      if (handler) await withPolicyScope(() => handler(job, { db, env: options.env }));
       else if (!job.type.startsWith("event:"))
         throw new Error(`No handler is registered for job type ${job.type}.`);
       await db

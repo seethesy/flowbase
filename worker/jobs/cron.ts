@@ -24,6 +24,7 @@ import { scanProductionAlerts } from "../records/events/production-alerts";
 import { sendScheduleNotices } from "../records/staff/schedule";
 import { registerGoogleCalendar, sweepGoogleCalendars } from "../records/events/google-calendar";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
+import { withPolicyScope } from "../policy-scope";
 
 // Every job handler the Worker knows. New handlers register here.
 export function createJobRegistry(options: NotificationOptions = {}) {
@@ -91,9 +92,10 @@ export async function runScheduledJobs(
   const summary = await run(env, async (db) => {
     const now = options.now?.() ?? new Date();
     const failedSweeps: string[] = [];
+    // Each sweep binds its own permissions matrix and roles.
     const sweep = async <T>(name: string, task: () => Promise<T>): Promise<T | undefined> => {
       try {
-        return await task();
+        return await withPolicyScope(task);
       } catch (error) {
         failedSweeps.push(name);
         console.log(

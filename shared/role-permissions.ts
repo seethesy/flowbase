@@ -8,6 +8,7 @@ import {
   type Scope,
   type ScopedRecord,
 } from "./policy";
+import { policyState } from "./policy-scope";
 
 // Roles and permissions: what each role may read or write, area by
 // area. The matrix is stored (role_permissions) and edited in Settings; it is
@@ -228,9 +229,9 @@ export function matrixScope(matrix: Matrix, actor: Actor, record: ScopedRecord):
   return "all";
 }
 
-let current: Matrix | null = null;
+const current = policyState<Matrix | null>(null);
 // The matrix in force (the seeded one until a stored matrix is set).
-export const policyMatrix = (): Matrix => current ?? defaultMatrix;
+export const policyMatrix = (): Matrix => current.get() ?? defaultMatrix;
 
 // Who may be a client's, lead's or event's Salesperson:
 // people whose role is Admin, Sales Manager, Salesperson or Marketing. A custom
@@ -244,10 +245,10 @@ export const canBeSalesperson = (role: string) => salespersonRoleKeys().includes
 export const salespersonRoleKeys = (): string[] => roleKeysBasedOn(salespersonBaseRoles);
 
 // Makes the matrix the one `can` and the scope helpers use; null goes back to
-// the built-in rules. The Worker calls it per request after loading the matrix,
-// the browser once after sign-in.
+// the built-in rules. The Worker calls it for each request or job after loading
+// the matrix (shared/policy-scope.ts), the browser once after sign-in.
 export function setPolicyMatrix(matrix: Matrix | null) {
-  current = matrix;
+  current.set(matrix);
   setPolicyHooks(
     matrix
       ? {

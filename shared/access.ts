@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { policyState } from "./policy-scope";
 
 // The built-in roles from the architecture terms. shared/policy.ts owns the
 // role/action matrix. Roles are stored records (the `roles`
@@ -67,35 +68,36 @@ export const builtinRoleInfos = (): RoleInfo[] =>
   }));
 
 // The stored roles in force: the Worker sets them with the policy matrix (same
-// cache), the browser after sign-in. Until then, only the built-in roles.
-let registry: RoleInfo[] = builtinRoleInfos();
-let byKey = new Map(registry.map((role) => [role.key, role]));
+// cache) for each request or job (shared/policy-scope.ts), the browser after
+// sign-in. Until then, only the built-in roles.
+type RoleRegistry = { list: RoleInfo[]; byKey: Map<string, RoleInfo> };
+const registryOf = (list: RoleInfo[]): RoleRegistry => ({ list, byKey: new Map(list.map((role) => [role.key, role])) });
+const registry = policyState(registryOf(builtinRoleInfos()));
 export function setRoles(next: readonly RoleInfo[] | null) {
   const list = next?.length ? [...next] : builtinRoleInfos();
   // The built-in roles always exist, whatever was stored.
   for (const builtin of builtinRoleInfos())
     if (!list.some((role) => role.key === builtin.key)) list.push(builtin);
-  registry = list.sort((a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key));
-  byKey = new Map(registry.map((role) => [role.key, role]));
+  registry.set(registryOf(list.sort((a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key))));
 }
-export const storedRoles = (): readonly RoleInfo[] => registry;
-export const roleInfo = (key: string): RoleInfo | undefined => byKey.get(key);
+export const storedRoles = (): readonly RoleInfo[] => registry.get().list;
+export const roleInfo = (key: string): RoleInfo | undefined => registry.get().byKey.get(key);
 // Every role that may be assigned (not archived), in the Admin's order.
-export const activeRoleKeys = (): string[] => registry.filter((role) => !role.archived).map((role) => role.key);
+export const activeRoleKeys = (): string[] => storedRoles().filter((role) => !role.archived).map((role) => role.key);
 // Every stored role, archived ones too (their matrix rows are kept).
-export const allRoleKeys = (): string[] => registry.map((role) => role.key);
+export const allRoleKeys = (): string[] => storedRoles().map((role) => role.key);
 export const isBuiltinRole = (key: string): key is Role => (roles as readonly string[]).includes(key);
 // The built-in role whose hard-wired behavior a role has: itself for a built-in
 // role, the based-on role for a custom one, and the least privileged role for
 // a key nobody knows (never more access than that).
 export const baseRole = (key: string | null | undefined): Role =>
-  !key ? "part_time_staff" : isBuiltinRole(key) ? key : (byKey.get(key)?.basedOn ?? "part_time_staff");
+  !key ? "part_time_staff" : isBuiltinRole(key) ? key : (roleInfo(key)?.basedOn ?? "part_time_staff");
 // Every stored role key whose behavior comes from one of these built-in roles:
 // for queries that pick users by role (Salesperson picker, approvers).
 export const roleKeysBasedOn = (bases: readonly Role[]): string[] =>
-  registry.filter((role) => bases.includes(role.basedOn)).map((role) => role.key);
+  storedRoles().filter((role) => bases.includes(role.basedOn)).map((role) => role.key);
 export const roleLabelOf = (key: string): string =>
-  byKey.get(key)?.label ??
+  roleInfo(key)?.label ??
   key
     .split("_")
     .map((s) => (s ? s[0].toUpperCase() + s.slice(1) : s))
