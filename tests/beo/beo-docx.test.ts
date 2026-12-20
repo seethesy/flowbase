@@ -3,7 +3,7 @@ import { beoPartLabels, beoParts, shownBeoParts, type BeoView } from "../../shar
 import { beoDocModel } from "../../src/features/beo/beo-docx";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { plainText, type DocImage } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocImage } from "../../shared/doc-model";
 import { LOGO_PNG } from "../fixtures/proposals/synthetic-proposal-template";
 
 // The BEO as Word has every section of the print view, in its

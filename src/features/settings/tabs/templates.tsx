@@ -1,4 +1,4 @@
-import { buildInvoiceModel } from "../../sales/invoices/invoice-model";
+import { buildInvoiceModel } from "../../../../shared/invoice-model";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, FileText, GripVertical, Plus, Star, Trash2, Upload } from "lucide-react";
 import {
@@ -45,7 +45,7 @@ import { DocumentPreview } from "../../documents/render/document-preview";
 import { buildProposalModel } from "../../documents/render/proposal-model";
 import { SAMPLE_EVENT_VALUES, SAMPLE_SALESPERSON, sampleDocument, sampleInvoice } from "../../documents/render/sample";
 import { loadPictures } from "../../documents/render/structured-files";
-import type { DocImage } from "../../documents/export/doc-model";
+import type { DocImage } from "../../../../shared/doc-model";
 import { RichField } from "../../sales/structured-editor/rich-field";
 import { RichView } from "../../sales/structured-editor/rich-view";
 import { useWiderThan } from "../../sales/structured-editor/editor-chrome";

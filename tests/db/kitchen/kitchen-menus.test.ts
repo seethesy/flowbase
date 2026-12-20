@@ -93,6 +93,28 @@ it("stores the client recipe book as a Menu PDF in the recipe book group, versio
   expect((await admin("POST", "/api/recipes/client-book", { category: "Nothing here" })).status).toBe(400);
 });
 
+// Saves of the same book at the same moment, on separate connections, number
+// their versions one after another on one document.
+it("numbers simultaneous saves of the same book 1, 2 and 3 on one document", async () => {
+  await dish("Synthetic short rib");
+  const pool = postgres(url, { max: 4 });
+  try {
+    const pooled = drizzle(pool, { schema });
+    const app = createApp({ withDb: (_env, run) => run(pooled), resolveActor: async () => ({ userId: people.admin.id, role: people.admin.role }) });
+    const save = () => app.request("/api/recipes/client-book", { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } }, env);
+    const responses = await Promise.all([save(), save(), save()]);
+    expect(responses.map((response) => response.status)).toEqual([201, 201, 201]);
+  } finally {
+    await pool.end();
+  }
+  const versions = await db.select({ documentId: schema.attachments.documentId, versionNumber: schema.attachments.versionNumber, key: sql<string>`${schema.attachments.variants}->0->>'key'` })
+    .from(schema.attachments).where(sql`${schema.attachments.group} = 'recipe_book'`);
+  expect(new Set(versions.map((version) => version.documentId)).size).toBe(1);
+  expect(versions.map((version) => version.versionNumber).sort()).toEqual([1, 2, 3]);
+  // Every stored file belongs to a version.
+  expect([...bucket.keys()].sort()).toEqual(versions.map((version) => version.key).sort());
+});
+
 it("refuses to delete a recipe on an upcoming event's menu, single and bulk, and allows it once the event is finished", async () => {
   const rib = await dish("Synthetic short rib");
   const tart = await dish("Synthetic tart", "Desserts");

@@ -28,7 +28,7 @@ import { putToStorage } from "../../services/attachments";
 import { DownloadMenu } from "../documents/export/download-menu";
 import { saveBlob } from "../documents/export/download";
 import { beoFileName, type ExportFormat } from "../documents/export/file-names";
-import type { DocImage } from "../documents/export/doc-model";
+import type { DocImage } from "../../../shared/doc-model";
 import { DocumentPreview } from "../documents/render/document-preview";
 import { buildProposalModel } from "../documents/render/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../documents/render/structured-files";

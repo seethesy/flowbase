@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { rich, templateContentSchema, type PublishedTemplate, type TemplateContent } from "../../../shared/document-template";
 import { structuredDocumentSchema, type StructuredDocumentInput } from "../../../shared/structured-document";
-import type { DocImage } from "../../../src/features/documents/export/doc-model";
+import type { DocImage } from "../../../shared/doc-model";
 import type { RenderInput } from "../../../src/features/documents/render/proposal-model";
-import type { FontLoader } from "../../../src/features/documents/render/pdf";
+import type { FontLoader } from "../../../shared/doc-pdf";
 import { LOGO_PNG } from "./synthetic-proposal-template";
 
 // An invented sample event for the structured proposal renderer

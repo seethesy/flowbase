@@ -7,7 +7,7 @@ import {
   vendors,
   events,
   employees,
-} from "../../src/data/mock/fixtures";
+} from "../../shared/demo-fixtures";
 describe("inventory availability", () => {
   it.each([
     { onHand: 20, reserved: 5, reorder: 10, status: "In Stock" },

@@ -1,9 +1,9 @@
 import type { StructuredContext, StructuredDocument } from "../../../../shared/structured-document";
 import { DOCX_MIME, writeDocx } from "../export/docx-writer";
-import type { DocImage, DocModel } from "../export/doc-model";
+import type { DocImage, DocModel } from "../../../../shared/doc-model";
 import { imageFromUrl } from "../export/images";
 import { browserFonts } from "./fonts";
-import { renderPdf } from "./pdf";
+import { renderPdf } from "../../../../shared/doc-pdf";
 import { buildProposalModel, type RenderInput } from "./proposal-model";
 
 // A structured proposal in the browser: its pictures, the render

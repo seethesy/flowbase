@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import type { DocModel } from "../export/doc-model";
-import { imageSrc } from "../../sales/proposal-editor/tiptap-doc";
+import type { DocModel } from "../../../../shared/doc-model";
+import { imageSrc } from "../../../../shared/tiptap-doc";
 import { T } from "../../../app/copy";
 import { ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { browserFonts, PREVIEW_FAMILY, previewFontFaces } from "./fonts";
-import { LETTER, type Layout, type LayoutItem } from "./layout";
-import { prepare } from "./pdf";
+import { LETTER, type Layout, type LayoutItem } from "../../../../shared/doc-layout";
+import { prepare } from "../../../../shared/doc-pdf";
 import "./document-preview.css";
 
 // The client preview: the document's pages exactly as the PDF draws

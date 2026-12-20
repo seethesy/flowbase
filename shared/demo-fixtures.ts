@@ -1,4 +1,12 @@
-import type { Client, Proposal, Item, Employee, Stage } from "../../types";
+import type { Client, Proposal, Item, Stage } from "./records";
+
+// Demo records for the screens and endpoints that still run on sample data,
+// and the seed for a local database.
+export interface Employee {
+  id: string;
+  name: string;
+  role: string;
+}
 export const employees: Employee[] = [
   "Alex Chen",
   "Jordan Ellis",

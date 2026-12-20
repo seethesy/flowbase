@@ -3,10 +3,10 @@ import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { baseProposalContent } from "../../shared/document-template";
 import type { StructuredDocumentInput } from "../../shared/structured-document";
-import { paragraph, plainText, text, type DocBlock, type DocModel, type DocPage, type DocParagraph, type DocTable } from "../../src/features/documents/export/doc-model";
+import { paragraph, plainText, text, type DocBlock, type DocModel, type DocPage, type DocParagraph, type DocTable } from "../../shared/doc-model";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { layoutDocument, type Layout, type Metrics, type TextItem } from "../../src/features/documents/render/layout";
-import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
+import { layoutDocument, type Layout, type Metrics, type TextItem } from "../../shared/doc-layout";
+import { prepare, renderPdf } from "../../shared/doc-pdf";
 import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 

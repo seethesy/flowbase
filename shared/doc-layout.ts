@@ -1,4 +1,4 @@
-import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "../export/doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "./doc-model";
 
 // Page layout of a structured document. The model is laid out once
 // into pages of positioned text, boxes, lines and pictures; the PDF draws those

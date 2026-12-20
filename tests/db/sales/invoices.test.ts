@@ -11,11 +11,11 @@ import { defaultPublishedTemplate } from "../../../worker/records/settings/docum
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { ensureEventInvoice, editInvoice, getInvoice, invoiceStatement, listInvoices, listInvoicesPage, unpaidInvoices } from "../../../worker/records/sales/invoices";
 import { updateSetting, getSettings } from "../../../worker/records/settings/settings";
-import { statementRows } from "../../../src/features/sales/invoices/invoice-model";
+import { statementRows } from "../../../shared/invoice-model";
 import { overrideEventStatus } from "../../../worker/records/events/events";
 import { closeOutEvent } from "../../../worker/records/events/closeout";
 import { recordPayment, archivePayment } from "../../../worker/records/sales/payments";
-import { registerInvoiceDocuments } from "../../../worker/records/sales/invoice-documents";
+import { invoicePdfKey, registerInvoiceDocuments } from "../../../worker/records/sales/invoice-documents";
 import { JobRegistry } from "../../../worker/jobs/queue";
 import type { Bindings } from "../../../worker/bindings";
 import { leadOfEvent } from "../lead-of-event";
@@ -53,6 +53,54 @@ it("creates from closeout with proposal totals and deposit, and queues a PDF", a
   await registry.get("invoice.render")!(job, { db, env: { FILES: { put: async (_key: string, bytes: ArrayBuffer) => { stored.push(bytes); } } } as unknown as Bindings });
   expect(new TextDecoder().decode(stored[0].slice(0, 5))).toBe("%PDF-");
   expect((await db.select().from(schema.attachments).where(eq(schema.attachments.id, invoice.documentId)))[0].docType).toBe("invoice");
+});
+// The render reads, draws and uploads without a lock (an edit made during the
+// upload goes through at once), and a PDF of data an edit replaced meanwhile
+// never replaces the stored one.
+it("renders and uploads outside any lock, and drops a PDF of data an edit replaced meanwhile", async () => {
+  const row = await event();
+  const invoice = await db.transaction((tx) => ensureEventInvoice(tx, actor, row.id));
+  const registry = new JobRegistry(); registerInvoiceDocuments(registry);
+  const render = registry.get("invoice.render")!;
+  const renderJobs = () => db.select().from(schema.jobs).where(eq(schema.jobs.type, "invoice.render")).orderBy(schema.jobs.createdAt);
+  const bucket = new Map<string, ArrayBuffer>();
+  let duringUpload: (() => Promise<void>) | null = null;
+  const env = { FILES: {
+    put: async (key: string, bytes: ArrayBuffer) => {
+      const run = duringUpload; duringUpload = null;
+      // With a lock held (or the only connection taken by a transaction) this
+      // edit would wait for the render and the render for it.
+      if (run) await run();
+      bucket.set(key, bytes);
+    },
+    delete: async (keys: string | string[]) => { for (const key of [keys].flat()) bucket.delete(key); },
+  } } as unknown as Bindings;
+  const stored = async () => (await db.select().from(schema.attachments).where(eq(schema.attachments.id, invoice.documentId)))[0];
+  const edit = async (paymentText: string) => {
+    const current = await getInvoice(db, actor, invoice.id);
+    await editInvoice(db, actor, invoice.id, { content: { ...current.content, paymentText }, updatedAt: current.updatedAt });
+  };
+
+  // An edit lands while the first render uploads, and its own render finishes first.
+  const [first] = await renderJobs();
+  duringUpload = async () => {
+    await edit("Pay to Example Catering");
+    await render((await renderJobs()).at(-1)!, { db, env });
+  };
+  await render(first, { db, env });
+  const edited = (await db.select().from(schema.invoices).where(eq(schema.invoices.id, invoice.id)))[0];
+  const newerKey = invoicePdfKey(invoice.id, edited.updatedAt);
+  expect((await stored()).variants.map((variant) => variant.key)).toEqual([newerKey]);
+  // The older PDF is removed; only the newer one is in the bucket.
+  expect([...bucket.keys()]).toEqual([newerKey]);
+
+  // A later edit's render replaces the stored PDF and removes the file it replaced.
+  await edit("Pay by check");
+  await render((await renderJobs()).at(-1)!, { db, env });
+  const latest = (await db.select().from(schema.invoices).where(eq(schema.invoices.id, invoice.id)))[0];
+  expect((await stored()).variants.map((variant) => variant.key)).toEqual([invoicePdfKey(invoice.id, latest.updatedAt)]);
+  expect([...bucket.keys()]).toEqual([invoicePdfKey(invoice.id, latest.updatedAt)]);
+  expect(new TextDecoder().decode(bucket.values().next().value!.slice(0, 5))).toBe("%PDF-");
 });
 it("manual finish and re-finish create only one; dates collide with numbered suffixes; imported Word needs lines", async () => {
   const first = await event(); const second = await event(false);

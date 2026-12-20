@@ -2,7 +2,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { useState } from "react";
 import { FormField, ErrorText, FormDrawer } from "../../components/shared";
 import { useDemo } from "../../app/store";
-import { employees } from "../../data/mock/fixtures";
+import { employees } from "../../../shared/demo-fixtures";
 import type { Proposal } from "../../types";
 import { today } from "../../services/records";
 import { T } from "../../app/copy";

@@ -13,7 +13,7 @@ import { proposalsApi } from "../../../services/proposals";
 import { readDocx } from "../../documents/export/docx-reader";
 import { fetchFile } from "../../documents/export/download";
 import { documentExtensions, headerExtensions } from "./extensions";
-import { modelToTiptap } from "./tiptap-doc";
+import { modelToTiptap } from "../../../../shared/tiptap-doc";
 import { StructuredEditor } from "../structured-editor/structured-editor";
 import "./proposal-editor.css";
 

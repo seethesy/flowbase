@@ -20,8 +20,8 @@ Each **area** (the keys of `tests/e2e/areas.json`) uses the same folder name in 
 | `src/app/` | Router, sign-in, permissions, query cache, live updates; `src/app/live-edit/` is the page layout and wording editor |
 | `src/components/` | Shared screen components (`shared/`, `ui/`, `print/`, `rich-text/`, layout tables and cards) |
 | `src/services/` | Typed API clients, one file per resource |
-| `src/offline/`, `src/data/mock/` | Offline BEO cache; demo fixtures |
-| `shared/` | Zod schemas, types and rules used by both the app and the Worker; `shared/generated/` is generated |
+| `src/offline/` | Offline BEO cache |
+| `shared/` | Zod schemas, types and rules used by both the app and the Worker, and the code both run: the document model, layout and PDF renderer (`doc-model.ts`, `doc-layout.ts`, `doc-pdf.ts`), the invoice model and the demo fixtures; `shared/generated/` is generated |
 | `worker/app.ts`, `worker/routes/<area>/` | API middleware and mounts; HTTP handlers |
 | `worker/records/<area>/` | Business rules, row scope and queries |
 | `worker/db/schema/`, `drizzle/` | Tables (`<area>.ts` plus shared files, re-exported by `worker/db/schema/index.ts`); generated migrations (never edit them by hand) |
@@ -102,7 +102,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Record bubbles and pickers | `src/components/shared/record-bubble.tsx`, `src/components/record-picker.tsx`, `src/features/staff/person-picker.tsx`, `src/features/events/event-picker.tsx`, `src/features/events/event-salesperson.tsx` | [Staff directory](docs/features/staff-directory.md), [Core records](docs/features/core-records.md), [Page layouts](docs/page-layouts.md) |
 | Uploads | `src/components/shared/upload-drop-zone.tsx` | [Page layouts](docs/page-layouts.md) |
 | Phone layout | `src/components/shared/use-phone.ts` | [Core records](docs/features/core-records.md) |
-| Print and PDF | `src/components/print/print-document.tsx`, `src/features/documents/render/pdf.ts` | [Printable documents](docs/features/printable-documents.md) |
+| Print and PDF | `src/components/print/print-document.tsx`, `shared/doc-pdf.ts`, `shared/doc-layout.ts`, `shared/doc-model.ts` | [Printable documents](docs/features/printable-documents.md) |
 | Rich text | `src/components/rich-text/` | [README › Architecture](README.md#architecture) |
 | Email templates | `shared/email-templates.ts`, `worker/routes/settings/email-templates.ts` | [Business settings](docs/features/business-settings.md#settings--templates--email-templates) |
 | Design tokens and z-index layers | `src/styles/tokens.css` | [Design standards › Tokens in code](docs/design-standards.md#tokens-in-code) |

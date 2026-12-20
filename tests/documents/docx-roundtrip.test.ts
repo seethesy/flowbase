@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { plainText, type DocBlock, type DocModel, type DocParagraph, type DocTable } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocBlock, type DocModel, type DocParagraph, type DocTable } from "../../shared/doc-model";
 import { LOGO_PNG, syntheticProposalTemplate, TEMPLATE_MENU_LINE, TEMPLATE_PRICE } from "../fixtures/proposals/synthetic-proposal-template";
 
 // A proposal in the template's shape reads

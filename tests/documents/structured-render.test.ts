@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { plainText, type DocParagraph, type DocTable } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocParagraph, type DocTable } from "../../shared/doc-model";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { layoutText } from "../../src/features/documents/render/layout";
+import { layoutText } from "../../shared/doc-layout";
 import { buildProposalModel, compactTime, CUSTOM_ITEM_NOTES_COLOR, CUSTOM_ITEM_NOTES_SIZE } from "../../src/features/documents/render/proposal-model";
-import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
+import { prepare, renderPdf } from "../../shared/doc-pdf";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 import { rich } from "../../shared/document-template";
 

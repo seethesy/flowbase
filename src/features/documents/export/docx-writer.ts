@@ -23,7 +23,7 @@ import {
   WidthType,
   type ParagraphChild,
 } from "docx";
-import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "./doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "../../../../shared/doc-model";
 
 // The .docx writer (the `docx` library, in the browser). US Letter with
 // one-inch margins; content width 6.5 in = 9360 twips. The Word editor saves edits

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { createRecordService } from "../../src/services/records";
 import { clientSchema, proposalSchema, itemSchema } from "../../shared/records";
-import { clients, proposals, inventory } from "../../src/data/mock/fixtures";
+import { clients, proposals, inventory } from "../../shared/demo-fixtures";
 
 describe("shared record schemas", () => {
   it("parses every fixture using the API and app proposal", () => {

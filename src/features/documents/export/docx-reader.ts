@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from "fflate";
-import type { DocBlock, DocCell, DocImageType, DocInline, DocModel, DocParagraph, DocRun, DocTable } from "./doc-model";
+import type { DocBlock, DocCell, DocImageType, DocInline, DocModel, DocParagraph, DocRun, DocTable } from "../../../../shared/doc-model";
 
 // Reads a Word file into the document model in the browser, for the
 // proposal editor. Supported: headings, paragraphs, bold/italic/underline, font

@@ -11,7 +11,7 @@ import {
 import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
 import { beoLineKey, drinkLineKeys } from "../../../../shared/structured-beo";
 import { formatCents } from "../../../../shared/proposal-pricing";
-import { tiptapToModel } from "../../sales/proposal-editor/tiptap-doc";
+import { tiptapToModel } from "../../../../shared/tiptap-doc";
 import {
   cell,
   paragraph,
@@ -24,7 +24,7 @@ import {
   type DocParagraph,
   type DocRun,
   type DocTable,
-} from "../export/doc-model";
+} from "../../../../shared/doc-model";
 
 // The client output of a structured proposal. One pure function turns
 // a template version and a filled document into the shared document model,

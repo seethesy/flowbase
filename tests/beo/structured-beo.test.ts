@@ -16,12 +16,12 @@ import {
   type BeoBuildInput,
 } from "../../shared/structured-beo";
 import { structuredDocumentSchema, type BeoParts, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
-import { plainText, type DocModel } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocModel } from "../../shared/doc-model";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
-import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
-import { layoutDocument, layoutText, type Layout, type TextItem } from "../../src/features/documents/render/layout";
+import { prepare, renderPdf } from "../../shared/doc-pdf";
+import { layoutDocument, layoutText, type Layout, type TextItem } from "../../shared/doc-layout";
 import JSZip from "jszip";
 import { nodeFonts, SAMPLE_VALUES } from "../fixtures/proposals/structured-sample";
 

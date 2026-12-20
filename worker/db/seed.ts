@@ -5,7 +5,7 @@ import * as schema from "./schema";
 import { roles } from "../../shared/access";
 import { bookedEventStatuses } from "../../shared/core-records";
 import { businessTimeToUtc } from "../../shared/time";
-import * as fixtures from "../../src/data/mock/fixtures";
+import * as fixtures from "../../shared/demo-fixtures";
 
 const devProject = "qlnjdckcrawrcgcoecpl";
 const prodProject = "lfsznrmrzxiohzydetbd";

@@ -2,8 +2,8 @@ import regular from "@fontsource/playfair-display/files/playfair-display-latin-4
 import italic from "@fontsource/playfair-display/files/playfair-display-latin-400-italic.woff?url";
 import bold from "@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff?url";
 import boldItalic from "@fontsource/playfair-display/files/playfair-display-latin-700-italic.woff?url";
-import type { FaceStyle } from "./layout";
-import type { FontLoader } from "./pdf";
+import type { FaceStyle } from "../../../../shared/doc-layout";
+import type { FontLoader } from "../../../../shared/doc-pdf";
 
 // Playfair Display (SIL Open Font License, from @fontsource) for the
 // structured proposal: the PDF embeds these files and the preview draws with

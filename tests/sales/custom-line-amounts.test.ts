@@ -8,7 +8,7 @@ import {
   withoutBlankCustomLines,
   type StructuredDocumentInput,
 } from "../../shared/structured-document";
-import { plainText, type DocBlock, type DocParagraph, type DocTable } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocBlock, type DocParagraph, type DocTable } from "../../shared/doc-model";
 import { buildProposalModel } from "../../src/features/documents/render/proposal-model";
 import { readStructuredDraft, writeStructuredDraft } from "../../src/features/sales/structured-editor/structured-draft";
 import { sampleInput } from "../fixtures/proposals/structured-sample";

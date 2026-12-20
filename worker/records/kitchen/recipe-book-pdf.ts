@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { Actor } from "../../../shared/access";
 import type { ClientRecipe, ClientRecipeBookInput } from "../../../shared/recipes";
@@ -78,22 +78,42 @@ export async function saveClientRecipeBook(db: Db, actor: Actor, env: Partial<Bi
   const dishes = all.filter((dish) => !ids || ids.has(dish.id));
   if (!dishes.length) throw new ApiError(400, "INVALID_REQUEST", "Choose at least one dish for the recipe book.");
   const name = recipeBookName(input);
+  // Rendered and stored before any lock is taken; the transaction below only
+  // numbers the version. The file's key is the version's own, because the book's
+  // document is known only inside the transaction.
   const bytes = await renderClientRecipeBookPdf(name, dishes);
-  const [existing] = await db.select({ documentId: attachments.documentId, versionNumber: attachments.versionNumber })
-    .from(attachments)
-    .where(and(eq(attachments.recordType, "document"), eq(attachments.group, RECIPE_BOOK_GROUP),
-      eq(attachments.displayName, name), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
-    .orderBy(desc(attachments.versionNumber)).limit(1);
-  const documentId = existing?.documentId ?? crypto.randomUUID();
   const id = crypto.randomUUID();
-  const key = `documents/${documentId}/${id}/original.pdf`;
+  const key = `recipe-books/${id}/recipe-book.pdf`;
   await env.FILES.put(key, Uint8Array.from(bytes).buffer, { httpMetadata: { contentType: "application/pdf" } });
-  await db.insert(attachments).values({
-    id, documentId, recordType: "document", recordId: documentId, group: RECIPE_BOOK_GROUP,
-    fileName: `${name.replace(/[^A-Za-z0-9 -]/g, "").replace(/\s+/g, "-")}.pdf`, displayName: name,
-    docType: "menu", versionNumber: (existing?.versionNumber ?? 0) + 1, status: "ready",
-    variants: [{ name: "original", key, contentType: "application/pdf", size: bytes.length }],
-    createdBy: actor.userId, updatedBy: actor.userId,
-  });
+  let documentId: string;
+  try {
+    documentId = await db.transaction(async (tx) => {
+      // One save of a book at a time: saves of the same book wait here, so each
+      // finds the version before it and none starts a second document.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`recipe-book:${name}`}, 0))`);
+      const [existing] = await tx.select({ documentId: attachments.documentId, versionNumber: attachments.versionNumber })
+        .from(attachments)
+        .where(and(eq(attachments.recordType, "document"), eq(attachments.group, RECIPE_BOOK_GROUP),
+          eq(attachments.displayName, name), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
+        .orderBy(desc(attachments.versionNumber)).limit(1);
+      const bookId = existing?.documentId ?? crypto.randomUUID();
+      await tx.insert(attachments).values({
+        id, documentId: bookId, recordType: "document", recordId: bookId, group: RECIPE_BOOK_GROUP,
+        fileName: `${name.replace(/[^A-Za-z0-9 -]/g, "").replace(/\s+/g, "-")}.pdf`, displayName: name,
+        docType: "menu", versionNumber: (existing?.versionNumber ?? 0) + 1, status: "ready",
+        variants: [{ name: "original", key, contentType: "application/pdf", size: bytes.length }],
+        createdBy: actor.userId, updatedBy: actor.userId,
+      });
+      return bookId;
+    });
+  } catch (error) {
+    // No version points at the file: remove it rather than leave it unreachable.
+    try {
+      await env.FILES.delete(key);
+    } catch {
+      // Left in the bucket.
+    }
+    throw error;
+  }
   return getDocument(db, actor, env, documentId);
 }

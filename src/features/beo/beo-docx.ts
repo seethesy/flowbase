@@ -13,7 +13,7 @@ import {
   type BeoPart,
   type BeoView,
 } from "../../../shared/beo";
-import { heading, paragraph, table, text, type DocBlock, type DocImage, type DocModel, type DocParagraph } from "../documents/export/doc-model";
+import { heading, paragraph, table, text, type DocBlock, type DocImage, type DocModel, type DocParagraph } from "../../../shared/doc-model";
 import { box, contactLine, marks, qty } from "./beo-print-text";
 
 // The BEO as a Word document, from the same data and in the same parts

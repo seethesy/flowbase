@@ -38,7 +38,7 @@ import { proposalFileName, type ExportFormat } from "../../documents/export/file
 import { DocumentPreview } from "../../documents/render/document-preview";
 import { breakdownLabels, buildProposalModel, renderValues } from "../../documents/render/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
-import type { DocImage } from "../../documents/export/doc-model";
+import type { DocImage } from "../../../../shared/doc-model";
 import { DOCX_TYPE } from "../../../../shared/proposals";
 import { BreakdownEditor, CateringEditor, FeesEditor, FoodSummary, Price, PriceLock, RentalsEditor, StaffingEditor } from "./priced-sections";
 import { DrinksEditor, DrinksSummary } from "./drinks-section";

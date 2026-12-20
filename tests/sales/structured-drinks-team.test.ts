@@ -9,7 +9,7 @@ import {
   structuredDocumentSchema,
   type StructuredDocumentInput,
 } from "../../shared/structured-document";
-import { plainText, type DocParagraph } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocParagraph } from "../../shared/doc-model";
 import { buildProposalModel } from "../../src/features/documents/render/proposal-model";
 import { sampleInput } from "../fixtures/proposals/structured-sample";
 
