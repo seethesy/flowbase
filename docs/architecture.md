@@ -240,8 +240,10 @@ An open screen shows another user's committed change without navigating.
 - **Isolate caches.** The roles and permissions matrix (`POLICY_TTL_MS`) and the
   business settings and lists served by `GET /api/settings` (`SETTINGS_TTL_MS`)
   are cached per Worker isolate for 60 seconds, wherever Hyperdrive is bound. A
-  save drops the copy in the isolate that saved it, so the Admin sees the change at
-  once; **other isolates can show an Admin's change up to 60 seconds late.** Reads
+  save replaces the copy in the isolate that saved it, so the Admin sees the change at
+  once; **other isolates can show an Admin's change up to 60 seconds late.** A
+  failed matrix reload uses a copy up to 5 minutes old, else answers 503; each
+  request and job binds its own matrix ([Roles and permissions](features/roles-and-permissions.md)). Reads
   inside a write transaction and the cron always read the database.
 - **Usage counts.** No request or query writes a counter row. With the
   `CF_ANALYTICS_TOKEN` Worker secret, the hourly cron stores today's Worker

@@ -140,6 +140,17 @@ describe("notes docs", () => {
     await admin.send("POST", `/api/notes/${alpha.id}/restore`);
     expect((await staff.send<NoteDocSummary[]>("GET", "/api/notes")).map((note) => note.title)).toEqual(["Alpha", "Beta"]);
   });
+
+  it("lets only the doc's editors pin and unpin it", async () => {
+    const doc = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Gamma" }, 201);
+    expect((await staff.call("POST", `/api/notes/${doc.id}/pin`)).status).toBe(403);
+    expect(await staff.send("GET", "/api/notes/pinned")).toBeNull();
+    expect((await manager.send<NoteDoc>("POST", `/api/notes/${doc.id}/pin`)).pinned).toBe(true);
+    expect((await staff.call("POST", `/api/notes/${doc.id}/unpin`)).status).toBe(403);
+    expect((await staff.send<NoteDoc>("GET", "/api/notes/pinned")).id).toBe(doc.id);
+    expect((await manager.send<NoteDoc>("POST", `/api/notes/${doc.id}/unpin`)).pinned).toBe(false);
+    expect(await staff.send("GET", "/api/notes/pinned")).toBeNull();
+  });
 });
 
 // Note History: saved versions grouped into sittings, read from the

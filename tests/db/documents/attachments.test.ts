@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import postgres from "postgres";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -9,6 +9,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { Attachment, UploadTicket } from "../../../shared/attachments";
 import type { Client, Venue } from "../../../shared/core-records";
+import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -48,6 +49,7 @@ const signedIn = (userId: string, role: Role) => {
 const admin = signedIn("a0000000-0000-4000-8000-000000000001", "admin");
 const sam = signedIn("a0000000-0000-4000-8000-000000000003", "salesperson");
 const sue = signedIn("a0000000-0000-4000-8000-000000000004", "salesperson");
+const crew = signedIn("a0000000-0000-4000-8000-000000000005", "staff");
 
 const photo = (recordType: string, recordId: string, group = "") => ({
   recordType,
@@ -122,6 +124,10 @@ it("stores only the resized photo variants and lists them once uploaded", async 
     `/api/attachments/${ticket.attachment.id}/complete`,
   );
   expect(done.status).toBe(200);
+  // A ready file is never completed again, so its row keeps who completed it.
+  expect((await sue("POST", `/api/attachments/${ticket.attachment.id}/complete`)).status).toBe(409);
+  const [row] = await db.select().from(schema.attachments).where(eq(schema.attachments.id, ticket.attachment.id));
+  expect(row.updatedBy).toBe("a0000000-0000-4000-8000-000000000001");
   const [listed] = (await (await admin("GET", list)).json()) as Attachment[];
   expect(listed).toMatchObject({
     group: "floor_plan",
@@ -159,6 +165,22 @@ it("hides another salesperson's client files", async () => {
     (await sam("POST", `/api/attachments/${ticket.attachment.id}/archive`))
       .status,
   ).toBe(404);
+});
+
+it("lets a role with Vendors write but no Inventory write upload and archive a vendor's files", async () => {
+  const [vendor] = await db.insert(schema.vendors).values({ name: "Synthetic Linens", type: "food_distributor" }).returning();
+  setPolicyMatrix({ ...defaultMatrix, staff: { ...defaultMatrix.staff, vendors: "write", inventory_bar: "none", documents: "write" } });
+  try {
+    const started = await crew("POST", "/api/attachments", photo("vendor", vendor.id));
+    expect(started.status).toBe(201);
+    const ticket = (await started.json()) as UploadTicket;
+    arrive(ticket);
+    expect((await crew("POST", `/api/attachments/${ticket.attachment.id}/complete`)).status).toBe(200);
+    expect((await crew("POST", `/api/attachments/${ticket.attachment.id}/archive`)).status).toBe(200);
+  } finally {
+    setPolicyMatrix(null);
+    await db.delete(schema.vendors).where(eq(schema.vendors.id, vendor.id));
+  }
 });
 
 it("updates captions and archives files", async () => {

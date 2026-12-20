@@ -3,13 +3,12 @@ import { actorFor, type Actor } from "../../../shared/access";
 import { CALENDAR_FEED_PATH, calendarEventStatuses, type CalendarFeed } from "../../../shared/calendar";
 import { eventStatusLabelFor } from "../../../shared/core-records";
 import { shiftKindLabels } from "../../../shared/event-staff";
-import { setPolicyMatrix } from "../../../shared/role-permissions";
 import { BUSINESS_TIME_ZONE } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { calendarFeeds, eventShifts, eventStaffSlots, events, users, venues } from "../../db/schema";
 import { can } from "../../policy";
-import { loadMatrix } from "../settings/permissions";
+import { bindPolicy, loadMatrix } from "../settings/permissions";
 import { visibleEvents } from "./events";
 
 // Private calendar feed: each person may make one secret ICS address
@@ -109,7 +108,7 @@ export async function calendarFeedFor(db: Db, token: string, appUrl: string, now
     );
   if (!owner) return null;
   // No one is signed in, so the matrix is read here, as for the Google copy.
-  setPolicyMatrix(await loadMatrix(db));
+  await bindPolicy(() => loadMatrix(db));
   const actor = actorFor(owner.id, owner.role);
   if (!can(actor, "events.read")) return null;
   const from = new Date(now.getTime() - PAST_DAYS * 86_400_000);

@@ -10,6 +10,9 @@ const originOf = (value?: string) => {
 
 const INQUIRY_PATHS = new Set(["/inquiry.html", "/inquiry"]);
 
+// The production address and its www alias, which redirects to it.
+const hstsHosts = new Set(["acecrm.cloud", "www.acecrm.cloud"]);
+
 export function securityHeaders(url: URL, env: Partial<Bindings> = {}) {
   const auth = originOf(env.SUPABASE_URL);
   const storage = [originOf(env.SUPABASE_S3_ENDPOINT)].filter(Boolean);
@@ -40,7 +43,7 @@ export function securityHeaders(url: URL, env: Partial<Bindings> = {}) {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
   });
   if (!inquiry) headers.set("X-Frame-Options", "DENY");
-  if (url.hostname === "acecrm.cloud")
+  if (hstsHosts.has(url.hostname))
     headers.set("Strict-Transport-Security", "max-age=31536000");
   return headers;
 }

@@ -1,5 +1,6 @@
 import type { Actor, Role } from "./access";
 import type { BeoContact, BeoContent } from "./beo";
+import { policyState } from "./policy-scope";
 
 // ADR-07: the API and browser share this map. Database queries enforce row
 // ownership separately; an action never grants access to another owner's row.
@@ -263,12 +264,12 @@ export type PolicyHooks = {
   can: (actor: Actor, action: Action) => boolean | null;
   scope: (actor: Actor, record: ScopedRecord) => Scope | null;
 };
-let hooks: PolicyHooks | null = null;
+const hooks = policyState<PolicyHooks | null>(null);
 export const setPolicyHooks = (next: PolicyHooks | null) => {
-  hooks = next;
+  hooks.set(next);
 };
 export const can = (actor: Actor, action: Action): boolean =>
-  hooks?.can(actor, action) ?? defaultCan(actor, action);
+  hooks.get()?.can(actor, action) ?? defaultCan(actor, action);
 // Built-in answers, for deriving the seeded matrix (never reads the stored one).
 export const builtInCan = defaultCan;
 
@@ -311,19 +312,19 @@ export const recordScopes: Record<Role, Record<ScopedRecord, Scope>> =
     marketing: { client: "none", lead: "none", event: "all", task: "all" },
   };
 export const clientScope = (actor: Actor): Scope =>
-  hooks?.scope(actor, "client") ?? recordScopes[actor.role].client;
+  hooks.get()?.scope(actor, "client") ?? recordScopes[actor.role].client;
 // Admin, Technical and Sales Manager see all leads; salespeople see their own.
 export const leadScope = (actor: Actor): Scope =>
-  hooks?.scope(actor, "lead") ?? recordScopes[actor.role].lead;
+  hooks.get()?.scope(actor, "lead") ?? recordScopes[actor.role].lead;
 export const eventScope = (actor: Actor): Scope =>
-  hooks?.scope(actor, "event") ?? recordScopes[actor.role].event;
+  hooks.get()?.scope(actor, "event") ?? recordScopes[actor.role].event;
 export const timeReportScope = (actor: Actor): "all" | "own" =>
   actor.role === "admin" || actor.role === "sales_manager" ? "all" : "own";
 // Tasks: the Tasks level decides. Own sees the tasks a
 // person is assigned to, oversees or created; Read and Write also see every task
 // (the communal list).
 export const taskScope = (actor: Actor): "all" | "own" =>
-  (hooks?.scope(actor, "task") ?? recordScopes[actor.role].task) === "own" ? "own" : "all";
+  (hooks.get()?.scope(actor, "task") ?? recordScopes[actor.role].task) === "own" ? "own" : "all";
 // Changing a task's details, assignees or managers: its creator, a manager, or
 // anyone who may delegate. Assignees who can't still update status, checklist and
 // comments.

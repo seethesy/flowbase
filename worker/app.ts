@@ -51,8 +51,8 @@ import { layoutPaletteRoutes } from "./routes/settings/layout-palette";
 import { permissionRoutes } from "./routes/settings/permissions";
 import { roleRoutes } from "./routes/settings/roles";
 import { notesRoutes } from "./routes/notes";
-import { invalidatePolicy, lastMatrix, loadMatrix } from "./records/settings/permissions";
-import { setPolicyMatrix } from "../shared/role-permissions";
+import { bindPolicy, loadMatrix } from "./records/settings/permissions";
+import { withPolicyScope } from "./policy-scope";
 import { fieldProjection } from "./fields";
 import { staffRoutes } from "./routes/staff/staff";
 import { skillRoutes } from "./routes/staff/skills";
@@ -124,6 +124,8 @@ type Options = {
 };
 export function createApp(options: Options = {}) {
   const app = new Hono<AppEnv>();
+  // The permissions matrix and roles this request loads are its own.
+  app.use("*", (_c, next) => withPolicyScope(next));
   app.use("*", async (c, next) => {
     await next();
     securityHeaders(new URL(c.req.url), c.env).forEach((value, name) => c.header(name, value));
@@ -245,18 +247,14 @@ export function createApp(options: Options = {}) {
     }
     return requireActor(resolveActor)(c, next);
   });
-  // The matrix is cached in memory and re-read when it ages out or after a save.
-  // If it can't be read, the last one stands, else the built-in rules.
+  // The matrix is cached in memory and re-read when it ages out; a save swaps in
+  // the saved one. If it can't be read, a recent snapshot stands in, else the
+  // request fails with 503 (bindPolicy).
   app.use("/api/*", async (c, next) => {
     const withDb = c.get("db") ?? options.withDb;
     if (withDb && c.get("actor") && (options.loadPolicy ?? Boolean(c.env?.HYPERDRIVE))) {
-      if (options.isolateCaches === false) invalidatePolicy();
-      try {
-        setPolicyMatrix(await withDb(c.env, (db) => loadMatrix(db)));
-      } catch (error) {
-        console.error("policy_load_failed", error);
-        setPolicyMatrix(lastMatrix());
-      }
+      const maxAge = options.isolateCaches === false ? 0 : undefined;
+      await bindPolicy(() => withDb(c.env, (db) => loadMatrix(db, undefined, maxAge)));
     }
     await next();
   });

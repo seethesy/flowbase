@@ -1,0 +1,6 @@
+[
+  { "kind": "Fixed", "text": "If Flowbase can't read the roles and permissions for a moment, it asks you to try again instead of falling back to each role's default access.", "area": "Settings", "keys": ["FLOW-916"] },
+  { "kind": "Fixed", "text": "Only the person who added a setup photo on the day, or someone who can edit the event, can rename, reorder or remove it.", "area": "Events", "keys": ["FLOW-917"] },
+  { "kind": "Fixed", "text": "Only people who can edit a note can pin or unpin it.", "area": "Documents", "link": "/documents/notes", "keys": ["FLOW-917"] },
+  { "kind": "Fixed", "text": "A role with Vendors write access can add and remove a vendor's files without also needing Inventory write access.", "area": "Inventory", "keys": ["FLOW-917"] }
+]
