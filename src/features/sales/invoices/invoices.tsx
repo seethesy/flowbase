@@ -30,7 +30,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { invoicesApi } from "../../../services/invoices";
 import { documentsApi } from "../../../services/documents";
 import { paymentsApi } from "../../../services/payments";
-import { invoiceChecks, invoiceContentOf, invoiceDraftOf, invoiceFigures, type InvoiceDraft, type InvoiceDraftAdjustment, type InvoiceDraftLine } from "./invoice-model";
+import { invoiceChecks, invoiceContentOf, invoiceDraftOf, invoiceFigures, type InvoiceDraft, type InvoiceDraftAdjustment, type InvoiceDraftLine } from "../../../../shared/invoice-model";
 import "./invoices.css";
 
 export function InvoicesPage() {

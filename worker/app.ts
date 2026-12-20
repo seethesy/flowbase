@@ -91,7 +91,7 @@ import { vendorRoutes } from "./routes/inventory/vendors";
 import { deletionRoutes } from "./routes/settings/deletions";
 import { orderListRoutes } from "./routes/inventory/order-lists";
 import { announceChanges, publishPing, type Publish } from "./realtime";
-import * as fixtures from "../src/data/mock/fixtures";
+import * as fixtures from "../shared/demo-fixtures";
 import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from "./records/settings/usage";
 import { requestDb } from "./db/request";
 import { productionScanJob } from "./jobs/production-scan";

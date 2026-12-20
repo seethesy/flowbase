@@ -9,7 +9,7 @@ import type {
   DocParagraph,
   DocRun,
   DocTable,
-} from "../../documents/export/doc-model";
+} from "./doc-model";
 
 // The editor's document (TipTap JSON) to and from the shared document
 // model, which the .docx reader and writer speak. Lists are flat

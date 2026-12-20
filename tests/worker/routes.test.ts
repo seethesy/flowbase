@@ -8,7 +8,7 @@ const app = createApp({
     employmentType: "full_time",
   }),
 });
-import { clients } from "../../src/data/mock/fixtures";
+import { clients } from "../../shared/demo-fixtures";
 
 it("serves health and fixture records", async () => {
   expect(await (await app.request("/api/health")).json()).toMatchObject({

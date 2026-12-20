@@ -6,7 +6,7 @@ import * as s from "../../../worker/db/schema";
 import { seedDatabase, seedId, seedUsers } from "../../../worker/db/seed";
 import { assertTestDatabaseUrl } from "../test-database";
 import { createApp } from "../../../worker/app";
-import { inventory } from "../../../src/data/mock/fixtures";
+import { inventory } from "../../../shared/demo-fixtures";
 import { bookedEventStatuses } from "../../../shared/core-records";
 
 it("seeds repeatable counts, all roles and employment types, event statuses and balanced opening stock", async () => {

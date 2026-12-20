@@ -1,9 +1,9 @@
-import { invoiceBalance, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceStatement } from "../../../../shared/invoices";
-import { fillTokens, pricedSectionLabels, type RichNode } from "../../../../shared/document-template";
-import { formatCents, paymentMethodLabels } from "../../../../shared/payments";
-import { formatLongDate } from "../../../../shared/time";
-import { cell, paragraph, rule, text, type DocBlock, type DocCell, type DocImage, type DocModel, type DocParagraph, type DocTable } from "../../documents/export/doc-model";
-import { imageFromSrc, tiptapToModel } from "../proposal-editor/tiptap-doc";
+import { invoiceBalance, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceStatement } from "./invoices";
+import { fillTokens, pricedSectionLabels, type RichNode } from "./document-template";
+import { formatCents, paymentMethodLabels } from "./payments";
+import { formatLongDate } from "./time";
+import { cell, paragraph, rule, text, type DocBlock, type DocCell, type DocImage, type DocModel, type DocParagraph, type DocTable } from "./doc-model";
+import { imageFromSrc, tiptapToModel } from "./tiptap-doc";
 
 // The invoice PDF is a fixed statement, like a payment processor's:
 // company header, the event as title, Customer / Invoice details / Payment

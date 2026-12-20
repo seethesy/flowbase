@@ -16,7 +16,7 @@ import {
 import { CalendarDays, FileText, Flag, GripVertical, LayoutGrid, List, MoreHorizontal, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useDemo } from "../../app/store";
-import { stages, employees } from "../../data/mock/fixtures";
+import { stages, employees } from "../../../shared/demo-fixtures";
 import type { Proposal, Stage } from "../../types";
 import { money, date, transitionProposal } from "../../services/records";
 import {

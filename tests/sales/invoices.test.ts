@@ -3,9 +3,9 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { invoiceBalance, invoiceEditSchema, invoiceNumber, invoiceSchema, invoiceTotal, type InvoiceStatement } from "../../shared/invoices";
 import { baseInvoiceContent, templateContentSchema } from "../../shared/document-template";
 import { companyProfileSchema } from "../../shared/settings";
-import { buildInvoiceModel, imageSize, invoiceChecks, invoiceContentOf, invoiceDraftOf, invoiceFigures, statementRows } from "../../src/features/sales/invoices/invoice-model";
-import { plainText } from "../../src/features/documents/export/doc-model";
-import { renderPdf } from "../../src/features/documents/render/pdf";
+import { buildInvoiceModel, imageSize, invoiceChecks, invoiceContentOf, invoiceDraftOf, invoiceFigures, statementRows } from "../../shared/invoice-model";
+import { plainText } from "../../shared/doc-model";
+import { renderPdf } from "../../shared/doc-pdf";
 import { nodeFonts } from "../fixtures/proposals/structured-sample";
 
 const id = "b5400000-0000-4000-8000-000000000001";

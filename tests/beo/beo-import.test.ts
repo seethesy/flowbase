@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { parseProposalDocx } from "../../src/features/sales/proposal-docx";
 import { readBeoFile } from "../../src/features/beo/beo-import-read";
 import { beoImportInputSchema, beoImportKind, eventFromSummary, extractBeo, importedNotes } from "../../shared/beo-import";
@@ -66,6 +67,17 @@ describe("extracting a BEO from the template layout", () => {
     expect(beoImportKind({ name: "beo.txt", type: "text/plain" })).toBeNull();
     await expect(readBeoFile(new File(["hello"], "beo.txt", { type: "text/plain" }))).rejects.toThrow("Choose a Word (.docx) or PDF file.");
     await expect(readBeoFile(new File(["not a zip"], "beo.docx"))).rejects.toThrow("This Word file couldn't be read.");
+  });
+
+  it("reads a Word BEO with large photos as it reads the same file without them, and says when its text is too large", async () => {
+    const photo = new Uint8Array(4 * 1024 * 1024).map((_, at) => (Math.imul(at, 2654435761) >>> 24) & 0xff);
+    const withPhotos = zipSync({ ...unzipSync(syntheticBeoDocx()), "word/media/image1.jpeg": photo });
+    const wordFile = (bytes: Uint8Array) => Object.assign(blob(bytes), { name: "beo.docx", type: "", size: bytes.length }) as File;
+    const read = await readBeoFile(wordFile(withPhotos));
+    expect(extractBeo(read)).toEqual(await sample());
+    const text = "<w:p><w:r><w:t>Synthetic note</w:t></w:r></w:p>".repeat(250_000);
+    const tooLarge = zipSync({ "word/document.xml": strToU8(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${text}</w:body></w:document>`) });
+    await expect(readBeoFile(wordFile(tooLarge))).rejects.toThrow("This Word file is too large to read: its text is over 10 MB.");
   });
 
   it("needs exactly one of an event or a new event", () => {

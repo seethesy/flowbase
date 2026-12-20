@@ -1,5 +1,5 @@
 import { beoImportKind, type BeoImportBlock } from "../../../shared/beo-import";
-import { parseProposalDocx } from "../sales/proposal-docx";
+import { DocxTooLargeError, parseProposalDocx } from "../sales/proposal-docx";
 import { parseProposalPdf } from "../sales/proposal-pdf";
 
 // Reads a BEO file in the browser into blocks for extractBeo: a Word
@@ -13,9 +13,10 @@ export async function readBeoFile(file: File): Promise<BeoImportBlock[]> {
     const blocks = kind === "docx" ? await parseProposalDocx(file) : await parseProposalPdf(file);
     if (!blocks.length) throw new Error("empty");
     return blocks;
-  } catch {
+  } catch (error) {
+    if (error instanceof DocxTooLargeError) throw error;
     throw new Error(kind === "pdf"
       ? "This PDF couldn't be read. Only PDFs with text (not scans) can be imported."
-      : "This Word file couldn't be read. Check that it's a .docx file and try again.");
+      : "This Word file couldn't be read. Check that it's a .docx file and try again.", { cause: error });
   }
 }

@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { plainText, type DocBlock, type DocModel } from "../../src/features/documents/export/doc-model";
+import { plainText, type DocBlock, type DocModel } from "../../shared/doc-model";
 import { documentExtensions, headerExtensions } from "../../src/features/sales/proposal-editor/extensions";
-import { modelToTiptap, tiptapToModel, tiptapToParagraphs } from "../../src/features/sales/proposal-editor/tiptap-doc";
+import { modelToTiptap, tiptapToModel, tiptapToParagraphs } from "../../shared/tiptap-doc";
 import { syntheticProposalTemplate, TEMPLATE_MENU_LINE } from "../fixtures/proposals/synthetic-proposal-template";
 
 // The document opens in the editor and comes back out unchanged in

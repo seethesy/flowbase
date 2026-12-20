@@ -1,4 +1,4 @@
-import type { DocImage, DocImageType } from "./doc-model";
+import type { DocImage, DocImageType } from "../../../../shared/doc-model";
 import { fetchFile } from "./download";
 
 // A picture for a Word file. Word takes PNG, JPEG, GIF and BMP; anything

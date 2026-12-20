@@ -28,6 +28,7 @@
     "tests",
     "*.ts",
     "shared",
-    "collector"
+    "collector",
+    "worker/worker-fonts.d.ts"
   ]
 }
