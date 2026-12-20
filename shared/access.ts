@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { policyState } from "./policy-scope";
+import { policyState } from "./policy-scope.ts";
 
 // The built-in roles from the architecture terms. shared/policy.ts owns the
 // role/action matrix. Roles are stored records (the `roles`
