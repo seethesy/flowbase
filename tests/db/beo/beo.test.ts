@@ -8,6 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { ApprovalRequest } from "../../../shared/approvals";
+import type { UploadTicket } from "../../../shared/attachments";
 import type { BeoView, OfflineBeos } from "../../../shared/beo";
 import type { BeoListRow } from "../../../shared/beo-list";
 import type { DeleteResult } from "../../../shared/deletions";
@@ -788,6 +789,35 @@ describe("setup photos on the day", () => {
     await jamie.send("POST", "/api/attachments", photo(area.id, "reference"), 403);
     // Someone who can't open the event gets nothing.
     await nora.send("POST", "/api/attachments", photo(area.id, "actual"), 404);
+  });
+
+  it("lets an actual photo's uploader change and remove it; anyone else needs Events write", async () => {
+    const event = await seed(soon);
+    await sam.send("POST", `/api/events/${event.id}/beo`, {});
+    const view = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo/areas`, { kind: "setup", name: "Bar" });
+    const area = view.content.setupCleanup.areas.find((a) => a.name === "Bar")!;
+    const added = async (who: ReturnType<typeof signedInAs>) => {
+      const ticket = await who.send<UploadTicket>("POST", "/api/attachments", photo(area.id, "actual"), 201);
+      for (const upload of ticket.uploads)
+        bucket.set(decodeURIComponent(new URL(upload.url).pathname.replace("/storage/v1/s3/files/", "")), {
+          body: new ArrayBuffer(upload.name === "thumb" ? 10_000 : 100_000),
+          contentType: "image/jpeg",
+        });
+      await who.send("POST", `/api/attachments/${ticket.attachment.id}/complete`, undefined, 200);
+      return ticket.attachment.id;
+    };
+    const jamies = await added(jamie);
+    const caseys = await added(casey);
+    // The uploader renames, reorders and removes their own.
+    await jamie.send("PATCH", `/api/attachments/${jamies}`, { caption: "Bar at five" }, 200);
+    await jamie.send("PATCH", `/api/attachments/${jamies}`, { sortOrder: 2 }, 200);
+    // Staff without Events write can't touch someone else's.
+    await jamie.send("PATCH", `/api/attachments/${caseys}`, { caption: "Not mine" }, 403);
+    await jamie.send("POST", `/api/attachments/${caseys}/archive`, undefined, 403);
+    // Events write manages anyone's.
+    await sam.send("PATCH", `/api/attachments/${caseys}`, { caption: "Bar set" }, 200);
+    await sam.send("POST", `/api/attachments/${jamies}/archive`, undefined, 200);
+    await casey.send("POST", `/api/attachments/${caseys}/archive`, undefined, 200);
   });
 });
 

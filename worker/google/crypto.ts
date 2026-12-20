@@ -1,8 +1,8 @@
-// Google Calendar sync secrets. Refresh tokens are stored
-// encrypted with AES-GCM under GOOGLE_TOKEN_KEY, a Worker secret holding 32
-// random bytes in base64; they are never returned to the browser. The same key
-// signs the OAuth state, so the callback knows which user started the connect
-// and in which browser.
+// Google Calendar sync secrets. GOOGLE_TOKEN_KEY is a Worker secret holding
+// 32 random bytes in base64. Two keys are derived from it with HKDF-SHA-256,
+// one per use: refresh tokens are stored encrypted with AES-GCM under the first
+// and never returned to the browser; the second signs the OAuth state (HMAC),
+// so the callback knows which user started the connect and in which browser.
 
 const encoder = new TextEncoder();
 const encode = (text: string): Uint8Array<ArrayBuffer> => new Uint8Array(encoder.encode(text));
@@ -20,26 +20,32 @@ function keyBytes(secret: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-const aesKey = (secret: string) =>
-  crypto.subtle.importKey("raw", keyBytes(secret), "AES-GCM", false, ["encrypt", "decrypt"]);
-const hmacKey = (secret: string) =>
-  crypto.subtle.importKey("raw", keyBytes(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+const baseKey = (secret: string) => crypto.subtle.importKey("raw", keyBytes(secret), "HKDF", false, ["deriveKey"]);
+const hkdf = (info: string) => ({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: encode(info) });
+const aesKey = async (secret: string) =>
+  crypto.subtle.deriveKey(hkdf("flowbase google token encryption"), await baseKey(secret), { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+const hmacKey = async (secret: string) =>
+  crypto.subtle.deriveKey(hkdf("flowbase google oauth state"), await baseKey(secret), { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign", "verify"]);
+// Tokens stored as "v1." were encrypted under GOOGLE_TOKEN_KEY itself; they
+// still decrypt until the person reconnects and a "v2." token replaces them.
+const legacyAesKey = (secret: string) =>
+  crypto.subtle.importKey("raw", keyBytes(secret), "AES-GCM", false, ["decrypt"]);
 
-// "v1.<iv>.<ciphertext>", both base64.
+// "v2.<iv>.<ciphertext>", both base64.
 export async function encryptToken(secret: string, token: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = new Uint8Array(
     await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(secret), encode(token)),
   );
-  return `v1.${toBase64(iv)}.${toBase64(cipher)}`;
+  return `v2.${toBase64(iv)}.${toBase64(cipher)}`;
 }
 
 export async function decryptToken(secret: string, stored: string): Promise<string> {
   const [version, iv, cipher] = stored.split(".");
-  if (version !== "v1" || !iv || !cipher) throw new Error("Unknown token format.");
+  if ((version !== "v1" && version !== "v2") || !iv || !cipher) throw new Error("Unknown token format.");
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(iv) },
-    await aesKey(secret),
+    await (version === "v2" ? aesKey(secret) : legacyAesKey(secret)),
     fromBase64(cipher),
   );
   return decoder.decode(plain);

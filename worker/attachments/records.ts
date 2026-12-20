@@ -43,7 +43,7 @@ const parents: Record<
 > = {
   client: { find: findVisibleClient, write: attachmentWriteActions.client },
   lead: { find: findVisibleLead, write: "leads.update" },
-  vendor: { find: (db, _actor, id) => findVendor(db, id), write: "inventory.write" },
+  vendor: { find: (db, _actor, id) => findVendor(db, id), write: attachmentWriteActions.vendor },
   document: { find: async () => true, write: "attachments.write" },
   venue: { find: (db, _actor, id) => findVenue(db, id), write: attachmentWriteActions.venue },
   event: { find: findVisibleEvent, write: attachmentWriteActions.event },
@@ -99,6 +99,23 @@ export async function requireParent(
   if (write && !isActualSetupPhoto(recordType, group)) {
     if (!can(actor, "attachments.write") || !can(actor, parent.write)) throw forbidden();
   }
+}
+
+// Changing a stored file (its caption, name, order, upload or archive): the
+// parent's write permission, except that an "actual" setup photo, once added,
+// is its uploader's, or anyone's with the event's write permission.
+export async function requireFileWrite(
+  db: DbLike,
+  actor: Actor,
+  row: Pick<AttachmentRow, "recordType" | "recordId" | "group" | "createdBy">,
+) {
+  await requireParent(db, actor, row.recordType as AttachmentRecordType, row.recordId, true, row.group);
+  if (
+    isActualSetupPhoto(row.recordType, row.group) &&
+    row.createdBy !== actor.userId &&
+    !can(actor, attachmentWriteActions.beo_area)
+  )
+    throw forbidden();
 }
 
 export async function toAttachment(
@@ -223,13 +240,9 @@ async function findAttachment(db: DbLike, actor: Actor, id: string, write: boole
     .from(attachments)
     .where(and(eq(attachments.id, id), isNull(attachments.archivedAt)));
   if (!row) throw notFound("Attachment");
-  await requireParent(
-    db,
-    actor,
-    row.recordType as AttachmentRecordType,
-    row.recordId,
-    write,
-    row.group,
+  await (write
+    ? requireFileWrite(db, actor, row)
+    : requireParent(db, actor, row.recordType as AttachmentRecordType, row.recordId, false, row.group)
   ).catch((error) => {
     // A record the actor can't see hides its files too.
     throw error instanceof ApiError && error.status === 404
@@ -239,8 +252,9 @@ async function findAttachment(db: DbLike, actor: Actor, id: string, write: boole
   return row;
 }
 
-// Marks the upload ready. With the file store, each object must exist at its
-// declared size first.
+// Marks a pending upload ready, once the file store confirms each object
+// exists at its declared size. A ready file is never completed again, so its
+// row is left as it is.
 export async function completeUpload(
   db: Db,
   actor: Actor,
@@ -249,19 +263,22 @@ export async function completeUpload(
   now = new Date(),
 ): Promise<Attachment> {
   const row = await findAttachment(db, actor, id, true);
-  if (env.FILES)
-    for (const variant of row.variants) {
-      const object = await env.FILES.head(variant.key);
-      if (object?.size !== variant.size)
-        throw notFound(`Uploaded file ${variant.name}`);
-    }
+  if (row.status !== "pending") throw alreadyComplete();
+  if (!env.FILES) throw new ApiError(503, "STORAGE_NOT_CONFIGURED", "File storage is not configured.");
+  for (const variant of row.variants) {
+    const object = await env.FILES.head(variant.key);
+    if (object?.size !== variant.size)
+      throw notFound(`Uploaded file ${variant.name}`);
+  }
   const [ready] = await db
     .update(attachments)
     .set({ status: "ready", updatedBy: actor.userId })
-    .where(eq(attachments.id, id))
+    .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
     .returning();
+  if (!ready) throw alreadyComplete();
   return toAttachment(ready, env, now);
 }
+const alreadyComplete = () => new ApiError(409, "ALREADY_COMPLETE", "This upload is already complete.");
 
 export async function listAttachments(
   db: Db,

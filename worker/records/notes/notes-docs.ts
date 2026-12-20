@@ -197,6 +197,7 @@ export async function setNoteArchived(db: Db, actor: Actor, id: string, archived
 export async function setNotePinned(db: Db, actor: Actor, id: string, pinned: boolean): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
     const current = await lockNote(tx, id);
+    requireEdit(actor, current);
     if (pinned) {
       const previous = await tx.update(notesDocs).set({ pinned: false, updatedBy: actor.userId })
         .where(and(eq(notesDocs.pinned, true), sql`${notesDocs.id} <> ${id}`)).returning();

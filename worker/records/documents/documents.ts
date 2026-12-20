@@ -8,7 +8,7 @@ import type { Db, DbLike } from "../../db/client";
 import { attachments, invoices, proposals, users, type AttachmentVariant } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can, canChangeProtectedDocumentType } from "../../policy";
-import { requireParent } from "../../attachments/records";
+import { extensions, requireFileWrite, requireParent } from "../../attachments/records";
 import { fileStorage } from "../../attachments/storage";
 import { deleteRecord, restoreRecords } from "../settings/deletions";
 
@@ -27,7 +27,8 @@ async function rowsFor(db: DbLike, id: string) {
 
 async function authorize(db: DbLike, actor: Actor, row: Row, write: boolean) {
   try {
-    await requireParent(db, actor, row.recordType as Parameters<typeof requireParent>[2], row.recordId, write, row.group);
+    if (write) await requireFileWrite(db, actor, row);
+    else await requireParent(db, actor, row.recordType as Parameters<typeof requireParent>[2], row.recordId, false, row.group);
   } catch (error) {
     if (error instanceof ApiError && (error.status === 403 || error.status === 404)) throw notFound("Document");
     throw error;
@@ -134,8 +135,8 @@ export async function startDocumentUpload(db: Db, actor: Actor, env: Partial<Bin
   if (!existing.length) await requireParent(db, actor, recordType as Parameters<typeof requireParent>[2], recordId, true);
   const versionNumber = existing.length ? Math.max(...existing.map((row) => row.versionNumber)) + 1 : 1;
   const id = crypto.randomUUID();
-  const extension = input.fileName.split(".").at(-1)?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-  const key = `documents/${documentId}/${id}/original.${extension}`;
+  // The key's extension follows the checked content type, never the file name.
+  const key = `documents/${documentId}/${id}/original.${extensions[input.contentType] ?? "bin"}`;
   const variants: AttachmentVariant[] = [{ name: "original", key, contentType: input.contentType, size: input.size }];
   await db.insert(attachments).values({
     id, documentId, recordType, recordId, group: "", fileName: input.fileName,
