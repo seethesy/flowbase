@@ -17,6 +17,6 @@ export async function readBeoFile(file: File): Promise<BeoImportBlock[]> {
     if (error instanceof DocxTooLargeError) throw error;
     throw new Error(kind === "pdf"
       ? "This PDF couldn't be read. Only PDFs with text (not scans) can be imported."
-      : "This Word file couldn't be read. Check that it's a .docx file and try again.");
+      : "This Word file couldn't be read. Check that it's a .docx file and try again.", { cause: error });
   }
 }
