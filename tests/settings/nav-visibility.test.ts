@@ -78,6 +78,17 @@ describe("navigation by role", () => {
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
   });
 
+  it("starts Staffing with My schedule for everyone, and shows Schedule only to those who may edit it", () => {
+    for (const role of ["staff", "part_time_staff", "kitchen_staff", "salesperson"] as const) {
+      const staffing = tabs(actor(role), "Staffing");
+      expect(staffing?.[0], role).toBe("My schedule");
+      expect(staffing, role).not.toContain("Schedule");
+    }
+    for (const role of ["admin", "sales_manager"] as const)
+      expect(tabs(actor(role), "Staffing")?.slice(0, 2), role).toEqual(["My schedule", "Schedule"]);
+    expect(tab("staffing", "my-schedule").to).toBe("/staffing/my-schedule");
+  });
+
   it("lands a role on its first visible page when the Dashboard is hidden", () => {
     expect(firstVisiblePage(partTime)).toBe("/");
     setNavHidden(hiding(["dashboard"]));

@@ -38,7 +38,7 @@ export const usageScreens = [
   "/events/overview", "/events/:id", "/events/:id/operations", "/events/:id/beo/:beoId", "/events/:id/beo/:beoId/edit",
   "/events/beos", "/beos", "/production",
   "/venues/:id", "/vendors", "/vendors/:id",
-  "/staff", "/staff/:id", "/staffing/schedule", "/staffing/notes", "/staffing/payroll",
+  "/staff", "/staff/:id", "/staffing/my-schedule", "/staffing/schedule", "/staffing/notes", "/staffing/payroll",
   "/notes/:id", "/profile",
   "/tasks", "/tasks/all", "/tasks/templates", "/tasks/:id", "/sops", "/sops/:id",
   "/settings", "/settings/imports/files/proposals", "/settings/imports/files/beos", "/settings/imports/log/:id",

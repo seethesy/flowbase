@@ -56,6 +56,58 @@
   color: var(--muted);
 }
 .sheet-date input { width: 100%; }
+/* A row's chevron, before its date: down while the row is open, right
+   while it is collapsed. */
+.sheet-date-line {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+}
+.sheet-row-fold {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sheet-row-fold:hover { background: var(--soft); }
+.sheet-row-fold svg { transition: transform 0.15s; }
+.sheet-row-fold svg.is-open { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-row-fold svg { transition: none; }
+}
+/* A collapsed row is one line: date, event, and "n of m filled" with the
+   phases (or Internal) across the Staff and Notes columns. */
+.sheet-table tr.is-collapsed td { vertical-align: middle; }
+.sheet-collapsed-name {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet-table--view tr.is-collapsed .sheet-event > .record-bubble { margin-bottom: 0; max-width: 100%; }
+.sheet-collapsed {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.sheet-table td.sheet-collapsed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet-collapsed-filled.is-short { color: var(--warning); }
+.sheet-collapsed-detail::before {
+  content: "·";
+  margin: 0 var(--space-2);
+}
 /* The event name wraps onto more lines instead of being cut off. */
 .sheet-title { width: 100%; font-weight: 600; }
 .sheet-internal {

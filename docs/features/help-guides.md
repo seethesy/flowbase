@@ -24,4 +24,4 @@ A walkthrough finds its button by a stable `data-guide="<area>.<name>"` attribut
 | `inventory.start-count` | Start stock count menu | `/inventory` |
 | `inventory.new-order-list` | New order list button | `/inventory/order` |
 | `kitchen.events` | Upcoming events list (opens a kitchen menu) | `/kitchen/overview` |
-| `staff.availability` | My availability card | `/profile`, `/staffing/schedule` |
+| `staff.availability` | My availability card | `/profile`, `/staffing/my-schedule` |

@@ -1,12 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { SheetEvent, StaffingSheet as Sheet } from "../../shared/schedule";
 import { autoGrowHeight } from "../../src/components/shared/auto-grow-textarea";
 import { TestAuth } from "../auth-provider";
 
-// The staffing sheet's read-only View; one person's shifts;
-// The auto-growing box's height rule. Invented names only.
+// The staffing sheet's read-only View; collapsed rows; one person's
+// shifts; the auto-growing box's height rule. Invented names only.
 const ian = { id: "a1000000-0000-4000-8000-000000000001", name: "Ian Park" };
 const john = { id: "a1000000-0000-4000-8000-000000000002", name: "John Reyes" };
 const role = (id: string, eventId: string, position: string, person: { assigneeId?: string; personName?: string; name?: string }, time: string, note = "") => ({
@@ -67,6 +67,52 @@ describe("View", () => {
     const notes = [...table.querySelectorAll(".sheet-view-note")];
     expect(notes.map((note) => note.textContent)).toEqual(["↳ float between both bars"]);
     expect(notes[0].closest("[data-role-id]")).toHaveAttribute("data-role-id", "r1000000-0000-4000-8000-000000000003");
+  });
+});
+
+describe("collapsed rows", () => {
+  it("collapse to one line with the fill count and phases, open again, and stay collapsed for that person", async () => {
+    window.localStorage.clear();
+    const { unmount } = render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
+    const table = await screen.findByRole("table", { name: "Staffing sheet" });
+    const row = () => table.querySelector<HTMLElement>(`tr[data-event-id="${gala.id}"]`)!;
+    expect(row()).not.toHaveAttribute("data-collapsed");
+    fireEvent.click(within(row()).getByRole("button", { name: `Collapse ${gala.title}` }));
+    // One line: date, the event's bubble, the count (amber: two roles have no one) and the phases.
+    expect(row()).toHaveAttribute("data-collapsed");
+    expect(row().querySelectorAll("td")).toHaveLength(3);
+    expect(within(row()).getByRole("link", { name: gala.title })).toBeInTheDocument();
+    expect(within(row()).getByText("2 of 4 filled")).toHaveClass("is-short");
+    expect(within(row()).getByText("3PM–5PM Set up · 5PM–9PM Event")).toBeInTheDocument();
+    expect(within(row()).queryByText(/Passed apps first hour/)).toBeNull();
+    expect(within(row()).queryByText("Captain")).toBeNull();
+    // The other row stays open.
+    expect(table.querySelector(`tr[data-event-id="${lunch.id}"]`)).not.toHaveAttribute("data-collapsed");
+    unmount();
+    render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
+    const again = await screen.findByRole("table", { name: "Staffing sheet" });
+    const kept = again.querySelector<HTMLElement>(`tr[data-event-id="${gala.id}"]`)!;
+    expect(kept).toHaveAttribute("data-collapsed");
+    fireEvent.click(within(kept).getByRole("button", { name: `Expand ${gala.title}` }));
+    expect(again.querySelector(`tr[data-event-id="${gala.id}"]`)).not.toHaveAttribute("data-collapsed");
+    expect(within(again).getByText("2 of 4 roles filled")).toBeInTheDocument();
+  });
+  it("say Internal for an internal event and show a full count without amber", async () => {
+    window.localStorage.clear();
+    const internal = { ...lunch, internal: true, phases: ["10AM Drop-off"] };
+    sheet.events = [gala, internal];
+    try {
+      render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
+      const table = await screen.findByRole("table", { name: "Staffing sheet" });
+      const row = table.querySelector<HTMLElement>(`tr[data-event-id="${lunch.id}"]`)!;
+      fireEvent.click(within(row).getByRole("button", { name: `Collapse ${lunch.title}` }));
+      const collapsed = table.querySelector<HTMLElement>(`tr[data-event-id="${lunch.id}"]`)!;
+      expect(within(collapsed).getByText("1 of 1 filled")).not.toHaveClass("is-short");
+      expect(within(collapsed).getByText("Internal")).toBeInTheDocument();
+      expect(within(collapsed).queryByText("10AM Drop-off")).toBeNull();
+    } finally {
+      sheet.events = [gala, lunch];
+    }
   });
 });
 

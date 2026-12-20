@@ -3204,6 +3204,7 @@
     "nav.marketing": [],
     "nav.menus": [],
     "nav.messages": [],
+    "nav.my-schedule": [],
     "nav.my-settings": [],
     "nav.navigation": [],
     "nav.network": [],
@@ -4251,12 +4252,15 @@
     "schedule.edit.done": [],
     "schedule.edit.done-label": [],
     "schedule.edit.label": [],
+    "schedule.my-schedule.title": [],
     "schedule.my-shifts.label": [],
     "schedule.my-shifts.no-past": [],
     "schedule.my-shifts.none": [],
     "schedule.my-shifts.show-past": [],
     "schedule.my-shifts.title": [],
     "schedule.role.unavailable": [],
+    "schedule.staffing.collapse-all": [],
+    "schedule.staffing.expand-all": [],
     "schedule.staffing.title": [],
     "schedule.time-off.title": [],
     "schedule.view.availability": [],
@@ -5006,6 +5010,10 @@
     "staff.status.inactive": [],
     "staff.status.invited": [],
     "staffing-sheet.add-event": [],
+    "staffing-sheet.collapsed.filled": [
+      "filled",
+      "total"
+    ],
     "staffing-sheet.column.date": [],
     "staffing-sheet.column.event": [],
     "staffing-sheet.column.notes": [],
@@ -5062,6 +5070,12 @@
     "staffing-sheet.roles.filled": [
       "filled",
       "total"
+    ],
+    "staffing-sheet.row.collapse": [
+      "title"
+    ],
+    "staffing-sheet.row.expand": [
+      "title"
     ],
     "staffing-sheet.saved": [],
     "staffing-sheet.show-past": [],
@@ -6995,12 +7009,17 @@
       ],
       "fieldCards": []
     },
-    "staffing.schedule": {
+    "staffing.my-schedule": {
       "blocks": [
         "my-shifts",
-        "pinned-note",
-        "staffing",
         "time-off"
+      ],
+      "fieldCards": []
+    },
+    "staffing.schedule": {
+      "blocks": [
+        "pinned-note",
+        "staffing"
       ],
       "fieldCards": []
     },
@@ -7182,6 +7201,7 @@
     "sales.pricing",
     "sales.time-tracking",
     "staffing",
+    "staffing.my-schedule",
     "staffing.notes",
     "staffing.payroll",
     "staffing.schedule",

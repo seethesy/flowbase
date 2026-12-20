@@ -5,7 +5,6 @@ import {
   changeLines,
   changesByPerson,
   defaultRoleTime,
-  editsSchedule,
   matchPerson,
   NOTICE_QUIET_MS,
   peopleToNotify,
@@ -22,6 +21,7 @@ import {
   type ShiftRow,
   type StaffingSheet,
 } from "../../../shared/schedule";
+import { editsSchedule } from "../../../shared/visibility";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
 import { defaultEventStatus, listedEventStatuses, eventInputSchema, internalEventType, type EventStatus, type FlowEvent } from "../../../shared/core-records";
 import { writeAudit } from "../../audit/log";

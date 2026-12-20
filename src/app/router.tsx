@@ -91,6 +91,7 @@ const MarketingWebsite = lazy(() => import("../features/home/heading-overview").
 const NotesListPage = lazy(() => import("../features/notes/notes-pages").then((module) => ({ default: module.NotesListPage })));
 const NoteDocPage = lazy(() => import("../features/notes/notes-pages").then((module) => ({ default: module.NoteDocPage })));
 const StaffingSchedulePage = lazy(() => import("../features/staff/schedule").then((module) => ({ default: module.StaffingSchedulePage })));
+const MySchedulePage = lazy(() => import("../features/staff/my-schedule").then((module) => ({ default: module.MySchedulePage })));
 const DocumentsOverview = lazy(() => import("../features/home/heading-overview").then((module) => ({ default: module.DocumentsOverview })));
 const SettingsPage = lazy(() =>
   import("../features/settings/settings").then((module) => ({ default: module.SettingsPage })),
@@ -316,7 +317,10 @@ export const getRouter = () =>
         { path: "/vendors/:id", element: <VendorDetail /> },
         { path: "/staff", element: <StaffDirectory /> },
         { path: "/staff/:id", element: <StaffDetail /> },
-        // My shifts, All shifts and the pinned Notes card.
+        // Everyone's own shifts and availability.
+        { path: "/staffing/my-schedule", element: <MySchedulePage /> },
+        // The crew planner's staffing sheet and the pinned Notes card;
+        // everyone else is sent to My schedule.
         { path: "/staffing/schedule", element: <StaffingSchedulePage /> },
         // Notes tabs and a notes doc's page.
         { path: "/staffing/notes", element: <NotesListPage heading="staffing" /> },

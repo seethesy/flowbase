@@ -69,6 +69,15 @@ export const canSeePayments = (
   context: ViewContext = {},
 ): boolean => canSeeField(actor, "financials", context);
 
+// Who edits the schedule (the staffing sheet and the Grid) and sets everyone's
+// availability: Admin and Sales Manager.
+// Everyone else keeps My schedule. A custom role acts as its based-on role.
+// It lives here, not with the schedule schemas, because the sidebar reads it
+// on first load.
+export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
+export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
+  actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
+
 // These paths describe the existing API shapes. Nested values and historical
 // before/after snapshots pass through the very same projection.
 type Rule =

@@ -4,20 +4,23 @@ import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { answerDialog } from "../dialog";
-import { startEditing } from "../live-edit";
+import { phoneToggle, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { pickPerson } from "../person-picker";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
+import { emptyLayout } from "../../../shared/layout";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Staffing › Schedule on the real Worker and database: My shifts,
-// the staffing sheet in View and Edit, the week Grid,
+// Staffing › My schedule and Schedule on the real Worker and database:
+// My shifts and My availability side by side, who sees the Schedule tab,
+// the staffing sheet in View and Edit, collapsed rows, the week Grid,
 // availability (more in availability.spec.ts), wrapped cells, record bubbles,
 // the person filter's shift table and live assignments
 // with no Publish.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const kitchenStaff = seedUsers.find((user) => user.role === "kitchen_staff")!;
+const salesManager = seedUsers.find((user) => user.role === "sales_manager")!;
 const gala = "c4100000-0000-4000-8000-0000000000f1";
 const brunch = "c4100000-0000-4000-8000-0000000000f2";
 const lunch = "c4100000-0000-4000-8000-0000000000f3";
@@ -65,15 +68,26 @@ async function seedShifts() {
   });
 }
 
-test("a staff member sees their shifts and their availability, not the staffing sheet, and the API refuses it", async ({ browser }) => {
+test("a staff member opening Schedule lands on My schedule: its tab first, no Schedule tab, My shifts and My availability side by side; the API refuses the sheet", async ({ browser }) => {
   await seedShifts();
-  const context = await browser.newContext();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   await mockBrowserAuth(page, { userId: staffUser.id });
   const mineRequest = page.waitForRequest((request) => request.url().includes("/api/schedule/my-shifts"));
   await page.goto("/#/staffing/schedule");
+  await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
   const authorization = (await mineRequest).headers().authorization ?? "";
+  const tabs = page.getByRole("navigation", { name: "Staffing pages" });
+  await expect(tabs.getByRole("link").first()).toHaveText("My schedule");
+  await expect(tabs.getByRole("link", { name: "Schedule", exact: true })).toHaveCount(0);
+  // Side by side at 1280 wide: one row, two equal columns.
   const mine = sectionOf(page, "My shifts");
+  const availability = sectionOf(page, "My availability");
+  await expect(availability.getByRole("table", { name: "Usual week" })).toBeVisible();
+  const [left, right] = [(await mine.boundingBox())!, (await availability.boundingBox())!];
+  expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
+  expect(Math.abs(left.width - right.width)).toBeLessThan(4);
   const galaRow = mine.getByRole("row", { name: /Fall gala/ });
   await expect(galaRow).toContainText("4:00 PM");
   await expect(galaRow).toContainText("11:00 PM");
@@ -86,7 +100,56 @@ test("a staff member sees their shifts and their availability, not the staffing 
   expect(refused.status()).toBe(403);
   const write = await page.request.patch(`/api/schedule/sheet/events/${gala}`, { headers: { authorization }, data: { notes: "x" } });
   expect(write.status()).toBe(403);
+  // Under 760px the two cards stack, My shifts first.
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect.poll(async () => (await availability.boundingBox())!.y > (await mine.boundingBox())!.y + 20).toBe(true);
+  expect(Math.abs((await availability.boundingBox())!.x - (await mine.boundingBox())!.x)).toBeLessThan(2);
   await context.close();
+});
+
+test("the Admin sees My schedule then Schedule; Schedule keeps the sheet and Notes only, and a Schedule layout saved with the personal cards loads and saves", async ({ page }) => {
+  await seedShifts();
+  // Saved before My schedule: the sheet, then My shifts and My availability side by side, then Notes.
+  const line = (cols: number[]) => ({ height: 300, cols, merges: [], stacks: [] });
+  await browserDb((db) => db.insert(s.uiLayout).values({ pageKey: "staffing.schedule", updatedBy: seedUsers[0].id, layout: {
+    ...emptyLayout(),
+    grid: { rows: [line([10000]), line([5000, 5000]), line([10000])] },
+    blocks: [
+      { kind: "builtin", id: "staffing", x: 0, y: 0, w: 1, h: 1 },
+      { kind: "builtin", id: "my-shifts", x: 0, y: 1, w: 1, h: 1 },
+      { kind: "builtin", id: "time-off", x: 1, y: 1, w: 1, h: 1 },
+      { kind: "builtin", id: "pinned-note", x: 0, y: 2, w: 1, h: 1 },
+    ],
+  } }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staffing/schedule");
+  const tabs = page.getByRole("navigation", { name: "Staffing pages" }).getByRole("link");
+  await expect(tabs.nth(0)).toHaveText("My schedule");
+  await expect(tabs.nth(1)).toHaveText("Schedule");
+  await expect(page.getByRole("heading", { name: "Staffing sheet" })).toBeVisible();
+  await expect(sectionOf(page, "Notes")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My shifts", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "My availability", exact: true })).toHaveCount(0);
+  // 1280×800 with the page editor open: the sheet card's heading isn't crowded;
+  // the saved layout saves without the moved cards.
+  await startEditing(page);
+  await expectNoCrowding(sectionOf(page, "Staffing sheet").locator(".section-heading").first());
+  await (await phoneToggle(page, "Notes")).click();
+  await saveAndExit(page);
+  const saved = async () => (await browserDb((db) => db.select().from(s.uiLayout).where(eq(s.uiLayout.pageKey, "staffing.schedule"))))[0];
+  await expect.poll(async () => (await saved()).layout.blocks.map((block) => block.id).sort())
+    .toEqual(["pinned-note", "staffing"]);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Staffing sheet" })).toBeVisible();
+  // My schedule: the Admin's own shifts and availability, with the editor open.
+  await tabs.nth(0).click();
+  await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
+  await expect(page.getByRole("heading", { name: "My shifts", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My availability", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staffing sheet" })).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(sectionOf(page, "My shifts").locator(".section-heading").first());
+  await expectNoCrowding(page.locator(".availability-card .availability-actions"));
 });
 
 test("the Admin plans the crew on the staffing sheet: phases, a role with its default time, a person and notes persist", async ({ page }) => {
@@ -615,4 +678,90 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   // 1280×800 with the page editor open: the role line isn't crowded.
   await startEditing(page);
   await expectNoCrowding(bartender);
+});
+
+test("a row's chevron collapses it to one line and opens it again; Collapse all and Expand all; collapsed rows stay so for that person only", async ({ page, browser }) => {
+  await seedShifts();
+  await browserDb((db) => db.update(s.events).set({ staffingPhases: ["4PM Setup", "6PM Service"] }).where(eq(s.events.id, gala)));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staffing/schedule");
+  const galaRow = rowOf(page, gala);
+  await expect(galaRow).toContainText("1 of 2 roles filled");
+  // One line: date, the event, the fill count (amber: the Bartender has no
+  // one) and the phases; no roles and no notes.
+  await galaRow.getByRole("button", { name: "Collapse Fall gala", exact: true }).click();
+  await expect(galaRow).toHaveAttribute("data-collapsed", "");
+  await expect(galaRow.locator(".sheet-collapsed-filled")).toHaveText("1 of 2 filled");
+  await expect(galaRow.locator(".sheet-collapsed-filled")).toHaveClass(/is-short/);
+  await expect(galaRow).toContainText("4PM Setup · 6PM Service");
+  await expect(galaRow.getByRole("link", { name: "Fall gala" })).toBeVisible();
+  await expect(galaRow.locator(".sheet-view-role")).toHaveCount(0);
+  await expect(galaRow.locator(".sheet-notes")).toHaveCount(0);
+  // Pressing it again shows the roles.
+  await galaRow.getByRole("button", { name: "Expand Fall gala", exact: true }).click();
+  await expect(galaRow.locator(".sheet-view-role")).toHaveCount(2);
+  // Collapse all and Expand all act on every listed row.
+  const card = sectionOf(page, "Staffing sheet");
+  await card.getByRole("button", { name: "Collapse all", exact: true }).click();
+  await expect(page.locator(".staffing-sheet tbody tr[data-event-id]:not([data-collapsed])")).toHaveCount(0);
+  await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
+  await card.getByRole("button", { name: "Expand all", exact: true }).click();
+  await expect(page.locator(".staffing-sheet tbody tr[data-collapsed]")).toHaveCount(0);
+  // Kept for this person after a reload.
+  await rowOf(page, lunch).getByRole("button", { name: "Collapse Winter lunch", exact: true }).click();
+  await page.reload();
+  await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
+  await expect(rowOf(page, gala)).not.toHaveAttribute("data-collapsed");
+  // Another person on this device (the same stored choices) sees it open.
+  const stored = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.startsWith("flowbase.card-fold."))));
+  expect(Object.keys(stored).some((key) => key.endsWith(`sheet-row.${lunch}`))).toBe(true);
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await other.addInitScript((entries) => { for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value); }, stored);
+  await mockBrowserAuth(other, { userId: salesManager.id });
+  await other.goto("/#/staffing/schedule");
+  await expect(rowOf(other, lunch).getByRole("button", { name: "Collapse Winter lunch", exact: true })).toBeVisible();
+  await expect(rowOf(other, lunch)).not.toHaveAttribute("data-collapsed");
+  await context.close();
+});
+
+test("in Edit a collapsed row is selected on its date and deleted with Delete rows; a new event row is open with its name focused", async ({ page }) => {
+  await seedShifts();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staffing/schedule");
+  await edit(page);
+  const lunchRow = rowOf(page, lunch);
+  await lunchRow.getByRole("button", { name: "Collapse Winter lunch", exact: true }).click();
+  await expect(lunchRow).toHaveAttribute("data-collapsed", "");
+  // One line: the date, the event's name and the count; no inputs.
+  await expect(lunchRow.locator("input, textarea")).toHaveCount(0);
+  await expect(lunchRow.locator(".sheet-collapsed-name")).toHaveText("Winter lunch");
+  await expect(lunchRow.locator(".sheet-collapsed-filled")).toHaveText("0 of 0 filled");
+  // The chevron keeps its own click: the row isn't selected by it.
+  await expect(lunchRow).toHaveAttribute("aria-selected", "false");
+  // Kept through a reload, in Edit too.
+  await page.reload();
+  await edit(page);
+  await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
+  await rowOf(page, lunch).locator(".sheet-day").click();
+  await expect(rowOf(page, lunch)).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Delete 1 row" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Winter lunch");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(rowOf(page, lunch)).toHaveCount(0);
+  await expect.poll(async () => (await browserDb(async (db) =>
+    db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), eq(s.deletions.entityId, lunch))))).length).toBe(1);
+  // After Collapse all, a new event's row is open with its name focused.
+  await sectionOf(page, "Staffing sheet").getByRole("button", { name: "Collapse all", exact: true }).click();
+  await page.getByRole("button", { name: "Add event", exact: true }).click();
+  const name = page.getByLabel("Event name").and(page.locator(":focus"));
+  await expect(name).toBeVisible();
+  await name.fill("Prep day");
+  await name.press("Enter");
+  await expect.poll(async () => (await browserDb((db) => db.select({ id: s.events.id }).from(s.events).where(eq(s.events.title, "Prep day")))).length).toBe(1);
+  await expect(rowOf(page, gala)).toHaveAttribute("data-collapsed", "");
+  // 1280×800 with the page editor open and rows collapsed.
+  await startEditing(page);
+  await expectNoCrowding(rowOf(page, gala));
+  await expectNoCrowding(sectionOf(page, "Staffing sheet").locator(".section-heading").first());
 });

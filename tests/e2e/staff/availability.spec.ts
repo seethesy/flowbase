@@ -42,7 +42,7 @@ test("My availability: Add unavailable opens on today and All day; the usual wee
   const context = await browser.newContext();
   const staff = await context.newPage();
   await mockBrowserAuth(staff, { userId: kitchenStaff.id });
-  await staff.goto("/#/staffing/schedule");
+  await staff.goto("/#/staffing/my-schedule");
   const card = sectionOf(staff, "My availability");
   await expect(card.getByRole("table", { name: "Usual week" })).toBeVisible();
   await expect(staff.getByRole("button", { name: "Request time off" })).toHaveCount(0);
@@ -92,7 +92,7 @@ test("Admin adds part of a day for staff with no sign-in and edits a staff membe
       note: "Exam", createdBy: kitchenStaff.id });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/staffing/schedule");
+  await page.goto("/#/staffing/my-schedule");
   const card = sectionOf(page, "My availability");
   await card.getByRole("button", { name: "Add unavailable", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add unavailable" });
@@ -174,7 +174,7 @@ test("a staff member marking a day they hold a role tells Admin and Sales Manage
   const context = await browser.newContext();
   const staff = await context.newPage();
   await mockBrowserAuth(staff, { userId: kitchenStaff.id });
-  await staff.goto("/#/staffing/schedule");
+  await staff.goto("/#/staffing/my-schedule");
   const card = sectionOf(staff, "My availability");
   const mark = async (day: string) => {
     await card.getByRole("button", { name: "Add unavailable", exact: true }).click();

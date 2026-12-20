@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   changeLines,
   changesByPerson,
+  collapsedRowSummary,
   defaultRoleTime,
   hasClockTime,
   matchPerson,
@@ -14,8 +15,8 @@ import {
 } from "../../shared/schedule";
 
 // Staffing › Schedule's pure rules: a new role's default time,
-// the Person filter, a role's time window and the schedule notices' diff and
-// quiet period.
+// the Person filter, a role's time window, the schedule notices' diff and
+// quiet period, and a collapsed sheet row's summary.
 
 describe("defaultRoleTime", () => {
   it("runs from the first phase's first time to the last phase's last time", () => {
@@ -143,5 +144,20 @@ describe("hasClockTime", () => {
   it("finds a clock time, so the migration keeps it in Time and moves notes", () => {
     for (const time of ["4PM–8PM", "3:30 pm", "10a–2p", "10a", "4PM–8:30PM", "7–10"]) expect(hasClockTime(time), time).toBe(true);
     for (const note of ["float", "lead", "1 more bartender needed", "set 2 tables", ""]) expect(hasClockTime(note), note).toBe(false);
+  });
+});
+
+describe("a collapsed sheet row's summary", () => {
+  const role = (name: string) => ({ name });
+  it("counts the roles with someone, the same way as the open row, and is short while one has no one", () => {
+    expect(collapsedRowSummary({ roles: [role("Ian Park"), role("Ian or John"), role("")], phases: [], internal: false }))
+      .toMatchObject({ filled: 2, total: 3, short: true });
+    expect(collapsedRowSummary({ roles: [role("Ian Park")], phases: [], internal: false })).toMatchObject({ filled: 1, total: 1, short: false });
+    expect(collapsedRowSummary({ roles: [], phases: [], internal: false })).toMatchObject({ filled: 0, total: 0, short: false });
+  });
+  it("lists the event's phases, or none for an internal event, which says Internal instead", () => {
+    const phases = ["3PM Setup", "6PM Service"];
+    expect(collapsedRowSummary({ roles: [], phases, internal: false })).toMatchObject({ internal: false, phases });
+    expect(collapsedRowSummary({ roles: [], phases, internal: true })).toMatchObject({ internal: true, phases: [] });
   });
 });

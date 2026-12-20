@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Actor } from "./access";
 import { unavailableSchema, usualWeekSchema, DAY, type Span } from "./availability";
 import { eventStatuses } from "./core-records";
 import { id, localDate, text, timestamp } from "./schema-primitives";
@@ -30,13 +29,6 @@ export const shiftRowSchema = z.object({
   time: z.string().default(""),
 });
 export type ShiftRow = z.infer<typeof shiftRowSchema>;
-
-// Who edits the schedule (the staffing sheet and the Grid) and sets everyone's
-// availability: Admin and Sales Manager.
-// Everyone else keeps My shifts. A custom role acts as its based-on role.
-export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
-export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
-  actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 
 // ---------------------------------------------------------------------------
 // The staffing sheet: one row per event with its phases, roles and
@@ -323,4 +315,19 @@ export function matchPerson(value: string, staff: SchedulePerson[]) {
   if (!typed) return null;
   const matches = staff.filter((person) => person.name.trim().toLowerCase() === typed);
   return matches.length === 1 ? matches[0] : null;
+}
+
+// A collapsed staffing sheet row's one line: how many roles have someone
+// (short while any role has no one; the open row counts the same way), then
+// the event's phases, or none for an internal event, which says Internal
+// instead.
+export function collapsedRowSummary(event: Pick<SheetEvent, "phases" | "internal"> & { roles: Pick<SheetRole, "name">[] }) {
+  const filled = event.roles.filter((role) => role.name).length;
+  return {
+    filled,
+    total: event.roles.length,
+    short: filled < event.roles.length,
+    internal: event.internal,
+    phases: event.internal ? [] : event.phases,
+  };
 }

@@ -1506,6 +1506,10 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.seo/canva-designs",
       "marketing.website/notes",
       "marketing.website/canva-designs",
+      // My shifts and My availability are on Staffing › My schedule
+      // (staffing.my-schedule); the Schedule page is the crew planner's.
+      "staffing.schedule/my-shifts",
+      "staffing.schedule/time-off",
     ],
   },
 };

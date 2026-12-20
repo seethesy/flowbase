@@ -1,7 +1,8 @@
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { listOptions } from "../../../shared/settings";
 import {
+  collapsedRowSummary,
   roleIsFor,
   roleWindow,
   type SchedulePerson,
@@ -25,6 +26,7 @@ import { queryClient } from "../../app/queryClient";
 import { optimistic } from "../../app/optimistic";
 import { confirmClientEvent, confirmInternalSwitch } from "../events/record-confirm";
 import { PersonPicker } from "./person-picker";
+import { useSheetRowFolds, type SheetRowFolds } from "./sheet-row-folds";
 import { uuidPattern } from "../../../shared/app-usage";
 import { usageStep } from "../../app/usage";
 
@@ -34,7 +36,9 @@ import { usageStep } from "../../app/usage";
 // person chosen, View shows only their shifts. Edit is today's
 // sheet: every change saves on its own, and rows are selected on their date
 // cells (click, drag, Shift-click) for Delete rows, which moves the events to
-// Deleted records.
+// Deleted records. In both, a row's chevron collapses it to one line (date,
+// event, fill count, phases), and the card's Collapse all and Expand all act on
+// every listed row.
 
 const today = () => utcToBusinessTime(new Date()).date;
 const ALL = "all";
@@ -164,11 +168,43 @@ export function RoleLine({ role, positions, roleChars, highlighted, people, onSa
   );
 }
 
-function SheetRow({ event, index, selected, focus, staff, availability, person, roleChars, onSelect, onDragSelect, onChange }: {
+// The chevron at the start of a row's Date cell: pointing down while the row
+// is open, right while it is collapsed.
+function RowFold({ title, collapsed, onToggle }: { title: string; collapsed: boolean; onToggle: () => void }) {
+  const collapse = useCopy("staffing-sheet.row.collapse", "Collapse {title}", { title });
+  const expand = useCopy("staffing-sheet.row.expand", "Expand {title}", { title });
+  return (
+    <button type="button" className="sheet-row-fold" aria-expanded={!collapsed} aria-label={collapsed ? expand : collapse} onClick={onToggle}>
+      <ChevronRight size={14} aria-hidden="true" className={collapsed ? undefined : "is-open"} />
+    </button>
+  );
+}
+
+// A collapsed row's Staff and Notes columns as one line: "4 of 5 filled",
+// amber while a role has no one, then the event's phases, or Internal. Notes
+// are hidden.
+function CollapsedSummary({ event }: { event: SheetEvent }) {
+  const summary = collapsedRowSummary(event);
+  const phases = summary.phases.join(" · ");
+  return (
+    <td className="sheet-collapsed" colSpan={2}>
+      <span className={summary.short ? "sheet-collapsed-filled is-short" : "sheet-collapsed-filled"}>
+        <T id="staffing-sheet.collapsed.filled" values={{ filled: summary.filled, total: summary.total }}>{"{filled} of {total} filled"}</T>
+      </span>
+      {summary.internal
+        ? <span className="sheet-collapsed-detail"><T id="staffing-sheet.event.internal">Internal</T></span>
+        : phases && <span className="sheet-collapsed-detail" title={phases}>{phases}</span>}
+    </td>
+  );
+}
+
+function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, availability, person, roleChars, onSelect, onDragSelect, onChange }: {
   event: SheetEvent;
   index: number;
   selected: boolean;
   focus: boolean;
+  collapsed: boolean;
+  onFold: () => void;
   staff: SchedulePerson[];
   availability: AvailabilityData;
   person: SchedulePerson | null;
@@ -188,16 +224,34 @@ function SheetRow({ event, index, selected, focus, staff, availability, person, 
   const edit = (input: SheetEventUpdate) => onChange(() => scheduleApi.updateEvent(event.id, input), (row) => ({ ...row, ...input }));
   const setPhases = (phases: string[]) => edit({ phases });
   const filled = event.roles.filter((role) => role.name).length;
-  return (
-    <tr className={selected ? "is-selected" : undefined} data-event-id={event.id} aria-selected={selected}>
-      <td className="sheet-date" onMouseDown={(mouse) => { if ((mouse.target as HTMLElement).tagName !== "INPUT") onSelect(index, mouse); }}
-        onMouseEnter={() => onDragSelect(index)}>
-        {/* every row shows its own date, the same rule as View. */}
+  // Rows are selected on their date cells, collapsed or not; the date
+  // box and the chevron keep their own clicks.
+  const dateCell = (
+    <td className="sheet-date" onMouseDown={(mouse) => { if (!(mouse.target as HTMLElement).closest("input, button")) onSelect(index, mouse); }}
+      onMouseEnter={() => onDragSelect(index)}>
+      {/* every row shows its own date, the same rule as View. */}
+      <span className="sheet-date-line">
+        <RowFold title={event.title} collapsed={collapsed} onToggle={onFold} />
         <span className="sheet-day">{formatBusinessWeekdayDate(event.date)}</span>
-        <input type="date" aria-label="Date" value={event.date}
-          onChange={(change) => change.target.value && change.target.value !== event.date &&
-            edit({ date: change.target.value })} />
-      </td>
+      </span>
+      {!collapsed && <input type="date" aria-label="Date" value={event.date}
+        onChange={(change) => change.target.value && change.target.value !== event.date &&
+          edit({ date: change.target.value })} />}
+    </td>
+  );
+  const rowClass = [selected && "is-selected", collapsed && "is-collapsed"].filter(Boolean).join(" ") || undefined;
+  if (collapsed) {
+    return (
+      <tr className={rowClass} data-event-id={event.id} data-collapsed="" aria-selected={selected}>
+        {dateCell}
+        <td className="sheet-event"><span className="sheet-collapsed-name" title={event.title}>{event.title}</span></td>
+        <CollapsedSummary event={event} />
+      </tr>
+    );
+  }
+  return (
+    <tr className={rowClass} data-event-id={event.id} aria-selected={selected}>
+      {dateCell}
       <td className="sheet-event">
         <SaveOnBlur grow aria-label="Event name" className="sheet-title" value={event.title} autoFocus={focus}
           onSave={(title) => title && edit({ title })} />
@@ -281,13 +335,31 @@ function OneLine({ className, text }: { className: string; text: string }) {
   return <span className={className} title={text || undefined}>{text}</span>;
 }
 
-function ViewRow({ event, focused, availability }: { event: SheetEvent; focused: boolean; availability: AvailabilityData }) {
+function ViewRow({ event, focused, collapsed, onFold, availability }: {
+  event: SheetEvent; focused: boolean; collapsed: boolean; onFold: () => void; availability: AvailabilityData;
+}) {
   const filled = event.roles.filter((role) => role.name).length;
-  return (
-    <tr data-event-id={event.id} className={focused ? "is-focused" : undefined}>
-      <td className="sheet-date">
+  const rowClass = [focused && "is-focused", collapsed && "is-collapsed"].filter(Boolean).join(" ") || undefined;
+  const dateCell = (
+    <td className="sheet-date">
+      <span className="sheet-date-line">
+        <RowFold title={event.title} collapsed={collapsed} onToggle={onFold} />
         <span className="sheet-view-date">{formatBusinessWeekdayDate(event.date)}</span>
-      </td>
+      </span>
+    </td>
+  );
+  if (collapsed) {
+    return (
+      <tr data-event-id={event.id} data-collapsed="" className={rowClass}>
+        {dateCell}
+        <td className="sheet-event"><RecordBubble kind="event" id={event.id} oneLine>{event.title}</RecordBubble></td>
+        <CollapsedSummary event={event} />
+      </tr>
+    );
+  }
+  return (
+    <tr data-event-id={event.id} className={rowClass}>
+      {dateCell}
       <td className="sheet-event">
         <RecordBubble kind="event" id={event.id}>{event.title}</RecordBubble>
         {event.internal && <span className="pill pill--neutral sheet-view-internal"><T id="staffing-sheet.event.internal">Internal</T></span>}
@@ -329,7 +401,9 @@ function StaffHeads({ className, roleChars }: { className: string; roleChars?: n
   );
 }
 
-function ViewTable({ rows, focusedId, availability }: { rows: SheetEvent[]; focusedId: string | null; availability: AvailabilityData }) {
+function ViewTable({ rows, focusedId, folds, availability }: {
+  rows: SheetEvent[]; focusedId: string | null; folds: SheetRowFolds; availability: AvailabilityData;
+}) {
   return (
     <table className="sheet-table sheet-table--view" aria-label="Staffing sheet">
       <thead>
@@ -341,7 +415,11 @@ function ViewTable({ rows, focusedId, availability }: { rows: SheetEvent[]; focu
         </tr>
       </thead>
       <tbody>
-        {rows.map((event) => <ViewRow key={event.id} event={event} focused={event.id === focusedId} availability={availability} />)}
+        {rows.map((event) => {
+          const collapsed = folds.collapsed(event.id);
+          return <ViewRow key={event.id} event={event} focused={event.id === focusedId} availability={availability}
+            collapsed={collapsed} onFold={() => folds.set([event.id], !collapsed)} />;
+        })}
       </tbody>
     </table>
   );
@@ -405,7 +483,9 @@ function EditingBar({ children }: { children: ReactNode }) {
 
 // `focusEventId` (the event page's Open in Schedule) scrolls that
 // event's row into view and marks it; a past event turns on Show past first.
-export function StaffingSheet({ editing = false, focusEventId }: { editing?: boolean; focusEventId?: string }) {
+// `folds`: which rows are collapsed, shared with the card's Collapse all and
+// Expand all; the sheet keeps its own without it.
+export function StaffingSheet({ editing = false, focusEventId, folds }: { editing?: boolean; focusEventId?: string; folds?: SheetRowFolds }) {
   const [past, setPast] = useState(false);
   const sheet = useResource(["schedule", "sheet", past], () => scheduleApi.sheet(past));
   const focused = useRef<string | null>(null);
@@ -434,6 +514,20 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const allStaff = useCopy("staffing-sheet.person-filter.all", "All staff");
+  const ownFolds = useSheetRowFolds();
+  const rowFolds = folds ?? ownFolds;
+  const data = sheet.data;
+  const person = data?.staff.find((member) => member.id === personId) ?? null;
+  const rows = !data ? [] : person ? data.events.filter((event) => event.roles.some((role) => roleIsFor(role, person))) : data.events;
+  const mine = data && person && !editing ? personShifts(data.events, person) : null;
+  // The rows Collapse all and Expand all act on: none while one person's
+  // shifts show.
+  const listedKey = mine ? "" : rows.map((event) => event.id).join(",");
+  const listRows = rowFolds.list;
+  useEffect(() => {
+    listRows(listedKey ? listedKey.split(",") : []);
+    return () => listRows([]);
+  }, [listRows, listedKey]);
   useEffect(() => {
     const stop = () => { dragging.current = false; };
     window.addEventListener("mouseup", stop);
@@ -447,11 +541,7 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
   // Leaving Edit drops the row selection.
   useEffect(() => { if (!editing) setSelected([]); }, [editing]);
   if (sheet.error) return <ErrorText message={sheet.error} />;
-  if (!sheet.data) return <LoadingSkeleton />;
-  const data: Sheet = sheet.data;
-  const person = data.staff.find((member) => member.id === personId) ?? null;
-  const rows = person ? data.events.filter((event) => event.roles.some((role) => roleIsFor(role, person))) : data.events;
-  const mine = person && !editing ? personShifts(data.events, person) : null;
+  if (!data) return <LoadingSkeleton />;
   // Every role box fits the longest role on the sheet.
   const roleChars = Math.max(0, ...data.events.flatMap((event) => event.roles.map((role) => role.position.length)));
   // View with a person: one shift per event they work; Edit: their roles.
@@ -566,7 +656,7 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
       ) : mine ? (
         <PersonTable shifts={mine} />
       ) : !editing ? (
-        <ViewTable rows={rows} focusedId={focusedRow} availability={data} />
+        <ViewTable rows={rows} focusedId={focusedRow} folds={rowFolds} availability={data} />
       ) : (
         // Named Staffing sheet in Edit too, as in View.
         <table className="sheet-table sheet-table--edit" aria-label="Staffing sheet">
@@ -579,11 +669,15 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
             </tr>
           </thead>
           <tbody>
-            {rows.map((event, index) => (
-              <SheetRow key={event.id} event={event} index={index}
-                selected={selected.includes(event.id)} focus={focusId === event.id} staff={data.staff} availability={data}
-                person={person} roleChars={roleChars} onSelect={onSelect} onDragSelect={onDragSelect} onChange={(save, shown) => void change(event.id, save, shown)} />
-            ))}
+            {rows.map((event, index) => {
+              const collapsed = rowFolds.collapsed(event.id);
+              return (
+                <SheetRow key={event.id} event={event} index={index}
+                  selected={selected.includes(event.id)} focus={focusId === event.id}
+                  collapsed={collapsed} onFold={() => rowFolds.set([event.id], !collapsed)} staff={data.staff} availability={data}
+                  person={person} roleChars={roleChars} onSelect={onSelect} onDragSelect={onDragSelect} onChange={(save, shown) => void change(event.id, save, shown)} />
+              );
+            })}
           </tbody>
         </table>
       )}
