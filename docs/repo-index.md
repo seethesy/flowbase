@@ -20,7 +20,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/documents/`: confirm-delete, document-page, documents, photos, export/, render/
 - `worker/routes/documents/`: attachments, content, documents, photos
 - `worker/records/documents/`: content, documents, photos
-- Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
+- Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/doc-model.ts`, `shared/doc-layout.ts`, `shared/doc-pdf.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
 - Tests: `tests/documents/` (14), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
 
 ### events
@@ -73,8 +73,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/sales/`: communications, invoices, payments, pricing, proposals, sales
 - `worker/records/sales/`: clients, communications, contracts, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
-- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (21), `tests/db/sales/` (15), `tests/e2e/sales/` (25)
+- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
+- Tests: `tests/sales/` (22), `tests/db/sales/` (15), `tests/e2e/sales/` (25)
 
 ### settings
 
@@ -113,7 +113,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (92), `tests/worker/` (60), `tests/e2e/core/` (37)
+- Tests: `tests/core/` (92), `tests/worker/` (61), `tests/e2e/core/` (37)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -304,5 +304,5 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 
 Shared by several areas, or app-wide. Changing one runs the full Playwright suite in CI. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`.
 
-- `shared/`: `shared/access.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/nav-icon-names.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/phone.ts`, `shared/policy.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/schema-primitives.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
+- `shared/`: `shared/access.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/nav-icon-names.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/phone.ts`, `shared/policy.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/schema-primitives.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
 - `src/services/`: `src/services/api.ts`, `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts` (app-wide), `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/records.ts`, `src/services/roles.ts`

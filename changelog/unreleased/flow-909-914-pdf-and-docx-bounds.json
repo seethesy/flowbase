@@ -1,0 +1,5 @@
+[
+  { "kind": "Fixed", "text": "Word proposals and BEOs with large photos import without slowing the page, and a Word file too large to read says so when you import it as a BEO.", "area": "Documents", "keys": ["FLOW-909"] },
+  { "kind": "Fixed", "text": "An invoice's stored PDF always shows its latest edit, even when edits or payments come in quick succession.", "area": "Documents", "keys": ["FLOW-914"] },
+  { "kind": "Fixed", "text": "Making the same client recipe book twice at once adds two versions of one book instead of a second book.", "area": "Kitchen", "keys": ["FLOW-914"] }
+]
