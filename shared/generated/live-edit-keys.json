@@ -1606,6 +1606,9 @@
     ],
     "events.event-status-panel.show-older-changes": [],
     "events.event-status-panel.status-history": [],
+    "events.event-status.balance-due": [
+      "amount"
+    ],
     "events.event-status.canceled-note": [],
     "events.event-status.open-lead": [],
     "events.event-table.archive": [],

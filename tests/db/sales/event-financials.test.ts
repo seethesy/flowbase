@@ -72,9 +72,10 @@ afterAll(async () => {
 });
 
 let n = 0;
+// Kit works every event, so they open it without seeing its payments.
 async function newEvent(values: Partial<typeof schema.events.$inferInsert> = {}) {
   const [event] = await db.insert(schema.events).values({
-    title: "Synthetic gala", startsAt: new Date("2026-11-14T18:00:00Z"), status: "finished", assignedSalespersonId: people.sam, ...values,
+    title: "Synthetic gala", startsAt: new Date("2026-11-14T18:00:00Z"), status: "finished", assignedSalespersonId: people.sam, assistantLeadIds: [people.kit], ...values,
   }).returning();
   return event.id;
 }
@@ -179,10 +180,11 @@ describe("the Financials card", () => {
   it("is refused to everyone who can't see the event's payments", async () => {
     const eventId = await newEvent();
     expect((await kit.send<EventHub>("GET", `/api/events/${eventId}/hub`)).sections).not.toContain("financials");
-    for (const who of [kit, rae]) {
-      expect((await who.call("GET", pathOf(eventId))).status).toBe(403);
-      expect((await who.call("PUT", pathOf(eventId), { revenueCents: 100 })).status).toBe(403);
-      expect((await who.call("POST", `${pathOf(eventId)}/costs`, cost("Food", 100))).status).toBe(403);
+    // A salesperson who isn't on the event can't open it at all.
+    for (const [who, status] of [[kit, 403], [rae, 404]] as const) {
+      expect((await who.call("GET", pathOf(eventId))).status).toBe(status);
+      expect((await who.call("PUT", pathOf(eventId), { revenueCents: 100 })).status).toBe(status);
+      expect((await who.call("POST", `${pathOf(eventId)}/costs`, cost("Food", 100))).status).toBe(status);
     }
     expect(await db.select().from(schema.eventFinancials)).toEqual([]);
     expect(await db.select().from(schema.eventCostLines)).toEqual([]);

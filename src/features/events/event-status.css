@@ -1,0 +1,8 @@
+/* An event's status with its Balance due beside it, in a table cell: the two
+   wrap onto their own lines in a narrow column. */
+.event-status-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--gap-control);
+}

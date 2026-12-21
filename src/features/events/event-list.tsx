@@ -1,5 +1,5 @@
 import { usePermissions } from "../../app/permissions";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
 import { eventStatusLabelFor, eventStatusLabels, eventStatusSchema, internalStatusLabels, isInternalStatus, type EventInput, type FlowEvent } from "../../../shared/core-records";
@@ -14,6 +14,7 @@ import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { mayOverrideStatus } from "../../../shared/policy";
 import { formatBusinessDate } from "../../../shared/time";
 import { confirmArchive } from "./record-confirm";
+import { BalanceDuePill } from "./event-status";
 import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
 import { Button } from "../../components/ui/button";
 import { Archive } from "lucide-react";
@@ -56,6 +57,11 @@ const eventBubble = (event: FlowEvent) => <>
 </>;
 const clientBubble = (event: FlowEvent) => event.client ? <RecordBubble kind="client" id={event.client.id}>{event.client.name}</RecordBubble> : "—";
 const venueBubble = (event: FlowEvent) => event.venue ? <RecordBubble kind="venue" id={event.venue.id}>{event.venue.name}</RecordBubble> : "—";
+
+// A status cell with what a Finished event still owes beside it.
+const withBalanceDue = (event: FlowEvent, status: ReactNode) => event.balanceDueCents
+  ? <span className="event-status-cell">{status}<BalanceDuePill event={event} /></span>
+  : status;
 
 export function EventTable({
   events,
@@ -178,7 +184,7 @@ export function EventTable({
       cell: ({ row }) => {
         const event = row.original;
         const canceledByLead = event.status === "canceled" && !event.internal && Boolean(event.leadId);
-        return actor && mayOverrideStatus(actor, event) && !canceledByLead
+        const control = actor && mayOverrideStatus(actor, event) && !canceledByLead
           ? <StatusSelect label={`Status for ${event.title}`} value={event.status} includeEventStages
             internal={Boolean(event.internal)}
             options={statusOptionsFor(event)}
@@ -192,6 +198,7 @@ export function EventTable({
               catch (cause) { setStatusError((cause as Error).message); }
             }} />
           : <StatusPill status={event.status} internal={Boolean(event.internal)} />;
+        return withBalanceDue(event, control);
       },
     },
     archiveColumn,
@@ -223,9 +230,10 @@ export function EventTable({
           return <span className={`status-pill status-pill--calendar-${group}`}>
             <LabelT id="labels.internal-status" value={row.original.status}>{internalStatusLabels[row.original.status]}</LabelT>
           </span>;
-        return group ? <span className={`status-pill status-pill--calendar-${group}`}>
+        const pill = group ? <span className={`status-pill status-pill--calendar-${group}`}>
           <LabelT id="labels.calendar-status" value={group}>{calendarStatusGroupLabels[group]}</LabelT>
         </span> : null;
+        return withBalanceDue(row.original, pill);
       },
     },
     {

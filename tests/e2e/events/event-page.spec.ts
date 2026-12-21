@@ -345,12 +345,55 @@ test("the Financials card doesn't crowd at 1280×800, with the page editor open 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-databaseTest("kitchen staff see no Financials card on a Finished event", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
-  await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "kitchen_staff")!.id });
+databaseTest("kitchen staff who work a Finished event see no Financials card and no balance", async ({ page }) => {
+  const kitchen = seedUsers.find((user) => user.role === "kitchen_staff")!.id;
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished", assistantLeadIds: [kitchen] }] });
+  await seedInvoice(1_248_000);
+  await mockBrowserAuth(page, { userId: kitchen });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(card(page, "Event details")).toBeVisible();
   await expect(card(page, "Financials")).toHaveCount(0);
+  await expect(page.getByText("Balance due")).toHaveCount(0);
+});
+
+// What the client still owes shows beside a Finished event's status, on its
+// pages and in the event list, until the final payment is recorded.
+test("a closed-out event with money owed says so until its final payment is recorded", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await browserDb(async (db) => {
+    await db.insert(s.eventCloseouts).values({ eventId: fallGala().id });
+    await db.insert(s.paymentScheduleItems).values([
+      { eventId: fallGala().id, kind: "deposit", amountCents: 150_000, dueDate: "2026-10-01" },
+      { eventId: fallGala().id, kind: "balance", amountCents: 350_000, dueDate: "2026-11-20" },
+    ]);
+    await db.insert(s.payments).values({ eventId: fallGala().id, method: "check", amountCents: 150_000, receivedOn: "2026-10-01" });
+  });
+  await page.goto(`/#/events/overview?date=${fallGala().date}`);
+  const listed = page.locator(".calendar-events-table tbody tr").filter({ hasText: "Fall gala" });
+  await expect(listed).toContainText("Balance due $3,500.00");
+  await page.goto(`/#/events/${fallGala().id}/operations`);
+  const due = page.locator(".record-heading").getByText("Balance due $3,500.00");
+  await expect(due).toBeVisible();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(due).toBeVisible();
+  await expect(eventStatus(page)).toHaveAttribute("data-value", "finished");
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await cancelEditing(page);
+
+  await page.getByRole("button", { name: "Record payment" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await choose(dialog.getByLabel("Method"), { label: "Check" });
+  await dialog.getByLabel("Amount ($)").fill("3500");
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".record-heading").getByText("Balance due")).toHaveCount(0);
+  await expect(eventStatus(page)).toHaveAttribute("data-value", "finished");
+  await page.goto(`/#/events/overview?date=${fallGala().date}`);
+  await expect(listed).toBeVisible();
+  await expect(listed).not.toContainText("Balance due");
 });
 
 test("Event details, Notes, Client and Proposals start open; the other cards start folded", async ({ page }) => {

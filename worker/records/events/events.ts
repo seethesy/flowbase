@@ -89,6 +89,7 @@ import { findVisibleClient, getClient } from "../sales/clients";
 import { hasSalesperson, salespeopleOf, salespersonIdsSql, salespersonNamed, writeEventSalespeople } from "../sales/salespeople";
 import { findVenue, venueAreaNames } from "../sales/venues";
 import { notDeleted } from "../settings/deleted";
+import { withBalances } from "./balance-due";
 import { archiveSalesRecords } from "./internal-events";
 
 // Events, the record everything else attaches to. A salesperson sees the
@@ -315,7 +316,7 @@ export async function listEvents(
     )
     .orderBy(...paging.orderBy)
     .limit(paging.limit);
-  return paging.page(rows, (kept) => toEvents(db, kept));
+  return paging.page(rows, async (kept) => withBalances(db, actor, await toEvents(db, kept)));
 }
 
 // The row carries its salespeople's ids too, so a visibility rule
@@ -335,7 +336,7 @@ export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
 // `leadId`, so an old link to a record that became a lead can be sent on to it.
 export async function getEvent(db: Db, actor: Actor, id: string): Promise<FlowEvent> {
   const event = (await getEvents(db, actor, [id])).get(id);
-  if (event) return event;
+  if (event) return (await withBalances(db, actor, [event]))[0];
   const { visibleLeads } = await import("../leads/leads");
   const [lead] = await db.select({ id: leads.id }).from(leads).where(and(eq(leads.id, id), visibleLeads(actor)));
   if (lead) throw new ApiError(404, "NOT_FOUND", "Event not found.", { leadId: lead.id });
