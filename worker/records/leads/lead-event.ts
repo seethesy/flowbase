@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { eventStatusLabels, type EventStatus } from "../../../shared/core-records";
 import { eventStatusForLead, hasEventAt, leadStatusLabels, type LeadStatus } from "../../../shared/leads";
@@ -7,7 +7,7 @@ import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { beos, eventStatusHistory, events, leads, leadSalespeople, proposalMappings, proposals, proposalVersions } from "../../db/schema";
+import { beos, eventStatusHistory, events, leads, leadSalespeople, proposalMappings, proposals, proposalVersionMappings, proposalVersions } from "../../db/schema";
 import { ApiError } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { ensureBeoDraft, findBeo, syncBeo } from "../beo/beo";
@@ -17,6 +17,7 @@ import { changeEventStatus, eventSnapshot, getEvent, instants, lockEvent, savePa
 import { syncEventHolds } from "../events/holds";
 import { startEventPreparation } from "../events/planning";
 import { requestEventRecompute } from "../inventory/allocations";
+import { holdSentProposalRentals } from "../inventory/reservations";
 import { applyMappingToEvent } from "../sales/proposal-mapping";
 import { applyDocumentToEvent } from "../sales/proposals";
 import { writeEventSalespeople } from "../sales/salespeople";
@@ -156,6 +157,7 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
   await emitDomainEvent(tx, { name: "lead.event_created", entityId: lead.id, data: { eventId: event.id, status } });
 
   await makeBeoOnce(tx, lead, event.id, doer);
+  await holdSentRentals(tx, lead, event.id, doer);
   await syncEventHolds(tx, event.id, { reevaluateAll: true });
   await requestEventRecompute(tx, event.id);
   // The preparation steps run the first time the event is in Preparation.
@@ -164,6 +166,14 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
 }
 
 type SourceProposal = NonNullable<Awaited<ReturnType<typeof beoProposal>>>;
+
+// Who the steps made with the event act as: the person who moved the lead, or
+// whose action moved it; else the lead's salesperson, whoever added the lead,
+// or whoever made the proposal.
+function stepOwner(lead: LeadRow, doer: Actor | null, proposalBy: string | null): Actor | null {
+  const ownerId = doer?.userId ?? lead.assignedSalespersonId ?? lead.createdBy ?? proposalBy;
+  return ownerId ? { userId: ownerId, role: "admin" } : null;
+}
 
 // What the proposal held for the event (drinks, linked inventory, staffing)
 // is written to it, and the BEO is made: once, for an event that never had a
@@ -175,8 +185,7 @@ async function makeBeoOnce(tx: DbLike, lead: LeadRow, eventId: string, doer: Act
   const [had] = await tx.select({ id: beos.id }).from(beos).where(eq(beos.eventId, eventId)).limit(1);
   if (had) return;
   const proposal = await beoProposal(tx, lead.id);
-  const ownerId = doer?.userId ?? lead.assignedSalespersonId ?? lead.createdBy ?? proposal?.createdBy ?? null;
-  const owner: Actor | null = ownerId ? { userId: ownerId, role: "admin" } : null;
+  const owner = stepOwner(lead, doer, proposal?.createdBy ?? null);
   if (owner && proposal) await applyProposal(tx, owner, eventId, proposal);
   await makeBeo(tx, owner, eventId, proposal);
 }
@@ -199,6 +208,37 @@ async function applyProposal(tx: DbLike, owner: Actor, eventId: string, proposal
     const [event] = await tx.select({ endsAt: events.endsAt }).from(events).where(eq(events.id, eventId));
     await applyMappingToEvent(tx, owner, proposal.id, eventId, event?.endsAt ? mapping : { ...mapping, staffing: [] });
   }
+}
+
+// The rentals the lead's sent proposal holds, held on its new event: sending
+// holds rentals only on an event that exists, so a proposal sent before the
+// lead had one has held nothing yet. Of the lead's sent proposals, the one the
+// BEO would be built from (signed, else Active, else newest; never a lost one)
+// holds what its newest sent version's confirmed mapping holds, as sending it
+// would have.
+async function holdSentRentals(tx: DbLike, lead: LeadRow, eventId: string, doer: Actor | null) {
+  const [sent] = await tx
+    .select({ proposalId: proposals.id, versionId: proposalVersions.id, createdBy: proposals.createdBy })
+    .from(proposalVersions)
+    .innerJoin(proposals, eq(proposals.id, proposalVersions.proposalId))
+    .where(and(eq(proposals.leadId, lead.id), isNull(proposals.archivedAt), ne(proposals.stage, "lost"), isNotNull(proposalVersions.sentAt)))
+    .orderBy(sql`(${proposals.stage} = 'closed') desc`, desc(proposals.active), desc(proposals.createdAt), desc(proposalVersions.number))
+    .limit(1);
+  if (!sent) return;
+  const owner = stepOwner(lead, doer, sent.createdBy);
+  const mapping = await versionMapping(tx, sent.proposalId, sent.versionId);
+  if (owner && mapping) await holdSentProposalRentals(tx, owner, eventId, mapping);
+}
+
+// A version's confirmed mapping: its own copy, else the proposal's mapping
+// when it is that version's.
+async function versionMapping(tx: DbLike, proposalId: string, versionId: string) {
+  const [own] = await tx.select({ data: proposalVersionMappings.data }).from(proposalVersionMappings)
+    .where(and(eq(proposalVersionMappings.versionId, versionId), isNull(proposalVersionMappings.archivedAt)));
+  if (own) return own.data;
+  const [current] = await tx.select({ data: proposalMappings.data }).from(proposalMappings)
+    .where(and(eq(proposalMappings.proposalId, proposalId), eq(proposalMappings.versionId, versionId), isNull(proposalMappings.archivedAt)));
+  return current?.data ?? null;
 }
 
 // The event's BEO, made with the event: from the proposal's structured
