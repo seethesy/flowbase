@@ -621,7 +621,8 @@ export function EventDetail() {
     kitchen_menu: () => (
       <EventKitchenMenuSection key={`kitchen-menu:${e.id}`} event={e} />
     ),
-    payments: () => <EventPaymentsSection key={`payments:${e.id}`} event={e} />,
+    payments: () => <EventPaymentsSection key={`payments:${e.id}`} event={e}
+      onSaved={() => { if (e.status === "finished") hub.reload(); }} />,
     financials: () => <EventFinancialsSection key={`financials:${e.id}`} event={e} />,
   };
   // The status changes beside the name, with or without Edit.
@@ -631,6 +632,9 @@ export function EventDetail() {
         setEvent(saved);
         // A save from Edit after this starts from the new version.
         if (draft) setDraftVersion(saved.updatedAt);
+        // The status decides which cards the page has, and a Finished event may
+        // have got its client.
+        hub.reload();
       }} />
   );
   // The line under the name: date, start–end, venue and address,
