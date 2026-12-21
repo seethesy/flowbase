@@ -297,7 +297,9 @@ it("turns every record of the single pipeline into a lead, an event or a linked 
     expect(leads.filter((row) => event(row.id)).length).toBe(0);
     for (const table of ["proposals", "communications", "tasks", "audit", "attachments", "beos", "payments", "contracts"] as const) {
       const name = table === "audit" ? "audit_log" : table;
-      expect(await count(name), name).toBe(before[table]);
+      // The notes store gives each note it makes a history row of its own.
+      const added = table === "audit" ? (await client`select 1 from audit_log where entity_type = 'notes_doc'`).length : 0;
+      expect(await count(name) - added, name).toBe(before[table]);
     }
 
     // A lead before Closing with no event-side rows: same id, no event.

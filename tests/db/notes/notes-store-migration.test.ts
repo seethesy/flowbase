@@ -47,9 +47,9 @@ it("moves event and lead notes into the notes store with their history", async (
     };
     const leads = { noted: "d9340000-0000-4000-8000-0000000000b1", bare: "d9340000-0000-4000-8000-0000000000b2" };
     const text = (value: string) => JSON.stringify(noteFromText(value));
-    await client`insert into users (id, email, name, role, status) values
-      (${writer}, 'writer@notes-store.example', 'Wren Writer', 'admin', 'active'),
-      (${editor}, 'editor@notes-store.example', 'Eli Editor', 'admin', 'active')`;
+    await client`insert into users (id, email, name, role, mobile, status) values
+      (${writer}, 'writer@notes-store.example', 'Wren Writer', 'admin', '555-0101', 'active'),
+      (${editor}, 'editor@notes-store.example', 'Eli Editor', 'admin', '555-0102', 'active')`;
     for (const [id, notes] of [
       [events.saved, text("Gate code 4412")], [events.older, text("Two vans")], [events.unaudited, text("Side door")],
       [events.blank, JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] })], [events.none, null],
