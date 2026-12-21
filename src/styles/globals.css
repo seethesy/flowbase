@@ -5352,8 +5352,8 @@ button.layout-box-remove { color: var(--info); }
 .layout-note-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 0; padding: 0; margin: 0; }
 .layout-note-roles legend { font-weight: 600; margin-bottom: 4px; }
 .notes-list { display: grid; gap: 12px; }
-.notes-list__new, .notes-list__rename { display: flex; flex-wrap: wrap; gap: 8px; }
-.notes-list__new input, .notes-list__rename input { flex: 1 1 220px; min-width: 0; }
+.notes-list__rename { display: flex; flex-wrap: wrap; gap: 8px; }
+.notes-list__rename input { flex: 1 1 220px; min-width: 0; }
 .notes-list__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .notes-list__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line, var(--soft)); }
 .notes-list__main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }

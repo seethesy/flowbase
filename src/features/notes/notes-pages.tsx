@@ -1,28 +1,32 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Pin, PinOff, StickyNote, Undo2, X } from "lucide-react";
-import type { NoteDocSummary } from "../../../shared/notes";
+import { Pin, PinOff, Plus, StickyNote } from "lucide-react";
+import { newNoteTitle, type NoteDoc, type NoteDocSummary, type NoteHeading, type NotePlace, type NoteSpace } from "../../../shared/notes";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { T, useCopy } from "../../app/copy";
+import { T } from "../../app/copy";
+import { useBackState } from "../../app/back-state";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
-import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader, Section } from "../../components/shared";
+import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
 import { notesApi } from "../../services/notes";
-import { NoteBody, noteHistorySource, PinnedNotesCard } from "./note-doc";
-import { VersionHistoryButton, VersionHistoryList } from "./version-history";
+import { NoteText, NoteTitle, PinnedNotesCard } from "./note-doc";
+import { NoteSpaceSwitch, PersonalBadge, useDeletedNote } from "./note-spaces";
+import { useOpenNote } from "./use-open-note";
+import { VersionHistoryButton } from "./version-history";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { usePermissions } from "../../app/permissions";
 import { TabNotes } from "../home/tab-notes";
+import "./notes.css";
 
-// Notes: the Notes tab on Staffing, Marketing and Documents
-// (the same list of every notes doc, pinned first; Marketing's with its tabs'
-// notes above), a doc's full page, and the pages that carry the
-// pinned Notes card.
+const NotFoundPage = lazy(() => import("../home/help").then((module) => ({ default: module.NotFoundPage })));
 
-const UNDO_MS = 10_000;
-export type NotesHeading = "staffing" | "marketing" | "documents";
-const headingNames: Record<NotesHeading, ReactNode> = {
+// The Notes tab on Staffing, Marketing and Documents (the pages' Company notes,
+// the same on all three, pinned first, and the person's own notes made on that
+// tab; Marketing's with its tabs' notes above), a note's own page, and the
+// block with the pinned note.
+
+const headingNames: Record<NoteHeading, ReactNode> = {
   staffing: <T id="notes.list.eyebrow.staffing">Staffing</T>,
   marketing: <T id="notes.list.eyebrow.marketing">Marketing</T>,
   documents: <T id="notes.list.eyebrow.documents">Documents</T>,
@@ -32,7 +36,11 @@ const headingNames: Record<NotesHeading, ReactNode> = {
 // others.
 const refreshNotes = () => queryClient.invalidateQueries({ queryKey: ["notes"] });
 
-// The pinned doc as a page block.
+// The note just made on a tab: its page opens with the title ready to be typed
+// over.
+const justMade = { id: "" };
+
+// The pinned note as a page block.
 export function PinnedNoteBlock() {
   return (
     <Section title={<T id="notes.pinned-card.title">Notes</T>}>
@@ -41,7 +49,7 @@ export function PinnedNoteBlock() {
   );
 }
 
-function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: NoteDocSummary) => void }) {
+function NoteRow({ note, onDelete }: { note: NoteDocSummary; onDelete: () => Promise<unknown> }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [error, setError] = useState("");
   const act = async (action: () => Promise<unknown>) => {
@@ -74,16 +82,17 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
         {note.pinned && <span className="status-pill"><T id="notes.list.pinned">Pinned</T></span>}
         <small className="muted">
           <T id="notes.list.edited" values={{ name: note.updatedBy ?? "—", when: formatBusinessDateTime(note.updatedAt) }}>{"Last edited by {name}, {when}"}</T>
+          {note.source && <> · <PlacedOn source={note.source} /></>}
         </small>
       </div>
       {renaming === null && (
         <div className="notes-list__actions">
           {/* everyone who reads a note sees its History. */}
-          <VersionHistoryButton title={note.title} canRestore={note.canEdit}
-            source={noteHistorySource(note.id, () => note, () => undefined, () => void refreshNotes())} />
+          <VersionHistoryButton note={note} flush={async () => true} version={() => note.updatedAt}
+            onRestored={() => void refreshNotes()} onReload={refreshNotes} />
           {note.canEdit && <>
           <Button variant="ghost" onClick={() => setRenaming(note.title)}><T id="notes.list.rename">Rename</T></Button>
-          {note.pinned ? (
+          {note.space === "company" && (note.pinned ? (
             <Button variant="ghost" onClick={() => void act(() => notesApi.unpin(note.id))}>
               <PinOff size={14} /> <T id="notes.list.unpin">Unpin</T>
             </Button>
@@ -91,8 +100,8 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
             <Button variant="ghost" onClick={() => void act(() => notesApi.pin(note.id))}>
               <Pin size={14} /> <T id="notes.list.pin">Pin</T>
             </Button>
-          )}
-          <Button variant="destructive-outline" onClick={() => void act(async () => { await notesApi.archive(note.id); onDeleted(note); })}>
+          ))}
+          <Button variant="destructive-outline" ownSound onClick={() => void act(onDelete)}>
             <T id="notes.list.delete">Delete</T>
           </Button>
           </>}
@@ -103,31 +112,37 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
   );
 }
 
-// The Notes tab: the same list on all three headings.
-export function NotesListPage({ heading }: { heading: NotesHeading }) {
+const PlacedOn = ({ source }: { source: string }) => (
+  <T id="notes.doc.placed-on" values={{ page: source.split(":")[0] }}>{"Placed on the {page} page"}</T>
+);
+
+// Each tab starts on Company, also when the person comes from another one.
+export const NotesListPage = ({ heading }: { heading: NoteHeading }) => <NotesTab key={heading} heading={heading} />;
+
+function NotesTab({ heading }: { heading: NoteHeading }) {
   const { can } = usePermissions();
-  const notes = useResource(["notes", "list"], notesApi.list);
-  const newTitle = useCopy("notes.list.new-title.placeholder", "New note title");
+  const place: NotePlace = { kind: "page", key: heading };
+  const notes = useResource(["notes", "place", "page", heading], () => notesApi.places(place));
+  const [space, setSpace] = useBackState<NoteSpace>("notes-list.space", "company");
   const navigate = useNavigate();
-  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [deleted, setDeleted] = useState<NoteDocSummary | null>(null);
-  useEffect(() => {
-    if (!deleted) return;
-    const timer = window.setTimeout(() => setDeleted(null), UNDO_MS);
-    return () => window.clearTimeout(timer);
-  }, [deleted]);
+  const deleted = useDeletedNote(refreshNotes);
   const create = async () => {
+    setBusy(true);
     setError("");
     try {
-      const doc = await notesApi.create(title.trim());
-      setTitle("");
-      await refreshNotes();
+      const doc = await notesApi.create({ title: newNoteTitle, space, place });
+      queryClient.setQueryData(["notes", "doc", doc.id], doc);
+      justMade.id = doc.id;
       navigate(`/notes/${doc.id}`);
     } catch (cause) {
       setError((cause as Error).message);
+      setBusy(false);
     }
   };
+  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New note</T></>;
+  const shown = notes.data?.[space].notes;
   return (
     <>
       <PageHeader
@@ -136,99 +151,93 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
         title={<T id="notes.list.title">Notes</T>}
         subtitle={<T id="notes.list.subtitle">Every notes doc. The pinned one shows in the Notes cards.</T>}
       />
-      {/* One layout for the three tabs: they show the same list.
-          Marketing's adds its tabs' notes above it. */}
+      {/* One layout for the three tabs. Marketing's adds its tabs' notes above
+          the list. */}
       <PageGrid pageKey="notes.list">
         {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab notes" h={12}><TabNotes /></Block>}
         <Block id="notes-list" name="Notes" h={20}>
           <section className="panel notes-list">
-            <form
-              className="notes-list__new"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void create();
-              }}
-            >
-              <input aria-label={newTitle} placeholder={newTitle} data-copy-id="notes.list.new-title.placeholder" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
-              <Button type="submit" disabled={!title.trim()}><T id="notes.list.new">New note</T></Button>
-            </form>
+            {notes.data && (
+              <div className="notes-list__bar">
+                <NoteSpaceSwitch notes={notes.data} space={space} onChange={setSpace} />
+                <Button variant="outline" disabled={busy} onClick={() => void create()}>{newNote}</Button>
+              </div>
+            )}
             <ErrorText message={notes.error || error} />
             {!notes.data && !notes.error && <LoadingSkeleton />}
-            {notes.data && !notes.data.length && (
-              <EmptyState icon={StickyNote} title={<T id="notes.list.empty">No notes yet</T>} />
+            {shown && !shown.length && (
+              <EmptyState icon={StickyNote}
+                title={space === "company" ? <T id="notes.card.no-company">No company notes yet</T> : <T id="notes.card.no-personal">No personal notes yet</T>} />
             )}
-            {notes.data && notes.data.length > 0 && (
+            {shown && shown.length > 0 && (
               <ul className="notes-list__rows" aria-label="Notes">
-                {notes.data.map((note) => <NoteRow key={note.id} note={note} onDeleted={setDeleted} />)}
+                {shown.map((note) => <NoteRow key={note.id} note={note} onDelete={() => deleted.remove(note)} />)}
               </ul>
             )}
           </section>
         </Block>
       </PageGrid>
-      {deleted && (
-        <div role="status" className="toast undo-toast">
-          <span><T id="notes.list.deleted" values={{ title: deleted.title }}>{"Deleted {title}."}</T></span>
-          <button
-            type="button"
-            className="undo-toast__undo"
-            onClick={() => void notesApi.restore(deleted.id).then(refreshNotes).then(() => setDeleted(null))}
-          >
-            <Undo2 size={14} />
-            <T id="notes.list.undo">Undo</T>
-          </button>
-          <button type="button" aria-label="Dismiss" className="undo-toast__close" onClick={() => setDeleted(null)}>
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      {deleted.toast}
     </>
   );
 }
 
-// A doc's full page, with the same permissions as on its page.
-// Option A with no glance (a note has no key facts): the Note in the
-// wide column, Linked records and History in the rail.
+// A note's own page, with the same permissions, editor and History as where it
+// is placed: the note in the wide column, Linked records in the rail. An
+// address whose note isn't there, or is someone else's personal one, is a page
+// that isn't there.
 export function NoteDocPage() {
   const { id = "" } = useParams();
   const note = useResource(["notes", "doc", id], () => notesApi.get(id));
-  const doc = note.data;
-  // A restore from the History card puts the note back to that
-  // version: the editor starts again from it.
-  const [restored, setRestored] = useState(0);
-  const latest = useRef(doc);
-  latest.current = doc;
+  if (note.errorStatus === 404) return <NotFoundPage />;
+  if (note.data) return <OpenNotePage key={note.data.id} doc={note.data} onSaved={note.replace} />;
+  return (
+    <NotePageFrame title={<T id="notes.doc.loading">Note</T>}
+      note={<><ErrorText message={note.error} />{!note.error && <LoadingSkeleton />}</>} />
+  );
+}
+
+function OpenNotePage({ doc, onSaved }: { doc: NoteDoc; onSaved: (doc: NoteDoc) => void }) {
+  const note = useOpenNote(doc, onSaved);
+  const [made] = useState(() => justMade.id === doc.id);
+  useEffect(() => {
+    justMade.id = "";
+  }, []);
+  return (
+    <NotePageFrame
+      title={doc.canEdit ? <NoteTitle note={note} className="note-title note-title--page" selected={made} /> : doc.title}
+      aside={<>
+        {doc.space === "personal" && <PersonalBadge />}
+        {doc.pinned && <span className="status-pill"><T id="notes.list.pinned">Pinned</T></span>}
+      </>}
+      note={<NoteText note={note} />}
+      links={<LinkedRecords doc={doc} />}
+    />
+  );
+}
+
+function LinkedRecords({ doc: { place, source, pinned } }: { doc: NoteDoc }) {
+  return (
+    <ul className="note-doc-links">
+      {source && <li><PlacedOn source={source} /></li>}
+      {place.kind === "page" && place.key && <li><T id="notes.doc.on-tab" values={{ tab: headingNames[place.key as NoteHeading] }}>{"On {tab} › Notes"}</T></li>}
+      {place.kind === "event" && <li><RecordBubble kind="event" id={place.key!}><T id="notes.doc.event">Event</T></RecordBubble></li>}
+      {place.kind === "lead" && <li><RecordBubble kind="lead" id={place.key!}><T id="notes.doc.lead">Lead</T></RecordBubble></li>}
+      {pinned && <li><T id="notes.doc.pinned-cards">Shows in the Notes cards (pinned)</T></li>}
+      {!source && !pinned && !place.key && <li className="muted"><T id="notes.doc.no-links">Not placed on a page.</T></li>}
+    </ul>
+  );
+}
+
+function NotePageFrame({ title, aside, note, links }: { title: ReactNode; aside?: ReactNode; note: ReactNode; links?: ReactNode }) {
   return (
     <>
-      <PageHeader pageKey="notes.doc" eyebrow={<T id="notes.doc.eyebrow">Notes</T>} title={doc?.title ?? <T id="notes.doc.loading">Note</T>}
-        titleAside={doc?.pinned && <span className="status-pill"><T id="notes.list.pinned">Pinned</T></span>} />
+      <PageHeader pageKey="notes.doc" eyebrow={<T id="notes.doc.eyebrow">Notes</T>} title={title} titleAside={aside} />
       <RecordPageLayout pageKey="notes.doc">
-      <PageGrid pageKey="notes.doc" columns={{ columns: [["note"], ["linked-records", "history"]], weights: [2, 1] }}>
-        <Block id="note" name="Note" h={24}>
-          <section className="panel note-doc-page">
-            <ErrorText message={note.error} />
-            {!doc && !note.error && <LoadingSkeleton />}
-            {doc && <NoteBody key={restored} doc={doc} onSaved={note.replace} history={false} />}
-          </section>
-        </Block>
+      <PageGrid pageKey="notes.doc" columns={{ columns: [["note"], ["linked-records"]], weights: [2, 1] }}>
+        <Block id="note" name="Note" h={24}><section className="panel note-doc-page">{note}</section></Block>
         <Block id="linked-records" name="Linked records" h={6}>
-          <Section title={<T id="notes.doc.linked-records">Linked records</T>}>
-            {doc && <ul className="note-doc-links">
-              {doc.source && <li><T id="notes.doc.placed-on" values={{ page: doc.source.split(":")[0] }}>{"Placed on the {page} page"}</T></li>}
-              {doc.pinned && <li><T id="notes.doc.pinned-cards">Shows in the Notes cards (pinned)</T></li>}
-              {!doc.source && !doc.pinned && <li className="muted"><T id="notes.doc.no-links">Not placed on a page.</T></li>}
-            </ul>}
-          </Section>
-        </Block>
-        <Block id="history" name="History" h={12}>
-          <Section title={<T id="notes.doc.history">History</T>}>
-            {doc && <p><T id="notes.list.edited" values={{ name: doc.updatedBy ?? "—", when: formatBusinessDateTime(doc.updatedAt) }}>{"Last edited by {name}, {when}"}</T></p>}
-            {/* every saved version, grouped by person and sitting. */}
-            {doc && <VersionHistoryList canRestore={doc.canEdit}
-              source={noteHistorySource(doc.id, () => latest.current ?? doc, (saved) => {
-                note.replace(saved);
-                setRestored((count) => count + 1);
-              }, () => void note.refresh().then(() => setRestored((count) => count + 1)))} />}
-          </Section>
+          <Section title={<T id="notes.doc.linked-records">Linked records</T>}>{links}</Section>
         </Block>
       </PageGrid>
       </RecordPageLayout>

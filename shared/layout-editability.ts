@@ -147,7 +147,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("inventory.order-detail", "record", ["at-a-glance", "approval"]),
   ...parts("inventory.order-detail", "history", ["history"]),
   ...parts("notes.doc", "no-source", ["linked-records"]),
-  ...parts("notes.doc", "history", ["history"]),
   ...parts("sales.invoice", "record", ["at-a-glance", "client", "event"]),
   ...parts("sales.invoice", "form", ["adjustments", "payment-instructions"]),
   ...parts("sales.invoice", "no-source", ["payments"]),

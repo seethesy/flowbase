@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
+import { newTabNote } from "../notes-card";
 import { TEST_TRANSCRIPT } from "../../../worker/records/home/transcription";
 
 // Dictate on the action bar: record, check the transcript, then insert it at
@@ -73,10 +74,7 @@ test("in a New lead form, Dictate, Stop and Insert put the edited transcript int
 
 test("Insert in the rich-text editor goes in at the cursor and keeps the formatting around it", async ({ page, isMobile }) => {
   test.skip(isMobile, "Checked on desktop.");
-  await page.goto("/#/documents/notes");
-  await page.getByLabel("New note title").fill("Tasting plan");
-  await page.getByRole("button", { name: "New note" }).click();
-  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
+  await newTabNote(page, "documents", "Tasting plan");
   const editor = page.locator(".rich-text-editor").first();
   await editor.click();
   await page.keyboard.press("ControlOrMeta+b");
@@ -89,7 +87,9 @@ test("Insert in the rich-text editor goes in at the cursor and keeps the formatt
   await panelButton(page, "Insert").click();
   await expect(editor).toHaveText(`Menu: three ${TEST_TRANSCRIPT} courses`);
   await expect(editor.locator("strong")).toHaveText("Menu:");
-  await expect(page.getByRole("status").filter({ hasText: "Unsaved changes" })).toBeVisible();
+  // It is typing like any other: the note saves it.
+  await page.reload();
+  await expect(editor).toHaveText(`Menu: three ${TEST_TRANSCRIPT} courses`);
 });
 
 test("Discard inserts nothing, and with no field in focus the panel offers Copy", async ({ page, context, isMobile }) => {

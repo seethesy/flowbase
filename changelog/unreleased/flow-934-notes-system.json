@@ -1,0 +1,7 @@
+[
+  { "kind": "New", "text": "An event's Notes card has two sides: Company notes everyone on the event reads, and My notes, which only you can see. Keep several notes with their own titles on each side.", "area": "Events", "keys": ["FLOW-934", "FLOW-935"] },
+  { "kind": "New", "text": "Leads have the same Notes card. The notes stay with the lead once it has an event, and what you type in New lead's Notes box is its first one.", "area": "Leads", "link": "/leads", "keys": ["FLOW-936"] },
+  { "kind": "New", "text": "The Notes tabs on Staffing, Marketing and Documents have a My notes side for notes only you can see.", "area": "Documents", "link": "/documents/notes", "keys": ["FLOW-937"] },
+  { "kind": "Improved", "text": "Notes save by themselves as you type, so there is no Save button. History under each note shows who changed it and when, and lets you put an older version back.", "area": "Documents", "keys": ["FLOW-934", "FLOW-935", "FLOW-937"] },
+  { "kind": "Improved", "text": "On a phone, a note on an event or a lead opens over the whole screen with its buttons above the keyboard.", "area": "Events", "keys": ["FLOW-935", "FLOW-936"] }
+]

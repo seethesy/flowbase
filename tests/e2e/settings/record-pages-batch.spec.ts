@@ -185,11 +185,15 @@ test("the order list page has a glance, approval and history", async ({ page }) 
   await expectRoomyWhileEditing(page);
 });
 
-test("the note page has no glance; the note, then links and history", async ({ page }) => {
-  const note = await browserDb((db) => createNote(db, admin, { title: "Synthetic prep notes" }));
-  await openRecord(page, `/#/notes/${note.id}`, "Synthetic prep notes");
+test("the note page has no glance; the note, then links", async ({ page }) => {
+  const note = await browserDb((db) => createNote(db, admin, { title: "Synthetic prep notes", space: "company", place: { kind: "page", key: "documents" } }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/notes/${note.id}`);
+  // The title is edited where it stands, so the page has no Edit.
+  await expect(heading(page).getByRole("heading", { name: "Synthetic prep notes", level: 1 })).toBeVisible();
+  await expect(editButton(heading(page))).toHaveCount(0);
   await expect(page.locator('section[aria-label="At a glance"]')).toHaveCount(0);
-  for (const id of ["note", "linked-records", "history"]) await expect(block(page, id)).toBeVisible();
+  for (const id of ["note", "linked-records"]) await expect(block(page, id)).toBeVisible();
   await expectRoomyWhileEditing(page, { withGlance: false });
 });
 

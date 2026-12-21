@@ -261,7 +261,9 @@
         "shared/version-history.ts"
       ],
       "specs": [
-        "tests/e2e/documents/**/*.spec.ts"
+        "tests/e2e/documents/**/*.spec.ts",
+        "tests/e2e/events/event-notes.spec.ts",
+        "tests/e2e/leads/lead-notes.spec.ts"
       ]
     },
     "settings": {
