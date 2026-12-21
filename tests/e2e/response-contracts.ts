@@ -55,6 +55,7 @@ import { pullLineSchema, pullListSchema } from "../../shared/pull-list";
 import { readinessCheckSchema } from "../../shared/readiness";
 import { rentalRequestSchema } from "../../shared/rental-requests";
 import { truckLogSchema } from "../../shared/trucks";
+import { eventFinancialsSchema } from "../../shared/event-financials";
 import { eventPaymentsSchema, paymentListRowSchema } from "../../shared/payments";
 import {
   availabilitySchema,
@@ -386,6 +387,8 @@ export function responseSchema(
     // The event's tagged influencers, whole list on every change.
     if (action === "influencers") return eventInfluencerListSchema;
     if (action === "payments") return eventPaymentsSchema;
+    // A Finished event's Financials card, whole on every change.
+    if (action === "financials") return eventFinancialsSchema;
     if (action === "rental-requests") return rentalRequestSchema.array();
     // Preparation progress (retry a failed step), pull list and kitchen menu.
     // The path is /api/events/<id>/<action>/..., so the

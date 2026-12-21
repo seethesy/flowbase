@@ -886,7 +886,7 @@
     "event-beo.structured.open-editor": [],
     "event-beo.structured.saved-pdf": [],
     "event-beo.tbd.tbd": [],
-    "event-closeout.event-closeout-section.an-event-can-be-closed-once-closed": [],
+    "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked": [],
     "event-closeout.event-closeout-section.by": [
       "closedByName"
     ],
@@ -981,6 +981,31 @@
     ],
     "event-drinks.stock": [],
     "event-drinks.unpriced": [],
+    "event-financials.cost-line.amount-heading": [],
+    "event-financials.cost-line.amount-placeholder": [],
+    "event-financials.cost-line.category": [],
+    "event-financials.cost-line.category-heading": [],
+    "event-financials.cost-line.new-category": [
+      "category"
+    ],
+    "event-financials.cost-line.note": [],
+    "event-financials.cost-line.note-heading": [],
+    "event-financials.cost-line.remove-heading": [],
+    "event-financials.event-financials-section.add-cost": [],
+    "event-financials.event-financials-section.calculated": [],
+    "event-financials.event-financials-section.cost": [],
+    "event-financials.event-financials-section.financials": [],
+    "event-financials.event-financials-section.lines.one": [
+      "count"
+    ],
+    "event-financials.event-financials-section.lines.other": [
+      "count"
+    ],
+    "event-financials.event-financials-section.margin": [
+      "percent"
+    ],
+    "event-financials.event-financials-section.profit": [],
+    "event-financials.event-financials-section.revenue": [],
     "event-influencers.add-post": [],
     "event-influencers.cancel": [],
     "event-influencers.clicks": [
@@ -1580,6 +1605,9 @@
     ],
     "events.event-status-panel.show-older-changes": [],
     "events.event-status-panel.status-history": [],
+    "events.event-status.balance-due": [
+      "amount"
+    ],
     "events.event-status.canceled-note": [],
     "events.event-status.open-lead": [],
     "events.event-table.archive": [],
@@ -4567,6 +4595,7 @@
     "settings.connections.zoominfo.step-1": [],
     "settings.connections.zoominfo.step-2": [],
     "settings.connections.zoominfo.step-3": [],
+    "settings.cost-categories.title": [],
     "settings.default-settings.a-new-inventory-item-in": [],
     "settings.default-settings.add-ratio-default": [],
     "settings.default-settings.addendum-reminder-days": [],
@@ -6097,6 +6126,7 @@
     "clients.client-list.",
     "event-activity.action.",
     "event-activity.field.",
+    "event-financials.revenue-source.",
     "events.event-detail.",
     "events.event-table.",
     "events.operations.tasks.",
@@ -6376,6 +6406,7 @@
         "drinks",
         "event-details",
         "event-notes",
+        "financials",
         "influencers",
         "kitchen-menu",
         "lead",
@@ -6934,6 +6965,7 @@
     },
     "settings.events": {
       "blocks": [
+        "cost-categories",
         "event-cards",
         "fields"
       ],

@@ -46,7 +46,7 @@ test("Admin Settings tabs keep their URL and show only their own cards", async (
   await expect(page.getByRole("button", { name: "Fold Lists" })).toBeVisible();
   await page.getByRole("tab", { name: "Events" }).click();
   await expect(page).toHaveURL(/view=events/);
-  await expect(cards).toHaveText(["Fields", "Event cards"]);
+  await expect(cards).toHaveText(["Fields", "Event cards", "Cost categories"]);
   await page.getByRole("tab", { name: "Inventory" }).click();
   await page.reload();
   await expect(page.getByRole("tab", { name: "Inventory" })).toHaveAttribute("aria-selected", "true");

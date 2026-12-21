@@ -1,12 +1,23 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { eventStatusSchema, type FlowEvent } from "../../../shared/core-records";
+import { formatCents } from "../../../shared/payments";
 import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { ErrorText } from "../../components/shared";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { eventsApi } from "../../services/core";
 import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
+import "./event-status.css";
+
+// A Finished event the client still owes money on, beside its status. It goes
+// once the final payment is recorded.
+export function BalanceDuePill({ event }: { event: FlowEvent }) {
+  if (event.status !== "finished" || !event.balanceDueCents) return null;
+  return <span className="badge warning balance-due">
+    <T id="events.event-status.balance-due" values={{ amount: formatCents(event.balanceDueCents) }}>{"Balance due {amount}"}</T>
+  </span>;
+}
 
 // The status beside an event's name, on the event page and its Operations
 // page. Admin and the event's salesperson pick it; everyone else sees the
@@ -50,6 +61,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
         ) : (
           <StatusPill status={e.status} internal={Boolean(e.internal)} />
         )}
+        <BalanceDuePill event={e} />
         {internal && <InternalTag />}
         {e.archivedAt && <span className="badge error"><T id="events.event-detail.archived">Archived</T></span>}
       </div>

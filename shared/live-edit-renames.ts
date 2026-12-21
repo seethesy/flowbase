@@ -719,6 +719,8 @@ export const liveEditRenames: LiveEditRenames = {
       // Preparation is gone, so these named it and were reworded
       // under new keys (a saved edit would bring "Preparation" back).
       "event-closeout.event-closeout-section.an-event-can-be-closed",
+      // Closeout is offered on Finished events too, so this one was reworded.
+      "event-closeout.event-closeout-section.an-event-can-be-closed-once-closed",
       "imports.files.beos-subtitle-2",
       // The New event form is Required and Optional only, and Edit
       // happens on the event page, so the old form's fields and buttons went.

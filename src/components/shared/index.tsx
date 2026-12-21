@@ -51,6 +51,7 @@ import { useBackState } from "../../app/back-state";
 import { Link, type NavigateFunction } from "react-router-dom";
 export { DateTimeCell, DueCell, dateTimeSortKey, instantLabels, instantParts, isOverdue } from "./date-time-cell";
 export { AutoGrowTextarea, autoGrowHeight } from "./auto-grow-textarea";
+export { SaveOnBlur } from "./save-on-blur";
 export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, type RecordKind } from "./record-bubble";
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";

@@ -1,7 +1,8 @@
 // Settings › Records split into four tabs. Each tab is its own page
 // layout; migration 0136 copied a saved Records layout to each tab, keeping
 // only the cards, field cards and tables that tab holds (custom cards and
-// text went to Lists). The lists below are the migration's: keep them in step
+// text went to Lists). The lists below are the migration's, plus the cards
+// added since (addedRecordsCards): keep them in step
 // (tests/settings/settings-tabs.test.ts reads both).
 export type RecordsTab = {
   view: string;
@@ -17,7 +18,7 @@ export const RECORDS_PAGE_KEY = "settings.records";
 
 export const recordsTabs: readonly RecordsTab[] = [
   { view: "lists", pageKey: "settings.lists", blocks: ["lists"], fieldCards: [], tables: [] },
-  { view: "events", pageKey: "settings.events", blocks: ["fields", "event-cards"], fieldCards: [], tables: [] },
+  { view: "events", pageKey: "settings.events", blocks: ["fields", "event-cards", "cost-categories"], fieldCards: [], tables: [] },
   {
     view: "inventory",
     pageKey: "settings.inventory",
@@ -27,6 +28,9 @@ export const recordsTabs: readonly RecordsTab[] = [
   },
   { view: "imports", pageKey: "settings.imports", blocks: ["imports"], fieldCards: [], tables: ["settings.import-log"] },
 ];
+
+// Cards a tab got after the split, which no saved Records layout holds.
+export const addedRecordsCards: readonly string[] = ["cost-categories"];
 
 // My settings: each person's own settings (notifications, Google Calendar,
 // appearance), for everyone, the Admin included. Its view keeps the id and page

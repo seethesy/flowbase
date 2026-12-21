@@ -5,6 +5,7 @@ import { block } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { choose, optionTexts } from "../dropdown";
+import { baseInvoiceContent } from "../../../shared/document-template";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
@@ -242,6 +243,157 @@ test("an event page with a Lead card doesn't crowd at 1280×800 with the page ed
   await expectNoCrowding(block(page, "lead"));
   await expectNoCrowding(block(page, "proposal"));
   await cancelEditing(page);
+});
+
+// The Financials card: only on a Finished event, for whoever sees its payments.
+const invoiceId = "e8810000-0000-4000-8000-000000000001";
+const seedInvoice = (amountTotal: number) => browserDb((db) => db.insert(s.invoices).values({
+  id: invoiceId, eventId: fallGala().id, number: "INV-1114", amountTotal, balanceDue: amountTotal, method: "zelle", documentId: invoiceId,
+  content: { lines: [{ id: "food", section: "Catering quote", description: "Garden salad", amountCents: amountTotal }], adjustments: [], paymentText: "Pay Example Catering" },
+  template: baseInvoiceContent(), company: { name: "Example Catering", address: "100 Example Way", logo: null },
+  eventTitle: "Fall gala", eventDate: "2026-11-14", clientName: "Juniper Example", recipient: "juniper@example.com",
+}));
+const addCost = async (page: Page, category: string, amount: string, note = "") => {
+  const lines = card(page, "Financials").getByRole("table", { name: "Costs" }).locator("tbody tr");
+  const before = await lines.count();
+  await card(page, "Financials").getByRole("button", { name: "Add cost" }).click();
+  await expect(lines).toHaveCount(before + 1);
+  const line = lines.last();
+  await choose(line.getByRole("combobox", { name: "Category" }), { label: category });
+  if (note) await line.getByRole("textbox", { name: "Note" }).fill(note);
+  await line.getByRole("textbox", { name: "Amount" }).fill(amount);
+  await line.getByRole("textbox", { name: "Amount" }).press("Enter");
+};
+
+test("an event gets its Financials card once it is Finished, and its costs come off the invoice's total", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "preparation" }] });
+  await seedInvoice(1_248_000);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(card(page, "Payments")).toBeVisible();
+  await expect(card(page, "Financials")).toHaveCount(0);
+  await choose(eventStatus(page), { label: "Finished" });
+  const financials = card(page, "Financials");
+  await expect(financials.getByRole("textbox", { name: "Revenue" })).toHaveValue("$12,480.00");
+  await expect(financials.getByTestId("financials-revenue")).toContainText("From the invoice");
+
+  await addCost(page, "Food", "3120", "Produce");
+  await addCost(page, "Staff", "2,890.00");
+  await expect(financials.getByTestId("financials-cost-total")).toHaveText("$6,010.00");
+  await expect(financials.getByTestId("financials-profit")).toContainText("$6,470.00");
+  await expect(financials.getByTestId("financials-profit")).toContainText("51.8% margin");
+  await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCostLines)).map((line) => line.amountCents).sort())).toEqual([289_000, 312_000]);
+
+  await page.reload();
+  await expect(financials.getByTestId("financials-profit")).toContainText("$6,470.00");
+  await expect(financials.getByRole("textbox", { name: "Note" }).first()).toHaveValue("Produce");
+});
+
+test("a typed revenue replaces the invoice's, and clearing it brings the invoice's back", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await seedInvoice(1_248_000);
+  await page.goto(`/#/events/${fallGala().id}`);
+  const revenue = card(page, "Financials").getByTestId("financials-revenue");
+  const amount = revenue.getByRole("textbox", { name: "Revenue" });
+  await expect(revenue).toContainText("From the invoice");
+  await amount.fill("12000");
+  await amount.press("Enter");
+  await expect(amount).toHaveValue("$12,000.00");
+  await expect(revenue).not.toContainText("From the invoice");
+  await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventFinancials))[0]?.revenueCents)).toBe(1_200_000);
+  await page.reload();
+  await expect(amount).toHaveValue("$12,000.00");
+  await amount.fill("");
+  await amount.press("Enter");
+  await expect(amount).toHaveValue("$12,480.00");
+  await expect(revenue).toContainText("From the invoice");
+});
+
+test("a category typed on a cost line joins the Cost categories in Settings, and stays on the line once removed there", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await card(page, "Financials").getByRole("button", { name: "Add cost" }).click();
+  const category = card(page, "Financials").getByRole("combobox", { name: "Category" });
+  await category.click();
+  await page.getByRole("searchbox", { name: "Search options" }).fill("Valet");
+  await page.getByRole("option", { name: "Add “Valet” as a new category" }).click();
+  await expect(category).toHaveText("Valet");
+  await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCostLines)).map((line) => line.category))).toEqual(["Valet"]);
+
+  await page.goto("/#/settings?view=events");
+  const categories = card(page, "Cost categories");
+  const valet = categories.getByRole("listitem").filter({ hasText: "Valet" });
+  await expect(valet).toBeVisible();
+  await valet.getByRole("button", { name: "Archive" }).click();
+  await expect(categories.getByText("Valet archived.")).toBeVisible();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(category).toHaveText("Valet");
+});
+
+test("the Financials card doesn't crowd at 1280×800, with the page editor open too, and the page never scrolls sideways on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await seedInvoice(1_248_000);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await addCost(page, "Food", "3120", "Produce");
+  await expectNoCrowding(block(page, "financials"));
+  await startEditing(page);
+  await expectNoCrowding(block(page, "financials"));
+  await cancelEditing(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(card(page, "Financials").getByRole("textbox", { name: "Amount" })).toBeVisible();
+  await expectNoCrowding(block(page, "financials"));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+databaseTest("kitchen staff who work a Finished event see no Financials card and no balance", async ({ page }) => {
+  const kitchen = seedUsers.find((user) => user.role === "kitchen_staff")!.id;
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished", assistantLeadIds: [kitchen] }] });
+  await seedInvoice(1_248_000);
+  await mockBrowserAuth(page, { userId: kitchen });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(card(page, "Event details")).toBeVisible();
+  await expect(card(page, "Financials")).toHaveCount(0);
+  await expect(page.getByText("Balance due")).toHaveCount(0);
+});
+
+// What the client still owes shows beside a Finished event's status, on its
+// pages and in the event list, until the final payment is recorded.
+test("a closed-out event with money owed says so until its final payment is recorded", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await browserDb(async (db) => {
+    await db.insert(s.eventCloseouts).values({ eventId: fallGala().id });
+    await db.insert(s.paymentScheduleItems).values([
+      { eventId: fallGala().id, kind: "deposit", amountCents: 150_000, dueDate: "2026-10-01" },
+      { eventId: fallGala().id, kind: "balance", amountCents: 350_000, dueDate: "2026-11-20" },
+    ]);
+    await db.insert(s.payments).values({ eventId: fallGala().id, method: "check", amountCents: 150_000, receivedOn: "2026-10-01" });
+  });
+  await page.goto(`/#/events/overview?date=${fallGala().date}`);
+  const listed = page.locator(".calendar-events-table tbody tr").filter({ hasText: "Fall gala" });
+  await expect(listed).toContainText("Balance due $3,500.00");
+  await page.goto(`/#/events/${fallGala().id}/operations`);
+  const due = page.locator(".record-heading").getByText("Balance due $3,500.00");
+  await expect(due).toBeVisible();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(due).toBeVisible();
+  await expect(eventStatus(page)).toHaveAttribute("data-value", "finished");
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await cancelEditing(page);
+
+  await page.getByRole("button", { name: "Record payment" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await choose(dialog.getByLabel("Method"), { label: "Check" });
+  await dialog.getByLabel("Amount ($)").fill("3500");
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".record-heading").getByText("Balance due")).toHaveCount(0);
+  await expect(eventStatus(page)).toHaveAttribute("data-value", "finished");
+  await page.goto(`/#/events/overview?date=${fallGala().date}`);
+  await expect(listed).toBeVisible();
+  await expect(listed).not.toContainText("Balance due");
 });
 
 test("Event details, Notes, Client and Proposals start open; the other cards start folded", async ({ page }) => {

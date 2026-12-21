@@ -3,7 +3,8 @@ import { eventStatusSchema, type EventStatus } from "./core-records";
 // Event lifecycle: Pending → Preparation → Finished, or Canceled. An event
 // made from a lead follows the lead: Pending while the lead is at Closing,
 // Preparation once it is Closed, Canceled when the lead moves back or is lost.
-// Closeout moves a Preparation event to Finished.
+// The night after its date a Preparation event becomes Finished
+// (worker/records/events/finish-past.ts); closeout doesn't change the status.
 // The system moves an event along the forward chain automatically; those
 // moves are the only ones it may make. A person may override to any other status
 // at any time, and only Admin or the event's salesperson may do that.

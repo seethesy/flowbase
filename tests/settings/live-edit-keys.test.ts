@@ -61,7 +61,7 @@ describe("live-edit key manifest", () => {
     // Inventory section is three (bar quantities are on Drinks, beside
     // the Kitchen menu); the pull list is three cards.
     expect(manifest.layout["events.detail"].blocks).toEqual([
-      "at-a-glance", "bar-pull-list", "canva-designs", "client", "drinks", "event-details", "event-notes", "influencers", "kitchen-menu", "lead", "misc-pull-list", "payments", "poster", "production", "proposal", "rental-pull-list", "staff", "venue",
+      "at-a-glance", "bar-pull-list", "canva-designs", "client", "drinks", "event-details", "event-notes", "financials", "influencers", "kitchen-menu", "lead", "misc-pull-list", "payments", "poster", "production", "proposal", "rental-pull-list", "staff", "venue",
     ]);
     expect(manifest.layout["events.operations"].blocks).toContain("timeline");
     // The lead's cards are the lead page's blocks; Operations has none.

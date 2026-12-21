@@ -116,7 +116,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table event_inventory_links, pull_list_pullers, closeout_lines, event_closeouts, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_service_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, vendor_orders, vendor_contacts, event_timeline_entries, vendors, audit_log, ingest_receipts, jobs`,
+    sql`truncate table event_inventory_links, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_service_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, vendor_orders, vendor_contacts, event_timeline_entries, vendors, audit_log, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {

@@ -171,19 +171,21 @@ it("shows contact details as hidden when the API leaves them out", async () => {
 // may change it; the Status card is gone.
 it("changes the status from the dropdown under the title", async () => {
   const user = userEvent.setup();
-  mountHub({
-    event,
-    client: null,
-    sections: ["details", "files"],
-    canEdit: true,
-    canChangeStatus: true,
-  });
+  const hub: EventHub = { event, client: null, sections: ["details", "files"], canEdit: true, canChangeStatus: true };
+  mountHub(hub);
   const fetched = vi.mocked(fetch);
   const base = fetched.getMockImplementation()!;
-  fetched.mockImplementation(async (input, init) =>
-    String(input) === `/api/events/${eventId}/status` && init?.method === "POST"
-      ? Response.json({ ...event, status: "finished" })
-      : base(input, init));
+  fetched.mockImplementation(async (input, init) => {
+    if (String(input) === `/api/events/${eventId}/status` && init?.method === "POST") {
+      // A Finished event has the Financials card too.
+      hub.event = { ...event, status: "finished" };
+      hub.sections = [...hub.sections, "financials"];
+      return Response.json(hub.event);
+    }
+    if (String(input) === `/api/events/${eventId}/financials`)
+      return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], canEdit: true });
+    return base(input, init);
+  });
   const status = await screen.findByRole("combobox", { name: "Event status" });
   expect(status).toHaveAttribute("data-value", "preparation");
   expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument();
@@ -192,6 +194,35 @@ it("changes the status from the dropdown under the title", async () => {
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "finished"));
   const post = fetched.mock.calls.find(([url, init]) => String(url) === `/api/events/${eventId}/status` && init?.method === "POST");
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "finished", reason: "" });
+  // The card the new status brings shows without reopening the page.
+  expect(await screen.findByRole("heading", { name: "Financials" })).toBeInTheDocument();
+});
+
+it("drops the balance due once a payment covers it, without reopening the page", async () => {
+  const hub: EventHub = {
+    event: { ...event, status: "finished", balanceDueCents: 350_000 },
+    client: null, sections: ["details", "payments"], canEdit: true, canChangeStatus: false,
+  };
+  const payment = { id: "f0000000-0000-4000-8000-00000000000a", method: "check", amountCents: 350_000, receivedOn: "2026-11-20", reference: "", note: "", recordedBy: null, recordedAt: now };
+  const payments = {
+    eventId, schedule: [], payments: [payment], totalCents: 350_000, paidCents: 350_000, balanceCents: 0,
+    overdueCount: 0, overdueCents: 0, today: "2026-11-20", reminderDays: 3, suggestions: [], canEdit: true,
+  };
+  mountHub(hub);
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    if (!String(input).startsWith(`/api/events/${eventId}/payments`)) return base(input, init);
+    if ((init?.method ?? "GET") === "GET") return Response.json({ ...payments, payments: [], paidCents: 0, balanceCents: 350_000 });
+    hub.event = { ...hub.event, balanceDueCents: 0 };
+    return Response.json(payments);
+  });
+  const user = userEvent.setup();
+  expect(await screen.findByText("Balance due $3,500.00")).toBeInTheDocument();
+  await user.click(await screen.findByRole("button", { name: "Record payment" }));
+  const form = within(await screen.findByRole("dialog"));
+  await user.type(form.getByLabelText("Amount ($)", { exact: false }), "3500");
+  await user.click(form.getByRole("button", { name: "Record payment" }));
+  await waitFor(() => expect(screen.queryByText(/Balance due/)).not.toBeInTheDocument());
 });
 
 it("shows a plain status pill to everyone else", async () => {

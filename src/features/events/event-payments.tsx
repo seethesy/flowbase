@@ -53,7 +53,9 @@ type ItemForm = {
 
 const centsToDollars = (cents: number) => (cents / 100).toFixed(2);
 
-export function EventPaymentsSection({ event }: { event: FlowEvent }) {
+// `onSaved` runs after every change here: the balance due beside a Finished
+// event's status comes from the same payments.
+export function EventPaymentsSection({ event, onSaved }: { event: FlowEvent; onSaved: () => void }) {
   const payments = useResource(["event-payments", event.id], () =>
     paymentsApi.get(event.id),
   );
@@ -68,10 +70,14 @@ export function EventPaymentsSection({ event }: { event: FlowEvent }) {
     );
   if (!payments.data) return <LoadingSkeleton />;
   const data = payments.data;
+  const showSaved = (saved: EventPayments) => {
+    payments.replace(saved);
+    onSaved();
+  };
   const change = async (run: () => Promise<EventPayments>) => {
     setError("");
     try {
-      payments.replace(await run());
+      showSaved(await run());
     } catch (e) {
       setError((e as Error).message);
     }
@@ -294,7 +300,7 @@ export function EventPaymentsSection({ event }: { event: FlowEvent }) {
                   }
                 : null,
             };
-            payments.replace(
+            showSaved(
               itemForm.id
                 ? await paymentsApi.updateItem(event.id, itemForm.id, input)
                 : await paymentsApi.addItem(event.id, input),
@@ -310,7 +316,7 @@ export function EventPaymentsSection({ event }: { event: FlowEvent }) {
           onClose={() => setPayForm(false)}
           onSave={async (input) => {
             const result = await paymentsApi.record(event.id, input);
-            return () => { payments.replace(result); setPayForm(false); };
+            return () => { showSaved(result); setPayForm(false); };
           }}
         />
       )}

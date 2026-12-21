@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "Booked events move to Finished by themselves the night after their date, and you can still close them out afterwards.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-880"] },
+  { "kind": "New", "text": "Finished events have a Financials card with the revenue, your costs by category, and the profit worked out for you.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-881"] },
+  { "kind": "New", "text": "Finished events the client still owes money on show Balance due beside their status until the final payment is recorded.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-238"] }
+]

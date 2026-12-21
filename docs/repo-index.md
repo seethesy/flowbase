@@ -25,12 +25,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### events
 
-- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-activity, event-cards-menu, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-form, event-format, event-glance, event-influencers, event-lead, event-list, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-salesperson, event-staff, event-status, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, quick-client, readiness-questions, record-confirm, record-warnings, unsent-check
+- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-activity, event-cards-menu, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-financials, event-form, event-format, event-glance, event-influencers, event-lead, event-list, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-salesperson, event-staff, event-status, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, quick-client, readiness-questions, record-confirm, record-warnings, unsent-check
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
-- `worker/records/events/`: calendar-feed, calendar-views, calendar, closeout, drinks, event-cards, event-docs, event-staff, event-timeline, events, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
+- `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-cards, event-docs, event-staff, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-hub.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (30), `tests/db/events/` (19), `tests/e2e/events/` (35)
+- Tests: `tests/events/` (31), `tests/db/events/` (21), `tests/e2e/events/` (35)
 
 ### home
 
@@ -70,11 +70,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### sales
 
 - `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, lead-draft, new-proposal, pricing, proposal-docx, proposal-download, proposal-edit-fields, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-status, proposal-template-rules, proposals, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
-- `worker/routes/sales/`: communications, invoices, payments, pricing, proposals, sales
-- `worker/records/sales/`: clients, communications, contracts, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
+- `worker/routes/sales/`: communications, event-financials, invoices, payments, pricing, proposals, sales
+- `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
-- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (22), `tests/db/sales/` (15), `tests/e2e/sales/` (25)
+- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
+- Tests: `tests/sales/` (23), `tests/db/sales/` (16), `tests/e2e/sales/` (25)
 
 ### settings
 
@@ -110,7 +110,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, store, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
 - Tests: `tests/core/` (93), `tests/worker/` (64), `tests/e2e/core/` (37)
@@ -156,6 +156,7 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/offline-beos` | `offlineBeoRoutes` | `worker/routes/beo/beo.ts` | beo |
 | `/api/beos` | `beoListRoutes` | `worker/routes/beo/beo.ts` | beo |
 | `/api/events` | `paymentRoutes` | `worker/routes/sales/payments.ts` | sales |
+| `/api/events` | `eventFinancialsRoutes` | `worker/routes/sales/event-financials.ts` | sales |
 | `/api/invoices` | `invoiceRoutes` | `worker/routes/sales/invoices.ts` | sales |
 | `/api/tasks` | `taskRoutes` | `worker/routes/tasks/tasks.ts` | tasks |
 | `/api/sops` | `sopRoutes` | `worker/routes/tasks/sops.ts` | tasks |

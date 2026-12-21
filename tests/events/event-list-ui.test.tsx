@@ -42,6 +42,23 @@ const event = (overrides: Partial<FlowEvent>): FlowEvent => ({
 });
 const leadId = "d0000000-0000-4000-8000-000000000001";
 
+it("marks a Finished event with money still owed, and no other", async () => {
+  vi.mocked(fetch).mockImplementation(async () => Response.json({ rows: [], nextCursor: null }));
+  render(
+    <TestAuth>
+      <MemoryRouter>
+        <EventTable allRows events={[
+          event({ title: "Fall gala", status: "finished", balanceDueCents: 350_000 }),
+          event({ id: "e0000000-0000-4000-8000-000000000002", title: "Harbor dinner", status: "finished", balanceDueCents: 0 }),
+          event({ id: "e0000000-0000-4000-8000-000000000003", title: "Garden lunch", status: "finished" }),
+        ]} />
+      </MemoryRouter>
+    </TestAuth>,
+  );
+  expect((await screen.findByText("Fall gala")).closest("tr")).toHaveTextContent("Balance due $3,500.00");
+  expect(screen.getAllByText(/Balance due/)).toHaveLength(1);
+});
+
 it("shows the Canceled pill and no status picker on an event its lead canceled", async () => {
   vi.mocked(fetch).mockImplementation(async () => Response.json({ rows: [], nextCursor: null }));
   render(

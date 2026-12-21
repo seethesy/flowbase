@@ -3,7 +3,6 @@ import type { Actor } from "../../../shared/access";
 import {
   allocateConsumable,
   allocatePool,
-  allocatedEventStatuses,
   type PoolDemand,
   type PoolItem,
   requiredQuantity,
@@ -35,17 +34,18 @@ import {
 } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { enqueueJob, type JobRegistry } from "../../jobs/queue";
+import { holdsStock } from "../events/closeout-state";
 import { findVisibleEvent, lockVisibleEvent, visibleEvents } from "../events/events";
 import { evaluateItem } from "../events/holds";
 import { lockItemRow } from "./inventory-common";
 
 // Consumable allocation and projected stock (ADR-12). What each event
 // needs of a consumable is stored as requirements; the allocation job turns the
-// requirements of events in Preparation into allocations in booking order,
+// requirements of events that still need them into allocations in booking order,
 // stores each event's shortage and order-by date, and runs in the background so a
 // request never carries the work. Everything that changes the answer asks for a
-// recompute of the affected item: an event's status, guest count or date, its
-// requirements, and stock (the stock.moved event).
+// recompute of the affected item: an event's status, closeout, guest count or
+// date, its requirements, and stock (the stock.moved event).
 
 export const RECOMPUTE_JOB = "allocation.recompute";
 
@@ -145,8 +145,8 @@ export async function requestEventRecompute(tx: DbLike, eventId: string) {
   for (const { category, tier } of tiers) await requestBarRecompute(tx, category, tier);
 }
 
-// Recomputes one consumable's allocations: every event in Preparation that
-// requires it, in booking order, against what is on hand and on order. Safe to
+// Recomputes one consumable's allocations: every event stock is set aside for
+// (closeout-state.ts) that requires it, in booking order, against what is on hand and on order. Safe to
 // repeat; it locks the item so recomputes of one item run one at a time.
 export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()) {
   const [pool] = await tx
@@ -169,7 +169,7 @@ export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()
           eq(eventRequirements.itemId, itemId),
           isNull(eventRequirements.archivedAt),
           isNull(events.archivedAt),
-          inArray(events.status, [...allocatedEventStatuses]),
+          holdsStock,
         ),
       ),
     tx
@@ -309,7 +309,7 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
       .leftJoin(vendors, eq(vendors.id, inventoryConsumableDetails.preferredVendorId))
       .where(inPool),
     tx
-      .select({ line: eventBarTiers, event: events })
+      .select({ line: eventBarTiers, event: events, holds: holdsStock })
       .from(eventBarTiers)
       .innerJoin(events, eq(events.id, eventBarTiers.eventId))
       .where(and(eq(eventBarTiers.category, category), eq(eventBarTiers.tier, tier), isNull(eventBarTiers.archivedAt))),
@@ -332,7 +332,7 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
             inArray(eventRequirements.itemId, itemIds),
             isNull(eventRequirements.archivedAt),
             isNull(events.archivedAt),
-            inArray(events.status, [...allocatedEventStatuses]),
+            holdsStock,
           ),
         )
     : [];
@@ -374,8 +374,7 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
       [line.itemId]: round((demand.items[line.itemId] ?? 0) + requiredQuantity(line, event.guestCount)),
     };
   }
-  const allocatedStatuses: readonly string[] = allocatedEventStatuses;
-  const live = tierLines.filter(({ event }) => !event.archivedAt && allocatedStatuses.includes(event.status));
+  const live = tierLines.filter(({ event, holds }) => !event.archivedAt && holds);
   for (const { line, event } of live) {
     const demand = demandFor(event, line.createdAt);
     demand.tiers = [

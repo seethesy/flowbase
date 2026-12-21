@@ -335,6 +335,9 @@ export const eventSchema = z.object({
   eventNotes: sopContentSchema.nullable().optional(),
   // Picked when the record moved to Closing, or in Edit mode.
   paymentMethod: paymentMethodSchema.nullable().optional(),
+  // What the client still owes on a Finished event (0 once it is paid), in the
+  // event lists and on its page, for those who see its payments.
+  balanceDueCents: z.number().int().nonnegative().optional(),
   status: eventStatusSchema,
   // An internal event; its status shows as internalStatusLabels.
   internal: z.boolean().optional(),

@@ -36,6 +36,9 @@ export const eventCards: readonly EventCard[] = [
   { id: "client", name: "Client", group: "Event" },
   { id: "proposal", name: "Proposals", group: "Sales" },
   { id: "payments", name: "Payments", group: "Sales" },
+  // Revenue, costs and profit. Only a Finished event has the card, so the
+  // Cards menu lists it only there.
+  { id: "financials", name: "Financials", group: "Sales" },
   { id: "kitchen-menu", name: "Menu", group: "Food & drinks" },
   { id: "drinks", name: "Drinks", group: "Food & drinks" },
   { id: "rental-pull-list", name: "Rental Pull List", group: "Pull lists" },
