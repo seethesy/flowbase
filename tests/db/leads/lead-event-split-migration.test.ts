@@ -449,6 +449,49 @@ it("keeps the event of a record before Closing that holds something only an even
   });
 });
 
+it("keeps the event and holds of a record before Closing when its structured proposal can't make a hold again", async () => {
+  await scratch("split_holds", async (client, db) => {
+    const at = (n: number) => `c0ffee00-0000-4000-8000-0000000003${String(n).padStart(2, "0")}`;
+    const rows = { listed: at(1), handHeld: at(2), resized: at(3) };
+    const chairs = at(20);
+    const tent = at(21);
+    await client`insert into master_inventory_items (id, kind, subtype, name) values
+      (${chairs}, 'rental', 'furniture', 'Synthetic chair'), (${tent}, 'rental', 'equipment', 'Synthetic tent')`;
+    // Each record is at P Sent with a structured proposal whose Rentals list 40 chairs.
+    const document = { rentals: [{ id: "chairs", itemId: chairs, item: "Synthetic chair", details: "", category: "", unitPriceCents: 500, quantity: 40 }] };
+    for (const [n, id] of Object.values(rows).entries()) {
+      await client`insert into events (id, title, starts_at, status, channel, contact_name) values (${id}, ${`Synthetic sent ${n}`}, '2031-06-14T22:00:00Z', 'p_sent', 'manual', 'Synthetic Person')`;
+      await client`insert into proposals (id, event_id, title, stage, active) values (${at(40 + n)}, ${id}, 'Synthetic proposal', 'p_sent', true)`;
+      await client`insert into proposal_versions (id, proposal_id, number, status, pdf, completed_at, document)
+        values (${at(50 + n)}, ${at(40 + n)}, 1, 'ready', '{"key":"synthetic/built.pdf"}'::jsonb, '2030-01-04T00:00:00Z', ${JSON.stringify(document)}::jsonb)`;
+      await client`update proposals set current_version_id = ${at(50 + n)} where id = ${at(40 + n)}`;
+    }
+    const hold = (eventId: string, itemId: string, quantity: number) =>
+      client`insert into reservations (event_id, item_id, quantity, status, window_start, window_end)
+        values (${eventId}, ${itemId}, ${quantity}, 'tentative', '2031-06-13', '2031-06-15')`;
+    // The chairs the proposal lists; beside them, a tent held by hand; and chairs held at another quantity.
+    await hold(rows.listed, chairs, 40);
+    await hold(rows.handHeld, chairs, 40);
+    await hold(rows.handHeld, tent, 1);
+    await hold(rows.resized, chairs, 55);
+
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    // Only what the proposal can make again: a lead under the record's id, and no event or hold.
+    expect(await client`select id from events where id = ${rows.listed}`).toEqual([]);
+    expect(await client`select status, event_id from leads where id = ${rows.listed}`).toEqual([{ status: "p_sent", event_id: null }]);
+    expect(await client`select id from reservations where event_id = ${rows.listed}`).toEqual([]);
+    // A hold the proposal can't make again: the event stays, Canceled, with every hold, beside a lead with a new id.
+    for (const [id, held] of [[rows.handHeld, 2], [rows.resized, 1]] as const) {
+      const [kept] = await client`select status, lead_id from events where id = ${id}`;
+      expect(kept, id).toMatchObject({ status: "canceled" });
+      expect((await client`select status, event_id from leads where id = ${kept.lead_id}`)[0]).toEqual({ status: "p_sent", event_id: id });
+      expect(await client`select item_id from reservations where event_id = ${id} and archived_at is null`).toHaveLength(held);
+    }
+    expect(await client`select quantity::float8 as quantity from reservations where event_id = ${rows.resized}`).toEqual([{ quantity: 55 }]);
+  });
+}, 120_000);
+
 it("reads an imported record by what it holds, not by what the importer wrote on every row", async () => {
   await scratch("split_imports", async (client, db) => {
     const at = (n: number) => `c0ffee00-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;

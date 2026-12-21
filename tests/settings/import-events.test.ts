@@ -3,6 +3,7 @@ import {
   describeEventRow,
   eventExternalKey,
   eventImportFields,
+  importsAsLead,
   parseEventRow,
   parseImportDate,
   parseImportTime,
@@ -58,6 +59,19 @@ describe("Events importer", () => {
     expect(at(9).status).toBe("preparation");
     expect(describeEventRow(at(9)).summary).toMatch(/· event$/);
     expect(describeEventRow(at(4)).notes).toEqual(["No start time; set to 12:00 PM."]);
+  });
+
+  it("makes an event with no lead for a row at Closing or Closed that names no contact, email or phone", () => {
+    const bare = { ...at(4), phone: "" };
+    expect(importsAsLead(bare)).toBe(false);
+    expect(describeEventRow(bare).summary).toMatch(/· Sample Person Three · 150 guests · event and client \(unless one matches\)$/);
+    expect(importsAsLead({ ...at(3), contactName: "", email: "", phone: "" })).toBe(false);
+    // Any one of them makes it a lead, and before Closing a row is a lead either way.
+    expect(importsAsLead({ ...bare, email: "three@example.com" })).toBe(true);
+    expect(importsAsLead({ ...bare, phone: "2025550113" })).toBe(true);
+    expect(importsAsLead({ ...bare, status: "negotiation" })).toBe(true);
+    expect(importsAsLead({ ...bare, status: "lost" })).toBe(true);
+    expect(importsAsLead({ ...bare, status: "preparation" })).toBe(false);
   });
 
   it("reports what is wrong with a row", () => {

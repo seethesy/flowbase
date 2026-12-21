@@ -7,6 +7,7 @@ import {
   eventExternalKey,
   eventImportFields,
   importsAsLead,
+  isLeadStatus,
   parseEventRow,
   type EventImportRow,
 } from "../../../shared/import-events";
@@ -30,8 +31,9 @@ import { paragraphsDoc, sameRichText } from "../../../shared/rich-text-plain";
 
 // The Events importer, in Settings › Imports. A row whose status is a lead
 // status becomes a lead at that status (its event is made with it at Closing or
-// Closed, as in the app); a row whose status is an event status becomes an
-// event with no lead. The record is linked to the client its contact matches at
+// Closed, as in the app), unless it is at Closing or Closed with no lead
+// details: like a row whose status is an event status, it becomes an event
+// with no lead. The record is linked to the client its contact matches at
 // any status; a row at Closing, Closed or Finished with none gets a client from
 // the row. The import key points at the record (the lead, or the event with no
 // lead), so re-running the file updates the same record and, when nothing in
@@ -89,11 +91,11 @@ async function requireRecord(db: DbLike, id: string) {
 // carries an event status, the lead status that goes with it. Canceled has
 // none: a lead's event is canceled by its lead (canceledByLead refuses the row).
 const leadStatusOf = (row: EventImportRow): LeadStatus =>
-  importsAsLead(row.status) ? row.status : row.status === "pending" ? "closing" : "closed";
+  isLeadStatus(row.status) ? row.status : row.status === "pending" ? "closing" : "closed";
 const canceledByLead = "This row's record is a lead, and a lead's event follows it: to cancel the event, give the row a lead status (Lost, or one before Closing).";
 // The status an event with no lead takes from a row.
 const eventStatusOf = (row: EventImportRow): EventStatus =>
-  !importsAsLead(row.status) ? row.status
+  !isLeadStatus(row.status) ? row.status
     : row.status === "closing" || row.status === "closed" ? eventStatusForLead(row.status) : "canceled";
 
 // The record moves straight to the row's status: the sheet is history, not a
@@ -197,10 +199,14 @@ const leadChanged = (lead: LeadRow, row: EventImportRow) => {
     field === "notes" ? !sameRichText(lead.notes, wanted.notes) : lead[field] !== wanted[field]);
 };
 
-async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImportRow) {
+// Writes what the row changed to its record. Answers the lead as it was
+// before, when the row changed a lead whose event is Canceled: that event
+// isn't written to, so it takes the change once the row's status brings it
+// back (catchUpEvent).
+async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImportRow): Promise<LeadRow | null> {
   const record = await requireRecord(tx, key);
   if (record.kind === "lead") {
-    if (!leadChanged(record.lead, row)) return;
+    if (!leadChanged(record.lead, row)) return null;
     const id = record.lead.id;
     // Lead first, then its event: the order every change of the pair takes.
     const prior = await lockLead(tx, id);
@@ -212,11 +218,12 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
     // The lead's event takes what the row changed (its name, date, time,
     // guests, location and type), as a change made through the proposal does.
     await writeProposalDetailsToEvent(tx, actor, id, prior);
-    return;
+    const [event] = prior.eventId ? await tx.select({ status: events.status }).from(events).where(eq(events.id, prior.eventId)) : [];
+    return event?.status === "canceled" ? prior : null;
   }
   const id = record.event.id;
   const { start, details } = eventChanged(record.event, row);
-  if (!start && !details) return;
+  if (!start && !details) return null;
   const before = await eventSnapshot(tx, id);
   await tx
     .update(events)
@@ -225,6 +232,14 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
   await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
   await emitDomainEvent(tx, { name: "event.updated", entityId: id });
   if (start) await eventChangedEffects(tx, actor, id, "Event date or time changed");
+  return null;
+}
+
+// A Canceled event that the row's status brought back takes what the row
+// changed on its lead (`before`, from updateRecord), so it isn't restored with
+// the details it had when it was canceled. One still Canceled is left as it is.
+async function catchUpEvent(tx: DbLike, actor: Actor, before: LeadRow | null) {
+  if (before) await writeProposalDetailsToEvent(tx, actor, before.id, before);
 }
 
 export const eventsImporter = defineImportModule<EventImportRow>({
@@ -285,7 +300,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
   },
   create: async (tx, actor, row, context) => {
     let id: string;
-    if (importsAsLead(row.status)) {
+    if (importsAsLead(row)) {
       ({ id } = await createLead(
         tx,
         {
@@ -308,6 +323,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
       ));
       await writeAudit(tx, actor, { entityType: "lead", entityId: id, action: "create", before: null, after: await leadSnapshot(tx, id) });
     } else {
+      const status = eventStatusOf(row);
       id = await insertEvent(tx, actor, eventInputSchema.parse({
         title: row.title,
         date: row.date,
@@ -316,7 +332,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
         address: row.venue,
         eventType: clientEventType(row.eventType),
         // Finished is set below, once the row's client is linked or made.
-        status: row.status === "finished" ? "preparation" : row.status,
+        status: status === "finished" ? "preparation" : status,
       }), "import");
     }
     await updateRecord(tx, actor, id, row);
@@ -325,8 +341,9 @@ export const eventsImporter = defineImportModule<EventImportRow>({
     return id;
   },
   update: async (tx, actor, id, row) => {
-    await updateRecord(tx, actor, id, row);
+    const before = await updateRecord(tx, actor, id, row);
     await ensureClient(tx, actor, id, row);
     await setStatus(tx, actor, id, row);
+    await catchUpEvent(tx, actor, before);
   },
 });
