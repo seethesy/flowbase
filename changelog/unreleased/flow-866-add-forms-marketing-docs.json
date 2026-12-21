@@ -1,4 +1,0 @@
-[
-  {"kind": "Improved", "text": "New influencer and New order replace Add influencer and Add order on Marketing, with a Required box, notes behind an ⓘ and a chosen event or person as a bubble.", "area": "Marketing", "link": "/marketing/orders", "keys": ["FLOW-866"]},
-  {"kind": "Improved", "text": "New BEO and New proposal show required fields in a Required box, notes behind an ⓘ and the chosen event as a bubble; New proposal saves with Create proposal.", "area": "Documents", "link": "/proposals", "keys": ["FLOW-867"]}
-]

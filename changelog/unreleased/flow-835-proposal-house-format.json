@@ -1,6 +1,0 @@
-[
-  { "kind": "Improved", "text": "Proposals can print the menu as a centred list under one price line, with custom items highlighted and drink packages as numbered lines with their prices.", "area": "Leads", "link": "/settings?view=templates", "keys": ["FLOW-835"] },
-  { "kind": "Improved", "text": "The base proposal template has a cover page, new pages per section, no empty Drinks, Staffing or Rentals, and signature lines, waiting as a draft to publish.", "area": "Leads", "link": "/settings?view=templates", "keys": ["FLOW-836"] },
-  { "kind": "Fixed", "text": "Printed proposals keep headings, small tables and item details on one page with what follows, and \"# of Guests\" prints in the label's weight and colour.", "area": "Leads", "keys": ["FLOW-837"] },
-  { "kind": "Improved", "text": "Custom section lines no longer need an amount, and the proposal editor's custom rows have column headings and say \"No price\".", "area": "Leads", "keys": ["FLOW-838"] }
-]

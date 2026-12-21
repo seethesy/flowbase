@@ -1,6 +1,0 @@
-[
-  { "kind": "New", "text": "Menu items: keep things served as they are, like a bag of chips, in the recipe book, with an optional stock item for what is on hand and the cost each.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-938", "FLOW-939"] },
-  { "kind": "Improved", "text": "Kitchen › Recipes has a Type column, Recipes and Menu items chips with counts, a Stock column and a New menu for a recipe or a menu item.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-939"] },
-  { "kind": "Improved", "text": "Dish pickers on menus and proposals list recipes and menu items together, each with its type.", "area": "Kitchen", "keys": ["FLOW-939"] },
-  { "kind": "Improved", "text": "A recipe page has jump links to Ingredients, Directions, Notes, Photos and Associated items, and empty sections say so.", "area": "Kitchen", "keys": ["FLOW-940"] }
-]

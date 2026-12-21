@@ -1,4 +1,0 @@
-[
-  { "kind": "Fixed", "text": "The Salespeople box lists the salespeople again when you click it, in New event, New lead, New client and every other form that has it.", "area": "Leads", "keys": ["FLOW-882"] },
-  { "kind": "Fixed", "text": "Lists and ⓘ hints inside pop-up forms open right next to their box and show in full, like the Tab list when adding a Canva design and the Needs approval hint in New task.", "area": "Other", "keys": ["FLOW-883"] }
-]

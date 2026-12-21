@@ -1,5 +1,0 @@
-[
-  { "kind": "Improved", "text": "Marketing pages no longer show a Notes link or Collapse in the header, and their tables can't be folded away. Tab notes are still on Marketing › Notes.", "area": "Marketing", "link": "/marketing/overview", "keys": ["FLOW-886"] },
-  { "kind": "Improved", "text": "Marketing › Events has just a search box and New event, and lists upcoming events first, then past events.", "area": "Marketing", "link": "/marketing/events", "keys": ["FLOW-887"] },
-  { "kind": "Improved", "text": "Influencers, Social leads, Partners and Orders have just a search box and their add button above the table.", "area": "Marketing", "link": "/marketing/influencers", "keys": ["FLOW-888"] }
-]

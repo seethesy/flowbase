@@ -1,6 +1,0 @@
-[
-  { "kind": "Improved", "text": "A lead and its event are now two linked records: the lead keeps the sales statuses, and the event has its own, Pending, Preparation and Finished.", "area": "Leads", "keys": ["FLOW-895", "FLOW-896"] },
-  { "kind": "New", "text": "A lead that reaches Closing or Closed gets its event and BEO made for it, and the two stay in step: Closing is Pending, Closed is Preparation.", "area": "Events", "keys": ["FLOW-897"] },
-  { "kind": "Improved", "text": "A lead and its event share their salespeople: assigning either one assigns both, so whoever has the lead can open its event.", "area": "Leads", "keys": ["FLOW-897"] },
-  { "kind": "Improved", "text": "An event that has a lead is canceled, and brought back, by moving its lead.", "area": "Events", "keys": ["FLOW-897"] }
-]

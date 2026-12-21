@@ -1,4 +1,0 @@
-[
-  { "kind": "Improved", "text": "The opening logo screen now plays on every load, a little slower, and the sidebar shows your business name from the start.", "area": "Other", "keys": ["FLOW-891"] },
-  { "kind": "Improved", "text": "Moving between pages fades smoothly into the finished page instead of grey loading bars.", "area": "Other", "keys": ["FLOW-892"] }
-]

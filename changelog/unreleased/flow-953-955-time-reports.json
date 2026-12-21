@@ -1,5 +1,0 @@
-[
-  { "kind": "Improved", "text": "Time tracking groups work into Sales, Event planning, Operations and Other, with a legend, and hovering a part of a split shows its group total and kinds.", "area": "Other", "link": "/sales/time-tracking", "keys": ["FLOW-953"] },
-  { "kind": "Improved", "text": "Time tracking's By date view groups time by day, with one row per person that opens to show what they worked on.", "area": "Other", "link": "/sales/time-tracking?view=by-date", "keys": ["FLOW-954"] },
-  { "kind": "Fixed", "text": "Time tracking's By event view shows time again, with one row per event or lead and the lead, proposals, BEO and tasks it counts.", "area": "Other", "link": "/sales/time-tracking?view=by-event", "keys": ["FLOW-955"] }
-]

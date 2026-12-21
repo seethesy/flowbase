@@ -1,4 +1,0 @@
-[
-  { "kind": "New", "text": "Every lead has its own page: the inquiry, contact, source, notes, conversations and proposal, with a link to its event once it has one.", "area": "Leads", "link": "/leads", "keys": ["FLOW-898"] },
-  { "kind": "Improved", "text": "The event page shows its lead as one Lead card with Open lead, the lead's proposal read-only, and a status of Pending, Preparation or Finished.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-899"] }
-]

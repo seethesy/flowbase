@@ -1,3 +1,0 @@
-[
-  { "kind": "New", "text": "Soft sounds play on opening, page changes, presses, saves, deletes, errors and new messages, one per action; turn them off with Sounds in the profile menu or My settings.", "area": "Settings", "link": "/settings?view=notifications", "keys": ["FLOW-893"] }
-]

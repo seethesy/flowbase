@@ -1,3 +1,0 @@
-[
-  { "kind": "Improved", "text": "Each Dashboard card now fills in on its own as soon as its information arrives, instead of all cards waiting for the slowest one.", "area": "Other", "link": "/", "keys": ["FLOW-949"] }
-]

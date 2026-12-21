@@ -1,4 +1,0 @@
-[
-  { "kind": "Fixed", "text": "An event's kitchen menu page shows where it is at the top, Workspace / Kitchen / the event's name, instead of \"Page not found\", and Kitchen takes you back to the Kitchen overview.", "area": "Kitchen", "link": "/kitchen/overview", "keys": ["FLOW-854"] },
-  { "kind": "Improved", "text": "The path at the top of every page now always shows where the page lives, such as Workspace / Sales / Invoices / INV-1042, with the record's own name, however you got there.", "area": "Other", "keys": ["FLOW-855"] }
-]

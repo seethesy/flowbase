@@ -1,5 +1,0 @@
-[
-  { "kind": "Fixed", "text": "Rentals on a proposal sent before the lead reached Closing are now reserved for the event as soon as the event is made.", "area": "Leads", "keys": ["FLOW-967"] },
-  { "kind": "Fixed", "text": "An Events import row at Closing or Closed with no contact, email or phone now makes only the event, without a lead.", "area": "Settings", "link": "/settings?view=imports", "keys": ["FLOW-970"] },
-  { "kind": "Fixed", "text": "Importing a lost lead's row again at Closing or Closed brings its event back with the row's new start time, venue and guests.", "area": "Settings", "link": "/settings?view=imports", "keys": ["FLOW-968"] }
-]

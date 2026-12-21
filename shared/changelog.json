@@ -1,18 +1,1500 @@
 {
   "versions": [
     {
+      "version": "0.2.0",
+      "date": "2026-12-21",
+      "entries": [
+        {
+          "kind": "New",
+          "text": "The Events calendar has a Truck assignments layer that shows when each truck leaves for an event and when it is back.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-228"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "The Events calendar has an Expected deliveries layer that shows vendor orders on the day they are due to arrive, for those who place orders.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-229"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Settings › My settings has a Calendar feed card with a private address you can add to Google Calendar or another calendar app to see your events and shifts there.",
+          "area": "Settings",
+          "link": "/settings?view=notifications",
+          "keys": [
+            "FLOW-68"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Marketing › Influencers lists the influencers you work with, their handles and follower counts, with a star for favorites and a page for each.",
+          "area": "Marketing",
+          "link": "/marketing/influencers",
+          "keys": [
+            "FLOW-782"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Social leads: a lead from Instagram, Facebook, TikTok or LinkedIn asks for the person's handle and shows on the Influencers tab's Social leads view too.",
+          "area": "Marketing",
+          "link": "/marketing/influencers",
+          "keys": [
+            "FLOW-783"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "An event page's Influencers card tags who posted about, attended or hosted the event, with their posts and the numbers each reached; the influencer's page lists the event.",
+          "area": "Marketing",
+          "keys": [
+            "FLOW-784"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Email on an influencer's page drafts from the Influencers email templates and notes the draft in their activity.",
+          "area": "Marketing",
+          "keys": [
+            "FLOW-809"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Marketing › Content is a library of event photos and videos, kept at full size, with an album per event and a General album for the rest.",
+          "area": "Marketing",
+          "link": "/marketing",
+          "keys": [
+            "FLOW-788",
+            "FLOW-789"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Anyone can upload photos and videos up to 200 MB to Marketing › Content and download the originals; Marketing marks what is Ready to post or Posted.",
+          "area": "Marketing",
+          "link": "/marketing",
+          "keys": [
+            "FLOW-788",
+            "FLOW-789"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "An event's page has a Photos and videos button that opens that event's album.",
+          "area": "Events",
+          "keys": [
+            "FLOW-789"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Marketing › Events lists the events flagged \"Show on Marketing › Events\" with their poster, menu, schedule and Canva designs; New event there starts internal.",
+          "area": "Marketing",
+          "link": "/marketing/events",
+          "keys": [
+            "FLOW-790"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Marketing › Partners lists photographers, videographers and event partners with their handles, contact and a status for Marketing; Add partner saves them as vendors.",
+          "area": "Marketing",
+          "link": "/marketing/partners",
+          "keys": [
+            "FLOW-791"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Marketing › Orders tracks UPS orders by hand with a tracking link and who picks each up; the pickup person is told when named and when the order is ready.",
+          "area": "Marketing",
+          "link": "/marketing/orders",
+          "keys": [
+            "FLOW-792"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "An event or lead can have several salespeople. Pick them in Edit, New event and New lead; the first one is the lead salesperson, and each salesperson sees the lead in My Leads.",
+          "area": "Leads",
+          "link": "/leads",
+          "keys": [
+            "FLOW-793",
+            "FLOW-794"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Salespeople show as person bubbles in tables, on the calendar and in the kitchen overview, two by name and then +N. The Owner filters match any of them.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-794"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The client picker on New event and the event page offers Internal (no client) first, which turns the Internal event switch on; picking a client turns it off.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-795"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Help & resources shows what's new in this version, with a page listing every version.",
+          "area": "Help",
+          "link": "/help/changelog",
+          "keys": [
+            "FLOW-796",
+            "FLOW-798"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "After an update, a small note says what changed. Close it and it stays closed.",
+          "area": "Help",
+          "keys": [
+            "FLOW-798"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Help & resources shows which version of Flowbase you are using.",
+          "area": "Help",
+          "link": "/help",
+          "keys": [
+            "FLOW-797"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Events made with New event or brought in by an import no longer show Needs review, and their Source reads Added in app or Imported.",
+          "area": "Leads",
+          "link": "/leads",
+          "keys": [
+            "FLOW-810"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "A client can have several salespeople. Each one sees the client, and the client page and the Clients list show them all.",
+          "area": "Other",
+          "link": "/sales/network",
+          "keys": [
+            "FLOW-811"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The sales tracker has an Event salespeople column naming everyone who sells each event.",
+          "area": "Other",
+          "link": "/sales/analytics",
+          "keys": [
+            "FLOW-811"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Page editing needs a window at least 1024 pixels wide. On a narrower screen Edit page is hidden, and record Edit and Notes still work.",
+          "area": "Settings",
+          "keys": [
+            "FLOW-822"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Every note has a History: see earlier saved versions, grouped by who edited and when, open one to read it, and restore it if you can edit the note.",
+          "area": "Documents",
+          "link": "/documents/notes",
+          "keys": [
+            "FLOW-812"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "The event Notes card has a History too: read earlier versions of an event's notes and put one back.",
+          "area": "Events",
+          "keys": [
+            "FLOW-813"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Settings has a My settings tab for everyone, Admins included: your notifications and Google Calendar. The calendar shows a short notice when Google Calendar needs reconnecting.",
+          "area": "Settings",
+          "link": "/settings?view=notifications",
+          "keys": [
+            "FLOW-814"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Dark mode: pick Light, Dark or Match my device in My settings › Appearance. It follows you to every device; printouts, PDFs and client previews stay light.",
+          "area": "Settings",
+          "link": "/settings?view=notifications",
+          "keys": [
+            "FLOW-816"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Email and proposal templates have Your name, email, phone and title fields that fill in from whoever is signed in, and the starter emails sign off with them.",
+          "area": "Settings",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-817"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Everyone who drafts emails can keep their own email templates beside the company's, make their own copy of a company template, and pick from My templates first.",
+          "area": "Settings",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-818"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "The Admin sees everyone's personal email templates and can make a good one a company template for everyone.",
+          "area": "Settings",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-818"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Anyone who writes proposals can make their own copy of a company proposal template, change its sections and wording, and keep the company's style.",
+          "area": "Settings",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-819"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New from template asks which template to start from when there is more than one, with your own templates listed after the company's.",
+          "area": "Leads",
+          "keys": [
+            "FLOW-819"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "The Admin sees everyone's personal proposal templates and can make one a company template with its own style.",
+          "area": "Settings",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-819"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "On a phone, tapping a day on the events calendar opens that day under the month with its events in full; tap one to open it.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-820"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "The events calendar has a Schedule view that lists the month's events and tasks day by day.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-821"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "On a phone, month days show the names of up to two events instead of dots when there is room.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-821"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Event pages and Event operations show just Edit, Documents and More beside the name; Operations, Photos and videos, Email, Cards and Archive are under More.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-825"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Proposal, BEO and invoice pages show Edit (Mark paid on invoices), Documents and More; Print and the other tools are under More, and Documents opens the event's other documents.",
+          "area": "Documents",
+          "link": "/sales/invoices",
+          "keys": [
+            "FLOW-826"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Client, venue, vendor, staff, item, recipe, task, order list, influencer and kitchen menu pages keep just their main action and Edit; Archive, Message, Email and the rest are under More.",
+          "area": "Other",
+          "link": "/sales/network",
+          "keys": [
+            "FLOW-827"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Client pages have one Edit at the top, like events: change the name, client facts and contacts together, then Save changes once. Long values in Client facts wrap instead of being cut off.",
+          "area": "Other",
+          "link": "/sales/network",
+          "keys": [
+            "FLOW-828"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Venue pages have one Edit at the top too: change the venue's facts, areas and contacts together, then Save changes once.",
+          "area": "Other",
+          "link": "/sales/network?view=venues",
+          "keys": [
+            "FLOW-829"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Vendor and partner pages have one Edit at the top: change the ordering facts, instructions, contacts, or a partner's handles and status together, then Save changes once.",
+          "area": "Inventory",
+          "link": "/vendors",
+          "keys": [
+            "FLOW-829"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Staff pages have one Edit at the top: change skills, details, the employee and staff profile and notes together, then Save changes once.",
+          "area": "Staffing",
+          "link": "/staff",
+          "keys": [
+            "FLOW-830"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "SOP pages have one Edit at the top: change the title, category and procedure together, then Save changes; each save adds a version to Edit history.",
+          "area": "Other",
+          "link": "/sops",
+          "keys": [
+            "FLOW-830"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Inventory item pages have one Edit at the top: change the item's facts, details and purchasing together, then Save changes. Record movement, Count and Transfer work as before.",
+          "area": "Inventory",
+          "link": "/inventory",
+          "keys": [
+            "FLOW-831"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "An older Master item with no Item or Subitem opens in Edit with its name filled, and saving keeps the name.",
+          "area": "Inventory",
+          "link": "/inventory",
+          "keys": [
+            "FLOW-831"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Recipe pages have one Edit at the top: change the dish, ingredients, method, tags and associated items together, then Save changes once.",
+          "area": "Kitchen",
+          "link": "/recipes",
+          "keys": [
+            "FLOW-831"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Task pages have one Edit at the top: change the details and notes together, then Save changes once. The status and Pick up still work without it.",
+          "area": "Other",
+          "link": "/tasks",
+          "keys": [
+            "FLOW-832"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Order lists have one Edit at the top: change quantities, vendors and notes, add or remove items, then Save changes once. Submitting with unsaved changes asks to save first.",
+          "area": "Inventory",
+          "link": "/inventory/order",
+          "keys": [
+            "FLOW-832"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Invoices have one Edit at the top: change line items, fees, discounts, taxes and payment instructions together, then Save changes once. Mark paid still works without it.",
+          "area": "Documents",
+          "link": "/sales/invoices",
+          "keys": [
+            "FLOW-833"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Influencer pages look like the other record pages, with At a glance at the top, and Edit changes their profile, channels, contact details and notes right on the page.",
+          "area": "Marketing",
+          "link": "/marketing/influencers",
+          "keys": [
+            "FLOW-834"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Proposals can print the menu as a centred list under one price line, with custom items highlighted and drink packages as numbered lines with their prices.",
+          "area": "Leads",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-835"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The base proposal template has a cover page, new pages per section, no empty Drinks, Staffing or Rentals, and signature lines, waiting as a draft to publish.",
+          "area": "Leads",
+          "link": "/settings?view=templates",
+          "keys": [
+            "FLOW-836"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Printed proposals keep headings, small tables and item details on one page with what follows, and \"# of Guests\" prints in the label's weight and colour.",
+          "area": "Leads",
+          "keys": [
+            "FLOW-837"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Custom section lines no longer need an amount, and the proposal editor's custom rows have column headings and say \"No price\".",
+          "area": "Leads",
+          "keys": [
+            "FLOW-838"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "In the BEO editor every dish, custom item, drink, staff line and setup line can carry its own note, and each menu group's kitchen note sits right under its dishes.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-840"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Recipes have a BEO note that a dish or drink starts with on every new BEO; notes print in italics under their lines on the BEO and show on the kitchen's event menu, never on the proposal.",
+          "area": "Kitchen",
+          "keys": [
+            "FLOW-841"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Overridden BEO sections show each line as one compact row, and the printed BEO keeps a drink package, a menu heading with its first dish and a line with its note on one page.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-842"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The proposal editor is shorter and calmer: soft section cards, one-line dish rows you can drag, and a strip with the per-guest price and the food total.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-843"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "The proposal editor explains its totals in two cards, How Food is totalled and How Drinks print, beside the sections on wide screens.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-843"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The BEO editor looks like the proposal editor: soft section cards with a state chip, one header with Approve as the main button, and the menu and drinks as plain lines until you override them.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-844"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "New client beside the client picker is one tidy button in the proposal editor, the BEO editor and the event page's Edit.",
+          "area": "Events",
+          "keys": [
+            "FLOW-844"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Settings › Templates opens on the default proposal template, with the template list beside the builder, Blocks and Style as tabs, and a live preview beside the builder on wide screens.",
+          "area": "Settings",
+          "keys": [
+            "FLOW-845"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "BEO and invoice templates call their event blocks Section from the event and name them Menu, Drinks, Staff or Setup; the BEO editor's colour key uses the same words.",
+          "area": "Settings",
+          "keys": [
+            "FLOW-845"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The proposal editor fits a phone: section chips at the top, lines edited in a sheet from the bottom, and a bar with the total, Preview and Save version.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-846"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The BEO editor fits a phone: section chips at the top, line notes written in a sheet from the bottom, and a bar with Preview and Save version.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-847"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The Influencers card shows only on marketing events and events with someone tagged, with one tidy row per person; turn it on for any event under More › Cards.",
+          "area": "Events",
+          "keys": [
+            "FLOW-848"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "More › Cards on an event lists Canva designs under Marketing, greyed until a design is tagged with the event.",
+          "area": "Events",
+          "keys": [
+            "FLOW-848"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "A new card added to a page whose layout was arranged joins at the bottom of the right column, marked New in the layout editor, instead of at the top.",
+          "area": "Other",
+          "keys": [
+            "FLOW-849"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Editing an event's header now lays the date, times, venue, address, guests and salespeople across the whole header, with Cancel and Save changes beside the name and a small × to clear a time.",
+          "area": "Events",
+          "keys": [
+            "FLOW-850"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Cards side by side on a record page keep their own height instead of stretching to match a taller neighbour, so short cards like Payments no longer leave a tall empty box.",
+          "area": "Other",
+          "keys": [
+            "FLOW-850"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "When the line under an event's name wraps, a new line no longer starts with a stray dot.",
+          "area": "Events",
+          "keys": [
+            "FLOW-850"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "An empty pull list card now says there is nothing to pull yet, without a Needs a check flag or a Print button.",
+          "area": "Events",
+          "keys": [
+            "FLOW-850"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Marketing › Overview shows what is coming up: upcoming marketing events, open orders, influencers tagged but not posted yet, and new content to review.",
+          "area": "Marketing",
+          "link": "/marketing/overview",
+          "keys": [
+            "FLOW-851"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Marketing › Content has a New filter, and Marketing › Analytics is listed only once an Admin adds a card to it.",
+          "area": "Marketing",
+          "link": "/marketing",
+          "keys": [
+            "FLOW-851"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Marketing › Events fits its page: filters on one row, buttons on the next, a tidier table without Canva designs by default, and one card per event on a phone.",
+          "area": "Marketing",
+          "link": "/marketing/events",
+          "keys": [
+            "FLOW-852"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Each Marketing tab's notes now live on Marketing › Notes and its Canva designs on Overview, with filter chips per tab; each tab links to both from its header.",
+          "area": "Marketing",
+          "link": "/marketing/notes",
+          "keys": [
+            "FLOW-853"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Marketing › Influencers shows Followers as one right-aligned number, naming the channel on hover, and sorts people with no count last.",
+          "area": "Marketing",
+          "link": "/marketing/influencers",
+          "keys": [
+            "FLOW-853"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "An event's kitchen menu page shows where it is at the top, Workspace / Kitchen / the event's name, instead of \"Page not found\", and Kitchen takes you back to the Kitchen overview.",
+          "area": "Kitchen",
+          "link": "/kitchen/overview",
+          "keys": [
+            "FLOW-854"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The path at the top of every page now always shows where the page lives, such as Workspace / Sales / Invoices / INV-1042, with the record's own name, however you got there.",
+          "area": "Other",
+          "keys": [
+            "FLOW-855"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New task is a quick add: type a title, and Manager, Assignee, Due, Event and Type start filled in as chips you can change.",
+          "area": "Other",
+          "link": "/tasks",
+          "keys": [
+            "FLOW-859"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "A task can be due on a day with no time: it shows the date alone, stays due all that day and turns overdue the next morning.",
+          "area": "Other",
+          "link": "/tasks",
+          "keys": [
+            "FLOW-858"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Tasks no longer show a priority, and task screens say Assignee and Manager. The Tasks page's manager filter reads Any manager.",
+          "area": "Other",
+          "link": "/tasks",
+          "keys": [
+            "FLOW-858"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New event is tidier: hints sit behind an ⓘ, a chosen client or venue shows as a bubble with ×, and missing fields are flagged only after you press Create event.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-856"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "People pickers show only each person's name, without a No account note.",
+          "area": "Staffing",
+          "keys": [
+            "FLOW-857"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New client and New venue mark Name as required, show a missing name under the field, and keep hints behind an ⓘ; a client can be created from its name alone.",
+          "area": "Other",
+          "link": "/sales/network",
+          "keys": [
+            "FLOW-860"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Create client on New event has labels on its fields, starts as Organization like New client, and shows a missing name under the field.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-860"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New lead marks Source and Name as required, groups the other fields under Contact and Event, and picks Event type from your Event types list.",
+          "area": "Leads",
+          "link": "/leads",
+          "keys": [
+            "FLOW-861"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Record payment marks Amount and Date received as required, shows a missing amount under the field, and keeps the card-number warning behind Reference's ⓘ.",
+          "area": "Events",
+          "keys": [
+            "FLOW-862"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Adding staff without an account and inviting staff mark the required fields and show what's missing under each field, with each form's note behind an ⓘ.",
+          "area": "Staffing",
+          "link": "/staff",
+          "keys": [
+            "FLOW-863"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New vendor and New item open with the name in a Required box and their tips behind ⓘ, and New item shows Ratio only for supplies the pull list scales by guests.",
+          "area": "Inventory",
+          "link": "/inventory",
+          "keys": [
+            "FLOW-864"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New recipe opens with the name in a Required box and its tips behind ⓘ, so the form reads shorter, and its button reads Create recipe.",
+          "area": "Kitchen",
+          "link": "/recipes",
+          "keys": [
+            "FLOW-865"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New influencer and New order replace Add influencer and Add order on Marketing, with a Required box, notes behind an ⓘ and a chosen event or person as a bubble.",
+          "area": "Marketing",
+          "link": "/marketing/orders",
+          "keys": [
+            "FLOW-866"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "New BEO and New proposal show required fields in a Required box, notes behind an ⓘ and the chosen event as a bubble; New proposal saves with Create proposal.",
+          "area": "Documents",
+          "link": "/proposals",
+          "keys": [
+            "FLOW-867"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Creating a record shows a green check on the button, the new row glows in its list, and a short message names it with an Open link.",
+          "area": "Other",
+          "keys": [
+            "FLOW-868"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Ace CRM opens with its logo, the sidebar slides in and the page fades up, once per tab. Moving between pages now fades smoothly.",
+          "area": "Other",
+          "keys": [
+            "FLOW-869"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Empty tables and cards share one look: an icon, one line and a button to add the first one. A filtered table offers Clear filters.",
+          "area": "Other",
+          "keys": [
+            "FLOW-870"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Customize on the Dashboard lets you pick your cards, choose 1, 2 or 3 columns and drag cards where you want them; your layout follows you to every device.",
+          "area": "Other",
+          "link": "/",
+          "keys": [
+            "FLOW-871",
+            "FLOW-872"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "To make an event internal, pick Internal as its Event type on New event or in the event's Edit; the Internal event switch is gone.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-873",
+            "FLOW-874"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Existing internal events now show Internal as their event type; their History keeps the type they had before.",
+          "area": "Events",
+          "keys": [
+            "FLOW-873"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Settings › Lists › Event types shows Internal last with a lock: it is built in and can't be renamed or archived.",
+          "area": "Settings",
+          "link": "/settings?view=lists",
+          "keys": [
+            "FLOW-873",
+            "FLOW-874"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Settings › Events › Automatic tasks: choose which booked events each task template adds its tasks to (all events or chosen event types) and who gets each task.",
+          "area": "Settings",
+          "link": "/settings?view=events&tab=automatic-tasks",
+          "keys": [
+            "FLOW-876"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Task templates can give each task to a person or to the event's salespeople, and can add their tasks to events already booked.",
+          "area": "Events",
+          "keys": [
+            "FLOW-875"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "On the staffing sheet you can collapse an event to one line showing how many roles are filled, or use Collapse all and Expand all. Your choice is remembered.",
+          "area": "Staffing",
+          "link": "/staffing/schedule",
+          "keys": [
+            "FLOW-878"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Staffing has a My schedule tab with your shifts and your availability side by side. The Schedule tab is now only for those who plan the crew.",
+          "area": "Staffing",
+          "link": "/staffing/my-schedule",
+          "keys": [
+            "FLOW-879"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "The Salespeople box lists the salespeople again when you click it, in New event, New lead, New client and every other form that has it.",
+          "area": "Leads",
+          "keys": [
+            "FLOW-882"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Lists and ⓘ hints inside pop-up forms open right next to their box and show in full, like the Tab list when adding a Canva design and the Needs approval hint in New task.",
+          "area": "Other",
+          "keys": [
+            "FLOW-883"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Marketing pages no longer show a Notes link or Collapse in the header, and their tables can't be folded away. Tab notes are still on Marketing › Notes.",
+          "area": "Marketing",
+          "link": "/marketing/overview",
+          "keys": [
+            "FLOW-886"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Marketing › Events has just a search box and New event, and lists upcoming events first, then past events.",
+          "area": "Marketing",
+          "link": "/marketing/events",
+          "keys": [
+            "FLOW-887"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Influencers, Social leads, Partners and Orders have just a search box and their add button above the table.",
+          "area": "Marketing",
+          "link": "/marketing/influencers",
+          "keys": [
+            "FLOW-888"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Collapsing or expanding the sidebar now slides it smoothly, with the page moving along instead of jumping; on a phone the menu slides in from the left.",
+          "area": "Other",
+          "keys": [
+            "FLOW-889"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Long pages show round Back to top and Jump to bottom buttons at the bottom right that scroll smoothly to either end.",
+          "area": "Other",
+          "keys": [
+            "FLOW-890"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The opening logo screen now plays on every load, a little slower, and the sidebar shows your business name from the start.",
+          "area": "Other",
+          "keys": [
+            "FLOW-891"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Moving between pages fades smoothly into the finished page instead of grey loading bars.",
+          "area": "Other",
+          "keys": [
+            "FLOW-892"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Soft sounds play on opening, page changes, presses, saves, deletes, errors and new messages, one per action; turn them off with Sounds in the profile menu or My settings.",
+          "area": "Settings",
+          "link": "/settings?view=notifications",
+          "keys": [
+            "FLOW-893"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "A lead and its event are now two linked records: the lead keeps the sales statuses, and the event has its own, Pending, Preparation and Finished.",
+          "area": "Leads",
+          "keys": [
+            "FLOW-895",
+            "FLOW-896"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "A lead that reaches Closing or Closed gets its event and BEO made for it, and the two stay in step: Closing is Pending, Closed is Preparation.",
+          "area": "Events",
+          "keys": [
+            "FLOW-897"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "A lead and its event share their salespeople: assigning either one assigns both, so whoever has the lead can open its event.",
+          "area": "Leads",
+          "keys": [
+            "FLOW-897"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "An event that has a lead is canceled, and brought back, by moving its lead.",
+          "area": "Events",
+          "keys": [
+            "FLOW-897"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Every lead has its own page: the inquiry, contact, source, notes, conversations and proposal, with a link to its event once it has one.",
+          "area": "Leads",
+          "link": "/leads",
+          "keys": [
+            "FLOW-898"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The event page shows its lead as one Lead card with Open lead, the lead's proposal read-only, and a status of Pending, Preparation or Finished.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-899"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Leads › Overview and Sales › Pipeline list leads: a row opens the lead, and a new Event column shows the lead's event with its status once it has one.",
+          "area": "Leads",
+          "link": "/sales/pipeline",
+          "keys": [
+            "FLOW-900"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Events show their own statuses, Pending, Preparation and Finished, in soft colored pills; a Canceled event shows only when the status filter has Canceled ticked.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": [
+            "FLOW-901"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Settings › Fields lists Lead and Event as separate record types: a lead's fields (Source, Budget, contact) are on Lead, and fields you had hidden moved to the type that has them.",
+          "area": "Settings",
+          "link": "/settings?view=events",
+          "keys": [
+            "FLOW-902"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Record payment can't record the same payment twice: the button waits while the payment is saved.",
+          "area": "Events",
+          "keys": [
+            "FLOW-907"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "New BEO can't create a second BEO from a double press: Create BEO waits while the BEO is made.",
+          "area": "Documents",
+          "link": "/beos",
+          "keys": [
+            "FLOW-908"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "In New proposal, a title filled in from the event changes with the event when you pick another one; a title you typed stays.",
+          "area": "Leads",
+          "link": "/proposals",
+          "keys": [
+            "FLOW-906"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Invite staff counts an email that isn't a valid address as not filled in, and shows the reminder at the top until it is fixed.",
+          "area": "Staffing",
+          "link": "/staff",
+          "keys": [
+            "FLOW-904"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "New client on an event no longer adds the organization's own name as a contact; type a Contact name to add the person you deal with.",
+          "area": "Events",
+          "keys": [
+            "FLOW-905"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Word proposals and BEOs with large photos import without slowing the page, and a Word file too large to read says so when you import it as a BEO.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-909"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "An invoice's stored PDF always shows its latest edit, even when edits or payments come in quick succession.",
+          "area": "Documents",
+          "keys": [
+            "FLOW-914"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Making the same client recipe book twice at once adds two versions of one book instead of a second book.",
+          "area": "Kitchen",
+          "keys": [
+            "FLOW-914"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "If Flowbase can't read the roles and permissions for a moment, it asks you to try again instead of falling back to each role's default access.",
+          "area": "Settings",
+          "keys": [
+            "FLOW-916"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Only the person who added a setup photo on the day, or someone who can edit the event, can rename, reorder or remove it.",
+          "area": "Events",
+          "keys": [
+            "FLOW-917"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Only people who can edit a note can pin or unpin it.",
+          "area": "Documents",
+          "link": "/documents/notes",
+          "keys": [
+            "FLOW-917"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "A role with Vendors write access can add and remove a vendor's files without also needing Inventory write access.",
+          "area": "Inventory",
+          "keys": [
+            "FLOW-917"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Task templates no longer add tasks to events on their own. Press Generate tasks on an event to review its suggested tasks, tick the ones you want and create them together.",
+          "area": "Events",
+          "keys": [
+            "FLOW-920",
+            "FLOW-921"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Settings › Events › Automatic tasks is now Suggested tasks: choose which events each task template is suggested for.",
+          "area": "Settings",
+          "link": "/settings?view=events&tab=automatic-tasks",
+          "keys": [
+            "FLOW-922"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "New task has Add several: type or paste several tasks at once with a shared due date, assignee and event, and create them in one go.",
+          "area": "Other",
+          "link": "/tasks",
+          "keys": [
+            "FLOW-923"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "A small quick actions bar sits at the bottom of every page. Collapse tucks it into an Actions tab, and it stays the way you left it.",
+          "area": "Other",
+          "keys": [
+            "FLOW-924"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Pin a lead or event to the quick actions bar, then jump to its lead, proposal, event, BEO, tasks, pull lists or kitchen menu from any page. Your pin follows you to other devices.",
+          "area": "Other",
+          "keys": [
+            "FLOW-927"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Dictate on the action bar: speak for up to a minute, check and fix the text, then insert it into the box you were typing in, or copy it.",
+          "area": "Other",
+          "keys": [
+            "FLOW-926",
+            "FLOW-929"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Taskify on the action bar turns selected lines of text into tasks you check in a review list before creating them, and a line holding only a date becomes the due date of the task beside it.",
+          "area": "Other",
+          "keys": [
+            "FLOW-930"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Taskify's Say the tasks lets you say a few tasks aloud, fix the transcript, then review the tasks before anything is created.",
+          "area": "Other",
+          "keys": [
+            "FLOW-931"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Menu items: keep things served as they are, like a bag of chips, in the recipe book, with an optional stock item for what is on hand and the cost each.",
+          "area": "Kitchen",
+          "link": "/recipes",
+          "keys": [
+            "FLOW-938",
+            "FLOW-939"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Kitchen › Recipes has a Type column, Recipes and Menu items chips with counts, a Stock column and a New menu for a recipe or a menu item.",
+          "area": "Kitchen",
+          "link": "/recipes",
+          "keys": [
+            "FLOW-939"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Dish pickers on menus and proposals list recipes and menu items together, each with its type.",
+          "area": "Kitchen",
+          "keys": [
+            "FLOW-939"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "A recipe page has jump links to Ingredients, Directions, Notes, Photos and Associated items, and empty sections say so.",
+          "area": "Kitchen",
+          "keys": [
+            "FLOW-940"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Tables no longer reload by themselves every second or two while nobody is using them.",
+          "area": "Other",
+          "keys": [
+            "FLOW-946"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "When a table updates with someone else's changes, it no longer dims or jumps: your scroll, search, selected rows and a cell you are typing in stay as they were.",
+          "area": "Other",
+          "keys": [
+            "FLOW-947"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Tables that take a moment to load show their column headers and grey rows in place of a Loading line, so the page no longer jumps when the rows arrive.",
+          "area": "Other",
+          "link": "/inventory",
+          "keys": [
+            "FLOW-948"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Every page loads the same way: lists, Dashboard cards, record pages and forms show their own shape in grey until the details arrive, and the sidebar and header stay put.",
+          "area": "Other",
+          "keys": [
+            "FLOW-949"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Settings › Staff's Staff access list shows ten people a page by default, so the People tab stays short; Search finds anyone else.",
+          "area": "Settings",
+          "link": "/settings?view=staff",
+          "keys": [
+            "FLOW-948"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Each Dashboard card now fills in on its own as soon as its information arrives, instead of all cards waiting for the slowest one.",
+          "area": "Other",
+          "link": "/",
+          "keys": [
+            "FLOW-949"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Time tracking groups work into Sales, Event planning, Operations and Other, with a legend, and hovering a part of a split shows its group total and kinds.",
+          "area": "Other",
+          "link": "/sales/time-tracking",
+          "keys": [
+            "FLOW-953"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Time tracking's By date view groups time by day, with one row per person that opens to show what they worked on.",
+          "area": "Other",
+          "link": "/sales/time-tracking?view=by-date",
+          "keys": [
+            "FLOW-954"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Time tracking's By event view shows time again, with one row per event or lead and the lead, proposals, BEO and tasks it counts.",
+          "area": "Other",
+          "link": "/sales/time-tracking?view=by-event",
+          "keys": [
+            "FLOW-955"
+          ]
+        },
+        {
+          "kind": "New",
+          "text": "Settings › App analytics shows Admins where work takes longest: time and clicks per booked job, the path from inquiry to booked, repeated hand work and each workflow.",
+          "area": "Settings",
+          "link": "/settings?view=analytics",
+          "keys": [
+            "FLOW-961",
+            "FLOW-963",
+            "FLOW-964"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "The time tracking notice now also says Flowbase counts clicks, steps and errors, shows people as numbered codes and never keeps typing, notes or audio.",
+          "area": "Help",
+          "keys": [
+            "FLOW-962"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Rentals on a proposal sent before the lead reached Closing are now reserved for the event as soon as the event is made.",
+          "area": "Leads",
+          "keys": [
+            "FLOW-967"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "An Events import row at Closing or Closed with no contact, email or phone now makes only the event, without a lead.",
+          "area": "Settings",
+          "link": "/settings?view=imports",
+          "keys": [
+            "FLOW-970"
+          ]
+        },
+        {
+          "kind": "Fixed",
+          "text": "Importing a lost lead's row again at Closing or Closed brings its event back with the row's new start time, venue and guests.",
+          "area": "Settings",
+          "link": "/settings?view=imports",
+          "keys": [
+            "FLOW-968"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Sales › Invoices and the Sales overview's unpaid invoices no longer list invoices of archived events; the invoice still shows on its event.",
+          "area": "Documents",
+          "link": "/sales/invoices",
+          "keys": [
+            "FLOW-971"
+          ]
+        },
+        {
+          "kind": "Improved",
+          "text": "Payment due and payment overdue reminders go out once per payment instead of repeating about once a month while it stays unpaid.",
+          "area": "Events",
+          "keys": [
+            "FLOW-972"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.1.0",
       "date": "2026-12-09",
       "entries": [
-        { "kind": "New", "text": "Leads come in from the website, Thumbtack and email, and move from first contact to a booked event.", "area": "Leads", "link": "/leads" },
-        { "kind": "New", "text": "Every event has one page with its details, timeline, staffing, BEOs and documents.", "area": "Events", "link": "/events/overview" },
-        { "kind": "New", "text": "Schedule staff for each event, see who is available and keep track of hours.", "area": "Staffing", "link": "/staffing/schedule" },
-        { "kind": "New", "text": "Count stock, make order lists and send them for approval.", "area": "Inventory", "link": "/inventory/order" },
-        { "kind": "New", "text": "Recipes, ingredients and kitchen menus for each event, ready to print.", "area": "Kitchen", "link": "/kitchen/overview" },
-        { "kind": "New", "text": "Marketing pages for socials, website, SEO and photos.", "area": "Marketing", "link": "/marketing/socials" },
-        { "kind": "New", "text": "Build proposals, BEOs and invoices from templates, then print or send them.", "area": "Documents", "link": "/documents" },
-        { "kind": "New", "text": "Admins set up the company, staff roles, page layouts and connections in Settings.", "area": "Settings", "link": "/settings" },
-        { "kind": "New", "text": "Help & resources lists how to do the common jobs and who to ask.", "area": "Help", "link": "/help" }
+        {
+          "kind": "New",
+          "text": "Leads come in from the website, Thumbtack and email, and move from first contact to a booked event.",
+          "area": "Leads",
+          "link": "/leads",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Every event has one page with its details, timeline, staffing, BEOs and documents.",
+          "area": "Events",
+          "link": "/events/overview",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Schedule staff for each event, see who is available and keep track of hours.",
+          "area": "Staffing",
+          "link": "/staffing/schedule",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Count stock, make order lists and send them for approval.",
+          "area": "Inventory",
+          "link": "/inventory/order",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Recipes, ingredients and kitchen menus for each event, ready to print.",
+          "area": "Kitchen",
+          "link": "/kitchen/overview",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Marketing pages for socials, website, SEO and photos.",
+          "area": "Marketing",
+          "link": "/marketing/socials",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Build proposals, BEOs and invoices from templates, then print or send them.",
+          "area": "Documents",
+          "link": "/documents",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Admins set up the company, staff roles, page layouts and connections in Settings.",
+          "area": "Settings",
+          "link": "/settings",
+          "keys": []
+        },
+        {
+          "kind": "New",
+          "text": "Help & resources lists how to do the common jobs and who to ask.",
+          "area": "Help",
+          "link": "/help",
+          "keys": []
+        }
       ]
     }
   ]

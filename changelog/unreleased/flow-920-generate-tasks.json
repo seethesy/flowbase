@@ -1,5 +1,0 @@
-[
-  { "kind": "Improved", "text": "Task templates no longer add tasks to events on their own. Press Generate tasks on an event to review its suggested tasks, tick the ones you want and create them together.", "area": "Events", "keys": ["FLOW-920", "FLOW-921"] },
-  { "kind": "Improved", "text": "Settings › Events › Automatic tasks is now Suggested tasks: choose which events each task template is suggested for.", "area": "Settings", "link": "/settings?view=events&tab=automatic-tasks", "keys": ["FLOW-922"] },
-  { "kind": "New", "text": "New task has Add several: type or paste several tasks at once with a shared due date, assignee and event, and create them in one go.", "area": "Other", "link": "/tasks", "keys": ["FLOW-923"] }
-]
