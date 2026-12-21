@@ -15,7 +15,7 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
-const clear = sql`truncate table events, clients, users, jobs, audit_log cascade`;
+const clear = sql`truncate table events, leads, clients, users, jobs, audit_log cascade`;
 const admin = actorFor("c8800000-0000-4000-8000-000000000001", "admin");
 // 12:05 AM on 15 November in New York.
 const night = new Date("2026-11-15T05:05:00.000Z");
@@ -37,15 +37,23 @@ const historyOf = (id: string) => db.select().from(schema.eventStatusHistory)
   .where(eq(schema.eventStatusHistory.eventId, id)).orderBy(asc(schema.eventStatusHistory.createdAt));
 
 it("finishes a booked event dated yesterday, recorded as Flowbase's change", async () => {
-  const id = await event("Harvest supper", "2026-11-14", { contactName: "Alex Example", contactEmail: "alex@example.com" });
+  const [lead] = await db.insert(schema.leads)
+    .values({ name: "Alex Example", email: "alex@example.com", eventName: "Harvest supper", status: "closed" }).returning();
+  const id = await event("Harvest supper", "2026-11-14", { leadId: lead.id });
   expect(await finishPastEvents(db, night)).toBe(1);
   expect(await statusOf(id)).toBe("finished");
   expect(await historyOf(id)).toMatchObject([
     { fromStatus: "preparation", toStatus: "finished", reason: "Event date passed", manual: false, createdBy: null },
   ]);
   const { rows } = await eventHistory(db, admin, id);
-  expect(rows[0]).toMatchObject({ actorId: null, changes: { status: { before: "preparation", after: "finished" } } });
-  // The same steps as a person's change: one domain event and the invoice.
+  expect(rows).toContainEqual(expect.objectContaining({
+    actorId: null, changes: expect.objectContaining({ status: { before: "preparation", after: "finished" } }),
+  }));
+  // The same steps as a person's change: a client from the lead's contact, one
+  // domain event and the invoice.
+  const [made] = await db.select({ name: schema.clients.name }).from(schema.events)
+    .innerJoin(schema.clients, eq(schema.clients.id, schema.events.clientId)).where(eq(schema.events.id, id));
+  expect(made).toEqual({ name: "Alex Example" });
   const emitted = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:event.finished"));
   expect(emitted.map((job) => job.payload)).toMatchObject([{ entityId: id, reason: "Event date passed", manual: false }]);
   expect(await db.select().from(schema.invoices).where(eq(schema.invoices.eventId, id))).toHaveLength(1);
