@@ -323,6 +323,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
       ));
       await writeAudit(tx, actor, { entityType: "lead", entityId: id, action: "create", before: null, after: await leadSnapshot(tx, id) });
     } else {
+      const status = eventStatusOf(row);
       id = await insertEvent(tx, actor, eventInputSchema.parse({
         title: row.title,
         date: row.date,
@@ -331,7 +332,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
         address: row.venue,
         eventType: clientEventType(row.eventType),
         // Finished is set below, once the row's client is linked or made.
-        status: eventStatusOf(row) === "finished" ? "preparation" : eventStatusOf(row),
+        status: status === "finished" ? "preparation" : status,
       }), "import");
     }
     await updateRecord(tx, actor, id, row);
