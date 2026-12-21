@@ -25,7 +25,7 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 // actions.
 const subtitles = {
   overview: <T id="kitchen-screen.overview.menu-items-for-the-next">The events of the next 14 days: open one for its kitchen menu, guest allergies and drinks.</T>,
-  recipes: <T id="kitchen-screen.recipes.every-dish-with-its">Every dish with its ingredients, method, cost and allergens.</T>,
+  recipes: <T id="kitchen-screen.recipes.every-dish-with-its">{"Every dish: recipes with their ingredients, directions and cost, and menu items served as they are."}</T>,
   ingredients: <T id="kitchen-screen.ingredients.kitchen-ingredients-what-is">Kitchen ingredients: what is on hand, par levels, costs and who supplies them.</T>,
   menus: <T id="kitchen-screen.menus.every-menu-pdf-in">{"Every menu in one place: each upcoming event's kitchen menu, then the uploaded menu files (the same files as Documents › Menus)."}</T>,
 };
@@ -38,7 +38,7 @@ const pageKeys: Record<keyof typeof subtitles, string> = {
 };
 const titles = {
   overview: <T id="kitchen-screen.kitchen-heading.kitchen">Kitchen overview</T>,
-  recipes: <T id="kitchen-screen.recipes.title">Recipes</T>,
+  recipes: <T id="kitchen-screen.recipes.title">Recipes and menu items</T>,
   ingredients: <T id="kitchen-screen.ingredients.title">Ingredients</T>,
   menus: <T id="kitchen-screen.menus.title">Menus</T>,
 };

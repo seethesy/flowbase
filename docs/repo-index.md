@@ -51,12 +51,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### kitchen
 
-- `src/features/kitchen/`: kitchen-event-menu, kitchen-overview, kitchen-screen, menu-cover, recipe-books, recipe-detail, recipe-form, recipe-list
+- `src/features/kitchen/`: kitchen-event-menu, kitchen-overview, kitchen-screen, menu-cover, menu-item-detail, menu-item-form, recipe-books, recipe-detail, recipe-form, recipe-kind, recipe-list, recipe-sections
 - `worker/routes/kitchen/`: kitchen, recipes
-- `worker/records/kitchen/`: import-recipes, kitchen-menu, kitchen-overview, recipe-book-pdf, recipes
+- `worker/records/kitchen/`: import-recipes, kitchen-menu, kitchen-overview, menu-item-stock, recipe-book-pdf, recipes
 - Tables: `worker/db/schema/kitchen.ts`
 - Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/kitchen-overview.ts`, `shared/recipes.ts`
-- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (4), `tests/e2e/kitchen/` (7)
+- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (5), `tests/e2e/kitchen/` (9)
 
 ### leads
 
@@ -110,7 +110,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, store, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
 - Tests: `tests/core/` (92), `tests/worker/` (64), `tests/e2e/core/` (37)

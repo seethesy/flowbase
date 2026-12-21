@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import type { RecipeKind } from "../../../shared/recipes";
 import type { Actor } from "../../../shared/access";
 import type { EventDrinksValue } from "../../../shared/drinks";
 import {
@@ -159,7 +160,7 @@ export async function rentalsFromLinked(db: Db, actor: Actor, eventId: string): 
 // The Add item and Add rental searches' options.
 export async function structuredCatalog(db: Db, actor: Actor, id: string): Promise<StructuredCatalog> {
   await findVisibleProposal(db, actor, id);
-  const menuItems = await db.select({ id: recipes.id, name: recipes.name, category: recipes.category }).from(recipes)
+  const menuItems = await db.select({ id: recipes.id, kind: recipes.kind, name: recipes.name, category: recipes.category }).from(recipes)
     .where(isNull(recipes.archivedAt)).orderBy(asc(recipes.name));
   const rentals = await db
     .select({ id: masterInventoryItems.id, name: masterInventoryItems.name, category: masterInventoryItems.category, rentalPriceCents: inventoryRentalDetails.priceCents })
@@ -167,7 +168,7 @@ export async function structuredCatalog(db: Db, actor: Actor, id: string): Promi
     .leftJoin(inventoryRentalDetails, eq(inventoryRentalDetails.itemId, masterInventoryItems.id))
     .where(and(isNull(masterInventoryItems.archivedAt), eq(masterInventoryItems.kind, "rental")))
     .orderBy(asc(masterInventoryItems.name));
-  return { menuItems, rentals: rentals.map((row) => ({ ...row, rentalPriceCents: row.rentalPriceCents ?? null })), ...(await drinksAndStaffCatalog(db)) };
+  return { menuItems: menuItems.map((row) => ({ ...row, kind: row.kind as RecipeKind })), rentals: rentals.map((row) => ({ ...row, rentalPriceCents: row.rentalPriceCents ?? null })), ...(await drinksAndStaffCatalog(db)) };
 }
 
 // The editor's Rentals with its menu items' associated rentals

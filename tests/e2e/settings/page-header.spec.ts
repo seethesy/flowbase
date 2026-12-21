@@ -12,7 +12,7 @@ const pages = [
   ["/settings?view=history", "History"], ["/settings?view=navigation", "Navigation"],
   ["/inventory", "Master inventory"], ["/inventory/bar", "Bar inventory"],
   ["/inventory/order", "Order lists"], ["/vendors", "Vendors"],
-  ["/kitchen/overview", "Kitchen overview"], ["/recipes", "Recipes"],
+  ["/kitchen/overview", "Kitchen overview"], ["/recipes", "Recipes and menu items"],
   ["/kitchen/ingredients", "Ingredients"], ["/kitchen/menus", "Menus"],
   ["/events/overview", "Events calendar"], ["/production", "Production"],
   ["/sales/invoices", "Invoices"],

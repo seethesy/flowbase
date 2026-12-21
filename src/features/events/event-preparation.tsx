@@ -41,6 +41,7 @@ import "./event-preparation.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { usePrintDocument } from "../../components/print/print-document";
 import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
+import { recipePickOption } from "../kitchen/recipe-kind";
 
 // The pull list and the menu.
 
@@ -1036,7 +1037,7 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
             aria-label="Add a dish from the recipe book"
             value=""
             placeholder={<T id="event-preparation.event-menu-card.add-dish">Add a dish from the recipe book</T>}
-            options={(dishes.data ?? []).filter((dish) => !onMenu.has(dish.id)).map((dish) => ({ value: dish.id, label: dish.name }))}
+            options={(dishes.data ?? []).filter((dish) => !onMenu.has(dish.id)).map(recipePickOption)}
             onValueChange={(recipeId) => recipeId && void change(() =>
               preparationApi.addKitchenLine(event.id, { recipeId, plannedQuantity: data.servings }))}
           />
@@ -1124,10 +1125,11 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
         data.leavesKitchenTime && <p><T id="event-preparation.event-kitchen-menu-section.food-leaves-the-kitchen-at" values={{ leavesKitchenTime: time(data.leavesKitchenTime) }}>{"Food leaves the kitchen at {leavesKitchenTime}."}</T></p>
       )}
       {!data.exists && <p className="muted"><T id="event-preparation.event-kitchen-menu-section.no-kitchen-menu-yet-start">No menu yet. Add a dish.</T></p>}
-      {data.courses.flatMap((course) => course.lines).some((line) => !line.scalable) && (
+      {/* a menu item has no yield and no ingredients, so it is never listed. */}
+      {data.courses.flatMap((course) => course.lines).some((line) => !line.scalable && line.kind === "recipe") && (
         <div role="status" className="planning-conflict warning">
           <strong><T id="event-preparation.event-kitchen-menu-section.dishes-without-a-yield-excluded">Dishes without a yield — excluded from ingredient requirements:</T></strong>{" "}
-          {data.courses.flatMap((course) => course.lines).filter((line) => !line.scalable)
+          {data.courses.flatMap((course) => course.lines).filter((line) => !line.scalable && line.kind === "recipe")
             .map((line) => line.name).join(", ")}
         </div>
       )}
@@ -1209,17 +1211,13 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
           }}
         >
           <Dropdown
+            searchable
             aria-label="New dish"
             value={draft.recipeId}
-            onChange={(e) => setDraft({ ...draft, recipeId: e.target.value })}
-          >
-            <option value="">Choose a dish</option>
-            {(dishes.data ?? []).map((dish) => (
-              <option key={dish.id} value={dish.id}>
-                {dish.name}
-              </option>
-            ))}
-          </Dropdown>
+            placeholder={<T id="event-preparation.event-kitchen-menu-section.choose-a-dish">Choose a dish</T>}
+            options={(dishes.data ?? []).map(recipePickOption)}
+            onValueChange={(recipeId) => setDraft({ ...draft, recipeId })}
+          />
           <input
             aria-label="New dish course"
             placeholder={coursePlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.course.placeholder"

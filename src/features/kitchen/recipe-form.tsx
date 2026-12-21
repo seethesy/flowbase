@@ -44,7 +44,7 @@ const toCents = (value: string) =>
 
 // Checkboxes for a settings list: the active values, plus any the dish already has
 // that were archived since (marked, so saving never drops them).
-function TagChoices({
+export function TagChoices({
   label,
   options,
   hints,
@@ -174,6 +174,7 @@ export const recipeChecks: EditCheck<RecipeDraft>[] = [
 // stored subcategory; entered line costs are sent only to those who see costs.
 export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, showCost: boolean): RecipeInput {
   return {
+    kind: "recipe",
     name: draft.name,
     category: draft.category,
     subcategory: draft.subcategory,
@@ -206,9 +207,9 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
 // drawer's own state.
 export type RecipeDraftEdit = Pick<PageEdit<RecipeDraft>, "set" | "update" | "field"> & { draft: RecipeDraft };
 
-// Dish: category, subcategory, other menu categories, description, BEO note,
-// yield, portion size and Active. The page's title holds the name, and New
-// recipe its Required box.
+// Dish: category, subcategory, other menu categories, description, yield,
+// portion size and Active. The page's title holds the name, and New recipe its
+// Required box.
 export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set, field } = edit;
   const settings = useBusinessSettings();
@@ -252,15 +253,6 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
           rows={2}
           value={draft.description}
           onChange={(e) => set("description", e.target.value)}
-        />
-      </FormField>
-      <FormField label={<T id="recipes.recipe-form.beo-note">BEO note</T>} hint={<T id="recipes.recipe-form.beo-note-hint">{"Starts as this dish's note on every new BEO. For example how to make or plate it."}</T>}>
-        <textarea
-          aria-label="BEO note"
-          rows={2}
-          maxLength={1000}
-          value={draft.beoNote}
-          onChange={(e) => set("beoNote", e.target.value)}
         />
       </FormField>
       <div className="form-grid">
@@ -451,10 +443,10 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
   </>;
 }
 
-// Method: the steps, one per line, and the finishing note.
+// Directions: the steps, one per line.
 export function RecipeMethodFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set } = edit;
-  return <>
+  return (
       <FormField label={<T id="recipes.recipe-form.steps">Steps</T>} hint={<T id="recipes.recipe-form.one-step-per-line-in">One step per line, in order</T>}>
         <textarea
           rows={5}
@@ -462,49 +454,86 @@ export function RecipeMethodFields({ edit }: { edit: RecipeDraftEdit }) {
           onChange={(e) => set("steps", e.target.value)}
         />
       </FormField>
+  );
+}
+
+// The notes a recipe and a menu item both keep: the finishing note (on the
+// kitchen card) and the BEO note (the starting note of its lines on new BEOs).
+export type RecipeNotes = { finishingNote: string; beoNote: string };
+export function NoteFields({ value, onChange }: { value: RecipeNotes; onChange: (change: Partial<RecipeNotes>) => void }) {
+  return <>
       <FormField label={<T id="recipes.recipe-form.finishing-note">Finishing note</T>} hint={<T id="recipes.recipe-form.e-g-garnish-with-microgreens">e.g. garnish with microgreens</T>}>
         <input
-          value={draft.finishingNote}
-          onChange={(e) => set("finishingNote", e.target.value)}
+          maxLength={1000}
+          value={value.finishingNote}
+          onChange={(e) => onChange({ finishingNote: e.target.value })}
+        />
+      </FormField>
+      <FormField label={<T id="recipes.recipe-form.beo-note">BEO note</T>} hint={<T id="recipes.recipe-form.beo-note-hint">{"Starts as this dish's note on every new BEO. For example how to make or plate it."}</T>}>
+        <textarea
+          aria-label="BEO note"
+          rows={2}
+          maxLength={1000}
+          value={value.beoNote}
+          onChange={(e) => onChange({ beoNote: e.target.value })}
         />
       </FormField>
   </>;
 }
 
-// Allergens and dietary tags, with the allergen note.
-export function RecipeTagFields({ edit }: { edit: RecipeDraftEdit }) {
+export function RecipeNoteFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set } = edit;
+  return <NoteFields value={draft} onChange={(change) => {
+    if (change.finishingNote !== undefined) set("finishingNote", change.finishingNote);
+    if (change.beoNote !== undefined) set("beoNote", change.beoNote);
+  }} />;
+}
+
+// Allergens and dietary tags, with the allergen note: a recipe's and a menu
+// item's.
+export type RecipeTags = { allergens: string[]; allergenNote: string; dietaryTags: string[] };
+export function TagFields({ value, onChange }: { value: RecipeTags; onChange: (change: Partial<RecipeTags>) => void }) {
   const settings = useBusinessSettings();
   return <>
       <TagChoices
         label="Allergens"
-        options={listOptions(settings.lists.allergen, draft.allergens)}
-        value={draft.allergens}
-        onChange={(value) => set("allergens", value)}
+        options={listOptions(settings.lists.allergen, value.allergens)}
+        value={value.allergens}
+        onChange={(allergens) => onChange({ allergens })}
       />
       <FormField label={<T id="recipes.recipe-form.allergen-note">Allergen note</T>} hint={<T id="recipes.recipe-form.allergen-note-hint">e.g. Dairy (in the dressing)</T>}>
         <input
           aria-label="Allergen note"
           maxLength={1000}
-          value={draft.allergenNote}
-          onChange={(e) => set("allergenNote", e.target.value)}
+          value={value.allergenNote}
+          onChange={(e) => onChange({ allergenNote: e.target.value })}
         />
       </FormField>
       <TagChoices
         label="Dietary tags"
-        options={listOptions(settings.lists.dietary_tag, draft.dietaryTags)}
+        options={listOptions(settings.lists.dietary_tag, value.dietaryTags)}
         hints={dietaryTagHints}
-        value={draft.dietaryTags}
-        onChange={(value) => set("dietaryTags", value)}
+        value={value.dietaryTags}
+        onChange={(dietaryTags) => onChange({ dietaryTags })}
       />
   </>;
 }
 
+export function RecipeTagFields({ edit }: { edit: RecipeDraftEdit }) {
+  const { draft, set } = edit;
+  return <TagFields value={draft} onChange={(change) => {
+    if (change.allergens) set("allergens", change.allergens);
+    if (change.dietaryTags) set("dietaryTags", change.dietaryTags);
+    if (change.allergenNote !== undefined) set("allergenNote", change.allergenNote);
+  }} />;
+}
+
 // New recipe is an add form: Name in the Required box, then the dish
-// (category, subcategory, other menu categories, description, BEO note, yield,
-// portion size, Active), Ingredients, Method and the allergens and dietary tags
-// under Optional, every hint behind an ⓘ; Create recipe creates it. A saved
-// recipe is changed on its page, in the page's Edit.
+// (category, subcategory, other menu categories, description, yield, portion
+// size, Active), Ingredients, Directions, Notes (finishing note, BEO note) and
+// the allergens and dietary tags under Optional, every hint behind an ⓘ;
+// Create recipe creates it. A saved recipe is changed on its page, in the
+// page's Edit.
 export function RecipeForm({
   onClose,
   onSaved,
@@ -597,8 +626,10 @@ export function RecipeForm({
         <RecipeDishFields edit={edit} />
         <h3 className="form-subheading"><T id="recipes.recipe-form.ingredients">Ingredients</T></h3>
         <RecipeIngredientFields edit={edit} showCost={showCost} />
-        <h3 className="form-subheading"><T id="recipes.recipe-form.method">Method</T></h3>
+        <h3 className="form-subheading"><T id="recipes.recipe-form.directions">Directions</T></h3>
         <RecipeMethodFields edit={edit} />
+        <h3 className="form-subheading"><T id="recipes.recipe-form.notes">Notes</T></h3>
+        <RecipeNoteFields edit={edit} />
         <h3 className="form-subheading"><T id="recipes.recipe-form.allergens-and-dietary-tags">Allergens and dietary tags</T></h3>
         <RecipeTagFields edit={edit} />
       </OptionalGroup>

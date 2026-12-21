@@ -3,6 +3,7 @@ import { adjustmentSchema, pricedSectionLabels, publishedTemplateSchema, richDoc
 import { drinkPricingSchema, drinkTypeSchema, eventDrinksInputSchema } from "./drinks";
 import type { InvoiceContent } from "./invoices";
 import type { PricedLine, ProposalPricing } from "./proposal-pricing";
+import { recipeKindSchema } from "./recipes";
 import { id } from "./schema-primitives";
 
 // A proposal (or BEO) version made in the structured editor stores
@@ -304,10 +305,11 @@ export function structuredInvoiceContent(doc: StructuredDocument, breakdown: Est
 // --- The editor's catalog and associated rentals ------------------------
 
 // GET /api/proposals/:id/structured/catalog: what the Add item and Add rental
-// searches offer. Menu items are active Recipe Book recipes; rentals are live
-// rental Master Inventory items with their rental price.
+// searches offer. Menu items are the live rows of the recipe book, recipes and
+// menu items both, each with its type; rentals are live rental Master
+// Inventory items with their rental price.
 export const structuredCatalogSchema = z.object({
-  menuItems: z.array(z.object({ id, name: z.string(), category: z.string() })),
+  menuItems: z.array(z.object({ id, kind: recipeKindSchema.default("recipe"), name: z.string(), category: z.string() })),
   rentals: z.array(z.object({ id, name: z.string(), category: z.string(), rentalPriceCents: z.number().int().nullable() })),
   // Live drink packages (Settings), Bar Inventory items and drink menu items.
   drinkPackages: z.array(z.object({ id, name: z.string(), type: drinkTypeSchema, pricing: drinkPricingSchema })).default([]),

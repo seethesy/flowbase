@@ -15,15 +15,19 @@ import {
   lineCost,
   clientRecipe,
   recipeCost,
+  recipeKindProblem,
   scaleRecipe,
   type MenuCategory,
   type Recipe,
+  type RecipeCounts,
   type RecipeIngredient,
   type RecipeInputParsed,
+  type RecipeKind,
   type ScaledRecipe,
 } from "../../../shared/recipes";
+import type { InventoryItem } from "../../../shared/inventory";
 import type { Unit } from "../../../shared/units";
-import { fullView, listHistory, maskField, writeAudit } from "../../audit/log";
+import { fullView, hideFields, listHistory, maskField, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, allInventoryItems, events, kitchenMenuLines, kitchenMenus, recipeLines, recipes } from "../../db/schema";
 import { fileStorage } from "../../attachments/storage";
@@ -40,7 +44,9 @@ import { notDeleted } from "../settings/deleted";
 // changes them. Costs and scaled quantities are worked out
 // from the ingredients on every read, so a new ingredient cost shows at once on
 // every dish that uses it; allergens and dietary tags are set on the
-// dish. Costs, including entered line costs, are FT+ only.
+// dish. Costs, including entered line costs and a menu item's cost each, are
+// FT+ only. A menu item (kind menu_item) has no lines, yield or steps; its
+// stock item's name, on-hand amount and unit cost are read on every read too.
 type RecipeRow = typeof recipes.$inferSelect;
 type LineRow = typeof recipeLines.$inferSelect;
 
@@ -76,6 +82,15 @@ async function ingredientsOf(
   );
 }
 
+// The stock items menu items link to, archived ones included, with every
+// field (the cost each needs the unit cost even when the caller can't see it).
+async function stockItemsOf(db: DbLike, rows: RecipeRow[]) {
+  const ids = [...new Set(rows.flatMap((row) => (row.stockItemId ? [row.stockItemId] : [])))];
+  if (!ids.length) return new Map<string, InventoryItem>();
+  const found = await db.select().from(allInventoryItems).where(inArray(allInventoryItems.id, ids));
+  return new Map((await toItems(db, fullView, found)).map((item) => [item.id, item]));
+}
+
 // Other live recipes with the same name in the same category.
 async function duplicatesOf(db: DbLike, rows: RecipeRow[]) {
   const names = [...new Set(rows.map((row) => row.name.toLowerCase()))];
@@ -101,9 +116,10 @@ async function toRecipes(
     db,
     rows.map((row) => row.id),
   );
-  const [ingredients, sameNames] = await Promise.all([
+  const [ingredients, sameNames, stockItems] = await Promise.all([
     ingredientsOf(db, lines),
     duplicatesOf(db, rows),
+    stockItemsOf(db, rows),
   ]);
   const showCost = canSeeField(actor, "internal_cost", { view: "internal_recipe" });
   return rows.map((row): Recipe => {
@@ -118,8 +134,14 @@ async function toRecipes(
         ingredients.get(line.itemId),
       ),
     );
+    // A linked stock item that is gone or archived reads as not linked.
+    const stockItem = row.kind === "menu_item" && row.stockItemId ? stockItems.get(row.stockItemId) : undefined;
+    const stock = stockItem && !stockItem.archivedAt ? stockItem : undefined;
+    const costEachCents = row.kind !== "menu_item" ? null
+      : stock ? (stock.consumable?.unitCostCents ?? null) : row.costEachCents;
     return {
       id: row.id,
+      kind: row.kind as RecipeKind,
       name: row.name,
       category: row.category,
       subcategory: row.subcategory,
@@ -149,6 +171,8 @@ async function toRecipes(
       allergens: row.allergens,
       allergenNote: row.allergenNote,
       dietaryTags: row.dietaryTags,
+      stock: stock ? { itemId: stock.id, name: stock.name, onHand: stock.totalQuantity, unit: stock.unit } : null,
+      costEachCents: showCost ? costEachCents : null,
       cost: showCost ? recipeCost(costs, row.yieldServings) : null,
       costHidden: !showCost,
       duplicates: sameNames
@@ -168,6 +192,7 @@ async function toRecipes(
 }
 
 export type RecipeFilter = {
+  kind?: RecipeKind;
   archived?: boolean;
   category?: string;
   subcategory?: string;
@@ -175,6 +200,25 @@ export type RecipeFilter = {
   allergen?: string;
   dietaryTag?: string;
 };
+
+// Every filter but the type: the list and its per-type counts share them.
+const recipeWhere = (filter: RecipeFilter) =>
+  and(
+    filter.archived
+      ? and(isNotNull(recipes.archivedAt), notDeleted("recipe", recipes.id))
+      : isNull(recipes.archivedAt),
+    // A dish listed under several menu categories shows under each.
+    filter.category ? or(eq(recipes.category, filter.category),
+      sql`${recipes.otherCategories} @> ${JSON.stringify([{ category: filter.category }])}::jsonb`) : undefined,
+    filter.subcategory ? or(eq(recipes.subcategory, filter.subcategory),
+      sql`${recipes.otherCategories} @> ${JSON.stringify([{ subcategory: filter.subcategory }])}::jsonb`) : undefined,
+    filter.search ? or(
+      ilike(recipes.name, `%${filter.search}%`),
+      sql`exists (select 1 from ${recipeLines} inner join ${allInventoryItems} on ${allInventoryItems.id} = ${recipeLines.itemId} where ${recipeLines.recipeId} = ${recipes.id} and ${recipeLines.archivedAt} is null and ${allInventoryItems.name} ilike ${`%${filter.search}%`})`,
+    ) : undefined,
+    filter.allergen ? sql`${recipes.allergens} @> ${JSON.stringify([filter.allergen])}::jsonb` : undefined,
+    filter.dietaryTag ? sql`${recipes.dietaryTags} @> ${JSON.stringify([filter.dietaryTag])}::jsonb` : undefined,
+  );
 
 export async function listRecipes(
   db: Db,
@@ -184,33 +228,28 @@ export async function listRecipes(
   const rows = await db
     .select()
     .from(recipes)
-    .where(
-      and(
-        filter.archived
-          ? and(isNotNull(recipes.archivedAt), notDeleted("recipe", recipes.id))
-          : isNull(recipes.archivedAt),
-        // A dish listed under several menu categories shows under each.
-        filter.category ? or(eq(recipes.category, filter.category),
-          sql`${recipes.otherCategories} @> ${JSON.stringify([{ category: filter.category }])}::jsonb`) : undefined,
-        filter.subcategory ? or(eq(recipes.subcategory, filter.subcategory),
-          sql`${recipes.otherCategories} @> ${JSON.stringify([{ subcategory: filter.subcategory }])}::jsonb`) : undefined,
-        filter.search ? or(
-          ilike(recipes.name, `%${filter.search}%`),
-          sql`exists (select 1 from ${recipeLines} inner join ${allInventoryItems} on ${allInventoryItems.id} = ${recipeLines.itemId} where ${recipeLines.recipeId} = ${recipes.id} and ${recipeLines.archivedAt} is null and ${allInventoryItems.name} ilike ${`%${filter.search}%`})`,
-        ) : undefined,
-        filter.allergen ? sql`${recipes.allergens} @> ${JSON.stringify([filter.allergen])}::jsonb` : undefined,
-        filter.dietaryTag ? sql`${recipes.dietaryTags} @> ${JSON.stringify([filter.dietaryTag])}::jsonb` : undefined,
-      ),
-    )
+    .where(and(recipeWhere(filter), filter.kind ? eq(recipes.kind, filter.kind) : undefined))
     .orderBy(asc(recipes.category), asc(recipes.name))
     .limit(2000);
   return toRecipes(db, actor, rows);
 }
 
+// How many rows of each type the list's other filters match.
+export async function countRecipes(db: Db, filter: RecipeFilter): Promise<RecipeCounts> {
+  const rows = await db
+    .select({ kind: recipes.kind, count: sql<number>`count(*)::int` })
+    .from(recipes)
+    .where(recipeWhere(filter))
+    .groupBy(recipes.kind);
+  const of = (kind: RecipeKind) => rows.find((row) => row.kind === kind)?.count ?? 0;
+  return { recipe: of("recipe"), menuItem: of("menu_item"), total: of("recipe") + of("menu_item") };
+}
+
 // Signed-in staff only. Project on the server as well as using a separate UI:
 // a salesperson showing this screen never downloads internal recipe fields.
+// Recipes only: a menu item has nothing to cook from, so recipe books leave it out.
 export async function listClientRecipes(db: Db, actor: Actor, env: Partial<Bindings>, filter: RecipeFilter) {
-  const dishes = (await listRecipes(db, actor, { ...filter, archived: false }))
+  const dishes = (await listRecipes(db, actor, { ...filter, kind: "recipe", archived: false }))
     .filter((dish) => dish.active);
   if (!dishes.length) return [];
   const photos = await db.select().from(attachments).where(and(
@@ -266,6 +305,9 @@ async function recipeSnapshot(db: DbLike, id: string) {
   const lines = await liveLines(db, [id]);
   const ingredients = await ingredientsOf(db, lines);
   return {
+    kind: row.kind,
+    stockItemId: row.stockItemId,
+    costEachCents: row.costEachCents,
     name: row.name,
     category: row.category,
     subcategory: row.subcategory,
@@ -295,7 +337,8 @@ async function recipeSnapshot(db: DbLike, id: string) {
   };
 }
 
-// History hides entered line costs from callers who can't see costs.
+// History hides entered line costs and a menu item's cost each from callers
+// who can't see costs.
 export async function recipeHistory(db: DbLike, actor: Actor, id: string) {
   await findRecipe(db, id);
   const showCost = canSeeField(actor, "internal_cost", { view: "internal_recipe" });
@@ -309,7 +352,7 @@ export async function recipeHistory(db: DbLike, actor: Actor, id: string) {
                 enteredCostCents: null,
               }))
             : value,
-        )(changes),
+        )(hideFields("costEachCents")(changes)),
   );
 }
 
@@ -390,6 +433,27 @@ async function saveLines(
   );
 }
 
+// A menu item's stock item: any live consumable, kitchen, bar or supply. The
+// link it already has stays valid (an archived one was unlinked when it was
+// archived).
+async function requireStockItem(tx: DbLike, input: RecipeInputParsed, storedId: string | null) {
+  if (!input.stockItemId || input.stockItemId === storedId) return;
+  const [item] = await tx.select().from(allInventoryItems).where(eq(allInventoryItems.id, input.stockItemId));
+  if (!item || item.kind !== "consumable")
+    throw invalid("Link a stock item from Inventory: an ingredient, bar stock or a supply.");
+  if (item.archivedAt) throw invalid(`${item.name} is archived; pick another stock item.`);
+}
+
+// The type rules and the stock link, before a save. A typed cost each is
+// FT+ only, like entered line costs.
+async function checkKind(tx: DbLike, actor: Actor, kind: RecipeKind, input: RecipeInputParsed, storedStockId: string | null) {
+  const problem = recipeKindProblem(kind, input);
+  if (problem) throw invalid(problem);
+  if (input.costEachCents !== undefined && !canSeeField(actor, "internal_cost", { view: "internal_recipe" }))
+    throw forbidden();
+  await requireStockItem(tx, input, storedStockId);
+}
+
 const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   name: input.name,
   category: input.category,
@@ -405,6 +469,9 @@ const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   allergenNote: input.allergenNote,
   dietaryTags: input.dietaryTags,
   active: input.active,
+  // Left out, the stored link and typed cost each stay.
+  ...(input.stockItemId !== undefined && { stockItemId: input.stockItemId }),
+  ...(input.costEachCents !== undefined && { costEachCents: input.costEachCents }),
   updatedBy: actor.userId,
 });
 
@@ -428,11 +495,13 @@ export async function createRecipe(
   actor: Actor,
   input: RecipeInputParsed,
 ): Promise<Recipe> {
+  const kind = input.kind ?? "recipe";
   const id = await db.transaction(async (tx) => {
+    await checkKind(tx, actor, kind, input, null);
     await assertRecipeLists(tx, input);
     const [row] = await tx
       .insert(recipes)
-      .values({ ...recipeValues(input, actor), createdBy: actor.userId })
+      .values({ ...recipeValues(input, actor), kind, createdBy: actor.userId })
       .returning({ id: recipes.id });
     await saveLines(tx, actor, row.id, input);
     await writeAudit(tx, actor, {
@@ -455,7 +524,11 @@ export async function updateRecipe(
   input: RecipeInputParsed,
 ): Promise<Recipe> {
   const current = await findRecipe(db, id);
+  const kind = current.kind as RecipeKind;
+  if (input.kind && input.kind !== kind)
+    throw invalid(`This is a ${kind === "menu_item" ? "menu item" : "recipe"}; its type can't be changed.`);
   await db.transaction(async (tx) => {
+    await checkKind(tx, actor, kind, input, current.stockItemId);
     await assertRecipeLists(tx, input, current);
     const before = await recipeSnapshot(tx, id);
     await tx

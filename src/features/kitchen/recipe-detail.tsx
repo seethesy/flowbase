@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
 import { lineCostSourceLabels, menuCategoryLabel, recipeNotCosted, type Recipe, type ScaledRecipe } from "../../../shared/recipes";
+import { JumpLinks, JumpTarget } from "../../components/shared/jump-links";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
@@ -16,15 +17,17 @@ import { useOpenFor } from "../../app/useOpenFor";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { Button, ConfirmationDialog, FormField, Section, ErrorText } from "../../components/shared";
-import { Attachments } from "../common/attachments";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks } from "../common/list-fields";
 import { Plural, T, LabelT } from "../../app/copy";
 import { RecipeFlags, lineQuantity, markedList } from "./recipe-list";
 import {
-  recipeChecks, recipeDraftOf, recipeInputOf, RecipeDishFields, RecipeIngredientFields, RecipeMethodFields, RecipeTagFields,
+  recipeChecks, recipeDraftOf, recipeInputOf, RecipeDishFields, RecipeIngredientFields, RecipeMethodFields, RecipeNoteFields, RecipeTagFields,
   type RecipeDraft, type RecipeDraftEdit,
 } from "./recipe-form";
+import { RecipeKindPill } from "./recipe-kind";
+import { EmptySection, jumpLinks, NotesSection, PhotosSection, sectionIds, type RecipeResource } from "./recipe-sections";
+import { MenuItemPage } from "./menu-item-detail";
 import "../inventory/inventory.css";
 import {
   associatedChanged, associatedInputOf, associatedProblem, associatedRowsOf, AssociatedItemsSection,
@@ -36,6 +39,9 @@ import { associatedItemsApi } from "../../services/associated-items";
 // allergens and dietary tags and a scaling tool. The
 // API works costs out from the ingredients on every read; allergens and tags are
 // set on the dish. The list is in recipe-list.tsx and the form in recipe-form.tsx.
+// Under the header, jump links lead to Ingredients, Directions, Notes, Photos
+// and Associated items, the main column's sections in that order. A menu
+// item's page (same address) is menu-item-detail.tsx.
 
 function CategoryBadge({ category }: { category: string }) {
   const mark = useArchivedMarks("recipe_category");
@@ -67,10 +73,11 @@ function TagsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
   );
 }
 
-function IngredientsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
+function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: ReactNode; onAdd?: () => void }) {
   // No ingredient has a cost.
   const notCosted = recipeNotCosted(recipe);
   return (
+    <JumpTarget id={sectionIds.ingredients}>
     <Section title={<T id="recipes.ingredients-section.ingredients">Ingredients</T>}>
       {form ?? <>
       {recipe.lines.length ? (
@@ -135,7 +142,8 @@ function IngredientsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode
           )}
         </table>
       ) : (
-        <p className="muted"><T id="recipes.ingredients-section.no-ingredients-yet">No ingredients yet.</T></p>
+        <EmptySection line={<T id="recipes.ingredients-section.no-ingredients-yet">No ingredients yet.</T>}
+          add={<T id="recipes.ingredients-section.add-ingredients">Add ingredients</T>} onAdd={onAdd} />
       )}
       {recipe.cost && recipe.cost.noCostLines > 0 && (
         <p className="muted">
@@ -147,6 +155,27 @@ function IngredientsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode
       )}
       </>}
     </Section>
+    </JumpTarget>
+  );
+}
+
+// Directions: the numbered steps.
+function DirectionsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: ReactNode; onAdd?: () => void }) {
+  return (
+    <JumpTarget id={sectionIds.directions}>
+      <Section title={<T id="recipes.recipe-detail.directions">Directions</T>}>
+        {form ?? (recipe.steps.length ? (
+          <ol>
+            {recipe.steps.map((step, index) => (
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
+        ) : (
+          <EmptySection line={<T id="recipes.recipe-detail.no-directions-yet">No directions yet.</T>}
+            add={<T id="recipes.recipe-detail.add-directions">Add directions</T>} onAdd={onAdd} />
+        ))}
+      </Section>
+    </JumpTarget>
   );
 }
 
@@ -229,16 +258,36 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
   );
 }
 
-// The page's code-default columns, for its grid and its placeholder.
-const recipeColumns = { above: ["at-a-glance"], columns: [["ingredients", "method"], ["dish", "tags", "scale", "associated-items", "photos"]], weights: [2, 1] };
+// The page's code-default columns, for its grid and its placeholder: the
+// jump links' sections in order in the wide column, the dish, its tags and
+// Scale in the rail.
+const recipeColumns = { above: ["at-a-glance"], columns: [["ingredients", "method", "notes", "photos", "associated-items"], ["dish", "tags", "scale"]], weights: [2, 1] };
 
+// /recipes/<id>: a recipe's page, or a menu item's.
 export function RecipeDetail() {
   const { id = "" } = useParams();
+  const recipe = useResource(["recipes", id], () => recipesApi.get(id));
+  const back = (
+    <TrailBackLink to="/recipes">
+      <T id="recipes.recipe-detail.recipe-book">← Recipe book</T>
+    </TrailBackLink>
+  );
+  // A 403 is the no-access page; other errors keep the error line.
+  if (recipe.error)
+    return <RecordLoadError load={recipe} backTo="/recipes" trail={back}
+      title={<T id="recipes.recipe-detail.no-access">You can't open this recipe</T>} />;
+  if (!recipe.data) return <RecordPlaceholder pageKey="recipes.detail" columns={recipeColumns} />;
+  return recipe.data.kind === "menu_item"
+    ? <MenuItemPage key={id} item={recipe} back={back} />
+    : <RecipePage key={id} recipe={recipe} back={back} />;
+}
+
+function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode }) {
+  const id = recipe.data!.id;
   const [searchParams] = useSearchParams();
   const requested = Number(searchParams.get("servings"));
   const requestedServings = Number.isFinite(requested) && requested > 0 && searchParams.has("servings") ? requested : null;
   const navigate = useNavigate();
-  const recipe = useResource(["recipes", id], () => recipesApi.get(id));
   const associated = useResource(["associated-items", "recipe", id], () => associatedItemsApi.list("recipe", id));
   const [archive, setArchive] = useOpenFor(id);
   const { can } = usePermissions();
@@ -279,18 +328,10 @@ export function RecipeDetail() {
     },
     what: "recipe",
   });
-  const back = (
-    <TrailBackLink to="/recipes">
-      <T id="recipes.recipe-detail.recipe-book">← Recipe book</T>
-    </TrailBackLink>
-  );
-  // A 403 is the no-access page; other errors keep the error line.
-  if (recipe.error)
-    return <RecordLoadError load={recipe} backTo="/recipes" trail={back}
-      title={<T id="recipes.recipe-detail.no-access">You can't open this recipe</T>} />;
-  const r = recipe.data;
-  if (!r) return <RecordPlaceholder pageKey="recipes.detail" columns={recipeColumns} />;
+  const r = recipe.data!;
   const { draft } = edit;
+  // An empty section's add action starts the page's Edit.
+  const onAdd = edit.canEdit && !edit.editing ? edit.start : undefined;
   const parts: RecipeDraftEdit | null = draft && { draft, set: edit.set, update: edit.update, field: edit.field };
   // Each card's inputs, in the card, while the page is in Edit.
   const form = (part: ReactNode) => (parts ? <div className="card-edit-form">{part}</div> : undefined);
@@ -303,6 +344,7 @@ export function RecipeDetail() {
           ? <RecordTitleInput label="Recipe name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
           : r.name}
         titleAside={<>
+        <RecipeKindPill kind="recipe" />
         {r.archivedAt && <span className="badge error"><T id="recipes.recipe-detail.archived">Archived</T></span>}
         <RecipeFlags recipe={r} />
       </>}>
@@ -325,6 +367,8 @@ export function RecipeDetail() {
         ]} />
       </PageHeader>
       </div>
+      <JumpLinks copyId="recipes.recipe-detail.jump-links"
+        links={[jumpLinks.ingredients, jumpLinks.directions, jumpLinks.notes, jumpLinks.photos, jumpLinks.associated]} />
       <ErrorText message={edit.error} />
       {r.duplicates.length > 0 && (
         <p role="status" className="error-message">
@@ -353,19 +397,15 @@ export function RecipeDetail() {
           }}
           sublines={{
             category: r.subcategory || undefined,
-            yield: r.yield?.portionSize || undefined,
+            yield: r.yield?.portionSize ? <T id="recipes.glance.portion" values={{ portion: r.yield.portionSize }}>{"{portion} each"}</T> : undefined,
             costPerServing: r.cost && !r.costHidden && !recipeNotCosted(r) && <T id="recipes.glance.batch" values={{ cost: centsLabel(r.cost.batchCents) }}>{"Batch {cost}"}</T>,
           }} />
       </Block>
       <Block id="dish" name="Dish" w={6} h={10}>
         <Section title={<T id="recipes.recipe-detail.dish">Dish</T>}>
-          {/* The BEO note is one of the Dish card's inputs. */}
           {(parts && form(<RecipeDishFields edit={parts} />)) ?? <>
           <small><T id="recipes.recipe-detail.description">Description</T></small>
           <p>{r.description || "—"}</p>
-          {/* The starting note of the dish's lines on new BEOs. */}
-          <small><T id="recipes.recipe-detail.beo-note">BEO note</T></small>
-          <p className="recipe-beo-note">{r.beoNote || "—"}</p>
           {/* The subcategory and every other menu category. */}
           <small><T id="recipes.recipe-detail.category">Category</T></small>
           <p>
@@ -384,36 +424,25 @@ export function RecipeDetail() {
       </Block>
       <Block id="tags" name="Allergens and dietary tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
       <Block id="ingredients" name="Ingredients" h={16}>
-        <IngredientsSection recipe={r} form={parts && form(<RecipeIngredientFields edit={parts} recipe={r} showCost={!r.costHidden} />)} />
+        <IngredientsSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeIngredientFields edit={parts} recipe={r} showCost={!r.costHidden} />)} />
       </Block>
       <Block id="associated-items" name="Associated items" h={18}>
+        <JumpTarget id={sectionIds.associated}>
         <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
-          onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field} />
+          onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field}
+          empty={<T id="recipes.associated.empty">No associated items yet.</T>} onAdd={onAdd} />
+        </JumpTarget>
       </Block>
-      <Block id="method" name="Method" h={12}>
-      <Section title={<T id="recipes.recipe-detail.method">Method</T>}>
-        {(parts && form(<RecipeMethodFields edit={parts} />)) ?? <>
-        {r.steps.length ? (
-          <ol>
-            {r.steps.map((step, index) => (
-              <li key={index}>{step}</li>
-            ))}
-          </ol>
-        ) : (
-          <p className="muted"><T id="recipes.recipe-detail.no-method-yet">No method yet.</T></p>
-        )}
-        {r.finishingNote && (
-          <p>
-            <strong><T id="recipes.recipe-detail.finish">Finish:</T></strong> {r.finishingNote}
-          </p>
-        )}
-        </>}
-      </Section>
+      <Block id="method" name="Directions" h={12}>
+        <DirectionsSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeMethodFields edit={parts} />)} />
+      </Block>
+      <Block id="notes" name="Notes" h={8}>
+        <NotesSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeNoteFields edit={parts} />)} />
       </Block>
       <Block id="scale" name="Scale" h={12}>
       <ScaleSection key={`${r.updatedAt}:${requestedServings ?? ""}`} recipe={r} requestedServings={requestedServings} />
       </Block>
-      <Block id="photos" name="Photos" h={8}><Attachments recordType="recipe" recordId={r.id} title="Photos" /></Block>
+      <Block id="photos" name="Photos" h={8}><PhotosSection recipe={r} /></Block>
       </PageGrid>
       </RecordPageLayout>
       <ConfirmationDialog

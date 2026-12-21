@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recipeKindSchema } from "./recipes";
 import { id, text, timestamp } from "./schema-primitives";
 import { taskStatusSchema } from "./tasks";
 
@@ -48,6 +49,9 @@ export type KitchenTimesInput = z.infer<typeof kitchenTimesInputSchema>;
 export const kitchenLineSchema = z.object({
   id,
   recipeId: id,
+  // A recipe or a menu item; a menu item has no ingredients, so it adds
+  // nothing to prep or order lists.
+  kind: recipeKindSchema.default("recipe"),
   name: z.string(),
   course: z.string(),
   plannedQuantity: z.number().nullable(),

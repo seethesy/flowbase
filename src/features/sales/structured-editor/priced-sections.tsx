@@ -27,6 +27,7 @@ import { proposalsApi } from "../../../services/proposals";
 import { ListSuggestions } from "../../common/list-fields";
 import { breakdownLabels } from "../../documents/render/proposal-model";
 import { Chip, PhoneAdd, PhoneRow, PhoneRowsHead, PhoneTotal, RowSheet, SheetActions, SheetField, useReorder } from "./editor-chrome";
+import { RecipeKindPill } from "../../kitchen/recipe-kind";
 
 // The structured editor's priced sections. Every section adds,
 // removes and reorders its lines. Prices sit behind a lock per section, locked
@@ -144,8 +145,9 @@ export function RowTools({ label, index, count, editable, onMove, onRemove }: {
   );
 }
 
-// Keyboard-driven search: arrows move, Enter picks, Escape closes.
-export type SearchOption = { id: string; label: string; hint?: string; added?: boolean };
+// Keyboard-driven search: arrows move, Enter picks, Escape closes. `tag`
+// sits at the option's right (a dish's Recipe or Menu item pill).
+export type SearchOption = { id: string; label: string; hint?: string; added?: boolean; tag?: ReactNode };
 // `browse` lists the options before anything is typed (opened by
 // focus or Down), with the create entry always last.
 export function SearchAdd({ label, placeholder, options, disabled, onPick, createLabel, onCreate, browse = false, autoFocus = false }: {
@@ -174,8 +176,8 @@ export function SearchAdd({ label, placeholder, options, disabled, onPick, creat
   const matches = typed
     ? options.filter((option) => option.label.toLocaleLowerCase().includes(typed) || (option.hint ?? "").toLocaleLowerCase().includes(typed)).slice(0, 12)
     : browse ? options.slice(0, 50) : [];
-  const entries: { key: string; text: ReactNode; hint?: string; added?: boolean; run: () => void }[] = [
-    ...matches.map((option) => ({ key: option.id, text: option.label, hint: option.hint, added: option.added, run: () => { onPick(option.id); close(); } })),
+  const entries: { key: string; text: ReactNode; hint?: string; added?: boolean; tag?: ReactNode; run: () => void }[] = [
+    ...matches.map((option) => ({ key: option.id, text: option.label, hint: option.hint, added: option.added, tag: option.tag, run: () => { onPick(option.id); close(); } })),
     ...(onCreate && createLabel && (query.trim() || browse) ? [{ key: "create", text: createLabel(query.trim()), run: () => { onCreate(query.trim()); close(); } }] : []),
   ];
   function close() { setOpen(false); setQuery(""); setActive(0); }
@@ -203,6 +205,7 @@ export function SearchAdd({ label, placeholder, options, disabled, onPick, creat
               <span>{entry.text}</span>
               {entry.hint && <small className="muted"> {entry.hint}</small>}
               {entry.added && <small className="muted"> · <T id="structured-editor.search.already-added">already added</T></small>}
+              {entry.tag && <span className="search-add-tag"> {entry.tag}</span>}
             </li>
           ))}
         </ul>
@@ -248,7 +251,11 @@ export function CateringEditor({ context, document, editable, onChange, onError,
     }
   };
   const added = new Set(catering.menuItems.map((item) => item.recipeId));
-  const options: SearchOption[] = (catalog.data?.menuItems ?? []).map((recipe) => ({ id: recipe.id, label: recipe.name, hint: recipe.category, added: added.has(recipe.id) }));
+  // Recipes and menu items in one list, each with its type pill; the custom
+  // item entry stays last.
+  const options: SearchOption[] = (catalog.data?.menuItems ?? []).map((recipe) => ({
+    id: recipe.id, label: recipe.name, hint: recipe.category, added: added.has(recipe.id), tag: <RecipeKindPill kind={recipe.kind} />,
+  }));
   const pick = (id: string) => {
     const recipe = catalog.data?.menuItems.find((one) => one.id === id);
     if (!recipe || added.has(id)) return;

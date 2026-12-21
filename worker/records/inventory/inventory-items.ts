@@ -54,6 +54,7 @@ import { ApiError, forbidden, notFound, requireVersion } from "../../hono";
 import { can } from "../../policy";
 import { emitDomainEvent } from "../../jobs/queue";
 import { setArchived } from "../settings/archive";
+import { unlinkStockItem } from "../kitchen/menu-item-stock";
 import {
   conflict,
   itemTableOf,
@@ -878,8 +879,11 @@ export async function setItemArchived(
   await setArchived(db, actor, id, archived, {
     lock: (tx) => tx.select({ id: table.id }).from(table)
       .where(eq(table.id, id)).for("update"),
-    update: (tx, values) =>
-      tx.update(table).set(values).where(eq(table.id, id)),
+    // Menu items linked to it stay, unlinked, keeping its last cost.
+    update: async (tx, values) => {
+      await tx.update(table).set(values).where(eq(table.id, id));
+      if (values.archivedAt) await unlinkStockItem(tx, actor, id);
+    },
     audit: { entityType: "inventory_item", snapshot: itemSnapshot },
     event: "inventory_item",
   });

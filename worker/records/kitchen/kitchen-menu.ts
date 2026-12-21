@@ -39,6 +39,7 @@ import { eventProposalLines, eventsProposalVersions } from "../events/pull-list"
 import { groupBy, indexBy } from "../core/paging";
 import { replaceRequirements, requestEventRecompute } from "../inventory/allocations";
 import { scaleRecipeFor } from "./recipes";
+import type { RecipeKind } from "../../../shared/recipes";
 import { clearPlanningStale } from "../events/planning-stale";
 
 // The kitchen menu: the dishes for one event, generated from the mapped
@@ -375,6 +376,7 @@ export async function kitchenMenusOf(db: DbLike, actor: Actor, menuEvents: MenuE
       const entry: KitchenLine = {
         id: line.id,
         recipeId: recipe.id,
+        kind: recipe.kind as RecipeKind,
         name: recipe.name,
         course: line.course,
         plannedQuantity: line.plannedQuantity,

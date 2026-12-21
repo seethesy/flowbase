@@ -148,6 +148,13 @@ export const liveEditRenames: LiveEditRenames = {
     "fields.events.receivedat": "fields.leads.receivedat",
     "fields.events.firstrespondedat": "fields.leads.firstrespondedat",
     "fields.events.lostreason": "fields.leads.lostreason",
+    // A recipe's Method is its Directions; the finishing and BEO notes are
+    // its Notes section, shared with menu items.
+    "recipes.recipe-detail.method": "recipes.recipe-detail.directions",
+    "recipes.recipe-detail.no-method-yet": "recipes.recipe-detail.no-directions-yet",
+    "recipes.recipe-form.method": "recipes.recipe-form.directions",
+    "recipes.recipe-detail.finish": "recipes.notes.finishing-note",
+    "recipes.recipe-detail.beo-note": "recipes.notes.beo-note",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -1301,6 +1308,8 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.influencers.show-archived",
       "marketing.social-leads.count",
       "marketing.social-leads.unassigned",
+      // The recipe book's New recipe button is a New menu (Recipe or Menu item).
+      "recipes.recipe-list.new-recipe",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.

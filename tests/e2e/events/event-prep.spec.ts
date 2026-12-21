@@ -57,7 +57,7 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
   await expect(menu.getByRole("heading", { name: "Mains" })).toHaveCount(0);
   await expect(menu.getByLabel("Servings of Mushroom risotto")).toHaveValue("120");
 
-  await choose(menu.getByRole("combobox", { name: "Add a dish from the recipe book" }), { label: "Garden salad" });
+  await choose(menu.getByRole("combobox", { name: "Add a dish from the recipe book" }), { label: "Garden salad Recipe" });
   const salad = menu.getByRole("row").filter({ hasText: "Garden salad" });
   await expect(salad).toBeVisible();
   // No "Added" pill on the Menu card.

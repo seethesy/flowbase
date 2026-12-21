@@ -1,0 +1,49 @@
+/* A record page's jump links (JumpLinks): a row of outlined links under the
+   page header that stays in view while the page scrolls (under the editor's
+   top bar while the editor is open), the section in view filled soft green.
+   On a phone the row scrolls sideways instead of wrapping. */
+.jump-links {
+  position: sticky;
+  top: var(--editor-top, 0px);
+  z-index: var(--z-page-sticky);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) 0;
+  background: var(--header-glass);
+  backdrop-filter: blur(6px);
+}
+.jump-links ul {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.jump-links li { flex: none; }
+.jump-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.jump-links a:hover { border-color: var(--border-dark); }
+.jump-links a[aria-current="location"] {
+  border-color: var(--soft);
+  background: var(--soft);
+  color: var(--primary);
+}
+/* A section a link lands on starts below the sticky row, not under it. */
+.jump-target { scroll-margin-top: calc(var(--editor-top, 0px) + 64px); }
+.jump-target:focus { outline: none; }
+@media print {
+  .jump-links { display: none; }
+}

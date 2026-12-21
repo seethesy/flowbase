@@ -8,6 +8,7 @@ import {
   recipeSchema,
   recipeCost,
   recipeInputSchema,
+  recipeKindProblem,
   recipeNotCosted,
   scaleRecipe,
   type RecipeIngredient,
@@ -262,5 +263,50 @@ describe("recipeNotCosted", () => {
     const entered = { source: "entered" as const, cents: 0, problem: null };
     expect(recipeNotCosted({ lines: [line, line] as never, cost: recipeCost([none, entered], 4) })).toBe(false);
     expect(recipeNotCosted({ lines: [line] as never, cost: null })).toBe(false);
+  });
+});
+
+describe("menu items", () => {
+  const menuItem = (overrides: Partial<RecipeInput> = {}) =>
+    recipeInputSchema.parse({ kind: "menu_item", name: "Kettle chips, 1.5 oz bag", category: "Additional items", ...overrides });
+
+  it("takes a menu item with only a name and a category", () => {
+    const parsed = menuItem();
+    expect(parsed).toMatchObject({ kind: "menu_item", lines: [], steps: [], yield: null, finishingNote: "" });
+    expect(parsed.stockItemId).toBeUndefined();
+    expect(recipeKindProblem("menu_item", parsed)).toBeNull();
+  });
+
+  it("refuses ingredients, a yield or directions on a menu item", () => {
+    expect(recipeKindProblem("menu_item", menuItem({ lines: [{ itemId: tuscanIds.chicken }] }))).toBe("A menu item has no ingredients.");
+    expect(recipeKindProblem("menu_item", menuItem({ yield: { servings: 10, portionSize: "1 bag" } }))).toBe("A menu item has no yield or portion size.");
+    expect(recipeKindProblem("menu_item", menuItem({ steps: ["Open the bag"] }))).toBe("A menu item has no directions.");
+    // Its notes are a recipe's.
+    expect(recipeKindProblem("menu_item", menuItem({ finishingNote: "Serve in baskets", beoNote: "Two per guest" }))).toBeNull();
+  });
+
+  it("refuses a stock link or a typed cost each on a recipe", () => {
+    expect(recipeKindProblem("recipe", recipe())).toBeNull();
+    expect(recipeKindProblem("recipe", recipe({ stockItemId: tuscanIds.cream }))).toBe("Only a menu item links to a stock item.");
+    expect(recipeKindProblem("recipe", recipe({ costEachCents: 62 }))).toBe("A recipe's cost comes from its ingredients.");
+    expect(recipeKindProblem("recipe", recipe({ stockItemId: null, costEachCents: null }))).toBeNull();
+  });
+
+  it("reads an older recipe as a Recipe with no stock and no cost each", () => {
+    const { kind: _kind, stock: _stock, costEachCents: _cost, ...older } = recipeSchema.parse({
+      id: tuscanIds.chicken, kind: "recipe", name: "Pilaf", category: "Sides", subcategory: "", otherCategories: [], description: "",
+      lines: [], steps: [], finishingNote: "", yield: null, allergens: [], allergenNote: "", dietaryTags: [], cost: null,
+      costHidden: true, duplicates: [], active: true, archivedAt: null,
+      createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z",
+    });
+    void _kind; void _stock; void _cost;
+    expect(recipeSchema.parse(older)).toMatchObject({ kind: "recipe", stock: null, costEachCents: null });
+  });
+
+  it("is Not costed without a cost each, and costed with one", () => {
+    const cost = recipeCost([], null);
+    expect(recipeNotCosted({ kind: "menu_item", lines: [], cost, costEachCents: null })).toBe(true);
+    expect(recipeNotCosted({ kind: "menu_item", lines: [], cost, costEachCents: 62 })).toBe(false);
+    expect(recipeNotCosted({ kind: "menu_item", lines: [], cost: null, costEachCents: null })).toBe(false);
   });
 });
