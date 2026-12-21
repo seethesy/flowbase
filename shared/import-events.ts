@@ -13,10 +13,12 @@ import { formatBusinessDate, formatBusinessTime } from "./time";
 // fit to the real sheet; revisit them when the sample lands in Flowbase-Data.
 // A row whose status is a lead status (Inquiry to Closed, or Lost) becomes a
 // lead at that status; a lead at Closing or Closed has its event, as in the
-// app. A row whose status is an event status (Pending, Preparation, Finished,
-// Canceled) becomes an event with no lead. A row is linked to the client its
-// contact matches, at any status; a row at Closing, Closed or Finished with no
-// match creates its client.
+// app. A row at Closing or Closed with no lead details (no Contact, Email or
+// Phone) is a booked event with nobody behind it to sell to: it becomes an
+// event with no lead, Pending or Preparation. A row whose status is an event
+// status (Pending, Preparation, Finished, Canceled) becomes an event with no
+// lead. A row is linked to the client its contact matches, at any status; a
+// row at Closing, Closed or Finished with no match creates its client.
 
 export const eventImportFields: ImportField[] = [
   { key: "event", label: "Event", required: true, aliases: ["Event Name", "Title"] },
@@ -59,9 +61,17 @@ const pad = (value: number) => String(value).padStart(2, "0");
 export type EventImportStatus = PipelineStatus | EventStatus;
 export const eventImportStatuses: readonly EventImportStatus[] = [...pipelineStatuses, ...eventStatuses];
 export const eventImportStatusLabels: Record<EventImportStatus, string> = { ...pipelineLabels, ...eventStatusLabels };
-// Does the row become a lead (and not an event with no lead)?
-export const importsAsLead = (status: EventImportStatus): status is PipelineStatus =>
+// Is the status a lead's (and not an event's)?
+export const isLeadStatus = (status: EventImportStatus): status is PipelineStatus =>
   (pipelineStatuses as readonly string[]).includes(status);
+// Does the row name someone a lead would follow up with? The Client column
+// only names the client, and the Notes are the sheet's own.
+export const hasLeadDetails = (row: Pick<EventImportRow, "contactName" | "email" | "phone">) =>
+  Boolean(row.contactName || row.email || row.phone);
+// Does the row become a lead (and not an event with no lead)? A row at a lead
+// status does, unless it is at Closing or Closed with no lead details.
+export const importsAsLead = (row: Pick<EventImportRow, "status" | "contactName" | "email" | "phone">) =>
+  isLeadStatus(row.status) && (hasLeadDetails(row) || (row.status !== "closing" && row.status !== "closed"));
 
 // A row creates its client (when none matches) when its record has a client
 // by rule: a lead at Closing or Closed, whose client is made with its event,
@@ -184,7 +194,7 @@ export const eventExternalKey = (row: EventImportRow) =>
 
 export function describeEventRow(row: EventImportRow) {
   const client = createsClient(row.status) ? " and client (unless one matches)" : "";
-  const creates = importsAsLead(row.status) ? (client ? `lead, event${client}` : "lead") : `event${client}`;
+  const creates = importsAsLead(row) ? (client ? `lead, event${client}` : "lead") : `event${client}`;
   return {
     summary: `${row.title} · ${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} · ${eventImportStatusLabels[row.status]} · ${row.clientName}${row.guestCount === null ? "" : ` · ${row.guestCount} guests`} · ${creates}`,
     notes: row.review,

@@ -177,6 +177,33 @@ describe("Events importer", () => {
     expect(await db.select().from(importKeys)).toHaveLength(7);
   });
 
+  it("makes the event, with its client and no lead, for a row at Closed that names only its client", async () => {
+    const rows = sheetRows([
+      eventsCsv.split("\r\n")[0],
+      "Sample Banquet,2027-11-06,6:00 PM,Closed,Sample Org Three,,,,90,Sample Hall,Banquet,Sample load-in at 4",
+    ].join("\r\n"));
+    expect((await dryRun(rows))[0].summary).toMatch(/· Closed · Sample Org Three · 90 guests · event and client \(unless one matches\)$/);
+    const { log } = await runImport(rows);
+    expect(log).toMatchObject({ created: 1, updated: 0, failed: 0 });
+    await noLead("Sample Banquet");
+    const banquet = await eventNamed("Sample Banquet");
+    expect(banquet).toMatchObject({
+      status: "preparation", leadId: null, channel: "import", guestCount: 90, address: "Sample Hall", eventType: "Banquet",
+      eventNotes: paragraphsDoc("Sample load-in at 4"),
+    });
+    expect(utcToBusinessTime(banquet.startsAt)).toMatchObject({ date: "2027-11-06", time: "18:00" });
+    const [made] = await db.select().from(clients).where(eq(clients.id, banquet.clientId!));
+    expect(made.name).toBe("Sample Org Three");
+    // A row at Closing the same way is Pending; running the file again changes nothing.
+    const closing = sheetRows([eventsCsv.split("\r\n")[0], "Sample Brunch,2027-11-07,10:00 AM,Closing,Sample Org Three,,,,40,,,"].join("\r\n"));
+    await runImport(closing);
+    await noLead("Sample Brunch");
+    const brunch = await eventNamed("Sample Brunch");
+    expect(brunch).toMatchObject({ status: "pending", leadId: null });
+    expect(brunch.clientId).not.toBeNull();
+    expect((await dryRun([...rows, ...closing.map((row) => ({ ...row, rowNumber: 3 }))])).map((plan) => plan.action)).toEqual(["skip", "skip"]);
+  });
+
   it("links a row to the client its contact matches, at any status", async () => {
     const [existing] = await db.insert(clients).values({ name: "Known Org", kind: "organization" }).returning({ id: clients.id });
     await db.insert(clientContacts).values({ clientId: existing.id, name: "Sample Person Two", role: "primary_poc", email: "TWO@example.com", phoneDigits: "" });
