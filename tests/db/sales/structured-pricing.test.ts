@@ -144,7 +144,7 @@ describe("structured proposal priced sections", () => {
     ] });
     const { proposal } = await setUp();
     const catalog = await send<StructuredCatalog>("GET", `/api/proposals/${proposal.id}/structured/catalog`);
-    expect(catalog.menuItems).toEqual([{ id: dish.id, name: "Synthetic cocoa cake", category: "Desserts" }]);
+    expect(catalog.menuItems).toEqual([{ id: dish.id, name: "Synthetic cocoa cake", category: "Desserts", kind: "recipe" }]);
 
     const added = await send<{ rentals: RentalLine[] }>("POST", `/api/proposals/${proposal.id}/structured/rentals`, { rentals: [], recipeIds: [dish.id] });
     // 45 guests ÷ 20, rounded up.
