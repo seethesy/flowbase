@@ -532,25 +532,48 @@ async function proposalRentals(tx: DbLike, mapping: ProposalMapping | null, gues
   return quantities;
 }
 
+// Holds what the mapping puts on hold on the event, at its quantities, and
+// answers those quantities. With `holdableOnly`, an item that can no longer be
+// held (archived, inactive, not a rental) is left out instead of refusing the
+// whole change.
+async function holdMappedRentals(tx: DbLike, actor: Actor, event: typeof events.$inferSelect, mapping: ProposalMapping, holdableOnly: boolean) {
+  const quantities = await proposalRentals(tx, mapping, eventGuests(event));
+  for (const [itemId, quantity] of [...quantities].sort(([a], [b]) => a.localeCompare(b))) {
+    const item = await lockRentalItem(tx, itemId).catch((error: unknown) => {
+      if (holdableOnly && error instanceof ApiError) return null;
+      throw error;
+    });
+    if (!item) continue;
+    await upsertHold(tx, actor, event, itemId, quantity, "set");
+    await evaluateItem(tx, itemId);
+  }
+  return quantities;
+}
+const eventGuests = (event: typeof events.$inferSelect) => event.servingsCount ?? event.guestCount ?? 0;
+
 // Apply the rental quantities from the approved, sent version in the same
 // transaction as the proposal and event stage changes.
 export async function syncProposalRentalHolds(tx: DbLike, actor: Actor, eventId: string, mapping: ProposalMapping, previous: ProposalMapping | null = null) {
   const [event] = await tx.select().from(events).where(eq(events.id, eventId));
   if (!event) throw notFound("Event");
-  const guests = event.servingsCount ?? event.guestCount ?? 0;
-  const quantities = await proposalRentals(tx, mapping, guests);
-  for (const [itemId, quantity] of [...quantities].sort(([a], [b]) => a.localeCompare(b))) {
-    await lockRentalItem(tx, itemId);
-    await upsertHold(tx, actor, event, itemId, quantity, "set");
-    await evaluateItem(tx, itemId);
-  }
-  const previousItems = await proposalRentals(tx, previous, guests);
+  const quantities = await holdMappedRentals(tx, actor, event, mapping, false);
+  const previousItems = await proposalRentals(tx, previous, eventGuests(event));
   for (const itemId of previousItems.keys()) {
     if (quantities.has(itemId)) continue;
     const [existing] = await tx.select().from(reservations).where(and(eq(reservations.eventId, eventId), eq(reservations.itemId, itemId), isNull(reservations.archivedAt), isNull(reservations.kitReservationId)));
     if (!existing) continue;
     await archiveHold(tx, actor, existing, "removed", { status: "released" });
   }
+}
+
+// The holds a proposal sent before its lead had an event would have made,
+// made with the event: sending holds rentals only on an event that exists.
+// An item that can't be held any more is left out rather than stopping the
+// event from being made.
+export async function holdSentProposalRentals(tx: DbLike, actor: Actor, eventId: string, mapping: ProposalMapping) {
+  const [event] = await tx.select().from(events).where(eq(events.id, eventId));
+  if (!event) throw notFound("Event");
+  await holdMappedRentals(tx, actor, event, mapping, true);
 }
 
 async function lockHold(tx: DbLike, actor: Actor, holdId: string) {

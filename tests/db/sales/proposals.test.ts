@@ -413,6 +413,29 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect(confirmed.status).toBe("confirmed");
   });
 
+  it("holds the rentals of a proposal sent before its lead had an event once the lead reaches Closing, confirmed at Closed", async () => {
+    const juniper = await sam.send<Client>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] });
+    const lead = await sam.send<Lead>("POST", "/api/leads", {
+      name: "Jordan Example", email: "jordan@example.test", source: "Phone", eventName: "Fall gala", eventDate: "2026-11-14", guestCount: 100,
+    });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { clientId: juniper.id });
+    const proposal = await sam.send<ProposalDetail>("POST", "/api/proposals", { leadId: lead.id, title: "Gala dinner" });
+    const [item] = await insertItems(db, { name: "Chairs", kind: "rental", category: "Furniture" });
+    const first = await upload(proposal, { docx: docx() });
+    await setMapping(proposal.id, mapping(first.versions[0].id, "100", item.id));
+    await approve((await submit(proposal.id)).approval!.id);
+    await sendProposal(proposal.id);
+    // Sent while the lead has no event: nothing to hold the chairs for yet.
+    expect(await db.select().from(schema.reservations)).toEqual([]);
+
+    const moveLead = (status: string) => admin.send<Lead>("POST", `/api/leads/${lead.id}/status`, { status, reason: "", override: true }, 200);
+    await moveLead("closing");
+    const [event] = await db.select().from(schema.events).where(eq(schema.events.leadId, lead.id));
+    expect(await db.select().from(schema.reservations)).toMatchObject([{ eventId: event.id, itemId: item.id, quantity: 20, status: "tentative" }]);
+    await moveLead("closed");
+    expect(await db.select().from(schema.reservations)).toMatchObject([{ eventId: event.id, itemId: item.id, quantity: 20, status: "confirmed" }]);
+  });
+
   it("reminds about an unsigned addendum only while it and its event are live and the event has a salesperson", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
