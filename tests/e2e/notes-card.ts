@@ -1,0 +1,55 @@
+import type { Browser, Locator, Page } from "@playwright/test";
+import { expect, mockBrowserAuth } from "./auth-fixture";
+import { seedUsers } from "../../worker/db/seed";
+
+// The Notes card on an event and a lead, the Notes tabs and a note's own page:
+// the same switch and the same editor, which saves by itself.
+
+export const notesCard = (page: Page) =>
+  page.locator("section.panel", { has: page.getByRole("heading", { name: "Notes", exact: true }) }).first();
+// A side of the switch, by how many notes it has.
+export const space = (scope: Locator, name: "Company" | "My notes", count: number) =>
+  scope.getByRole("radio", { name: `${name} · ${count}`, exact: true });
+export const noteText = (scope: Locator, title: string) => scope.getByRole("textbox", { name: title, exact: true });
+
+export const personOf = (role: (typeof seedUsers)[number]["role"]) => seedUsers.find((user) => user.role === role)!;
+// Someone else, signed in with a browser of their own. Close it with
+// page.context().close().
+export async function openAs(browser: Browser, role: (typeof seedUsers)[number]["role"]) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await mockBrowserAuth(page, { userId: personOf(role).id });
+  return page;
+}
+
+// A new note's title is ready to be typed over.
+async function nameNote(page: Page, scope: Locator, title: string) {
+  await expect(scope.getByRole("textbox", { name: "Note title" })).toBeFocused();
+  await page.keyboard.type(title);
+  await page.keyboard.press("Enter");
+  await expect(noteText(scope, title)).toBeVisible();
+}
+// A new note in the space that shows.
+export async function newNote(page: Page, scope: Locator, title: string) {
+  await scope.getByRole("button", { name: "New note" }).first().click();
+  await nameNote(page, scope, title);
+}
+
+// A note made on a Notes tab, open on its own page.
+export async function newTabNote(page: Page, heading: "staffing" | "marketing" | "documents", title: string) {
+  await page.goto(`/#/${heading}/notes`);
+  await page.getByRole("button", { name: "New note" }).click();
+  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
+  await nameNote(page, page.locator("#main-content"), title);
+}
+
+// Types at the end of an open note and waits until it has saved itself.
+export async function typeNote(page: Page, scope: Locator, title: string, text: string) {
+  const saved = page.waitForResponse((response) =>
+    response.request().method() === "PUT" && /\/api\/notes\/[0-9a-f-]+$/.test(response.url()) && response.ok());
+  await noteText(scope, title).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(text);
+  await saved;
+  await expect(scope.getByRole("status")).toHaveText(/^Saved at \d/);
+}

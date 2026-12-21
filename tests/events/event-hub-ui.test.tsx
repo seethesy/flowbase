@@ -304,8 +304,9 @@ function mountHubForEdit(hub: EventHub, saved: unknown[] = []) {
 }
 
 // One Edit for the page, left of Documents: it turns the name, the
-// line under it, Event details and Notes into one form; no card has its own.
-it("edits the name, the header line, Event details and Notes from the page's one Edit", async () => {
+// line under it and Event details into one form; no card has its own. Notes
+// aren't part of it: their card saves by itself.
+it("edits the name, the header line and Event details from the page's one Edit", async () => {
   const user = userEvent.setup();
   const saved: unknown[] = [];
   mountHubForEdit({
@@ -349,8 +350,6 @@ it("edits the name, the header line, Event details and Notes from the page's one
   expect(within(details).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
   expect(within(details).getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
   expect(within(details).getByRole("combobox", { name: "Dress code" })).toBeInTheDocument();
-  // Notes edits with the page too (rich text).
-  expect(screen.getByRole("textbox", { name: "Event notes" })).toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
   expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Preparation");
   expect(screen.queryByText("Planning outputs")).not.toBeInTheDocument();
@@ -379,6 +378,7 @@ it("edits the name, the header line, Event details and Notes from the page's one
   await waitFor(() => expect(saved).toHaveLength(1));
   expect(saved[0]).toMatchObject({ guestCount: 150, title: "Winter gala", address: "100 Garden Way", updatedAt: now });
   expect(saved[0]).not.toHaveProperty("areas");
+  expect(saved[0]).not.toHaveProperty("eventNotes");
 });
 
 it("offers no Edit to a user the API says can't edit", async () => {

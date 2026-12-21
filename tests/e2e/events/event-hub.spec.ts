@@ -5,6 +5,8 @@ import { seedRecords } from "../database";
 import { utcToBusinessTime } from "../../../shared/time";
 import { answerDialog } from "../dialog";
 import { cancelEvent, editEvent, eventBasics, saveEvent } from "../event-page";
+import { noteFromText } from "../../../shared/notes";
+import { typeNote } from "../notes-card";
 
 // The event hub, reached from the client page and the event list. The
 // calendar's way in is in calendar.spec.ts.
@@ -61,17 +63,16 @@ test("All events opens Events › Overview; the ops page has no Archive", async 
 // The page's one Edit turns the event's own fields into
 // inputs in place, saved with one Save changes; Status and calculated values stay text.
 test("edits the event's fields in place from the page's Edit and keeps them after a reload", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), eventNotes: noteFromText("") }] });
   await page.goto(`/#/events/${fallGala().id}`);
   const card = (name: string) => page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
+  // Notes isn't part of the form: it saves by itself.
+  await typeNote(page, card("Notes"), "Event notes", "Loading dock on the left.");
   await editEvent(page);
   const basics = eventBasics(page);
   await setTime(basics, "End time", "22:30");
   await basics.getByRole("combobox", { name: "Address" }).fill("1 Elm St, Arlington, VA");
   await basics.getByRole("spinbutton", { name: "Guests" }).fill("150");
-  // Notes is one rich-text block, edited with the page.
-  await card("Notes").getByRole("textbox", { name: "Event notes" }).click();
-  await page.keyboard.type("Loading dock on the left.");
   await saveEvent(page);
   await page.reload();
   await expect(eventBasics(page)).toContainText("10:30 PM");

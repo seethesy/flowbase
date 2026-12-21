@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useBlocker } from "react-router-dom";
 import { clsx } from "clsx";
 import { Pencil } from "lucide-react";
@@ -57,31 +57,61 @@ export function InfoItem({
   );
 }
 
-// While a record page has unsaved edits: leaving it in the app asks first, and
-// so does closing or reloading the tab. Mount it only in Edit mode (useBlocker
-// needs the app's data router).
-export function UnsavedLeaveGuard({ dirty, message }: { dirty: boolean; message?: ReactNode }) {
+// What a screen with unsaved edits says before the person leaves it. `save`
+// saves them instead of asking, and answers whether nothing is left unsaved.
+type LeaveGuard = { message?: ReactNode; save?: () => Promise<boolean> };
+// Every screen with unsaved edits. The router asks only the guard mounted last,
+// so that one answers for them all (an open note beside a page in Edit mode).
+const unsavedScreens = new Map<string, { current: LeaveGuard }>();
+
+// Edits that save by themselves are saved first; what is left is asked about
+// once, in the app's dialog.
+async function mayLeave(): Promise<boolean> {
+  const left: LeaveGuard[] = [];
+  for (const { current: guard } of [...unsavedScreens.values()]) if (!(await guard.save?.())) left.push(guard);
+  if (!left.length) return true;
+  return left.every((guard) => guard.message) ? leaveUnsaved(left[0].message) : discardChanges();
+}
+export const leaveUnsaved = (message: ReactNode) =>
+  confirmDialog({
+    title: message,
+    confirmLabel: <T id="shared.discard-changes.leave">Leave</T>,
+    cancelLabel: <T id="shared.discard-changes.stay">Stay</T>,
+    tone: "danger",
+  });
+
+// While a page has unsaved edits: leaving it in the app saves them (`save`) or
+// asks first, and closing or reloading the tab asks. Mount it only on a screen
+// being edited (useBlocker needs the app's data router), and keep it mounted
+// until the edit ends, so a move it held back can go on.
+export function UnsavedLeaveGuard({ dirty, message, save }: { dirty: boolean } & LeaveGuard) {
   // A new app version waits for these to be saved.
   useUnsavedEdits(dirty);
+  const id = useId();
+  const guard = useRef<LeaveGuard>({ message, save });
+  guard.current = { message, save };
+  useEffect(() => {
+    if (!dirty) return;
+    unsavedScreens.set(id, guard);
+    return () => {
+      unsavedScreens.delete(id);
+    };
+  }, [dirty, id]);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+      unsavedScreens.size > 0 && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
   );
-  // Asked in the app's dialog; one question per blocked move.
+  // One question per blocked move.
   const asking = useRef(false);
   useEffect(() => {
     if (blocker.state !== "blocked" || asking.current) return;
     asking.current = true;
-    const question = message
-      ? confirmDialog({ title: message, confirmLabel: <T id="shared.discard-changes.leave">Leave</T>, cancelLabel: <T id="shared.discard-changes.stay">Stay</T>, tone: "danger" })
-      : discardChanges();
-    void question.then((ok) => {
+    void mayLeave().then((ok) => {
       asking.current = false;
-      if (blocker.state !== "blocked") return;
       if (ok) blocker.proceed();
       else blocker.reset();
     });
-  }, [blocker, message]);
+  }, [blocker]);
   useEffect(() => {
     if (!dirty) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {

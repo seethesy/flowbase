@@ -19,6 +19,11 @@ import { emptyRichText, isAllowedLink, richTextExtensions, type RichTextDoc } fr
 import { normalizePastedHtml } from "./render";
 import { T, useCopy } from "../../app/copy";
 
+// The toolbar's buttons, in the order they show.
+export type RichTextControl =
+  | "heading1" | "heading2" | "heading3" | "bold" | "italic" | "underline"
+  | "bulletList" | "orderedList" | "taskList" | "indent" | "outdent" | "link";
+
 type Props = {
   label: string;
   value: RichTextDoc | null | undefined;
@@ -26,6 +31,9 @@ type Props = {
   // More toolbar controls after Link (e.g. an email template's Insert
   // field menu); `insert` types text at the cursor.
   tools?: (insert: (text: string) => void) => ReactNode;
+  // The toolbar's buttons, all of them unless given. Text made with another one
+  // still shows and stays as it is.
+  controls?: readonly RichTextControl[];
 };
 
 function activeListItem(editor: Editor) {
@@ -66,7 +74,7 @@ function ToolbarButton({
 }
 
 // Rich text editor. Emits TipTap JSON; render it with RichTextView.
-export function RichTextEditor({ label, value, onChange, tools }: Props) {
+export function RichTextEditor({ label, value, onChange, tools, controls }: Props) {
   const httpsPlaceholder = useCopy("rich-text-editor.rich-text-editor.https.placeholder", "https://");
   const [linkDraft, setLinkDraft] = useState<string | null>(null);
   const editor = useEditor({
@@ -105,6 +113,7 @@ export function RichTextEditor({ label, value, onChange, tools }: Props) {
     },
   });
 
+  const shows = (control: RichTextControl) => !controls || controls.includes(control);
   const chain = () => editor.chain().focus();
   const applyLink = (event: FormEvent) => {
     event.preventDefault();
@@ -119,54 +128,78 @@ export function RichTextEditor({ label, value, onChange, tools }: Props) {
   return (
     <div className="rich-text-field">
       <div className="rich-text-toolbar" role="toolbar" aria-label={`${label} formatting`}>
-        <ToolbarButton label="Heading 1" active={state.h1} onClick={() => chain().toggleHeading({ level: 1 }).run()}>
-          <Heading1 size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Heading 2" active={state.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
-          <Heading2 size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Heading 3" active={state.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
-          <Heading3 size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Bold" active={state.bold} onClick={() => chain().toggleBold().run()}>
-          <Bold size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Italic" active={state.italic} onClick={() => chain().toggleItalic().run()}>
-          <Italic size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Underline" active={state.underline} onClick={() => chain().toggleUnderline().run()}>
-          <Underline size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Bulleted list" active={state.bulletList} onClick={() => chain().toggleBulletList().run()}>
-          <List size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Numbered list" active={state.orderedList} onClick={() => chain().toggleOrderedList().run()}>
-          <ListOrdered size={16} />
-        </ToolbarButton>
-        <ToolbarButton label="Checklist" active={state.taskList} onClick={() => chain().toggleTaskList().run()}>
-          <ListChecks size={16} />
-        </ToolbarButton>
-        <ToolbarButton
-          label="Indent"
-          disabled={!state.canIndent}
-          onClick={() => chain().sinkListItem(activeListItem(editor)).run()}
-        >
-          <IndentIncrease size={16} />
-        </ToolbarButton>
-        <ToolbarButton
-          label="Outdent"
-          disabled={!state.canOutdent}
-          onClick={() => chain().liftListItem(activeListItem(editor)).run()}
-        >
-          <IndentDecrease size={16} />
-        </ToolbarButton>
-        <ToolbarButton
-          label="Link"
-          active={state.link}
-          onClick={() => setLinkDraft(editor.getAttributes("link").href ?? "")}
-        >
-          <LinkIcon size={16} />
-        </ToolbarButton>
+        {shows("heading1") && (
+          <ToolbarButton label="Heading 1" active={state.h1} onClick={() => chain().toggleHeading({ level: 1 }).run()}>
+            <Heading1 size={16} />
+          </ToolbarButton>
+        )}
+        {shows("heading2") && (
+          <ToolbarButton label="Heading 2" active={state.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
+            <Heading2 size={16} />
+          </ToolbarButton>
+        )}
+        {shows("heading3") && (
+          <ToolbarButton label="Heading 3" active={state.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
+            <Heading3 size={16} />
+          </ToolbarButton>
+        )}
+        {shows("bold") && (
+          <ToolbarButton label="Bold" active={state.bold} onClick={() => chain().toggleBold().run()}>
+            <Bold size={16} />
+          </ToolbarButton>
+        )}
+        {shows("italic") && (
+          <ToolbarButton label="Italic" active={state.italic} onClick={() => chain().toggleItalic().run()}>
+            <Italic size={16} />
+          </ToolbarButton>
+        )}
+        {shows("underline") && (
+          <ToolbarButton label="Underline" active={state.underline} onClick={() => chain().toggleUnderline().run()}>
+            <Underline size={16} />
+          </ToolbarButton>
+        )}
+        {shows("bulletList") && (
+          <ToolbarButton label="Bulleted list" active={state.bulletList} onClick={() => chain().toggleBulletList().run()}>
+            <List size={16} />
+          </ToolbarButton>
+        )}
+        {shows("orderedList") && (
+          <ToolbarButton label="Numbered list" active={state.orderedList} onClick={() => chain().toggleOrderedList().run()}>
+            <ListOrdered size={16} />
+          </ToolbarButton>
+        )}
+        {shows("taskList") && (
+          <ToolbarButton label="Checklist" active={state.taskList} onClick={() => chain().toggleTaskList().run()}>
+            <ListChecks size={16} />
+          </ToolbarButton>
+        )}
+        {shows("indent") && (
+          <ToolbarButton
+            label="Indent"
+            disabled={!state.canIndent}
+            onClick={() => chain().sinkListItem(activeListItem(editor)).run()}
+          >
+            <IndentIncrease size={16} />
+          </ToolbarButton>
+        )}
+        {shows("outdent") && (
+          <ToolbarButton
+            label="Outdent"
+            disabled={!state.canOutdent}
+            onClick={() => chain().liftListItem(activeListItem(editor)).run()}
+          >
+            <IndentDecrease size={16} />
+          </ToolbarButton>
+        )}
+        {shows("link") && (
+          <ToolbarButton
+            label="Link"
+            active={state.link}
+            onClick={() => setLinkDraft(editor.getAttributes("link").href ?? "")}
+          >
+            <LinkIcon size={16} />
+          </ToolbarButton>
+        )}
         {tools?.((text) => chain().insertContent(text).run())}
       </div>
       {linkDraft !== null && (
