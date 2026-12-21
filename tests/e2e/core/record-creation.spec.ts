@@ -102,22 +102,27 @@ test.describe("with reduce motion", () => {
 });
 
 // Every add form that seed data can open plays the check and its toast.
-const forms: { name: string; path: string; opener: string; dialog: string; fill: (form: Locator) => Promise<void>; create: string; toast: RegExp }[] = [
+// `opener` is the button that opens the form, or the entry of the page's New
+// menu (`menu`).
+const forms: { name: string; path: string; opener: string; menu?: boolean; dialog: string; fill: (form: Locator) => Promise<void>; create: string; toast: RegExp }[] = [
   { name: "New task", path: "/#/tasks", opener: "New task", dialog: "New task", create: "Create task", toast: /^Task added · Pick up flowers/,
     fill: (form) => form.getByRole("textbox", { name: "Title" }).fill("Pick up flowers") },
   { name: "New client", path: "/#/sales/network", opener: "New client", dialog: "New client", create: "Create client", toast: /^Client created · Orchard Events$/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Orchard Events") },
   { name: "New lead", path: "/#/leads", opener: "New lead", dialog: "New lead", create: "Create lead", toast: /^Lead added · Priya Shah/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Priya Shah") },
-  { name: "New recipe", path: "/#/recipes", opener: "New recipe", dialog: "New recipe", create: "Create recipe", toast: /^Recipe created · Coconut Pancakes$/,
+  { name: "New recipe", path: "/#/recipes", opener: "Recipe", menu: true, dialog: "New recipe", create: "Create recipe", toast: /^Recipe created · Coconut Pancakes$/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Coconut Pancakes") },
+  { name: "New menu item", path: "/#/recipes", opener: "Menu item", menu: true, dialog: "New menu item", create: "Create menu item", toast: /^Menu item created · Synthetic chip bags$/,
+    fill: (form) => form.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic chip bags") },
   { name: "New order", path: "/#/marketing/orders", opener: "New order", dialog: "New order", create: "Create order", toast: /^Order added · 200 movie night flyers/,
     fill: (form) => form.getByRole("textbox", { name: "What" }).fill("200 movie night flyers") },
 ];
 for (const each of forms)
   test(`${each.name} shows the check and its toast on Create`, async ({ page }) => {
     await page.goto(each.path);
-    await page.getByRole("button", { name: each.opener, exact: true }).first().click();
+    if (each.menu) await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: each.opener });
+    else await page.getByRole("button", { name: each.opener, exact: true }).first().click();
     const form = page.getByRole("dialog", { name: each.dialog });
     await each.fill(form);
     await form.getByRole("button", { name: each.create, exact: true }).click();

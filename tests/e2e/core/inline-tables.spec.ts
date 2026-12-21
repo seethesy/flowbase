@@ -6,6 +6,7 @@ import { attachments, proposals } from "../../../worker/db/schema";
 import type { Locator, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { saveAndExit, startEditing, tableSettings } from "../live-edit";
+import { choose } from "../dropdown";
 
 async function saveInline(page: Page, path: string, method = "PUT") {
   const saved = page.waitForResponse((response) =>
@@ -165,7 +166,7 @@ test("vendor table opens a vendor from its name", async ({ page }) => {
 
 test("recipe table saves an inline dish name", async ({ page }) => {
   await page.goto("/#/recipes");
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name", { exact: true }).fill("Synthetic dish");
   await drawer.getByRole("button", { name: "Create recipe" }).click();
