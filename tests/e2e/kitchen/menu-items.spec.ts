@@ -134,7 +134,7 @@ test("a menu's dish picker finds a recipe and a menu item in one list, and the m
   test.skip(isMobile, "The Menu card's picker is checked on desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await make({ name: "Synthetic garden salad", category: "Starters", yield: { servings: 10, portionSize: "" } });
+  await make({ name: "Synthetic garden salad", category: "Appetizers", yield: { servings: 10, portionSize: "" } });
   await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides", dietaryTags: ["Gluten-free"] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
@@ -169,18 +169,27 @@ test("on a phone the list leaves out Stock and Yield and the menu item form is o
   expect(await pageWidth()).toBeLessThanOrEqual(0);
 });
 
-test("the list and the menu item page don't crowd at 1280×800 with the editor open", async ({ page, isMobile }) => {
+// The page's Edit and the live editor are checked apart: while the editor is
+// open the page is inert, so each check starts from a fresh load.
+test("the list doesn't crowd at 1280×800 with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const chips = kettleChips();
   await seedInventory({ items: [chips] });
-  const item = await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides", stockItemId: chips.id, allergens: ["Milk"] });
+  await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides", stockItemId: chips.id });
   await page.goto("/#/recipes");
   await expect(page.getByRole("row", { name: /Synthetic chip bags/ })).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(page.locator(".page-header-right").first());
   await expectNoCrowding(page.locator(".filter-row").first());
+});
 
+test("the menu item page doesn't crowd at 1280×800, in its Edit and with the editor open", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The editor is desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const chips = kettleChips();
+  await seedInventory({ items: [chips] });
+  const item = await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides", stockItemId: chips.id, allergens: ["Milk"] });
   await page.goto(`/#/recipes/${item.id}`);
   await expect(page.getByRole("heading", { name: "Synthetic chip bags", level: 1 })).toBeVisible();
   await editRecord(page, "recipes.menu-item");
