@@ -199,10 +199,14 @@ const leadChanged = (lead: LeadRow, row: EventImportRow) => {
     field === "notes" ? !sameRichText(lead.notes, wanted.notes) : lead[field] !== wanted[field]);
 };
 
-async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImportRow) {
+// Writes what the row changed to its record. Answers the lead as it was
+// before, when the row changed a lead whose event is Canceled: that event
+// isn't written to, so it takes the change once the row's status brings it
+// back (catchUpEvent).
+async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImportRow): Promise<LeadRow | null> {
   const record = await requireRecord(tx, key);
   if (record.kind === "lead") {
-    if (!leadChanged(record.lead, row)) return;
+    if (!leadChanged(record.lead, row)) return null;
     const id = record.lead.id;
     // Lead first, then its event: the order every change of the pair takes.
     const prior = await lockLead(tx, id);
@@ -214,11 +218,12 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
     // The lead's event takes what the row changed (its name, date, time,
     // guests, location and type), as a change made through the proposal does.
     await writeProposalDetailsToEvent(tx, actor, id, prior);
-    return;
+    const [event] = prior.eventId ? await tx.select({ status: events.status }).from(events).where(eq(events.id, prior.eventId)) : [];
+    return event?.status === "canceled" ? prior : null;
   }
   const id = record.event.id;
   const { start, details } = eventChanged(record.event, row);
-  if (!start && !details) return;
+  if (!start && !details) return null;
   const before = await eventSnapshot(tx, id);
   await tx
     .update(events)
@@ -227,6 +232,14 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
   await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
   await emitDomainEvent(tx, { name: "event.updated", entityId: id });
   if (start) await eventChangedEffects(tx, actor, id, "Event date or time changed");
+  return null;
+}
+
+// A Canceled event that the row's status brought back takes what the row
+// changed on its lead (`before`, from updateRecord), so it isn't restored with
+// the details it had when it was canceled. One still Canceled is left as it is.
+async function catchUpEvent(tx: DbLike, actor: Actor, before: LeadRow | null) {
+  if (before) await writeProposalDetailsToEvent(tx, actor, before.id, before);
 }
 
 export const eventsImporter = defineImportModule<EventImportRow>({
@@ -327,8 +340,9 @@ export const eventsImporter = defineImportModule<EventImportRow>({
     return id;
   },
   update: async (tx, actor, id, row) => {
-    await updateRecord(tx, actor, id, row);
+    const before = await updateRecord(tx, actor, id, row);
     await ensureClient(tx, actor, id, row);
     await setStatus(tx, actor, id, row);
+    await catchUpEvent(tx, actor, before);
   },
 });

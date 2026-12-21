@@ -270,6 +270,26 @@ describe("Events importer", () => {
     expect((await dryRun(changed)).map((plan) => plan.action)).toEqual(["skip"]);
   });
 
+  it("brings a lead's canceled event back with what the row changed when the row moves the lead from Lost to Closed", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 3);
+    await runImport(rows);
+    const { lead, event } = await leadOf("Sample Gala");
+    // Lost: the lead's event is Canceled.
+    await runImport(rows.map((row) => ({ ...row, values: { ...row.values, status: "Lost" } })));
+    expect((await leadOf("Sample Gala")).event).toMatchObject({ id: event!.id, status: "canceled" });
+
+    const back = rows.map((row) => ({ ...row, values: { ...row.values, status: "Closed", start_time: "7:30 PM", venue: "Sample Terrace", guests: "900" } }));
+    const { log } = await runImport(back);
+    expect(log).toMatchObject({ created: 0, updated: 1, failed: 0 });
+    const after = await leadOf("Sample Gala");
+    expect(after.lead).toMatchObject({ id: lead.id, status: "closed", startTime: "19:30", location: "Sample Terrace", guestCount: 900 });
+    // The same event, back at Preparation with the row's start time, venue and guests.
+    expect(after.event).toMatchObject({ id: event!.id, status: "preparation", address: "Sample Terrace", guestCount: 900 });
+    expect(utcToBusinessTime(after.event!.startsAt)).toMatchObject({ date: "2027-05-22", time: "19:30" });
+    expect(await db.select().from(events)).toHaveLength(1);
+    expect((await dryRun(back)).map((plan) => plan.action)).toEqual(["skip"]);
+  });
+
   it("reports a Canceled row whose record is a lead, and cancels an event with no lead as its row says", async () => {
     const rows = goodRows().filter((row) => row.rowNumber === 3 || row.rowNumber === 9);
     await runImport(rows);
