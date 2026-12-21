@@ -1,4 +1,3 @@
-import type { JSONContent } from "@tiptap/core";
 import type { Lead, LeadChannel, LeadUpdateInput } from "../../../shared/leads";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
@@ -29,7 +28,6 @@ export type LeadDraft = {
   sourceLeadId: string;
   sourceLeadUrl: string;
   lostReason: string;
-  notes: JSONContent | null;
 };
 
 export const leadDraft = (lead: Lead): LeadDraft => {
@@ -53,7 +51,6 @@ export const leadDraft = (lead: Lead): LeadDraft => {
     sourceLeadId: lead.sourceLeadId,
     sourceLeadUrl: lead.sourceLeadUrl,
     lostReason: lead.lostReason,
-    notes: lead.notes ?? null,
   };
 };
 
@@ -75,6 +72,5 @@ export function leadChanges(before: LeadDraft, after: LeadDraft, status: Lead["s
   }
   // A Lost lead's reason; moving to Lost takes it with the status.
   if (changed("lostReason") && status === "lost") input.lostReason = after.lostReason.trim();
-  if (changed("notes")) input.notes = after.notes;
   return input;
 }
