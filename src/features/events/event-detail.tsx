@@ -25,6 +25,7 @@ import type { ListKey } from "../../../shared/settings";
 import { hidden, initials } from "../../components/record-display";
 import { time } from "./event-format";
 import { EventProductionSection } from "./production";
+import { EventFinancialsSection } from "./event-financials";
 import { EventPaymentsSection } from "./event-payments";
 import { EventStaffSection } from "./event-staff";
 import { EventKitchenMenuSection, EventPullListSection } from "./event-preparation";
@@ -150,6 +151,7 @@ const hubSectionNames: Record<HubSection, string> = {
   proposal: "Proposals",
   booking: "Booking",
   payments: "Payments",
+  financials: "Financials",
   beo: "BEO",
   pull_list: "Pull list",
   kitchen_menu: "Menu",
@@ -166,12 +168,12 @@ const hubSectionNames: Record<HubSection, string> = {
 
 // The hub sections whose cards start open. Details is three blocks
 // (detailBlocks below), each with its own default.
-const openByDefault: ReadonlySet<HubSection> = new Set(["client", "proposal", "payments"]);
+const openByDefault: ReadonlySet<HubSection> = new Set(["client", "proposal", "payments", "financials"]);
 
 // The API decides which sections the user may see; a section whose module doesn't
 // exist yet is never listed.
 // The event page's code-default columns, for its grid and its placeholder.
-const eventColumns = { columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] };
+const eventColumns = { columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance", "financials"], weights: [2, 1] };
 // The cards the page's placeholder draws while the event loads, placed by
 // the page's saved layout: the ones most events show.
 const eventPlaceholderCards: RecordPlaceholderCard[] = [
@@ -620,6 +622,7 @@ export function EventDetail() {
       <EventKitchenMenuSection key={`kitchen-menu:${e.id}`} event={e} />
     ),
     payments: () => <EventPaymentsSection key={`payments:${e.id}`} event={e} />,
+    financials: () => <EventFinancialsSection key={`financials:${e.id}`} event={e} />,
   };
   // The status changes beside the name, with or without Edit.
   const statusBand = (
@@ -753,7 +756,7 @@ export function EventDetail() {
         columns={eventColumns}
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
         // The hub's sections, as block ids (key manifest).
-        blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
+        blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "financials", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
         hiddenHere={hiddenHere}
         onVisibleIds={setVisibleIds}
       >
@@ -775,7 +778,9 @@ export function EventDetail() {
             Shown on marketing events and events with someone tagged
             unless the event's Cards say otherwise (hiddenCardsOf). */}
         {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
-        {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section))
+        {sections.filter((section) => ["details", "client", "proposal", "payments", "financials", "pull_list", "kitchen_menu", "production", "staff"].includes(section))
+          // Leaving Finished takes the card away at once.
+          .filter((section) => section !== "financials" || e.status === "finished")
           // Proposals belong to the lead: no lead, no Proposals card.
           .filter((section) => section !== "proposal" || Boolean(e.leadId)).flatMap((section) => section === "details"
           ? detailBlocks.map((block) => (

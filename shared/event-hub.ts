@@ -12,6 +12,8 @@ export const hubSectionSchema = z.enum([
   // The payment schedule and payments received, for FT+ users who may
   // see the event's financials.
   "payments",
+  // A Finished event's revenue, costs and profit, for the same people.
+  "financials",
   "beo",
   "pull_list",
   // The kitchen's view of the event.

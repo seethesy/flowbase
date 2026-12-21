@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { recordsTabs, settingsCardLink, settingsView } from "../../shared/settings-tabs";
+import { addedRecordsCards, recordsTabs, settingsCardLink, settingsView } from "../../shared/settings-tabs";
 import { settingsFieldCards } from "../../shared/layout";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
 // Settings › Records split into Lists, Events, Inventory and Imports.
-const recordsCards = ["categories", "drink-packages", "event-cards", "fields", "imports", "lists", "locations", "pull-list-buffer", "ratio-defaults"];
+const recordsCards = ["categories", "cost-categories", "drink-packages", "event-cards", "fields", "imports", "lists", "locations", "pull-list-buffer", "ratio-defaults"];
 
 describe("Records tabs", () => {
   it("puts every Records card on exactly one tab", () => {
@@ -17,7 +17,7 @@ describe("Records tabs", () => {
   it("holds the expected cards on each tab", () => {
     expect(Object.fromEntries(recordsTabs.map((tab) => [tab.view, [...tab.blocks].sort()]))).toEqual({
       lists: ["lists"],
-      events: ["event-cards", "fields"],
+      events: ["cost-categories", "event-cards", "fields"],
       inventory: ["categories", "drink-packages", "locations", "pull-list-buffer", "ratio-defaults"],
       imports: ["imports"],
     });
@@ -47,7 +47,7 @@ describe("Records tabs", () => {
     for (const tab of recordsTabs) {
       const row = sql.split("\n").find((line) => line.trim().startsWith(`('${tab.pageKey}'`));
       expect(row, tab.pageKey).toBeDefined();
-      expect(arrays(row!), tab.pageKey).toEqual([[...tab.blocks], [...tab.fieldCards], [...tab.tables]]);
+      expect(arrays(row!), tab.pageKey).toEqual([tab.blocks.filter((block) => !addedRecordsCards.includes(block)), [...tab.fieldCards], [...tab.tables]]);
     }
   });
 });

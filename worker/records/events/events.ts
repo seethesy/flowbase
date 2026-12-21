@@ -53,7 +53,7 @@ import {
   isBusinessTime,
   utcToBusinessTime,
 } from "../../../shared/time";
-import { listHistoryPage, writeAudit } from "../../audit/log";
+import { hideFields, listHistoryPage, writeAudit } from "../../audit/log";
 import { listVersions, readVersion, type VersionSource } from "../../audit/versions";
 import type { VersionContent, VersionEntry, VersionRestore } from "../../../shared/version-history";
 import type { Db, DbLike } from "../../db/client";
@@ -386,10 +386,12 @@ export async function eventSnapshot(db: DbLike, id: string) {
   return snapshot;
 }
 
-// Everyone who can open an event sees all of its fields, so nothing is hidden.
+// Everyone who can open an event sees all of its fields but the Financials
+// card's, which only those who see its payments do.
+const financialHistory = hideFields("revenueCents", "costLine");
 export async function eventHistory(db: DbLike, actor: Actor, id: string, page: PageRequest = {}) {
-  await findVisibleEvent(db, actor, id);
-  return listHistoryPage(db, "event", id, (changes) => changes, page);
+  const event = await findVisibleEvent(db, actor, id);
+  return listHistoryPage(db, "event", id, canSeePayments(actor, event) ? (changes) => changes : financialHistory, page);
 }
 
 // The Notes card's History: only the event's audit rows that
@@ -454,6 +456,8 @@ const builtSections: HubSection[] = [
   "beo",
   // The payment schedule and log, for FT+ users who may see financials.
   "payments",
+  // What a Finished event made and cost, for the same people.
+  "financials",
   "files",
   // The event's change history (from the audit rows).
   "history",
@@ -480,11 +484,12 @@ export async function getEventHub(
     client,
     sections: builtSections.filter(
       (section) =>
-        // An internal event has no client, proposals or payments.
-        !(event.internal && (section === "client" || section === "proposal" || section === "payments")) &&
+        // An internal event has no client, proposals, payments or financials.
+        !(event.internal && (section === "client" || section === "proposal" || section === "payments" || section === "financials")) &&
+        (section !== "financials" || event.status === "finished") &&
         (section !== "client" || client !== null) &&
         (section !== "proposal" || can(actor, "proposals.read")) &&
-        (section !== "payments" ||
+        ((section !== "payments" && section !== "financials") ||
           canSeePayments(actor, {
             assignedSalespersonId: event.assignedSalespersonId,
             salespersonIds: event.salespeople?.map((person) => person.id),

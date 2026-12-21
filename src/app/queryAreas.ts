@@ -52,6 +52,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-holds": eventPlanning,
   // A lead is an Events record: lead writes change these screens and
   // event writes change the lead lists.
+  // The revenue starts from the invoice's or proposal's total.
+  "event-financials": ["events", "proposals"],
   "event-hub": ["events", "pull-lists", "leads", "clients", "proposals", "approvals", "tasks", "inventory", "staff", "kitchen", "documents", "production"],
   "event-kitchen-menu": ["events", "kitchen", "inventory"],
   "event-payments": ["events", "proposals"],

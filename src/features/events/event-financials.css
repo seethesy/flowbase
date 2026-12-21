@@ -1,0 +1,120 @@
+/* The event page's Financials card: Revenue, Cost and Profit in a row, the
+   Cost widest. In a narrow card they stack, Cost's lines two to a row. */
+.financials-frame { container-type: inline-size; }
+.financials {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+.financials-box {
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+.financials-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.financials-head h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.financials-head small,
+.financials-margin {
+  color: var(--muted);
+  font-size: 11px;
+}
+.financials-total {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.financials-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.financials-profit { background: var(--tone-success-bg); }
+.financials-profit .financials-total { color: var(--success); }
+.financials-profit.is-loss { background: var(--tone-error-bg); }
+.financials-profit.is-loss .financials-total { color: var(--error); }
+.financials-margin { margin: var(--space-1) 0 0; }
+
+.financials-lines {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+}
+.financials-lines th {
+  padding: 6px;
+  background: var(--table-head-bg);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+.financials-lines td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--table-divider);
+  overflow-wrap: anywhere;
+}
+.financials-lines th:first-child { width: 32%; }
+.financials-lines .financials-lines__amount {
+  width: 26%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.financials-lines .financials-lines__remove {
+  width: 44px;
+  padding-inline: 0;
+  text-align: center;
+}
+.financials-category { display: flex; width: 100%; }
+.financials-add { margin-top: var(--space-2); }
+.financials-new-category {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-control);
+}
+
+@container (max-width: 760px) {
+  .financials { grid-template-columns: minmax(0, 1fr); }
+}
+/* Each line in two rows: category and amount, then its note and remove. */
+@container (max-width: 460px) {
+  .financials-lines,
+  .financials-lines tbody { display: block; }
+  .financials-lines thead { display: none; }
+  .financials-lines tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--table-divider);
+  }
+  .financials-lines td,
+  .financials-lines .financials-lines__amount,
+  .financials-lines .financials-lines__remove {
+    width: auto;
+    border-bottom: 0;
+  }
+  .financials-lines td:nth-child(2) { order: 3; }
+  .financials-lines .financials-lines__remove {
+    order: 4;
+    text-align: right;
+  }
+}
+@media (max-width: 640px) {
+  .financials-lines input,
+  .financials-lines .fb-select,
+  .financials-amount { min-height: 44px; }
+}
