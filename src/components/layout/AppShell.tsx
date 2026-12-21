@@ -26,6 +26,7 @@ import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, useP
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
+import { UpdateNote } from "../UpdateNote";
 import { AppUpdateNotice } from "../AppUpdateNotice";
 import { GlobalSearch } from "../../features/home/search";
 import { NotificationBell } from "../../features/home/notifications";
@@ -37,9 +38,6 @@ import { LiveEditControls, LiveEditLayer } from "../../app/live-edit/live-edit";
 import { EditorProvider } from "../../app/live-edit/editor-context";
 // The Workspace Builder's shell loads only when an Admin edits.
 const EditorShell = lazy(() => import("../../app/live-edit/editor-shell"));
-// The after-update note carries every release's changes, so it loads apart
-// from the first screen; the first load stays the same size as releases add up.
-const UpdateNote = lazy(() => import("../UpdateNote").then((module) => ({ default: module.UpdateNote })));
 // A help guide's walkthrough or Pick on page, loaded only while one runs.
 const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((module) => ({ default: module.GuideOverlay })));
 import { useGuideOverlay } from "../../features/help/guide-state";
@@ -635,7 +633,7 @@ export function AppShell() {
           </FoldAllProvider>
         </main>
         {/* what changed, once per new version; not over the editor. */}
-        {!live.editing && <Suspense fallback={null}><UpdateNote /></Suspense>}
+        {!live.editing && <UpdateNote />}
         <footer className="app-footer">
           <span>
             <span className="footer-dot" /><T id="app-shell.app-shell.flowbase-workspace">{" Flowbase workspace."}</T>
