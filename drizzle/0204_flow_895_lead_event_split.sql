@@ -152,20 +152,35 @@ WHERE NOT s."has_event_rows"
     OR EXISTS (SELECT 1 FROM "staff_pay_exceptions" t WHERE t."event_id" = s."event_id")
     OR EXISTS (SELECT 1 FROM "stock_movements" t WHERE t."link_type" = 'event' AND t."link_id" = s."event_id"));
 --> statement-breakpoint
--- Drinks, linked inventory and holds entered on the record count as event-side
--- rows too, unless its proposal's current version is a structured document:
--- that document carries its own copy, which fills the event when one is made.
+-- Drinks and linked inventory entered on the record count as event-side rows
+-- too, unless its proposal's current version is a structured document: that
+-- document carries its own copy, which fills the event when one is made. A
+-- hold counts unless such a document lists its item at the hold's quantity:
+-- only then can the proposal make it again, so a hold entered by hand keeps
+-- the event. A kit's part holds follow the kit's hold.
 UPDATE "split_events" s SET "has_event_rows" = true
 WHERE NOT s."has_event_rows"
-  AND NOT EXISTS (
-    SELECT 1 FROM "proposals" p JOIN "proposal_versions" v ON v."id" = p."current_version_id"
-    WHERE p."event_id" = s."event_id" AND p."archived_at" IS NULL AND v."document" IS NOT NULL)
-  AND (EXISTS (SELECT 1 FROM "event_inventory_links" l WHERE l."event_id" = s."event_id" AND l."archived_at" IS NULL)
-    OR EXISTS (SELECT 1 FROM "reservations" r WHERE r."event_id" = s."event_id" AND r."archived_at" IS NULL AND r."status" <> 'released')
-    OR EXISTS (
-      SELECT 1 FROM "event_drinks" d, jsonb_each(d."value") kv
-      WHERE d."event_id" = s."event_id" AND d."archived_at" IS NULL
-        AND jsonb_typeof(kv.value) = 'array' AND jsonb_array_length(kv.value) > 0));
+  AND (EXISTS (
+      SELECT 1 FROM "reservations" r
+      WHERE r."event_id" = s."event_id" AND r."archived_at" IS NULL AND r."status" <> 'released'
+        AND r."kit_reservation_id" IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM "proposals" p
+          JOIN "proposal_versions" v ON v."id" = p."current_version_id"
+          CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(v."document" -> 'rentals') = 'array'
+            THEN v."document" -> 'rentals' ELSE '[]'::jsonb END) AS line(value)
+          WHERE p."event_id" = s."event_id" AND p."archived_at" IS NULL
+            AND line.value ->> 'itemId' = r."item_id"::text
+            AND CASE WHEN jsonb_typeof(line.value -> 'quantity') = 'number'
+              THEN (line.value ->> 'quantity')::numeric = r."quantity" ELSE false END))
+    OR (NOT EXISTS (
+        SELECT 1 FROM "proposals" p JOIN "proposal_versions" v ON v."id" = p."current_version_id"
+        WHERE p."event_id" = s."event_id" AND p."archived_at" IS NULL AND v."document" IS NOT NULL)
+      AND (EXISTS (SELECT 1 FROM "event_inventory_links" l WHERE l."event_id" = s."event_id" AND l."archived_at" IS NULL)
+        OR EXISTS (
+          SELECT 1 FROM "event_drinks" d, jsonb_each(d."value") kv
+          WHERE d."event_id" = s."event_id" AND d."archived_at" IS NULL
+            AND jsonb_typeof(kv.value) = 'array' AND jsonb_array_length(kv.value) > 0))));
 --> statement-breakpoint
 -- What was entered in the event's own fields (its Notes card, staffing notes,
 -- time note, dress code, service details, payment method, arrival time,
