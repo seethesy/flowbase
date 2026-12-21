@@ -85,6 +85,8 @@
 .search-add-list li { padding: 4px 10px; cursor: pointer; }
 .search-add-list li.active { background: var(--soft); }
 .search-add-list li[aria-disabled="true"] { color: var(--muted); cursor: default; }
+/* A dish's type pill at the option's right. */
+.search-add-tag { float: right; margin-left: auto; padding-left: var(--space-2); }
 .breakdown-section th, .breakdown-section td { background: var(--soft); }
 .breakdown-editor tbody th { font-size: 0.8125rem; color: var(--text); font-weight: 600; }
 .breakdown-subtotal th, .breakdown-subtotal td, .breakdown-total th, .breakdown-total td { font-weight: 700; border-top: 1px solid var(--border-dark); }

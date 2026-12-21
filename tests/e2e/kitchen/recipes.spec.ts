@@ -40,7 +40,8 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   ).toBeVisible();
   await page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link", { name: "Recipes", exact: true }).click();
 
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  // New is a menu: Recipe or Menu item.
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Tuscan Chicken");
   await dialog.getByLabel(/^Yield/).fill("100");
@@ -93,7 +94,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   });
   await expect(tags.getByText("Milk", { exact: true })).toBeVisible();
   const method = page.locator("section", {
-    has: page.getByRole("heading", { name: "Method" }),
+    has: page.getByRole("heading", { name: "Directions" }),
   });
   await expect(method.getByRole("listitem")).toHaveText([
     "Sear the chicken.",
@@ -112,7 +113,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
 
   // The header's one Edit turns every card into inputs at once, with
   // Cancel and Save changes in its place; no card has its own Edit.
-  await expectNoCardEdit(page, ["dish", "tags", "ingredients", "method", "associated-items"]);
+  await expectNoCardEdit(page, ["dish", "tags", "ingredients", "method", "notes", "associated-items"]);
   await editRecord(page, "recipes.detail");
   const tagsBlock = block(page, "tags");
   await tagsBlock
@@ -160,7 +161,8 @@ test("an allergen and a category added in Settings are used on a recipe", async 
   }
 
   await page.goto("/#/recipes");
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  // New is a menu: Recipe or Menu item.
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Coconut Pancakes");
   await choose(dialog.getByLabel("Category", { exact: true }), { label: "Brunch" });
@@ -195,7 +197,8 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   await expect(page.getByText("Nut-free added.", { exact: true })).toBeVisible();
 
   await page.goto("/#/recipes");
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  // New is a menu: Recipe or Menu item.
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Nut-free Salad");
   await dialog.getByRole("group", { name: "Dietary tags" }).getByLabel("Nut-free").check();
@@ -213,7 +216,8 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   await page.goto(recipeUrl);
   await expect(page.getByText("Nut-free (archived)", { exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link", { name: "Recipes" }).click();
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  // New is a menu: Recipe or Menu item.
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   await expect(page.getByRole("dialog").getByRole("group", { name: "Dietary tags" })
     .getByLabel("Nut-free", { exact: true })).toHaveCount(0);
 });
@@ -287,10 +291,10 @@ test("a recipe with no ingredient costs reads Not costed; Associated items' butt
   await expectNoCrowding(card);
 });
 
-// The Dish card's BEO note, under Description, edited in the
-// page's Edit and kept apart from the Finishing note; the card isn't
-// crowded at 1280×800, in Edit and with the editor open.
-test("a recipe's BEO note saves on its Dish card, apart from the Finishing note", async ({ page, isMobile }) => {
+// The Notes card's BEO note, edited in the page's Edit and kept apart from
+// the Finishing note, each labelled; the card isn't crowded at 1280×800, in
+// Edit and with the editor open.
+test("a recipe's BEO note saves in its Notes card, apart from the Finishing note", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const lime = consumable("Synthetic lime");
@@ -301,21 +305,21 @@ test("a recipe's BEO note saves on its Dish card, apart from the Finishing note"
     lines: [{ itemId: lime.id, quantity: 1, unit: "each", prepNote: "" }], finishingNote: "Lime wheel",
   })));
   await page.goto(`/#/recipes/${drink.id}`);
-  const dishBlock = block(page, "dish");
+  const notesBlock = block(page, "notes");
+  await expect(notesBlock.getByRole("listitem")).toHaveText(["Finishing note: Lime wheel"]);
   await editRecord(page, "recipes.detail");
-  const note = dishBlock.getByRole("textbox", { name: "BEO note" });
-  await expect(dishBlock.getByText("Starts as this dish's note on every new BEO. For example how to make or plate it.")).toBeVisible();
-  // Under Description.
-  expect((await note.boundingBox())!.y).toBeGreaterThan((await dishBlock.getByText("Description", { exact: true }).boundingBox())!.y);
-  await expectNoCrowding(dishBlock);
+  const note = notesBlock.getByRole("textbox", { name: "BEO note" });
+  await expect(notesBlock.getByText("Starts as this dish's note on every new BEO. For example how to make or plate it.")).toBeVisible();
+  // After the Finishing note.
+  expect((await note.boundingBox())!.y).toBeGreaterThan((await notesBlock.getByRole("textbox", { name: "Finishing note" }).boundingBox())!.y);
+  await expectNoCrowding(notesBlock);
   await note.fill("Shake hard, double strain");
   await saveRecord(page, "recipes.detail");
-  await expect(dishBlock).toContainText("BEO note");
-  await expect(dishBlock).toContainText("Shake hard, double strain");
+  await expect(notesBlock.getByRole("listitem")).toHaveText(["Finishing note: Lime wheel", "BEO note: Shake hard, double strain"]);
   const [stored] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote, finishingNote: s.recipes.finishingNote }).from(s.recipes).where(eq(s.recipes.id, drink.id)));
   expect(stored).toEqual({ beoNote: "Shake hard, double strain", finishingNote: "Lime wheel" });
   await startEditing(page);
-  await expectNoCrowding(dishBlock);
+  await expectNoCrowding(notesBlock);
 });
 
 // New recipe is an add form: Name in the Required box, no line under the
@@ -326,7 +330,8 @@ test("New recipe keeps its hints behind ⓘ and asks for a name under the field"
     if (request.method() === "POST" && request.url().endsWith("/api/recipes")) posted.push(request.url());
   });
   await page.goto("/#/recipes");
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  // New is a menu: Recipe or Menu item.
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   const dialog = page.getByRole("dialog", { name: "New recipe" });
   await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
   const required = dialog.getByRole("region", { name: "Required" });
@@ -367,11 +372,12 @@ test("New recipe keeps its hints behind ⓘ and asks for a name under the field"
 
 // The form at 1280×800: the Required box, the ⓘ labels and the footer don't
 // crowd (a modal drawer, so the editor can't be open behind it); the page's
-// New recipe button doesn't crowd with the editor open.
+// New menu doesn't crowd with the editor open.
 test("New recipe doesn't crowd at 1280×800", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/recipes");
-  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  // New is a menu: Recipe or Menu item.
+  await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   const dialog = page.getByRole("dialog", { name: "New recipe" });
   await dialog.getByRole("button", { name: "Create recipe" }).click();
   await expectNoCrowding(dialog.getByRole("region", { name: "Required" }));
@@ -381,5 +387,5 @@ test("New recipe doesn't crowd at 1280×800", async ({ page }) => {
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   await startEditing(page);
-  await expectNoCrowding(page.getByRole("button", { name: "New recipe", exact: true }).locator(".."));
+  await expectNoCrowding(page.getByRole("combobox", { name: "New", exact: true }).locator(".."));
 });

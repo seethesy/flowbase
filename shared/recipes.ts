@@ -36,6 +36,18 @@ export const dietaryTagHints: Readonly<Record<string, string>> = {
   "Dairy-free": "No milk or milk products.",
 };
 
+// A row of the recipe book is a Recipe (cooked: ingredients, yield,
+// directions) or a Menu item (served as it is, like a bag of chips or a canned
+// drink: none of those, and an optional link to one stock item). One list,
+// one set of ids and addresses; the type is chosen when the row is made.
+export const recipeKinds = ["recipe", "menu_item"] as const;
+export const recipeKindSchema = z.enum(recipeKinds);
+export type RecipeKind = z.infer<typeof recipeKindSchema>;
+export const recipeKindLabels: Record<RecipeKind, string> = {
+  recipe: "Recipe",
+  menu_item: "Menu item",
+};
+
 // One value from a settings list. The API checks it against the list.
 const listLabel = text(100).min(1, "Pick a value.");
 // The Master Recipe Book is "based off 100 servings"; its import gives
@@ -79,6 +91,9 @@ export const menuCategoryLabel = (entry: { category: string; subcategory: string
   entry.subcategory ? `${entry.category} › ${entry.subcategory}` : entry.category;
 
 export const recipeInputSchema = z.object({
+  // Chosen when the row is made (Recipe when left out); a saved row keeps
+  // its type, and an update that names another type is refused.
+  kind: recipeKindSchema.optional(),
   name: z.string().trim().min(1, "Name is required.").max(200),
   category: listLabel,
   // The menu's subcategory under the category, e.g. "Hot" under Appetizers.
@@ -103,9 +118,33 @@ export const recipeInputSchema = z.object({
   allergenNote: text(1000).default(""),
   dietaryTags: z.array(listLabel).max(20).default([]),
   active: z.boolean().default(true),
+  // Menu items only: one stock item (a consumable) for what is on hand and
+  // the cost each. null unlinks; left out, the stored link stays.
+  stockItemId: id.nullable().optional(),
+  // Menu items only: the typed cost each, used while no stock item is
+  // linked. Seen and sent only by those who see costs; left out, the stored
+  // amount stays.
+  costEachCents: cents.nullable().optional(),
 });
 export type RecipeInput = z.input<typeof recipeInputSchema>;
 export type RecipeInputParsed = z.output<typeof recipeInputSchema>;
+
+// What a save may not send for its type: a menu item has no ingredients,
+// yield, portion size or directions (its notes, the finishing note and the
+// BEO note, are a recipe's), and only a menu item links to stock or has a
+// typed cost each. null when the save fits its type.
+export function recipeKindProblem(kind: RecipeKind, input: RecipeInputParsed): string | null {
+  if (kind === "menu_item") {
+    if (input.lines.length) return "A menu item has no ingredients.";
+    if (input.yield) return "A menu item has no yield or portion size.";
+    if (input.steps.length) return "A menu item has no directions.";
+    return null;
+  }
+  if (input.stockItemId) return "Only a menu item links to a stock item.";
+  if (input.costEachCents !== undefined && input.costEachCents !== null)
+    return "A recipe's cost comes from its ingredients.";
+  return null;
+}
 
 // ---- Costing ----
 
@@ -200,8 +239,18 @@ export const recipeLineSchema = z.object({
   cost: lineCostSchema.nullable(),
 });
 export type RecipeLine = z.infer<typeof recipeLineSchema>;
+// A menu item's linked stock item as reads return it: its name and what is on
+// hand, in its stock unit.
+export const recipeStockSchema = z.object({
+  itemId: id,
+  name: z.string(),
+  onHand: z.number(),
+  unit: unitSchema,
+});
+export type RecipeStock = z.infer<typeof recipeStockSchema>;
 export const recipeSchema = z.object({
   id,
+  kind: recipeKindSchema.default("recipe"),
   name: z.string(),
   category: z.string(),
   subcategory: z.string(),
@@ -216,6 +265,13 @@ export const recipeSchema = z.object({
   allergens: z.array(z.string()),
   allergenNote: z.string(),
   dietaryTags: z.array(z.string()),
+  // Menu items: the linked stock item, null when not linked (and always for
+  // a recipe).
+  stock: recipeStockSchema.nullable().default(null),
+  // Menu items: the linked stock item's unit cost, otherwise the typed cost
+  // each; null when not costed, for a recipe, and (with costHidden) for
+  // callers who can't see costs.
+  costEachCents: z.number().int().nullable().default(null),
   // null, with costHidden, when the caller isn't FT+.
   cost: recipeCostSchema.nullable(),
   costHidden: z.boolean(),
@@ -230,9 +286,21 @@ export const recipeSchema = z.object({
 export type Recipe = z.infer<typeof recipeSchema>;
 
 // A dish none of whose lines has a cost (or with no lines) is "Not
-// costed" rather than $0.00. False when the viewer can't see costs.
-export const recipeNotCosted = (recipe: Pick<Recipe, "lines" | "cost">) =>
-  recipe.cost !== null && recipe.cost.noCostLines === recipe.lines.length;
+// costed" rather than $0.00, and so is a menu item with no cost each. False
+// when the viewer can't see costs.
+export const recipeNotCosted = (recipe: Pick<Recipe, "lines" | "cost"> & Partial<Pick<Recipe, "kind" | "costEachCents">>) =>
+  recipe.cost !== null && (recipe.kind === "menu_item"
+    ? recipe.costEachCents === null || recipe.costEachCents === undefined
+    : recipe.cost.noCostLines === recipe.lines.length);
+
+// GET /api/recipes/counts: how many rows of each type the same filters
+// match, for the list's type chips.
+export const recipeCountsSchema = z.object({
+  recipe: z.number().int(),
+  menuItem: z.number().int(),
+  total: z.number().int(),
+});
+export type RecipeCounts = z.infer<typeof recipeCountsSchema>;
 
 // An allowlist, shared by the client view and printed book. Never
 // spread a recipe into this projection: new internal fields must stay internal.

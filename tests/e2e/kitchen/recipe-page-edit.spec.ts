@@ -14,13 +14,13 @@ import { createRecipe } from "../../../worker/records/kitchen/recipes";
 import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 
 // The recipe page's one Edit (page-wide, as on the client page): the header's
-// Edit turns Dish, Ingredients, Method, Allergens and dietary tags and
-// Associated items into inputs at once, and one Save changes saves them;
+// Edit turns Dish, Ingredients, Directions, Notes, Allergens and dietary tags
+// and Associated items into inputs at once, and one Save changes saves them;
 // Scale is a calculator outside Edit, so its Servings never count as a change.
 // A role without Recipes write sees no Edit. Invented data only.
 const pageKey = "recipes.detail";
 const header = (page: Page) => recordHeader(page, pageKey);
-const recipeCards = ["dish", "tags", "ingredients", "method", "associated-items"];
+const recipeCards = ["dish", "tags", "ingredients", "method", "notes", "associated-items"];
 const admin = seedUsers[0];
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 const sidebarLink = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" });
@@ -61,7 +61,7 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
   // Every part at once.
   const dish = block(page, "dish");
   await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Basil and pine nuts");
-  await expect(dish.getByRole("textbox", { name: "BEO note" })).toBeVisible();
+  await expect(block(page, "notes").getByRole("textbox", { name: "BEO note" })).toBeVisible();
   await expect(block(page, "ingredients").getByRole("group", { name: "Ingredient line 1" })).toBeVisible();
   await expect(block(page, "method").getByLabel(/^Steps/)).toHaveValue("Blend the basil.");
   await expect(block(page, "tags").getByRole("group", { name: "Allergens" })).toBeVisible();

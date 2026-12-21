@@ -37,17 +37,17 @@ test("browses by category, ingredient, allergen and dietary tag and prints a kit
   await mockBrowserAuth(page);
   const [dish] = await seedDishes();
   await page.goto("/#/recipes");
-  await page.getByPlaceholder("Search recipes…").fill("chicken");
+  await page.getByPlaceholder("Search recipes and menu items…").fill("chicken");
   await expect(page.getByRole("button", { name: "Tuscan Chicken", exact: true })).toBeVisible();
-  await page.getByPlaceholder("Search recipes…").fill("breast");
+  await page.getByPlaceholder("Search recipes and menu items…").fill("breast");
   // The recipe list's filters pick any number of values.
   await choose(page.getByLabel("Category", { exact: true }), ["Mains"]);
   // The Allergen filter is "Free of …", so a dish with milk drops out.
   await choose(page.getByLabel("Allergen", { exact: true }), ["Milk"]);
-  await expect(page.getByText("0 recipes", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 shown", { exact: true })).toBeVisible();
   await choose(page.getByLabel("Allergen", { exact: true }), []);
   await choose(page.getByLabel("Dietary tag", { exact: true }), ["Vegan"]);
-  await expect(page.getByText("0 recipes", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 shown", { exact: true })).toBeVisible();
   await choose(page.getByLabel("Dietary tag", { exact: true }), ["Gluten-free"]);
   // A row click opens the recipe's page; its Kitchen card prints it.
   await (await cellUnder(page.getByRole("row", { name: /Tuscan Chicken/ }), "Updated")).click();

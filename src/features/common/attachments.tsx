@@ -1,6 +1,6 @@
 import { Allowed } from "../../app/permissions";
 import { attachmentWriteActions } from "../../../shared/policy";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { FileText, Upload, Trash2 } from "lucide-react";
 import type {
   Attachment,
@@ -34,11 +34,14 @@ export function Attachments({
   recordId,
   group = "",
   title = "Files",
+  empty,
 }: {
   recordType: AttachmentRecordType;
   recordId: string;
   group?: string;
   title?: string;
+  // The empty line in the card's own words (a recipe's "No photos yet.").
+  empty?: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const files = useResource(
@@ -176,7 +179,7 @@ export function Attachments({
       ) : (
         // The card's hint, one part whether loading (grey lines) or empty.
         <LayoutItem id="attachments.hint" name="Files hint">
-          {files.loading ? <LinesPlaceholder /> : <p className="muted"><T id="attachments.attachments.no-files-yet">No files yet.</T></p>}
+          {files.loading ? <LinesPlaceholder /> : <p className="muted">{empty ?? <T id="attachments.attachments.no-files-yet">No files yet.</T>}</p>}
         </LayoutItem>
       )}
     </Section>

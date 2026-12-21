@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { type InputHTMLAttributes } from "react";
+import { type InputHTMLAttributes, type ReactNode } from "react";
 import { z } from "zod";
 import { associatedItemViewSchema, type AssociatedItem } from "../../../shared/associated-items";
 import { useResource } from "../../app/useResource";
@@ -59,7 +59,7 @@ export function associatedProblem(rows: readonly AssociatedRow[] | null): EditPr
 
 type FieldProps = (key: string) => Pick<InputHTMLAttributes<HTMLElement>, "aria-invalid" | "aria-required"> & { "data-edit-field": string };
 
-export function AssociatedItemsSection({ source, saved, error, draft, onDraft, field }: {
+export function AssociatedItemsSection({ source, saved, error, draft, onDraft, field, empty, onAdd }: {
   source: "recipe" | "bar";
   // The saved rows (undefined while loading).
   saved: readonly AssociatedItemView[] | undefined;
@@ -68,6 +68,10 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
   draft: AssociatedRow[] | null;
   onDraft: (change: (rows: AssociatedRow[]) => AssociatedRow[]) => void;
   field: FieldProps;
+  // With no rows outside Edit: the card's empty line, and (for those who may
+  // edit) an add action that starts the page's Edit.
+  empty?: ReactNode;
+  onAdd?: () => void;
 }) {
   const settings = useBusinessSettings();
   const lookup = useResource(["master-item-lookup"], associatedItemsApi.lookup, { reference: true });
@@ -75,6 +79,11 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
   const rows: readonly (AssociatedItem & { key: string })[] = draft ?? (saved ?? []).map((row, index) => ({ ...row, key: `saved-${index}` }));
   const change = (key: string, update: (row: AssociatedRow) => AssociatedRow) =>
     onDraft((current) => current.map((row) => (row.key === key ? update(row) : row)));
+  if (empty && !editing && saved && !rows.length && !error)
+    return <Section title={<T id="associated-items.title">Associated items</T>}>
+      <p className="muted">{empty}</p>
+      {onAdd && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={onAdd}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add associated item</T></Button></div>}
+    </Section>;
   return <Section title={<T id="associated-items.title">Associated items</T>}>
     {error && <ErrorText message={error} />}
     <div style={{ maxHeight: 430, overflowY: "auto" }}><table className="stock-table"><thead><tr>

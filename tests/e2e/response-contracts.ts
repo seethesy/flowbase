@@ -107,7 +107,7 @@ import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
 import { historyEntrySchema } from "../../shared/audit";
-import { clientRecipeSchema, recipeSchema, scaledRecipeSchema } from "../../shared/recipes";
+import { clientRecipeSchema, recipeCountsSchema, recipeSchema, scaledRecipeSchema } from "../../shared/recipes";
 import { associatedItemViewSchema, masterItemLookupSchema } from "../../shared/associated-items";
 import {
   businessDefaultsSchema,
@@ -351,6 +351,8 @@ export function responseSchema(
     if (id === "client") return clientRecipeSchema.array();
     // The stored client recipe book.
     if (id === "client-book") return documentSchema;
+    // How many recipes and menu items the list's filters match.
+    if (id === "counts") return recipeCountsSchema;
     if (action === "history") return historyEntrySchema.array();
     if (action === "scale") return scaledRecipeSchema;
     return !id && method === "GET" ? recipeSchema.array() : recipeSchema;

@@ -1,18 +1,19 @@
 import { useDeletable } from "../../app/live-edit/deletable";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { LayoutItem } from "../../app/live-edit/layout-row";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
 import { type ColumnDef } from "@tanstack/react-table";
-import { recipeNotCosted, type Recipe, type RecipeInput } from "../../../shared/recipes";
+import { recipeNotCosted, type Recipe, type RecipeInput, type RecipeKind } from "../../../shared/recipes";
 import { type Unit } from "../../../shared/units";
 import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime } from "../../../shared/time";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
-import { Button, DataTable, FilterBar, RecordBubble, SearchInput, ErrorText } from "../../components/shared";
+import { Button, DataTable, FilterBar, RecordBubble, SearchInput, ErrorText, usePhone } from "../../components/shared";
+import { SegmentedControl } from "../../components/ui/segmented-control";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks, useListLabels } from "../common/list-fields";
 import { KitchenHeading } from "./kitchen-screen";
@@ -22,9 +23,14 @@ import { weekday } from "../events/calendar-entries";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, useCopy } from "../../app/copy";
 import { RecipeForm } from "./recipe-form";
+import { MenuItemForm } from "./menu-item-form";
+import { NewRecipeMenu, RecipeKindPill, StockText } from "./recipe-kind";
 import "../inventory/inventory.css";
 
-// The recipe book list, with its category, allergen and dietary filters.
+// The recipe book list: recipes and menu items in one table, with a Type
+// column and chips (All, Recipes · n, Menu items · n) whose counts follow the
+// other filters, and the category, allergen and dietary filters. On a phone
+// the Stock and Yield columns are left out, so Type stays beside the name.
 
 // Allergens, dietary tags and the category are saved as the labels of the settings
 // lists; a value archived since is shown marked.
@@ -47,19 +53,26 @@ export function RecipeFlags({ recipe }: { recipe: Recipe }) {
       {recipe.duplicates.length > 0 && (
         <span className="badge warning"><T id="recipes.recipe-flags.duplicate-name">Duplicate name</T></span>
       )}
-      {!recipe.yield && <span className="badge neutral"><T id="recipes.recipe-flags.no-yield">No yield</T></span>}
+      {/* a menu item never has a yield. */}
+      {recipe.kind === "recipe" && !recipe.yield && <span className="badge neutral"><T id="recipes.recipe-flags.no-yield">No yield</T></span>}
       {!recipe.active && <span className="badge error"><T id="recipes.recipe-flags.inactive">Inactive</T></span>}
     </>
   );
 }
 
+// A recipe's cost per serving, or a menu item's cost each.
+const servingCents = (recipe: Recipe) =>
+  recipe.kind === "menu_item" ? recipe.costEachCents : recipe.cost?.perServingCents ?? null;
+
 export function RecipeList() {
-  const searchRecipesPlaceholder = useCopy("recipes.recipe-list.search-recipes.placeholder", "Search recipes…");
+  const searchRecipesPlaceholder = useCopy("recipes.recipe-list.search-recipes.placeholder", "Search recipes and menu items…");
   const navigate = useNavigate();
   // Back from a recipe returns to the list as it was.
   const [search, setSearch] = useBackState("recipes.search", "");
   const [category, setCategory] = useBackState<string[]>("recipes.category", []);
   const [archived, setArchived] = useBackState("recipes.archived", false);
+  // The type chips: "" is All.
+  const [kind, setKind] = useBackState<RecipeKind | "">("recipes.kind", "");
   const categoryLabels = uniqueLabels(useListLabels("recipe_category"));
   const allergenLabels = uniqueLabels(useListLabels("allergen"));
   const dietaryTagLabels = uniqueLabels(useListLabels("dietary_tag"));
@@ -73,8 +86,11 @@ export function RecipeList() {
   const filters = useFilterSet({
     search: [search, setSearch, ""], category: [category, setCategory, []], subcategory: [subcategory, setSubcategory, []],
     allergen: [allergen, setAllergen, []], dietaryTag: [dietaryTag, setDietaryTag, []], archived: [archived, setArchived, false],
+    kind: [kind, setKind, ""],
   });
-  const [create, setCreate] = useState(false);
+  // The New menu's form open: a recipe's or a menu item's.
+  const [create, setCreate] = useState<RecipeKind | null>(null);
+  const phone = usePhone();
   const recipes = useResource(
     ["recipes", { archived }],
     () => recipesApi.list({ archived }),
@@ -82,8 +98,9 @@ export function RecipeList() {
   );
   const deletable = useDeletable("recipe", () => recipes.reload());
   // Each filter matches any of its choices; a dish listed under
-  // several menu categories matches each of them.
-  const data = (recipes.data ?? []).filter((recipe) =>
+  // several menu categories matches each of them. The chips count what the
+  // other filters leave, so their numbers add up to All.
+  const matching = (recipes.data ?? []).filter((recipe) =>
     [recipe.name, ...recipe.lines.map((line) => line.ingredientName)].some((name) => name.toLowerCase().includes(search.toLowerCase())) &&
     (!category.length || category.includes(recipe.category) || recipe.otherCategories.some((entry) => category.includes(entry.category))) &&
     // "Free of …": recipes without any of the chosen allergens.
@@ -92,6 +109,15 @@ export function RecipeList() {
     (!subcategory.length || subcategory.includes(recipe.subcategory) ||
       recipe.otherCategories.some((entry) => subcategory.includes(entry.subcategory))),
   );
+  const counts = {
+    recipe: matching.filter((recipe) => recipe.kind === "recipe").length,
+    menu_item: matching.filter((recipe) => recipe.kind === "menu_item").length,
+  };
+  const data = kind ? matching.filter((recipe) => recipe.kind === kind) : matching;
+  const allLabel = useCopy("recipes.recipe-list.kind.all", "All");
+  const recipesLabel = useCopy("recipes.recipe-list.kind.recipes", "Recipes · {count}", { count: counts.recipe });
+  const menuItemsLabel = useCopy("recipes.recipe-list.kind.menu-items", "Menu items · {count}", { count: counts.menu_item });
+  const typeLabel = useCopy("recipes.recipe-list.kind.label", "Type");
   const subcategoryLabels = [...new Set((recipes.data ?? []).flatMap((recipe) =>
     [recipe.subcategory, ...recipe.otherCategories.map((entry) => entry.subcategory)]).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b));
@@ -113,6 +139,13 @@ export function RecipeList() {
   };
   const columns: ColumnDef<Recipe, unknown>[] = [
     { accessorKey: "name", header: "Dish", cell: ({ row }) => <RecordBubble kind="recipe" id={row.original.id}>{row.original.name}</RecordBubble>, meta: { edit: "text", canEdit: () => can("recipes.write"), onEdit: (row, value) => edit(row, { name: value }) } },
+    // Recipe or Menu item; the type is set when the row is made.
+    { id: "kind", header: "Type", accessorFn: (recipe) => (recipe.kind === "recipe" ? "Recipe" : "Menu item"),
+      cell: ({ row }) => <RecipeKindPill kind={row.original.kind} /> },
+    // A menu item's linked stock item and what is on hand; "—" for a recipe.
+    { id: "stock", header: "Stock",
+      accessorFn: (recipe) => recipe.kind !== "menu_item" ? "—" : recipe.stock ? `${recipe.stock.name} · ${Number(recipe.stock.onHand)} on hand` : "Not linked",
+      cell: ({ row }) => <StockText recipe={row.original} /> },
     {
       id: "category",
       header: "Category",
@@ -125,9 +158,10 @@ export function RecipeList() {
     // The menu subcategory, edited in place like the name.
     { accessorKey: "subcategory", header: "Subcategory",
       meta: { edit: "text", canEdit: () => can("recipes.write"), onEdit: (row, value) => edit(row, { subcategory: value.trim() }) } },
-    { id: "yield", header: "Yield", accessorFn: yieldLabel,
+    // A menu item has no yield: "—", not editable.
+    { id: "yield", header: "Yield", accessorFn: (recipe) => (recipe.kind === "menu_item" ? "—" : yieldLabel(recipe)),
       meta: { edit: "number", editValue: (row) => row.yield?.servings.toString() ?? "",
-        canEdit: () => can("recipes.write"),
+        canEdit: (row) => row.kind === "recipe" && can("recipes.write"),
         onEdit: (row, value) => edit(row, { yield: value ? { servings: Number(value), portionSize: row.yield?.portionSize ?? "" } : null }) } },
     // Allergens and dietary tags show as chips; they're edited on the
     // recipe, with its ingredients.
@@ -145,12 +179,13 @@ export function RecipeList() {
           {
             id: "perServing",
             header: "Cost per serving",
-            // No costed ingredient reads "Not costed", not $0.00.
+            // No costed ingredient (or a menu item without a cost each)
+            // reads "Not costed", not $0.00; a menu item shows its cost each.
             accessorFn: (recipe: Recipe) =>
-              recipeNotCosted(recipe) ? "Not costed" : centsLabel(recipe.cost?.perServingCents ?? null),
+              recipeNotCosted(recipe) ? "Not costed" : centsLabel(servingCents(recipe)),
             cell: ({ row }: { row: { original: Recipe } }) => recipeNotCosted(row.original)
               ? <span className="muted"><T id="recipes.recipe-list.not-costed">Not costed</T></span>
-              : centsLabel(row.original.cost?.perServingCents ?? null),
+              : centsLabel(servingCents(row.original)),
           },
         ]),
     { id: "updated", header: "Updated", accessorFn: (recipe) => recipe.updatedAt,
@@ -161,14 +196,15 @@ export function RecipeList() {
       cell: ({ row }) => <RecipeFlags recipe={row.original} />,
     },
   ];
-  // The preview's order: Dish, Category, Subcategory, Yield, Cost per serving,
-  // Allergens, Dietary, Updated, then flags.
-  const order = ["name", "category", "subcategory", "yield", "perServing", "allergens", "dietary", "updated", "flags"];
+  // The preview's order: Dish, Type, Category, Subcategory, Stock, Yield, Cost
+  // per serving, Allergens, Dietary, Updated, then flags.
+  const order = ["name", "kind", "category", "subcategory", "stock", "yield", "perServing", "allergens", "dietary", "updated", "flags"];
   const keyOf = (column: ColumnDef<Recipe, unknown>) => {
     const named = column as { id?: string; accessorKey?: string };
     return named.id ?? named.accessorKey ?? "";
   };
   columns.sort((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)));
+  const shown = phone ? columns.filter((column) => !["stock", "yield"].includes(keyOf(column))) : columns;
   return (
     <>
       <KitchenHeading tab="recipes">
@@ -177,16 +213,17 @@ export function RecipeList() {
         <Allowed action="imports.run">
           <Button asChild variant="outline"><Link to="/settings/imports/recipes"><T id="recipes.recipe-list.import-recipes">Import recipes</T></Link></Button>
         </Allowed>
+        {/* The header row item keeps the id the New recipe button had, so a
+            saved header arrangement still places it. */}
         <Allowed action="recipes.write">
-          <Button onClick={() => setCreate(true)}>
-            <Plus size={16} />
-            <T id="recipes.recipe-list.new-recipe">New recipe</T>
-          </Button>
+          <LayoutItem id="recipes.recipe-list.new-recipe" name="New"><NewRecipeMenu onPick={setCreate} /></LayoutItem>
         </Allowed>
       </KitchenHeading>
       <PageGrid pageKey="recipes.list">
       <Block id="list" name="List" h={24}>
       <FilterBar table="recipes.recipe-list" state={filters}>
+        <SegmentedControl quiet label={typeLabel} value={kind} onChange={setKind}
+          options={[{ value: "", label: allLabel }, { value: "recipe", label: recipesLabel }, { value: "menu_item", label: menuItemsLabel }]} />
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -203,14 +240,14 @@ export function RecipeList() {
           />
           <T id="recipes.recipe-list.show-archived">Show archived</T>
         </label>
-        <span className="result-count"><T id="recipes.recipe-list.recipes" values={{ dataCount: data.length }}>{"{dataCount} recipes"}</T></span>
+        <span className="result-count"><T id="recipes.recipe-list.recipes" values={{ dataCount: data.length }}>{"{dataCount} shown"}</T></span>
       </FilterBar>
       {recipes.error ? (
         <ErrorText message={recipes.error} />
       ) : (
         <DataTable loading={!recipes.data} search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="recipes.recipe-list" exportName="recipes"
           data={data}
-          columns={columns}
+          columns={shown}
           rowHref={(recipe) => `/recipes/${recipe.id}`}
           label={<T id="recipes.recipe-list.recipes-2">recipes</T>}
           tip={<><T id="recipes.recipe-list.click-a-cell-to-edit">{"Click a cell to edit it; ingredients, allergens and cost are edited on the recipe (cost is calculated). Drag or Shift+click to select; Delete or Ctrl+Z."}</T> {rowLinkTip}</>}
@@ -218,10 +255,16 @@ export function RecipeList() {
       )}
       </Block>
       </PageGrid>
-      {create && (
+      {create === "recipe" && (
         <RecipeForm
-          onClose={() => setCreate(false)}
+          onClose={() => setCreate(null)}
           onSaved={(recipe) => navigate(`/recipes/${recipe.id}`)}
+        />
+      )}
+      {create === "menu_item" && (
+        <MenuItemForm
+          onClose={() => setCreate(null)}
+          onSaved={(item) => navigate(`/recipes/${item.id}`)}
         />
       )}
     </>

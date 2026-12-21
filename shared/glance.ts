@@ -14,7 +14,7 @@ export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
   venues: ["jurisdiction", "eventsHeld", "nextEvent"],
   vendors: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
   inventory: ["totalQuantity", "freeThisMonth", "outOnEvents", "rentalPrice", "replacementCost", "itemType"],
-  recipes: ["category", "yield", "costPerServing"],
+  recipes: ["yield", "costPerServing", "category"],
   sops: ["owner", "version", "updatedAt"],
   // Skills in place of Status, which the header already shows.
   staff: ["role", "positions", "skills", "mobile", "email", "drives"],

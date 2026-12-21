@@ -4,6 +4,7 @@ import { getAssociatedItems, putAssociatedItems } from "../../records/inventory/
 import {
   clientRecipeBookInputSchema,
   recipeInputSchema,
+  recipeKindSchema,
   scaleQuerySchema,
 } from "../../../shared/recipes";
 import { saveClientRecipeBook } from "../../records/kitchen/recipe-book-pdf";
@@ -20,6 +21,7 @@ import {
   type RunWithDb,
 } from "../../hono";
 import {
+  countRecipes,
   createRecipe,
   getRecipe,
   listRecipes,
@@ -42,7 +44,13 @@ export function recipeRoutes(options: {
   routes.use("*", requireActor(options.resolveActor));
 
   const filters = (c: AppContext) => {
+    const kind = queryParam(c, "kind");
+    const parsedKind = kind === undefined ? undefined : recipeKindSchema.safeParse(kind);
+    if (parsedKind && !parsedKind.success)
+      throw new ApiError(400, "INVALID_REQUEST", "Filter by type recipe or menu_item.");
     return {
+      // Recipe or Menu item; both when left out.
+      kind: parsedKind?.data,
       archived: c.req.query("archived") === "true",
       category: queryParam(c, "category"),
       subcategory: queryParam(c, "subcategory"),
@@ -59,6 +67,10 @@ export function recipeRoutes(options: {
     const input = await parseBody(c, clientRecipeBookInputSchema);
     return c.json(await record(c, (db, actor) => saveClientRecipeBook(db, actor, c.env ?? {}, input)), 201);
   });
+  // How many rows of each type the same filters (all but the type) match.
+  routes.get("/counts", requirePermission("recipes.read"), async (c) =>
+    c.json(await record(c, (db) => countRecipes(db, filters(c)))),
+  );
   routes.get("/", requirePermission("recipes.read"), async (c) => {
     return c.json(
       await record(c, (db, actor) =>

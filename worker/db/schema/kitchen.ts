@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { kitchenDisplays } from "../../../shared/kitchen-menu";
 import { kitchenProgresses } from "../../../shared/kitchen-overview";
-import type { MenuCategory } from "../../../shared/recipes";
+import { recipeKinds, type MenuCategory } from "../../../shared/recipes";
 import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 import { anyItemReference, quantity, trigram } from "./common";
 import { events } from "./events";
@@ -11,11 +11,18 @@ import { events } from "./events";
 // Recipe book: one row per dish. Yield is optional (a dish with no
 // yield can't be scaled). Allergens and dietary tags are set on the
 // dish, not on its ingredients. Steps are the numbered method lines, in
-// order.
+// order. A row is a recipe or a menu item (served as it is, like a bag of
+// chips): a menu item has no lines, yield or steps, and may point at one
+// stock item for what is on hand and its cost each.
 export const recipes = pgTable(
   "recipes",
   {
     ...baseColumns(),
+    kind: text("kind").notNull().default("recipe"),
+    // Menu items only: a consumable, kitchen, bar or supply, so no foreign key.
+    stockItemId: uuid("stock_item_id"),
+    // Menu items only: the typed cost each, used while no stock item is linked.
+    costEachCents: moneyCents("cost_each_cents"),
     name: text("name").notNull(),
     category: text("category").notNull(),
     // The menu subcategory, the other menu categories the dish is
@@ -35,6 +42,9 @@ export const recipes = pgTable(
     active: boolean("active").notNull().default(true),
   },
   (table) => [
+    oneOf("recipes_kind_check", table.kind, recipeKinds),
+    check("recipes_cost_each_check", sql`${table.costEachCents} >= 0`),
+    index("recipes_stock_item_idx").on(table.stockItemId),
     index("recipes_name_idx").on(table.category, sql`lower(${table.name})`),
     // Global search: fuzzy dish names.
     trigram("recipes_name_trgm_idx", table.name),

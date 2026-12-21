@@ -233,9 +233,10 @@ export const recipesImporter = defineImportModule<RecipeImportRow>({
     if (inactive.length) errors.push(`${inactive.join(", ")} isn't an active allergen in Settings.`);
     return errors;
   },
+  // The import makes and updates recipes only, never a menu item of the same name.
   findDuplicates: async (db, _actor, row) => {
     const matches = await db.select({ id: recipes.id, name: recipes.name, category: recipes.category }).from(recipes)
-      .where(and(isNull(recipes.archivedAt), sql`lower(${recipes.name}) = lower(${importedRecipeName(row)})`));
+      .where(and(isNull(recipes.archivedAt), eq(recipes.kind, "recipe"), sql`lower(${recipes.name}) = lower(${importedRecipeName(row)})`));
     return matches.map((match) => ({ id: match.id, label: `${match.name} (${match.category})` }));
   },
   wouldChange: async (db, actor, recordId, row) => {
