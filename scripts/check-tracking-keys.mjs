@@ -19,6 +19,7 @@ export const ALLOWED_PATHS = [
   "shared/generated/",
   "package-lock.json",
   "shared/changelog.ts",
+  "shared/changelog.json",
   "src/features/settings/tabs/connections.tsx",
   "scripts/check-tracking-keys.mjs",
   "tests/core/agent-checks.test.ts",
