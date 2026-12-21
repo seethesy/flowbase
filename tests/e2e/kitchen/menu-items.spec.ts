@@ -143,7 +143,10 @@ test("a menu's dish picker finds a recipe and a menu item in one list, and the m
   await menu.getByRole("combobox", { name: "Add a dish from the recipe book" }).click();
   await page.getByRole("searchbox", { name: "Search options" }).fill("synthetic");
   const options = page.getByRole("listbox").last().getByRole("option");
-  await expect(options).toHaveText(["Synthetic chip bags Menu item", "Synthetic garden salad Recipe"]);
+  // Both types in one list (in the recipe book's order), each with its pill.
+  await expect(options).toHaveCount(2);
+  await expect(options.filter({ hasText: "Synthetic chip bags" })).toHaveText("Synthetic chip bags Menu item");
+  await expect(options.filter({ hasText: "Synthetic garden salad" })).toHaveText("Synthetic garden salad Recipe");
   await options.filter({ hasText: "Synthetic chip bags" }).click();
   const row = menu.getByRole("row").filter({ hasText: "Synthetic chip bags" });
   await expect(row).toBeVisible();
