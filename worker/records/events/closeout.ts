@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
+  canCloseOut,
   closeoutLineProblem,
   type Closeout,
   type CloseoutInput,
@@ -23,7 +24,8 @@ import {
 } from "../../db/schema";
 import { ApiError, forbidden } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
-import { advanceEventStatus, findVisibleEvent, lockVisibleEvent } from "./events";
+import { findVisibleEvent, lockVisibleEvent } from "./events";
+import { requestEventRecompute } from "../inventory/allocations";
 import { recordMovement } from "../inventory/inventory-ledger";
 import { listRentalRequests } from "../inventory/rental-requests";
 
@@ -98,8 +100,7 @@ export async function getCloseout(db: DbLike, actor: Actor, eventId: string): Pr
       status: request.status,
       notes: notes.get(request.vendorId) ?? "",
     })),
-    // Any event in Preparation can be closed out, at any time.
-    canClose: can(actor, "events.write") && !closeout && event.status === "preparation",
+    canClose: can(actor, "events.write") && !closeout && canCloseOut(event.status),
   };
 }
 
@@ -133,8 +134,9 @@ async function returnSection(
 }
 
 // Closes the event out: checks items back in, records consumables, marks
-// sub-rentals returned, stores the closeout, finishes the event and emits
-// `event.completed`. All or nothing.
+// sub-rentals returned, stores the closeout, releases the stock set aside for
+// the event and emits `event.completed`. The event's status stays as it is.
+// All or nothing.
 export async function closeOutEvent(
   db: Db,
   actor: Actor,
@@ -146,8 +148,8 @@ export async function closeOutEvent(
     const event = await lockVisibleEvent(tx, actor, eventId);
     const [existing] = await tx.select({ id: eventCloseouts.id }).from(eventCloseouts).where(eq(eventCloseouts.eventId, eventId));
     if (existing) throw new ApiError(409, "ALREADY_CLOSED_OUT", "This event is already closed out.");
-    if (event.status !== "preparation")
-      throw new ApiError(409, "NOT_READY", "Only an event in Preparation can be closed out.");
+    if (!canCloseOut(event.status))
+      throw new ApiError(409, "NOT_READY", "Only an event in Preparation or Finished can be closed out.");
 
     const rows = await readLines(tx, eventId);
     const given = new Map<string, (typeof input.lines)[number]>();
@@ -277,7 +279,7 @@ export async function closeOutEvent(
       });
     }
 
-    await advanceEventStatus(tx, eventId, "finished", "Closed out");
+    await requestEventRecompute(tx, eventId);
     await emitDomainEvent(tx, { name: "event.completed", entityId: eventId });
   });
   return getCloseout(db, actor, eventId);

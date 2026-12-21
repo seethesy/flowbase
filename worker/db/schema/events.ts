@@ -555,6 +555,39 @@ export const closeoutLines = pgTable(
     uniqueIndex("closeout_lines_closeout_line_idx").on(table.closeoutId, table.pullLineId),
   ],
 ).enableRLS();
+// What a Finished event made and cost, for the Financials card. One row per
+// event once someone types its revenue; null means the card shows the invoice's
+// (or the proposal's) total.
+export const eventFinancials = pgTable(
+  "event_financials",
+  {
+    ...baseColumns(),
+    eventId: uuid("event_id")
+      .notNull()
+      .unique()
+      .references(() => events.id),
+    revenueCents: moneyCents("revenue_cents"),
+  },
+  (table) => [check("event_financials_revenue_not_negative", sql`${table.revenueCents} >= 0`)],
+).enableRLS();
+// The event's cost lines, in the order they were added. The category is its
+// label (the Cost categories list), kept when the category is removed.
+export const eventCostLines = pgTable(
+  "event_cost_lines",
+  {
+    ...baseColumns(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id),
+    category: text("category").notNull().default(""),
+    note: text("note").notNull().default(""),
+    amountCents: moneyCents("amount_cents").notNull().default(0),
+  },
+  (table) => [
+    index("event_cost_lines_event_idx").on(table.eventId, table.createdAt),
+    check("event_cost_lines_amount_not_negative", sql`${table.amountCents} >= 0`),
+  ],
+).enableRLS();
 // Per-user Google Calendar sync. One connection per user: the
 // refresh token encrypted with AES-GCM (worker/google/crypto.ts) and the
 // "Flowbase events" calendar the app created in their account. Disconnecting

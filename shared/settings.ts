@@ -30,6 +30,8 @@ export const listKeys = [
   "supply_category",
   // Marketing photo tags.
   "photo_tag",
+  // What an event's costs are filed under (the Financials card).
+  "cost_category",
 ] as const;
 export const listKeySchema = z.enum(listKeys);
 export type ListKey = z.infer<typeof listKeySchema>;
@@ -50,6 +52,7 @@ export const listLabels: Record<ListKey, string> = {
   ingredient_category: "Ingredient categories",
   supply_category: "Supply categories",
   photo_tag: "Photo tags",
+  cost_category: "Cost categories",
 };
 
 // The values a fresh database starts with (the seed migration inserts the same
@@ -83,6 +86,7 @@ export const defaultListValues: Record<ListKey, readonly string[]> = {
   ingredient_category: ingredientCategories,
   supply_category: [],
   photo_tag: defaultPhotoTags,
+  cost_category: ["Food", "Drinks", "Staff", "Rentals", "Venue", "Travel", "Other"],
 };
 
 // Which category list an inventory item's category comes from. Bar categories stay

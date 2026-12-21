@@ -2,6 +2,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import type { HistoryEntry } from "../../../shared/audit";
 import { eventStatusDetailLabels, internalStatusLabels, isInternalStatus, type EventStatus } from "../../../shared/core-records";
 import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
+import { formatCents } from "../../../shared/payments";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { LoadMore, usePagedList } from "../../app/paging";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
@@ -60,6 +61,9 @@ const fieldLabels: Record<string, string> = {
   // Turning Internal on, and the sales records that archived.
   internal: "Internal event",
   salesRecordsArchived: "Sales records archived",
+  // The Financials card.
+  revenueCents: "Revenue",
+  costLine: "Cost",
 };
 const actionLabels: Record<HistoryEntry["action"], string> = {
   create: "Created",
@@ -73,6 +77,7 @@ const actionLabels: Record<HistoryEntry["action"], string> = {
 function shown(field: string, value: unknown): ReactNode {
   if (value === null || value === undefined || value === "") return "—";
   if (field === "notesRestoredFrom" && typeof value === "string") return formatBusinessDateTime(value);
+  if (field === "revenueCents" && typeof value === "number") return formatCents(value);
   if (field === "status" && typeof value === "string") {
     // An older change may name a status the record had as a lead.
     const label = eventStatusDetailLabels[value as EventStatus];

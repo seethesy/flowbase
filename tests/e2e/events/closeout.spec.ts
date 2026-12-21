@@ -7,10 +7,10 @@ import * as s from "../../../worker/db/schema";
 // Post-event closeout and returns on a phone.
 test.use({ viewport: { width: 390, height: 844 } });
 
-// A Closed event (the fixture's status) can be closed out at
-// any time; closing out sets Finished.
-test("returns 38 of 40 chairs with 2 damaged and finishes the event", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+// A Finished event is closed out once its items are back; closing out leaves
+// the status alone.
+test("returns 38 of 40 chairs with 2 damaged on a Finished event, which stays Finished", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await seedInventory({ items: [chairs()] });
   await browserDb(async (db) => {
     const [list] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();

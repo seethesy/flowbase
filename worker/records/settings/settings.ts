@@ -189,40 +189,50 @@ async function assertUniqueLabel(
     );
 }
 
-export async function addListValue(
-  db: Db,
-  actor: Actor,
-  key: ListKey,
-  label: string,
-): Promise<ListValue> {
-  return saving(db.transaction(async (tx) => {
+export const addListValue = (db: Db, actor: Actor, key: ListKey, label: string): Promise<ListValue> =>
+  saving(db.transaction(async (tx) => {
     await assertUniqueLabel(tx, key, label);
-    const [{ next }] = await tx
-      .select({
-        next: sql<number>`coalesce(max(${listValues.sortOrder}) + 1, 0)::int`,
-      })
-      .from(listValues)
-      .where(eq(listValues.listKey, key));
-    const [row] = await tx
-      .insert(listValues)
-      .values({
-        listKey: key,
-        label,
-        sortOrder: next,
-        createdBy: actor.userId,
-        updatedBy: actor.userId,
-      })
-      .returning();
-    const value = toListValue(row);
-    await writeAudit(tx, actor, {
-      entityType: "list_value",
-      entityId: row.id,
-      action: "create",
-      before: null,
-      after: value,
-    });
-    return value;
+    return insertListValue(tx, actor, key, label);
   }));
+
+// A label typed on a record's form as a new choice, inside the record's save:
+// the list's own value when it has one (any case), else added at its end. Call
+// invalidateSettings once the save is over.
+export async function ensureListLabel(tx: DbLike, actor: Actor, key: ListKey, label: string): Promise<string> {
+  // Two people adding the same label at once make one value.
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`flowbase.list.${key}`}))`);
+  const [known] = await tx.select({ label: listValues.label }).from(listValues)
+    .where(and(eq(listValues.listKey, key), isNull(listValues.archivedAt), sql`lower(${listValues.label}) = ${label.toLowerCase()}`));
+  return known?.label ?? (await insertListValue(tx, actor, key, label)).label;
+}
+
+// Adds a value at the end of its list.
+async function insertListValue(tx: DbLike, actor: Actor, key: ListKey, label: string): Promise<ListValue> {
+  const [{ next }] = await tx
+    .select({
+      next: sql<number>`coalesce(max(${listValues.sortOrder}) + 1, 0)::int`,
+    })
+    .from(listValues)
+    .where(eq(listValues.listKey, key));
+  const [row] = await tx
+    .insert(listValues)
+    .values({
+      listKey: key,
+      label,
+      sortOrder: next,
+      createdBy: actor.userId,
+      updatedBy: actor.userId,
+    })
+    .returning();
+  const value = toListValue(row);
+  await writeAudit(tx, actor, {
+    entityType: "list_value",
+    entityId: row.id,
+    action: "create",
+    before: null,
+    after: value,
+  });
+  return value;
 }
 
 // Renaming changes what new records get; existing records keep the old label.

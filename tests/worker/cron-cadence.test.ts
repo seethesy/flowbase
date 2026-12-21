@@ -22,6 +22,7 @@ const { sweeps, partial } = vi.hoisted(() => {
     cleanupAttachments: vi.fn(async () => ({})),
     sendScheduleNotices: vi.fn(async () => 0),
     runUsageRollup: vi.fn(async () => ({})),
+    finishPastEvents: vi.fn(async () => 0),
   };
   // Keeps a module's other exports and swaps in the named sweeps.
   const partial = (names: (keyof typeof sweeps)[]) =>
@@ -39,6 +40,7 @@ vi.mock("../../worker/records/settings/system-health", partial(["scanSystemHealt
 vi.mock("../../worker/records/home/collector-health", partial(["scanCollectorHealth"]));
 vi.mock("../../worker/records/settings/usage", partial(["refreshUsage", "flushUsage", "storeProviderMetrics"]));
 vi.mock("../../worker/records/events/google-calendar", partial(["sweepGoogleCalendars"]));
+vi.mock("../../worker/records/events/finish-past", partial(["finishPastEvents"]));
 vi.mock("../../worker/jobs/queue", partial(["runDueJobs"]));
 vi.mock("../../worker/jobs/cleanup", partial(["cleanupJobs"]));
 vi.mock("../../worker/attachments/cleanup", partial(["cleanupAttachments"]));
@@ -61,14 +63,29 @@ beforeEach(() => {
 });
 
 it("decides each tick's work from its scheduled time", () => {
-  expect(tickWork(at("10:05"))).toEqual({ productionScan: false, hourly: false });
-  expect(tickWork(at("10:15"))).toEqual({ productionScan: true, hourly: false });
-  expect(tickWork(at("10:30"))).toEqual({ productionScan: true, hourly: false });
-  expect(tickWork(at("10:00"))).toEqual({ productionScan: true, hourly: true });
+  expect(tickWork(at("10:05"))).toEqual({ productionScan: false, hourly: false, nightly: false });
+  expect(tickWork(at("10:15"))).toEqual({ productionScan: true, hourly: false, nightly: false });
+  expect(tickWork(at("10:30"))).toEqual({ productionScan: true, hourly: false, nightly: false });
+  expect(tickWork(at("10:00"))).toEqual({ productionScan: true, hourly: true, nightly: false });
   // A few seconds' jitter in the scheduled time doesn't move the tick.
-  expect(tickWork(at("10:00") - 2_000)).toEqual({ productionScan: true, hourly: true });
-  expect(tickWork(at("10:05"), true)).toEqual({ productionScan: true, hourly: true });
-  expect(tickWork(undefined)).toEqual({ productionScan: true, hourly: true });
+  expect(tickWork(at("10:00") - 2_000)).toEqual({ productionScan: true, hourly: true, nightly: false });
+  expect(tickWork(at("10:05"), true)).toEqual({ productionScan: true, hourly: true, nightly: true });
+  expect(tickWork(undefined)).toEqual({ productionScan: true, hourly: true, nightly: true });
+});
+
+it("finishes past events only in the first hour of the New York day", async () => {
+  // Midnight in New York is 05:00 UTC in winter and 04:00 in summer.
+  expect(tickWork(at("05:00")).nightly).toBe(true);
+  expect(tickWork(at("05:55")).nightly).toBe(true);
+  expect(tickWork(at("04:55")).nightly).toBe(false);
+  expect(tickWork(at("06:00")).nightly).toBe(false);
+  expect(tickWork(Date.parse("2026-07-24T04:05:00.000Z")).nightly).toBe(true);
+  expect(tickWork(Date.parse("2026-07-24T05:05:00.000Z")).nightly).toBe(false);
+  await run({ scheduledTime: at("05:05") });
+  expect(called()).toMatchObject({ finishPastEvents: true, emitPaymentReminders: false });
+  sweeps.finishPastEvents.mockClear();
+  await run({ scheduledTime: at("10:00") });
+  expect(called()).toMatchObject({ finishPastEvents: false, emitPaymentReminders: true });
 });
 
 it("runs only the 5-minute sweeps at :05", async () => {

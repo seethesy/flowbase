@@ -33,7 +33,7 @@ const inventoryColumns: CodeColumns = {
   columns: [["categories", "locations"], ["ratio-defaults", "pull-list-buffer"]],
   below: ["drink-packages"],
 };
-const eventsColumns: CodeColumns = { columns: [["fields"], ["event-cards"]] };
+const eventsColumns: CodeColumns = { columns: [["fields"], ["event-cards", "cost-categories"]] };
 
 export function ListsTab() {
   return <PageGrid pageKey="settings.lists">
@@ -42,7 +42,8 @@ export function ListsTab() {
 }
 
 // Settings › Events: two sub-tabs, each its own page layout. Fields and cards
-// (the event fields and which cards the event page shows) and Suggested tasks
+// (the event fields, which cards the event page shows and the Cost categories
+// its Financials card offers) and Suggested tasks
 // (which events each task template is suggested for).
 export function EventsSettingsTab() {
   const manage = usePermissions().can("settings.manage");
@@ -50,6 +51,7 @@ export function EventsSettingsTab() {
     { tab: "fields", name: "Fields and cards", page: <PageGrid pageKey="settings.events" columns={eventsColumns}>
       <Block id="fields" name="Fields" h={14}><FieldsCard /></Block>
       {manage && <Block id="event-cards" name="Event cards" h={14}><EventCardsSettingsCard /></Block>}
+      {manage && <Block id="cost-categories" name="Cost categories" h={12}><CostCategoriesCard /></Block>}
     </PageGrid> },
     { tab: "automatic-tasks", name: "Suggested tasks", page: <PageGrid pageKey="settings.automatic-tasks">
       <Block id="automatic-tasks" name="Suggested tasks" h={20}><SuggestedTasksCard /></Block>
@@ -97,14 +99,44 @@ function PullListBufferCard() {
 }
 
 function ListSettings() {
-  const newValuePlaceholder = useCopy("settings.list-settings.new-value.placeholder", "New value");
-  const settings = useBusinessSettings();
   // Skills is a choice of its own, with categories.
   const [key, setKey] = useState<ListKey | "skills">("staff_position");
+  return (
+    <Section title={<T id="settings.list-settings.lists">Lists</T>} collapsible>
+      <LayoutRow rowKey="lists.hint"><p className="settings-hint">
+        <T id="settings.list-settings.the-choices-offered-in-forms">{"The choices offered in forms. Archived values stay on records that already use them but can't be picked for new ones. Inventory locations are managed on "}</T><Link to={settingsCardLink("locations")}><T id="settings.list-settings.inventory-locations">Locations</T></Link><T id="settings.list-settings.bar-categories-are-built-in">; bar categories are built in.</T>
+      </p></LayoutRow>
+      <LayoutRow rowKey="lists.picker"><FormField label={<T id="settings.list-settings.list">List</T>}>
+        <Dropdown value={key} onChange={(e) => setKey(e.target.value as ListKey | "skills")}>
+          {listKeys.map((option) => (
+            <option key={option} value={option}>
+              {listLabels[option]}
+            </option>
+          ))}
+          <option value="skills"><T id="settings.list-settings.skills">Skills</T></option>
+        </Dropdown>
+      </FormField></LayoutRow>
+      {key === "skills" ? <SkillsSettings /> : <ListValuesEditor key={key} listKey={key} />}
+    </Section>
+  );
+}
+
+// What an event's costs are filed under, on its Financials card. The same list
+// is on Lists, with every other one.
+function CostCategoriesCard() {
+  return <Section title={<T id="settings.cost-categories.title">Cost categories</T>} collapsible>
+    <ListValuesEditor listKey="cost_category" />
+  </Section>;
+}
+
+// One list's values: rename, reorder, archive, restore and add.
+function ListValuesEditor({ listKey: key }: { listKey: ListKey }) {
+  const newValuePlaceholder = useCopy("settings.list-settings.new-value.placeholder", "New value");
+  const settings = useBusinessSettings();
   const [label, setLabel] = useState("");
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
   const save = useSaveState();
-  const values = key === "skills" ? [] : (settings.lists[key] ?? []);
+  const values = settings.lists[key] ?? [];
   const active = values.filter((value) => !value.archived);
   const archived = values.filter((value) => value.archived);
   // A built-in value (Event types' Internal) stays last, with no rename,
@@ -117,35 +149,14 @@ function ListSettings() {
     const to = from + by;
     if (to < 0 || to >= ids.length) return;
     [ids[from], ids[to]] = [ids[to], ids[from]];
-    if (key === "skills") return;
     void save.run(
       () => settingsApi.order(key, [...ids, ...builtIn.map((item) => item.id), ...archived.map((item) => item.id)]),
       "Order saved.",
     );
   };
   return (
-    <Section title={<T id="settings.list-settings.lists">Lists</T>} collapsible>
-      <LayoutRow rowKey="lists.hint"><p className="settings-hint">
-        <T id="settings.list-settings.the-choices-offered-in-forms">{"The choices offered in forms. Archived values stay on records that already use them but can't be picked for new ones. Inventory locations are managed on "}</T><Link to={settingsCardLink("locations")}><T id="settings.list-settings.inventory-locations">Locations</T></Link><T id="settings.list-settings.bar-categories-are-built-in">; bar categories are built in.</T>
-      </p></LayoutRow>
+    <>
       <SaveMessages error={save.error} notice={save.notice} />
-      <LayoutRow rowKey="lists.picker"><FormField label={<T id="settings.list-settings.list">List</T>}>
-        <Dropdown
-          value={key}
-          onChange={(e) => {
-            setKey(e.target.value as ListKey | "skills");
-            setRenaming(null);
-          }}
-        >
-          {listKeys.map((option) => (
-            <option key={option} value={option}>
-              {listLabels[option]}
-            </option>
-          ))}
-          <option value="skills"><T id="settings.list-settings.skills">Skills</T></option>
-        </Dropdown>
-      </FormField></LayoutRow>
-      {key === "skills" ? <SkillsSettings /> : <>
       <ul className="settings-list" aria-label={listLabels[key]}>
         {movable.map((value, index) => (
           <li key={value.id}>
@@ -280,7 +291,6 @@ function ListSettings() {
           </ul>
         </details>
       )}
-      </>}
-    </Section>
+    </>
   );
 }

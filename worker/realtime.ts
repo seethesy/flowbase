@@ -60,6 +60,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+(\/status)?\/?$/, ["pull-lists"]],
   // An event's kitchen menu, recipes and Drinks card feed the kitchen screens.
   [/^\/api\/events\/[^/]+\/(kitchen-menu|recipes|drinks)(\/|$)/, ["events", "kitchen", "inventory", "tasks", "production"]],
+  // A Finished event's revenue and costs feed only its own page.
+  [/^\/api\/events\/[^/]+\/financials(\/|$)/, ["events"]],
   [/^\/api\/events\/[^/]+\/(staff|timeline|trucks)(\/|$)/, ["events", "staff", "tasks", "production"]],
   // An event save can schedule planning (tasks and inventory holds) and the
   // production scan.

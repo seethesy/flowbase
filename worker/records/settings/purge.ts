@@ -24,6 +24,7 @@ const owns: Record<string, Link[]> = {
     ...[
       "event_areas", "event_salespeople", "event_shifts", "event_status_history", "event_planning", "event_planning_steps",
       "event_planning_outputs", "event_timeline_entries", "truck_assignments", "pull_lists", "event_closeouts",
+      "event_financials", "event_cost_lines",
       "reservations", "reservation_conflicts", "event_requirements", "event_bar_tiers", "consumable_allocations",
       "kitchen_menus", "contracts", "addendums", "payment_schedule_items", "payments", "invoices", "beos",
       "beo_areas", "beo_changes", "beo_checklist_items", "beo_run_of_show", "communications",

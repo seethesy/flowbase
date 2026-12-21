@@ -63,6 +63,7 @@ import { eventTimelineRoutes } from "./routes/events/event-timeline";
 import { preparationRoutes } from "./routes/events/preparation";
 import { beoListRoutes, beoRoutes, offlineBeoRoutes } from "./routes/beo/beo";
 import { beoSync } from "./beo-sync";
+import { eventFinancialsRoutes } from "./routes/sales/event-financials";
 import { paymentRoutes } from "./routes/sales/payments";
 import { planningRoutes } from "./routes/events/planning";
 import { messageRoutes } from "./routes/home/messages";
@@ -418,6 +419,8 @@ export function createApp(options: Options = {}) {
   app.route("/api/offline-beos", offlineBeoRoutes(options));
   app.route("/api/beos", beoListRoutes(options));
   app.route("/api/events", paymentRoutes(options));
+  // The event page's Financials card.
+  app.route("/api/events", eventFinancialsRoutes(options));
   app.route("/api/invoices", invoiceRoutes(options));
   app.route("/api/tasks", taskRoutes(options));
   app.route("/api/sops", sopRoutes(options));

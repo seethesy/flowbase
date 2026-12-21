@@ -9,6 +9,7 @@ import {
   type NotificationOptions,
 } from "../notifications/fanout";
 import { registerInventoryPlanning } from "../records/inventory/allocations";
+import { finishPastEvents } from "../records/events/finish-past";
 import { registerPlanning } from "../records/events/planning";
 import { registerRecipeCostChanges } from "../records/kitchen/recipes";
 import { registerBeoDocuments } from "../records/beo/beo-documents";
@@ -25,6 +26,7 @@ import { sendScheduleNotices } from "../records/staff/schedule";
 import { registerGoogleCalendar, sweepGoogleCalendars } from "../records/events/google-calendar";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
 import { withPolicyScope } from "../policy-scope";
+import { utcToBusinessTime } from "../../shared/time";
 
 // Every job handler the Worker knows. New handlers register here.
 export function createJobRegistry(options: NotificationOptions = {}) {
@@ -52,15 +54,17 @@ export function createJobRegistry(options: NotificationOptions = {}) {
 // clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch and the Google
 // Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
 // at :00 also reminders, collector health, usage, cleanup and the App analytics
-// roll-up. Every sweep is
+// roll-up; during the first hour of the New York day also the events whose date
+// has passed. Every sweep is
 // state-based and idempotent, so a slower cadence only delays it. `everything`
 // (tests, manual runs, and any run without a scheduled time) runs them all.
-export type TickWork = { productionScan: boolean; hourly: boolean };
+export type TickWork = { productionScan: boolean; hourly: boolean; nightly: boolean };
 export function tickWork(scheduledTime?: number, everything = false): TickWork {
   if (everything || scheduledTime === undefined || !Number.isFinite(scheduledTime))
-    return { productionScan: true, hourly: true };
-  const minute = new Date(Math.round(scheduledTime / 60_000) * 60_000).getUTCMinutes();
-  return { productionScan: minute % 15 === 0, hourly: minute === 0 };
+    return { productionScan: true, hourly: true, nightly: true };
+  const tick = new Date(Math.round(scheduledTime / 60_000) * 60_000);
+  const minute = tick.getUTCMinutes();
+  return { productionScan: minute % 15 === 0, hourly: minute === 0, nightly: utcToBusinessTime(tick).time.startsWith("00:") };
 }
 
 export type ScheduledOptions = RunOptions & {
@@ -114,6 +118,8 @@ export async function runScheduledJobs(
     const scheduleNotices = await sweep("schedule_notices", () => sendScheduleNotices(db, now));
     const ran = await sweep("jobs", () => runDueJobs(db, registry, { ...options, env }));
     const googleSyncs = await sweep("google_calendar", () => sweepGoogleCalendars(db, now));
+    // Booked events dated before today become Finished.
+    const eventsFinished = work.nightly ? await sweep("finish_past_events", () => finishPastEvents(db, now)) : undefined;
     const productionAlerts = work.productionScan
       ? await sweep("production_alerts", () => scanProductionAlerts(db, now)) : undefined;
     let hourly = {};
@@ -139,7 +145,7 @@ export async function runScheduledJobs(
     // Every run ends by writing the isolate's pending counts.
     if (!provider) await sweep("usage_flush", () => flushUsage(db));
     await recordCronCompletion(db, options.now?.() ?? new Date());
-    return { tasksDue, tasksDueSoon, scheduleNotices, googleSyncs, productionAlerts, ...hourly, ...ran,
+    return { tasksDue, tasksDueSoon, scheduleNotices, googleSyncs, eventsFinished, productionAlerts, ...hourly, ...ran,
       ...(failedSweeps.length ? { failedSweeps } : {}) };
   });
   console.log(JSON.stringify({ event: "jobs_run", ...work, ...summary }));

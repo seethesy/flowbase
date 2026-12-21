@@ -159,7 +159,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
   ...parts("events.detail", "record", ["client", "event-notes", "venue", "at-a-glance", "lead"]),
   ...parts("events.detail", "planning", ["drinks", "production", "rental-pull-list", "bar-pull-list", "misc-pull-list", "staff"]),
-  ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "canva-designs", "poster", "influencers"]),
+  ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "financials", "canva-designs", "poster", "influencers"]),
   ...parts("events.operations", "beo", ["beo"]),
   ...parts("events.operations", "record", ["event-notes", "closeout"]),
   // The Staffing tile counts the event's slots.
@@ -302,7 +302,7 @@ export const partBlocks: Record<string, PartKind> = {
   // Event cards and Drink packages: editors with their own
   // controls, on the tabs that replaced Records.
   ...parts("settings.lists", "controls", ["lists"]),
-  ...parts("settings.events", "controls", ["fields", "event-cards"]),
+  ...parts("settings.events", "controls", ["fields", "event-cards", "cost-categories"]),
   ...parts("settings.automatic-tasks", "controls", ["automatic-tasks"]),
   ...parts("settings.inventory", "controls", ["drink-packages"]),
   // Each outside service's status and setup steps.
