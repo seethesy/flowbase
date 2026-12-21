@@ -8,6 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { KitchenEventMenu, KitchenEventMenus, KitchenOverview } from "../../../shared/kitchen-overview";
+import { noteFromText } from "../../../shared/notes";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
 import { defaultMatrix, type Matrix } from "../../../shared/role-permissions";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -148,7 +149,7 @@ describe("Kitchen › Overview", () => {
     const rib = await dish("Short rib", ["Milk"]);
     const { event, menu } = await eventWithMenu("Gala", 4, { leaves: "16:30" });
     await db.update(schema.events).set({ servingsCount: 55, assignedSalespersonId: people.server }).where(eq(schema.events.id, event.id));
-    await db.insert(schema.notesDocs).values({ title: "Event notes", content: paragraphsDoc("Severe nut allergy: pack items separately"), eventId: event.id });
+    await db.insert(schema.notesDocs).values({ title: "Event notes", content: noteFromText("Severe nut allergy: pack items separately"), eventId: event.id });
     await db.insert(schema.kitchenMenuLines).values([
       { menuId: menu.id, recipeId: rib.id, course: "Mains", notes: "Sauce on the side", display: "plated" },
       { menuId: menu.id, recipeId: rib.id, course: "Mains", archivedAt: new Date() },

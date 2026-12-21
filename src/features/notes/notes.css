@@ -11,7 +11,7 @@
 /* The titles: a row of tabs in a narrow card, a column beside the open note in
    a wide one. */
 .notes-card__titles { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
-.notes-card__titles [role="tablist"] { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.notes-card__titles [role="tablist"] { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .notes-card__titles [role="tab"] {
   max-width: 180px;
   padding: 6px 10px;
@@ -64,7 +64,7 @@
 .note-title--page { width: min(640px, 100%); font-size: inherit; letter-spacing: inherit; }
 .notes-list__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
 
-.note-doc-text .rich-text-toolbar { gap: 4px; }
+.note-doc-text .rich-text-toolbar { gap: 6px; }
 .note-doc-footer--read { justify-content: flex-end; }
 .note-doc-retry { padding: 0 4px; border: 0; background: transparent; color: var(--primary-text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .note-doc-retry:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-radius: 4px; }

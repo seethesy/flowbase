@@ -6,14 +6,14 @@ import { noteFromText } from "../../../shared/notes";
 import { browserDb, insertNote } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { newTabNote, noteText, openAs, space, typeNote } from "../notes-card";
+import { nameNote, newTabNote, noteText, openAs, space, typeNote } from "../notes-card";
 
 // Notes docs: the Notes tab on Staffing, Marketing and Documents with its
 // Company notes and each person's own, a note's page, the pinned Notes cards,
 // and a live-edit Note edited in normal mode by the role the Admin picked.
 // Synthetic titles and text only.
 const headings = ["staffing", "marketing", "documents"] as const;
-const list = (page: Page) => page.locator('[data-block-id="notes-list"]');
+const list = (page: Page) => page.locator("section.notes-list");
 const rowsOf = (page: Page) => list(page).getByRole("list", { name: "Notes" }).getByRole("listitem");
 const notePage = (page: Page) => page.locator('[data-block-id="note"]');
 
@@ -177,8 +177,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
   await manager.getByRole("button", { name: "New note" }).click();
   await expect(manager).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
-  await manager.keyboard.type("Shift swaps");
-  await manager.keyboard.press("Enter");
+  await nameNote(manager, "Shift swaps");
   await typeNote(manager, notePage(manager), "Shift swaps", "Ask Sam about Sunday");
   await expect(manager.locator(".page-heading").getByText("Personal", { exact: true })).toBeVisible();
   await expect(manager.locator('[data-block-id="linked-records"]')).toContainText("On Staffing › Notes");

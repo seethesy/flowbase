@@ -22,8 +22,8 @@ export async function openAs(browser: Browser, role: (typeof seedUsers)[number][
   return page;
 }
 
-// A new note's title is ready to be typed over.
-async function nameNote(page: Page, scope: Locator, title: string) {
+// A new note's title is ready to be typed over, in a card or on its own page.
+export async function nameNote(page: Page, title: string, scope: Locator = page.locator("#main-content")) {
   await expect(scope.getByRole("textbox", { name: "Note title" })).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press("Enter");
@@ -32,7 +32,7 @@ async function nameNote(page: Page, scope: Locator, title: string) {
 // A new note in the space that shows.
 export async function newNote(page: Page, scope: Locator, title: string) {
   await scope.getByRole("button", { name: "New note" }).first().click();
-  await nameNote(page, scope, title);
+  await nameNote(page, title, scope);
 }
 
 // A note made on a Notes tab, open on its own page.
@@ -40,7 +40,7 @@ export async function newTabNote(page: Page, heading: "staffing" | "marketing" |
   await page.goto(`/#/${heading}/notes`);
   await page.getByRole("button", { name: "New note" }).click();
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
-  await nameNote(page, page.locator("#main-content"), title);
+  await nameNote(page, title);
 }
 
 // Types at the end of an open note and waits until it has saved itself.
