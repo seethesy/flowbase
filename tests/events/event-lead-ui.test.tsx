@@ -65,8 +65,10 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
     if (path === `/api/events/${eventId}/hub`) return Response.json(full);
-    if (path === `/api/events/${eventId}/status` && init?.method === "POST")
-      return Response.json({ ...full.event, status: (JSON.parse(String(init.body)) as { status: string }).status });
+    if (path === `/api/events/${eventId}/status` && init?.method === "POST") {
+      full.event = { ...full.event, status: (JSON.parse(String(init.body)) as Pick<FlowEvent, "status">).status };
+      return Response.json(full.event);
+    }
     if (path === `/api/proposals?eventId=${eventId}`) return Response.json(full.event.leadId ? [proposal] : []);
     if (path.startsWith("/api/communications?")) return Response.json(communications);
     if (path.startsWith("/api/layout/")) return Response.json(null);
