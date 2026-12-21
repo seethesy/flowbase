@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "Settings has a My settings tab for everyone, Admins included: your notifications and Google Calendar. The calendar shows a short notice when Google Calendar needs reconnecting.", "area": "Settings", "link": "/settings?view=notifications", "keys": ["FLOW-814"] },
+  { "kind": "New", "text": "Dark mode: pick Light, Dark or Match my device in My settings › Appearance. It follows you to every device; printouts, PDFs and client previews stay light.", "area": "Settings", "link": "/settings?view=notifications", "keys": ["FLOW-816"] }
+]

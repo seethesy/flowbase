@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "An event or lead can have several salespeople. Pick them in Edit, New event and New lead; the first one is the lead salesperson, and each salesperson sees the lead in My Leads.", "area": "Leads", "link": "/leads", "keys": ["FLOW-793", "FLOW-794"] },
+  { "kind": "Improved", "text": "Salespeople show as person bubbles in tables, on the calendar and in the kitchen overview, two by name and then +N. The Owner filters match any of them.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-794"] },
+  { "kind": "Improved", "text": "The client picker on New event and the event page offers Internal (no client) first, which turns the Internal event switch on; picking a client turns it off.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-795"] }
+]

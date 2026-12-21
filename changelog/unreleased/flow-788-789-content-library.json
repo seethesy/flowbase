@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Marketing › Content is a library of event photos and videos, kept at full size, with an album per event and a General album for the rest.", "area": "Marketing", "link": "/marketing", "keys": ["FLOW-788", "FLOW-789"] },
+  { "kind": "New", "text": "Anyone can upload photos and videos up to 200 MB to Marketing › Content and download the originals; Marketing marks what is Ready to post or Posted.", "area": "Marketing", "link": "/marketing", "keys": ["FLOW-788", "FLOW-789"] },
+  { "kind": "Improved", "text": "An event's page has a Photos and videos button that opens that event's album.", "area": "Events", "keys": ["FLOW-789"] }
+]

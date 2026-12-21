@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Help & resources shows what's new in this version, with a page listing every version.", "area": "Help", "link": "/help/changelog", "keys": ["FLOW-796", "FLOW-798"] },
+  { "kind": "New", "text": "After an update, a small note says what changed. Close it and it stays closed.", "area": "Help", "keys": ["FLOW-798"] },
+  { "kind": "Improved", "text": "Help & resources shows which version of Flowbase you are using.", "area": "Help", "link": "/help", "keys": ["FLOW-797"] }
+]

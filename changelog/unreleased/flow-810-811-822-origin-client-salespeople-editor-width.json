@@ -1,0 +1,6 @@
+[
+  { "kind": "Fixed", "text": "Events made with New event or brought in by an import no longer show Needs review, and their Source reads Added in app or Imported.", "area": "Leads", "link": "/leads", "keys": ["FLOW-810"] },
+  { "kind": "New", "text": "A client can have several salespeople. Each one sees the client, and the client page and the Clients list show them all.", "area": "Other", "link": "/sales/network", "keys": ["FLOW-811"] },
+  { "kind": "Improved", "text": "The sales tracker has an Event salespeople column naming everyone who sells each event.", "area": "Other", "link": "/sales/analytics", "keys": ["FLOW-811"] },
+  { "kind": "Improved", "text": "Page editing needs a window at least 1024 pixels wide. On a narrower screen Edit page is hidden, and record Edit and Notes still work.", "area": "Settings", "keys": ["FLOW-822"] }
+]

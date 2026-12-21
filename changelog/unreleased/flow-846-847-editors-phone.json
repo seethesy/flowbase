@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "The proposal editor fits a phone: section chips at the top, lines edited in a sheet from the bottom, and a bar with the total, Preview and Save version.", "area": "Documents", "keys": ["FLOW-846"] },
+  { "kind": "Improved", "text": "The BEO editor fits a phone: section chips at the top, line notes written in a sheet from the bottom, and a bar with Preview and Save version.", "area": "Documents", "keys": ["FLOW-847"] }
+]

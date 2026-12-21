@@ -1,0 +1,29 @@
+[
+  {
+    "kind": "New",
+    "text": "Marketing › Events lists the events flagged \"Show on Marketing › Events\" with their poster, menu, schedule and Canva designs; New event there starts internal.",
+    "area": "Marketing",
+    "link": "/marketing/events",
+    "keys": [
+      "FLOW-790"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "Marketing › Partners lists photographers, videographers and event partners with their handles, contact and a status for Marketing; Add partner saves them as vendors.",
+    "area": "Marketing",
+    "link": "/marketing/partners",
+    "keys": [
+      "FLOW-791"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "Marketing › Orders tracks UPS orders by hand with a tracking link and who picks each up; the pickup person is told when named and when the order is ready.",
+    "area": "Marketing",
+    "link": "/marketing/orders",
+    "keys": [
+      "FLOW-792"
+    ]
+  }
+]

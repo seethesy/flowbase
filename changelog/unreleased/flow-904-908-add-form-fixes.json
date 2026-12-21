@@ -1,0 +1,7 @@
+[
+  { "kind": "Fixed", "text": "Record payment can't record the same payment twice: the button waits while the payment is saved.", "area": "Events", "keys": ["FLOW-907"] },
+  { "kind": "Fixed", "text": "New BEO can't create a second BEO from a double press: Create BEO waits while the BEO is made.", "area": "Documents", "link": "/beos", "keys": ["FLOW-908"] },
+  { "kind": "Fixed", "text": "In New proposal, a title filled in from the event changes with the event when you pick another one; a title you typed stays.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-906"] },
+  { "kind": "Fixed", "text": "Invite staff counts an email that isn't a valid address as not filled in, and shows the reminder at the top until it is fixed.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-904"] },
+  { "kind": "Fixed", "text": "New client on an event no longer adds the organization's own name as a contact; type a Contact name to add the person you deal with.", "area": "Events", "keys": ["FLOW-905"] }
+]

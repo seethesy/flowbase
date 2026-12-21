@@ -1,0 +1,6 @@
+[
+  { "kind": "New", "text": "Marketing › Influencers lists the influencers you work with, their handles and follower counts, with a star for favorites and a page for each.", "area": "Marketing", "link": "/marketing/influencers", "keys": ["FLOW-782"] },
+  { "kind": "New", "text": "Social leads: a lead from Instagram, Facebook, TikTok or LinkedIn asks for the person's handle and shows on the Influencers tab's Social leads view too.", "area": "Marketing", "link": "/marketing/influencers", "keys": ["FLOW-783"] },
+  { "kind": "New", "text": "An event page's Influencers card tags who posted about, attended or hosted the event, with their posts and the numbers each reached; the influencer's page lists the event.", "area": "Marketing", "keys": ["FLOW-784"] },
+  { "kind": "New", "text": "Email on an influencer's page drafts from the Influencers email templates and notes the draft in their activity.", "area": "Marketing", "keys": ["FLOW-809"] }
+]

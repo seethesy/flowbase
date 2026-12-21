@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "On a phone, tapping a day on the events calendar opens that day under the month with its events in full; tap one to open it.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-820"] },
+  { "kind": "New", "text": "The events calendar has a Schedule view that lists the month's events and tasks day by day.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-821"] },
+  { "kind": "Improved", "text": "On a phone, month days show the names of up to two events instead of dots when there is room.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-821"] }
+]

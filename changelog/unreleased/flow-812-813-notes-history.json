@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Every note has a History: see earlier saved versions, grouped by who edited and when, open one to read it, and restore it if you can edit the note.", "area": "Documents", "link": "/documents/notes", "keys": ["FLOW-812"] },
+  { "kind": "New", "text": "The event Notes card has a History too: read earlier versions of an event's notes and put one back.", "area": "Events", "keys": ["FLOW-813"] }
+]

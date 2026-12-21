@@ -1,0 +1,55 @@
+[
+  {
+    "kind": "New",
+    "text": "Email and proposal templates have Your name, email, phone and title fields that fill in from whoever is signed in, and the starter emails sign off with them.",
+    "area": "Settings",
+    "link": "/settings?view=templates",
+    "keys": [
+      "FLOW-817"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "Everyone who drafts emails can keep their own email templates beside the company's, make their own copy of a company template, and pick from My templates first.",
+    "area": "Settings",
+    "link": "/settings?view=templates",
+    "keys": [
+      "FLOW-818"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "The Admin sees everyone's personal email templates and can make a good one a company template for everyone.",
+    "area": "Settings",
+    "link": "/settings?view=templates",
+    "keys": [
+      "FLOW-818"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "Anyone who writes proposals can make their own copy of a company proposal template, change its sections and wording, and keep the company's style.",
+    "area": "Settings",
+    "link": "/settings?view=templates",
+    "keys": [
+      "FLOW-819"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "New from template asks which template to start from when there is more than one, with your own templates listed after the company's.",
+    "area": "Leads",
+    "keys": [
+      "FLOW-819"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "The Admin sees everyone's personal proposal templates and can make one a company template with its own style.",
+    "area": "Settings",
+    "link": "/settings?view=templates",
+    "keys": [
+      "FLOW-819"
+    ]
+  }
+]
