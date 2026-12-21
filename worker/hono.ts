@@ -19,9 +19,11 @@ export type AppEnv = {
     requestId: string;
     actor: Actor;
     // Areas a write also changed, and a write that changed nothing (
-    // worker/realtime.ts: touches, unchanged).
+    // worker/realtime.ts: touches, unchanged, onlyFor).
     areas?: ChangeArea[];
     unchanged?: boolean;
+    // The one person a write's ping goes to.
+    onlyFor?: string;
     // A custom card's filters, sort and limit for the list query (
     // worker/fields.ts); pageRequest hands it to the list's keyset paging.
     card?: CardSql;

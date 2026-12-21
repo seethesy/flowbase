@@ -29,6 +29,12 @@ export const changeAreas = [
   "tasks",
   "production",
   "documents",
+  // Notes docs, wherever they show.
+  "notes",
+  // An event's or a lead's Company notes, which their lists and the kitchen
+  // event menu show too: a note saves as it is typed, so its ping refetches
+  // only the screens that show it.
+  "record-notes",
   "staff",
   "time",
   "users",
@@ -44,7 +50,8 @@ export const isChangeArea = (value: unknown): value is ChangeArea =>
 // areas it changed, and the random id of the browser tab that saved (
 // that tab already shows its own change, so it skips the refetch). Never record
 // ids, names or other fields — every signed-in staff member hears every ping,
-// whatever they may read. A ping without `areas` (an older Worker, or a write no
+// whatever they may read. (A change to something only one person may know of,
+// their personal note, is pinged on that person's own topic instead.) A ping without `areas` (an older Worker, or a write no
 // area covers) means "anything may have changed".
 export type ChangedPing = { at: string; areas?: ChangeArea[]; origin?: string };
 

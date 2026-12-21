@@ -28,6 +28,7 @@ const salesManagerText = (people: SalespersonRef[] | undefined) =>
   people?.length ? people.map((person) => person.name).join(", ") : null;
 import { eventDrinksFor } from "../events/drinks";
 import { findVisibleEvent, visibleEvents } from "../events/events";
+import { eventNotesText } from "../notes/record-notes";
 
 // Kitchen › Overview: one row per event the viewer may open that is Pending,
 // in Preparation or Finished and starts today through the next 14 days (New
@@ -178,10 +179,11 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
 // Anyone who may open the event reads it.
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
-  const [[menu], [venue], salespeople] = await Promise.all([
+  const [[menu], [venue], salespeople, eventNotes] = await Promise.all([
     db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt))),
     event.venueId ? db.select({ name: venues.name }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
     salespeopleOf(db, [eventId]),
+    eventNotesText(db, [eventId]),
   ]);
   const salesperson = { name: salesManagerText(salespeople.get(eventId)) };
   const lines = menu
@@ -205,8 +207,8 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
     foodReadyTime: utcToBusinessTime(menu?.leavesKitchenAt ?? event.startsAt).time,
     servings: event.servingsCount ?? event.guestCount ?? null,
     salesManager: salesperson.name,
-    // The event's notes block, where the guest allergies now live.
-    eventNotes: event.eventNotes ?? null,
+    // The event's Company notes, where the guest allergies are written.
+    eventNotes: eventNotes.get(eventId) ?? null,
     dishes: lines.map(({ line, recipe }) => ({
       id: line.id,
       recipeId: recipe.id,

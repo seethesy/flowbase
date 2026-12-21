@@ -1,15 +1,43 @@
 import { z } from "zod";
 import type { JSONContent } from "@tiptap/core";
 import { roleKeyOf, roleKeySchema, type Actor } from "./access";
+import { isRichTextEmpty } from "./rich-text-plain";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
 
-// Notes docs: one notes system. Every Note placed in live edit
-// (a page block or a card box) is a notes doc people read and edit from the
-// page in normal mode, and the Notes tab on Staffing, Marketing and Documents
-// lists them all. Everyone who can see the page reads a doc; its edit roles
-// say who may change it (Admin always may). At most one doc is pinned: it is
-// the one the Notes cards show.
+// Notes docs: one notes system. A note belongs to one place: a page, an event
+// or a lead. It is in one of two spaces, chosen when it is made and never
+// changed after.
+//
+// - Company: everyone who can see the place reads it. On a page (a Note placed
+//   in live edit, or one made on a Notes tab) its edit roles say who may change
+//   it, Admin always; on a record, the roles that may edit the record.
+// - Personal: only its author ever knows it exists. To everyone else, Admin
+//   included, it answers as a note that isn't there.
+//
+// The Notes tab on Staffing, Marketing and Documents lists the pages' Company
+// notes, and the person's own notes made on that tab. At most one page note is
+// pinned: it is the one the Notes cards show.
+
+export const noteSpaces = ["company", "personal"] as const;
+export type NoteSpace = (typeof noteSpaces)[number];
+
+// The headings with a Notes tab. A personal note made on one stays on it; the
+// Company notes are the same on all three.
+export const noteHeadings = ["staffing", "marketing", "documents"] as const;
+export type NoteHeading = (typeof noteHeadings)[number];
+
+// Where a list of notes is shown, and where a new note goes.
+export const notePlaceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("page"), key: z.enum(noteHeadings) }).strict(),
+  z.object({ kind: z.literal("event"), key: id }).strict(),
+  z.object({ kind: z.literal("lead"), key: id }).strict(),
+]);
+export type NotePlace = z.infer<typeof notePlaceSchema>;
+export type NoteRecordKind = Exclude<NotePlace["kind"], "page">;
+
+// A new note's title until the person types one.
+export const newNoteTitle = "Untitled note";
 
 export const noteContentSchema = z.custom<JSONContent>((value) => {
   if (typeof value !== "object" || value === null || Array.isArray(value) ||
@@ -38,10 +66,17 @@ export const noteTitleSchema = text(200).min(1, "Enter a title.");
 export const noteDocSummarySchema = z.object({
   id,
   title: z.string(),
+  space: z.enum(noteSpaces),
+  // The place it belongs to. Key: the record's id, or a personal note's
+  // heading; null for the pages' Company notes, which every Notes tab lists.
+  place: z.object({ kind: z.enum(["page", "event", "lead"]), key: z.string().nullable() }),
   pinned: z.boolean(),
+  // Who may edit a Company note on a page; null on any other note.
   editRoles: noteEditRolesSchema,
   // Where the doc is placed, for a Note from live edit: "<page key>:<item id>".
   source: z.string().nullable(),
+  // Who wrote it, and who changed it last and when.
+  createdBy: z.string().nullable(),
   updatedAt: timestamp,
   updatedBy: z.string().nullable(),
   canEdit: z.boolean(),
@@ -50,7 +85,22 @@ export type NoteDocSummary = z.infer<typeof noteDocSummarySchema>;
 export const noteDocSchema = noteDocSummarySchema.extend({ content: noteContentSchema });
 export type NoteDoc = z.infer<typeof noteDocSchema>;
 
-export const noteCreateSchema = z.object({ title: noteTitleSchema }).strict();
+// A place's notes: each space's own list and count. The personal ones are the
+// reader's own.
+const noteSpaceListSchema = z.object({ count: z.number().int().min(0), notes: z.array(noteDocSummarySchema) });
+export const placeNotesSchema = z.object({
+  // Whether the reader may add a Company note here. Everyone who sees the place
+  // may add a personal one.
+  canAdd: z.boolean(),
+  company: noteSpaceListSchema,
+  personal: noteSpaceListSchema,
+});
+export type PlaceNotes = z.infer<typeof placeNotesSchema>;
+
+export const noteCreateSchema = z
+  .object({ title: noteTitleSchema, space: z.enum(noteSpaces), place: notePlaceSchema })
+  .strict();
+export type NoteCreate = z.infer<typeof noteCreateSchema>;
 // A body save, version-checked (the stale-save warning). `force` saves
 // over a newer version after the person chose Overwrite.
 export const noteSaveSchema = z
@@ -64,6 +114,22 @@ export const noteSourceSchema = z
   .strict();
 export type NoteSource = z.infer<typeof noteSourceSchema>;
 export const noteSourceKey = (pageKey: string, itemId: string) => `${pageKey}:${itemId}`;
+
+// A record's notes as one text, for the screens that show them read-only (the
+// kitchen event menu, the lists' excerpts, print and the offline copy). One
+// note reads as its own text; several follow each other under their titles.
+// Notes with no text are left out; null when none has any.
+export function notesAsOne(notes: readonly { title: string; content: JSONContent }[]): JSONContent | null {
+  const written = notes.filter((note) => !isRichTextEmpty(note.content));
+  if (written.length <= 1) return written[0]?.content ?? null;
+  return {
+    type: "doc",
+    content: written.flatMap((note) => [
+      { type: "paragraph", content: [{ type: "text", text: note.title, marks: [{ type: "bold" }] }] },
+      ...(note.content.content ?? []),
+    ]),
+  };
+}
 
 export const emptyNote = (): JSONContent => ({ type: "doc", content: [{ type: "paragraph" }] });
 // A static note's text as a doc: one paragraph per line.

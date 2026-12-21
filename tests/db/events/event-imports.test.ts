@@ -76,6 +76,12 @@ const leadOf = async (title: string) => {
   const [event] = await db.select().from(events).where(eq(events.leadId, lead.id));
   return { lead, event: event ?? null };
 };
+// The note a row's notes text made for its record.
+const firstNote = async (kind: "event" | "lead", id: string) => {
+  const [note] = await db.select({ title: schema.notesDocs.title, content: schema.notesDocs.content })
+    .from(schema.notesDocs).where(eq(schema.notesDocs.source, `${kind}:${id}`));
+  return note ?? null;
+};
 const noLead = async (title: string) =>
   expect(await db.select().from(schema.leads).where(eq(schema.leads.eventName, title))).toEqual([]);
 const snapshot = async () => ({
@@ -83,12 +89,14 @@ const snapshot = async () => ({
   leads: await db.select().from(schema.leads),
   clients: await db.select().from(clients),
   history: await db.select().from(eventStatusHistory),
+  notes: await db.select().from(schema.notesDocs),
 });
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
 beforeEach(async () => {
+  await db.execute(sql`truncate table notes_docs cascade`);
   await db.execute(
     sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
   );
@@ -143,7 +151,7 @@ describe("Events importer", () => {
     });
     // Before Closing a lead has no event; the sheet's notes are the lead's.
     expect(social.event).toBeNull();
-    expect(social.lead.notes).toEqual(paragraphsDoc("Wants a taco bar"));
+    expect(await firstNote("lead", social.lead.id)).toEqual({ title: "Lead notes", content: paragraphsDoc("Wants a taco bar") });
 
     // At Closing the lead has its event, Pending, and the row's client with it.
     const gala = await leadOf("Sample Gala");
@@ -189,8 +197,8 @@ describe("Events importer", () => {
     const banquet = await eventNamed("Sample Banquet");
     expect(banquet).toMatchObject({
       status: "preparation", leadId: null, channel: "import", guestCount: 90, address: "Sample Hall", eventType: "Banquet",
-      eventNotes: paragraphsDoc("Sample load-in at 4"),
     });
+    expect(await firstNote("event", banquet.id)).toEqual({ title: "Event notes", content: paragraphsDoc("Sample load-in at 4") });
     expect(utcToBusinessTime(banquet.startsAt)).toMatchObject({ date: "2027-11-06", time: "18:00" });
     const [made] = await db.select().from(clients).where(eq(clients.id, banquet.clientId!));
     expect(made.name).toBe("Sample Org Three");
@@ -223,6 +231,17 @@ describe("Events importer", () => {
     const { log } = await runImport(rows);
     expect(log).toMatchObject({ created: 0, updated: 0, skipped: 7, failed: 1 });
     expect(await snapshot()).toEqual(before);
+  });
+
+  it("writes changed notes text to the record's first note, and leaves notes alone when the row has none", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 2);
+    await runImport(rows);
+    const { lead } = await leadOf("Sample Spring Social");
+    const withNotes = (notes: string) => rows.map((row) => ({ ...row, values: { ...row.values, notes } }));
+    expect((await runImport(withNotes("Wants two taco bars"))).log).toMatchObject({ updated: 1 });
+    expect(await firstNote("lead", lead.id)).toEqual({ title: "Lead notes", content: paragraphsDoc("Wants two taco bars") });
+    await runImport(withNotes(""));
+    expect((await firstNote("lead", lead.id))!.content).toEqual(paragraphsDoc("Wants two taco bars"));
   });
 
   it("updates the same lead when a row changes, and gives it its event and client once the row says Finished", async () => {
@@ -261,8 +280,8 @@ describe("Events importer", () => {
     expect(log).toMatchObject({ created: 0, updated: 1, skipped: 0, failed: 0 });
     const after = await leadOf("Sample Gala");
     expect(after.lead).toMatchObject({ id: lead.id, status: "closed", guestCount: 900, startTime: "19:00", location: "Sample Terrace" });
-    // The same event, moved by its lead, with what the row changed and its own notes.
-    expect(after.event).toMatchObject({ id: event!.id, status: "preparation", guestCount: 900, address: "Sample Terrace", eventNotes: event!.eventNotes });
+    // The same event, moved by its lead, with what the row changed.
+    expect(after.event).toMatchObject({ id: event!.id, status: "preparation", guestCount: 900, address: "Sample Terrace" });
     expect(utcToBusinessTime(after.event!.startsAt).time).toBe("19:00");
     expect(await db.select().from(events)).toHaveLength(1);
     const moves = await db.select().from(eventStatusHistory).where(eq(eventStatusHistory.eventId, event!.id));

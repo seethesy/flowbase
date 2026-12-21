@@ -266,9 +266,9 @@ export const eventInputSchema = z.object({
   timeNote: text(200).optional(),
   // When staff arrive at the venue on the event date.
   arrivalTime: localTime.nullable().default(null),
-  // The Notes card, one rich-text block (TipTap JSON). Omitted keeps
-  // it. Transportation and Guest allergies are no longer fields: their text
-  // lives in these notes, and the API ignores them.
+  // On create, the text of the event's first Company note (TipTap JSON).
+  // Ignored on update: notes are changed through /api/notes. Transportation and
+  // Guest allergies are not fields: their text lives in the notes.
   eventNotes: sopContentSchema.nullable().optional(),
   // How the client means to pay (optional). Omitted keeps it.
   paymentMethod: paymentMethodSchema.nullable().optional(),
@@ -330,7 +330,8 @@ export const eventSchema = z.object({
   // A free-text note beside the start and end times.
   timeNote: z.string().optional(),
   arrivalTime: z.string().nullable(),
-  // The Notes card's rich text; null when none were written.
+  // The event's Company notes as one text, read-only; null when none is
+  // written.
   eventNotes: sopContentSchema.nullable().optional(),
   // Picked when the record moved to Closing, or in Edit mode.
   paymentMethod: paymentMethodSchema.nullable().optional(),

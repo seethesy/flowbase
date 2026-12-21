@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, like, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, like, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { asLatest } from "../../../shared/page-grid";
 import type { LayoutDoc } from "../../../shared/layout";
@@ -8,157 +8,231 @@ import {
   noteFromText,
   emptyNote,
   noteSourceKey,
+  type NoteCreate,
   type NoteDoc,
   type NoteDocSummary,
+  type NotePlace,
+  type NoteRecordKind,
   type NoteSave,
   type NoteSource,
+  type PlaceNotes,
   defaultNoteEditRoles,
   mayChangeNoteAccess,
 } from "../../../shared/notes";
 import type { VersionContent, VersionEntry, VersionRestore } from "../../../shared/version-history";
-import { writeAudit } from "../../audit/log";
-import { listVersions, readVersion, type VersionSource } from "../../audit/versions";
+import { auditVersionRows, pageVersions, readAuditVersion } from "../../audit/versions";
 import type { Db, DbLike } from "../../db/client";
 import { notesDocs, uiLayout, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
+import { can, type Action } from "../../policy";
 import type { Page } from "../core/paging";
+import { findVisibleEvent } from "../events/events";
+import { findVisibleLead } from "../leads/leads";
+import { recordNoteChange, type NoteRow } from "./note-store";
+import { personalVersionRows, readPersonalVersion } from "./personal-versions";
 
-// Notes docs. Everyone signed in who can see the page reads a
-// doc; its edit roles say who may change it, checked here on every write
-// (403 otherwise). Admin may always edit. Creates, saves, renames, pins and
-// deletes are audit-logged.
+// The notes API's reads and writes. Every one of them starts from who may know
+// the note exists, checked here:
+//
+// - A personal note: its author. Anyone else, Admin included, gets the 404 a
+//   missing note gives.
+// - A Company note on a page: everyone signed in. Its edit roles say who may
+//   change it (403 otherwise), Admin always.
+// - A Company note on an event or a lead: whoever may open the record (404
+//   otherwise). Whoever may edit the record may change it.
+//
+// Nothing here changes a note's space or place.
 
-type Row = typeof notesDocs.$inferSelect;
+// A record's own rules, which its Company notes follow.
+const records: Record<NoteRecordKind, { read: Action; write: Action; find: (db: DbLike, actor: Actor, id: string) => Promise<unknown> }> = {
+  event: { read: "events.read", write: "events.write", find: findVisibleEvent },
+  lead: { read: "leads.read", write: "leads.update", find: findVisibleLead },
+};
+async function openRecord(db: DbLike, actor: Actor, kind: NoteRecordKind, id: string) {
+  if (!can(actor, records[kind].read)) throw notFound(kind === "event" ? "Event" : "Lead");
+  await records[kind].find(db, actor, id);
+}
 
-const canEditNote = (actor: Actor, row: Pick<Row, "editRoles">) => mayEditNote(actor, row.editRoles);
+type ListedNote = Omit<NoteRow, "content">;
+// A list leaves the text out.
+const { content: _content, ...listedColumns } = getTableColumns(notesDocs);
+void _content;
 
-const snapshot = (row: Row) => ({
-  title: row.title, pinned: row.pinned, editRoles: row.editRoles, source: row.source,
-  content: row.content, archivedAt: row.archivedAt?.toISOString() ?? null,
-});
+const placeOf = (row: ListedNote): NoteDocSummary["place"] =>
+  row.eventId ? { kind: "event", key: row.eventId }
+    : row.leadId ? { kind: "lead", key: row.leadId }
+      : { kind: "page", key: row.page };
 
-async function editorNames(db: DbLike, rows: Row[]) {
-  const ids = [...new Set(rows.map((row) => row.updatedBy ?? row.createdBy).filter((id): id is string => Boolean(id)))];
+// Whether the actor may change a note they may read.
+function mayChange(actor: Actor, row: ListedNote): boolean {
+  if (row.space === "personal") return true;
+  const { kind } = placeOf(row);
+  return kind === "page" ? mayEditNote(actor, row.editRoles) : can(actor, records[kind].write);
+}
+
+async function requireReadable(db: DbLike, actor: Actor, row: ListedNote | undefined) {
+  if (!row) throw notFound("Note");
+  if (row.space === "personal") {
+    if (row.ownerId !== actor.userId) throw notFound("Note");
+    return;
+  }
+  const { kind, key } = placeOf(row);
+  if (kind === "page") return;
+  try {
+    await openRecord(db, actor, kind, key!);
+  } catch (error) {
+    // A record they can't open says nothing about its notes.
+    if (error instanceof ApiError) throw notFound("Note");
+    throw error;
+  }
+}
+
+async function readable(db: DbLike, actor: Actor, id: string): Promise<NoteRow> {
+  const [row] = await db.select().from(notesDocs).where(and(eq(notesDocs.id, id), isNull(notesDocs.archivedAt)));
+  await requireReadable(db, actor, row);
+  return row;
+}
+
+// The note locked for a change, which the actor may make.
+async function lockForChange(tx: DbLike, actor: Actor, id: string, { deleted = false } = {}): Promise<NoteRow> {
+  const [row] = await tx.select().from(notesDocs)
+    .where(and(eq(notesDocs.id, id), deleted ? undefined : isNull(notesDocs.archivedAt))).for("update");
+  await requireReadable(tx, actor, row);
+  if (!mayChange(actor, row)) throw forbidden();
+  return row;
+}
+
+async function namesOf(db: DbLike, rows: ListedNote[]) {
+  const ids = [...new Set(rows.flatMap((row) => [row.createdBy, row.updatedBy]).filter((id): id is string => Boolean(id)))];
   if (!ids.length) return new Map<string, string>();
   const found = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, ids));
   return new Map(found.map((user) => [user.id, user.name || user.email]));
 }
 
-const summary = (actor: Actor, row: Row, names: Map<string, string>): NoteDocSummary => {
-  const editor = row.updatedBy ?? row.createdBy;
+const summary = (actor: Actor, row: ListedNote, names: Map<string, string>): NoteDocSummary => {
+  const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null);
   return {
-    id: row.id, title: row.title, pinned: row.pinned, editRoles: row.editRoles, source: row.source,
-    updatedAt: row.updatedAt.toISOString(), updatedBy: editor ? (names.get(editor) ?? null) : null,
-    canEdit: canEditNote(actor, row),
+    id: row.id, title: row.title, space: row.space, place: placeOf(row), pinned: row.pinned, editRoles: row.editRoles,
+    // A record's first note keeps its marker to itself: it isn't a page's Note.
+    source: placeOf(row).kind === "page" ? row.source : null,
+    createdBy: nameOf(row.createdBy), updatedAt: row.updatedAt.toISOString(), updatedBy: nameOf(row.updatedBy ?? row.createdBy),
+    canEdit: mayChange(actor, row),
   };
 };
 
-async function toDoc(db: DbLike, actor: Actor, row: Row): Promise<NoteDoc> {
-  return { ...summary(actor, row, await editorNames(db, [row])), content: row.content };
+async function toDoc(db: DbLike, actor: Actor, row: NoteRow): Promise<NoteDoc> {
+  return { ...summary(actor, row, await namesOf(db, [row])), content: row.content };
 }
 
-async function lockNote(tx: DbLike, id: string, live = true) {
-  const [row] = await tx.select().from(notesDocs)
-    .where(and(eq(notesDocs.id, id), live ? isNull(notesDocs.archivedAt) : undefined)).for("update");
-  if (!row) throw notFound("Note");
-  return row;
-}
-
-const requireEdit = (actor: Actor, row: Row) => {
-  if (!canEditNote(actor, row)) throw forbidden();
-};
-
-// The Notes tab's list: every live doc, the pinned one first.
-export async function listNotes(db: DbLike, actor: Actor): Promise<NoteDocSummary[]> {
-  const rows = await db.select().from(notesDocs).where(isNull(notesDocs.archivedAt))
-    .orderBy(desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)).limit(500);
-  const names = await editorNames(db, rows);
-  return rows.map((row) => summary(actor, row, names));
+// A place's notes, each space on its own: the Company notes everyone who sees
+// the place reads, and the reader's own. A record's newest change comes first;
+// the pages' Company notes, which every Notes tab lists alike, are by title,
+// the pinned one first.
+export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace): Promise<PlaceNotes> {
+  if (place.kind !== "page") await openRecord(db, actor, place.kind, place.key);
+  const at = place.kind === "event" ? eq(notesDocs.eventId, place.key) : place.kind === "lead" ? eq(notesDocs.leadId, place.key) : null;
+  const newest = [desc(notesDocs.updatedAt), desc(notesDocs.id)];
+  const list = (where: ReturnType<typeof and>, order: typeof newest) =>
+    db.select(listedColumns).from(notesDocs).where(and(isNull(notesDocs.archivedAt), where)).orderBy(...order).limit(500);
+  const company = await list(
+    and(eq(notesDocs.space, "company"), at ?? and(isNull(notesDocs.eventId), isNull(notesDocs.leadId))),
+    at ? newest : [desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)],
+  );
+  const personal = await list(
+    and(eq(notesDocs.space, "personal"), eq(notesDocs.ownerId, actor.userId), at ?? (place.kind === "page" ? eq(notesDocs.page, place.key) : undefined)),
+    newest,
+  );
+  const names = await namesOf(db, [...company, ...personal]);
+  const listed = (rows: ListedNote[]) => ({ count: rows.length, notes: rows.map((row) => summary(actor, row, names)) });
+  return {
+    canAdd: place.kind === "page" || can(actor, records[place.kind].write),
+    company: listed(company),
+    personal: listed(personal),
+  };
 }
 
 export async function getNote(db: DbLike, actor: Actor, id: string): Promise<NoteDoc> {
-  const [row] = await db.select().from(notesDocs).where(and(eq(notesDocs.id, id), isNull(notesDocs.archivedAt)));
-  if (!row) throw notFound("Note");
-  return toDoc(db, actor, row);
+  return toDoc(db, actor, await readable(db, actor, id));
 }
 
-// The doc the Notes cards show; null with none pinned.
+// The note the Notes cards show; null with none pinned. The database lets only
+// a page's Company note be pinned.
 export async function getPinnedNote(db: DbLike, actor: Actor): Promise<NoteDoc | null> {
-  const [row] = await db.select().from(notesDocs).where(and(eq(notesDocs.pinned, true), isNull(notesDocs.archivedAt)));
+  const [row] = await db.select().from(notesDocs)
+    .where(and(eq(notesDocs.pinned, true), eq(notesDocs.space, "company"), isNull(notesDocs.archivedAt)));
   return row ? toDoc(db, actor, row) : null;
 }
 
-// A new doc from a Notes tab: Admin, Technical and Sales Manager may edit it
-// until an Admin changes that.
-export async function createNote(db: Db, actor: Actor, input: { title: string }): Promise<NoteDoc> {
+// A new note in one of a place's spaces. A page's Company note is edited by
+// Admin, Technical and Sales Manager until an Admin changes that.
+export async function createNote(db: Db, actor: Actor, { title, space, place }: NoteCreate): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
+    if (place.kind !== "page") {
+      await openRecord(tx, actor, place.kind, place.key);
+      if (space === "company" && !can(actor, records[place.kind].write)) throw forbidden();
+    }
     const [created] = await tx.insert(notesDocs)
-      .values({ title: input.title, content: emptyNote(), editRoles: [...defaultNoteEditRoles], createdBy: actor.userId, updatedBy: actor.userId })
+      .values({
+        title, space, content: emptyNote(), createdBy: actor.userId, updatedBy: actor.userId,
+        ...(place.kind === "event" && { eventId: place.key }),
+        ...(place.kind === "lead" && { leadId: place.key }),
+        ...(space === "personal" && { ownerId: actor.userId, ...(place.kind === "page" && { page: place.key }) }),
+        ...(space === "company" && place.kind === "page" && { editRoles: [...defaultNoteEditRoles] }),
+      })
       .returning();
-    await writeAudit(tx, actor, { entityType: "notes_doc", entityId: created.id, action: "create", before: null, after: snapshot(created) });
+    await recordNoteChange(tx, actor, { before: null, after: created, kind: "create" });
     return created;
   });
   return toDoc(db, actor, row);
 }
 
-// A body save (autosave, Ctrl/Cmd+S). A save made from an older version is
-// refused with 409 STALE unless the person chose to overwrite.
-const refuseStale = (current: Row, input: { updatedAt: string; force?: boolean }) => {
+// A save made from an older version is refused with 409 STALE unless the person
+// chose to overwrite.
+const refuseStale = (current: NoteRow, input: { updatedAt: string; force?: boolean }) => {
   if (!input.force && current.updatedAt.getTime() !== Date.parse(input.updatedAt))
     throw new ApiError(409, "STALE", "Someone else saved this note since you opened it. Reload it, or overwrite it with your version.");
 };
 
 export async function saveNote(db: Db, actor: Actor, id: string, input: NoteSave): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
-    const current = await lockNote(tx, id);
-    requireEdit(actor, current);
+    const current = await lockForChange(tx, actor, id);
     refuseStale(current, input);
     const [updated] = await tx.update(notesDocs)
       .set({ content: input.content, updatedBy: actor.userId, updatedAt: sql`now()` })
       .where(eq(notesDocs.id, id)).returning();
-    await writeAudit(tx, actor, { entityType: "notes_doc", entityId: id, action: "update", before: snapshot(current), after: snapshot(updated) });
+    await recordNoteChange(tx, actor, { before: current, after: updated, kind: "edit" });
     return updated;
   });
   return toDoc(db, actor, row);
 }
 
-// History: the doc's saved versions grouped into sittings, with its
-// renames, pins and deletes, read from its audit rows. Anyone who can read the
-// doc sees it; only its edit roles restore.
-const versionSource = (id: string): VersionSource => ({ entityType: "notes_doc", entityId: id, field: "content", restoredKey: "restoredFrom" });
-
-async function readableNote(db: DbLike, id: string) {
-  const [row] = await db.select({ id: notesDocs.id }).from(notesDocs).where(and(eq(notesDocs.id, id), isNull(notesDocs.archivedAt)));
-  if (!row) throw notFound("Note");
+// History: the note's saved versions grouped into sittings. Whoever reads the
+// note sees it; whoever may change the note restores.
+export async function noteHistory(db: DbLike, actor: Actor, id: string, cursor?: string): Promise<Page<VersionEntry>> {
+  const note = await readable(db, actor, id);
+  return pageVersions(note.space === "personal" ? personalVersionRows(db, id) : auditVersionRows(db, id), cursor);
 }
 
-export async function noteHistory(db: DbLike, id: string, cursor?: string): Promise<Page<VersionEntry>> {
-  await readableNote(db, id);
-  return listVersions(db, versionSource(id), cursor);
-}
+const readVersionOf = (db: DbLike, note: NoteRow, versionId: string): Promise<VersionContent> =>
+  note.space === "personal" ? readPersonalVersion(db, note.id, versionId) : readAuditVersion(db, note.id, versionId);
 
-export async function noteVersion(db: DbLike, id: string, versionId: string): Promise<VersionContent> {
-  await readableNote(db, id);
-  return readVersion(db, versionSource(id), versionId);
+export async function noteVersion(db: DbLike, actor: Actor, id: string, versionId: string): Promise<VersionContent> {
+  return readVersionOf(db, await readable(db, actor, id), versionId);
 }
 
 // Restore saves the chosen version as a new save, version-checked like any
-// save, and records which version it brought back (`restoredFrom`), so the
-// text it replaced stays in the history and can be restored in turn.
+// save, and records which version it brought back, so the text it replaced
+// stays in the history and can be restored in turn.
 export async function restoreNoteVersion(db: Db, actor: Actor, id: string, versionId: string, input: VersionRestore): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
-    const current = await lockNote(tx, id);
-    requireEdit(actor, current);
+    const current = await lockForChange(tx, actor, id);
     refuseStale(current, input);
-    const version = await readVersion(tx, versionSource(id), versionId);
-    const content = version.content ?? emptyNote();
+    const version = await readVersionOf(tx, current, versionId);
+    const content = (version.content as NoteRow["content"] | null) ?? emptyNote();
     const [updated] = await tx.update(notesDocs)
       .set({ content, updatedBy: actor.userId, updatedAt: sql`now()` })
       .where(eq(notesDocs.id, id)).returning();
-    await writeAudit(tx, actor, {
-      entityType: "notes_doc", entityId: id, action: "update",
-      before: { ...snapshot(current), restoredFrom: null }, after: { ...snapshot(updated), restoredFrom: version.at },
-    });
+    await recordNoteChange(tx, actor, { before: current, after: updated, kind: "restore", restoredFrom: version.at });
     return updated;
   });
   return toDoc(db, actor, row);
@@ -166,48 +240,48 @@ export async function restoreNoteVersion(db: Db, actor: Actor, id: string, versi
 
 export async function renameNote(db: Db, actor: Actor, id: string, input: { title: string }): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
-    const current = await lockNote(tx, id);
-    requireEdit(actor, current);
+    const current = await lockForChange(tx, actor, id);
+    if (current.title === input.title) return current;
     const [updated] = await tx.update(notesDocs).set({ title: input.title, updatedBy: actor.userId })
       .where(eq(notesDocs.id, id)).returning();
-    await writeAudit(tx, actor, { entityType: "notes_doc", entityId: id, action: "update", before: snapshot(current), after: snapshot(updated) });
+    await recordNoteChange(tx, actor, { before: current, after: updated, kind: "settings" });
     return updated;
   });
   return toDoc(db, actor, row);
 }
 
-// Delete (archive) and Undo (restore) from a Notes tab. A deleted doc is no
-// longer pinned, so it leaves the Notes cards.
+// Delete (archive) and Undo (restore). A deleted note is no longer pinned, so
+// it leaves the Notes cards.
 export async function setNoteArchived(db: Db, actor: Actor, id: string, archived: boolean): Promise<NoteDocSummary> {
   const row = await db.transaction(async (tx) => {
-    const current = await lockNote(tx, id, false);
+    const current = await lockForChange(tx, actor, id, { deleted: true });
     if (archived === Boolean(current.archivedAt)) throw notFound("Note");
-    requireEdit(actor, current);
     const [updated] = await tx.update(notesDocs)
       .set({ archivedAt: archived ? new Date() : null, pinned: false, updatedBy: actor.userId })
       .where(eq(notesDocs.id, id)).returning();
-    await writeAudit(tx, actor, { entityType: "notes_doc", entityId: id, action: archived ? "archive" : "restore", before: snapshot(current), after: snapshot(updated) });
+    await recordNoteChange(tx, actor, { before: current, after: updated, kind: archived ? "archive" : "unarchive" });
     return updated;
   });
-  return summary(actor, row, await editorNames(db, [row]));
+  return summary(actor, row, await namesOf(db, [row]));
 }
 
-// Pin: pinning one unpins the current pinned doc; the database
-// keeps at most one pinned (notes_docs_one_pinned_idx).
+// Pin: pinning a note unpins the one pinned before; the database keeps at most
+// one (notes_docs_one_pinned_idx). Only a page's Company note can be pinned.
 export async function setNotePinned(db: Db, actor: Actor, id: string, pinned: boolean): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
-    const current = await lockNote(tx, id);
-    requireEdit(actor, current);
+    const current = await lockForChange(tx, actor, id);
+    if (current.space === "personal" || placeOf(current).kind !== "page")
+      throw new ApiError(400, "INVALID_REQUEST", "Only a Company note on a page can be pinned.");
     if (pinned) {
       const previous = await tx.update(notesDocs).set({ pinned: false, updatedBy: actor.userId })
         .where(and(eq(notesDocs.pinned, true), sql`${notesDocs.id} <> ${id}`)).returning();
       for (const old of previous)
-        await writeAudit(tx, actor, { entityType: "notes_doc", entityId: old.id, action: "update", before: { pinned: true }, after: { pinned: false } });
+        await recordNoteChange(tx, actor, { before: { ...old, pinned: true }, after: old, kind: "settings" });
     }
     if (current.pinned === pinned) return current;
     const [updated] = await tx.update(notesDocs).set({ pinned, updatedBy: actor.userId })
       .where(eq(notesDocs.id, id)).returning();
-    await writeAudit(tx, actor, { entityType: "notes_doc", entityId: id, action: "update", before: { pinned: current.pinned }, after: { pinned } });
+    await recordNoteChange(tx, actor, { before: current, after: updated, kind: "settings" });
     return updated;
   });
   return toDoc(db, actor, row);
@@ -232,7 +306,7 @@ export async function ensureSourceNote(db: Db, actor: Actor, input: NoteSource):
       .onConflictDoNothing({ target: notesDocs.source })
       .returning();
     if (created)
-      await writeAudit(tx, actor, { entityType: "notes_doc", entityId: created.id, action: "create", before: null, after: snapshot(created) });
+      await recordNoteChange(tx, actor, { before: null, after: created, kind: "create" });
     return created;
   });
   if (row) return toDoc(db, actor, row);
@@ -265,7 +339,7 @@ export async function syncLayoutNotes(tx: DbLike, actor: Actor, pageKey: string,
         title: note.title || "Note", content: noteFromText(note.text), editRoles: newNoteEditRoles(actor, note.editRoles),
         source, createdBy: actor.userId, updatedBy: actor.userId,
       }).returning();
-      await writeAudit(tx, actor, { entityType: "notes_doc", entityId: created.id, action: "create", before: null, after: snapshot(created) });
+      await recordNoteChange(tx, actor, { before: null, after: created, kind: "create" });
       continue;
     }
     const changes: Partial<typeof notesDocs.$inferInsert> = {};
@@ -278,10 +352,9 @@ export async function syncLayoutNotes(tx: DbLike, actor: Actor, pageKey: string,
     if (mayChangeNoteAccess(actor) && note.editRoles !== undefined && JSON.stringify(note.editRoles) !== JSON.stringify(row.editRoles)) changes.editRoles = note.editRoles;
     if (!Object.keys(changes).length) continue;
     const [updated] = await tx.update(notesDocs).set({ ...changes, updatedBy: actor.userId }).where(eq(notesDocs.id, row.id)).returning();
-    await writeAudit(tx, actor, {
-      entityType: "notes_doc", entityId: row.id,
-      action: changes.archivedAt !== undefined ? (changes.archivedAt ? "archive" : "restore") : "update",
-      before: snapshot(row), after: snapshot(updated),
+    await recordNoteChange(tx, actor, {
+      before: row, after: updated,
+      kind: changes.archivedAt === undefined ? "settings" : changes.archivedAt ? "archive" : "unarchive",
     });
   }
   // A Note purged from the layout (or the page reset) archives its doc.
@@ -289,6 +362,6 @@ export async function syncLayoutNotes(tx: DbLike, actor: Actor, pageKey: string,
     if (!placed.has(row.source!) && !row.archivedAt) {
       const [updated] = await tx.update(notesDocs).set({ archivedAt: new Date(), pinned: false, updatedBy: actor.userId })
         .where(eq(notesDocs.id, row.id)).returning();
-      await writeAudit(tx, actor, { entityType: "notes_doc", entityId: row.id, action: "archive", before: snapshot(row), after: snapshot(updated) });
+      await recordNoteChange(tx, actor, { before: row, after: updated, kind: "archive" });
     }
 }

@@ -190,6 +190,7 @@ export const leadIntakeSchema = z.object({
   location: text(500).default(""),
   eventType: text(100).default(""),
   eventName: text(200).default(""),
+  // The text of the lead's first Company note.
   notes: sopContentSchema.nullable().default(null),
   // The budget as the client or source put it ("$3–5k", "around
   // $40/person"), kept as text.
@@ -345,6 +346,8 @@ export const leadSchema = z.object({
   // for a role that may not read proposals.
   proposalTotalCents: z.number().nullable().optional(),
   possibleDuplicate: z.boolean().optional(),
+  // The most recently changed Company note that has text, read-only; null with
+  // none. Notes are changed through /api/notes.
   notes: sopContentSchema.nullable().optional(),
   lostReason: z.string(),
   firstRespondedAt: timestamp.nullable(),
@@ -480,7 +483,6 @@ export const leadUpdateSchema = z.object({
   sourceLeadUrl: z.union([z.literal(""), z.string().trim().url("Enter a full link, starting with https://.").max(2000)]).optional(),
   // Only on a lost lead, and never empty there.
   lostReason: text(1000).optional(),
-  notes: sopContentSchema.nullable().optional(),
 }).strict();
 export type LeadUpdateInput = z.infer<typeof leadUpdateSchema>;
 export const leadBulkAssignSchema = z.object({

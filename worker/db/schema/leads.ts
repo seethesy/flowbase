@@ -71,6 +71,8 @@ export const leads = pgTable(
     // Their social handle (bare, no "@") for a lead from Instagram, Facebook,
     // TikTok or LinkedIn; "" otherwise.
     socialHandle: text("social_handle").notNull().default(""),
+    // Not read or written: the lead's notes are rows of notes_docs. Holds the
+    // text they were made from.
     notes: jsonb("notes").$type<JSONContent>(),
     rawPayload: jsonb("raw_payload"),
     status: text("status", { enum: leadStatuses }).notNull().default("inquiry"),

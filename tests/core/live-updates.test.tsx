@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   onDataChanged,
+  receiveOwnPing,
   sessionRechecks,
   startLiveUpdates,
   supabaseTransport,
@@ -432,6 +433,22 @@ it("skips refetching what this tab's own save already reloaded, and still refetc
   await vi.advanceTimersByTimeAsync(600);
   await waitFor(() => expect(reloaded.loads.count).toBe(3));
   await waitFor(() => expect(other.loads.count).toBe(3));
+  stop();
+});
+
+// A personal note's change comes on the person's own topic, not the shared one.
+it("refetches what a ping on the person's own topic names, except in the tab that saved it", async () => {
+  const { state, transport } = fakeTransport();
+  const stop = startLiveUpdates(transport, { clientId: "tab-self-0001" });
+  const notes = screen("notes", "place", "own-ping");
+  await waitFor(() => expect(notes.hook.result.current.data).toBe(1));
+  act(() => state.connect(true));
+  act(() => receiveOwnPing({ areas: ["notes"], origin: "tab-self-0001" }));
+  await vi.advanceTimersByTimeAsync(600);
+  expect(notes.loads.count).toBe(1);
+  act(() => receiveOwnPing({ areas: ["notes"], origin: "tab-other-0002" }));
+  await vi.advanceTimersByTimeAsync(600);
+  await waitFor(() => expect(notes.loads.count).toBe(2));
   stop();
 });
 

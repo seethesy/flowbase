@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { expect, it, vi } from "vitest";
 import { createApp } from "../../worker/app";
 import { ApiError, type AppEnv } from "../../worker/hono";
-import { announceChanges, publishChanged, publishMessagePings, routeAreas, touches, unchanged } from "../../worker/realtime";
+import { announceChanges, publishChanged, publishMessagePings, routeAreas, touches, unchanged, onlyFor } from "../../worker/realtime";
 import type { Bindings } from "../../worker/bindings";
 import { CHANGED_AREAS_HEADER, CHANGED_EVENT, CHANGES_CHANNEL, CLIENT_HEADER, type ChangeArea } from "../../shared/realtime";
 import { MESSAGE_EVENT, messagesTopic } from "../../shared/messages";
@@ -266,6 +266,30 @@ it("pings each member's own topic with the conversation id only", async () => {
     expect(Object.keys(message.payload).sort()).toEqual(["at", "conversationId"]);
     expect(message.payload.conversationId).toBe("conv-1");
   }
+});
+
+// A personal note's change goes to its author's own topic: the shared channel,
+// which every signed-in person hears, never learns of it.
+it("pings a change only one person may know of on that person's own topic", async () => {
+  const send = vi.fn(async () => new Response(null, { status: 202 }));
+  await publishChanged(env, ["notes"], send as typeof fetch, undefined, "user-3");
+  const [, init] = send.mock.calls[0] as unknown as [string, RequestInit];
+  const { messages } = JSON.parse(String(init.body));
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toMatchObject({ topic: messagesTopic("user-3"), event: CHANGED_EVENT, private: true });
+  expect(Object.keys(messages[0].payload).sort()).toEqual(["areas", "at"]);
+
+  const publish = vi.fn(async () => {});
+  const app = new Hono<AppEnv>();
+  app.use("/api/*", announceChanges(publish));
+  app.put("/api/notes/:id", (c) => {
+    onlyFor(c, "user-3");
+    return c.json({ id: "n1" });
+  });
+  const response = await app.request("/api/notes/n1", { method: "PUT" });
+  expect(publish.mock.calls).toEqual([[undefined, ["notes"], undefined, "user-3"]]);
+  // The browser that saved it marks its own notes stale.
+  expect(response.headers.get(CHANGED_AREAS_HEADER)).toBe("notes");
 });
 
 it("sends no message pings without Supabase or members, and reports a refused broadcast", async () => {

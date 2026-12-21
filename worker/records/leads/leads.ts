@@ -58,6 +58,7 @@ import {
 } from "./lead-duplicates";
 import { keyset, pageSize, type Page, type PageRequest } from "../core/paging";
 import { phoneDigits } from "../core/sync";
+import { latestLeadNotes, latestLeadNoteSql, writeFirstNote } from "../notes/record-notes";
 import type { LeadUpdateInput } from "../../../shared/leads";
 import { selectLeads, type LeadRow } from "./lead-columns";
 
@@ -95,7 +96,7 @@ async function eventsOfLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventId">[]
     : []));
 }
 
-function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], event: LeadEvent | null = null): Lead {
+function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], event: LeadEvent | null = null, notes: Lead["notes"] = null): Lead {
   const live = event && !event.canceled ? event : null;
   return serializeFields<Lead>(actor, "lead", {
     id: row.id,
@@ -119,7 +120,7 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
     venueId: row.venueId,
     pocContactId: row.pocContactId,
     event,
-    notes: row.notes as Lead["notes"],
+    notes,
     budget: row.budget,
     message: row.message,
     socialHandle: row.socialHandle,
@@ -180,7 +181,6 @@ function updatedFromSource(lead: ParsedIntake) {
     // A lead is a client event: an Internal type from the source reads as none.
     eventType: given(clientEventType(lead.eventType)),
     eventName: given(lead.eventName),
-    notes: lead.notes ?? undefined,
     budget: given(intakeBudget(lead)),
     message: given(lead.message),
     socialHandle: given(lead.socialHandle),
@@ -201,6 +201,7 @@ export async function createLead(
   options: { createdBy?: string; assignedSalespersonId?: string } = {},
 ): Promise<{ id: string; created: boolean }> {
   const lead = leadIntakeSchema.parse(input);
+  const by = options.createdBy ? { userId: options.createdBy } : null;
   return db.transaction(async (tx) => {
     if (lead.sourceLeadId) {
       const [existing] = await selectLeads(tx)
@@ -220,6 +221,7 @@ export async function createLead(
             updatedBy: options.createdBy ?? null,
           })
           .where(eq(leads.id, existing.id));
+        await writeFirstNote(tx, by, "lead", existing.id, lead.notes);
         await emitDomainEvent(tx, {
           name: "lead.updated",
           entityId: existing.id,
@@ -249,7 +251,6 @@ export async function createLead(
         guestCount: lead.guestCount,
         location: lead.location,
         eventType: clientEventType(lead.eventType),
-        notes: lead.notes,
         budget: intakeBudget(lead),
         message: lead.message,
         socialHandle: lead.socialHandle,
@@ -261,6 +262,7 @@ export async function createLead(
         updatedBy: options.createdBy ?? null,
       })
       .returning({ id: leads.id });
+    await writeFirstNote(tx, by, "lead", row.id, lead.notes);
     await tx.insert(leadStatusHistory).values({
       leadId: row.id,
       fromStatus: null,
@@ -346,7 +348,6 @@ export async function insertImportedLead(
     lostReason?: string;
     assignedSalespersonId?: string | null;
     venueId?: string | null;
-    notes?: LeadRow["notes"];
   },
 ): Promise<string> {
   const [row] = await tx.insert(leads).values({
@@ -359,7 +360,6 @@ export async function insertImportedLead(
     location: input.location ?? "",
     eventType: clientEventType(input.eventType ?? ""),
     venueId: input.venueId ?? null,
-    notes: input.notes ?? null,
     status: input.status,
     lostReason: input.status === "lost" ? input.lostReason ?? "" : "",
     assignedSalespersonId: input.assignedSalespersonId !== undefined ? input.assignedSalespersonId : leadScope(actor) === "all" ? null : actor.userId,
@@ -445,7 +445,8 @@ export async function listLeads(
     phone: sql`lower(${leads.phone})`,
     email: sql`lower(${leads.email})`,
     eventDate: sql`coalesce(${leads.eventDate}, '0001-01-01'::date)`,
-    notes: sql`lower(coalesce(${leads.notes}::text, ''))`,
+    // The note the Notes column shows.
+    notes: sql`lower(coalesce(${latestLeadNoteSql}, ''))`,
     source: sql`lower(${leads.source})`,
     channel: sql`lower(${leads.channel})`,
     assignedSalespersonId: sql`coalesce(${leads.assignedSalespersonId}::text, '')`,
@@ -548,7 +549,8 @@ export async function listLeads(
   // carries its warnings (kind and causes) for the table's triangle tooltip.
   const warnings = await leadWarnings(db, rows);
   const salespeople = await leadSalespeopleOf(db, ids);
-  return paging.page(rows, (kept) => kept.map((row) => ({ ...toLead(row, actor, false, salespeople.get(row.id), linked.get(row.id) ?? null),
+  const notes = await latestLeadNotes(db, ids);
+  return paging.page(rows, (kept) => kept.map((row) => ({ ...toLead(row, actor, false, salespeople.get(row.id), linked.get(row.id) ?? null, notes.get(row.id) ?? null),
     clientName: (row.clientId && clientNames.get(row.clientId)) || null,
     latestProposal: latestProposal.get(row.id) ?? null,
     latestBeo: latestBeo.get(row.id) ?? null,
@@ -635,7 +637,8 @@ export async function getLead(
   );
   const warnings = (await leadWarnings(db, [row])).get(row.id) ?? [];
   return {
-    ...toLead(row, actor, true, (await leadSalespeopleOf(db, [row.id])).get(row.id), (await eventsOfLeads(db, [row])).get(row.id) ?? null),
+    ...toLead(row, actor, true, (await leadSalespeopleOf(db, [row.id])).get(row.id), (await eventsOfLeads(db, [row])).get(row.id) ?? null,
+      (await latestLeadNotes(db, [row.id])).get(row.id) ?? null),
     ...warningFlags(warnings),
     warnings,
     sourceLinks: await sourceLinksFor(db, row),
@@ -722,7 +725,8 @@ export async function bulkAssignLeads(
   const warnings = await leadWarnings(db, rows);
   const salespeople = await leadSalespeopleOf(db, updated);
   const linked = await eventsOfLeads(db, rows);
-  return rows.map((row) => ({ ...toLead(row, actor, false, salespeople.get(row.id), linked.get(row.id) ?? null), ...warningFlags(warnings.get(row.id)) }));
+  const notes = await latestLeadNotes(db, updated);
+  return rows.map((row) => ({ ...toLead(row, actor, false, salespeople.get(row.id), linked.get(row.id) ?? null, notes.get(row.id) ?? null), ...warningFlags(warnings.get(row.id)) }));
 }
 
 export async function listLeadOwners(db: DbLike) {

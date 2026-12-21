@@ -54,8 +54,6 @@ import {
   utcToBusinessTime,
 } from "../../../shared/time";
 import { listHistoryPage, writeAudit } from "../../audit/log";
-import { listVersions, readVersion, type VersionSource } from "../../audit/versions";
-import type { VersionContent, VersionEntry, VersionRestore } from "../../../shared/version-history";
 import type { Db, DbLike } from "../../db/client";
 import { markPlanningStale } from "./planning-stale";
 import {
@@ -89,6 +87,7 @@ import { findVisibleClient, getClient } from "../sales/clients";
 import { hasSalesperson, salespeopleOf, salespersonIdsSql, salespersonNamed, writeEventSalespeople } from "../sales/salespeople";
 import { findVenue, venueAreaNames } from "../sales/venues";
 import { notDeleted } from "../settings/deleted";
+import { eventNotesText, writeFirstNote } from "../notes/record-notes";
 import { archiveSalesRecords } from "./internal-events";
 
 // Events, the record everything else attaches to. A salesperson sees the
@@ -156,7 +155,7 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   const venueIds = [
     ...new Set(rows.map((row) => row.venueId).filter((id): id is string => !!id)),
   ];
-  const [clientNames, venueNames, areas, salespeople] = await Promise.all([
+  const [clientNames, venueNames, areas, salespeople, notes] = await Promise.all([
     clientIds.length ? db
       .select({ id: clients.id, name: clients.name })
       .from(clients)
@@ -174,6 +173,8 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       .orderBy(asc(eventAreas.sortOrder)),
     // Every salesperson, in order.
     salespeopleOf(db, ids),
+    // Its Company notes, as the lists and the read-only screens show them.
+    eventNotesText(db, ids),
   ]);
   const clientById = indexBy(clientNames, (client) => client.id);
   const venueById = indexBy(venueNames, (venue) => venue.id);
@@ -210,7 +211,7 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       dressCode: row.dressCode,
       timeNote: row.timeNote,
       arrivalTime: row.arrivesAt ? utcToBusinessTime(row.arrivesAt).time : null,
-      eventNotes: row.eventNotes ?? null,
+      eventNotes: notes.get(row.id) ?? null,
       paymentMethod: row.paymentMethod,
       status: row.status,
       internal: row.internal,
@@ -374,6 +375,7 @@ export async function getEvents(db: DbLike, actor: Actor, ids: string[]): Promis
 
 // The event as an audit snapshot. Areas are compared by name because
 // saving the form replaces their rows; startsAt/endsAt repeat date and times.
+// Its notes have a history of their own.
 export async function eventSnapshot(db: DbLike, id: string) {
   const [row] = await db.select().from(events).where(eq(events.id, id));
   const [event] = await toEvents(db, [row]);
@@ -383,6 +385,7 @@ export async function eventSnapshot(db: DbLike, id: string) {
   };
   delete snapshot.startsAt;
   delete snapshot.endsAt;
+  delete snapshot.eventNotes;
   return snapshot;
 }
 
@@ -390,41 +393,6 @@ export async function eventSnapshot(db: DbLike, id: string) {
 export async function eventHistory(db: DbLike, actor: Actor, id: string, page: PageRequest = {}) {
   await findVisibleEvent(db, actor, id);
   return listHistoryPage(db, "event", id, (changes) => changes, page);
-}
-
-// The Notes card's History: only the event's audit rows that
-// changed its notes, grouped into sittings like a notes doc's.
-const notesSource = (id: string): VersionSource => ({ entityType: "event", entityId: id, field: "eventNotes", fieldOnly: true, restoredKey: "notesRestoredFrom" });
-
-export async function eventNotesHistory(db: DbLike, actor: Actor, id: string, cursor?: string): Promise<Page<VersionEntry>> {
-  await findVisibleEvent(db, actor, id);
-  return listVersions(db, notesSource(id), cursor);
-}
-
-export async function eventNotesVersion(db: DbLike, actor: Actor, id: string, versionId: string): Promise<VersionContent> {
-  await findVisibleEvent(db, actor, id);
-  return readVersion(db, notesSource(id), versionId);
-}
-
-// Restore puts an earlier version of the notes back as an edit of the event
-// (the route needs Events write, like the event's own Save): version-checked,
-// audited and announced like any other change, so it shows in the event's
-// History too, as "Notes restored from <time>".
-export async function restoreEventNotes(db: Db, actor: Actor, id: string, versionId: string, input: VersionRestore): Promise<FlowEvent> {
-  await db.transaction(async (tx) => {
-    const current = await lockVisibleEvent(tx, actor, id);
-    requireVersion(current.updatedAt, input.updatedAt, "event");
-    const version = await readVersion(tx, notesSource(id), versionId);
-    const before = await eventSnapshot(tx, id);
-    await tx.update(events).set({ eventNotes: version.content as EventRow["eventNotes"], updatedBy: actor.userId }).where(eq(events.id, id));
-    // `notesRestoredFrom` marks the edit as a restore in both histories.
-    await writeAudit(tx, actor, {
-      entityType: "event", entityId: id, action: "update",
-      before: { ...before, notesRestoredFrom: null }, after: { ...(await eventSnapshot(tx, id)), notesRestoredFrom: version.at },
-    });
-    await emitDomainEvent(tx, { name: "event.updated", entityId: id });
-  });
-  return getEvent(db, actor, id);
 }
 
 // Hub sections whose module exists, in display order. Each module ticket
@@ -597,8 +565,6 @@ const eventValues = (input: EventInput, actor: Actor) => ({
   arrivesAt: input.arrivalTime
     ? businessInstant(input.date, input.arrivalTime)
     : null,
-  // Omitted keeps the saved notes.
-  ...(input.eventNotes !== undefined && { eventNotes: input.eventNotes }),
   // Omitted keeps the saved method.
   ...(input.paymentMethod !== undefined && { paymentMethod: input.paymentMethod }),
   // Omitted keeps "Show on Marketing › Events".
@@ -650,6 +616,7 @@ export async function insertEvent(
   if (resolved.salespeople)
     await writeEventSalespeople(tx, actor, row.id, resolved.salespeople, { validate: resolved.validateSalespeople });
   await replaceAreas(tx, row.id, resolved.areas ?? []);
+  await writeFirstNote(tx, actor, "event", row.id, input.eventNotes);
   await tx.insert(eventStatusHistory).values({
     eventId: row.id,
     fromStatus: null,
@@ -704,6 +671,7 @@ export async function updateEvent(
   input: EventInput & Partial<Version>,
 ): Promise<FlowEvent> {
   // input.status is ignored here: status changes go through overrideEventStatus.
+  // So is input.eventNotes: an event's notes are changed in the notes store.
   let archived: InternalArchive | undefined;
   await db.transaction(async (tx) => {
     // Authorized and version-checked against the current row, locked until this
