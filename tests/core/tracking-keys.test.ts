@@ -26,6 +26,7 @@ describe("FLOW key check", () => {
     expect(isAllowedPath("drizzle/0142_leads.sql")).toBe(true);
     expect(isAllowedPath("changelog/unreleased/staffing-picker.json")).toBe(true);
     expect(isAllowedPath("shared/changelog.ts")).toBe(true);
+    expect(isAllowedPath("shared/changelog.json")).toBe(true);
     expect(isAllowedPath("shared/changelog-view.ts")).toBe(false);
     expect(isAllowedPath("docs/features/leads.md")).toBe(false);
   });

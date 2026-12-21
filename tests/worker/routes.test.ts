@@ -9,11 +9,12 @@ const app = createApp({
   }),
 });
 import { clients } from "../../shared/demo-fixtures";
+import { APP_VERSION } from "../../shared/version";
 
 it("serves health and fixture records", async () => {
   expect(await (await app.request("/api/health")).json()).toMatchObject({
     ok: true,
-    version: "0.1.0",
+    version: APP_VERSION,
     database: "not_configured",
   });
   expect(await (await app.request("/api/demo/clients")).json()).toEqual(

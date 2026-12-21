@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as Sentry from "@sentry/react";
 import { initializeObservability } from "../../src/observability";
+import { APP_VERSION } from "../../shared/version";
 
 vi.mock("@sentry/react", () => ({ init: vi.fn() }));
 afterEach(() => {
@@ -18,7 +19,7 @@ it("initializes browser errors with the configured DSN and package release", () 
   expect(Sentry.init).toHaveBeenCalledWith(
     expect.objectContaining({
       dsn: "https://public@example.com/1",
-      release: "0.1.0",
+      release: APP_VERSION,
       dataCollection: expect.objectContaining({
         userInfo: false,
         cookies: false,

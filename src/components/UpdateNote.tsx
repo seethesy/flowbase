@@ -6,8 +6,8 @@ import { Button } from "./shared";
 import { request } from "../services/core";
 import { queryClient } from "../app/queryClient";
 import { T, useCopy } from "../app/copy";
-import { shouldShowUpdateNote, versionNoticeSchema } from "../../shared/changelog";
-import { appVersion, changelog } from "../features/home/changelog-data";
+import { compareVersions, shouldShowUpdateNote, versionNoticeSchema, versionSchema } from "../../shared/changelog";
+import { APP_VERSION as appVersion } from "../../shared/version";
 import "../features/home/help.css";
 
 export const versionNoticeApi = {
@@ -37,7 +37,18 @@ export function UpdateNote() {
   useEffect(() => {
     if (seenVersion === null) recordVersion();
   }, [seenVersion]);
-  if (!notice.data || !shouldShowUpdateNote(notice.data.seenVersion, appVersion, changelog)) return null;
+  // Every release's changes load apart from the first screen, and only for
+  // someone who last saw an older version, so the first load stays the same
+  // size as releases add up.
+  const behind = !!seenVersion && versionSchema.safeParse(seenVersion).success && compareVersions(appVersion, seenVersion) > 0;
+  const log = useQuery({
+    queryKey: ["changelog"],
+    queryFn: () => import("../features/home/changelog-data").then((module) => module.changelog),
+    enabled: behind,
+    staleTime: Infinity,
+  }, queryClient);
+  const changelog = log.data;
+  if (!notice.data || !changelog || !shouldShowUpdateNote(notice.data.seenVersion, appVersion, changelog)) return null;
   const release = changelog.versions.find((item) => item.version === appVersion);
   if (!release) return null;
   const top = release.entries.slice(0, 3);

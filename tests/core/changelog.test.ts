@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   bumpVersion,
   changeEntrySchema,
@@ -40,8 +40,9 @@ describe("changelog schema", () => {
   });
 
   it("validates every unreleased entry file", () => {
+    // A release empties the folder, and git keeps no empty folder.
     const dir = "changelog/unreleased";
-    for (const name of readdirSync(dir).filter((file) => file.endsWith(".json"))) {
+    for (const name of (existsSync(dir) ? readdirSync(dir) : []).filter((file) => file.endsWith(".json"))) {
       const parsed = unreleasedFileSchema.safeParse(readJson(`${dir}/${name}`));
       expect(parsed.error?.issues ?? [], name).toEqual([]);
     }
