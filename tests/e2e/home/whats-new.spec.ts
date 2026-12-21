@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb } from "../database";
@@ -13,7 +13,8 @@ import { APP_VERSION } from "../../../shared/version";
 type Entry = { kind: string; text: string; area: string };
 const released: { versions: { version: string; entries: Entry[] }[] } = JSON.parse(readFileSync("shared/changelog.json", "utf8"));
 const current = released.versions.find((release) => release.version === APP_VERSION) ?? released.versions[0];
-const unreleased: Entry[] = readdirSync("changelog/unreleased")
+// A release empties changelog/unreleased/, and git keeps no empty folder.
+const unreleased: Entry[] = (existsSync("changelog/unreleased") ? readdirSync("changelog/unreleased") : [])
   .filter((name) => name.endsWith(".json"))
   .flatMap((name) => [JSON.parse(readFileSync(`changelog/unreleased/${name}`, "utf8"))].flat());
 const allEntries = released.versions.flatMap((release) => release.entries);

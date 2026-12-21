@@ -1,6 +1,7 @@
 import { test, expect } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { seedRecords } from "../database";
+import { APP_VERSION } from "../../../shared/version";
 test("sidebar, client search, detail tabs, and browser history", async ({
   page,
   isMobile,
@@ -28,7 +29,7 @@ test("Worker health and SPA share an origin", async ({ page, request }) => {
   expect(response.ok()).toBeTruthy();
   expect(await response.json()).toMatchObject({
     ok: true,
-    version: "0.1.0",
+    version: APP_VERSION,
     database: "reachable",
   });
   await page.goto("/");
