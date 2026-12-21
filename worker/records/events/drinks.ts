@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { allocatedEventStatuses, requiredQuantity } from "../../../shared/allocation";
+import { requiredQuantity } from "../../../shared/allocation";
 import {
   drinkPackagePriceCents,
   drinkQuantity,
@@ -17,6 +17,7 @@ import { eventDrinks, eventRequirements, events, inventoryStock, recipes } from 
 import { ApiError, forbidden } from "../../hono";
 import { onOrderFor, replaceRequirements } from "../inventory/allocations";
 import { barItemsById, drinkMenuItems, packageRows } from "../inventory/drink-packages";
+import { holdsStock } from "./closeout-state";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
 import { hiddenCardsOfEvents } from "./event-cards";
 import { groupBy } from "../core/paging";
@@ -82,7 +83,7 @@ async function stockProjector(db: DbLike, itemIds: string[]) {
           inArray(eventRequirements.itemId, ids),
           isNull(eventRequirements.archivedAt),
           isNull(events.archivedAt),
-          inArray(events.status, [...allocatedEventStatuses]),
+          holdsStock,
         ),
       ),
     Promise.all(ids.map(async (itemId) => [itemId, await onOrderFor(db, itemId)] as const)),

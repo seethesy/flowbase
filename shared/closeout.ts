@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
+import { bookedEventStatuses, type EventStatus } from "./core-records";
 import { rentalRequestStatusSchema } from "./rental-requests";
 
 // Post-event closeout and returns. One closeout per event, submitted
 // once the event is over: it checks the pulled items back in, records consumables
-// used and left over, marks sub-rented items returned to their vendors and moves
-// the event to Finished.
+// used and left over and marks sub-rented items returned to their vendors. It
+// leaves the event's status alone.
+
+// A booked event can be closed out at any time, before or after it is Finished.
+export const canCloseOut = (status: EventStatus): boolean =>
+  (bookedEventStatuses as readonly EventStatus[]).includes(status);
 
 const count = z.number().finite().min(0).max(1_000_000);
 

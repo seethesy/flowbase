@@ -3,7 +3,7 @@ import type { Actor } from "../../../shared/access";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import type { DbLike } from "../../db/client";
-import { beos, eventShifts, eventStaffSlots, events, jobs, paymentScheduleItems, payments, truckAssignments, users } from "../../db/schema";
+import { beos, eventCloseouts, eventShifts, eventStaffSlots, events, jobs, paymentScheduleItems, payments, truckAssignments, users } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
 import { getSettings } from "../settings/settings";
 import { getProductionLists } from "./production";
@@ -27,13 +27,26 @@ export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEve
   const candidates = onlyEventId ? await db.select().from(events).where(and(eq(events.id, onlyEventId), isNull(events.archivedAt)))
     // Only events the Events heading shows.
     : await db.select().from(events).where(and(isNull(events.archivedAt), inArray(events.status, [...eventsHeadingStatuses]), gte(events.startsAt, businessTimeToUtc(addLocalDays(today, -1), "00:00")), lt(events.startsAt, end)));
-  const active = candidates.filter((event) => event.status !== "canceled" && event.status !== "finished");
+  const active = await needingAttention(db, candidates, today);
   if (!active.length) return 0;
   const managers = await db.select({ id: users.id }).from(users).where(and(eq(users.role, "sales_manager"), eq(users.status, "active"), isNull(users.archivedAt)));
   let count = 0;
   for (let index = 0; index < active.length; index += SCAN_BATCH_SIZE)
     count += await scanBatch(db, now, today, defaults, managers.map((row) => row.id), active.slice(index, index + SCAN_BATCH_SIZE));
   return count;
+}
+
+// An event raises alerts until it is closed out. One is Finished the night
+// after its date, so a Finished event still raises them the day after, while
+// what went out comes back; an older one is over.
+async function needingAttention(db: DbLike, rows: (typeof events.$inferSelect)[], today: string) {
+  const open = rows.filter((event) => event.status !== "canceled" &&
+    (event.status !== "finished" || utcToBusinessTime(event.startsAt).date === addLocalDays(today, -1)));
+  if (!open.length) return [];
+  const closed = await db.select({ eventId: eventCloseouts.eventId }).from(eventCloseouts)
+    .where(inArray(eventCloseouts.eventId, open.map((event) => event.id)));
+  const closedIds = new Set(closed.map((row) => row.eventId));
+  return open.filter((event) => !closedIds.has(event.id));
 }
 
 async function scanBatch(db: DbLike, now: Date, today: string,

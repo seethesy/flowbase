@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import type { FlowEvent } from "../../../shared/core-records";
-import { closeoutLineProblem, type Closeout, type CloseoutLine } from "../../../shared/closeout";
+import { canCloseOut, closeoutLineProblem, type Closeout, type CloseoutLine } from "../../../shared/closeout";
 import { useResource } from "../../app/useResource";
 import { Button, FormField, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
 import { closeoutApi } from "../../services/closeout";
@@ -64,7 +64,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
     return (
       <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and returns</T>}>
         <p>
-          {event.status === "preparation" ? <T id="event-closeout.event-closeout-section.only-managers-can-close-out">Only managers can close out an event.</T> : <T id="event-closeout.event-closeout-section.an-event-can-be-closed-once-closed">An event can be closed out once it is in Preparation.</T>}
+          {canCloseOut(event.status) ? <T id="event-closeout.event-closeout-section.only-managers-can-close-out">Only managers can close out an event.</T> : <T id="event-closeout.event-closeout-section.an-event-can-be-closed-once-booked">An event can be closed out once it is in Preparation or Finished.</T>}
         </p>
       </Section>
     );

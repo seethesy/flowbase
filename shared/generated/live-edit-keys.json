@@ -886,7 +886,7 @@
     "event-beo.structured.open-editor": [],
     "event-beo.structured.saved-pdf": [],
     "event-beo.tbd.tbd": [],
-    "event-closeout.event-closeout-section.an-event-can-be-closed-once-closed": [],
+    "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked": [],
     "event-closeout.event-closeout-section.by": [
       "closedByName"
     ],

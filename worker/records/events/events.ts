@@ -1020,7 +1020,8 @@ export async function savePaymentMethod(tx: DbLike, actor: Actor | null, eventId
   await tx.update(events).set({ paymentMethod, updatedBy: actor?.userId ?? null }).where(eq(events.id, eventId));
 }
 
-// The system moving an event along the forward chain (closeout finishing it).
+// The system moving an event along the forward chain (the night after its date
+// finishing it).
 // Call it inside the transaction that makes the triggering change. Anything
 // but the next status, or Canceled, is refused.
 export async function advanceEventStatus(

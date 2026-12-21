@@ -65,6 +65,19 @@ it("alerts the lead, escalates after the delay, deduplicates, and records urgent
   expect(await scanProductionAlerts(db, afterDelay)).toBe(0);
 });
 
+it("keeps alerting about a Finished event the day after it, until it is closed out", async () => {
+  await db.update(s.events).set({ status: "finished" }).where(eq(s.events.id, eventId));
+  const dayAfter = new Date("2026-11-15T16:00:00.000Z");
+  expect(await scanProductionAlerts(db, dayAfter)).toBeGreaterThan(0);
+  await db.delete(s.jobs);
+  // Two days after it, the event is over, also when a change asks for its scan.
+  const later = new Date("2026-11-16T16:00:00.000Z");
+  expect(await scanProductionAlerts(db, later)).toBe(0);
+  expect(await scanProductionAlerts(db, later, eventId)).toBe(0);
+  await db.insert(s.eventCloseouts).values({ eventId });
+  expect(await scanProductionAlerts(db, dayAfter)).toBe(0);
+});
+
 it("reminds each assigned person to open the BEO offline once the day before", async () => {
   const dayBefore = new Date("2026-11-13T16:00:00.000Z");
   await scanProductionAlerts(db, dayBefore);

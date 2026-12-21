@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { EventStatus } from "./core-records";
+import { bookedEventStatuses } from "./core-records";
 import { bookingOrder } from "./reservations";
 import { id, localDate, timestamp } from "./schema-primitives";
 import { addLocalDays } from "./time";
@@ -9,10 +9,11 @@ import { addLocalDays } from "./time";
 // and the others are short. The rules are pure; the Worker reads stock, events
 // and orders and stores the result (worker/records/inventory/allocations.ts).
 
-// Events whose requirements become allocations: those in Preparation. A
-// Pending event isn't booked yet, and a Finished or Canceled one no longer
-// needs stock set aside.
-export const allocatedEventStatuses = ["preparation"] as const satisfies readonly EventStatus[];
+// Events whose requirements become allocations: the booked ones (Preparation
+// and Finished), until their closeout records what was used and what came back
+// (holdsStock in worker/records/events/closeout-state.ts). A Pending event isn't
+// booked yet, and a Canceled one no longer needs stock set aside.
+export const allocatedEventStatuses = bookedEventStatuses;
 
 export const requirementBases = ["fixed", "per_guest"] as const;
 export const requirementBasisSchema = z.enum(requirementBases);

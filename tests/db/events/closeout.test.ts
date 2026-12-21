@@ -87,9 +87,9 @@ afterAll(async () => {
   await client.end();
 });
 
-// A gala in Preparation (closeout is offered on any event in Preparation) with 100 plates and 10 napkin packs pulled, and a stocked
+// A gala in Preparation (closeout is offered in Preparation and Finished) with 100 plates and 10 napkin packs pulled, and a stocked
 // Warehouse and Pantry.
-async function setup(status: "preparation" | "pending" = "preparation") {
+async function setup(status: "preparation" | "finished" | "pending" = "preparation") {
   const { id: clientId } = await sam.send<Client>(
     "POST", "/api/clients", { name: `Juniper ${crypto.randomUUID().slice(0, 6)}`, kind: "organization", contacts: [] }, 201,
   );
@@ -150,13 +150,16 @@ describe("closeout and returns", () => {
     expect(await stockOf(napkins.id)).toBe(44);
   });
 
-  it("finishes the event, marks the lines returned and emits event.completed", async () => {
-    const { gala, plateLine, napkinLine } = await setup();
-    await manager.send("POST", `/api/events/${gala.id}/closeout`, {
+  it.each(["preparation", "finished"] as const)("closes out a %s event once, leaving its status, marks the lines returned and emits event.completed", async (status) => {
+    const { gala, plateLine, napkinLine } = await setup(status);
+    expect(await manager.send<Closeout>("GET", `/api/events/${gala.id}/closeout`)).toMatchObject({ canClose: true, closedOut: false });
+    const done = await manager.send<Closeout>("POST", `/api/events/${gala.id}/closeout`, {
       lines: [{ lineId: plateLine.id, returned: 100 }, { lineId: napkinLine.id, used: 0 }],
     }, 201);
+    expect(done).toMatchObject({ canClose: false, closedOut: true });
     const [event] = await db.select().from(schema.events).where(eq(schema.events.id, gala.id));
-    expect(event.status).toBe("finished");
+    expect(event.status).toBe(status);
+    expect(await db.select().from(schema.eventStatusHistory).where(eq(schema.eventStatusHistory.eventId, gala.id))).toHaveLength(1);
     const lines = await db.select().from(schema.pullListLines);
     expect(lines.map((line) => line.status)).toEqual(["returned", "returned"]);
     const jobs = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:event.completed"));
@@ -174,7 +177,7 @@ describe("closeout and returns", () => {
     expect(await db.select().from(schema.eventCloseouts)).toEqual([]);
   });
 
-  it("needs every line, a Closed event and a manager", async () => {
+  it("needs every line, a booked event and a manager", async () => {
     const { gala, plateLine } = await setup();
     expect((await manager.call("POST", `/api/events/${gala.id}/closeout`, { lines: [{ lineId: plateLine.id, returned: 100 }] })).status).toBe(409);
     expect((await jamie.call("POST", `/api/events/${gala.id}/closeout`, { lines: [] })).status).toBe(403);

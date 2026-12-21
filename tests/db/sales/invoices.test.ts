@@ -13,7 +13,6 @@ import { ensureEventInvoice, editInvoice, getInvoice, invoiceStatement, listInvo
 import { updateSetting, getSettings } from "../../../worker/records/settings/settings";
 import { statementRows } from "../../../shared/invoice-model";
 import { overrideEventStatus } from "../../../worker/records/events/events";
-import { closeOutEvent } from "../../../worker/records/events/closeout";
 import { recordPayment, archivePayment } from "../../../worker/records/sales/payments";
 import { invoicePdfKey, registerInvoiceDocuments } from "../../../worker/records/sales/invoice-documents";
 import { JobRegistry } from "../../../worker/jobs/queue";
@@ -40,10 +39,10 @@ async function event(structured = true) {
   await db.update(schema.proposals).set({ currentVersionId: version.id }).where(eq(schema.proposals.id, proposal.id));
   return row;
 }
-it("creates from closeout with proposal totals and deposit, and queues a PDF", async () => {
+it("creates when the event finishes, with proposal totals and deposit, and queues a PDF", async () => {
   const row = await event();
   await recordPayment(db, actor, row.id, { amountCents: 50000, method: "zelle", receivedOn: "2026-12-01", reference: "", note: "" });
-  await closeOutEvent(db, actor, row.id, { lines: [], notes: "", subRentals: [] });
+  await overrideEventStatus(db, actor, row.id, { status: "finished", reason: "Complete" });
   const [invoice] = await listInvoices(db, actor);
   expect(invoice).toMatchObject({ status: "pending", amountTotal: 110000, paidToDate: 50000, balanceDue: 60000, number: "INV-1231", needsLines: false });
   expect(invoice.content.lines[0].description).toContain("Garden salad");

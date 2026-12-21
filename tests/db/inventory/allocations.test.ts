@@ -165,7 +165,7 @@ describe("allocations", () => {
     expect(await table(itemId)).toMatchObject([{ allocated: 10, shortage: 0, orderBy: null }]);
   });
 
-  it("stops allocating to an event that is Lost", async () => {
+  it("stops allocating to an event that is Canceled", async () => {
     const { itemId } = await wine(100);
     const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "2026-12-05");
     await need(gala.id, itemId, 10);
@@ -174,6 +174,22 @@ describe("allocations", () => {
     await admin.send("POST", `/api/events/${gala.id}/status`, { status: "canceled" });
     await drain();
     expect(await table(itemId)).toEqual([]);
+  });
+
+  it.each(["preparation", "finished"] as const)("keeps the stock of a %s event set aside until it is closed out", async (status) => {
+    const { itemId } = await wine(100);
+    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "2026-12-05");
+    const next = await event("Next gala", "2026-10-05T12:00:00.000Z", "2026-12-06");
+    await need(gala.id, itemId, 80);
+    await need(next.id, itemId, 60);
+    if (status === "finished") await admin.send("POST", `/api/events/${gala.id}/status`, { status });
+    await drain();
+    expect(await table(itemId)).toMatchObject([{ eventId: gala.id, allocated: 80 }, { eventId: next.id, allocated: 20, shortage: 40 }]);
+    // The closeout says nothing of this item came back or was used, so all 100
+    // bottles are free for the next event.
+    await admin.send("POST", `/api/events/${gala.id}/closeout`, { lines: [] }, 201);
+    await drain();
+    expect(await table(itemId)).toMatchObject([{ eventId: next.id, allocated: 60, shortage: 0 }]);
   });
 
   it("hides the title of an event the viewer cannot open", async () => {
