@@ -5,6 +5,7 @@ import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
 import { expectHeard, forget, heard, recordSounds, setSounds } from "../sounds";
+import { clients } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
@@ -56,8 +57,10 @@ test("a filter press plays Pop once, by mouse or keyboard; a sidebar link plays 
 });
 
 test("Export CSV, New lead, Invite staff, Add design and Cancel in an add form each play one Pop", async ({ page }) => {
+  // A client to export: an empty list has no table.
+  await browserDb((db) => db.insert(clients).values({ name: "Synthetic Gala", kind: "organization" }));
   for (const { path, name } of [
-    { path: "/clients", name: "Export CSV" },
+    { path: "/sales/network", name: "Export CSV" },
     { path: "/leads", name: "New lead" },
     { path: "/staff", name: "Invite staff" },
     { path: "/marketing/overview", name: "Add design" },
