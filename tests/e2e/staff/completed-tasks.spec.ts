@@ -1,16 +1,15 @@
 import type { Page } from "@playwright/test";
-import { test, expect, mockBrowserAuth } from "../auth-fixture";
+import { test, expect } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { seedUsers } from "../../../worker/db/seed";
+import { openAs, personOf } from "../notes-card";
 import * as s from "../../../worker/db/schema";
 
 // The staff page's Completed Tasks card: how many tasks the person finished and
 // the newest of them, for the person, Admins and roles with the permission.
 // Seed people and invented tasks only.
-const personOf = (role: (typeof seedUsers)[number]["role"]) => seedUsers.find((user) => user.role === role)!;
 const admin = personOf("admin");
 const staff = personOf("staff");
 const DAY = 24 * 60 * 60_000;
@@ -54,11 +53,11 @@ test("an Admin sees a person's completed tasks, this week's newest first, and op
   await expect(page.getByText("Someone else's task")).toHaveCount(0);
 });
 
-test("a person sees their own on My profile, and not a colleague's", async ({ page, isMobile }) => {
+test("a person sees their own on My profile, and not a colleague's", async ({ browser, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   const seller = personOf("salesperson");
   await finish(seller.id, [{ title: "Call the florist", ago: 0 }]);
-  await mockBrowserAuth(page, { userId: seller.id });
+  const page = await openAs(browser, "salesperson");
   await page.goto("/#/profile");
   await expect(listed(page)).toHaveCount(1);
   await expect(card(page)).toContainText("Call the florist");
@@ -69,6 +68,7 @@ test("a person sees their own on My profile, and not a colleague's", async ({ pa
   await expect(page.getByRole("heading", { name: "Employee profile" })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   expect(asked).toEqual([]);
+  await page.context().close();
 });
 
 test("the card at 1280×800 with the page editor open is uncrowded", async ({ page, isMobile }) => {
