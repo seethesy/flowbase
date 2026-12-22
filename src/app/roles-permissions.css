@@ -8,7 +8,7 @@
    and Dashboard cards on one page) stays under 2,000px. */
 .perm-grid th,
 .perm-grid td {
-  padding: 2px 8px;
+  padding: 1px 8px;
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;

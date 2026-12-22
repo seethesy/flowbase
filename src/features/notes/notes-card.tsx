@@ -114,7 +114,7 @@ export function NotesCard({ place }: { place: NotePlace }) {
   return (<>
     <Section title={title} action={<>
       {addButton && <LayoutItem id="notes.card.new" name="New note">{addButton}</LayoutItem>}
-      <LayoutItem id="notes.card.expand" name="Expand"><ExpandButton expansion={expansion} /></LayoutItem>
+      <LayoutItem id="notes.card.expand" name="Expand notes"><ExpandButton expansion={expansion} /></LayoutItem>
     </>}>
       <LayoutItem id="notes.card.body" name="Notes body"><CardPlace expansion={expansion} /></LayoutItem>
     </Section>
