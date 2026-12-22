@@ -10,10 +10,10 @@ const date = new RegExp(String.raw`(?:\d{1,2}\/\d{1,2}\/\d{4}|${monthName}\s+\d{
 const yearless = new RegExp(String.raw`^(?:\w+,?\s+)?(${monthName})\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!,?\s*\d{4})`, "i");
 const timeRange = /(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*[-–]\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i;
 const hoursRange = /\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:[-–]|to)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i;
-const startsWithTime = /^\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:[-–]|to)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|^\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i;
+export const startsWithTime = /^\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:[-–]|to)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|^\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i;
 const trim = (value: string) => value.replace(/\s+/g, " ").trim();
 // "➢ Client: …", "• Phone: …": the bulleted header layout.
-const unbullet = (value: string) => value.replace(/^(?:[➢•▪►●◦·]\s*|[-–*]\s+)/, "");
+export const unbullet = (value: string) => value.replace(/^(?:[➢•▪►●◦·]\s*|[-–*]\s+)/, "");
 const isHeading = (text: string) => /^STAFFINGUniform/i.test(text) || /^(?:COCKTAIL HOUR|DINNER|DESSERT|DRINKS|MENU|STAFFING|RENTALS|DECOR|FLORALS|NEW BREAKDOWN|ESTIMATED BREAKDOWN|UPDATED BREAKDOWN|Previous Pricing Total|Contract|Optional Add-Ons|LARGE DECOR|SMALL DECOR)\b/i.test(text) ||
   // The bulleted layout's section headings, as whole lines.
   /^(?:CATERING QUOTE|FOOD|CAKE|NON[- ]?ALCOHOLIC DRINKS|NON[- ]?ALCOHOLIC|ALCOHOL PACKAGE|ALCOHOL|BAR|SET ?UP|RENTAL ITEMS|EQUIPMENT|STAFF)\s*:?\s*(?:\$[\d,.]+.*)?$/i.test(text);
@@ -21,7 +21,7 @@ const menuHeading = /^(?:COCKTAIL HOUR|DINNER|DESSERT|MENU|Optional Add-Ons|CATE
 const drinkHeading = /^(?:DRINKS|NON[- ]?ALCOHOLIC|ALCOHOL|BAR)\b/i;
 const rentalHeading = /^(?:RENTALS|RENTAL ITEMS|SET ?UP|EQUIPMENT)\b/i;
 // A menu sub-heading ("Appetizers", "Dessert") names the section of the lines under it.
-const menuSubheading = /^(?:appetizers?|hors d'?oeuvres|passed appetizers|salads?|soups?|starters?|entr[ée]es?|mains?|main course|sides?|desserts?|stations?|cocktail hour|dinner|lunch|brunch|breakfast|late night(?: snacks?)?|kids'? menu)\s*:?$/i;
+export const menuSubheading = /^(?:appetizers?|hors d'?oeuvres|passed appetizers|salads?|soups?|starters?|entr[ée]es?|mains?|main course|sides?|desserts?|stations?|cocktail hour|dinner|lunch|brunch|breakfast|late night(?: snacks?)?|kids'? menu)\s*:?$/i;
 const eventTypes: [RegExp, string][] = [
   [/wedding/i, "Wedding"], [/birthday/i, "Birthday"], [/holiday party|christmas party/i, "Holiday Party"],
   [/corporate|company (?:event|party|lunch|dinner)|office party/i, "Corporate"], [/fundraiser|\bgala\b/i, "Fundraiser/Gala"],
@@ -30,8 +30,8 @@ const eventTypes: [RegExp, string][] = [
 // A breakdown's total row, and the fees, discounts and taxes that go to charges.
 const totalLabel = /^(?:total|total cost|grand total|estimated total|final total|balance|balance due)\s*:?$/i;
 const chargeLabel = /service fee|gratuity|discount|sales tax|meal tax|\btax\b/i;
-const emailPattern = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
-const phonePattern = /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/;
+export const emailPattern = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+export const phonePattern = /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/;
 const cents = (value: string) => {
   const amount = value.match(money)?.[0];
   return amount ? Math.round(Number(amount.replace(/[$,]/g, "")) * 100) : null;

@@ -161,6 +161,10 @@ export const structuredDocumentSchema = z.object({
   // The breakdown's fees, discounts and taxes as edited for this proposal;
   // null: the template's defaults.
   adjustments: z.array(adjustmentSchema).max(20).nullable().default(null),
+  // The total printed on the PDF this proposal was read from, while it differs
+  // from the document's own; null once someone changes a price or dismisses
+  // the notice that says so.
+  pdfTotalCents: cents.nullable().default(null),
   // A BEO's own parts; null on a proposal.
   beo: beoPartsSchema.nullable().default(null),
 });
