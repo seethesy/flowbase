@@ -108,14 +108,14 @@ async function setUp(edit: (document: StructuredDocument) => StructuredDocument 
   return { event, proposal, document };
 }
 const structured = (eventId: string) => send<StructuredBeo>("GET", `/api/events/${eventId}/beo/structured`);
-const saveBeo = (eventId: string, beoId: string, document: StructuredDocument) =>
-  send<StructuredBeo>("POST", `/api/events/${eventId}/beo/structured/save`, { beoId, document });
+// Saves the document over the BEO as it was opened.
+const saveBeo = (eventId: string, opened: StructuredBeo, document: StructuredDocument) =>
+  send<StructuredBeo>("POST", `/api/events/${eventId}/beo/structured/save`, { revision: opened.revision, document });
 
 describe("structured BEO", () => {
   it("Generate BEO on a structured proposal fills Menu, Drinks, Staff and Setup, guests from the event", async () => {
     const { event, proposal } = await setUp();
-    const view = await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
-    expect(view.structured).toBe(true);
+    await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     const beo = await structured(event.id);
     const doc = beo.context.document;
     expect(doc.documentType).toBe("beo");
@@ -135,7 +135,7 @@ describe("structured BEO", () => {
     const { event, proposal } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     const before = await structured(event.id);
-    const saved = await saveBeo(event.id, before.beoId, { ...before.context.document, beo: { ...before.context.document.beo!, components: "food, drinks" } });
+    const saved = await saveBeo(event.id, before, { ...before.context.document, beo: { ...before.context.document.beo!, components: "food, drinks" } });
     expect(saved.beoId).toBe(before.beoId);
     expect(saved.context.document.beo?.components).toBe("food, drinks");
     const view = await send<BeoView>("GET", `/api/events/${event.id}/beo`);
@@ -149,24 +149,42 @@ describe("structured BEO", () => {
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     const open = await structured(event.id);
     await send("POST", "/api/beos/import", { eventId: event.id, replace: true, runOfShow: [], setupDetails: "Synthetic setup", additionalNotes: "", fileName: "synthetic-beo.docx" }, 201);
-    const refused = await call("POST", `/api/events/${event.id}/beo/structured/save`, { beoId: open.beoId, document: open.context.document });
+    const refused = await call("POST", `/api/events/${event.id}/beo/structured/save`, { revision: open.revision, document: open.context.document });
     expect(refused.status).toBe(409);
-    expect(await refused.text()).toContain("was replaced while you were editing");
+    expect(await refused.text()).toContain("was changed or replaced while you were editing");
     expect((await structured(event.id)).context.document.beo?.content?.setupCleanup.setupDetails).toBe("Synthetic setup");
+  });
+
+  it("refuses a save over one that came after it was opened", async () => {
+    const { event, proposal } = await setUp();
+    await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
+    const open = await structured(event.id);
+    const named = (components: string): StructuredDocument => ({ ...open.context.document, beo: { ...open.context.document.beo!, components } });
+    const first = await saveBeo(event.id, open, named("food"));
+    const refused = await call("POST", `/api/events/${event.id}/beo/structured/save`, { revision: open.revision, document: named("drinks") });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "BEO_CHANGED" } });
+    expect((await structured(event.id)).context.document.beo?.components).toBe("food");
+    // What changes on the event meanwhile is no reason to refuse.
+    const current = await send<FlowEvent>("GET", `/api/events/${event.id}`);
+    await send("PUT", `/api/events/${event.id}`, {
+      title: current.title, date: current.date, startTime: current.startTime, endTime: current.endTime, clientId: current.client!.id, guestCount: 61, updatedAt: current.updatedAt,
+    });
+    expect((await saveBeo(event.id, first, named("food, drinks"))).context.document.beo?.components).toBe("food, drinks");
   });
 
   it("a newer proposal version shows Proposal changed; Review changes keeps the overridden Drinks edit, the timeline and custom sections", async () => {
     const { event, proposal, document } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
-    const built = (await structured(event.id)).context.document;
+    const opened = await structured(event.id);
+    const built = opened.context.document;
     const edited: StructuredDocument = {
       ...built,
       drinks: built.drinks.map((pack, index) => (index === 0 ? { ...pack, lines: ["Synthetic edited cocktail"] } : pack)),
       customSections: [{ id: "c1", title: "Synthetic parking note", content: { type: "doc", content: [] }, lines: [] }],
       beo: { ...built.beo!, overridden: ["drinks"], timeline: [...built.beo!.timeline, { id: "row2", time: "8pm", what: "Dinner", who: "Synthetic captain" }] },
     };
-    const { beoId } = await structured(event.id);
-    await saveBeo(event.id, beoId, edited);
+    await saveBeo(event.id, opened, edited);
 
     // A new version adding 10 guests (the editor's fields save to the lead and its event) and a menu item.
     await send("PUT", `/api/leads/${proposal.leadId}`, { guestCount: 55, throughProposal: true });
@@ -185,7 +203,7 @@ describe("structured BEO", () => {
     expect(next.drinks[0].lines).toEqual(["Synthetic edited cocktail"]);
     expect(next.beo?.timeline.map((row) => row.what)).toEqual(["Doors open", "Dinner"]);
     expect(next.customSections.map((one) => one.title)).toEqual(["Synthetic parking note"]);
-    const after = await saveBeo(event.id, beoId, next);
+    const after = await saveBeo(event.id, beo, next);
     expect(after.proposalChanged).toBeNull();
     const [row] = await db.select().from(schema.beos).where(eq(schema.beos.eventId, event.id));
     const [v2] = await db.select().from(schema.proposalVersions).where(and(eq(schema.proposalVersions.proposalId, proposal.id), eq(schema.proposalVersions.number, 2)));
@@ -204,7 +222,7 @@ describe("structured BEO", () => {
     const beo = await structured(event.id);
     expect(beo.context.document.beo?.timeline.map((row) => [row.time, row.what, row.who])).toEqual([["9:15 PM", "Synthetic send-off", "Synthetic floor lead"]]);
     // A stale timeline sent with Save is replaced by the event's.
-    const saved = await saveBeo(event.id, beo.beoId, { ...beo.context.document, beo: { ...beo.context.document.beo!, timeline: [] } });
+    const saved = await saveBeo(event.id, beo, { ...beo.context.document, beo: { ...beo.context.document.beo!, timeline: [] } });
     const [row] = await db.select({ document: schema.beos.document }).from(schema.beos).where(eq(schema.beos.eventId, event.id));
     expect(row.document).not.toBeNull();
     expect(saved.context.document.beo?.timeline.map((one) => one.what)).toEqual(["Synthetic send-off"]);
@@ -223,6 +241,11 @@ describe("structured BEO", () => {
     expect(held).toMatchObject({ mine: false, holder: { name: "Synthetic Admin" } });
     expect((await takeBeoEditLock(db, other, event.id, { takeOver: true })).mine).toBe(true);
     expect((await send<ProposalEditLock>("POST", `/api/events/${event.id}/beo/structured/edit-lock`, { takeOver: false })).mine).toBe(false);
+    // Whoever had it before can't save over the person who took over.
+    const opened = await structured(event.id);
+    const refused = await call("POST", `/api/events/${event.id}/beo/structured/save`, { revision: opened.revision, document: opened.context.document });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "BEO_IN_USE", message: expect.stringContaining("Synthetic Planner is editing this BEO now") } });
     await releaseBeoEditLock(db, other, event.id);
     expect(await db.select().from(schema.beoEditLocks)).toEqual([]);
     await db.delete(schema.users).where(eq(schema.users.id, otherId));
@@ -269,7 +292,7 @@ describe("a BEO without a document of its own", () => {
     const opened = await structured(event.id);
     const document = opened.context.document;
     const content = document.beo!.content!;
-    const saved = await saveBeo(event.id, opened.beoId, {
+    const saved = await saveBeo(event.id, opened, {
       ...document, beo: { ...document.beo!, content: { ...content, notes: { additionalNotes: "Synthetic notes, edited" } } },
     });
     expect(saved.beoId).toBe(opened.beoId);
@@ -301,11 +324,8 @@ describe("a BEO without a document of its own", () => {
     await change(60);
     expect(await guests()).toEqual([60, "60", 60]);
     const opened = await structured(event.id);
-    await saveBeo(event.id, opened.beoId, { ...opened.context.document, customSections: [{ id: "c1", title: "Synthetic parking", content: { type: "doc", content: [] }, lines: [] }] });
-    // From the BEO: the event's own record is written.
-    await send("PATCH", `/api/events/${event.id}/beo`, { guestCount: 72 });
-    expect((await send<FlowEvent>("GET", `/api/events/${event.id}`)).guestCount).toBe(72);
-    expect(await guests()).toEqual([72, "72", 72]);
+    await saveBeo(event.id, opened, { ...opened.context.document, customSections: [{ id: "c1", title: "Synthetic parking", content: { type: "doc", content: [] }, lines: [] }] });
+    // The editor's guest count is the event's own field: it is written there.
     await change(80);
     expect(await guests()).toEqual([80, "80", 80]);
   });
@@ -334,7 +354,7 @@ describe("Line notes start from recipes", () => {
     expect(beo.recipeNotes).toMatchObject({ [mule.id]: "Shake hard, double strain", [rib.id]: "Plate the jus last" });
 
     // The BEO's note changes; the recipe's doesn't. The dish's note is cleared.
-    await saveBeo(event.id, beo.beoId, { ...built, beo: { ...built.beo!, lineNotes: { [muleKey]: "Shake hard, no ice" } } });
+    await saveBeo(event.id, beo, { ...built, beo: { ...built.beo!, lineNotes: { [muleKey]: "Shake hard, no ice" } } });
     expect((await send<{ beoNote: string }>("GET", `/api/recipes/${mule.id}`)).beoNote).toBe("Shake hard, double strain");
     // The recipe's note changes; the saved BEO's doesn't.
     await db.update(schema.recipes).set({ beoNote: "Stir, don't shake" }).where(eq(schema.recipes.id, mule.id));
@@ -376,7 +396,7 @@ describe("BEO picture links", () => {
     const own = await picture(event.id);
     const foreign = await picture(other.id);
     const before = await structured(event.id);
-    await saveBeo(event.id, before.beoId, { ...before.context.document, photos: [own, foreign].map((attachmentId, index) => ({ id: `p${index}`, attachmentId, caption: "" })) });
+    await saveBeo(event.id, before, { ...before.context.document, photos: [own, foreign].map((attachmentId, index) => ({ id: `p${index}`, attachmentId, caption: "" })) });
 
     const response = await asSales.request(`/api/events/${event.id}/beo/structured`, {}, env);
     expect(response.status, await response.clone().text()).toBe(200);

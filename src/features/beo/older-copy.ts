@@ -18,7 +18,7 @@ const template: PublishedTemplate = { id: UNKNOWN, templateId: UNKNOWN, name: "B
 
 export async function olderCopyInput({ event, beo }: SavedBeo): Promise<RenderInput | null> {
   const parsed = beoContentSchema.safeParse(beo.content);
-  if (beo.structured || !parsed.success) return null;
+  if ((beo as { structured?: boolean }).structured || !parsed.success) return null;
   const content = parsed.data;
   const areaPhotos: BeoAreaPhoto[] = [];
   const photos = new Map<string, DocImage>();

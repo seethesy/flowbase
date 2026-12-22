@@ -1,11 +1,12 @@
 import { TimeInput } from "../../components/shared/time-input";
-import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
+import { formatBusinessTime } from "../../../shared/time";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import {
   runOfShowModeLabels,
   runOfShowModes,
+  type BeoContent,
   type BeoView,
   type RunOfShowMode,
 } from "../../../shared/beo";
@@ -13,26 +14,25 @@ import { Button, ErrorText } from "../../components/shared";
 import { beoApi } from "../../services/beo";
 import { T, useCopy } from "../../app/copy";
 
-// The BEO's schedule tables, built from the event timeline:
-// each day's setup shifts (team, hours, activities), the Start/End/Activity/Who/
-// Where table, and the optional minute-by-minute run of show. The timeline is
-// edited in the Timeline section; the run of show is edited here.
+// The BEO's minute-by-minute run of show in the editor: on by guest count, or by
+// hand. Its cues save as a list, straight to the BEO.
 
 type Row = { time: string; cue: string; owner: string; notes: string };
 
-export function BeoSchedule({
+export function BeoRunOfShow({
   eventId,
-  data,
+  runOfShow,
+  canEdit,
   onChange,
 }: {
   eventId: string;
-  data: BeoView;
+  runOfShow: BeoContent["runOfShow"];
+  canEdit: boolean;
   onChange: (view: BeoView) => void;
 }) {
   const cuePlaceholder = useCopy("beo-schedule.beo-schedule.cue.placeholder", "Cue");
   const ownerPlaceholder = useCopy("beo-schedule.beo-schedule.owner.placeholder", "Owner");
   const notesPlaceholder = useCopy("beo-schedule.beo-schedule.notes.placeholder", "Notes");
-  const { timeline, runOfShow } = data.content;
   const [draft, setDraft] = useState<{ mode: RunOfShowMode; rows: Row[] } | null>(null);
   const [error, setError] = useState("");
   const save = async () => {
@@ -50,55 +50,11 @@ export function BeoSchedule({
 
   return (
     <>
-      {timeline.map((day) => (
-        <div key={day.date} className="beo-day">
-          <h4>
-            {formatBusinessDate(day.date)}
-            {day.isEventDay && <T id="beo-schedule.beo-schedule.event-day">{" · Event day"}</T>}
-          </h4>
-          {day.shifts.map((shift, i) => (
-            <div key={i} className="beo-setup-block" data-testid="beo-setup-block">
-              <strong>
-                {shift.kindLabel} · {formatBusinessTime(shift.startTime)}–{formatBusinessTime(shift.endTime)}
-              </strong>
-              {shift.activities && <p>{shift.activities}</p>}
-              <p className="muted"><T id="beo-schedule.beo-schedule.team">{"Team: "}</T>{shift.team.join(", ") || <T id="beo-schedule.beo-schedule.none-assigned">None assigned</T>}</p>
-            </div>
-          ))}
-          {day.entries.length === 0 ? (
-            <p className="muted"><T id="beo-schedule.beo-schedule.nothing-scheduled">Nothing scheduled.</T></p>
-          ) : (
-            <table className="beo-table" aria-label={`Schedule for ${formatBusinessDate(day.date)}`}>
-              <thead>
-                <tr>
-                  <th scope="col"><T id="beo-schedule.beo-schedule.start">Start</T></th>
-                  <th scope="col"><T id="beo-schedule.beo-schedule.end">End</T></th>
-                  <th scope="col"><T id="beo-schedule.beo-schedule.activity">Activity</T></th>
-                  <th scope="col"><T id="beo-schedule.beo-schedule.who">Who</T></th>
-                  <th scope="col"><T id="beo-schedule.beo-schedule.where">Where</T></th>
-                </tr>
-              </thead>
-              <tbody>
-                {day.entries.map((entry, i) => (
-                  <tr key={i}>
-                    <td>{formatBusinessTime(entry.startTime)}</td>
-                    <td>{formatBusinessTime(entry.endTime)}</td>
-                    <td>{entry.activity}</td>
-                    <td>{entry.who}</td>
-                    <td>{entry.where}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      ))}
-
+      {!runOfShow.enabled && <p className="doc-card-hint"><T id="beo-schedule.beo-schedule.off">The run of show is off, so this BEO leaves it out.</T></p>}
       {runOfShow.enabled && (
         <div className="beo-run-of-show" data-testid="beo-run-of-show">
-          <h4><T id="beo-schedule.beo-schedule.run-of-show">Run of show</T></h4>
           {runOfShow.rows.length === 0 ? (
-            <p className="muted"><T id="beo-schedule.beo-schedule.no-cues-yet">No cues yet.</T></p>
+            <p className="doc-card-hint"><T id="beo-schedule.beo-schedule.no-cues-yet">No cues yet.</T></p>
           ) : (
             <table className="beo-table" aria-label="Run of show">
               <thead>
@@ -124,7 +80,7 @@ export function BeoSchedule({
         </div>
       )}
 
-      {data.exists && data.canEdit && (
+      {canEdit && (
         <div className="beo-edit">
           {draft ? (
             <form

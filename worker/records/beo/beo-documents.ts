@@ -1,8 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, notInArray, sql } from "drizzle-orm";
-import { DOWNLOAD_URL_SECONDS } from "../../../shared/attachments";
-import type { beoSavedPdfSchema } from "../../../shared/beo";
-import type { z } from "zod";
-import { fileStorage } from "../../attachments/storage";
+import { and, desc, eq, gt, isNull, notInArray, sql } from "drizzle-orm";
 import type { Bindings } from "../../bindings";
 import type { DbLike } from "../../db/client";
 import { attachments, beos, jobs, type AttachmentVariant } from "../../db/schema";
@@ -35,22 +31,6 @@ const isBeoFile = (eventId: string) => and(eq(attachments.documentId, eventId), 
 export async function setBeoPdfArchived(tx: DbLike, beo: { eventId: string; archivedAt: Date | null }, archivedAt: Date | null) {
   await tx.update(attachments).set({ archivedAt })
     .where(and(isBeoFile(beo.eventId), archivedAt ? isNull(attachments.archivedAt) : beo.archivedAt ? eq(attachments.archivedAt, beo.archivedAt) : undefined));
-}
-
-// Each event's BEO file, by event id, with a short-lived link.
-export async function savedBeoPdfs(db: DbLike, env: Partial<Bindings>, eventIds: string[]): Promise<Map<string, z.infer<typeof beoSavedPdfSchema>>> {
-  if (!eventIds.length) return new Map();
-  const rows = await db.selectDistinctOn([attachments.documentId]).from(attachments)
-    .where(and(inArray(attachments.documentId, eventIds), eq(attachments.docType, "beo"), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
-    .orderBy(attachments.documentId, desc(attachments.versionNumber));
-  return new Map(await Promise.all(rows.flatMap((row) => (row.documentId ? [{ ...row, documentId: row.documentId }] : [])).map(async (row) => {
-    const variant = row.variants.find((one) => one.name === "original");
-    let url: string | null = null;
-    try {
-      if (variant) url = await fileStorage(env).downloadUrl(variant.key, DOWNLOAD_URL_SECONDS, new Date());
-    } catch { /* no storage binding: no link */ }
-    return [row.documentId, { attachmentId: row.id, fileName: row.fileName, url }] as const;
-  })));
 }
 
 // After the commit; a failed delete only leaves an unreachable file.

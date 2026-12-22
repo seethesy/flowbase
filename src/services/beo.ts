@@ -4,7 +4,6 @@ import {
   type BeoView,
   type BeoAreaInput,
   type BeoAreaUpdate,
-  type BeoNotesInput,
   type CleanupInput,
   type LayoutCopyInput,
   type RunOfShowInput,
@@ -12,7 +11,7 @@ import {
 import { beoListRowSchema, type BeoListQuery } from "../../shared/beo-list";
 import { beoImportResultSchema, type BeoImportInput } from "../../shared/beo-import";
 import { cachedBeo, isNetworkError } from "../offline/db";
-import { structuredBeoSchema } from "../../shared/structured-beo";
+import { structuredBeoSchema, type StructuredBeoSave } from "../../shared/structured-beo";
 import type { StructuredDocument } from "../../shared/structured-document";
 import { proposalEditLockSchema } from "../../shared/proposals";
 import { z } from "zod";
@@ -62,15 +61,14 @@ export const beoApi = {
   },
   resync: (eventId: string, document: StructuredDocument) =>
     request(z.object({ document: structuredDocumentSchema }), beo(eventId, "/structured/resync"), "POST", { document }),
-  saveStructured: (eventId: string, beoId: string, document: StructuredDocument) =>
-    request(structuredBeoSchema, beo(eventId, "/structured/save"), "POST", { beoId, document }).then(saved((result) => result.beoId)),
+  saveStructured: (eventId: string, input: StructuredBeoSave) =>
+    request(structuredBeoSchema, beo(eventId, "/structured/save"), "POST", input).then(saved((result) => result.beoId)),
   // The BEO editor's lock, one editor at a time.
   editLock: (eventId: string, takeOver = false) =>
     request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "POST", { takeOver }),
   releaseEditLock: (eventId: string) => request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "DELETE"),
   // Import BEO: the reviewed values of a Word or PDF BEO.
   importFile: (input: BeoImportInput) => request(beoImportResultSchema, "/api/beos/import", "POST", input),
-  saveNotes: (eventId: string, input: BeoNotesInput) => view(beo(eventId), "PATCH", input).then(savedView),
   // Run of show.
   saveRunOfShow: (eventId: string, input: RunOfShowInput) => view(beo(eventId, "/run-of-show"), "PUT", input).then(savedView),
   // Setup and layout areas (147).

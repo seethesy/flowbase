@@ -9,7 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 
-// The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with the parts editor at /edit.
+// The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with its editor at /edit.
 test("the hub links to the BEO page, which refuses another BEO's id", async ({
   page,
 }) => {
@@ -32,10 +32,10 @@ test("the hub links to the BEO page, which refuses another BEO's id", async ({
   await expect(page.getByRole("alert")).toHaveText("BEO not found.");
 });
 
-// The BEO page shows the team's sample layout in order, saves the
-// Event summary's Components and Set Up / Breakdown times, and lists the
-// event's trucks under Transportation.
-test("the BEO page follows the team's layout and saves components and times", async ({ page }) => {
+// Edit on a BEO made from its event: the Event summary's own times and components
+// save with it, and the event's trucks are under Transportation.
+test("Edit saves the BEO's components and times, which the BEO page then shows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.beos).values({ eventId: fallGala().id });
@@ -47,24 +47,20 @@ test("the BEO page follows the team's layout and saves components and times", as
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await page.getByRole("link", { name: "Open BEO", exact: true }).click();
   await page.locator('[data-page-header="beo.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
-  const parts = page.locator(".beo-section > h3");
-  await expect(parts).toHaveText(["BEO", "Event summary", "Menu", "Drinks", "Staff", "Schedule", "Layout",
-    "Setup/Decor list", "Inventory pull lists", "Photos of space", "Additional notes"]);
-  const summary = page.locator('.beo-section[data-section="summary"]');
+  const summary = page.getByRole("region", { name: "Event summary", exact: true });
   await expect(summary).toContainText("Synthetic Truck 7");
-
-  await page.getByRole("button", { name: "Edit summary times, setup details and notes" }).click();
-  await page.getByLabel("Components").fill("food, drinks, staffing");
-  await setTime(page, "Set up from", "15:00");
-  await setTime(page, "Set up to", "17:00");
-  await setTime(page, "Breakdown from", "23:00");
-  await setTime(page, "Breakdown to", "23:59");
-  await page.locator(".beo-edit").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(summary).toContainText("food, drinks, staffing");
-  await expect(summary).toContainText("3:00 PM–5:00 PM");
-  await expect(summary).toContainText("11:00 PM–11:59 PM");
-  await page.reload();
-  await expect(page.locator('.beo-section[data-section="summary"]')).toContainText("food, drinks, staffing");
+  await expect(summary.getByLabel("Components")).toBeEnabled();
+  await summary.getByLabel("Components").fill("food, drinks, staffing");
+  await setTime(summary, "Set up from", "15:00");
+  await setTime(summary, "Set up to", "17:00");
+  await setTime(summary, "Breakdown from", "23:00");
+  await setTime(summary, "Breakdown to", "23:59");
+  await page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.locator(".back-link").click();
+  await expect(page).toHaveURL(/\/beo\/[0-9a-f-]+$/);
+  const pages = page.locator('[data-block-id="document"] svg.document-preview-page');
+  for (const text of ["food, drinks, staffing", "3:00 PM–5:00 PM", "11:00 PM–11:59 PM"]) await expect(pages.getByText(text).first()).toBeVisible();
 });
 
 // The BEO page in the Proposal page's layout.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DocImage } from "../../../shared/doc-model";
 import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
 import type { StructuredBeo } from "../../../shared/structured-beo";
+import { formatBusinessDateTime } from "../../../shared/time";
 import { useResource } from "../../app/useResource";
 import { pictureKey } from "../../offline/copies";
 import { cachedFile } from "../../offline/db";
@@ -38,10 +39,12 @@ export async function beoRenderInputWith(beo: StructuredBeo, files: ReadonlyMap<
 export const beoRenderInput = async (beo: StructuredBeo): Promise<RenderInput> =>
   renderInputOf(beo.context, beo.context.document, await beoPictures(beo.context.pictures));
 
-export const beoPdf = (input: RenderInput) => pdfFile(buildProposalModel(input), input.title);
+// Its files say when they were made.
+const madeNow = (input: RenderInput) => buildProposalModel({ ...input, printedAt: formatBusinessDateTime(new Date()) });
+export const beoPdf = (input: RenderInput) => pdfFile(madeNow(input), input.title);
 
 export async function downloadBeo(input: RenderInput, format: ExportFormat) {
-  saveBlob(format === "pdf" ? await beoPdf(input) : await wordFile(buildProposalModel(input)), beoFileName(input.title, format));
+  saveBlob(format === "pdf" ? await beoPdf(input) : await wordFile(madeNow(input)), beoFileName(input.title, format));
 }
 
 // The event's BEO, ready to draw. `model` is its pages once its pictures are

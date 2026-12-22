@@ -9,7 +9,6 @@ import {
   type BeoContact,
   type BeoContent,
   type BeoFieldChange,
-  type BeoNotesInput,
   type BeoView,
 } from "../../../shared/beo";
 import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/event-staff";
@@ -33,19 +32,17 @@ import {
   venues,
 } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
-import { emitDomainEvent } from "../../jobs/queue";
 import { can, projectBeo } from "../../policy";
 import { writeAudit } from "../../audit/log";
 import { businessDefaults, loadParts, noParts, partsContent, seedParts, type BeoParts } from "./beo-parts";
 import { groupBy, indexBy } from "../core/paging";
 import { rostersOf } from "../events/event-staff";
 import { timelinesOf } from "../events/event-timeline";
-import { eventChangedEffects, eventSnapshot, findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../events/events";
+import { findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../events/events";
 import { kitchenMenusOf } from "../kitchen/kitchen-menu";
 import { pullListsOf } from "../events/pull-list";
 import { beoDrinksOf } from "../events/drinks";
-import type { Bindings } from "../../bindings";
-import { requestBeoPdf, savedBeoPdfs, setBeoPdfArchived } from "./beo-documents";
+import { requestBeoPdf, setBeoPdfArchived } from "./beo-documents";
 
 // The banquet event order (144, 148): one per event, always current. The
 // content is assembled live from the event's records; the beos row keeps the
@@ -388,16 +385,16 @@ async function personNames(tx: DbLike, ids: (string | null)[]) {
 }
 
 // The BEO as this reader may see it. 404 unless they can open the event.
-export async function getBeo(db: DbLike, actor: Actor, eventId: string, env: Partial<Bindings> = {}): Promise<BeoView> {
+export async function getBeo(db: DbLike, actor: Actor, eventId: string): Promise<BeoView> {
   await findVisibleEvent(db, actor, eventId);
-  return (await beoViews(db, actor, [eventId], env)).get(eventId)!;
+  return (await beoViews(db, actor, [eventId])).get(eventId)!;
 }
 
 const CHANGES_SHOWN = 100;
 
 // The BEOs of events the caller has already checked the actor may open, each as
 // this reader may see it, by event id, in a fixed number of queries.
-export async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Partial<Bindings>): Promise<Map<string, BeoView>> {
+export async function beoViews(db: DbLike, actor: Actor, eventIds: string[]): Promise<Map<string, BeoView>> {
   if (!eventIds.length) return new Map();
   const beoRows = await db.select().from(beos).where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
   const beoByEvent = indexBy(beoRows, (beo) => beo.eventId);
@@ -415,10 +412,9 @@ export async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env
     ? await db.select().from(ranked).where(lte(ranked.rank, CHANGES_SHOWN)).orderBy(desc(ranked.createdAt), desc(ranked.id))
     : [];
   const changesByBeo = groupBy(changeRows, (row) => row.beoId);
-  const [names, sources, pdfs] = await Promise.all([
+  const [names, sources] = await Promise.all([
     personNames(db, changeRows.map((row) => row.changedBy)),
     beoSources(db, actor, beoRows),
-    savedBeoPdfs(db, env, beoRows.map((row) => row.eventId)),
   ]);
   const person = (id: string | null) => (id ? { id, name: names.get(id) ?? "" } : null);
   const canEdit = can(actor, "events.write");
@@ -445,9 +441,6 @@ export async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env
       canEdit,
       canCheckOff: Boolean(beo),
       source: (beo && sources.get(beo.id)) ?? null,
-      // Built from a structured proposal: it opens in the structured editor.
-      structured: Boolean(beo?.document),
-      savedPdf: pdfs.get(eventId) ?? null,
     }];
   }));
 }
@@ -582,45 +575,4 @@ export async function restoreBeoInstead(db: Db, actor: Actor, id: string) {
     await syncBeo(tx, actor, row.eventId);
     return { id };
   });
-}
-
-// The parts of the BEO that no other record owns yet.
-export async function updateBeoNotes(
-  db: Db,
-  actor: Actor,
-  eventId: string,
-  input: BeoNotesInput,
-): Promise<BeoView> {
-  if (!can(actor, "events.write")) throw forbidden();
-  await db.transaction(async (tx) => {
-    const event = await lockVisibleEvent(tx, actor, eventId);
-    const beo = await findBeo(tx, eventId, true);
-    if (!beo) throw notFound("Banquet event order");
-    // The guest count belongs to the Events record; the BEO reads it
-    // from there, so the edit writes the record (audit-logged, planning marked
-    // stale) and the BEO sync below logs it.
-    if (input.guestCount !== undefined && input.guestCount !== event.guestCount) {
-      const before = await eventSnapshot(tx, eventId);
-      await tx.update(events).set({ guestCount: input.guestCount, updatedBy: actor.userId }).where(eq(events.id, eventId));
-      await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
-      await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
-      await eventChangedEffects(tx, actor, eventId, "Guest count changed");
-    }
-    await tx
-      .update(beos)
-      .set({
-        ...(input.setupDetails !== undefined && { setupDetails: input.setupDetails }),
-        ...(input.transportationNotes !== undefined && { transportationNotes: input.transportationNotes }),
-        ...(input.additionalNotes !== undefined && { additionalNotes: input.additionalNotes }),
-        ...(input.components !== undefined && { components: input.components }),
-        ...(input.setupStart !== undefined && { setupStart: input.setupStart }),
-        ...(input.setupEnd !== undefined && { setupEnd: input.setupEnd }),
-        ...(input.breakdownStart !== undefined && { breakdownStart: input.breakdownStart }),
-        ...(input.breakdownEnd !== undefined && { breakdownEnd: input.breakdownEnd }),
-        updatedBy: actor.userId,
-      })
-      .where(eq(beos.id, beo.id));
-    await syncBeo(tx, actor, eventId);
-  });
-  return getBeo(db, actor, eventId);
 }

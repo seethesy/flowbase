@@ -3154,16 +3154,6 @@ input.round-check:disabled {
 .print-page > thead {
   display: table-header-group;
 }
-.print-page > tfoot {
-  display: table-footer-group;
-}
-.print-footer {
-  margin-top: 10px;
-  padding-top: 6px;
-  border-top: 1px solid var(--paper-rule);
-  font-size: 10px;
-  color: var(--paper-text-muted);
-}
 .print-header {
   display: flex;
   justify-content: space-between;

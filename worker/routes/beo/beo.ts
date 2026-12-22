@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import {
   beoAreaInputSchema,
   beoAreaUpdateSchema,
-  beoNotesInputSchema,
   beoSceneInputSchema,
   checkItemInputSchema,
   cleanupInputSchema,
@@ -17,7 +16,7 @@ import { ApiError, idParam, parseBody, recordRunner, type AppContext, type AppEn
 import { listBeos } from "../../records/beo/beo-list";
 import { offlineBeos } from "../../records/beo/beo-offline";
 import { offlineBeosInputSchema } from "../../../shared/offline-beos";
-import { createBeo, getBeo, updateBeoNotes } from "../../records/beo/beo";
+import { createBeo, getBeo } from "../../records/beo/beo";
 import { getStructuredBeo, resyncStructuredBeo, saveStructuredBeo } from "../../records/beo/beo-structured";
 import { structuredBeoSaveSchema } from "../../../shared/structured-beo";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -49,7 +48,7 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
 
   routes.get("/:id/beo", read, async (c) => {
     const id = eventId(c);
-    return c.json(await record(c, (db, actor) => getBeo(db, actor, id, c.env ?? {})));
+    return c.json(await record(c, (db, actor) => getBeo(db, actor, id)));
   });
   // The BEO's document for its page and editor, Review changes (a newer
   // proposal version; nothing written) and Save.
@@ -80,11 +79,6 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/:id/beo", read, async (c) => {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => createBeo(db, actor, id)), 201);
-  });
-  routes.patch("/:id/beo", read, async (c) => {
-    const id = eventId(c);
-    const input = await parseBody(c, beoNotesInputSchema);
-    return c.json(await record(c, (db, actor) => updateBeoNotes(db, actor, id, input)));
   });
 
   // Run of show.

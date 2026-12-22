@@ -243,6 +243,9 @@ export function beoSectionChanges(before: StructuredDocument, after: StructuredD
 // context.
 export const structuredBeoSchema = z.object({
   beoId: id,
+  // Names what the BEO itself held when this was read; Save sends it back, so
+  // nobody saves over a newer BEO.
+  revision: z.string(),
   context: structuredContextSchema,
   // A newer structured version of the proposal than the one it was built from.
   // Who saved that version and when, for the notice.
@@ -259,5 +262,6 @@ export const structuredBeoSchema = z.object({
 });
 export type StructuredBeo = z.infer<typeof structuredBeoSchema>;
 
-// POST …/beo/structured/save: the document, for the BEO it was opened from.
-export const structuredBeoSaveSchema = z.object({ beoId: id, document: structuredDocumentSchema }).strict();
+// POST …/beo/structured/save: the document, with the revision it was opened at.
+export const structuredBeoSaveSchema = z.object({ revision: z.string().max(100), document: structuredDocumentSchema }).strict();
+export type StructuredBeoSave = z.infer<typeof structuredBeoSaveSchema>;

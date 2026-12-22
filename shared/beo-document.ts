@@ -1,4 +1,4 @@
-import { beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoContent } from "./beo";
+import { beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoContent, type BeoOwnText } from "./beo";
 import type { PublishedTemplate, TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
 import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoTimelineRow, type StructuredDocument } from "./structured-document";
@@ -43,7 +43,7 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
       areaPhotos,
       timeline: beoTimelineRows(timeline, true),
       components: content.summary.components,
-      transportation: content.summary.transportation.join(" & ") || content.setupCleanup.transportationNotes,
+      transportation: transportationOf(content),
     },
   };
 }
@@ -148,7 +148,9 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
     return key ? [{ key, block }] : [];
   });
   if (!content) return list;
-  const has = (key: BeoSectionKey) => list.some((entry) => entry.key === key);
+  // A template's fields can carry the timeline under them.
+  const scheduled = blocks.some((block) => block.kind === "fields" && block.schedule);
+  const has = (key: BeoSectionKey) => list.some((entry) => entry.key === key) || (key === "timeline" && scheduled);
   const addAfter = (key: BeoSectionKey, ...after: BeoSectionKey[]) => {
     if (has(key)) return;
     const at = after.map((one) => list.map((entry) => entry.key).lastIndexOf(one)).find((index) => index >= 0);
@@ -166,4 +168,58 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   // Drinks hidden on the event stay off its BEO, and so does a run of show that is off.
   return list.filter((entry) => !(entry.key === "drinks" && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
     && !(entry.key === "run_of_show" && !content.runOfShow.enabled));
+}
+
+// The editor's cards, in its own order: the sections above, and those that are
+// always there to be filled in. Locked text and page breaks aren't among them.
+const editorOrder = [
+  "summary", "menu", "drinks", "staff", "setup", "cleanup", "timeline", "run_of_show", "layout", "pull_lists", "photos", "custom", "notes",
+] as const satisfies readonly BeoSectionKey[];
+export type BeoEditorKey = (typeof editorOrder)[number];
+export type BeoEditorSection = { key: BeoEditorKey; blocks: TemplateBlock[] };
+export function beoEditorSections(blocks: readonly TemplateBlock[], document: StructuredDocument): BeoEditorSection[] {
+  const list = beoSectionList(blocks, document);
+  const always: BeoEditorKey[] = ["summary", "timeline", "custom", ...(document.beo?.content ? ["run_of_show" as const] : [])];
+  return editorOrder.flatMap((key) => {
+    const entries = list.filter((entry) => entry.key === key);
+    return entries.length || always.includes(key) ? [{ key, blocks: entries.flatMap((entry) => (entry.block ? [entry.block] : [])) }] : [];
+  });
+}
+
+// --- In the editor --------------------------------------------------------------
+
+// What a BEO that shows its event's records keeps as text of its own: typed in
+// the editor and written with its Save.
+export const beoOwnText = (content: BeoContent): BeoOwnText => ({
+  setupDetails: content.setupCleanup.setupDetails,
+  transportationNotes: content.setupCleanup.transportationNotes,
+  additionalNotes: content.notes.additionalNotes,
+  setupStart: content.summary.setupStart,
+  setupEnd: content.summary.setupEnd,
+  breakdownStart: content.summary.breakdownStart,
+  breakdownEnd: content.summary.breakdownEnd,
+});
+
+export function withOwnText(document: StructuredDocument, change: Partial<BeoOwnText>): StructuredDocument {
+  const beo = document.beo;
+  if (!beo?.content) return document;
+  const own = { ...beoOwnText(beo.content), ...change };
+  const content: BeoContent = {
+    ...beo.content,
+    summary: { ...beo.content.summary, setupStart: own.setupStart, setupEnd: own.setupEnd, breakdownStart: own.breakdownStart, breakdownEnd: own.breakdownEnd },
+    setupCleanup: { ...beo.content.setupCleanup, setupDetails: own.setupDetails, transportationNotes: own.transportationNotes },
+    notes: { additionalNotes: own.additionalNotes },
+  };
+  return { ...document, beo: { ...beo, content, transportation: transportationOf(content) } };
+}
+
+const transportationOf = (content: BeoContent) => content.summary.transportation.join(" & ") || content.setupCleanup.transportationNotes;
+
+// The event's records changed while the BEO is open with unsaved work: they are
+// taken from the latest read, and what was typed here stays.
+export function withEventRecords(document: StructuredDocument, latest: StructuredDocument): StructuredDocument {
+  if (!document.beo || !latest.beo) return document;
+  const { timeline, content, areaPhotos } = latest.beo;
+  const next = { ...document, values: latest.values, beo: { ...document.beo, timeline, content, areaPhotos } };
+  return document.beo.content && content ? withOwnText(next, beoOwnText(document.beo.content)) : next;
 }

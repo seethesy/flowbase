@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { EDIT_LOCK_SECONDS, type ProposalEditLock } from "../../../shared/proposals";
-import type { Db } from "../../db/client";
+import type { Db, DbLike } from "../../db/client";
 import { beoEditLocks, users } from "../../db/schema";
-import { forbidden, notFound } from "../../hono";
+import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent } from "../events/events";
 import { findBeo } from "./beo";
@@ -12,12 +12,11 @@ import { findBeo } from "./beo";
 // editor's lock. Opening the BEO editor takes the lock (or renews it
 // while the editor is open); someone else then sees who is editing, reads the
 // BEO read-only and can take over. A lock not renewed for EDIT_LOCK_SECONDS (a
-// closed tab, a crash) is free. Saving still goes through the normal save; the
-// lock only tells people apart.
+// closed tab, a crash) is free. Saving is refused while someone else holds it.
 
 const fresh = (heartbeatAt: Date, now: Date) => now.getTime() - heartbeatAt.getTime() < EDIT_LOCK_SECONDS * 1000;
 
-async function holder(db: Db, userId: string) {
+async function holder(db: DbLike, userId: string) {
   const [row] = await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, userId));
   return row ?? { id: userId, name: "" };
 }
@@ -55,4 +54,13 @@ export async function releaseBeoEditLock(db: Db, actor: Actor, eventId: string) 
   const beoId = await editedBeoId(db, actor, eventId);
   await db.delete(beoEditLocks).where(and(eq(beoEditLocks.beoId, beoId), eq(beoEditLocks.userId, actor.userId)));
   return { mine: false, holder: null, since: null } satisfies ProposalEditLock;
+}
+
+// Save asks this first: whoever took the BEO over isn't saved over by the
+// person who had it before.
+export async function refuseWhileOthersEdit(tx: DbLike, actor: Actor, beoId: string, now = new Date()) {
+  const [lock] = await tx.select().from(beoEditLocks).where(eq(beoEditLocks.beoId, beoId)).for("update");
+  if (!lock || lock.userId === actor.userId || !fresh(lock.heartbeatAt, now)) return;
+  const { name } = await holder(tx, lock.userId);
+  throw new ApiError(409, "BEO_IN_USE", `${name || "Someone else"} is editing this BEO now, so your changes weren't saved.`);
 }

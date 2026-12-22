@@ -55,7 +55,7 @@ const content = {
 export function beoView(change: Partial<Omit<BeoView, "content">> & { content?: Partial<BeoContent> } = {}): BeoView {
   return beoViewSchema.parse({
     eventId: BEO_IDS.event, exists: true, id: BEO_IDS.beo, changes: [], canEdit: true, canCheckOff: true,
-    source: null, structured: false, savedPdf: null,
+    source: null,
     ...change, content: { ...content, ...change.content },
   });
 }

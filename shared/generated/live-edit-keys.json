@@ -144,7 +144,6 @@
     "beo-areas.beo-area-list.save-area": [],
     "beo-areas.beo-cleanup.add-section": [],
     "beo-areas.beo-cleanup.cancel": [],
-    "beo-areas.beo-cleanup.cleanup-and-breakdown-checklist": [],
     "beo-areas.beo-cleanup.edit-checklist": [],
     "beo-areas.beo-cleanup.items-for-section-one-per": [
       "value"
@@ -214,9 +213,6 @@
     "beo-page.title": [
       "event"
     ],
-    "beo-print.structured.no-pdf": [],
-    "beo-print.structured.open-pdf": [],
-    "beo-schedule.beo-schedule.activity": [],
     "beo-schedule.beo-schedule.add-cue": [],
     "beo-schedule.beo-schedule.automatic-turns-it-on-at": [
       "threshold"
@@ -225,23 +221,15 @@
     "beo-schedule.beo-schedule.cue": [],
     "beo-schedule.beo-schedule.cue.placeholder": [],
     "beo-schedule.beo-schedule.edit-run-of-show": [],
-    "beo-schedule.beo-schedule.end": [],
-    "beo-schedule.beo-schedule.event-day": [],
     "beo-schedule.beo-schedule.no-cues-yet": [],
-    "beo-schedule.beo-schedule.none-assigned": [],
     "beo-schedule.beo-schedule.notes": [],
     "beo-schedule.beo-schedule.notes.placeholder": [],
-    "beo-schedule.beo-schedule.nothing-scheduled": [],
+    "beo-schedule.beo-schedule.off": [],
     "beo-schedule.beo-schedule.owner": [],
     "beo-schedule.beo-schedule.owner.placeholder": [],
     "beo-schedule.beo-schedule.run-of-show": [],
     "beo-schedule.beo-schedule.save-run-of-show": [],
-    "beo-schedule.beo-schedule.start": [],
-    "beo-schedule.beo-schedule.team": [],
     "beo-schedule.beo-schedule.time": [],
-    "beo-schedule.beo-schedule.where": [],
-    "beo-schedule.beo-schedule.who": [],
-    "beo.download.browser-pdf-note": [],
     "beo.generate-from-proposal.button": [],
     "beo.import.all-recognized": [],
     "beo.import.button": [],
@@ -765,34 +753,12 @@
     "event-activity.failed-preparation-steps.retry": [],
     "event-beo.event-beo-page.back-to-beo": [],
     "event-beo.event-beo-page.back-to-event": [],
-    "event-beo.event-beo-section.additional-notes": [],
-    "event-beo.event-beo-section.address": [],
     "event-beo.event-beo-section.allergens": [],
-    "event-beo.event-beo-section.arrived": [],
     "event-beo.event-beo-section.assistants": [
       "join"
     ],
-    "event-beo.event-beo-section.banquet-event-order": [],
-    "event-beo.event-beo-section.beo-title": [
-      "title"
-    ],
-    "event-beo.event-beo-section.breakdown": [],
-    "event-beo.event-beo-section.breakdown-from": [],
-    "event-beo.event-beo-section.breakdown-to": [],
-    "event-beo.event-beo-section.cancel": [],
-    "event-beo.event-beo-section.changes": [],
-    "event-beo.event-beo-section.client-name": [],
-    "event-beo.event-beo-section.components": [],
-    "event-beo.event-beo-section.components-field": [],
-    "event-beo.event-beo-section.components.placeholder": [],
-    "event-beo.event-beo-section.crew-arrives": [],
-    "event-beo.event-beo-section.date": [],
     "event-beo.event-beo-section.dietary": [],
-    "event-beo.event-beo-section.dress-code": [],
-    "event-beo.event-beo-section.edit-summary-setup-and-notes": [],
     "event-beo.event-beo-section.empty": [],
-    "event-beo.event-beo-section.event-time": [],
-    "event-beo.event-beo-section.event-type": [],
     "event-beo.event-beo-section.food-leaves-the-kitchen-at": [
       "leavesKitchenTime"
     ],
@@ -801,8 +767,6 @@
       "version"
     ],
     "event-beo.event-beo-section.generate-beo": [],
-    "event-beo.event-beo-section.guests": [],
-    "event-beo.event-beo-section.guests-field": [],
     "event-beo.event-beo-section.item": [],
     "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
@@ -810,14 +774,10 @@
     ],
     "event-beo.event-beo-section.no-dishes-yet": [],
     "event-beo.event-beo-section.no-drinks-yet": [],
-    "event-beo.event-beo-section.no-photos-yet": [],
     "event-beo.event-beo-section.no-pull-list-yet": [],
-    "event-beo.event-beo-section.no-setup-details-yet": [],
-    "event-beo.event-beo-section.none": [],
     "event-beo.event-beo-section.open": [
       "openSlots"
     ],
-    "event-beo.event-beo-section.open-beo-page": [],
     "event-beo.event-beo-section.other-drinks": [],
     "event-beo.event-beo-section.parking": [
       "parkingNotes"
@@ -826,16 +786,6 @@
     "event-beo.event-beo-section.print": [],
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
-    "event-beo.event-beo-section.save": [],
-    "event-beo.event-beo-section.servings": [],
-    "event-beo.event-beo-section.set-up": [],
-    "event-beo.event-beo-section.set-up-from": [],
-    "event-beo.event-beo-section.set-up-to": [],
-    "event-beo.event-beo-section.setup-details": [],
-    "event-beo.event-beo-section.someone": [],
-    "event-beo.event-beo-section.this-is-a-preview-generate": [],
-    "event-beo.event-beo-section.transportation-label": [],
-    "event-beo.event-beo-section.transportation-notes": [],
     "event-beo.event-beo-section.unload": [],
     "event-beo.event-beo-tile.beo": [],
     "event-beo.event-beo-tile.guests": [
@@ -847,12 +797,6 @@
       "version"
     ],
     "event-beo.open.open": [],
-    "event-beo.structured.built-from": [
-      "title",
-      "version"
-    ],
-    "event-beo.structured.no-pdf": [],
-    "event-beo.structured.open-editor": [],
     "event-beo.tbd.tbd": [],
     "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked": [],
     "event-closeout.event-closeout-section.by": [
@@ -5179,6 +5123,9 @@
     "stock-counts.count-summary.nothing-counted": [],
     "stock-counts.start-count.start-stock-count": [],
     "stock-counts.start-count.which-locations": [],
+    "structured-beo.chip.cleanup": [],
+    "structured-beo.chip.notes": [],
+    "structured-beo.chip.pull-lists": [],
     "structured-beo.chip.setup": [],
     "structured-beo.chip.summary": [],
     "structured-beo.drinks.add-line": [],
@@ -5199,6 +5146,9 @@
     "structured-beo.key.overridden": [],
     "structured-beo.key.photos": [],
     "structured-beo.key.proposal": [],
+    "structured-beo.leave.body": [],
+    "structured-beo.leave.confirm": [],
+    "structured-beo.leave.title": [],
     "structured-beo.lock.held": [
       "name",
       "since"
@@ -5222,6 +5172,7 @@
       "name"
     ],
     "structured-beo.note.use-recipe": [],
+    "structured-beo.part.from-event": [],
     "structured-beo.part.from-proposal": [],
     "structured-beo.part.overridden": [],
     "structured-beo.part.override": [],
@@ -5255,16 +5206,22 @@
     "structured-beo.review.title": [
       "version"
     ],
+    "structured-beo.section.cleanup": [],
     "structured-beo.section.custom": [],
     "structured-beo.section.drinks": [],
+    "structured-beo.section.layout": [],
     "structured-beo.section.menu": [],
+    "structured-beo.section.notes": [],
     "structured-beo.section.photos": [],
+    "structured-beo.section.pull-lists": [],
+    "structured-beo.section.run-of-show": [],
     "structured-beo.section.setup": [],
     "structured-beo.section.staff": [],
     "structured-beo.section.summary": [],
     "structured-beo.section.timeline": [],
     "structured-beo.setup.add": [],
     "structured-beo.setup.details": [],
+    "structured-beo.setup.instructions": [],
     "structured-beo.setup.item": [],
     "structured-beo.setup.qty": [],
     "structured-beo.sheet.from-proposal": [
@@ -5284,9 +5241,19 @@
     "structured-beo.staff.count": [],
     "structured-beo.staff.hours": [],
     "structured-beo.staff.position": [],
+    "structured-beo.summary.breakdown": [],
     "structured-beo.summary.components": [],
+    "structured-beo.summary.contacts": [],
+    "structured-beo.summary.crew-arrives": [],
+    "structured-beo.summary.dress-code": [],
     "structured-beo.summary.from-event": [],
+    "structured-beo.summary.no-contacts": [],
+    "structured-beo.summary.salesperson": [],
+    "structured-beo.summary.service": [],
+    "structured-beo.summary.servings": [],
+    "structured-beo.summary.set-up": [],
     "structured-beo.summary.transportation": [],
+    "structured-beo.summary.transportation-notes": [],
     "structured-beo.tag.custom": [],
     "structured-beo.tag.field": [],
     "structured-beo.tag.locked": [],
@@ -5297,7 +5264,13 @@
     "structured-beo.timeline.from-proposal": [],
     "structured-beo.timeline.none": [],
     "structured-beo.timeline.time": [],
+    "structured-beo.timeline.until": [
+      "time"
+    ],
     "structured-beo.timeline.what": [],
+    "structured-beo.timeline.where": [
+      "place"
+    ],
     "structured-beo.timeline.who": [],
     "structured-editor.breakdown.add-discount": [],
     "structured-editor.breakdown.add-fee": [],
@@ -6102,7 +6075,6 @@
     "labels.bar-container.",
     "labels.beo-import-summary.",
     "labels.beo-list-when.",
-    "labels.beo-part.",
     "labels.calendar-internal.",
     "labels.calendar-layer.",
     "labels.calendar-status.",
@@ -6322,25 +6294,6 @@
       "blocks": [
         "history",
         "status-history"
-      ],
-      "fieldCards": []
-    },
-    "events.beo": {
-      "blocks": [
-        "changes",
-        "drinks",
-        "edit-notes",
-        "equipment",
-        "food-setup",
-        "header",
-        "layout",
-        "notes",
-        "photos",
-        "setup-cleanup",
-        "staff",
-        "status",
-        "summary",
-        "timeline"
       ],
       "fieldCards": []
     },

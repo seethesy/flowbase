@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { beoValues, ownBeoDocument } from "../../../shared/beo-document";
+import { beoOwnTextSchema } from "../../../shared/beo";
+import { beoOwnText, beoValues, ownBeoDocument } from "../../../shared/beo-document";
 import {
   beoRecipeIds,
   beoSectionChanges,
@@ -8,6 +9,7 @@ import {
   proposalChanges,
   resyncBeoDocument,
   type StructuredBeo,
+  type StructuredBeoSave,
 } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 import { pictureUrls } from "../../attachments/records";
@@ -15,6 +17,7 @@ import { writeAudit } from "../../audit/log";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
 import { beos, events, proposals, proposalVersions, recipes, truckAssignments, trucks, users } from "../../db/schema";
+import { fingerprint } from "../../google/crypto";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
@@ -24,6 +27,7 @@ import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { ensureBeoDraft, findBeo, logBeoChanges, startBeoLog, syncBeo } from "./beo";
 import { composeBeo, storedBeoDocument } from "./beo-document";
 import { requestBeoPdf } from "./beo-documents";
+import { refuseWhileOthersEdit } from "./beo-edit-locks";
 
 // A BEO in the editor: its structured document (composeBeo), built from a
 // proposal's structured version (Generate BEO) or from the event itself. The
@@ -101,6 +105,11 @@ export async function generateStructuredBeo(tx: DbLike, actor: Actor, eventId: s
   });
 }
 
+// The BEO row and everything the editor's Save writes on it, as one short name.
+const revisionOf = (beo: NonNullable<Awaited<ReturnType<typeof findBeo>>>) => fingerprint([
+  beo.id, beo.document, beo.components, beo.setupDetails, beo.transportationNotes, beo.additionalNotes, beo.setupStart, beo.setupEnd, beo.breakdownStart, beo.breakdownEnd,
+]);
+
 async function findDocument(db: DbLike, eventId: string) {
   const beo = await findBeo(db, eventId);
   if (!beo) throw notFound("Banquet event order");
@@ -132,6 +141,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
   }
   return {
     beoId: beo.id,
+    revision: await revisionOf(beo),
     context: {
       proposalId: proposal?.id ?? builtFrom?.proposalId ?? beo.id,
       proposalTitle: proposal?.title ?? "",
@@ -179,7 +189,9 @@ export async function resyncStructuredBeo(db: Db, actor: Actor, eventId: string,
 
 // Save: the document becomes the BEO's. The parts with a column of their own on
 // a BEO that shows its event's records are written there, and logged with it.
-export async function saveStructuredBeo(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string, { beoId, document }: { beoId: string; document: StructuredDocument }): Promise<StructuredBeo> {
+// Refused while someone else has it open, and once it isn't the BEO that was
+// opened any more.
+export async function saveStructuredBeo(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string, { revision, document }: StructuredBeoSave): Promise<StructuredBeo> {
   if (!can(actor, "events.write")) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   if (document.documentType !== "beo" || !document.beo)
@@ -187,32 +199,26 @@ export async function saveStructuredBeo(db: Db, actor: Actor, env: Partial<Bindi
   const template = await publishedTemplateVersion(db, document.templateVersionId).catch(() => null);
   if (!template || template.number !== document.templateVersion || template.templateId !== document.templateId)
     throw new ApiError(400, "VALIDATION_ERROR", "This document's template version wasn't found. Reload the editor and save again.");
+  const typed = document.beo.content && beoOwnTextSchema.safeParse(beoOwnText(document.beo.content));
+  if (typed && !typed.success) throw new ApiError(400, "VALIDATION_ERROR", typed.error.issues[0].message);
   await db.transaction(async (tx) => {
     await lockVisibleEvent(tx, actor, eventId);
     const beo = await findBeo(tx, eventId, true);
     if (!beo) throw notFound("Banquet event order");
+    await refuseWhileOthersEdit(tx, actor, beo.id);
     const builtFrom = document.beo?.builtFrom ?? null;
-    // An import, or a BEO generated from a proposal, took its place meanwhile.
-    if (beo.id !== beoId || (builtFrom?.proposalId ?? null) !== (storedBeoDocument(beo)?.beo?.builtFrom?.proposalId ?? null))
-      throw new ApiError(409, "BEO_CHANGED", "This event's BEO was replaced while you were editing. Reload the editor to see the new one.");
+    // An import, a proposal's Generate BEO or someone else's Save came first.
+    if (revision !== await revisionOf(beo) || (builtFrom?.proposalId ?? null) !== (storedBeoDocument(beo)?.beo?.builtFrom?.proposalId ?? null))
+      throw new ApiError(409, "BEO_CHANGED", "This event's BEO was changed or replaced while you were editing. Reload the editor to see it as it is now.");
     const before = ownBeoDocument((await composeBeo(tx, actor, beo)).document);
     const fromEvent = before.beo!.fromEvent;
     const own = ownBeoDocument({ ...document, beo: { ...document.beo!, fromEvent } });
-    const content = fromEvent ? document.beo!.content : null;
     await logBeoChanges(tx, actor, beo, beoSectionChanges(before, own));
     await tx.update(beos).set({
       document: own,
       ...(builtFrom && { sourceVersionId: builtFrom.versionId }),
       ...(fromEvent && { components: document.beo!.components }),
-      ...(content && {
-        setupDetails: content.setupCleanup.setupDetails,
-        transportationNotes: content.setupCleanup.transportationNotes,
-        additionalNotes: content.notes.additionalNotes,
-        setupStart: content.summary.setupStart,
-        setupEnd: content.summary.setupEnd,
-        breakdownStart: content.summary.breakdownStart,
-        breakdownEnd: content.summary.breakdownEnd,
-      }),
+      ...(fromEvent && typed?.data),
       updatedBy: actor.userId,
     }).where(eq(beos.id, beo.id));
     await syncBeo(tx, actor, eventId);

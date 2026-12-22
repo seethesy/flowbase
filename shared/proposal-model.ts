@@ -55,6 +55,9 @@ export type RenderInput = {
   // dollar amount in the menu or drinks (names and drink lists still print).
   // Nothing in the app sets it yet.
   hidePrices?: boolean;
+  // When this copy is made, at the foot of every page: a printout that is out of
+  // date can be told from the BEO as it is now.
+  printedAt?: string;
 };
 
 // Category names in the breakdown (Food, Drinks, …).
@@ -696,7 +699,7 @@ export function buildProposalModel(input: RenderInput): DocModel {
     header: builder.header,
     // A BEO's page header prints on page 1 only; a proposal's repeats.
     ...(builder.beo && { headerFirstPageOnly: true }),
-    footer: [],
+    footer: input.printedAt ? [paragraph([text(`Printed at ${input.printedAt}`, { size: 9 })], { align: "right" })] : [],
     body: builder.body,
     page: {
       margins: { top: inch(style.margins.top), bottom: inch(style.margins.bottom), left: inch(style.margins.side), right: inch(style.margins.side) },

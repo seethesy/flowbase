@@ -8,12 +8,14 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
-import type { BeoView } from "../../../shared/beo";
+import type { BeoOwnText, BeoView } from "../../../shared/beo";
+import { withOwnText } from "../../../shared/beo-document";
 import type { OfflineBeos } from "../../../shared/offline-beos";
 import type { BeoImportResult } from "../../../shared/beo-import";
 import type { BeoListRow } from "../../../shared/beo-list";
 import type { DeletedRecord, DeleteResult } from "../../../shared/deletions";
 import { buildProposalModel } from "../../../shared/proposal-model";
+import type { StructuredBeo } from "../../../shared/structured-beo";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventRoster } from "../../../shared/event-staff";
 import { createJobRegistry } from "../../../worker/jobs/cron";
@@ -214,6 +216,11 @@ const edit = async (event: FlowEvent, patch: Record<string, unknown>) => {
     updatedAt: current.updatedAt,
   });
 };
+// The BEO's own text, as its editor saves it.
+const write = async (event: FlowEvent, text: Partial<BeoOwnText>) => {
+  const { revision, context } = await sam.send<StructuredBeo>("GET", `/api/events/${event.id}/beo/structured`);
+  await sam.send("POST", `/api/events/${event.id}/beo/structured/save`, { revision, document: withOwnText(context.document, text) }, 200);
+};
 const created = (event: FlowEvent) => sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
 const liveBeos = (eventId: string, from: typeof db = db) =>
   from.select({ id: schema.beos.id }).from(schema.beos).where(and(eq(schema.beos.eventId, eventId), isNull(schema.beos.archivedAt)));
@@ -277,7 +284,7 @@ describe("one BEO, always current", () => {
     const event = await seed();
     const beo = await created(event);
     await edit(event, { dressCode: "Cocktail" });
-    await sam.send("PATCH", `/api/events/${event.id}/beo`, { additionalNotes: "Loading dock closes at 5." }, 200);
+    await write(event, { additionalNotes: "Loading dock closes at 5." });
     await sam.send("PUT", `/api/events/${event.id}/beo/cleanup`, {
       sections: [{ section: "Load-out", items: ["Strip linens", "Sweep floor"] }],
     });
@@ -287,7 +294,7 @@ describe("one BEO, always current", () => {
     expect(after.changes[2]).toMatchObject({ from: "Black tie", to: "Cocktail", changedBy: { id: people.sam } });
     expect(after.changes[2].changedAt).toBeTruthy();
     // Saving the same text again changes nothing.
-    await sam.send("PATCH", `/api/events/${event.id}/beo`, { additionalNotes: "Loading dock closes at 5." }, 200);
+    await write(event, { additionalNotes: "Loading dock closes at 5." });
     expect((await getBeo(sam, event)).changes).toHaveLength(3);
     await drain();
     expect(await db.select().from(schema.beos)).toHaveLength(1);
@@ -332,7 +339,6 @@ describe("one BEO, always current", () => {
     expect(files[0].variants[0].key).not.toBe(firstKey);
     expect(bucket.has(files[0].variants[0].key)).toBe(true);
     expect(bucket.has(firstKey)).toBe(false);
-    expect((await getBeo(jamie, event)).savedPdf?.attachmentId).toBe(files[0].id);
 
     // What it is drawn from: the BEO as it is now, for everyone who may open the event.
     const row = (await findBeo(db, event.id))!;
@@ -735,7 +741,7 @@ describe("deleting BEOs from the BEOs tab", () => {
     const result = await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids }, 200);
     expect(result).toEqual({ deleted: ids, skipped: [] });
     expect(await listed()).toEqual([]);
-    expect((await getBeo(sam, event))).toMatchObject({ exists: false, savedPdf: null });
+    expect((await getBeo(sam, event))).toMatchObject({ exists: false });
     expect((await beoFiles(event.id))[0].archivedAt).not.toBeNull();
 
     // What changes on the event meanwhile is on its log once it is back.
@@ -750,7 +756,7 @@ describe("deleting BEOs from the BEOs tab", () => {
   it("refuses to restore a BEO while the event has another, unless the two are swapped", async () => {
     const event = await seed();
     const first = await created(event);
-    await sam.send("PATCH", `/api/events/${event.id}/beo`, { additionalNotes: "The first one" }, 200);
+    await write(event, { additionalNotes: "The first one" });
     await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [first.id] }, 200);
     const second = await created(event);
     expect(second.id).not.toBe(first.id);

@@ -7,14 +7,13 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { Client, FlowEvent } from "../../../shared/core-records";
+import type { Client } from "../../../shared/core-records";
 import type { Lead } from "../../../shared/leads";
 import type { ProposalDetail } from "../../../shared/proposals";
-import type { BeoView } from "../../../shared/beo";
 
 // The lead is the one source for its proposals' client and salesperson, and
 // its status and its proposals' stages move together, both ways, without
-// looping. An event's BEO writes its guest count back to the event.
+// looping.
 // Synthetic people and records only.
 
 const url = process.env.DATABASE_URL;
@@ -135,19 +134,6 @@ describe("pipeline sync", () => {
     const moved = await admin.send<Lead>("POST", `/api/leads/${lead.id}/assign`, { assignedSalespersonId: people.sue });
     expect(moved.assignedSalespersonId).toBe(people.sue);
     expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${first.id}`)).assignedSalesperson?.id).toBe(people.sue);
-  });
-
-  it("updates the event from the BEO editor's guest count", async () => {
-    const owner = await newClient("Juniper & Co.");
-    const event = await sam.send<FlowEvent>("POST", "/api/events", {
-      title: "Fall gala", date: "2027-03-14", startTime: "18:00", clientId: owner.id, guestCount: 80,
-    }, 201);
-    await admin.send("POST", `/api/events/${event.id}/beo`, undefined, 201);
-    const beo = await admin.send<BeoView>("PATCH", `/api/events/${event.id}/beo`, { guestCount: 120 });
-    expect(beo.content.summary.guestCount).toBe(120);
-    expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).guestCount).toBe(120);
-    const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, event.id));
-    expect(audit.some((row) => JSON.stringify(row.changes).includes("120"))).toBe(true);
   });
 
   it("moves the open proposal with the lead and the lead with the proposal", async () => {

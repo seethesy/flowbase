@@ -153,7 +153,7 @@ export function BeoPage() {
             event's, this BEO marked) and More. */}
         <RecordHeaderActions
           edit={data.id && <LayoutItem id="beo-page.open-editor" name="Edit">
-            <Button variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)}><FilePenLine size={14} aria-hidden /><T id="beo-page.header.edit">Edit</T></Link></Button>
+            <Button variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.header.edit">Edit</T></Link></Button>
           </LayoutItem>}
           documents={<EventDocsMenu eventId={e.id} current="beo" />}
           more={more}

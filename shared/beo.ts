@@ -42,30 +42,21 @@ export const beoSectionLabels: Record<BeoSection, string> = {
   notes: "Additional notes",
 };
 
-// PATCH /api/events/<id>/beo: the free text of a BEO that no other record owns.
+// The text and times a BEO keeps for itself, written with the BEO editor's Save.
 // The cleanup checklist, setup areas, layouts and run of show have their own
 // routes below (146, 147).
-export const beoNotesInputSchema = z
-  .object({
-    // Room for a whole imported BEO's notes.
-    setupDetails: text(20_000),
-    // The BEO's own transportation notes. Omitted keeps them.
-    transportationNotes: text(5000).optional(),
-    additionalNotes: text(20_000),
-    // The Event summary's Components (e.g. food, drinks, staffing,
-    // rentals) and the Set Up and Breakdown times around the event's own times.
-    components: text(500),
-    setupStart: localTime.nullable(),
-    setupEnd: localTime.nullable(),
-    breakdownStart: localTime.nullable(),
-    breakdownEnd: localTime.nullable(),
-    // The guest count is the event's; editing it here writes the
-    // Events record, so the Lead and Event pages and proposals show it too.
-    guestCount: z.number().int().min(0).max(100_000).nullable(),
-  })
-  .partial()
-  .strict();
-export type BeoNotesInput = z.input<typeof beoNotesInputSchema>;
+export const beoOwnTextSchema = z.object({
+  // Room for a whole imported BEO's notes.
+  setupDetails: text(20_000),
+  transportationNotes: text(5000),
+  additionalNotes: text(20_000),
+  // The Set Up and Breakdown times around the event's own times.
+  setupStart: localTime.nullable(),
+  setupEnd: localTime.nullable(),
+  breakdownStart: localTime.nullable(),
+  breakdownEnd: localTime.nullable(),
+});
+export type BeoOwnText = z.infer<typeof beoOwnTextSchema>;
 
 // --- Run of show -----------------------------------------------------
 
@@ -344,44 +335,11 @@ export const beoContentSchema = z.object({
 });
 export type BeoContent = z.infer<typeof beoContentSchema>;
 
-// --- The team's BEO layout ---------------------------------------------
+// --- How its lines read ---------------------------------------------
 
-// The order the BEO page and the printout show the BEO in, after the team's
-// sample BEO.
-export const beoParts = [
-  "header",
-  "summary",
-  "menu",
-  "drinks",
-  "staff",
-  "schedule",
-  "layout",
-  "setup_decor",
-  "pull_lists",
-  "photos",
-  "notes",
-] as const;
-export type BeoPart = (typeof beoParts)[number];
-export const beoPartLabels: Record<BeoPart, string> = {
-  header: "BEO",
-  summary: "Event summary",
-  menu: "Menu",
-  drinks: "Drinks",
-  staff: "Staff",
-  schedule: "Schedule",
-  layout: "Layout",
-  setup_decor: "Setup/Decor list",
-  pull_lists: "Inventory pull lists",
-  photos: "Photos of space",
-  notes: "Additional notes",
-};
 // A kitchen menu course that is drinks rather than food prints under Drinks.
 export const isDrinkCourse = (course: string) =>
   /\b(drinks?|bar|beverages?|cocktails|mocktails?|wines?|beers?|alcohol|sodas?)\b/i.test(course);
-// The BEO's parts as shown: Drinks is left out when the Drinks card is
-// in use but hidden on the event.
-export const shownBeoParts = (content: Pick<BeoContent, "drinks">) =>
-  beoParts.filter((part) => part !== "drinks" || !content.drinks || content.drinks.shown);
 // The drink courses the Drinks section lists: none once the Drinks card is in use.
 export const beoDrinkCourses = (content: Pick<BeoContent, "drinks" | "foodSetup">) =>
   content.drinks ? [] : content.foodSetup.courses.filter((course) => isDrinkCourse(course.course));
@@ -546,9 +504,6 @@ export const beoChangeSchema = z.object({
 });
 export type BeoChange = z.infer<typeof beoChangeSchema>;
 
-// The BEO's PDF in Documents (made again after the BEO changes), a short-lived link.
-export const beoSavedPdfSchema = z.object({ attachmentId: id, fileName: z.string(), url: z.string().nullable() });
-
 export const beoViewSchema = z.object({
   eventId: id,
   // False until the BEO is generated; the content is then a live preview.
@@ -562,9 +517,5 @@ export const beoViewSchema = z.object({
   // The proposal and version it was generated from, for readers who
   // may see proposals. Older cached copies have none.
   source: z.object({ proposalId: id, title: z.string(), version: z.number().int().nullable() }).nullable().default(null),
-  // Built from a structured proposal (the structured BEO editor), and
-  // its saved PDF in Documents.
-  structured: z.boolean().default(false),
-  savedPdf: beoSavedPdfSchema.nullable().default(null),
 });
 export type BeoView = z.infer<typeof beoViewSchema>;

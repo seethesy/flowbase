@@ -9,7 +9,6 @@
 .structured-beo-changed-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .structured-beo-chips { display: flex; flex-wrap: wrap; gap: var(--space-1) 6px; list-style: none; margin: 2px 0 0; padding: 0; }
 .structured-beo-review { margin: 0 0 var(--space-2); padding-left: 18px; }
-.structured-beo-approval ul { margin: 0; padding-left: 18px; }
 .structured-rail-add { margin-top: var(--space-2); width: 100%; justify-content: center; border: 1px dashed var(--doc-custom); color: var(--doc-custom); }
 
 /* Sections. */
@@ -20,6 +19,11 @@
 /* A group's kitchen note, under its dishes. */
 .structured-beo-kitchen { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; font-size: 0.8125rem; color: var(--muted); }
 .structured-beo-kitchen textarea { min-height: 36px; color: var(--text); }
+
+/* Text of the BEO's own, and text that comes from the event. */
+.structured-beo-own { margin: var(--space-2) 0; }
+.structured-beo-own textarea { min-height: 36px; }
+.structured-beo-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Lines with their notes: the name, the note control and the row's controls
    on one row, the note under it. The note comes before the controls in the
@@ -63,7 +67,6 @@ td.structured-beo-row-end > * + * { margin-left: 6px; }
 .structured-beo-who-chip { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: var(--soft); }
 .structured-beo-timeline-built { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); border: 1px dashed var(--doc-proposal); border-radius: 7px; padding: 6px 10px; font-size: 0.8125rem; }
 .structured-beo-timeline-built ul { margin: 0; padding-left: 18px; }
-.beo-print-pdf { width: 100%; height: 80vh; border: 1px solid var(--border); }
 
 /* On a phone (editor-chrome.css has the shared phone parts: chips,
    rows, sheets, the bottom bar). Proposal changed is one card with Review

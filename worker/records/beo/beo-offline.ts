@@ -21,7 +21,7 @@ export async function offlineBeos(db: Db, actor: Actor, env: Partial<Bindings>, 
     : [];
   const eventById = await getEvents(db, actor, live.map((row) => row.eventId));
   const list = live.flatMap(({ eventId }) => eventById.get(eventId) ?? []);
-  const views = await beoViews(db, actor, list.map((event) => event.id), env);
+  const views = await beoViews(db, actor, list.map((event) => event.id));
   const answer: OfflineBeos = { syncedAt: now.toISOString(), beos: [] };
   for (const event of list)
     answer.beos.push({ event, beo: views.get(event.id)!, document: await getStructuredBeo(db, actor, env, event.id) });

@@ -1,11 +1,4 @@
 /* Banquet event order. Shared tokens stay in src/styles/globals.css. */
-.beo-section {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-}
-.beo-section h3 {
-  margin: 0 0 4px;
-}
 .beo-list {
   list-style: none;
   margin: 0;
@@ -16,15 +9,6 @@
   flex-wrap: wrap;
   gap: 2px 8px;
   padding: 2px 0;
-}
-.beo-facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 2px 12px;
-  margin: 0;
-}
-.beo-facts dd {
-  margin: 0;
 }
 .beo-tbd,
 .beo-open {
@@ -47,12 +31,6 @@
   text-align: left;
   vertical-align: top;
 }
-.beo-setup-block {
-  margin: 0 0 8px;
-  padding: 6px 8px;
-  border-left: 3px solid var(--beo-setup);
-  background: var(--beo-setup-tint);
-}
 .beo-areas {
   display: grid;
   gap: 12px;
@@ -71,11 +49,6 @@
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-.beo-photos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .beo-photos img {
   max-width: 100%;
@@ -105,29 +78,8 @@
   flex: 1;
   min-height: 0;
 }
-@media print {
-  .beo-edit,
-  .beo-log,
-  .beo-area-actions,
-  .beo-area-add,
-  .beo-copy,
-  .beo-run-form,
-  .beo-cleanup-edit,
-  .beo-photo-add {
-    display: none;
-  }
-}
-
-/* The pull lists by location and the photos of the space. */
-.beo-pull-table { width: 100%; border-collapse: collapse; }
-.beo-pull-table th, .beo-pull-table td { padding: 4px 8px; text-align: left; }
 .beo-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-.beo-photos figure { margin: 0; }
-.beo-photos figcaption { font-weight: 600; margin-bottom: 4px; }
-.beo-photo { display: block; width: 100%; height: auto; border-radius: 6px; margin-bottom: 6px; }
 
 /* The BEO tile on the event's Operations page. */
 .beo-tile-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 0; color: var(--muted); }
 .beo-tile-summary > span + span::before { content: "·"; margin: 0 8px; }
-.beo-tile-summary > .badge { margin-right: 8px; }
-.beo-tile-summary > .badge + span::before { content: none; }
