@@ -65,12 +65,12 @@ test("no screen offers depth or free placement, and a piece placed freely before
   await select(page, gallery, "Photo gallery");
   const offered = /Bring .*forward|Send .*back$|Snap to grid|^Free$/i;
   await expect(page.getByRole("toolbar", { name: "Photo gallery tools" }).getByRole("button", { name: offered })).toHaveCount(0);
-  await inspectorTab(page, "Layout");
+  const layout = await inspectorTab(page, "Layout");
   await expect(inspector(page).getByRole("button", { name: offered })).toHaveCount(0);
+  await layout.getByRole("checkbox", { name: "Locked" }).check();
   const panel = await gridRow(page, 1);
   await expect(panel.getByRole("button", { name: offered })).toHaveCount(0);
   await expect(panel.getByRole("switch", { name: offered })).toHaveCount(0);
-  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Locked" }).check();
   await saveAndExit(page);
   await expect(editorBar(page)).toHaveCount(0);
   await expect(viewBlock(page, KEY, "filters")).toBeVisible();
