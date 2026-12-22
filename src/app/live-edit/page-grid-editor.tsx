@@ -1,5 +1,5 @@
 import { gridActions } from "./grid-actions";
-import { blockElementKind, blockOrganizerKind, elementName } from "./element-kinds";
+import { blockElementKind, blockOrganizerKind, elementName, isGlance } from "./element-kinds";
 import { lazy, Suspense, useCallback, useContext, useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlignHorizontalJustifyStart, EyeOff, Lock, Pencil, Unlock } from "lucide-react";
@@ -52,7 +52,7 @@ import { styleClass, styleVars } from "./layout-style-view";
 import { cleanStyle, StylePanel } from "./layout-style";
 import { BuiltinTitle } from "./builtin-title";
 import { presetStyle } from "../../../shared/card-presets";
-import { BlockContent, blockLook, blockName, blockTextKind, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
+import { BlockContent, blockLook, blockName, blockTextKind, contentHeightBlocks, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
 import { usePageDefaults } from "./app-defaults";
 import { GridCanvas, lineCrumb, MiniToolbar, slotCrumbs, type ItemFrame } from "./grid-canvas";
 import { ADD_MIME, EditorOwner, useEditor, type AddTarget, type AddWhat, type DeletedEntry, type HiddenEntry, type MiniAction, type PageTools, type Selection, type TreeNode } from "./editor-context";
@@ -389,7 +389,7 @@ export default function PageGridEditor({
     if (block.kind === "text" && block.variant === "divider") return { ...base, disabled: "A divider has no words." };
     if (block.kind === "text")
       return { ...base, label: "Edit words", onClick: () => document.querySelector<HTMLTextAreaElement>(`[data-block-id="${block.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) };
-    if (block.id === "at-a-glance" || block.kind === "card" || builtinCard(layout.pageKey, block.id, block.data) || blockPartKind(layout.pageKey, block.id) || fieldCardsOf(block).length)
+    if (isGlance(block) || block.kind === "card" || builtinCard(layout.pageKey, block.id, block.data) || blockPartKind(layout.pageKey, block.id) || fieldCardsOf(block).length)
       return { ...base, onClick: () => editor?.showInspector("content") };
     const reason = blockFixedReason(layout.pageKey, block.id);
     return { ...base, disabled: reason ? fixedReasonText(reason) : "This card's content is set by the page." };
@@ -645,7 +645,7 @@ export default function PageGridEditor({
     // A Card, Note or Fields organizer, or a built-in card showing boxes, edits its own grid in its Grid tab.
     const organizer = organizerFor(block);
     const content =
-      block.kind === "builtin" && block.id === "at-a-glance" ? <GlanceContent layout={layout} /> : block.kind === "card" ? (
+      isGlance(block) ? <GlanceContent layout={layout} /> : block.kind === "card" ? (
         <Suspense fallback={null}>
           <CardContent
             key={block.id}
@@ -696,7 +696,8 @@ export default function PageGridEditor({
       );
     // A built-in card's Content tab starts with its Title and Show
     // header, as an organizer's does; what the card does stays below.
-    const builtinTitle = block.kind === "builtin" ? (
+    // At a glance has no header to show.
+    const builtinTitle = block.kind === "builtin" && !isGlance(block) ? (
       <BuiltinTitle gridKey={gridKey} blockId={block.id} shown={!block.style?.titleHidden}
         onShown={(shown) => patch(block.id, { style: cleanStyle({ ...block.style, titleHidden: shown ? undefined : true }) })} />
     ) : null;
@@ -727,8 +728,8 @@ export default function PageGridEditor({
                 phone={!block.hidePhone}
                 onPhone={(shown) => patch(block.id, { hidePhone: shown ? undefined : true })}
               />
-              {/* can people collapse the card, and how it starts (not text; a Note can). */}
-              {(block.kind !== "text" || block.variant === "note") && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
+              {/* can people collapse the card, and how it starts (not text; a Note can; At a glance never folds). */}
+              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
             </>
           ),
           // The organizer's inner grid has its own Grid tab.
@@ -996,7 +997,7 @@ export default function PageGridEditor({
       <FieldCardRegistry.Provider value={registerFieldCard}>
       <GridCanvas<LayoutBlock>
         fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
-        folded={folds.folded}
+        folded={contentHeightBlocks(doc.blocks, folds.folded)}
         gridKey={gridKey}
         page={pageTools}
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}

@@ -251,16 +251,22 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (`hidePhone`) drops an element below 900 px and leaves its cell empty.
 - **Every organizer folds**: on a page grid a block's outermost
   card (a `Section`, a custom organizer) always has the fold arrow; a block
-  with no card that folds (a table under its filter row, a Note, a row of
-  tiles) folds as a whole (`OrganizerFold`, `notes-fold.tsx`): open, its arrow
+  with no card that folds (a table under its filter row, a Note)
+  folds as a whole (`OrganizerFold`, `notes-fold.tsx`): open, its arrow
   sits in the top right corner over the first row, which keeps room for it;
-  folded, a title bar with its title and a one-line summary (its table's row
-  count, else its first line of text). A card that mounts later (after its
+  folded, a title bar with its title and, where one is written for it, a
+  one-line summary: a table's row count, or a note's first line
+  (`textSummary`). Any other card shows its title alone. A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
   starts. Off the page grid the screen decides. A block the code marks
   `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
-  on a card in it.
+  on a card in it. Nor does At a glance, whatever its saved fold says.
+- **Empty cards**: a built-in block whose code has nothing to put in it now
+  (Payment suggestions with none to suggest) draws its name and the shared
+  empty look in the same place, and a Card or Note organizer with no content
+  left draws the empty look under its title, so an empty card stays put
+  open, folded and after a reload.
 - **Collapse / Expand**: the fold-all control shows while a card on the page
   folds, at the right end of the page's top row. A page whose `PageHeader`
   has `foldAll={false}` offers none (`NoFoldAll` in `card-fold.tsx`); its cards
@@ -301,7 +307,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (a column of one card), or the tallest stacked column's total when every
   column is stacked (`codeColumnsGrid`). Which card sits in which column is
   in each page's notes (`docs/features/`).
-- **At a glance**: a row of tiles (section
+- **At a glance** sits straight on the page: no visible title, card background,
+  border, shadow or fold arrow (`isGlance`, `glanceStyle`: page defaults,
+  presets and saved looks don't reach it), and its line is as tall as its
+  tiles, so the space under it is the grid's gap. In the editor its name shows
+  on its selection outline; it moves and hides like any block and has no Style
+  tab or Starts setting. It is a row of tiles (section
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for

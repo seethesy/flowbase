@@ -1,5 +1,8 @@
+/* The facts at the top of a record page, straight on the page: no card, and
+   no space of their own above or below, so the gap to the next row is the
+   grid's. Inset to line up with the text in the cards under them. */
 .glance-tiles { display: flex; gap: var(--space-3, 12px); }
-.glance-tile { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px; overflow-wrap: anywhere; }
+.glance-tile { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 0 12px; overflow-wrap: anywhere; }
 .glance-content ol { padding-left: 20px; }
 .glance-content li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .glance-content li > span { flex: 1; min-width: 0; }
@@ -8,7 +11,7 @@
 /* On a phone the strip is a label/value list, one fact per line, so
    no value wraps letter by letter; under 360px each label sits above its value. */
 @media (max-width: 640px) {
-  .glance-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .glance-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .glance-tile {
     display: grid;
     grid-template-columns: minmax(88px, 35%) minmax(0, 1fr);
@@ -16,7 +19,6 @@
     /* Top-aligned on one shared line height, so a label lines up with any
        value: text, a link or a status bubble (whose baseline sits low). */
     align-items: start;
-    padding: 6px 12px;
     overflow-wrap: break-word;
   }
   .glance-tile > :is(.field-label, .field-value) { line-height: 24px; }
