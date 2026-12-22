@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, index, integer, jsonb, pgTable, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { paymentMethods, scheduleKinds } from "../../../shared/payments";
-import { proposalStages } from "../../../shared/proposals";
+import { pipelineStatuses } from "../../../shared/pipeline";
 import { type ProposalMapping } from "../../../shared/proposal-mapping";
 import { communicationKinds } from "../../../shared/communications";
 import { emailAudiences } from "../../../shared/email-templates";
@@ -139,7 +139,7 @@ export const venueContacts = pgTable(
     oneOf("venue_contacts_role_check", table.role, venueContactRoles),
   ],
 ).enableRLS();
-// Proposals: one or more per lead, each tracked through its own stages.
+// Proposals: one or more per lead; a proposal's status is its lead's.
 // current_version_id points at the version marked current; null before the
 // first upload. client_id and assigned_salesperson_id follow the lead
 // (the proposals_follow_lead and leads_sync_proposals triggers).
@@ -153,8 +153,10 @@ export const proposals = pgTable(
     clientId: uuid("client_id").references(() => clients.id),
     title: text("title").notNull(),
     assignedSalespersonId: uuid("assigned_salesperson_id"),
+    // Unused: a proposal's notes are notes_docs rows.
     notes: text("notes").notNull().default(""),
-    stage: text("stage", { enum: proposalStages })
+    // Unused: a proposal has no status of its own, and Lost's reason is the lead's.
+    stage: text("stage", { enum: pipelineStatuses })
       .notNull()
       .default("p_creation"),
     lostReason: text("lost_reason").notNull().default(""),
@@ -170,11 +172,12 @@ export const proposals = pgTable(
     index("proposals_lead_idx").on(table.leadId),
     uniqueIndex("proposals_active_lead_idx").on(table.leadId).where(sql`${table.active} and ${table.archivedAt} is null`),
     index("proposals_salesperson_idx").on(table.assignedSalespersonId),
-    oneOf("proposals_stage_check", table.stage, proposalStages),
+    oneOf("proposals_stage_check", table.stage, pipelineStatuses),
   ],
 ).enableRLS();
-// Stage history: one row per stage change: who (created_by; null for the
-// system), when (created_at), from and to, and why.
+// The statuses proposals had while they had their own: read in the proposal's
+// change log, never added to. One row per change: who (created_by; null for
+// the system), when (created_at), from and to, and why.
 export const proposalStageHistory = pgTable(
   "proposal_stage_history",
   {
@@ -186,7 +189,7 @@ export const proposalStageHistory = pgTable(
     fromStage: text("from_stage"),
     toStage: text("to_stage").notNull(),
     reason: text("reason").notNull().default(""),
-    // false when an action (upload, approval, sending, booking) set the stage.
+    // false when an action (upload, sending, booking) set the stage.
     manual: boolean("manual").notNull().default(true),
   },
   (table) => [

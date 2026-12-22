@@ -65,7 +65,7 @@ async function seedProposalsAndBeo() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.proposals).values(Array.from({ length: 6 }, (_, n) => ({
-      leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: `Proposal ${n + 1}`, stage: "pitching" as const, active: n === 0,
+      leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: `Proposal ${n + 1}`, active: n === 0,
     })));
     await db.insert(s.beos).values({ eventId: fallGala().id });
   });

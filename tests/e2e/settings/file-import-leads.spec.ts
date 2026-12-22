@@ -63,7 +63,7 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
 
   // No event matches, so the file creates its lead, prefilled from the PDF.
   await expect(holiday.getByRole("combobox", { name: "Event for Holiday Party.pdf" })).toContainText("Create new lead");
-  await expect(holiday.getByRole("combobox", { name: "Stage for Holiday Party.pdf" })).toContainText("P Creation");
+  await expect(holiday.getByRole("combobox", { name: "Lead status for Holiday Party.pdf" })).toContainText("P Creation");
   const lead = review.getByRole("group", { name: "New lead for Holiday Party.pdf" });
   await expect(lead.getByLabel("Client for Holiday Party.pdf")).toHaveValue("Morgan Testwell");
   await expect(lead.getByLabel("Email for Holiday Party.pdf")).toHaveValue("morgan@example.test");
@@ -101,14 +101,14 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   expect(csv).toContain("Holiday Party.pdf");
   expect(csv).toContain("Created lead");
 
-  // The lead, its new client, its proposal at P Creation and the reviewed mapping.
+  // The lead at P Creation, its new client, its proposal and the reviewed mapping.
   const [created] = await browserDb((db) => db.select({ id: s.leads.id, status: s.leads.status, guestCount: s.leads.guestCount, clientId: s.leads.clientId })
     .from(s.leads).where(eq(s.leads.eventName, "Testwell Holiday Party")));
   expect(created).toMatchObject({ status: "p_creation", guestCount: 45 });
   const [client] = await browserDb((db) => db.select({ name: s.clients.name }).from(s.clients).where(eq(s.clients.id, created.clientId!)));
   expect(client.name).toBe("Morgan Testwell");
-  const proposals = await browserDb((db) => db.select({ id: s.proposals.id, stage: s.proposals.stage }).from(s.proposals).where(eq(s.proposals.leadId, created.id)));
-  expect(proposals).toEqual([expect.objectContaining({ stage: "p_creation" })]);
+  const proposals = await browserDb((db) => db.select({ id: s.proposals.id }).from(s.proposals).where(eq(s.proposals.leadId, created.id)));
+  expect(proposals).toHaveLength(1);
   const mappings = await browserDb((db) => db.select({ data: s.proposalMappings.data }).from(s.proposalMappings).where(eq(s.proposalMappings.proposalId, proposals[0].id)));
   expect(mappings.map((row) => row.data.totalCents)).toEqual([877030]);
 });

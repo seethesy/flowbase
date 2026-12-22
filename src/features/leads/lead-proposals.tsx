@@ -14,8 +14,8 @@ import { leadTitle } from "./lead-shared";
 // The lead's address for its proposal: the editor of its primary proposal.
 export const leadProposalPath = (leadId: string) => `/leads/${encodeURIComponent(leadId)}/proposal`;
 
-// The lead's proposals on the lead page: each one's status, total, salesperson
-// and current version. Open proposal opens the primary one (the Active one,
+// The lead's proposals on the lead page: each one's total, salesperson and
+// current version. Open proposal opens the primary one (the Active one,
 // else the newest) in the proposal editor; a row opens that proposal's page.
 // New proposal adds one to the lead.
 export function LeadProposalsSection({ lead, onLeadChanged }: {

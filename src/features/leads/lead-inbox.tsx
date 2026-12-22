@@ -274,7 +274,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         <span className="result-count"><T id="leads.inbox.lead-count" values={{ count: data.length }}>{"{count} leads"}</T></span>
       </FilterBar>
       <ErrorText message={error} />
-      {statusChange.alert}
+      {statusChange.dialog}
       {selection.bar}
       {leads.error ? <ErrorText message={leads.error} /> : firstLoad ?
         <TablePlaceholder rowsKey={LEAD_TABLE} pageSize={pageSize} phone={phone} tableClassName="lead-pipeline-table"

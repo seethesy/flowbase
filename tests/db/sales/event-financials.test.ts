@@ -108,7 +108,7 @@ describe("the Financials card", () => {
   it("starts the revenue from the proposal while the invoice has no lines, and from nothing with neither", async () => {
     const eventId = await newEvent();
     expect((await sam.send<EventFinancials>("GET", pathOf(eventId))).prefill).toBeNull();
-    const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, eventId), title: "Synthetic proposal", stage: "closed" }).returning();
+    const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, eventId), title: "Synthetic proposal" }).returning();
     const [version] = await db.insert(schema.proposalVersions).values({
       proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "test", fileName: "test.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 },

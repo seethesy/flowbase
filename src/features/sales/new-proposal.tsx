@@ -27,7 +27,7 @@ export function NewProposalButton({ onCreated }: { onCreated: () => void }) {
 
 export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [event, setEvent] = useState<FlowEvent | null>(null);
-  const [draft, setDraft] = useState({ title: "", notes: "" });
+  const [title, setTitle] = useState("");
   // True while Title holds the picked event's name, filled in by the form and
   // not edited since: picking another event then replaces it.
   const [titleFromEvent, setTitleFromEvent] = useState(false);
@@ -38,17 +38,17 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
   // it and never creates a second one.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const uploadError = useUploadError();
-  const required = useRequiredFields<"event" | "title">({ event: Boolean(event), title: Boolean(draft.title.trim()) });
+  const required = useRequiredFields<"event" | "title">({ event: Boolean(event), title: Boolean(title.trim()) });
   const { missing, shows } = required;
   const save = async () => {
     if (!required.attempt() || !event) return document.getElementById(`new-proposal-${missing[0]}`)?.focus();
-    const title = draft.title.trim();
+    const name = title.trim();
     setSaving(true);
     setError("");
     try {
       let id = createdId;
       if (!id) {
-        id = (await proposalsApi.create({ eventId: event.id, title, notes: draft.notes })).id;
+        id = (await proposalsApi.create({ eventId: event.id, title: name })).id;
         setCreatedId(id);
         onCreated();
       }
@@ -56,7 +56,7 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
       const made = id;
       return created({
         lead: <T id="new-proposal.proposal-added">Proposal added</T>,
-        name: title,
+        name,
         href: recordHref("proposal", made),
         id: made,
         done: () => { onCreated(); onClose(); },
@@ -90,25 +90,22 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
           error={shows("event") ? <T id="proposals.new-proposal.event-missing">Choose an event.</T> : undefined}
           onChange={(next) => {
             setEvent(next);
-            if (next && (!draft.title || titleFromEvent)) {
-              setDraft({ ...draft, title: next.title });
+            if (next && (!title || titleFromEvent)) {
+              setTitle(next.title);
               setTitleFromEvent(true);
             }
           }} />
         <AddField label={<T id="proposals.new-proposal.proposal-title">Title</T>} htmlFor="new-proposal-title" required
           error={titleMissing ? <T id="proposals.new-proposal.title-missing">Give the proposal a title.</T> : undefined} errorId="new-proposal-title-error">
-          <input id="new-proposal-title" aria-label="Title" aria-required="true" value={draft.title} maxLength={200}
+          <input id="new-proposal-title" aria-label="Title" aria-required="true" value={title} maxLength={200}
             aria-invalid={titleMissing || undefined} aria-describedby={titleMissing ? "new-proposal-title-error" : undefined}
-            onChange={(e) => { setDraft({ ...draft, title: e.target.value }); setTitleFromEvent(false); }} />
+            onChange={(e) => { setTitle(e.target.value); setTitleFromEvent(false); }} />
         </AddField>
       </RequiredGroup>
       {required.tried && <MissingBanner count={missing.length}>
         <T id="proposals.new-proposal.banner" values={{ fields: missing.map((key) => nameOf[key]).join(" and ") }}>{"Fill in {fields} to create the proposal."}</T>
       </MissingBanner>}
       <OptionalGroup>
-        <AddField label={<T id="proposals.new-proposal.notes">Notes</T>} htmlFor="new-proposal-notes">
-          <textarea id="new-proposal-notes" aria-label="Notes" value={draft.notes} maxLength={5000} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
-        </AddField>
         <AddField label={<T id="proposals.new-proposal.files">First version</T>}
           hint={<T id="proposals.new-proposal.files-hint">A Word (.docx) file, a PDF, or one of each.</T>}>
           <UploadDropZone label="Proposal files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />

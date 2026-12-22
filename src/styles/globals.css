@@ -5360,25 +5360,6 @@ button.layout-box-remove { color: var(--info); }
 .notes-list__title { font-weight: 600; }
 .notes-list__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* The small "not sent" alert before a manual move to P Sent or Closed. */
-.unsent-alert {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: var(--z-toast);
-  max-width: min(360px, calc(100vw - 32px));
-  display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--warning);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 6px 20px var(--popover-shadow-soft);
-}
-.unsent-alert p { margin: 0; }
-.unsent-alert__actions { display: flex; flex-wrap: wrap; gap: 6px; }
-
 /* ---- Workspace Builder -------------------------
    The editor's chrome is indigo (--editor, tokens.css); the app keeps its green. */
 :root {
@@ -6893,7 +6874,6 @@ button.layout-delete.layout-delete--words {
 .layout-block-frame.layout-padding-normal > .layout-block-body > :is(.panel, .dashboard-card, section) { padding: 16px; }
 .layout-block-frame.layout-padding-roomy > .layout-block-body > :is(.panel, .dashboard-card, section) { padding: 28px; }
 .layout-block-frame.layout-custom-padding > .layout-block-body > :is(.panel, .dashboard-card, section) { padding: var(--layout-pad); }
-.closing-confirm__method { display: grid; gap: 4px; }
 /* No sidebar while editing; the canvas takes its width. */
 .app-shell.shell-editing {
   --sidebar-width: 0px;

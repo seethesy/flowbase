@@ -1,4 +1,3 @@
-import { choose } from "../dropdown";
 import { Buffer } from "node:buffer";
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
@@ -18,16 +17,16 @@ test("a PDF-only proposal version opens the review with its fields filled", asyn
   const pdf = Buffer.from(await syntheticPdf(syntheticBulletedProposal("•")));
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Holiday proposal", stage: "p_creation" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Holiday proposal" });
     await db.insert(s.proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready",
       pdf: { key: `proposal/${proposalId}/${versionId}/proposal.pdf`, fileName: "proposal.pdf", contentType: PDF_TYPE, size: pdf.length }, completedAt: new Date() });
     await db.update(s.proposals).set({ currentVersionId: versionId }).where(eq(s.proposals.id, proposalId));
   });
   await page.route(/proposal\.pdf\?/, (route) => route.fulfill({ status: 200, body: pdf, contentType: PDF_TYPE, headers: { "access-control-allow-origin": "*" } }));
   await page.goto(`/#/proposals/${proposalId}`);
-  // The review opens from More › Request approval.
-  await choose(page.getByRole("combobox", { name: "More" }), { label: "Request approval" });
-  const main = page.getByRole("dialog", { name: "Review the proposal for approval" });
+  // Its BEO is made from the reviewed values, so the review opens first.
+  await page.getByRole("button", { name: "Generate BEO" }).click();
+  const main = page.getByRole("dialog", { name: "Review the current version" });
   await expect(main.getByRole("heading", { name: "Review and map" })).toBeVisible();
   await expect(main.getByLabel("Client", { exact: true })).toHaveValue("Morgan Testwell");
   await expect(main.getByLabel("Email", { exact: true })).toHaveValue("morgan@example.test");

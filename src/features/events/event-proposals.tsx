@@ -4,8 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FilePlus2, FileText } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
-import { StatusPill } from "../../components/ui/status-pill";
-import { proposalPath, uploadableProposalStages, type Proposal } from "../../../shared/proposals";
+import { proposalPath, takesNewVersions, type Proposal } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/proposal-pricing";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -128,7 +127,7 @@ export function ProposalRow({
   onOpen: () => void;
   onDeleted: () => void;
   onActivated: () => void;
-  // Status and total only: no Make active, New from template or Delete.
+  // Total only: no Make active, New from template or Delete.
   readOnly?: boolean;
 }) {
   const canWrite = usePermissions().can("proposals.write") && !readOnly;
@@ -148,14 +147,12 @@ export function ProposalRow({
       </span>
       {/* the lead's Active proposal. */}
       {proposal.active && <ActiveProposalBadge />}
-      <StatusPill status={proposal.stage} />
       <ProposalTotal proposal={proposal} />
       {/* a generated draft not ready to send, in grey. */}
       {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
-      {proposal.approvalStatus && <span className="badge neutral">{proposal.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : proposal.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : proposal.approvalStatus}</span>}
       {!readOnly && <MakeActiveButton proposal={proposal} onChanged={onActivated} />}
       {/* a new version from the default proposal template. */}
-      {canWrite && (uploadableProposalStages as readonly string[]).includes(proposal.stage) && (
+      {canWrite && takesNewVersions(proposal.leadStatus) && (
         <Button variant="ghost" asChild>
           <Link to={`/proposals/${proposal.id}/edit?new=template`} aria-label={`New from template for ${proposal.title}`}>
             <FilePlus2 size={14} aria-hidden /><T id="event-proposals.proposal-row.new-from-template">New from template</T>
@@ -171,18 +168,16 @@ export function ProposalRow({
 export function ProposalForm({
   heading,
   title,
-  notes = "",
   onClose,
   onSave,
 }: {
   heading: ReactNode;
   title: string;
-  notes?: string;
   onClose: () => void;
   // createdId: the proposal an earlier Save made before its upload failed.
-  onSave: (input: { title: string; notes: string; files: File[] }, createdId: string | null) => Promise<void>;
+  onSave: (input: { title: string; files: File[] }, createdId: string | null) => Promise<void>;
 }) {
-  const [draft, setDraft] = useState({ title, notes });
+  const [draft, setDraft] = useState({ title });
   const [files, setFiles] = useState<File[]>([]);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -191,7 +186,7 @@ export function ProposalForm({
     <FormDrawer
       onClose={onClose}
       title={heading}
-      description={<T id="event-proposals.proposal-form.the-proposal-itself-is-written">Build the proposal in the proposal editor; Flowbase tracks its stages and versions.</T>}
+      description={<T id="event-proposals.proposal-form.hint">Build the proposal in the proposal editor; Flowbase keeps every version.</T>}
       onSubmit={async () => {
         if (!draft.title.trim()) return setError("Title is required.");
         try {
@@ -211,14 +206,7 @@ export function ProposalForm({
         <input
           value={draft.title}
           maxLength={200}
-          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-        />
-      </FormField>
-      <FormField label={<T id="event-proposals.proposal-form.notes">Notes</T>}>
-        <textarea
-          value={draft.notes}
-          maxLength={5000}
-          onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+          onChange={(e) => setDraft({ title: e.target.value })}
         />
       </FormField>
       <UploadField heading={<T id="event-proposals.proposal-form.files">First version (optional)</T>}

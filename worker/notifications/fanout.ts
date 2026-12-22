@@ -32,6 +32,7 @@ import {
   notificationEmail,
   type EmailProvider,
 } from "./email";
+import { liveType } from "../records/home/notifications";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -449,7 +450,7 @@ export async function sendNotificationEmail(
   if (!row || row.notification.emailedAt || row.notification.archivedAt) return;
   if (row.status !== "active" || row.archivedAt) return;
   if (row.notification.type === "system_health" && row.role !== "admin") return;
-  const on = await emailOn(db, [row.notification.userId], row.notification.type);
+  const on = await emailOn(db, [row.notification.userId], liveType(row.notification.type));
   if (!on.size && payloadOf(job).force !== true) {
     log("notification_email_skipped", { notificationId, reason: "turned_off" });
     return;

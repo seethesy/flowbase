@@ -11,12 +11,11 @@ import {
   type MatchableEvent,
 } from "../../shared/import-file-match";
 import { eventFromSummary, extractBeo, pdfTextLines } from "../../shared/beo-import";
-import { importedProposalStage } from "../../shared/proposals";
 import { syntheticBeoPdf, syntheticBeoPdfLines } from "../fixtures/beo/synthetic-beo";
 
 // Matching bulk proposal and BEO files to their events from the file
 // name or text, pairing a .docx with its PDF, the summary CSV, the imported
-// proposal's stage, and a text PDF BEO read into the sections.
+// and a text PDF BEO read into the sections.
 
 const events: MatchableEvent[] = [
   { id: "luana", title: "Luana: Holiday Party", date: "2026-12-05" },
@@ -89,12 +88,6 @@ describe("pairing and the summary", () => {
       `"'=B.pdf",,Failed,"Needs the .docx, not only the PDF"`,
       `C.docx,"X, Y",Skipped,"Said ""no"""`,
     ].join("\r\n"));
-  });
-
-  it("gives an imported proposal its lead's status as its stage", () => {
-    expect(importedProposalStage("p_sent")).toBe("p_sent");
-    expect(importedProposalStage("inquiry")).toBe("inquiry");
-    expect(importedProposalStage(null)).toBe("p_creation");
   });
 });
 

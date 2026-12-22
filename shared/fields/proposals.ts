@@ -1,4 +1,5 @@
-import { proposalPath, proposalStageLabels } from "../proposals";
+import { pipelineLabels } from "../pipeline";
+import { proposalPath } from "../proposals";
 import { can } from "../policy";
 import { type SourceDef } from "./types";
 
@@ -16,27 +17,16 @@ export const proposalFields: SourceDef = {
   fields: [
     { key: "title", label: "Proposal", type: "text", required: true, sortable: true, filterable: true },
     {
-      key: "stage",
-      label: "Status",
+      // A proposal has no status of its own.
+      key: "leadStatus",
+      label: "Lead status",
       type: "status",
-      options: { labels: proposalStageLabels, copyId: "labels.pipeline-status", pill: true },
+      options: { labels: pipelineLabels, copyId: "labels.pipeline-status", pill: true },
       sortable: true,
       filterable: true,
     },
     { key: "assignedSalesperson", label: "Salesperson", type: "person", sortable: true, filterable: true },
     { key: "currentVersion", label: "Version", type: "number", sortable: true },
-    {
-      key: "approvalStatus",
-      label: "Approval",
-      type: "status",
-      options: {
-        labels: { pending: "Pending", approved: "Approved", rejected: "Rejected", withdrawn: "Withdrawn" },
-        copyId: "labels.approval-status",
-      },
-      sortable: true,
-      filterable: true,
-    },
-    { key: "notes", label: "Notes", type: "text" },
     // At a glance tiles on the proposal page (the page fills them in).
     { key: "event", label: "Event", type: "text" },
     { key: "client", label: "Client", type: "text" },

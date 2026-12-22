@@ -896,7 +896,7 @@ export const builtinCards: Record<string, CardConfig> = {
     filters: [],
     sort: { field: "updatedAt", dir: "desc" },
     limit: 10,
-    display: { type: "table", columns: [{ key: "title" }, { key: "stage" }, { key: "currentVersion" }, { key: "updatedAt" }] },
+    display: { type: "table", columns: [{ key: "title" }, { key: "currentVersion" }, { key: "updatedAt" }] },
   },
 
   "clients.detail/events": {
@@ -934,7 +934,27 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   tasks: ["priority"],
   // The lead's fields: on the Leads source, no longer on an event.
   events: leadOwnedEventFields,
+  // A proposal's notes are its Notes card's, and its status is its lead's.
+  proposals: ["approvalStatus", "notes", "stage"],
 };
+
+// Fields another one took the place of, with the same values: a saved card's
+// filters, sort and columns read the new one.
+const replacedFields: Partial<Record<SourceKey, Record<string, string>>> = {
+  proposals: { stage: "leadStatus" },
+};
+function withReplacedFields<C extends CardParts>(card: C, replaced: Record<string, string> | undefined): C {
+  if (!replaced) return card;
+  const now = (field: string) => replaced[field] ?? field;
+  return {
+    ...card,
+    filters: card.filters.map((filter) => ({ ...filter, field: now(filter.field) })),
+    sort: card.sort && { ...card.sort, field: now(card.sort.field) },
+    display: card.display.type === "table"
+      ? { ...card.display, columns: card.display.columns.map((column) => ({ ...column, key: now(column.key) })) }
+      : card.display,
+  };
+}
 
 type Gone = readonly string[];
 const withoutFieldBoxes = <B extends { kind?: string; field?: string }>(boxes: B[], gone: Gone): B[] =>
@@ -974,8 +994,10 @@ export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glanc
   const blocks = doc.blocks.map((each) => {
     const block = recordGone.length ? withoutConditions(each, recordGone) : each;
     if (block.kind === "card") {
-      const gone = goneIn(listSource(block.card));
-      return gone.length || recordGone.length ? { ...block, card: withoutFields(block.card, gone, recordGone) } : block;
+      const source = listSource(block.card);
+      const gone = goneIn(source);
+      const card = withReplacedFields(block.card, source ? replacedFields[source] : undefined);
+      return gone.length || recordGone.length ? { ...block, card: withoutFields(card, gone, recordGone) } : block;
     }
     if (block.kind === "builtin" && block.data) {
       const base = builtinCards[builtinCardKey(pageKey, block.id)];

@@ -59,10 +59,10 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 ## Design principles
 
-1. The Event is the spine: Lead → Client Communication → Proposal/Menu Curation → Proposal Revisions → Finalize Proposal → Contract → Payments → BEO, with the pull list, production timeline and truck log attached to one Event.
+1. The Event is the spine: Lead → Client Communication → Proposal/Menu Curation → Proposal Revisions → Contract → Payments → BEO, with the pull list, production timeline and truck log attached to one Event.
 2. One inventory core: rentals, decor, consumables (ingredients, bar, supplies) and services share one item model, one stock ledger and one reservation/allocation model; they differ by `kind` and category.
 3. One task engine: communal, delegated, kitchen, production, truck-loading and miscellaneous tasks are all `Task` records with a `type`.
-4. One approval engine: rental Master changes, finalized proposals, order lists and BEO approval/re-approval.
+4. One approval engine: rental Master changes, order lists, profile changes and BEO approval/re-approval. A proposal needs no approval: it can be recorded as sent as soon as it has a version.
 5. Client-facing views are projections of internal records (field-visibility rules), not copies.
 6. Uploaded proposal versions and signed contracts are immutable. Approved BEOs stay editable with every change logged.
 7. Automations suggest; humans confirm. Automations are idempotent; "Regenerate" shows a diff and never duplicates.
@@ -98,7 +98,7 @@ record endpoints.
 
 Admin has every action. Technical sees all records and can record bookings,
 addendums and payments, but has no approval or user-management permissions. Admin
-approves rental Master changes, finalized proposals and order lists; Sales Manager
+approves rental Master changes and order lists; Sales Manager
 approves BEOs and applies their own rental edits directly. These actions are policy
 capabilities; their feature tickets add the corresponding APIs. Existing stock,
 lead assignment and manual event status rules are retained. Salespeople see only

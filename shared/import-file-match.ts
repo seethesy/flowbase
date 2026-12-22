@@ -160,7 +160,7 @@ export const importLeadInputSchema = z.object({
   guestCount: z.number().int().min(0).max(100_000).nullable().default(null),
   address: text(500).default(""),
   eventType: text(100).default(""),
-  // The record's status: the proposal's stage (Closed for a signed file).
+  // The status the lead starts in (Closed for a signed file).
   status: pipelineStatusSchema,
   client: importClientSchema.default({ name: "", phone: "", email: "" }),
 }).strict();

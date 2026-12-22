@@ -1,0 +1,10 @@
+[
+  { "kind": "Improved", "text": "Proposals no longer wait for approval: a version can be recorded as sent as soon as it's ready. Order lists and profile changes still go to Approvals.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-991"] },
+  { "kind": "Improved", "text": "Record addendum sent is no longer in the proposal menus. Addendums sent before are still listed.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-991"] },
+  { "kind": "New", "text": "Proposals have the same Notes card as leads and events, with Company notes and My notes. A proposal's old notes are its Company note \"Proposal notes\".", "area": "Leads", "link": "/proposals", "keys": ["FLOW-992"] },
+  { "kind": "Improved", "text": "Generate BEO is in the proposal's empty BEO field in At a glance, from Closing on, and opens the new BEO.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-993"] },
+  { "kind": "Improved", "text": "A proposal follows its lead's status. Moving the lead to P Sent, Closed or Lost asks when it was sent, for the signed contract, or why it was lost.", "area": "Leads", "link": "/leads", "keys": ["FLOW-1025"] },
+  { "kind": "Improved", "text": "The Proposals list filters by lead status, and the Contracts list shows which proposal each contract is for.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-1025"] },
+  { "kind": "Fixed", "text": "Contract files uploaded on a lead open from the Contracts list.", "area": "Leads", "keys": ["FLOW-1025"] },
+  { "kind": "New", "text": "Edit on a proposal that came in as a PDF opens the proposal editor, filled from the PDF. Saving makes a new version and keeps the PDF.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-1026"] }
+]

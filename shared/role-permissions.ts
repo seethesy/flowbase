@@ -70,7 +70,7 @@ export type AreaDef = {
 export const areas: readonly AreaDef[] = [
   { key: "leads", label: "Leads", own: true, read: ["leads.read"], write: ["leads.update", "leads.create", "leads.convert", "leads.merge", "leads.assign"] },
   { key: "clients", label: "Clients", own: true, read: ["clients.read"], write: ["clients.write"] },
-  { key: "proposals", label: "Proposals", own: true, read: ["proposals.read"], write: ["proposals.write", "proposals.approve", "bookings.record", "addendums.record", "payments.record"] },
+  { key: "proposals", label: "Proposals", own: true, read: ["proposals.read"], write: ["proposals.write", "bookings.record", "addendums.record", "payments.record"] },
   { key: "events", label: "Events", own: true, read: ["events.read", "venues.read"], write: ["events.write", "venues.write", "events.status", "events.production_leads"] },
   { key: "beos", label: "BEOs", own: true, read: ["beos.read"], write: ["beos.approve"] },
   { key: "production", label: "Production", read: ["production.read"], write: ["home.kitchen"] },

@@ -252,7 +252,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("proposals.detail", "form", ["document"]),
   ...parts("proposals.detail", "files", ["versions"]),
   ...parts("proposals.detail", "history", ["change-log"]),
-  ...parts("proposals.detail", "record", ["at-a-glance", "event", "client"]),
+  ...parts("proposals.detail", "record", ["at-a-glance", "notes", "event", "client"]),
   // The BEO page, in the Proposal page's layout.
   ...parts("beo.detail", "form", ["document"]),
   ...parts("beo.detail", "files", ["versions"]),

@@ -56,8 +56,8 @@ const withLead = (status: FlowEvent["status"], leadStatus: NonNullable<FlowEvent
   lead: { id: leadId, name: "Fall gala", status: leadStatus, contactName: "Maya Ortiz", email: "maya@example.com", phone: "2025550142", source: "Bark", receivedAt: "2026-10-20T14:30:00.000Z" },
 });
 const proposal = {
-  id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", notes: "", stage: "negotiation", lostReason: "", active: true,
-  currentVersion: null, assignedSalesperson: null, approvalStatus: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
+  id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", leadStatus: "negotiation", active: true,
+  currentVersion: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 
 function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[] } = {}) {
@@ -116,7 +116,7 @@ it("shows no Lead card and no Proposals card on an event made without a lead; it
   expect(screen.queryByRole("heading", { name: "Proposals" })).not.toBeInTheDocument();
 });
 
-it("moves a Pending event with a lead to Preparation without asking anything", async () => {
+it("moves a Pending event to Preparation, asking nothing when its lead can't be read", async () => {
   const user = userEvent.setup();
   mount({ event: withLead("pending", "closing") });
   const status = await statusPicker();

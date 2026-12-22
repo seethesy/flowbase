@@ -1,7 +1,6 @@
 import { and, asc, eq, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { openLeadStatuses } from "../../../shared/leads";
-import type { ProposalStage } from "../../../shared/proposals";
 import { SALES_NEEDS_ACTION_LIMIT, type SalesOverview } from "../../../shared/sales";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
@@ -17,7 +16,6 @@ import { unpaidInvoices } from "./invoices";
 // part follows the viewer's own scope (a salesperson's own records)
 // and is null when their role may not see it.
 type NeedsAction = SalesOverview["needsAction"][number];
-const openProposalStages: readonly ProposalStage[] = openLeadStatuses;
 // A lead's event start: its date at its start time (noon with none).
 const leadStart = (lead: { eventDate: string | null; startTime: string | null }) => {
   if (!lead.eventDate) return null;
@@ -51,14 +49,14 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
     .from(leads)
     .where(and(ownLeads, eq(leads.status, "closed"), inArray(leads.id, bookedIds)));
 
-  // Pipeline value: open proposals' current versions.
+  // Pipeline value: the current versions of the open leads' proposals.
   const [pipeline] = proposalsRead
     ? await db
       .select({ cents: sql<number>`coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)::float8` })
       .from(proposals)
       .innerJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
       .innerJoin(leads, eq(leads.id, proposals.leadId))
-      .where(and(ownLeads, isNull(proposals.archivedAt), inArray(proposals.stage, [...openProposalStages])))
+      .where(and(ownLeads, isNull(proposals.archivedAt), inArray(leads.status, [...openLeadStatuses])))
     : [];
 
   // Conversion: the lead dashboard's rate over the last 90 days.
@@ -80,7 +78,8 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
       ))
     : [];
 
-  // Needs action, soonest event first (a lead with no date yet comes last).
+  // Needs action, soonest event first (a lead with no date yet comes last): the
+  // Active proposal of each lead at P Sent waits on a reply.
   const waiting: NeedsAction[] = proposalsRead
     ? (await db
       .select({ id: proposals.id, leadId: leads.id, eventId: leads.eventId, title: proposals.title, eventDate: leads.eventDate, startTime: leads.startTime,
@@ -88,7 +87,7 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
       .from(proposals)
       .innerJoin(leads, eq(leads.id, proposals.leadId))
       .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-      .where(and(ownLeads, isNull(proposals.archivedAt), eq(proposals.stage, "p_sent")))
+      .where(and(ownLeads, isNull(proposals.archivedAt), eq(proposals.active, true), eq(leads.status, "p_sent")))
       .orderBy(sql`${leads.eventDate} asc nulls last`)
       .limit(SALES_NEEDS_ACTION_LIMIT))
       .map((row) => ({ kind: "proposal", id: row.id, leadId: row.leadId, eventId: row.eventId, title: row.title, eventStartsAt: leadStart(row),

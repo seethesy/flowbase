@@ -25,12 +25,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### events
 
-- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-activity, event-cards-menu, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-financials, event-form, event-format, event-glance, event-influencers, event-lead, event-list, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-salesperson, event-staff, event-status, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, quick-client, readiness-questions, record-confirm, record-warnings, unsent-check
+- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-activity, event-cards-menu, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-financials, event-form, event-format, event-glance, event-influencers, event-lead, event-list, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-salesperson, event-staff, event-status, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, quick-client, readiness-questions, record-confirm, record-warnings
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
 - `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-cards, event-docs, event-staff, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-hub.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (31), `tests/db/events/` (21), `tests/e2e/events/` (35)
+- Tests: `tests/events/` (30), `tests/db/events/` (21), `tests/e2e/events/` (35)
 
 ### home
 
@@ -60,21 +60,21 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### leads
 
-- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-history, lead-inbox, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
+- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-history, lead-inbox, lead-move, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
 - `worker/routes/leads/`: ingest, leads
 - `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (13), `tests/db/leads/` (10), `tests/e2e/leads/` (13)
+- Tests: `tests/leads/` (14), `tests/db/leads/` (10), `tests/e2e/leads/` (13)
 
 ### sales
 
-- `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, lead-draft, new-proposal, pricing, proposal-docx, proposal-download, proposal-edit-fields, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-status, proposal-template-rules, proposals, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
+- `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, lead-draft, new-proposal, pricing, proposal-docx, proposal-download, proposal-edit-fields, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, proposals, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
 - `worker/routes/sales/`: communications, event-financials, invoices, payments, pricing, proposals, sales
 - `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
 - Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (23), `tests/db/sales/` (16), `tests/e2e/sales/` (25)
+- Tests: `tests/sales/` (25), `tests/db/sales/` (17), `tests/e2e/sales/` (27)
 
 ### settings
 

@@ -27,28 +27,30 @@ export const notesDocs = pgTable(
     pinned: boolean("pinned").notNull().default(false),
     source: text("source").unique(),
     space: text("space", { enum: noteSpaces }).notNull().default("company"),
-    // No foreign keys on the three, as elsewhere: tests and tools truncate those
+    // No foreign keys on the four, as elsewhere: tests and tools truncate those
     // tables by name. Deleting one of their rows for good deletes its notes
     // (worker/records/settings/purge.ts).
     ownerId: uuid("owner_id"),
     page: text("page", { enum: noteHeadings }),
     eventId: uuid("event_id"),
     leadId: uuid("lead_id"),
+    proposalId: uuid("proposal_id"),
   },
   (table) => [
     uniqueIndex("notes_docs_one_pinned_idx").on(table.pinned).where(sql`${table.pinned} and ${table.archivedAt} is null`),
     index("notes_docs_event_idx").on(table.eventId),
     index("notes_docs_lead_idx").on(table.leadId),
+    index("notes_docs_proposal_idx").on(table.proposalId),
     index("notes_docs_owner_idx").on(table.ownerId),
     oneOf("notes_docs_space_check", table.space, noteSpaces),
     oneOf("notes_docs_page_check", table.page, noteHeadings),
     // A personal note names its owner and its one place; a Company note on a
     // page names neither.
     check("notes_docs_place_check", sql`case when ${table.space} = 'personal'
-      then ${table.ownerId} is not null and num_nonnulls(${table.page}, ${table.eventId}, ${table.leadId}) = 1
-      else ${table.ownerId} is null and ${table.page} is null and num_nonnulls(${table.eventId}, ${table.leadId}) <= 1 end`),
+      then ${table.ownerId} is not null and num_nonnulls(${table.page}, ${table.eventId}, ${table.leadId}, ${table.proposalId}) = 1
+      else ${table.ownerId} is null and ${table.page} is null and num_nonnulls(${table.eventId}, ${table.leadId}, ${table.proposalId}) <= 1 end`),
     check("notes_docs_personal_check", sql`${table.space} <> 'personal' or (not ${table.pinned} and ${table.editRoles} is null and ${table.source} is null)`),
-    check("notes_docs_pinned_check", sql`not ${table.pinned} or num_nonnulls(${table.eventId}, ${table.leadId}) = 0`),
+    check("notes_docs_pinned_check", sql`not ${table.pinned} or num_nonnulls(${table.eventId}, ${table.leadId}, ${table.proposalId}) = 0`),
   ],
 ).enableRLS();
 

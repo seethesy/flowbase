@@ -264,6 +264,7 @@
     "beo-schedule.beo-schedule.who": [],
     "beo.download.browser-pdf-note": [],
     "beo.generate-from-proposal.button": [],
+    "beo.generate-from-proposal.working": [],
     "beo.import.all-recognized": [],
     "beo.import.button": [],
     "beo.import.cancel": [],
@@ -1360,26 +1361,17 @@
     ],
     "event-proposals.proposal-drawer.current": [],
     "event-proposals.proposal-drawer.i-confirm-the-pdf-shows": [],
-    "event-proposals.proposal-drawer.lost": [
-      "lostReason"
-    ],
-    "event-proposals.proposal-drawer.mark-lost": [],
-    "event-proposals.proposal-drawer.marking-this-proposal-lost-is": [],
     "event-proposals.proposal-drawer.no-versions-uploaded-yet": [],
     "event-proposals.proposal-drawer.none-yet": [],
-    "event-proposals.proposal-drawer.notes": [],
     "event-proposals.proposal-drawer.proposal-details": [],
-    "event-proposals.proposal-drawer.record-addendum-sent": [],
     "event-proposals.proposal-drawer.record-booking": [],
     "event-proposals.proposal-drawer.record-signed-contract": [],
     "event-proposals.proposal-drawer.salesperson": [],
     "event-proposals.proposal-drawer.salesperson-signer": [],
-    "event-proposals.proposal-drawer.save-addendum": [],
     "event-proposals.proposal-drawer.sent-by": [
       "sentMethod",
       "stamp"
     ],
-    "event-proposals.proposal-drawer.sent-date": [],
     "event-proposals.proposal-drawer.signed-contract-pdf-optional": [],
     "event-proposals.proposal-drawer.someone": [],
     "event-proposals.proposal-drawer.version-2": [],
@@ -1387,16 +1379,12 @@
       "number"
     ],
     "event-proposals.proposal-drawer.versions": [],
-    "event-proposals.proposal-drawer.why-was-it-lost": [],
     "event-proposals.proposal-form.cancel": [],
     "event-proposals.proposal-form.files": [],
     "event-proposals.proposal-form.files-hint": [],
-    "event-proposals.proposal-form.notes": [],
+    "event-proposals.proposal-form.hint": [],
     "event-proposals.proposal-form.save-proposal": [],
-    "event-proposals.proposal-form.the-proposal-itself-is-written": [],
     "event-proposals.proposal-form.title": [],
-    "event-proposals.proposal-row.approved": [],
-    "event-proposals.proposal-row.awaiting-approval": [],
     "event-proposals.proposal-row.new-from-template": [],
     "event-proposals.proposal-row.no-version-yet": [],
     "event-proposals.proposal-row.unfinished": [],
@@ -1516,13 +1504,14 @@
     "events.confirm-internal.title": [],
     "events.confirm-lost.cancel": [],
     "events.confirm-lost.mark-lost": [],
-    "events.confirm-lost.reason": [],
     "events.confirm-lost.title": [
       "name"
     ],
     "events.confirm-lost.title-many": [
       "count"
     ],
+    "events.confirm-lost.why": [],
+    "events.confirm-lost.why-missing": [],
     "events.docs.active-proposal": [],
     "events.docs.beo": [],
     "events.docs.contract": [],
@@ -1701,7 +1690,6 @@
     "events.unsent-alert.already-sent": [],
     "events.unsent-alert.dismiss": [],
     "events.unsent-alert.payment": [],
-    "events.unsent-alert.proposal": [],
     "events.unsent-alert.send": [],
     "fields.value.no": [],
     "fields.value.overdue": [],
@@ -2018,9 +2006,9 @@
     "imports.files.column-existing": [],
     "imports.files.column-file": [],
     "imports.files.column-goes-on": [],
+    "imports.files.column-lead-status": [],
     "imports.files.column-outcome": [],
     "imports.files.column-review": [],
-    "imports.files.column-stage": [],
     "imports.files.column-title": [],
     "imports.files.confirm-beos": [],
     "imports.files.confirm-proposals": [],
@@ -2919,11 +2907,21 @@
     "lead-entry.new-lead-form.source": [],
     "lead-entry.new-lead-form.source-missing": [],
     "lead-inbox.summary-line.unassigned": [],
+    "lead-move.contract.proposal": [
+      "title"
+    ],
+    "lead-move.no-version.body": [],
+    "lead-move.no-version.move": [],
+    "lead-move.no-version.title": [],
+    "lead-move.sent.proposal": [
+      "title"
+    ],
     "leads.contracts.addendums": [],
     "leads.contracts.client": [],
     "leads.contracts.event": [],
     "leads.contracts.file": [],
     "leads.contracts.open-file": [],
+    "leads.contracts.proposal": [],
     "leads.contracts.signed": [],
     "leads.contracts.title": [],
     "leads.financials.empty": [],
@@ -3306,6 +3304,7 @@
     "notes.doc.placed-on": [
       "page"
     ],
+    "notes.doc.proposal": [],
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
@@ -3691,7 +3690,6 @@
     "proposal-editor.page.back": [],
     "proposal-editor.page.loading-title": [],
     "proposal-editor.page.no-access": [],
-    "proposal-editor.page.pdf-only": [],
     "proposal-editor.page.subtitle": [
       "number"
     ],
@@ -3702,16 +3700,9 @@
       "number"
     ],
     "proposal-editor.word.read-only": [],
-    "proposal-more.approve": [],
-    "proposal-more.awaiting-approval": [],
-    "proposal-more.request-approval": [],
-    "proposal-more.review.description": [],
-    "proposal-more.review.title": [],
-    "proposal-more.why.addendum": [],
-    "proposal-more.why.approved": [],
-    "proposal-more.why.generate-beo": [],
+    "proposal-more.review.heading": [],
+    "proposal-more.review.hint": [],
     "proposal-more.why.no-version": [],
-    "proposal-more.why.pending": [],
     "proposal-page.back": [],
     "proposal-page.change-log.status": [],
     "proposal-page.details.active": [],
@@ -3740,15 +3731,13 @@
     "proposal-page.glance.addendum-sent": [
       "date"
     ],
+    "proposal-page.glance.beo-from-closing": [],
+    "proposal-page.glance.beo-none": [],
     "proposal-page.glance.built-from": [
       "version"
     ],
     "proposal-page.glance.guests": [
       "count"
-    ],
-    "proposal-page.glance.no-beo": [],
-    "proposal-page.glance.since": [
-      "date"
     ],
     "proposal-page.glance.version": [
       "number"
@@ -3812,12 +3801,11 @@
     "proposal-review.proposal-review.remove": [],
     "proposal-review.proposal-review.remove-line": [],
     "proposal-review.proposal-review.review-and-map": [],
+    "proposal-review.proposal-review.save-review": [],
     "proposal-review.proposal-review.section-for-example-mains.placeholder": [],
     "proposal-review.proposal-review.staffing": [],
-    "proposal-review.proposal-review.submit-for-approval": [],
     "proposal-review.source-select.view-source": [],
     "proposal-status.cancel": [],
-    "proposal-status.lost.title": [],
     "proposal-status.sent.date": [],
     "proposal-status.sent.method": [],
     "proposal-status.sent.save": [],
@@ -3833,7 +3821,7 @@
     "proposals.delete.title": [],
     "proposals.download.browser-pdf-note": [],
     "proposals.library.actions": [],
-    "proposals.library.approved": [],
+    "proposals.library.all-statuses": [],
     "proposals.library.docx": [],
     "proposals.library.event": [],
     "proposals.library.every-proposal": [],
@@ -3859,7 +3847,6 @@
     "proposals.new-proposal.event-missing": [],
     "proposals.new-proposal.files": [],
     "proposals.new-proposal.files-hint": [],
-    "proposals.new-proposal.notes": [],
     "proposals.new-proposal.proposal-title": [],
     "proposals.new-proposal.save": [],
     "proposals.new-proposal.title": [],
@@ -4273,14 +4260,14 @@
     "sales.sales-reports.events": [],
     "sales.sales-reports.export-csv": [],
     "sales.sales-reports.from": [],
+    "sales.sales-reports.lead-status": [],
     "sales.sales-reports.month": [],
     "sales.sales-reports.pipeline-booked-events-and-win": [],
-    "sales.sales-reports.pipeline-by-proposal-stage": [],
+    "sales.sales-reports.pipeline-by-lead-status": [],
     "sales.sales-reports.sales-reports": [],
     "sales.sales-reports.sales-tracker": [],
     "sales.sales-reports.salesperson": [],
     "sales.sales-reports.source": [],
-    "sales.sales-reports.stage": [],
     "sales.sales-reports.to": [],
     "sales.sales-reports.total": [],
     "sales.sales-reports.win-rate": [],
@@ -5416,6 +5403,7 @@
     "structured-editor.fields.starts": [],
     "structured-editor.fields.synced": [],
     "structured-editor.fields.time": [],
+    "structured-editor.head.imported": [],
     "structured-editor.head.new": [],
     "structured-editor.head.preview": [],
     "structured-editor.head.save": [],
@@ -5432,6 +5420,34 @@
     "structured-editor.key.priced": [],
     "structured-editor.locked.hint": [],
     "structured-editor.page.subtitle-new": [],
+    "structured-editor.pdf.check": [],
+    "structured-editor.pdf.dismiss": [],
+    "structured-editor.pdf.hide": [],
+    "structured-editor.pdf.imported": [
+      "file"
+    ],
+    "structured-editor.pdf.nothing-read": [
+      "file"
+    ],
+    "structured-editor.pdf.original": [],
+    "structured-editor.pdf.placed.one": [
+      "count"
+    ],
+    "structured-editor.pdf.placed.other": [
+      "count"
+    ],
+    "structured-editor.pdf.section": [],
+    "structured-editor.pdf.total-differs": [
+      "pdf",
+      "total"
+    ],
+    "structured-editor.pdf.unplaced.one": [
+      "count"
+    ],
+    "structured-editor.pdf.unplaced.other": [
+      "count"
+    ],
+    "structured-editor.pdf.view": [],
     "structured-editor.phone.add-custom": [],
     "structured-editor.phone.add-dish": [],
     "structured-editor.phone.add-drinks": [],
@@ -6139,7 +6155,6 @@
     "invoices.table.",
     "kitchen-overview.table.",
     "kitchen-screen.event-menus.",
-    "labels.approval-status.",
     "labels.bar-container.",
     "labels.beo-import-summary.",
     "labels.beo-list-status.",
@@ -6180,7 +6195,6 @@
     "labels.payment-method.",
     "labels.pipeline-status.",
     "labels.production-type.",
-    "labels.proposal-stage.",
     "labels.pull-list.",
     "labels.pull-status.",
     "labels.pull-suggestion.",
@@ -6775,6 +6789,7 @@
         "client",
         "document",
         "event",
+        "notes",
         "proposal-facts",
         "versions"
       ],

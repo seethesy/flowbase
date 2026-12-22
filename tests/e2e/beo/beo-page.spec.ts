@@ -158,8 +158,8 @@ async function seedLinked({ sourceActive = true, withSource = true } = {}) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   return browserDb(async (db) => {
     await db.insert(s.proposals).values([
-      { id: source, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closing", active: sourceActive },
-      { id: other, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal", stage: "negotiation", active: !sourceActive },
+      { id: source, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: sourceActive },
+      { id: other, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal", active: !sourceActive },
     ]);
     // The version the BEO was built from, for "(v1, active)".
     await db.insert(s.proposalVersions).values({ id: sourceVersion, proposalId: source, number: 1, status: "ready", completedAt: new Date(),

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
 import { kitRequirements, scalesWithGuests } from "../../../shared/inventory-requirements";
@@ -57,7 +57,7 @@ import { loadCatalog } from "../inventory/catalog";
 import { hiddenCardsOfEvents } from "./event-cards";
 import { groupBy, indexBy } from "../core/paging";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
-import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
+import { decidingFirst, eventOfProposalSql, leadNotLost, proposalsOfEvents } from "../sales/proposal-lead";
 
 // The inventory pull list. Generated from the event's mapped proposal
 // when planning starts, editable by hand, and rebuilt on request with a preview of
@@ -90,9 +90,9 @@ async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: 
   await requestEventRecompute(tx, eventId);
 }
 
-// The proposal whose mapping feeds the event: the newest one of the event's
-// lead that isn't lost and whose mapping matches its current version. null when
-// there is none.
+// The proposal whose mapping feeds the event: of the event's lead's proposals
+// (while it isn't Lost) whose mapping matches their current version, the
+// deciding one. null when there is none.
 async function eventProposalSource(db: DbLike, eventId: string) {
   const rows = await db
     .select({
@@ -106,10 +106,10 @@ async function eventProposalSource(db: DbLike, eventId: string) {
       and(
         proposalsOfEvents([eventId]),
         isNull(proposals.archivedAt),
-        ne(proposals.stage, "lost"),
+        leadNotLost,
       ),
     )
-    .orderBy(sql`${proposals.createdAt} desc`);
+    .orderBy(...decidingFirst);
   return rows.find((row) => row.mappedVersionId === row.currentVersionId) ?? null;
 }
 
@@ -130,8 +130,8 @@ export async function eventsProposalVersions(db: DbLike, eventIds: string[]): Pr
     .from(proposals)
     .innerJoin(proposalMappings, and(eq(proposalMappings.proposalId, proposals.id), eq(proposalMappings.versionId, proposals.currentVersionId)))
     .innerJoin(proposalVersions, eq(proposalVersions.id, proposalMappings.versionId))
-    .where(and(proposalsOfEvents(eventIds), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
-    .orderBy(sql`${proposals.createdAt} desc`);
+    .where(and(proposalsOfEvents(eventIds), isNull(proposals.archivedAt), leadNotLost))
+    .orderBy(...decidingFirst);
   const seen = new Set<string>();
   for (const { eventId, number } of rows) {
     if (!eventId || seen.has(eventId)) continue;
@@ -161,10 +161,10 @@ export async function eventsProposalLines(
       and(
         proposalsOfEvents(eventIds),
         isNull(proposals.archivedAt),
-        ne(proposals.stage, "lost"),
+        leadNotLost,
       ),
     )
-    .orderBy(sql`${proposals.createdAt} desc`);
+    .orderBy(...decidingFirst);
   for (const row of rows)
     if (row.eventId && !result.has(row.eventId) && row.mappedVersionId === row.currentVersionId)
       result.set(row.eventId, row.data.lines);

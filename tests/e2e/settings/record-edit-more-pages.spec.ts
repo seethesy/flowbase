@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "../auth-fixture";
-import type { Locator } from "@playwright/test";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
 import * as s from "../../../worker/db/schema";
@@ -27,52 +26,6 @@ const layoutWith = (factsCard: string, facts: string[], moved?: string) => ({
   ],
   fieldBoxes: { [factsCard]: { grid: { cols: [5000, 5000], rows: [600], regions: [] }, boxes: facts.map((field, i) => ({ id: `field-${i + 1}`, kind: "field", field, x: i, y: 0, w: 1, h: 1 })) } },
 });
-
-async function checkEditMode(
-  page: Page,
-  scope: Page | Locator,
-  {
-    api,
-    factsCard,
-    moved,
-    movedValue,
-    movedShown = movedValue,
-    facts,
-    factsValue,
-    hidden,
-  }: { api: RegExp; factsCard: string; moved: string; movedValue: string; movedShown?: string; facts: string; factsValue: string; hidden?: string },
-) {
-  const factsLocator = scope.locator(`[data-field-card="${factsCard}"]`);
-  const card = scope.locator('[data-card-id="card-1"]');
-  await expect(card).toBeVisible();
-  await scope.getByRole("button", { name: "Edit", exact: true }).click();
-  // The moved field's input is in the card, not in the field card.
-  await expect(card.getByLabel(moved, { exact: true })).toBeVisible();
-  await expect(factsLocator.getByLabel(moved, { exact: true })).toHaveCount(0);
-  // A field no box shows has no input.
-  if (hidden) await expect(scope.getByLabel(hidden, { exact: true })).toHaveCount(0);
-  // Edits in two cards, one request.
-  const writes: string[] = [];
-  page.on("request", (request) => {
-    if (api.test(request.url()) && ["PUT", "PATCH"].includes(request.method())) writes.push(request.url());
-  });
-  await card.getByLabel(moved, { exact: true }).fill(movedValue);
-  await factsLocator.getByLabel(facts, { exact: true }).fill(factsValue);
-  await scope.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card.getByText(movedShown, { exact: true })).toBeVisible();
-  await expect(factsLocator.getByText(factsValue, { exact: true })).toBeVisible();
-  expect(writes).toHaveLength(1);
-
-  // Cancel discards both.
-  await scope.getByRole("button", { name: "Edit", exact: true }).click();
-  await card.getByLabel(moved, { exact: true }).fill("Discarded");
-  await factsLocator.getByLabel(facts, { exact: true }).fill("Discarded too");
-  await scope.getByRole("button", { name: "Cancel", exact: true }).click();
-  await answerDialog(page, "Discard");
-  await expect(card.getByText(movedShown, { exact: true })).toBeVisible();
-  await expect(factsLocator.getByText(factsValue, { exact: true })).toBeVisible();
-  expect(writes).toHaveLength(1);
-}
 
 // Page-wide Edit on the inventory item and staff pages (the
 // header's Edit, Cancel and Save changes) follows the layout the same way: a
@@ -157,24 +110,17 @@ test("proposal page facts follow the layout (page)", async ({ page }) => {
     await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
   await page.goto(`/#/proposals/${proposalId}`);
-  expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["title", "stage"], "notes"))).status).toBe(200);
+  // Title is the proposal's one typed field: in a "This record" card, its input
+  // is there and not in Proposal details. The proposal has no Notes field.
+  expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["currentVersion", "createdAt"], "title"))).status).toBe(200);
   await page.reload();
-  // The proposal's own page.
-  const drawer = page.locator("#main-content");
-  await checkEditMode(page, drawer, {
-    api: /\/api\/proposals\/[^/]+$/,
-    factsCard: "proposal-facts",
-    moved: "Notes",
-    movedValue: "Send with the tasting menu",
-    facts: "Title",
-    factsValue: "Gala proposal v2",
-  });
-
-  // With Notes in no box, Edit mode has no Notes input.
-  expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["title", "stage"]))).status).toBe(200);
-  await page.reload();
-  await expect(drawer).toBeVisible();
-  await drawer.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(drawer.getByLabel("Title", { exact: true })).toBeVisible();
-  await expect(drawer.getByLabel("Notes", { exact: true })).toHaveCount(0);
+  const main = page.locator("#main-content");
+  const card = main.locator('[data-card-id="card-1"]');
+  const facts = main.locator('[data-block-id="proposal-facts"]');
+  await facts.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(facts.getByLabel("Title", { exact: true })).toHaveCount(0);
+  await expect(facts.getByLabel("Notes", { exact: true })).toHaveCount(0);
+  await card.getByLabel("Title", { exact: true }).fill("Gala proposal v2");
+  await facts.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(card.getByText("Gala proposal v2", { exact: true })).toBeVisible();
 });

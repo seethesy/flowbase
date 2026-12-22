@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
-import { approvalRequests, drinkPackages, eventDrinks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
+import { drinkPackages, eventDrinks, leads, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -22,11 +22,10 @@ const template = Buffer.from(syntheticProposalTemplate());
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
     await db.update(proposals).set({ currentVersionId: gala.v1 }).where(eq(proposals.id, gala.proposal));
-    await db.insert(approvalRequests).values({ subjectType: "proposal_version", subjectId: gala.v1, summary: "Gala", approverRole: "admin", status: "approved" });
   });
 }
 
@@ -50,7 +49,6 @@ test("Edit (was Edit document) on a Word version shows it read-only, with no Sav
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
-  await expect(page.getByTestId("proposal-approval")).toHaveText("Approved");
   await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
 
@@ -84,9 +82,9 @@ test("the read-only note offers New from template to whoever may upload a versio
   await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
 });
 
-test("at a stage that takes no versions, the note doesn't offer New from template", async ({ page }) => {
+test("once the lead is Lost, the note doesn't offer New from template", async ({ page }) => {
   await seedProposal();
-  await browserDb((db) => db.update(proposals).set({ stage: "lost" }).where(eq(proposals.id, gala.proposal)));
+  await browserDb((db) => db.update(leads).set({ status: "lost" }).where(eq(leads.id, leadIdOf(fallGala().id))));
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit`);
   await expect(documentBox(page)).toContainText(TEMPLATE_MENU_LINE);
@@ -124,7 +122,7 @@ async function seedSmallProposal() {
       name: "Synthetic mocktail duo", type: "non_alcoholic", pricing: { mode: "per_guest", priceCents: 1_000 }, lines: [], menuItems: [lemonade.id],
     }).returning();
     await db.insert(eventDrinks).values({ eventId: fallGala().id, value: { packages: [{ packageId: duo.id, quantities: {}, removed: [] }], extras: [], custom: [] } });
-    await db.insert(proposals).values({ id: small.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: small.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(proposalVersions).values({ id: small.v1, proposalId: small.proposal, number: 1, status: "ready", pdf, completedAt: new Date(), document, templateVersionId: template.id });
     await db.update(proposals).set({ currentVersionId: small.v1 }).where(eq(proposals.id, small.proposal));
   });

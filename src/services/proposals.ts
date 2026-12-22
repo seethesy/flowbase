@@ -11,10 +11,7 @@ import {
   proposalUploadTicketSchema,
   type ProposalCreateInput,
   type ProposalInput,
-  type ProposalImportStageInput,
-  type ProposalStageChangeInput,
   type ProposalUploadInput,
-  type ProposalSentInput,
 } from "../../shared/proposals";
 import { at, query, request } from "./core";
 import { usageStep } from "../app/usage";
@@ -25,7 +22,7 @@ import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import type { ProposalGenerateInput } from "../../shared/proposal-pricing";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
-import { contractSchema, addendumSchema, openAddendumSchema, type RecordContractInput } from "../../shared/contracts";
+import { contractSchema, addendumSchema, openAddendumSchema } from "../../shared/contracts";
 
 // Proposals and their versions.
 export const proposalsApi = {
@@ -66,20 +63,11 @@ export const proposalsApi = {
   // The same before a proposal exists (the bulk import's review).
   catalogAll: () => request(proposalCatalogSchema, "/api/proposals/catalog"),
   saveMapping: (id: string, input: ProposalMapping) => request(proposalMappingSchema, at("proposals", id, "mapping"), "PUT", input),
-  // The event's BEO from this proposal (Closing or Closed).
+  // The event's BEO from this proposal.
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
-  submit: (id: string) => request(proposalDetailSchema, at("proposals", id, "submit"), "POST", {}),
-  recordSent: (id: string, input: ProposalSentInput) =>
-    request(proposalDetailSchema, at("proposals", id, "sent"), "POST", input).then((proposal) => {
-      usageStep("proposal.sent", { kind: "proposal", id });
-      return proposal;
-    }),
   contracts: (eventId: string) => request(contractSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/contracts`),
-  recordContract: (id: string, input: RecordContractInput) => request(contractSchema, at("proposals", id, "contracts"), "POST", input),
   addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
   openAddendums: () => request(openAddendumSchema.array(), "/api/proposals/addendums/open"),
-  recordAddendum: (eventId: string, input: { proposalVersionId: string; changeIds: string[]; sentAt: string }) =>
-    request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`, "POST", input),
   signAddendum: (eventId: string, id: string, signedAt: string) =>
     request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
   create: (input: ProposalCreateInput) =>
@@ -92,11 +80,6 @@ export const proposalsApi = {
   // A new version from the template with these priced lines.
   generate: (id: string, input: ProposalGenerateInput) =>
     request(proposalDetailSchema, at("proposals", id, "generate"), "POST", input),
-  changeStage: (id: string, input: ProposalStageChangeInput) =>
-    request(proposalDetailSchema, at("proposals", id, "stage"), "POST", input),
-  // Settings › Imports sets an imported proposal's stage.
-  importStage: (id: string, input: ProposalImportStageInput) =>
-    request(proposalDetailSchema, at("proposals", id, "import-stage"), "POST", input),
   startUpload: (id: string, input: ProposalUploadInput) =>
     request(
       proposalUploadTicketSchema,

@@ -15,15 +15,17 @@ export const confirmArchive = (name: string) =>
     cancelLabel: <T id="events.confirm-archive.cancel">Cancel</T>,
   });
 
-// Lost: the optional reason ("" when left empty), or null for Cancel. No
-// reason is required anywhere. `count` asks for several
-// selected records at once.
+// Lost: why (kept as the lead's Lost reason), or null for Cancel. `count` asks
+// once for several selected leads.
 export const confirmLost = (target: { name: string } | { count: number }) =>
   promptDialog({
     title: "name" in target
       ? <T id="events.confirm-lost.title" values={{ name: target.name }}>{"Mark {name} as Lost?"}</T>
       : <T id="events.confirm-lost.title-many" values={{ count: target.count }}>{"Mark {count} records as Lost?"}</T>,
-    input: { label: <T id="events.confirm-lost.reason">Reason (optional)</T>, ariaLabel: "Reason (optional)", maxLength: 1000 },
+    input: {
+      label: <T id="events.confirm-lost.why">Why was it lost? *</T>, ariaLabel: "Why was it lost?", maxLength: 1000,
+      required: <T id="events.confirm-lost.why-missing">Enter why it was lost.</T>,
+    },
     confirmLabel: <T id="events.confirm-lost.mark-lost">Mark lost</T>,
     cancelLabel: <T id="events.confirm-lost.cancel">Cancel</T>,
   });

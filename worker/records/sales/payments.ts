@@ -1,5 +1,5 @@
 import { syncInvoicePayments } from "./invoices";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
@@ -35,7 +35,7 @@ import { can } from "../../policy";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { getSettings } from "../settings/settings";
 import { salespersonIdsSql } from "./salespeople";
-import { proposalsOfEvents } from "./proposal-lead";
+import { leadNotLost, proposalsOfEvents } from "./proposal-lead";
 import { groupBy } from "../core/paging";
 
 // The payment schedule and payment log and the reminders and overdue
@@ -119,7 +119,7 @@ async function paymentsOf(
         and(
           proposalsOfEvents([eventId]),
           isNull(proposals.archivedAt),
-          ne(proposals.stage, "lost"),
+          leadNotLost,
         ),
       )
       .orderBy(asc(proposals.createdAt));

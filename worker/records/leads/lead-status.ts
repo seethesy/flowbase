@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { leadStatusLabels, type LeadStatus } from "../../../shared/leads";
+import type { StatusRecordsInput } from "../../../shared/contracts";
 import type { PaymentMethod } from "../../../shared/payments";
-import { pipelineStatuses } from "../../../shared/pipeline";
 import { writeAudit } from "../../audit/log";
 import type { DbLike } from "../../db/client";
 import { leads, leadStatusHistory } from "../../db/schema";
@@ -25,9 +25,9 @@ export type LeadStatusMove = {
   paymentMethod?: PaymentMethod | null;
   // The lead's event made the change: the event isn't moved back.
   fromEvent?: boolean;
-  // The person whose action set off a change the system made (moving or
-  // signing a proposal): what the change makes for the event is theirs.
-  by?: Actor | null;
+  // What the person's move records on the lead's Active proposal: when it was
+  // sent (P Sent, Closed) and its signed contract (Closed).
+  records?: StatusRecordsInput;
 };
 
 // The event a status change just made, for the "Event created" notice.
@@ -50,6 +50,10 @@ export async function changeLeadStatusTx(tx: DbLike, id: string, change: LeadSta
   if (current.status === change.to) throw sameStatus(change.to);
   const from = current.status;
   const { to, reason, manual, actor } = change;
+  if (actor && change.records?.sent && (to === "p_sent" || to === "closed")) {
+    const { recordSentOnMove } = await import("../sales/contracts");
+    await recordSentOnMove(tx, actor, id, change.records.sent);
+  }
   const before = await leadSnapshot(tx, id);
   await tx
     .update(leads)
@@ -76,50 +80,22 @@ export async function changeLeadStatusTx(tx: DbLike, id: string, change: LeadSta
     entityId: id,
     data: { from, to, manual, ...(to === "lost" && { reason }) },
   });
-  // A person's change moves the lead's proposals with it; an automatic change
-  // (a proposal, contract or payment moving the lead) never syncs back, so
-  // nothing loops. Reaching P Creation by any path starts the lead's proposal,
-  // unless it already has an open one.
-  if (manual && actor) {
-    const { syncProposalsFromLead } = await import("../sales/proposals");
-    await syncProposalsFromLead(tx, actor, id, { to, reason });
-  }
+  // Reaching P Creation by any path starts the lead's proposal, unless it
+  // already has one.
   if (to === "p_creation") {
     const { startProposalAtPCreation } = await import("../sales/proposals");
     await startProposalAtPCreation(tx, actor, id);
   }
   // The lead's event is made the first time the lead reaches Closing or Closed
   // and follows it from then on (lead-event.ts).
-  if (change.fromEvent) return { from, eventCreated: null };
-  const { syncLeadEvent } = await import("./lead-event");
-  const eventCreated = await syncLeadEvent(tx, id, { to, actor, by: change.by, paymentMethod: change.paymentMethod });
-  return { from, eventCreated };
-}
-
-// The system moving a lead along the forward chain, for the features that drive
-// it (proposals, contracts, payments): the next status, or Lost from any status
-// before Closed. Anything else is refused.
-const chain: LeadStatus[] = pipelineStatuses.filter((status) => status !== "lost");
-export const automaticNextLeadStatuses = (from: LeadStatus): LeadStatus[] => {
-  const index = chain.indexOf(from);
-  if (index < 0 || from === "closed") return [];
-  return [chain[index + 1], "lost"];
-};
-
-export async function advanceLeadStatus(tx: DbLike, id: string, to: LeadStatus, reason = "", by: Actor | null = null) {
-  const current = await lockLead(tx, id);
-  const allowed = automaticNextLeadStatuses(current.status);
-  if (!allowed.includes(to)) {
-    if (current.status === to) throw sameStatus(to);
-    throw new ApiError(
-      409,
-      "INVALID_TRANSITION",
-      `A lead can't move automatically from ${leadStatusLabels[current.status]} to ${leadStatusLabels[to]}. ` +
-        (allowed.length
-          ? `Allowed next statuses: ${allowed.map((status) => leadStatusLabels[status]).join(", ")}.`
-          : `${leadStatusLabels[current.status]} is final.`),
-      { allowed },
-    );
+  let eventCreated: LeadEventCreated | null = null;
+  if (!change.fromEvent) {
+    const { syncLeadEvent } = await import("./lead-event");
+    eventCreated = await syncLeadEvent(tx, id, { to, actor, paymentMethod: change.paymentMethod });
   }
-  return changeLeadStatusTx(tx, id, { to, reason, manual: false, actor: null, by });
+  if (actor && change.records?.contract && to === "closed") {
+    const { recordContractOnMove } = await import("../sales/contracts");
+    await recordContractOnMove(tx, actor, id, change.records.contract);
+  }
+  return { from, eventCreated };
 }

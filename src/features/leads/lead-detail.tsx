@@ -127,7 +127,7 @@ export function LeadDetail() {
         {l.archivedAt && <span className="badge error"><T id="lead-detail.lead-detail.archived">Archived</T></span>}
       </div>
       <ErrorText message={statusError} />
-      {status.alert}
+      {status.dialog}
     </div></div>
   );
   return (

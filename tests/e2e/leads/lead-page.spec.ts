@@ -1,12 +1,14 @@
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
-import { lead } from "../fixtures";
-import { browserDb, seedLeads } from "../database";
+import { choose } from "../dropdown";
+import { fallGala, juniper, lead } from "../fixtures";
+import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
 import { block, cancelRecord, editRecord } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
+import { DOCX_TYPE } from "../../../shared/proposals";
 
 // The lead page, /leads/:id: the lead's cards, its status picker, its proposal
 // and the banner to its event.
@@ -58,25 +60,83 @@ test("picking Closing makes the event: a toast with Open, and the lead page then
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
 });
 
-test("moving to P Sent before the proposal is sent asks first: Dismiss keeps the status, Already sent moves it", async ({ page }) => {
+// A lead with an Active proposal of one version, and an older one beside it.
+const proposalIds = { active: "f0000000-0000-4000-8000-000000001026", other: "f0000000-0000-4000-8000-000000001027", version: "a0000000-0000-4000-8000-000000001026" };
+async function seedProposals(leadId: string) {
+  await browserDb(async (db) => {
+    await db.insert(s.proposals).values([
+      { id: proposalIds.other, leadId, title: "Buffet proposal", active: false },
+      { id: proposalIds.active, leadId, title: "Plated proposal", active: true },
+    ]);
+    await db.insert(s.proposalVersions).values({ id: proposalIds.version, proposalId: proposalIds.active, number: 1, status: "ready", completedAt: new Date(),
+      docx: { key: "proposal/plated/v1/proposal.docx", fileName: "Plated.docx", contentType: DOCX_TYPE, size: 10 } });
+    await db.update(s.proposals).set({ currentVersionId: proposalIds.version }).where(eq(s.proposals.id, proposalIds.active));
+  });
+}
+const pickStatus = async (page: Page, name: string) => {
+  await leadStatus(page).click();
+  await page.getByRole("listbox").last().getByRole("option", { name, exact: true }).click();
+};
+
+test("moving to P Sent asks when and how it was sent, and the Active proposal shows it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const sol = lead({ name: "Sol Sent", status: "pitching" });
+  await seedLeads([sol]);
+  await seedProposals(sol.id);
+  await page.goto(`/#/leads/${sol.id}`);
+  await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
+  await pickStatus(page, "P Sent");
+  const form = page.getByRole("dialog", { name: "Record the proposal as sent" });
+  await expect(form).toContainText("Plated proposal");
+  await expectNoCrowding(form);
+  // Cancel leaves the lead where it was.
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
+  await pickStatus(page, "P Sent");
+  await form.getByLabel("Sent date").fill("2026-11-03");
+  await choose(form.getByRole("combobox", { name: "How it was sent" }), { label: "Google Docs" });
+  await form.getByRole("button", { name: "Save" }).click();
+  await expect(leadStatus(page)).toHaveAttribute("data-value", "p_sent");
+  await page.goto(`/#/proposals/${proposalIds.active}`);
+  await expect(page.locator('[data-block-id="proposal-facts"]')).toContainText("Nov 3, 2026 by Google Docs");
+  await page.goto(`/#/proposals/${proposalIds.other}`);
+  await expect(page.getByRole("heading", { name: "Buffet proposal", level: 1 })).toBeVisible();
+  await expect(page.locator('[data-block-id="proposal-facts"]')).not.toContainText("Google Docs");
+});
+
+test("a lead with no proposal moves to P Sent with nothing asked", async ({ page }) => {
   const sol = lead({ name: "Sol Sent", status: "pitching" });
   await seedLeads([sol]);
   await page.goto(`/#/leads/${sol.id}`);
-  const status = leadStatus(page);
-  await expect(status).toHaveAttribute("data-value", "pitching");
-  const choosePSent = async () => {
-    await status.click();
-    await page.getByRole("listbox").last().getByRole("option", { name: "P Sent", exact: true }).click();
-  };
-  await choosePSent();
-  const alert = page.getByRole("alertdialog");
-  await expect(alert).toHaveText(/The proposal for this lead has not been sent\. Proceed\?/);
-  await alert.getByRole("button", { name: "Dismiss" }).click();
-  await expect(alert).toHaveCount(0);
-  await expect(status).toHaveAttribute("data-value", "pitching");
-  await choosePSent();
+  await pickStatus(page, "P Sent");
+  await expect(leadStatus(page)).toHaveAttribute("data-value", "p_sent");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("moving to Closed asks for the signed contract, listed in Leads › Contracts with its proposal", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
+  const leadId = leadIdOf(fallGala().id);
+  await seedProposals(leadId);
+  await page.goto(`/#/leads/${leadId}`);
+  await expect(leadStatus(page)).toHaveAttribute("data-value", "closing");
+  await pickStatus(page, "Closed");
+  // No payment is recorded yet: asked first, as before.
   await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
-  await expect(status).toHaveAttribute("data-value", "p_sent");
+  const form = page.getByRole("dialog", { name: "Record signed contract" });
+  // The proposal has no sent date, so the form asks for it too.
+  await form.getByLabel("Sent date").fill("2026-11-03");
+  await form.getByLabel("Client signed date").fill("2026-11-05");
+  await form.getByLabel("Client signer").fill("Cleo Client");
+  await form.getByLabel("Salesperson signer").fill("Sam Seller");
+  await expectNoCrowding(form);
+  await form.getByRole("button", { name: "Record booking" }).click();
+  await expect(leadStatus(page)).toHaveAttribute("data-value", "closed");
+  await page.goto("/#/leads/contracts");
+  const row = page.getByRole("row", { name: /Fall gala/ });
+  await expect(row).toContainText("Plated proposal");
+  await expect(row).toContainText("Nov 5, 2026");
 });
 
 test("Open proposal opens the proposal editor for the lead's proposal", async ({ page }) => {
@@ -84,7 +144,7 @@ test("Open proposal opens the proposal editor for the lead's proposal", async ({
   const proposalId = "f0000000-0000-4000-8000-000000000898";
   await seedLeads([pia]);
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: pia.id, title: "Pia's proposal", stage: "p_creation", active: true });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: pia.id, title: "Pia's proposal", active: true });
   });
   await page.goto(`/#/leads/${pia.id}`);
   await expect(card(page, "Proposal")).toContainText("Pia's proposal");

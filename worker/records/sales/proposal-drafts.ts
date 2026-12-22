@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { uploadableProposalStages, DOCX_TYPE } from "../../../shared/proposals";
+import { DOCX_TYPE } from "../../../shared/proposals";
 import {
   durationText,
   longDate,
@@ -24,6 +24,7 @@ import {
   venues,
 } from "../../db/schema";
 import { addPricingTable, fillDocxTemplate, isPricingPlaceholder } from "./proposal-draft-docx";
+import { leadNotLost } from "./proposal-lead";
 import { eventDrinksFor } from "../events/drinks";
 import { leadTitle } from "../leads/lead-columns";
 import { drinkPackageLines, pricingOf, syncDrinkLines, type PricedLine, type ProposalPricing } from "../../../shared/proposal-pricing";
@@ -195,7 +196,6 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
       id: proposals.id,
       leadId: proposals.leadId,
       title: proposals.title,
-      stage: proposals.stage,
       currentVersionId: proposals.currentVersionId,
       active: proposals.active,
       draft: proposalVersions.draft,
@@ -203,9 +203,8 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
     })
     .from(proposals)
     .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-    .where(and(inArray(proposals.id, proposalIds), isNull(proposals.archivedAt)));
-  const open = rows.filter((row) => (uploadableProposalStages as readonly string[]).includes(row.stage)
-    && (row.currentVersionId === null || row.draft !== null));
+    .where(and(inArray(proposals.id, proposalIds), isNull(proposals.archivedAt), leadNotLost));
+  const open = rows.filter((row) => row.currentVersionId === null || row.draft !== null);
   if (!open.length) return;
   const values = await draftValuesFor(db, [...new Set(open.map((row) => row.leadId))]);
   // The Active proposal's Drinks lines follow its lead's event's Drinks card,

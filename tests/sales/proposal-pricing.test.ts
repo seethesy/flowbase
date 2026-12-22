@@ -10,7 +10,7 @@ import {
   pricingTotals,
   proposalGenerateSchema,
 } from "../../shared/proposal-pricing";
-import { legacyProposalRedirect, proposalPath, proposalUploadRefusal } from "../../shared/proposals";
+import { legacyProposalRedirect, proposalPath } from "../../shared/proposals";
 import { draftTotals, lineDraftsOf, percentRowsOf, pricedLinesOf } from "../../src/features/sales/proposal-edit-fields";
 
 // Priced line items with automatic totals; percentage rows.
@@ -89,9 +89,5 @@ describe("proposal page links", () => {
     expect(legacyProposalRedirect("?tab=files")).toBeNull();
     expect(legacyProposalRedirect("?proposal=")).toBeNull();
     expect(legacyProposalRedirect("")).toBeNull();
-  });
-
-  it("keeps the upload refusal wording", () => {
-    expect(proposalUploadRefusal("lost")).toBe("A Lost proposal takes no new versions.");
   });
 });

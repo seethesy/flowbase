@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
@@ -17,7 +17,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { assertListLabels, ensureListLabel, invalidateSettings } from "../settings/settings";
-import { proposalsOfEvents } from "./proposal-lead";
+import { decidingFirst, leadNotLost, proposalsOfEvents } from "./proposal-lead";
 
 // The Financials card of a Finished event: its revenue, its cost lines and the
 // profit worked out from them (shared/event-financials.ts). Whoever sees the
@@ -27,7 +27,7 @@ import { proposalsOfEvents } from "./proposal-lead";
 type CostLineSave = z.output<typeof costLineInputSchema>;
 
 // The total the revenue starts from: the invoice's once it has lines, else the
-// proposal's (a signed one first, then the active one, then the latest not lost).
+// lead's deciding proposal's (signed, else Active, else newest).
 async function revenuePrefill(db: DbLike, eventId: string): Promise<EventFinancials["prefill"]> {
   const [invoice] = await db.select({ cents: invoices.amountTotal }).from(invoices)
     .where(and(eq(invoices.eventId, eventId), isNull(invoices.archivedAt), eq(invoices.needsLines, false)));
@@ -38,8 +38,8 @@ async function revenuePrefill(db: DbLike, eventId: string): Promise<EventFinanci
   }).from(proposals)
     .innerJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
     .leftJoin(proposalMappings, and(eq(proposalMappings.proposalId, proposals.id), eq(proposalMappings.versionId, proposals.currentVersionId), isNull(proposalMappings.archivedAt)))
-    .where(and(proposalsOfEvents([eventId]), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
-    .orderBy(desc(sql`${proposals.stage} = 'closed'`), desc(proposals.active), desc(proposals.updatedAt))
+    .where(and(proposalsOfEvents([eventId]), isNull(proposals.archivedAt), leadNotLost))
+    .orderBy(...decidingFirst)
     .limit(1);
   const cents = proposal?.priced ?? proposal?.read ?? null;
   return cents === null ? null : { source: "proposal", cents: Number(cents) };

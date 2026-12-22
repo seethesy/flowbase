@@ -1338,6 +1338,44 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.social-leads.unassigned",
       // The recipe book's New recipe button is a New menu (Recipe or Menu item).
       "recipes.recipe-list.new-recipe",
+      // Proposal approval, and Record addendum sent, which the proposal page doesn't offer.
+      "event-proposals.proposal-drawer.record-addendum-sent",
+      "event-proposals.proposal-drawer.save-addendum",
+      "event-proposals.proposal-drawer.sent-date",
+      "event-proposals.proposal-row.approved",
+      "event-proposals.proposal-row.awaiting-approval",
+      "proposal-more.approve",
+      "proposal-more.awaiting-approval",
+      "proposal-more.request-approval",
+      "proposal-more.review.description",
+      "proposal-more.review.title",
+      "proposal-more.why.addendum",
+      "proposal-more.why.approved",
+      "proposal-more.why.pending",
+      "proposal-review.proposal-review.submit-for-approval",
+      "proposals.library.approved",
+      // The proposal's plain notes field, now its Notes card.
+      "event-proposals.proposal-drawer.notes",
+      "event-proposals.proposal-form.notes",
+      "proposals.new-proposal.notes",
+      // The proposal's BEO field and its button.
+      "proposal-more.why.generate-beo",
+      "proposal-page.glance.no-beo",
+      // A proposal has no status of its own: the forms open from its lead's status.
+      "event-proposals.proposal-drawer.lost",
+      "event-proposals.proposal-drawer.mark-lost",
+      "event-proposals.proposal-drawer.marking-this-proposal-lost-is",
+      "event-proposals.proposal-drawer.why-was-it-lost",
+      "event-proposals.proposal-form.the-proposal-itself-is-written",
+      "events.confirm-lost.reason",
+      "events.unsent-alert.proposal",
+      "imports.files.column-stage",
+      "proposal-page.glance.since",
+      "proposal-status.lost.title",
+      "sales.sales-reports.pipeline-by-proposal-stage",
+      "sales.sales-reports.stage",
+      // A PDF proposal opens in the proposal editor.
+      "proposal-editor.page.pdf-only",
     ],
     blocks: [
       // A note's History opens from the note's footer.
