@@ -89,12 +89,9 @@ describe("a BEO with something in every section", () => {
 });
 
 describe("a BEO with almost nothing in it", () => {
-  it("opens and prints with its event's name and day, and has the cards to fill in", () => {
+  it("prints its event's name and day, and has the cards to fill in", () => {
     const beo = olderBeo(emptyBeoView());
-    const text = plainText(drawn(beo).body);
-    expect(text).toContain("Sample Harbor Reunion");
-    expect(text).toContain("Set up: TBD");
-    expect(text).not.toMatch(/undefined|null|NaN/);
+    expect(plainText(drawn(beo).body)).toBe("Sample Harbor Reunion\nSaturday, May 8, 2027 · 5:00 PM – 10:00 PM");
     expect(beoEditorSections(blocks, beo.context.document).map((section) => section.key))
       .toEqual(expect.arrayContaining(["summary", "timeline", "run_of_show", "layout", "setup", "cleanup", "custom", "notes"]));
     expect(drawn(olderBeo(emptyBeoView(), { stored: ownBeoDocument(beo.context.document) }))).toEqual(drawn(beo));
