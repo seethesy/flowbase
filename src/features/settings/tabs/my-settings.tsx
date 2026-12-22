@@ -4,10 +4,11 @@ import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { Button, ErrorText, Section } from "../../../components/shared";
 import { T, useCopy } from "../../../app/copy";
 import { useAppearance } from "../../../app/appearance";
-import { useSounds } from "../../../app/sound-setting";
+import { chooseSound, useSounds } from "../../../app/sound-setting";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { SegmentedControl } from "../../../components/ui/segmented-control";
 import type { Appearance } from "../../../../shared/appearance";
+import type { SoundSwitch } from "../../../../shared/sounds";
 import { usePermissions } from "../../../app/permissions";
 import { useResource } from "../../../app/useResource";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
@@ -31,7 +32,7 @@ export function MySettingsPage() {
     {google.data?.configured && <Block id="google-calendar" name="Google Calendar" h={6}><GoogleCalendarCard /></Block>}
     {can("events.read") && <Block id="calendar-feed" name="Calendar feed" h={7}><CalendarFeedCard /></Block>}
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
-    <Block id="sounds" name="Sounds" h={4}><SoundsCard /></Block>
+    <Block id="sounds" name="Sounds" h={6}><SoundsCard /></Block>
   </PageGrid>;
 }
 
@@ -148,28 +149,34 @@ function AppearanceCard() {
   );
 }
 
-// Sounds: the app's soft sounds on presses, saves, deletes, errors, page
-// changes and new messages; on by default. Like Appearance it switches at
-// once, is remembered in this browser and saved on the person's user. The
-// profile menu has the same switch.
+// Sounds: Sound effects (presses, saves, deletes, errors, page changes and the
+// first load; off by default) and Message sounds (on by default). Like
+// Appearance each switches at once, is remembered in this browser and saved on
+// the person's user. The profile menu has the same two switches.
 function SoundsCard() {
-  const [on, choose] = useSounds();
+  const sounds = useSounds();
   const [error, setError] = useState("");
-  const toggle = async (next: boolean) => {
+  const toggle = async (which: SoundSwitch, on: boolean) => {
     setError("");
     try {
-      await choose(next);
+      await chooseSound(which, on);
     } catch (cause) {
       setError((cause as Error).message);
     }
   };
   return (
     <Section title={<T id="settings.sounds.title">Sounds</T>} collapsible>
-      <p className="settings-hint"><T id="settings.sounds.hint">Soft sounds when you press a button, save, delete, change page, get an error or receive a new message. They follow your device's volume.</T></p>
-      <label className="settings-sounds">
-        <RoundCheck role="switch" checked={on} onChange={(event) => void toggle(event.target.checked)} />
-        <span><T id="settings.sounds.switch">Play sounds</T></span>
-      </label>
+      <p className="settings-hint"><T id="settings.sounds.hint">Sound effects play when you press a button, save, delete, change page, get an error or open the app. Message sounds play when a new message or notification arrives. Both follow your device's volume.</T></p>
+      <div className="settings-sounds">
+        <label>
+          <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => void toggle("soundEffects", event.target.checked)} />
+          <span><T id="settings.sounds.effects">Sound effects</T></span>
+        </label>
+        <label>
+          <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => void toggle("messageSounds", event.target.checked)} />
+          <span><T id="settings.sounds.messages">Message sounds</T></span>
+        </label>
+      </div>
       <ErrorText message={error} />
     </Section>
   );

@@ -1,14 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { onEntranceFade, plainPath } from "./entrance";
 import { onPageCrossfade, onPlainPageChange } from "./page-transition";
-import { playSound, pressed, setQuietWhen, unlockAudio } from "./sounds";
+import { keyPressTarget, playSound, pressed, setQuietWhen, unlockAudio } from "./sounds";
 
 // Where the app's moments meet the sounds (sounds.ts), started once at start-up
 // (main.tsx), before the first-load entrance can fade:
 //   - the dark screen starting to fade plays Whoosh and note;
-//   - a page change plays Whisper, as its crossfade starts or, with no
+//   - a page change plays Low whisper, as its crossfade starts or, with no
 //     crossfade, as the page changes;
-//   - any press of a button or toggle plays Pop unless it has a sound of its own;
+//   - any press of a button, a link drawn as one or a toggle plays Pop unless
+//     it has a sound of its own;
 //   - more unread messages or notifications than before plays Bubble, however
 //     they arrived (a live ping or a poll);
 //   - saves, creations, deletes and errors play theirs where they happen
@@ -48,8 +49,21 @@ export function startSoundCues(client: QueryClient): () => void {
   setQuietWhen(() => editorOpen() || onPlainPage());
   const unlock = () => unlockAudio();
   const press = (event: MouseEvent) => pressed(event.target);
+  // Enter and Space on a button click it, so `press` hears them. A control
+  // that handles the key itself (a dropdown) cancels that click: its press is
+  // read before its handlers run and counted once they have taken the key.
+  let keyed: Element | null = null;
+  const keyDown = (event: KeyboardEvent) => {
+    keyed = keyPressTarget(event);
+  };
+  const keyTaken = (event: KeyboardEvent) => {
+    if (keyed && event.defaultPrevented) pressed(keyed);
+    keyed = null;
+  };
   document.addEventListener("pointerdown", unlock, true);
   document.addEventListener("keydown", unlock, true);
+  document.addEventListener("keydown", keyDown, true);
+  document.addEventListener("keydown", keyTaken);
   document.addEventListener("click", press, true);
   const stops = [
     onEntranceFade(() => playSound("entrance")),
@@ -60,6 +74,8 @@ export function startSoundCues(client: QueryClient): () => void {
   return () => {
     document.removeEventListener("pointerdown", unlock, true);
     document.removeEventListener("keydown", unlock, true);
+    document.removeEventListener("keydown", keyDown, true);
+    document.removeEventListener("keydown", keyTaken);
     document.removeEventListener("click", press, true);
     stops.forEach((stop) => stop());
   };

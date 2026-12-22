@@ -202,8 +202,13 @@
 /* A usage limit's box with its unit beside it. */
 .usage-limit { display: inline-flex; align-items: center; gap: 8px; }
 .usage-limit input { width: 160px; }
-/* My settings › Sounds: the switch and its label on one line. */
+/* My settings › Sounds: one line per switch, each with its label. */
 .settings-sounds {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.settings-sounds label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
