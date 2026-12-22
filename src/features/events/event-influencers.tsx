@@ -83,7 +83,7 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
                     </small>
                   </span>
                   {writer && (
-                    <Dropdown variant="filter" className="event-influencer__menu" aria-label={`More for ${tag.name}`} value=""
+                    <Dropdown variant="button" className="event-influencer__menu" aria-label={`More for ${tag.name}`} value=""
                       summary={<MoreHorizontal size={16} aria-hidden="true" />}
                       options={[
                         { value: "add-post", label: <T id="event-influencers.add-post">Add post</T>, text: "Add post" },

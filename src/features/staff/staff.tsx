@@ -234,7 +234,7 @@ export function StaffDirectory() {
       >
         {/* Invite staff is the main button; More holds Add without an account. */}
         {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite staff</T></Button>}
-        {manage && <Dropdown aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
+        {manage && <Dropdown variant="button" aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
           options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add without an account</T>, text: "Add without an account" }]}
           onValueChange={(choice) => choice === "add" && setAdding(true)} />}
       </PageHeader>

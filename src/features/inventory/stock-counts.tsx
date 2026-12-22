@@ -62,7 +62,7 @@ export function StartCount({ kind = "location" }: { kind?: SectionKind }) {
       {/* the menu asks "Count which locations?" above the
           locations instead of repeating its own label as a ticked option. */}
       <Dropdown
-        variant="filter"
+        variant="button"
         aria-label="Start stock count"
         value=""
         summary={<T id="stock-counts.start-count.start-stock-count">Start stock count</T>}

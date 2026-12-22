@@ -81,6 +81,9 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .fb-select--primary:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); }
 .fb-select--primary .fb-select__value { display: inline-flex; align-items: center; gap: var(--gap-control); }
 .fb-select--primary .fb-select__chevron { color: var(--on-fill); }
+/* A menu that is a button (Documents, More): the outline button's look
+   (.btn-outline, on the same element) with the chevron. */
+.fb-select--button .fb-select__value { display: inline-flex; align-items: center; gap: var(--gap-control); }
 .fb-select-pill { display: inline-flex; width: max-content; }
 .fb-select-pill.status-pill { min-height: 22px; padding: 2px 10px; }
 .fb-select-list { z-index: var(--z-menu); display: flex; flex-direction: column; overflow: hidden; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px var(--menu-shadow); font-size: 12px; }
@@ -377,6 +380,10 @@ strong {
 }
 .logo-dot {
   color: var(--sidebar-accent);
+}
+/* A window too short for the sidebar scrolls it; nothing in it shrinks. */
+.sidebar > * {
+  flex-shrink: 0;
 }
 .nav-label {
   font-size: 9px;
@@ -765,7 +772,8 @@ strong {
 .record-page-heading .record-summary { display: flex; align-items: center; gap: 12px; }
 .page-header-order { display: flex; flex-wrap: wrap; gap: 8px; }
 .fixed-page-header .page-header-action[data-variant="primary"] .btn { background: var(--primary); color: var(--on-fill); border-color: var(--primary); }
-.fixed-page-header .page-header-action[data-variant="outline"] .btn { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.fixed-page-header .page-header-action[data-variant="outline"] .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border-dark); }
+.fixed-page-header .page-header-action[data-variant="outline"] .btn:hover { background: var(--soft); }
 .fixed-page-header .page-header-action[data-variant="ghost"] .btn { background: transparent; color: var(--text); border-color: transparent; }
 @media (max-width: 760px) {
   .page-heading.fixed-page-header { flex-direction: row; align-items: center; }
