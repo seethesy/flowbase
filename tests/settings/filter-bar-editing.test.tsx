@@ -21,7 +21,7 @@ const ROW = "list.filters";
 
 // A page with a bar of its own table's filters, or a bar of row items, each
 // filter set to something, and what the page then filters by.
-function Page({ table, doc: saved = emptyLayout(), editing = false }: { table?: string; doc?: LayoutDoc; editing?: boolean }) {
+function Page({ table, doc: saved = emptyLayout(), editing = false, ownerName = "Owner" }: { table?: string; doc?: LayoutDoc; editing?: boolean; ownerName?: string }) {
   const [doc, setDoc] = useState<LayoutDoc>(saved);
   const [search, setSearch] = useState("gala");
   const [owner, setOwner] = useState("Ana");
@@ -33,7 +33,7 @@ function Page({ table, doc: saved = emptyLayout(), editing = false }: { table?: 
       <LayoutBlockContext.Provider value="list">
         <FilterBar table={table} state={filters} views={false}>
           <FilterItem id="find" name="Search" keys={["search"]}><input aria-label="Search" value={search} onChange={(event) => setSearch(event.target.value)} /></FilterItem>
-          <FilterItem id="owner" name="Owner"><input aria-label="Owner" value={owner} onChange={(event) => setOwner(event.target.value)} /></FilterItem>
+          <FilterItem id="owner" name={ownerName}><input aria-label="Owner" value={owner} onChange={(event) => setOwner(event.target.value)} /></FilterItem>
           <FilterItem id="layers" name="Layers"><input aria-label="Layers" value={layers} onChange={(event) => setLayers(event.target.value)} /></FilterItem>
           {!table && <LayoutItem id="view" name="View"><button type="button">Table</button></LayoutItem>}
           <span className="result-count"><T id="test.filters.count">3 staff</T></span>
@@ -105,4 +105,13 @@ describe("the bar's inspector", () => {
       fireEvent.change(within(bar()).getByRole("textbox", { name: "Owner" }), { target: { value: "Ben" } });
       expect(filteringBy()).toBe("|Ben|kitchen");
     });
+
+  it("offers a deleted filter once when the table also has a field of that name", async () => {
+    mount({ table: TABLE, editing: true, ownerName: "Email", doc: { ...emptyLayout(), tableFilters: { [TABLE]: [{ id: "owner", deleted }] } } });
+    fireEvent.pointerDown(await screen.findByRole("group", { name: "Filter bar" }));
+    const list = await screen.findByRole("group", { name: "Filters" });
+    fireEvent.click(within(list).getByRole("combobox", { name: "Add filter" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Email" }));
+    await waitFor(() => expect(shown()).toEqual(["Search", "Owner", "Layers"]));
+  });
 });

@@ -21,6 +21,8 @@ async function seed(page: Page) {
   await startEditing(page);
 }
 const heading = (panel: Locator) => panel.locator(".editor-grid-of");
+// The tab's content, which scrolls inside the panel.
+const gridTab = (panel: Locator) => panel.locator(".editor-grid-panel");
 const mapRows = (panel: Locator) => panel.getByRole("button", { name: /^Row \d+ in the map$/ });
 const cell = (page: Page, y: number, x: number) => editGrid(page, KEY).getByRole("button", { name: `Empty cell, row ${y}, column ${x}`, exact: true });
 const pickedCells = (page: Page) => editGrid(page, KEY).locator('.layout-grid-cell[data-picked="true"]');
@@ -52,7 +54,7 @@ test("selecting an organizer shows its own rows and columns under its name; an e
   await openGridPanel(page);
   await expect(heading(panel)).toHaveText(`Grid: ${name}`);
   await expect(mapRows(panel)).toHaveCount(await inner.locator("> .grid-row").count());
-  await expectNoCrowding(panel);
+  await expectNoCrowding(gridTab(panel));
 
   // Between two of the page's rows, near the left edge.
   const second = editGrid(page, KEY).locator("> .grid-row").nth(1);
@@ -91,7 +93,7 @@ test("dragging across cells selects them, on the page and in the map, and Merge 
   await dragAcross(page, from, to);
   await expect(pickedCells(page)).toHaveCount(4);
   await expect(panel.getByText("4 cells selected.", { exact: true })).toBeVisible();
-  await expectNoCrowding(panel);
+  await expectNoCrowding(gridTab(panel));
   await panel.getByRole("button", { name: "Merge Cells", exact: true }).click();
   await expect(editGrid(page, KEY).locator("[data-empty-cell]")).toHaveCount(1);
   await editorBar(page).getByRole("button", { name: /^Undo/ }).click();

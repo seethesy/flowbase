@@ -44,7 +44,11 @@ export function FiltersList({
   const hidden = layoutTables[table]?.hiddenFields ?? [];
   // Deleted built-ins, to put back where they were (not one deleted forever).
   const gone = items.filter((item) => !item.field && item.deleted && !item.removed);
-  const addable = actor && source && live.length < MAX_TABLE_FILTERS ? readableFields(actor, source).filter((field) => field.filterable && !used.has(field.key) && !hidden.includes(field.key)) : [];
+  // A field named as a deleted built-in is left out, so a name is listed once.
+  const goneNames = new Set(gone.map(nameOf));
+  const addable = actor && source && live.length < MAX_TABLE_FILTERS
+    ? readableFields(actor, source).filter((field) => field.filterable && !used.has(field.key) && !hidden.includes(field.key) && !goneNames.has(field.label))
+    : [];
   return (
     <div className="table-filters-editor" role="group" aria-label="Filters">
           <ul>

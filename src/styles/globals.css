@@ -6019,7 +6019,7 @@ html:has(body.workspace-dock) {
   left: 0;
   z-index: var(--z-page-menu);
   display: flex;
-  gap: 4px;
+  gap: 6px;
   padding: 4px;
   border-radius: 0 6px 6px 6px;
   background: var(--editor);

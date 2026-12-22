@@ -3,6 +3,7 @@ import { blockElementKind, blockOrganizerKind, elementName } from "./element-kin
 import { lazy, Suspense, useCallback, useContext, useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { EyeOff, Lock, Pencil, Unlock } from "lucide-react";
+import { useLiveEdit } from "../copy";
 import { Button } from "../../components/ui/button";
 import { builtinCard, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion";
@@ -230,12 +231,13 @@ export default function PageGridEditor({
     patch(block.id, { deleted: deletion(blockName(block, builtins)) });
     editor?.select(null);
   };
+  const { asStep } = useLiveEdit();
   const run = (result: GridResult<LayoutDoc>) => {
     if (!result.ok) {
       say(result.reason, true);
       return false;
     }
-    commit(result.doc);
+    asStep(() => commit(result.doc));
     say(result.outcome.message);
     return true;
   };

@@ -13,6 +13,7 @@ import {
   type Ref,
 } from "react";
 import { Plus } from "lucide-react";
+import { useLiveEdit } from "../copy";
 import { screenScale } from "../../components/shared/screen-scale";
 import {
   blockShown,
@@ -268,17 +269,18 @@ export function GridCanvas<I extends GridItem>({
     },
     [editor, onMessage],
   );
+  const { asStep } = useLiveEdit();
   const run = useCallback(
     (result: GridResult<GridDoc<I>>) => {
       if (!result.ok) {
         say(result.reason, true);
         return false;
       }
-      commit(result.doc);
+      asStep(() => commit(result.doc));
       say(result.outcome.message);
       return true;
     },
-    [commit, say],
+    [asStep, commit, say],
   );
 
   // The Grid panel edits this grid when it is selected, or it is the page's own.

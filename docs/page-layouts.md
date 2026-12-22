@@ -606,7 +606,7 @@ Applies to page blocks and to boxes in cards.
 - **Filters**: every filter bar lists its built-in filters
   (`<FilterItem id name keys>`) in its inspector: each can be hidden, shown,
   reordered and deleted, and **Add filter…** puts a deleted one back where it
-  was. A filter off the bar stops filtering: its values go back to their
+  was (a field of the same name isn't listed beside it). A filter off the bar stops filtering: its values go back to their
   defaults, whatever the address or a saved view says (`useFiltersOff`). A
   built-in the saved setup doesn't list shows where the code has it. A
   layout-aware table's bar can also add a filter on any `filterable` field the
@@ -893,7 +893,8 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Edit chrome is indigo (`#4f46e5`).
 - Every edit applies at once and is one undo step (`edit-history.ts`, wording,
   layout and navigation alike, until Save or Cancel; typing into one field
-  within a second is one step). Undo and Redo leave the canvas where it is,
+  within a second is one step, and a grid action is always its own, however
+  quickly the next follows). Undo and Redo leave the canvas where it is,
   scrolling only to bring the selected element back on screen (
   `stepInPlace`). The editor's messages (a refused edit, a row's new height)
   go to a screen-reader-only live region; the page toolbar under

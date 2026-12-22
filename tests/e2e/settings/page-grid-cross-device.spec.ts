@@ -88,8 +88,8 @@ test("an authored grid keeps its shares, merged area and empty cell at two viewp
 
     await edit(page);
     const frame = await measure(editGrid(page, KEY));
-    // Edit mode draws what view mode shows, in the editor's content area, and the empty row.
-    expect(frame.rowCols.map((cols) => cols.length)).toEqual([...view.rowCols.map((cols) => cols.length), 1]);
+    // Edit mode draws what view mode shows, in the editor's content area, and the empty row, with the columns of the row above it.
+    expect(frame.rowCols.map((cols) => cols.length)).toEqual([...view.rowCols.map((cols) => cols.length), 2]);
     expect(Math.abs(frame.rowCols[0][0] / (frame.rowCols[0][0] + frame.rowCols[0][1]) - 0.4), label).toBeLessThan(0.005);
     await expect(emptyCell(page, 0, 1)).toBeVisible();
     await expect(editGrid(page, KEY).getByRole("button", { name: "Empty cell, row 3, column 1" })).toBeVisible();

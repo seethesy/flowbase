@@ -1,6 +1,7 @@
 import { gridActions, editWordsAction } from "./grid-actions";
 import { boxElementKind, elementName } from "./element-kinds";
 import { useState, type DragEvent, type ReactNode } from "react";
+import { useLiveEdit } from "../copy";
 import { fieldDef, type SourceKey } from "../../../shared/fields";
 import { boxGapOf, contentBoxKinds, layoutItemGone, recordPages, type BoxGrid, type LayoutBox } from "../../../shared/layout";
 import { CanvasTextInput, ContentSettings } from "./content-settings";
@@ -114,12 +115,13 @@ export default function CardGridEditor({
   const commit = (next: Doc) => onChange(fromBoxGridDoc(next));
   const patch = (id: string, values: Partial<LayoutBox>) =>
     commit({ ...doc, blocks: doc.blocks.map((box) => (box.id === id ? { ...box, ...values } : box)) });
+  const { asStep } = useLiveEdit();
   const run = (result: GridResult<Doc>) => {
     if (!result.ok) {
       say(result.reason, true);
       return;
     }
-    commit(result.doc);
+    asStep(() => commit(result.doc));
     say(result.outcome.message);
   };
 

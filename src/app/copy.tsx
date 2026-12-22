@@ -31,7 +31,7 @@ import { styleContrastOk } from "../../shared/contrast";
 import type { NavHidden } from "../../shared/nav-visibility";
 import type { NavLayoutDoc } from "../../shared/navigation-layout";
 import { setNavLayoutPreview, setNavShowingEverything } from "./navigation";
-import { record, redo as redoStep, resetHistory, startHistory, undo as undoStep, type History } from "./live-edit/edit-history";
+import { endStep, record, redo as redoStep, resetHistory, startHistory, undo as undoStep, type History } from "./live-edit/edit-history";
 import { editorFitsWindow } from "./live-edit/editor-width";
 import { wordingLoaded } from "./entrance";
 
@@ -122,6 +122,9 @@ type LiveEdit = {
   // Every staged change above can be undone and redone until Save.
   undo: () => void;
   redo: () => void;
+  // Makes the change `commit` stages one undo step of its own, however soon it
+  // follows another.
+  asStep: (commit: () => void) => void;
   canUndo: boolean;
   canRedo: boolean;
   // "Preview as…": the pages as this role sees them, edit chrome
@@ -158,6 +161,7 @@ const inert: LiveEdit = {
   cancel: () => {},
   undo: () => {},
   redo: () => {},
+  asStep: (commit) => commit(),
   canUndo: false,
   canRedo: false,
   previewRole: null,
@@ -366,6 +370,11 @@ export function CopyProvider({
   // Picking up a recovered draft is one step Undo takes back.
   const restore = useCallback((staged: Staged) => change("draft", () => staged), [change]);
   const redo = useCallback(() => setHistory(redoStep), []);
+  const asStep = useCallback((commit: () => void) => {
+    setHistory(endStep);
+    commit();
+    setHistory(endStep);
+  }, []);
   const value = useMemo<LiveEdit>(
     () => ({
       overrides,
@@ -392,6 +401,7 @@ export function CopyProvider({
       cancel,
       undo,
       redo,
+      asStep,
       canUndo: history.past.length > 0,
       canRedo: history.future.length > 0,
       previewRole,
@@ -400,7 +410,7 @@ export function CopyProvider({
       restore,
     }),
     [overrides, canEdit, canEditLayout, layoutPending, stageLayout, navPending, stageNav, navLayoutPending, stageNavLayout, palettePending, stagePalette, appDefaultsPending, stageAppDefaults, editing, pending, target,
-      setEditing, stage, save, cancel, undo, redo, history.past.length, history.future.length, previewRole, history.present, restore],
+      setEditing, stage, save, cancel, undo, redo, asStep, history.past.length, history.future.length, previewRole, history.present, restore],
   );
   return <LiveEditContext.Provider value={value}>{children}</LiveEditContext.Provider>;
 }
