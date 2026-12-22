@@ -722,10 +722,16 @@
     "email-draft.missing": [
       "count"
     ],
+    "email-draft.no-template": [],
     "email-draft.no-templates": [],
     "email-draft.open": [],
-    "email-draft.pick": [],
     "email-draft.preview": [],
+    "email-draft.replace.body": [
+      "template"
+    ],
+    "email-draft.replace.no": [],
+    "email-draft.replace.title": [],
+    "email-draft.replace.yes": [],
     "email-draft.subject": [],
     "email-draft.template": [],
     "email-draft.title": [],

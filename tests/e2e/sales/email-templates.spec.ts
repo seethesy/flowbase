@@ -65,6 +65,40 @@ test("Email › Proposal sent fills the event, highlights the empty field and op
     .toEqual(["Email drafted from Proposal sent"]);
 });
 
+test("Email opens ready to write: a subject and message go to Gmail with no template, noted once", async ({ page }) => {
+  await seed();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await captureOpens(page);
+  await choose(more(page), { label: "Email" });
+  const card = page.getByRole("dialog", { name: "Draft an email" });
+  await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
+  await expect(card.getByRole("textbox", { name: "To" })).toHaveValue("olivia@juniper.example");
+  await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeDisabled();
+  await card.getByRole("textbox", { name: "Subject" }).fill("Parking for Saturday");
+  await card.getByRole("textbox", { name: "Message" }).fill("Vendors park behind the hall.");
+  await expect(card.getByRole("region", { name: "Preview" })).toHaveCount(0);
+  await expectNoCrowding(card);
+  await card.getByRole("button", { name: "Open in Gmail" }).click();
+  await card.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(card.getByRole("status")).toHaveText("Copied. Paste it into your email.");
+  const [opened] = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
+  const url = new URL(opened);
+  expect(url.searchParams.get("to")).toBe("olivia@juniper.example");
+  expect(url.searchParams.get("su")).toBe("Parking for Saturday");
+  expect(url.searchParams.get("body")).toBe("Vendors park behind the hall.");
+  await expect.poll(async () => (await browserDb((db) => db.select().from(s.communications)
+    .where(and(eq(s.communications.eventId, fallGala().id), eq(s.communications.kind, "email"))))).map((row) => row.summary))
+    .toEqual(["Email drafted: Parking for Saturday"]);
+  // Picking a template over typed text asks first.
+  await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
+  await page.getByRole("alertdialog").getByRole("button", { name: "No, keep it" }).click();
+  await expect(card.getByRole("textbox", { name: "Subject" })).toHaveValue("Parking for Saturday");
+  await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
+});
+
 test("Copy puts the subject and message on the clipboard", async ({ page }) => {
   await seed();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

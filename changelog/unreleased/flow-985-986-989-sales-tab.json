@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "Leads and Sales are one Sales heading with five tabs: Pipeline, Leads, Proposals, Invoices and Time Tracking. Contracts, Payment, Past Events, Network, Analytics, Pricing and Overview still open from search and links, and an Admin can give any of them a tab in Settings › Navigation.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-989"] },
+  { "kind": "New", "text": "Search finds the app's pages by name, such as Pricing or Contracts, above the records.", "area": "Other", "keys": ["FLOW-985"] },
+  { "kind": "Improved", "text": "Email on an event or an influencer opens ready to write in. A template is optional, and replacing something you typed asks first.", "area": "Leads", "link": "/events/overview", "keys": ["FLOW-986"] }
+]

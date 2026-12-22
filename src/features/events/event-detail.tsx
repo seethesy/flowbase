@@ -701,7 +701,7 @@ export function EventDetail() {
             // This event's album in the content library.
             !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
               text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`) },
-            // Draft an email to the client from a template.
+            // Draft an email to the client.
             !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
               text: "Email", onSelect: () => setEmailing(true) },
             showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,

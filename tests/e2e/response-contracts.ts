@@ -640,7 +640,7 @@ export function responseSchema(
   // Email templates and drafting from an event or an influencer.
   if (resource === "email-templates") {
     if (id === "fill") return emailFillSchema;
-    if (action === "used") return z.union([communicationSchema, influencerActivitySchema]);
+    if (id === "used" || action === "used") return z.union([communicationSchema, influencerActivitySchema]);
     return !id && method === "GET" ? emailTemplateSchema.array() : emailTemplateSchema;
   }
   throw new Error(`Missing shared response contract for ${method} ${path}`);

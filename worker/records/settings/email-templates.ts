@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
+  emailDraftedSummary,
   emailTemplateInputSchema,
   seededEmailTemplates,
   type EmailAudience,
@@ -307,20 +308,28 @@ async function usableTemplate(db: Db, actor: Actor, id: string, audience: EmailA
   return row;
 }
 
-// Using a template notes "Email drafted from <template>" on the event's
-// communication log, for those who can log there.
-export async function noteEmailDrafted(db: Db, actor: Actor, id: string, eventId: string) {
+// What an email was drafted from: a template, or nothing but its own subject.
+type DraftedFrom = { templateId: string } | { subject: string };
+const draftedSummary = async (db: Db, actor: Actor, from: DraftedFrom, audience: EmailAudience) =>
+  "templateId" in from
+    ? `Email drafted from ${(await usableTemplate(db, actor, from.templateId, audience)).name}`
+    : emailDraftedSummary(from.subject);
+
+// Drafting an email notes "Email drafted from <template>", or "Email drafted:
+// <subject>" without one, on the event's communication log, for those who can
+// log there.
+export async function noteEmailDrafted(db: Db, actor: Actor, eventId: string, from: DraftedFrom) {
   if (!can(actor, "clients.write")) throw forbidden();
-  const row = await usableTemplate(db, actor, id, "clients");
+  const summary = await draftedSummary(db, actor, from, "clients");
   await findVisibleEvent(db, actor, eventId);
-  return logCommunication(db, actor, { eventId, kind: "email", summary: `Email drafted from ${row.name}` });
+  return logCommunication(db, actor, { eventId, kind: "email", summary });
 }
 
 // The same note on an influencer's activity, for anyone who may
 // read Marketing: drafting an email changes nothing else about the influencer.
-export async function noteInfluencerEmailDrafted(db: Db, actor: Actor, id: string, influencerId: string) {
+export async function noteInfluencerEmailDrafted(db: Db, actor: Actor, influencerId: string, from: DraftedFrom) {
   if (!can(actor, "marketing.read")) throw forbidden();
-  const row = await usableTemplate(db, actor, id, "influencers");
+  const summary = await draftedSummary(db, actor, from, "influencers");
   await getInfluencer(db, actor, influencerId);
-  return db.transaction((tx) => addInfluencerActivity(tx, actor, influencerId, "email", `Email drafted from ${row.name}`));
+  return db.transaction((tx) => addInfluencerActivity(tx, actor, influencerId, "email", summary));
 }
