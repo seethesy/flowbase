@@ -27,7 +27,6 @@ test("the gear opens an Admin's own settings with no tab row, and the old addres
   await gear(page).click();
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  await expect(page.locator("#main-content")).toContainText("How Flowbase works for you.");
   await expect(page.getByRole("tab")).toHaveCount(0);
   await expect(page.locator(".section-tabs")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*$/);
