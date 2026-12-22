@@ -3601,13 +3601,6 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .grid-subrow {
   min-height: 0;
 }
-/* A cell of free elements. Each sits at its % place and size,
-   in stacking order; content that doesn't fit scrolls inside the element. */
-.grid-free-area {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-}
 /* A cell merged down is drawn from its top row over the rows it
    spans; the space it covers in those rows lets the pointer through to it. */
 .grid-covered {
@@ -3619,22 +3612,6 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 .grid-row:has(> .grid-covered) > :not(.grid-covered) {
   pointer-events: auto;
-}
-/* A free element keeps its stacking order inline; while one is
-   selected its area sits above the row's guides and quick-action bar
- , as a selected element in a cell does, so its mini toolbar stays
-   on top. */
-.grid-free-area:has(> [data-selected="true"]) {
-  z-index: var(--z-page-selected);
-}
-.grid-free-area > * {
-  box-sizing: border-box;
-  min-width: 0;
-}
-.grid-free-area > :is(.page-grid-block, .layout-box),
-.grid-free-area > :is(.layout-block-frame, .layout-card-box-frame) > :is(.layout-block-body, .layout-box) {
-  overflow: auto;
-  min-height: 0;
 }
 /* The grid spans the whole content width of a record page or the dashboard
   : every column of the wrapper, on its own row. */
@@ -4008,8 +3985,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 /* "Hide on phone": its cell stays empty. */
 @media (max-width: 899px) {
-  .page-grid .grid-line > .layout-hide-phone,
-  .page-grid .grid-free-area > .layout-hide-phone {
+  .page-grid .grid-line > .layout-hide-phone {
     display: none !important;
   }
 }
@@ -5934,12 +5910,6 @@ html:has(body.workspace-dock) {
 .editor-grid-hint {
   margin: 0;
 }
-/* A free element's stacking buttons. */
-.layout-inspector-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .layout-inspector-action {
   align-self: flex-start;
   padding: 4px 10px;
@@ -6332,39 +6302,6 @@ html:has(body.workspace-dock) {
 }
 .layout-block-frame {
   height: auto;
-}
-/* A free element's resize handles (when selected) and the pink
-   alignment guides shown while it is dragged. */
-.layout-free-handle {
-  position: absolute;
-  z-index: var(--z-page-handle);
-  width: 10px;
-  height: 10px;
-  background: var(--surface);
-  border: 2px solid var(--editor);
-  border-radius: 2px;
-  touch-action: none;
-}
-/* Inside the frame's edges, so each handle is under the pointer whole. */
-.layout-free-handle.is-nw { left: 0; top: 0; cursor: nwse-resize; }
-.layout-free-handle.is-n { left: calc(50% - 5px); top: 0; cursor: ns-resize; }
-.layout-free-handle.is-ne { right: 0; top: 0; cursor: nesw-resize; }
-.layout-free-handle.is-e { right: 0; top: calc(50% - 5px); cursor: ew-resize; }
-.layout-free-handle.is-se { right: 0; bottom: 0; cursor: nwse-resize; }
-.layout-free-handle.is-s { left: calc(50% - 5px); bottom: 0; cursor: ns-resize; }
-.layout-free-handle.is-sw { left: 0; bottom: 0; cursor: nesw-resize; }
-.layout-free-handle.is-w { left: 0; top: calc(50% - 5px); cursor: ew-resize; }
-.layout-free-guide {
-  position: absolute;
-  z-index: var(--z-page-handle-guide);
-  pointer-events: none;
-  background: var(--editor-free-guide);
-}
-.layout-free-guide.is-x { width: 1px; }
-.layout-free-guide.is-y { height: 1px; }
-[data-free="true"].layout-block-frame,
-[data-free="true"].layout-card-box-frame {
-  touch-action: none;
 }
 /* Just above the selected element's top-left corner, so it never
    covers the element's title or words; raised over an open row bar it would

@@ -491,10 +491,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column"
     expect(gridProblems(next)).toEqual([]);
   });
 
-  it("a right column merged across rows or holding free elements isn't a column's foot: the card goes to the bottom", () => {
-    const free = { x: 0, y: 0, w: 5000, h: 5000, z: 0 };
-    const freeDoc = rowsDoc([row([5000, 5000], 300)], [builtin("a", 0, 0), builtin("b", 1, 0, 1, 1, { free })]);
-    expect(withCodeBlocks(freeDoc, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 8 }]).blocks.at(-1)).toEqual(builtin("n", 0, 1));
+  it("a right column merged across rows isn't a column's foot: the card goes to the bottom", () => {
     const down = rowsDoc([row([5000, 5000], 300, { downs: [{ x: 1, w: 1, h: 2 }] }), row([5000, 5000], 300)], [builtin("a", 0, 0), builtin("b", 1, 0)]);
     const next = withCodeBlocks(down, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 8 }]);
     expect(next.blocks.at(-1)).toEqual(builtin("n", 0, 2));

@@ -23,12 +23,12 @@ const full: InspectorTabId[] = ["content", "layout", "style", "visibility"];
 // An organizer with an inner grid edits it in its own Grid tab.
 const organizer: InspectorTabId[] = ["content", "layout", "grid", "style", "visibility"];
 const inline: InspectorTabId[] = ["content", "style", "visibility"];
-const gridActions = ["edit", "move", "lock", "hide", "forward", "back", "delete"];
+const gridActions = ["edit", "move", "lock", "hide", "delete"];
 const surface = ["fill", "text", "border", "corners", "spacing", "accent"];
 const cardStyles = [...surface, "shadow", "presets", "titleSize"];
 const boxStyles = [...surface, "shadow", "presets"];
 const page = { tabs: full, actions: gridActions, style: "card" as const, styles: cardStyles };
-const box = { tabs: full, actions: ["edit", "move", "lock", "forward", "back", "delete"], style: "box" as const, styles: boxStyles };
+const box = { tabs: full, actions: ["edit", "move", "lock", "delete"], style: "box" as const, styles: boxStyles };
 const entry = (name: string, style: StyleKind, tabs: readonly InspectorTabId[], actions: readonly string[], text?: TextKind): ElementDescription =>
   ({ name, style, tabs, actions, styles: style === "card" ? cardStyles : style === "box" ? boxStyles : style === "button" ? [...surface.filter((option) => option !== "accent"), "buttonShape", "buttonSize", "buttonColors"] : surface, text });
 // S, M and L on the mini toolbar of every text.
@@ -46,7 +46,7 @@ export const elementKinds = {
   glance: entry("At a glance", "card", ["content", "layout", "style", "visibility"], gridActions),
   "table-card": entry("Table", "card", full, gridActions),
   box: entry("Box", "box", full, gridActions),
-  field: entry("Field box", "box", full, ["move", "lock", "hide", "forward", "back", "delete"]),
+  field: entry("Field box", "box", full, ["move", "lock", "hide", "delete"]),
   heading: { ...entry("Heading", "inline", inline, sized(["words", "style", "delete"]), "heading"), page: { ...page, actions: sized(gridActions) }, box: { ...box, actions: sized(box.actions) } },
   text: { ...entry("Text", "inline", ["content", "visibility"], sized(["words", "delete"]), "body"), page: { ...page, actions: sized(gridActions) }, box: { ...box, actions: sized(box.actions) } },
   subheading: entry("Subheading", "inline", ["content", "visibility"], sized(["words", "delete"]), "subheading"),

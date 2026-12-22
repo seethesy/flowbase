@@ -5,8 +5,6 @@ import {
   linePixels,
   slotOf,
   sameSlot,
-  slotKey,
-  type FreeRect,
   type GridItem,
   type GridLine,
   type LineRef,
@@ -22,8 +20,7 @@ import {
 // stretches every element in it, and a stack's sub-rows share the extra
 // space (on a record page a card in a column keeps its own height instead,
 // see record-columns.ts). The caller renders each element (and, in edit mode, each empty cell
-// and each line's guides). A cell of free elements is a positioned
-// area holding them at their % places, in stacking order.
+// and each line's guides).
 //
 // A cell merged down sits in its top row, placed over the rows it
 // spans (absolutely, in its grid area, so it never makes its own row taller):
@@ -50,8 +47,6 @@ type Props<I extends GridItem> = {
   reservedHeight?: (ref: LineRef) => number;
   // Edit mode: guides drawn over a line (absolutely placed in it).
   lineChrome?: (ref: LineRef, line: GridLine) => ReactNode;
-  // Edit mode: the grid's key on each cell of free elements, for drops.
-  gridKey?: string;
 };
 
 const column = (slot: Slot): CSSProperties => ({ gridColumn: `${slot.x + 1} / span ${slot.w}` });
@@ -104,7 +99,6 @@ export function GridLayout<I extends GridItem>({
   collapsed,
   reservedHeight,
   lineChrome,
-  gridKey,
 }: Props<I>) {
   const downs = useDownHeights(grid);
   const setRoot = useCallback(
@@ -142,25 +136,8 @@ export function GridLayout<I extends GridItem>({
       const down = topRow ? grid.rows[ref.y].downs?.find((d) => d.x === slot.x && d.w === slot.w) : undefined;
       const fallback = down ? grid.rows.slice(ref.y, ref.y + down.h).reduce((total, row) => total + linePixels(row), 0) + rowGap * (down.h - 1) : 0;
       const place = (style: CSSProperties) => (down ? { ...style, ...spanning(slot, downs.heights[downKey(ref.y, slot.x)] ?? fallback) } : style);
-      const here = items.filter((i) => sameSlot(slotOf(i), slot));
-      if (here.some((i) => i.free)) {
-        // A cell of free elements, each at its % place, back to front.
-        out.push(
-          <div
-            key={`free-${slotKey(slot)}`}
-            className="grid-free-area"
-            data-free-area={slotKey(slot)}
-            data-grid-key={gridKey}
-            data-slot-key={gridKey ? slotKey(slot) : undefined}
-            data-down={down ? down.h : undefined}
-            style={place(column(slot))}
-          >
-            {[...here]
-              .sort((a, b) => (a.free?.z ?? 0) - (b.free?.z ?? 0))
-              .map((item) => renderItem(item, { slot, style: freeStyle(item.free ?? { x: 0, y: 0, w: 10000, h: 10000, z: 0 }) }))}
-          </div>,
-        );
-      } else if (here[0]) out.push(renderItem(here[0], { slot, style: place(column(slot)) }));
+      const here = items.find((i) => sameSlot(slotOf(i), slot));
+      if (here) out.push(renderItem(here, { slot, style: place(column(slot)) }));
       else if (renderEmpty) out.push(renderEmpty(slot, place(column(slot))));
       x = slot.x + slot.w;
     }
@@ -218,27 +195,13 @@ export function GridLayout<I extends GridItem>({
 // `fillDefault` is what an element without its own setting does: Settings
 // pages' cards don't fill, nor do a record page's cards in a
 // column (blockFillDefault); every other page's do.
-export function fillStyle(item: { fill?: boolean; free?: FreeRect }, grid: PageGridSpec, slot: LineRef, folded: boolean, fillDefault = true) {
-  // A free element keeps its own place and size.
-  if (item.free) return {};
+export function fillStyle(item: { fill?: boolean }, grid: PageGridSpec, slot: LineRef, folded: boolean, fillDefault = true) {
   if (folded) return { alignSelf: "start" } as const;
   if (item.fill ?? fillDefault) return { alignSelf: "stretch" } as const;
   const row = grid.rows[slot.y];
   const line = slot.at !== undefined && slot.sub !== undefined ? row?.stacks.find((s) => s.x === slot.at)?.rows[slot.sub] : row;
   return { alignSelf: "start", minHeight: line ? linePixels(line) : undefined } as const;
 }
-
-// A free element's place in its cell: percentages of the cell's
-// width and height, so it keeps them at every screen width; its stacking
-// order among the cell's free elements.
-export const freeStyle = (rect: FreeRect): CSSProperties => ({
-  position: "absolute",
-  left: `${rect.x / 100}%`,
-  top: `${rect.y / 100}%`,
-  width: `${rect.w / 100}%`,
-  height: `${rect.h / 100}%`,
-  zIndex: rect.z + 1,
-});
 
 // A Settings page's cards default to "Fill the whole space" off,
 // so a short card is only as tall as its content; elsewhere they fill.

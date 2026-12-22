@@ -240,8 +240,9 @@ const position = {
   sub: z.number().int().min(0).max(100).optional(),
 };
 const insideGrid = (value: { x: number; w: number }) => value.x + value.w <= GRID_COLUMNS;
-// Placed freely inside its cell, in basis points of the cell's width
-// and height, with its stacking order. Bounds are checked by gridProblems.
+// A place inside its cell, in basis points of the cell's width and height, with
+// its stacking order: only read, from older documents. Such a piece goes into its
+// cell (snapPieces, ./page-grid), so none is stored any more.
 const freeSchema = z
   .object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int(), z: z.number().int() })
   .strict();

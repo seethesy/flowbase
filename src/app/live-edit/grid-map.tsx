@@ -11,6 +11,7 @@ import {
   getLine,
   gridTemplate,
   inStack,
+  MAX_GRID_COLUMNS,
   sameLine,
   sameSlot,
   slotAt,
@@ -43,7 +44,7 @@ import {
 import { useEditor, type GridHandle } from "./editor-context";
 import { cellCrumb, contentHeight, pct, rowElement } from "./grid-canvas";
 import { Choice } from "./inspector-controls";
-import { RowActionButtons, rowActions } from "./row-actions";
+import { RowActionButtons, rowActions, rowFull } from "./row-actions";
 
 // The Grid tab, for the page's grid in the editor panel and for an
 // organizer's inner grid in its inspector. One actions section on top (add a
@@ -97,10 +98,6 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
               <RoundCheck role="switch" checked={editor.prefs.gridLines} onChange={(event) => editor.setPrefs({ gridLines: event.target.checked })} />
               <span>Show grid lines</span>
             </label>
-            <label className="editor-switch">
-              <RoundCheck role="switch" checked={editor.prefs.snap} onChange={(event) => editor.setPrefs({ snap: event.target.checked })} />
-              <span>Snap to grid</span>
-            </label>
           </div>
         )}
         <div className="editor-pick" role="group" aria-label="Picked cells">
@@ -148,7 +145,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
                 </div>
               ))}
             {stack && (
-              <Button variant="outline" onClick={() => run(addRow(doc, { y, at: stack.x }, stack.rows.length))}>
+              <Button variant="outline" onClick={() => run(addRow(doc, { y, at: stack.x }, stack.rows.length, undefined, grid.maxColumns))}>
                 + Stack row
               </Button>
             )}
@@ -163,13 +160,14 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
             <div className="editor-grid-row-quick" role="group" aria-label={`Row ${y + 1} quick actions`}>
               <RowActionButtons
                 panel
-                actions={rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y)), cell ?? undefined).filter((action) => !["Merge Down", "Unmerge Down"].includes(action.label))}
+                actions={rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y)), cell ?? undefined, grid.maxColumns).filter((action) => !["Merge Down", "Unmerge Down"].includes(action.label))}
                 onRun={run}
               />
             </div>
+            {grid.maxColumns < MAX_GRID_COLUMNS && <p className="muted layout-inspector-hint editor-grid-hint">{`A row here holds ${grid.maxColumns} columns at most.`}</p>}
           </div>
         )}
-        <Button variant="outline" onClick={() => run(addRow(doc, {}, rows.length))}>
+        <Button variant="outline" onClick={() => run(addRow(doc, {}, rows.length, undefined, grid.maxColumns))}>
           + Add row
         </Button>
         {gap && <Choice label="Gap" value={gap.value} options={boxGapOptions} names={gapNames} onChange={(value) => value && gap.onChange(value)} />}
@@ -207,6 +205,7 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
       onBlur={(event) => apply(event.currentTarget.value, current, change, px)}
     />
   );
+  const full = rowFull(line.cols.length, grid.maxColumns);
   return (
     <div className="editor-line" role="group" aria-label={name}>
       <span className="editor-line-title">{title}</span>
@@ -230,7 +229,7 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
       </span>
       {/* A row's own columns are added with its quick actions below. */}
       {refAt.sub !== undefined && (
-        <Button variant="outline" aria-label={`Add Column to ${name.toLowerCase()}`} onClick={() => grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
+        <Button variant="outline" aria-label={`Add Column to ${name.toLowerCase()}`} aria-disabled={full ? true : undefined} title={full} onClick={() => !full && grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
           <Plus size={13} aria-hidden="true" />
           Add Column
         </Button>

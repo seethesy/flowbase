@@ -71,6 +71,8 @@ export type GridHandle = {
   main: boolean;
   doc: GridDoc;
   names: Names;
+  // The most columns a row here can be given.
+  maxColumns: number;
   // Applies a result at once (Undo takes it back) or says why not.
   run: (result: GridResult<GridDoc>) => boolean;
   commit: (doc: GridDoc) => void;
@@ -108,7 +110,7 @@ export type OrganizerTools = {
   startAdd: (what: AddWhat) => void;
   placing: boolean;
 };
-// Where: an empty cell (or one of free elements, at a point), a new row
+// Where: a cell, a new row
 // between rows (`between` is the new row's index), or a new row at the bottom.
 export type AddTarget = CellRef | { between: number } | "bottom";
 // The drag data of an Add panel tile (an AddWhat as JSON).
@@ -141,7 +143,7 @@ export type PageTools = {
   main: boolean;
   // Why Add can't put this on the page now (the limits), or undefined.
   refusal: (what: AddWhat) => string | undefined;
-  add: (what: AddWhat, target: AddTarget, point?: { x: number; y: number }) => void;
+  add: (what: AddWhat, target: AddTarget) => void;
   // Click a tile: then pick a cell, or New row at bottom.
   startAdd: (what: AddWhat) => void;
   placing: boolean;
@@ -176,9 +178,8 @@ export type EditorPrefs = {
   panel: PanelName;
   panelMode: "docked" | "floating";
   panelAt: { x: number; y: number };
-  // Guides on the canvas, and snapping to cells while dragging.
+  // Guides on the canvas.
   gridLines: boolean;
-  snap: boolean;
   // The panel's width in px (DOCK_MIN–DOCK_MAX), docked or floating.
   dockWidth: number;
   // The page's zoom, Fit width or a percentage (ZOOM_MIN–ZOOM_MAX).
@@ -197,7 +198,6 @@ export const defaultPrefs: EditorPrefs = {
   panelMode: "docked",
   panelAt: { x: 24, y: 120 },
   gridLines: true,
-  snap: true,
   dockWidth: DOCK_DEFAULT,
   zoom: "fit",
 };
@@ -210,7 +210,7 @@ type Editor = {
   // Selecting one element clears a multi-selection.
   select: (selection: Selection | null) => void;
   // Every selected element when two or more are, else empty. They
-  // are on one grid; the first is the anchor (Same width, Same height).
+  // are on one grid, in the order picked.
   group: Selection[];
   // Shift-click: adds or removes an element. One on another grid, or of
   // another kind, starts a new selection.
@@ -397,6 +397,7 @@ export function useRegisterGrid(handle: GridHandle | null) {
       get main() { return read().main; },
       get doc() { return read().doc; },
       get names() { return read().names; },
+      get maxColumns() { return read().maxColumns; },
       run: (result) => read().run(result),
       commit: (doc) => read().commit(doc),
       get page() { return read().page; },

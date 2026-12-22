@@ -245,7 +245,6 @@
   --check-hover-ring: #3274591f;
   --drop-refused: #b42318;
   --editor-accent-hover-bg: #eef3fd;
-  --editor-free-guide: #ec4899;
   --editor-guide: #3b6fb6;
   --editor-tree-selected: rgba(79, 70, 229, 0.1);
   --editor-wording-hover: rgba(79, 70, 229, 0.05);
@@ -454,8 +453,6 @@
   --z-page-row-actions: 10;
   --z-page-selected: 20;
   --z-page-menu: 30;
-  --z-page-handle: 31;
-  --z-page-handle-guide: 32;
   /* A phone document editor's sticky section chips and bottom bar, over the
      page's own menus and under the sidebar's scrim: */
   --z-page-bar: 33;

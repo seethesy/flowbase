@@ -19,8 +19,6 @@ import {
   type BoxGridDoc,
   emptySlots,
   fromBoxGridDoc,
-  restack,
-  setPlacement,
 } from "../../../shared/page-grid-edit";
 import { Button } from "../../components/ui/button";
 import { BoxContent } from "../../components/layout-boxes";
@@ -160,11 +158,10 @@ export default function CardGridEditor({
     const text = contentTextKind(box.kind);
     return [
       ...gridActions({
-        name: boxName, frame, locked: Boolean(box.locked), free: Boolean(box.free),
+        name: boxName, frame, locked: Boolean(box.locked),
         edit: box.kind === "field" || box.kind === "divider" ? undefined : editWordsAction(boxName, () => document.querySelector<HTMLTextAreaElement>(`[data-grid-key="${CSS.escape(gridKey)}"] [data-box-id="${box.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))),
         hide: box.kind === "field" ? () => hide(box) : undefined,
         onLock: () => patch(box.id, { locked: box.locked ? undefined : true }),
-        onRestack: (direction) => run(restack(doc, box.id, direction, name)),
       }),
       // S, M and L on a text's toolbar.
       ...(text ? textSizeActions(text, boxName, box.style, (style) => patch(box.id, { style })) : []),
@@ -201,9 +198,6 @@ export default function CardGridEditor({
               onFill={(fill) => patch(box.id, { fill: fill ? undefined : false })}
               locked={Boolean(box.locked)}
               onLock={(on) => patch(box.id, { locked: on ? true : undefined })}
-              free={Boolean(box.free)}
-              onFree={(free) => run(setPlacement(doc, box.id, free, name))}
-              onRestack={(direction) => run(restack(doc, box.id, direction, name))}
               spacing={{
                 style: box.style,
                 onChange: (style) => patch(box.id, { style }),
@@ -336,7 +330,6 @@ export default function CardGridEditor({
                 data-locked={box.locked ? "true" : undefined}
                 data-fill={box.fill === false ? "false" : undefined}
               >
-                {item.freeChrome}
                 <ConditionalTag source={conditionSource} conditions={box.showWhen} />
                 {item.selected && (
                   <MiniToolbar kind={boxElementKind(box)} context="box"

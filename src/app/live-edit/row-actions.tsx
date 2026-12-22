@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Plus, type LucideIcon } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
-import { downAt, inStack, type GridDoc, type GridResult, type Names, type Slot } from "../../../shared/page-grid";
+import { downAt, inStack, MAX_GRID_COLUMNS, type GridDoc, type GridResult, type Names, type Slot } from "../../../shared/page-grid";
 import {
   addColumn,
   addRow,
@@ -35,7 +35,12 @@ function pickedColumns(doc: GridDoc, y: number, cell: Slot | undefined): { x: nu
   return span && span.x + span.w <= row.cols.length ? { x: span.x, w: span.w } : undefined;
 }
 
-export function rowActions(doc: GridDoc, y: number, names: Names, measure: () => number, cell?: Slot): RowAction[] {
+// Why a row (or a stack row) with this many columns takes no more, or undefined.
+export const rowFull = (columns: number, max: number) =>
+  columns < max ? undefined : `This row is full: a row here holds ${max} columns at most.`;
+
+// `max`: the most columns a row can be given on this grid.
+export function rowActions(doc: GridDoc, y: number, names: Names, measure: () => number, cell?: Slot, max: number = MAX_GRID_COLUMNS): RowAction[] {
   const columns = doc.grid.rows[y]?.cols.length ?? 0;
   const at = pickedColumns(doc, y, cell);
   const mine = at && !inStack(cell!) ? cell : undefined;
@@ -49,12 +54,13 @@ export function rowActions(doc: GridDoc, y: number, names: Names, measure: () =>
     {
       label: "Add Row",
       menu: [
-        { label: "Above", icon: ArrowUp, run: () => addRow(doc, {}, y, y) },
-        { label: "Below", icon: ArrowDown, run: () => addRow(doc, {}, y + 1, y) },
+        { label: "Above", icon: ArrowUp, run: () => addRow(doc, {}, y, y, max) },
+        { label: "Below", icon: ArrowDown, run: () => addRow(doc, {}, y + 1, y, max) },
       ],
     },
     {
       label: "Add Column",
+      disabled: rowFull(columns, max),
       menu: [
         { label: "Left", icon: ArrowLeft, run: () => addColumn(doc, { y }, at?.x ?? 0) },
         { label: "Right", icon: ArrowRight, run: () => addColumn(doc, { y }, at ? at.x + at.w : columns) },
@@ -67,7 +73,7 @@ export function rowActions(doc: GridDoc, y: number, names: Names, measure: () =>
     },
     { label: "Equal Columns", run: () => equalColumns(doc, { y }) },
     { label: "Fit Content", run: () => fitLineHeight(doc, { y }, measure()) },
-    { label: "Duplicate Row", run: () => duplicateRow(doc, y) },
+    { label: "Duplicate Row", run: () => duplicateRow(doc, y), disabled: columns > max ? `This row has more than the ${max} columns a row here can hold.` : undefined },
     { label: "Delete Row", run: () => removeRow(doc, {}, y, names) },
   ];
 }

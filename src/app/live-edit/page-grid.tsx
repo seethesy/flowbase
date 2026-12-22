@@ -521,7 +521,7 @@ function measureLifts(
   const boxes: PlacedBox[] = [];
   for (const element of root.querySelectorAll<HTMLElement>(":scope > .grid-row > [data-block-id], :scope > .grid-row > .grid-stack > .grid-subrow > [data-block-id]")) {
     const item = byId.get(element.dataset.blockId ?? "");
-    if (!item || item.free) continue;
+    if (!item) continue;
     const rect = element.getBoundingClientRect();
     const lift = current.get(item.id) ?? 0;
     const isFolded = folded.has(item.id);

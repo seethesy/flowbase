@@ -2,14 +2,13 @@ import { gridActions } from "./grid-actions";
 import { blockElementKind, blockOrganizerKind, elementName } from "./element-kinds";
 import { lazy, Suspense, useCallback, useContext, useEffect, useState, type DragEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlignHorizontalJustifyStart, EyeOff, Lock, Pencil, Unlock } from "lucide-react";
+import { EyeOff, Lock, Pencil, Unlock } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { builtinCard, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion";
 import {
   boxGridOf,
   defaultBoxGrid,
-  FREE_TOTAL,
   getLine,
   sameSlot,
   slotAt,
@@ -26,15 +25,13 @@ import {
   addBlockInNewRow,
   dropBlock,
   removeRow,
-  addFreeBlock,
+  MAX_PAGE_COLUMNS,
   allSlots,
   emptySlots,
   moveBlock,
   occupants,
   placeName,
-  restack,
   restoreBlock,
-  setPlacement,
 } from "../../../shared/page-grid-edit";
 import { activeRoleKeys } from "../../../shared/access";
 import { fieldRegistry, type SourceKey } from "../../../shared/fields";
@@ -57,7 +54,7 @@ import { usePageDefaults } from "./app-defaults";
 import { GridCanvas, lineCrumb, MiniToolbar, slotCrumbs, type ItemFrame } from "./grid-canvas";
 import { ADD_MIME, EditorOwner, useEditor, type AddTarget, type AddWhat, type DeletedEntry, type HiddenEntry, type MiniAction, type PageTools, type Selection, type TreeNode } from "./editor-context";
 import { FoldSettings, InspectorCheck, InspectorPortal, VisibilityPanel, VisibleToChecks } from "./inspector-tabs";
-import { alignFree, alignProblem, applyStyleChange, distributeFree, lockedText, matchSize, sharedStyle, sharedValue, type AlignEdge, type GroupResult } from "../../../shared/multi-select";
+import { applyStyleChange, lockedText, sharedStyle, sharedValue } from "../../../shared/multi-select";
 import { ConditionalTag, ShowWhenEditor } from "./show-when-editor";
 import { BlockFoldConfigContext, BlockFoldContext } from "../../components/shared/card-fold";
 import { LayoutPanel } from "./layout-panel";
@@ -296,7 +293,7 @@ export default function PageGridEditor({
       ...place,
     };
   };
-  const add = (what: AddWhat, target: AddTarget, point?: { x: number; y: number }) => {
+  const add = (what: AddWhat, target: AddTarget) => {
     setPlacing(null);
     const why = refusal(what);
     if (why) return say(why, true);
@@ -309,15 +306,7 @@ export default function PageGridEditor({
     else {
       const cell = slotAt(doc.grid, target);
       const others = cell ? occupants(doc, cell) : [];
-      // A cell of free elements: placed freely where it was dropped.
-      if (others.length && others.every((other) => other.free)) {
-        const box = cell && document.querySelector<HTMLElement>(`[data-grid-key="${CSS.escape(gridKey)}"][data-free-area="${CSS.escape(slotKey(cell))}"]`)?.getBoundingClientRect();
-        const w = FREE_TOTAL / 2;
-        const h = FREE_TOTAL / 2;
-        const cx = box && point && box.width ? ((point.x - box.left) / box.width) * FREE_TOTAL : FREE_TOTAL / 2;
-        const cy = box && point && box.height ? ((point.y - box.top) / box.height) * FREE_TOTAL : FREE_TOTAL / 2;
-        result = addFreeBlock(doc, block, target, { x: cx - w / 2, y: cy - h / 2, w, h }, label);
-      } else if (cell && others.length) {
+      if (cell && others.length) {
         // Onto a filled cell it takes the cell and the occupant moves down into a new row below.
         const added = addBlock(doc, block, "bottom", label);
         const dropped = added.ok ? dropBlock(added.doc, block.id, target, label) : added;
@@ -397,23 +386,21 @@ export default function PageGridEditor({
     return { ...base, disabled: reason ? fixedReasonText(reason) : "This card's content is set by the page." };
   };
   const actionsFor = (block: LayoutBlock, name: string, frame: ItemFrame): MiniAction[] => [...gridActions({
-    name, frame, locked: Boolean(block.locked), free: Boolean(block.free), edit: editAction(block, name),
+    name, frame, locked: Boolean(block.locked), edit: editAction(block, name),
     hideDisabled: block.kind !== "builtin" ? "Only the page's own cards can be hidden; delete this one instead." : undefined,
     hide: () => { patch(block.id, { hidden: true }); editor?.select(null); },
     onLock: () => {
       patch(block.id, { locked: block.locked ? undefined : true });
       say(block.locked ? `${name} is unlocked.` : `${name} is locked: it can't be moved, resized or deleted until you unlock it.`);
     },
-    onRestack: (direction) => run(restack(doc, block.id, direction, names)),
   }),
   // S, M and L on a text's toolbar.
   ...(blockTextKind(block) ? textSizeActions(blockTextKind(block)!, name, block.style, (style) => patch(block.id, { style })) : [])];
 
   // ---- Several selected ---------------------------------------------
   // Blocks of this grid picked with Shift-click or Ctrl/Cmd+A, in the order
-  // picked (the first is the anchor for Same width / Same height). Each action
-  // is one change, so one Undo takes it back; locked blocks are skipped by
-  // align and delete, and the message counts them.
+  // picked. Each action is one change, so one Undo takes it back; locked blocks
+  // are skipped by hide and delete, and the message counts them.
   // The organizer a block is, for its presets and its look here.
   const organizerKindOf = (block: LayoutBlock) => blockOrganizerKind(layout.pageKey, block);
   const organizerClass = (block: LayoutBlock) => {
@@ -454,27 +441,7 @@ export default function PageGridEditor({
     editor?.select(null);
     say(`Deleted ${plural(groupUnlocked.length)}. Restore them from the Deleted panel.${skippedNote}`);
   };
-  const runGroup = (result: GroupResult<LayoutBlock>, done: string) => {
-    if (!result.ok) {
-      say(result.reason, true);
-      return;
-    }
-    if (result.changed) commit({ ...doc, blocks: result.blocks });
-    const skipped = result.skipped ? ` ${capitalize(lockedText(result.skipped))}.` : "";
-    say(result.changed ? `${done}${skipped}` : `Already lined up.${skipped}`);
-  };
-  const alignReason = alignProblem(groupBlocks);
-  const groupAlign = (edge: AlignEdge) => runGroup(alignFree(doc.blocks, groupIds, edge), `Aligned ${edge}.`);
   const groupActions: MiniAction[] = [
-    {
-      id: "align",
-      label: "Align",
-      name: `Align ${groupName}`,
-      icon: <AlignHorizontalJustifyStart size={14} aria-hidden="true" />,
-      // Snapped elements fill their cells: Align isn't offered, and says why.
-      disabled: alignReason ?? undefined,
-      onClick: () => editor?.showInspector("layout"),
-    },
     {
       id: "lock",
       label: groupAllLocked ? "Unlock" : "Lock",
@@ -508,44 +475,12 @@ export default function PageGridEditor({
     // Roles: not on text, which shows to everyone who sees the page.
     const roleBlocks = groupBlocks.filter((block): block is Exclude<LayoutBlock, { kind: "text" }> => block.kind !== "text");
     const roles = sharedValue(roleBlocks.map((block) => block.visibleTo));
-    const edges: { edge: AlignEdge; label: string }[] = [
-      { edge: "left", label: "Left" }, { edge: "centre", label: "Centre" }, { edge: "right", label: "Right" },
-      { edge: "top", label: "Top" }, { edge: "middle", label: "Middle" }, { edge: "bottom", label: "Bottom" },
-    ];
     return (
       <InspectorPortal
         name={groupName}
         tabs={{
           layout: (
-            <>
-              <fieldset className="layout-style-choice" title={alignReason ?? undefined}>
-                <legend>Align</legend>
-                {edges.map(({ edge, label }) => (
-                  <button key={edge} type="button" aria-label={`Align ${label.toLowerCase()}`} disabled={Boolean(alignReason)} onClick={() => groupAlign(edge)}>
-                    {label}
-                  </button>
-                ))}
-              </fieldset>
-              <fieldset className="layout-style-choice" title={alignReason ?? undefined}>
-                <legend>Distribute and size</legend>
-                <button type="button" disabled={Boolean(alignReason)} onClick={() => runGroup(distributeFree(doc.blocks, groupIds, "horizontal"), "Spaced evenly across.")}>
-                  Distribute horizontally
-                </button>
-                <button type="button" disabled={Boolean(alignReason)} onClick={() => runGroup(distributeFree(doc.blocks, groupIds, "vertical"), "Spaced evenly down.")}>
-                  Distribute vertically
-                </button>
-                <button type="button" disabled={Boolean(alignReason)} onClick={() => runGroup(matchSize(doc.blocks, groupIds, "width"), `Same width as ${blockName(groupBlocks[0], builtins)}.`)}>
-                  Same width
-                </button>
-                <button type="button" disabled={Boolean(alignReason)} onClick={() => runGroup(matchSize(doc.blocks, groupIds, "height"), `Same height as ${blockName(groupBlocks[0], builtins)}.`)}>
-                  Same height
-                </button>
-              </fieldset>
-              <p className="muted layout-inspector-hint">
-                {alignReason ?? `Lines up free elements in their cell; Same width and Same height follow ${blockName(groupBlocks[0], builtins)}, the first selected.`}
-              </p>
-              <InspectorCheck label="Locked" checked={groupAllLocked} onChange={() => groupLock()} hint={groupAllLocked ? undefined : groupSkipped ? "Mixed: some are locked." : undefined} />
-            </>
+            <InspectorCheck label="Locked" checked={groupAllLocked} onChange={() => groupLock()} hint={groupAllLocked ? undefined : groupSkipped ? "Mixed: some are locked." : undefined} />
           ),
           style: (
             <StylePanel
@@ -723,9 +658,6 @@ export default function PageGridEditor({
                 onFill={(fill) => patch(block.id, { fill: fill === fillDefaultOf(block) ? undefined : fill })}
                 locked={locked}
                 onLock={(on) => patch(block.id, { locked: on ? true : undefined })}
-                free={Boolean(block.free)}
-                onFree={(free) => run(setPlacement(doc, block.id, free, names))}
-                onRestack={(direction) => run(restack(doc, block.id, direction, names))}
                 phone={!block.hidePhone}
                 onPhone={(shown) => patch(block.id, { hidePhone: shown ? undefined : true })}
               />
@@ -916,8 +848,8 @@ export default function PageGridEditor({
         },
       };
 
-  // An Add panel tile dropped on the canvas: into an empty cell, a
-  // cell of free elements, or between two rows (a new row there).
+  // An Add panel tile dropped on the canvas: into a
+  // cell, or between two rows (a new row there).
   const dropAdd = (event: DragEvent<HTMLDivElement>, drop: boolean) => {
     if (!event.dataTransfer.types.includes(ADD_MIME)) return;
     event.preventDefault();
@@ -965,7 +897,7 @@ export default function PageGridEditor({
       return;
     }
     // Content comes in a new Card, placed by the drop rules like an organizer.
-    if (slot) add(what, slot, at);
+    if (slot) add(what, slot);
     else add(what, { between: between ?? doc.grid.rows.length });
   };
 
@@ -1004,6 +936,7 @@ export default function PageGridEditor({
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}
         label="Page grid"
         main={!nested}
+        maxColumns={nested ? undefined : MAX_PAGE_COLUMNS}
         doc={doc}
         commit={(next: GridDoc<LayoutBlock>) => commit(next as LayoutDoc)}
         names={names}
@@ -1037,7 +970,7 @@ export default function PageGridEditor({
             >
               {insertLine?.id === block.id && <div className="layout-insert-line" style={{ top: insertLine.top }} aria-hidden="true" />}
               {/* the empty space a row stretched this card by. */}
-              {!block.free && <StretchNote filling={block.fill ?? fillDefaultOf(item.slot)} />}
+              <StretchNote filling={block.fill ?? fillDefaultOf(item.slot)} />
               <span className="layout-block-tag" aria-hidden="true">
                 {name}
                 {block.locked && <span className="layout-locked-tag">Locked</span>}
@@ -1049,7 +982,6 @@ export default function PageGridEditor({
                   Hidden on this event
                 </span>
               )}
-              {item.freeChrome}
               {mark?.kind === "dimmed" && (
                 <span className="nav-hidden-badge layout-block-badge" title={hiddenFrom.length ? `Hidden from: ${hiddenFrom.join(", ")}` : "Your role can't see this card"}>
                   Hidden

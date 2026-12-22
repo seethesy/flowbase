@@ -36,7 +36,7 @@ import { editorBar, select } from "../live-edit";
 // its own columns' percentages with dividers that change only that row; at its
 // left "Row N · <px>"; the Grid panel sets exact heights and columns, adds rows
 // and columns, splits a cell into a stack and merges within a row; Show grid
-// lines and Snap to grid last for the edit session; elements move by
+// lines lasts for the edit session; elements move by
 // drag or keyboard. Every edit applies at once (Undo takes it back).
 // The active row is highlighted and has quick actions.
 // The seeds are version 5 (rows as % of the screen); PUT stores them as px at
@@ -171,12 +171,11 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
 });
 
-test("Show grid lines off hides the guides but keeps the selection outline; both toggles last for the session", async ({ page }) => {
+test("Show grid lines off hides the guides but keeps the selection outline, for the session", async ({ page }) => {
   await seed(page, rowsDoc([row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]));
   await edit(page);
   const panel = await openGridPanel(page);
   await panel.getByRole("switch", { name: "Show grid lines" }).uncheck();
-  await panel.getByRole("switch", { name: "Snap to grid" }).uncheck();
   await expect(page.locator(".layout-line-guides")).toHaveCount(0);
   await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
   const list = editBlock(page, KEY, "gallery");
@@ -187,7 +186,6 @@ test("Show grid lines off hides the guides but keeps the selection outline; both
   await edit(page);
   const again = await openGridPanel(page);
   await expect(again.getByRole("switch", { name: "Show grid lines" })).toBeChecked();
-  await expect(again.getByRole("switch", { name: "Snap to grid" })).toBeChecked();
   await expect(page.locator(".layout-line-guides").first()).toBeAttached();
 });
 

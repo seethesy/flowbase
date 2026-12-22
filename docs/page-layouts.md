@@ -114,7 +114,12 @@ a `Block`: with a saved layout only blocks render.
   against its background (and a button's words against its fill) must reach
   4.5:1, checked on the client and the server.
 - Limits: 40 blocks and 12 custom cards per page (deleted items don't count),
-  a page grid of 1 to 12 columns and 1 to 40 rows, at most 100 rows in a card.
+  a grid of 1 to 12 columns and 1 to 40 rows, at most 100 rows in a card. The
+  editor gives a row of a page's own grid **3 columns at most**
+  (`MAX_PAGE_COLUMNS`): Add Column is off on a full row and says so, and a row
+  added beside a wider one gets three. A row saved with more keeps its
+  columns, and takes another only once it has fewer than three. A grid inside a
+  card or an organizer has no such limit.
 - A card never renders blank (`cardProblem`): with no source on this
   page it says "This card's source isn't available on this page."; with rows
   but no field the viewer can be shown, "None of this card's fields can be
@@ -182,7 +187,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   rows that still line up (`fixDowns`, run after every edit). **Unmerge down**
   gives the rows back. A merged-down cell can't be split into a stack.
 - **An element's place**: `y` (its row), `x`/`w` (its columns) and in a stack
-  `at` (the stack's column) and `sub` (its sub-row). One snapped element per
+  `at` (the stack's column) and `sub` (its sub-row). One element per
   cell, merged area or stack cell; empty cells stay. Hidden and deleted
   elements keep their last place only as a restore hint.
 - **Operations** (`shared/page-grid-edit.ts`, each a new document or a refusal
@@ -199,8 +204,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   element that was there moves down into it, while the dropped one takes the
   cell; between two rows, a new row opens there. Content from the Add panel
   follows the same rules inside a new Card, so content dropped on an empty
-  cell becomes a Card in that cell. With snap off, a drop places the element
-  free in the cell.
+  cell becomes a Card in that cell.
   Column math changes only the two columns beside a divider; an exact share
   rescales the others, rounded by largest remainder. A **locked** element
   (`locked: true`) can't be moved, swapped away, merged over, stacked or
@@ -213,7 +217,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   lowest row with two or more cells or merged areas (a new sub-row of that
   column's stack; an empty cell takes it; a cell holding one element becomes
   a stack with the new one under it). With no such row, or when that column
-  is merged across rows or holds free elements, it takes a new full-width row
+  is merged across rows, it takes a new full-width row
   at the bottom. Several join in code order; nothing already placed moves or
   changes size. At the row limit (40 rows, or 40 sub-rows in that stack) it
   joins hidden. A removed or hidden built-in stays as it is. In the editor a
@@ -350,15 +354,14 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   are all hidden; `onVisibleIds` reports which code blocks the viewer could
   see. Edit mode shows a "Hidden on this event" badge.
 
-### Free placement inside a cell
+### One piece to a cell
 
-An element with `free: { x, y, w, h, z }` sits freely **inside its cell**
-(never across cells), in basis points of the cell's width and height, `z` its
-stacking order. A cell holds one snapped element **or** any number of free
-ones, which may overlap; a free place stays inside its cell and is at least 5%
-each way. Free elements keep their % place at every width and scroll inside
-when content doesn't fit; Fill doesn't apply. Applies to page blocks and boxes
-in cards.
+Every element fills or sits in its own cell; there is no depth and no free
+placement. An older document may still have elements with a place of their own
+inside a cell (`free`): reading it (`asLatest`, `snapPieces`) puts each in its
+cell, and where a cell held several it becomes a stack with a row for each,
+back to front, so none is lost or covers another. Saving stores the result.
+Applies to page blocks and to boxes in cards.
 
 ## Cards, organizers and boxes
 
@@ -921,7 +924,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   keeps it clear of the docked panel (`scroll-padding-left`).
 - **Opens fresh**: every session starts with the panel docked on
   the left at 360 px on its Inspector tab, nothing selected, zoom Fit width,
-  grid lines and snap on. Editor layout is session state only (`EditorPrefs`),
+  grid lines on. Editor layout is session state only (`EditorPrefs`),
   never stored.
 - **Zoom**: the page is laid out at the width it has outside the
   editor and scaled (`usePageZoom`): **Fit width** (default, never above 100%;
@@ -966,15 +969,14 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Fields and Table: Shows, Fields, filters, sort, Row limit, preview and one
   "+ Add"; for Card and Note: its content; a text's words; a
   Note's title and edit roles; a button's link; a table's Header, Columns,
-  Filters and Rows), **Layout** (Snap to grid / Free, width and row height, Fill the whole
+  Filters and Rows), **Layout** (width and row height, Fill the whole
   space, Show on phones, Locked, spacing, an organizer's inner grid, and
   Starts: Open / Collapsed), **Style** (above) and
   **Visibility** (roles, "Not a security setting", Show only when…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
 - **Select several**: Shift-click adds or removes a block on the same
   grid, Ctrl/Cmd+A selects every block of the grid, Esc clears. Group actions:
-  Align and Distribute (free elements), Same width / height as the first
-  picked, Lock, Hide (built-ins only), Delete, Style (differing options show
+  Lock, Hide (built-ins only), Delete, Style (differing options show
   "(Mixed)" and a change sets that option on all; a preset keeps each element's
   own spacing) and Visibility. Each is one undo step; locked blocks are skipped
   and counted.
@@ -1007,8 +1009,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   labels under it, whose exact values are also in the Grid tab; its text is
   13 px.
 - **Grid tab** (`grid-map.tsx`): **Grid actions** on top, then the
-  **Layout map**. Actions: **Show grid lines** and **Snap to grid** (Alt while
-  dragging flips it; dropping with snap off makes the element Free there);
+  **Layout map**. Actions: **Show grid lines**;
   the picked cells' Merge Cells, Split Merged Cell, Merge Down / Unmerge Down
   and Unstack; the active row's exact height and column %, remove a column,
   "Split a cell ▾", its stack rows (each with Add Column), Remove row and the
@@ -1051,10 +1052,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   per-type drawings.
 - **Move**: drag the element or its toolbar's Move (a taken cell swaps); Space
   picks up (Enter too, for an element with nothing inside; Enter otherwise
-  steps in), arrow keys move, Enter drops, Esc cancels. A free element drags
-  inside its cell, resizes from eight handles (5% minimum), lines up on pink
-  guides within 4 px (Alt turns that off), nudges with the arrow keys (0.5%,
-  Shift 5%) and has Bring forward / Send back.
+  steps in), arrow keys move, Enter drops, Esc cancels.
 
 ### The editor panel's Add and Deleted tabs
 
@@ -1062,7 +1060,7 @@ Each page grid registers its `PageTools` (nested grids too).
 
 - **Add**: search; All / Organizers / Content; organizers Card, Note, Fields
   and Table; content Heading, Text, Button, List and Divider. Drag an
-  organizer or Divider onto an empty cell, a cell of free elements or between
+  organizer or Divider onto a cell or between
   two rows (a new 180 px row), or click it and pick a cell or "New row at
   bottom"; an empty cell's "+" offers the same. Content goes into the selected
   or dropped-on organizer; dropped on the page it comes in a new Card ("Card
@@ -1307,7 +1305,7 @@ Each page grid registers its `PageTools` (nested grids too).
 ## Tests
 
 - Model and helpers: `tests/settings/page-grid.test.ts`, `card-grid.test.ts`,
-  `free-placement.test.ts`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
+  `snapped-pieces.test.ts`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
   `organizers.test.ts` (version 7 conversion, titles, wrapping),
   `grid-drop-merge-down.test.ts` (drop rules, merge down, Equal columns and
   Fit content), `page-defaults.test.ts` (resolution order, own looks, saved
@@ -1322,7 +1320,7 @@ Each page grid registers its `PageTools` (nested grids too).
   `card-builder.test.tsx`, `record-edit-boxes.test.tsx`.
 - Playwright (`tests/e2e/settings/`): `editor-shell.spec.ts`,
   `page-grid-render.spec.ts`, `page-grid-editor.spec.ts`,
-  `row-actions.spec.ts`, `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `free-placement.spec.ts`,
+  `row-actions.spec.ts`, `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `page-columns.spec.ts`,
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
   `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid

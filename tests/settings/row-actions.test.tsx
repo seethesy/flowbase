@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { LayoutBlock } from "../../shared/layout";
 import { newRow, type GridDoc, type GridResult, type Slot } from "../../shared/page-grid";
-import { mergeCells, splitIntoStack } from "../../shared/page-grid-edit";
+import { addRow, MAX_PAGE_COLUMNS, mergeCells, removeColumn, splitIntoStack } from "../../shared/page-grid-edit";
 import { RowActionButtons, rowActions, type RowAction } from "../../src/app/live-edit/row-actions";
 
 // A row's quick actions: what each does to the picked cell's column, when it
@@ -29,6 +29,29 @@ it("offers the actions in order, with Merge Down first for a picked cell", () =>
   expect(actions(three, 0, { y: 0, x: 1, w: 1 }).map((action) => action.label)).toEqual(["Merge Down", ...plain]);
   // A cell of another row changes nothing here.
   expect(actions(three, 0, { y: 1, x: 0, w: 1 }).map((action) => action.label)).toEqual(plain);
+});
+
+it("turns Add Column off on a page's row that holds three columns, and says why", () => {
+  const onPage = (of: GridDoc) => rowActions(of, 0, (id) => id, () => 120, undefined, MAX_PAGE_COLUMNS);
+  const full = "This row is full: a row here holds 3 columns at most.";
+  expect(find(onPage(three), "Add Column").disabled).toBe(full);
+  // A card's own grid has no such limit.
+  expect(find(actions(three, 0), "Add Column").disabled).toBeUndefined();
+  // A row saved with four stays as it is, and takes one again only under three.
+  let row = doc([[2500, 2500, 2500, 2500]]);
+  expect(find(onPage(row), "Add Column").disabled).toBe(full);
+  expect(find(onPage(row), "Duplicate Row").disabled).toMatch(/more than the 3 columns/);
+  for (const left of [3, 2]) {
+    row = ok(removeColumn(row, { y: 0 }, 0));
+    expect(row.grid.rows[0].cols).toHaveLength(left);
+    expect(find(onPage(row), "Add Column").disabled).toBe(left < 3 ? undefined : full);
+  }
+});
+
+it("gives a row added beside a wider one three equal columns on a page", () => {
+  const wide = doc([[2500, 2500, 2500, 2500]]);
+  expect(step(rowActions(wide, 0, (id) => id, () => 120, undefined, MAX_PAGE_COLUMNS), "Add Row", "Below").grid.rows[1].cols).toEqual([3334, 3333, 3333]);
+  expect(ok(addRow(wide, {}, 1)).grid.rows[1].cols).toHaveLength(4);
 });
 
 it("puts a new column left or right of the picked cell's column", () => {

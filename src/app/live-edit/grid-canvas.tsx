@@ -16,10 +16,9 @@ import { Plus } from "lucide-react";
 import { screenScale } from "../../components/shared/screen-scale";
 import {
   blockShown,
-  FREE_TOTAL,
-  MIN_FREE,
   getLine,
   inStack,
+  MAX_GRID_COLUMNS,
   MAX_ROW,
   MIN_ROW,
   sameLine,
@@ -27,7 +26,6 @@ import {
   lineFolded,
   slotKey,
   slotOf,
-  type FreeRect,
   type GridDoc,
   type GridItem,
   type GridLine,
@@ -44,12 +42,10 @@ import {
   dragLineDivider,
   lineName,
   dropBlock,
-  nudgeFree,
   occupant,
   placeName,
   resizeLine,
   setColumnShare,
-  setFreeRect,
   setLineHeight,
   trackPixels,
 } from "../../../shared/page-grid-edit";
@@ -154,9 +150,6 @@ export type ItemFrame = {
   // Move from the mini toolbar: drag from its handle, or pick up with the keyboard.
   startMove: (event: ReactPointerEvent<HTMLElement>) => void;
   pickUp: () => void;
-  // A free element's resize handles and alignment guides, drawn
-  // inside its frame.
-  freeChrome: ReactNode;
   // One of several selected elements, and the one that draws the
   // group's mini toolbar (the last picked).
   grouped: boolean;
@@ -170,96 +163,6 @@ type Carry = { id: string; to: Slot | null; pointer: boolean; between?: number }
 type ColumnDrag = { ref: LineRef; index: number; startX: number; pairPx: number; start: number[]; first: number; scale: number };
 type EdgeDrag = { ref: LineRef; startY: number; start: number; height: number; scale: number };
 type Exact = { ref: LineRef; index: number | "height" };
-// Dragging a free element inside its cell, or one of its handles.
-type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
-type Guide = { axis: "x" | "y"; at: number };
-type FreeDrag = {
-  id: string;
-  mode: "move" | Handle;
-  startX: number;
-  startY: number;
-  cellW: number;
-  cellH: number;
-  start: FreeRect;
-  rect: FreeRect;
-  guides: Guide[];
-};
-const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
-// Alignment guides catch within 4px.
-const GUIDE_PX = 4;
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-// A drag's rectangle: moved, or one edge or corner pulled, inside the cell and
-// at least 5% each way; with `snap`, an edge or centre within 4px of another
-// free element's or the cell's lines catches on it.
-function dragRect(drag: FreeDrag, dx: number, dy: number, others: FreeRect[], snap: boolean): { rect: FreeRect; guides: Guide[] } {
-  const { start } = drag;
-  let left = start.x;
-  let top = start.y;
-  let right = start.x + start.w;
-  let bottom = start.y + start.h;
-  const mode = drag.mode;
-  if (mode === "move") {
-    left = clamp(start.x + dx, 0, FREE_TOTAL - start.w);
-    top = clamp(start.y + dy, 0, FREE_TOTAL - start.h);
-    right = left + start.w;
-    bottom = top + start.h;
-  } else {
-    if (mode.includes("w")) left = clamp(start.x + dx, 0, right - MIN_FREE);
-    if (mode.includes("e")) right = clamp(right + dx, left + MIN_FREE, FREE_TOTAL);
-    if (mode.includes("n")) top = clamp(start.y + dy, 0, bottom - MIN_FREE);
-    if (mode.includes("s")) bottom = clamp(bottom + dy, top + MIN_FREE, FREE_TOTAL);
-  }
-  const guides: Guide[] = [];
-  if (snap) {
-    const lines = (axis: "x" | "y") => [
-      0,
-      FREE_TOTAL / 2,
-      FREE_TOTAL,
-      ...others.flatMap((r) => (axis === "x" ? [r.x, r.x + r.w / 2, r.x + r.w] : [r.y, r.y + r.h / 2, r.y + r.h])),
-    ];
-    const catchOn = (axis: "x" | "y", edges: number[], reach: number) => {
-      let best: { diff: number; at: number } | null = null;
-      for (const at of lines(axis))
-        for (const edge of edges) {
-          const diff = at - edge;
-          if (Math.abs(diff) <= reach && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { diff, at };
-        }
-      return best;
-    };
-    const reachX = drag.cellW ? (GUIDE_PX * FREE_TOTAL) / drag.cellW : 0;
-    const reachY = drag.cellH ? (GUIDE_PX * FREE_TOTAL) / drag.cellH : 0;
-    if (mode === "move") {
-      const x = catchOn("x", [left, (left + right) / 2, right], reachX);
-      if (x && left + x.diff >= 0 && right + x.diff <= FREE_TOTAL) {
-        left += x.diff;
-        right += x.diff;
-        guides.push({ axis: "x", at: x.at });
-      }
-      const y = catchOn("y", [top, (top + bottom) / 2, bottom], reachY);
-      if (y && top + y.diff >= 0 && bottom + y.diff <= FREE_TOTAL) {
-        top += y.diff;
-        bottom += y.diff;
-        guides.push({ axis: "y", at: y.at });
-      }
-    } else {
-      const pull = (axis: "x" | "y", edge: number, reach: number, set: (value: number) => void) => {
-        const hit = catchOn(axis, [edge], reach);
-        if (hit) {
-          set(hit.at);
-          guides.push({ axis, at: hit.at });
-        }
-      };
-      if (mode.includes("w")) pull("x", left, reachX, (v) => (left = Math.min(v, right - MIN_FREE)));
-      if (mode.includes("e")) pull("x", right, reachX, (v) => (right = Math.max(v, left + MIN_FREE)));
-      if (mode.includes("n")) pull("y", top, reachY, (v) => (top = Math.min(v, bottom - MIN_FREE)));
-      if (mode.includes("s")) pull("y", bottom, reachY, (v) => (bottom = Math.max(v, top + MIN_FREE)));
-    }
-  }
-  const round = (value: number) => Math.round(value);
-  return { rect: { x: round(left), y: round(top), w: round(right - left), h: round(bottom - top), z: start.z }, guides };
-}
-const pctOf = (value: number) => `${(value / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
-
 // No divider inside a merged area or a stack: the boundary between columns
 // `index` and `index + 1` is covered there, and an element sits across it.
 function inside(line: GridLine, ref: LineRef, index: number) {
@@ -277,6 +180,7 @@ export function GridCanvas<I extends GridItem>({
   gridKey,
   label,
   main,
+  maxColumns = MAX_GRID_COLUMNS,
   doc,
   commit,
   names,
@@ -306,6 +210,8 @@ export function GridCanvas<I extends GridItem>({
   gridKey: string;
   label: string;
   main: boolean;
+  // The most columns a row can be given here (MAX_PAGE_COLUMNS on a page's own grid).
+  maxColumns?: number;
   doc: GridDoc<I>;
   commit: (doc: GridDoc<I>) => void;
   names: Names;
@@ -341,11 +247,6 @@ export function GridCanvas<I extends GridItem>({
   const [edgeDrag, setEdgeDrag] = useState<EdgeDrag | null>(null);
   const [exact, setExact] = useState<Exact | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
-  const [freeDrag, setFreeDrag] = useState<FreeDrag | null>(null);
-  // Where the pointer last was while carrying, for a free drop.
-  const lastPointer = useRef<{ x: number; y: number; alt: boolean } | null>(null);
-  // Snap to grid, the other way while Alt is held.
-  const snapOn = (alt: boolean) => (prefs?.snap ?? true) !== alt;
   const say = useCallback(
     (text: string, refused = false) => {
       editor?.announce(text, refused);
@@ -374,6 +275,7 @@ export function GridCanvas<I extends GridItem>({
       main,
       doc: doc as GridDoc,
       names,
+      maxColumns,
       run: run as GridHandle["run"],
       commit: commit as GridHandle["commit"],
       page,
@@ -395,7 +297,7 @@ export function GridCanvas<I extends GridItem>({
     }),
     // selectionFor and crumbs are rebuilt each render; doc stands for them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gridKey, label, main, doc, names, run, commit, page, organizer, multiSelect, editor?.selectGroup],
+    [gridKey, label, main, maxColumns, doc, names, run, commit, page, organizer, multiSelect, editor?.selectGroup],
   );
   useRegisterGrid(editor ? handle : null);
 
@@ -403,33 +305,13 @@ export function GridCanvas<I extends GridItem>({
   let view: GridDoc<I> = doc;
   if (columnDrag) view = dragLineDivider(view, columnDrag.ref, columnDrag.index, columnDrag.first);
   if (edgeDrag) view = resizeLine(view, edgeDrag.ref, edgeDrag.height);
-  if (freeDrag) view = setFreeRect(view, freeDrag.id, freeDrag.rect);
   const slots = useMemo(() => allSlots(view.grid), [view.grid]);
   const slotByKey = useMemo(() => new Map(slots.map((slot) => [slotKey(slot), slot])), [slots]);
 
   // ---- Moving ------------------------------------------------------------------
   const target = carry?.to ?? null;
   const dropAt = (c: Carry) => (c.to ? c.to : c.between !== undefined ? { between: c.between } : null);
-  // A cell's box on screen: its free area, its empty cell or its element.
-  const cellBox = (slot: Slot) => {
-    const key = `[data-grid-key="${CSS.escape(gridKey)}"][data-slot-key="${slotKey(slot)}"]`;
-    return (document.querySelector<HTMLElement>(`${key}[data-free-area]`) ?? document.querySelector<HTMLElement>(key))?.getBoundingClientRect() ?? null;
-  };
-  // Snap to grid off: a drop places the element freely where the
-  // pointer is, keeping its size if it was free already (else half the cell).
-  const freeDrop = (id: string, slot: Slot) => {
-    const pointer = lastPointer.current;
-    if (!carry?.pointer || !pointer || snapOn(pointer.alt)) return undefined;
-    const item = doc.blocks.find((b) => b.id === id);
-    const box = cellBox(slot);
-    const w = item?.free?.w ?? FREE_TOTAL / 2;
-    const h = item?.free?.h ?? FREE_TOTAL / 2;
-    if (!box || !box.width || !box.height) return { x: 0, y: 0, w, h };
-    const cx = ((pointer.x - box.left) / box.width) * FREE_TOTAL;
-    const cy = ((pointer.y - box.top) / box.height) * FREE_TOTAL;
-    return { x: clamp(Math.round(cx - w / 2), 0, FREE_TOTAL - w), y: clamp(Math.round(cy - h / 2), 0, FREE_TOTAL - h), w, h };
-  };
-  const preview = carry && dropAt(carry) ? dropBlock(doc, carry.id, dropAt(carry)!, names, { free: target ? freeDrop(carry.id, target) : undefined }) : null;
+  const preview = carry && dropAt(carry) ? dropBlock(doc, carry.id, dropAt(carry)!, names) : null;
   // The space between rows (or under the last) under the pointer: the new row's index.
   const betweenUnder = (clientY: number): number | undefined => {
     const root = own.current;
@@ -464,45 +346,19 @@ export function GridCanvas<I extends GridItem>({
     if (!carry) return;
     if (carry.to) {
       const item = doc.blocks.find((b) => b.id === carry.id);
-      const free = freeDrop(carry.id, carry.to);
-      if (item && (free || !sameSlot(slotOf(item), carry.to))) run(dropBlock(doc, carry.id, carry.to, names, { free }));
+      if (item && !sameSlot(slotOf(item), carry.to)) run(dropBlock(doc, carry.id, carry.to, names));
       else say("Dropped where it was. Nothing changed.");
     } else if (carry.between !== undefined) run(dropBlock(doc, carry.id, { between: carry.between }, names));
     setCarry(null);
   };
   // Pointer moves while carrying, and the drag-to-move threshold.
-  const pending = useRef<{ id: string; x: number; y: number; area?: HTMLElement | null } | null>(null);
-  // A free element's drag or resize, inside its cell.
-  const startFree = (id: string, mode: FreeDrag["mode"], x: number, y: number, area: HTMLElement | null | undefined) => {
-    const item = doc.blocks.find((b) => b.id === id);
-    if (!item?.free || item.locked) return;
-    const box = area?.getBoundingClientRect();
-    setFreeDrag({ id, mode, startX: x, startY: y, cellW: box?.width ?? 0, cellH: box?.height ?? 0, start: item.free, rect: item.free, guides: [] });
-    say(
-      mode === "move"
-        ? `Moving ${names(id)} inside its cell: pink guides show where edges line up. Hold Alt to place it freely.`
-        : `Resizing ${names(id)}: pink guides show where edges line up. Hold Alt to size it freely.`,
-    );
-  };
+  const pending = useRef<{ id: string; x: number; y: number } | null>(null);
   useEffect(() => {
     const move = (event: PointerEvent) => {
-      lastPointer.current = { x: event.clientX, y: event.clientY, alt: event.altKey };
-      if (freeDrag) {
-        const dx = freeDrag.cellW ? ((event.clientX - freeDrag.startX) * FREE_TOTAL) / freeDrag.cellW : 0;
-        const dy = freeDrag.cellH ? ((event.clientY - freeDrag.startY) * FREE_TOTAL) / freeDrag.cellH : 0;
-        const item = doc.blocks.find((b) => b.id === freeDrag.id);
-        const others = item
-          ? doc.blocks.filter((b) => b !== item && b.free && blockShown(b) && sameSlot(slotOf(b), slotOf(item))).map((b) => b.free!)
-          : [];
-        const next = dragRect(freeDrag, dx, dy, others, snapOn(event.altKey));
-        setFreeDrag({ ...freeDrag, ...next });
-        return;
-      }
       const start = pending.current;
       if (start && !carry && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
         pending.current = null;
-        if (start.area) startFree(start.id, "move", start.x, start.y, start.area);
-        else begin(start.id, true);
+        begin(start.id, true);
         return;
       }
       if (!carry?.pointer) return;
@@ -516,19 +372,6 @@ export function GridCanvas<I extends GridItem>({
     };
     const up = () => {
       pending.current = null;
-      if (freeDrag) {
-        const { rect, start } = freeDrag;
-        setFreeDrag(null);
-        if (rect.x !== start.x || rect.y !== start.y || rect.w !== start.w || rect.h !== start.h) {
-          commit(setFreeRect(doc, freeDrag.id, rect));
-          say(
-            freeDrag.mode === "move"
-              ? `${capital(names(freeDrag.id))} is at ${pctOf(rect.x)} across, ${pctOf(rect.y)} down of its cell.`
-              : `${capital(names(freeDrag.id))} is ${pctOf(rect.w)} wide and ${pctOf(rect.h)} tall in its cell.`,
-          );
-        }
-        return;
-      }
       if (carry?.pointer) drop();
     };
     window.addEventListener("pointermove", move);
@@ -542,19 +385,18 @@ export function GridCanvas<I extends GridItem>({
   });
   // Esc cancels a move or a drag with no change, before Esc selects the parent.
   useEffect(() => {
-    if (!carry && !columnDrag && !edgeDrag && !freeDrag) return;
+    if (!carry && !columnDrag && !edgeDrag) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
       setCarry(null);
       setColumnDrag(null);
       setEdgeDrag(null);
-      setFreeDrag(null);
       say("Cancelled. Nothing changed.");
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [carry, columnDrag, edgeDrag, freeDrag, say]);
+  }, [carry, columnDrag, edgeDrag, say]);
   useEffect(() => {
     if (!carry || !preview || (!carry.to && carry.between === undefined)) return;
     // Still over its own cell: "Picked up …" stays.
@@ -643,44 +485,6 @@ export function GridCanvas<I extends GridItem>({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc]);
 
-  // A free element's handles (when selected) and, while it is dragged, the
-  // pink alignment guides, placed in its frame by the cell's percentages.
-  const freeChrome = (item: I, selected: boolean) => {
-    const rect = freeDrag?.id === item.id ? freeDrag.rect : item.free!;
-    const guides = freeDrag?.id === item.id ? freeDrag.guides : [];
-    return (
-      <>
-        {selected && !item.locked && HANDLES.map((handle) => (
-          <span
-            key={handle}
-            className={`layout-free-handle is-${handle}`}
-            data-handle={handle}
-            aria-hidden="true"
-            onPointerDown={(event) => {
-              if (event.button !== 0) return;
-              event.preventDefault();
-              event.stopPropagation();
-              handled.add(event.nativeEvent);
-              startFree(item.id, handle, event.clientX, event.clientY, event.currentTarget.closest<HTMLElement>("[data-free-area]"));
-            }}
-          />
-        ))}
-        {guides.map((guide) => (
-          <span
-            key={`${guide.axis}-${guide.at}`}
-            className={`layout-free-guide is-${guide.axis}`}
-            aria-hidden="true"
-            style={
-              guide.axis === "x"
-                ? { left: `${((guide.at - rect.x) / rect.w) * 100}%`, top: `${(-rect.y / rect.h) * 100}%`, height: `${(FREE_TOTAL / rect.h) * 100}%` }
-                : { top: `${((guide.at - rect.y) / rect.h) * 100}%`, left: `${(-rect.x / rect.w) * 100}%`, width: `${(FREE_TOTAL / rect.w) * 100}%` }
-            }
-          />
-        ))}
-      </>
-    );
-  };
-
   const itemFrame = (item: I, slot: Slot, style: CSSProperties): ItemFrame => {
     const ownKey = selectionFor(item, slot, []).key;
     const grouped = group.some((each) => each.key === ownKey);
@@ -703,7 +507,6 @@ export function GridCanvas<I extends GridItem>({
         begin(item.id, false);
         own.current?.querySelector<HTMLElement>(`[data-grid-key="${CSS.escape(gridKey)}"][data-item-id="${CSS.escape(item.id)}"]`)?.focus();
       },
-      freeChrome: item.free ? freeChrome(item, isSelected) : null,
       grouped,
       groupLead: grouped && selectedKey === ownKey,
       frameProps: {
@@ -711,7 +514,6 @@ export function GridCanvas<I extends GridItem>({
         "data-grid-key": gridKey,
         "data-slot-key": slotKey(slot),
         "data-item-id": item.id,
-        "data-free": item.free ? "true" : undefined,
         "data-selected": isSelected ? "true" : undefined,
         "data-grouped": grouped ? "true" : undefined,
         "data-picked": picked ? "true" : undefined,
@@ -749,13 +551,8 @@ export function GridCanvas<I extends GridItem>({
           if (control && !actingTarget(event.target) && !control.matches("[data-edit-input]:not([data-editing])")) return;
           if (!isSelected && !grouped) selectItem(item, slot);
           if (!grouped) editor?.setPick({ gridKey, slot });
-          // A free element drags inside its cell; Move takes it to another.
-          if (event.button === 0 && !item.locked)
-            pending.current = { id: item.id, x: event.clientX, y: event.clientY, area: item.free ? event.currentTarget.closest<HTMLElement>("[data-free-area]") : undefined };
+          if (event.button === 0 && !item.locked) pending.current = { id: item.id, x: event.clientX, y: event.clientY };
         },
-        // A link or picture inside a free element would start the browser's own
-        // drag, which cancels the pointer and ends the free drag at once.
-        onDragStart: item.free ? (event) => event.preventDefault() : undefined,
         onFocus: (event) => {
           // A press chose what to select; only keyboard focus selects.
           if (toggling.current || pointerPressing()) return;
@@ -789,14 +586,6 @@ export function GridCanvas<I extends GridItem>({
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             begin(item.id, false);
-            return;
-          }
-          // A free element: the arrow keys nudge it by 0.5% of its cell, 5% with Shift.
-          const nudge = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-          if (item.free && nudge) {
-            event.preventDefault();
-            const step = event.shiftKey ? 500 : 50;
-            run(nudgeFree(doc, item.id, nudge[0] * step, nudge[1] * step, names));
             return;
           }
           const next = neighbour(slot, event.key);
@@ -959,7 +748,7 @@ export function GridCanvas<I extends GridItem>({
         {!sub && (
           <div className="layout-row-actions" role="toolbar" aria-label={`Row ${ref.y + 1} actions`}>
             <RowActionButtons
-              actions={rowActions(doc as GridDoc, ref.y, names, () => contentHeight(rowElement(gridKey, ref.y)), held)}
+              actions={rowActions(doc as GridDoc, ref.y, names, () => contentHeight(rowElement(gridKey, ref.y)), held, maxColumns)}
               onRun={(result) => run(result as GridResult<GridDoc<I>>)}
             />
           </div>
@@ -1106,13 +895,12 @@ export function GridCanvas<I extends GridItem>({
     if (typeof rootRef === "function") rootRef(element);
     else if (rootRef) (rootRef as { current: HTMLDivElement | null }).current = element;
   };
-  const items = view.blocks.filter((item) => blockShown(item) && (item.free ? true : occupant(view, slotOf(item)) === item));
+  const items = view.blocks.filter((item) => blockShown(item) && occupant(view, slotOf(item)) === item);
   return (
     <GridLayout
       grid={view.grid}
       items={items}
       collapsed={folded?.size ? (ref) => lineFolded(items, ref, folded) : undefined}
-      gridKey={gridKey}
       colGap={colGap}
       rowGap={rowGap}
       className={`${className}${gridLines ? " is-guided" : " is-unguided"}${carry ? " is-moving" : ""}`}
