@@ -93,7 +93,11 @@ describe("bulk delete", () => {
         await db.execute(sql`drop function if exists deletions_fail()`);
       }
     };
-    await failing(() => admin("POST", "/api/deletions/client", { ids: [alder.id] }, 500));
+    // A bulk delete lists the record it couldn't delete as skipped.
+    await failing(async () => {
+      const result = await admin<DeleteResult>("POST", "/api/deletions/client", { ids: [alder.id] });
+      expect(result).toEqual({ deleted: [], skipped: [expect.objectContaining({ id: alder.id, name: "Alder" })] });
+    });
     expect(await archivedAt(alder.id)).toBeNull();
     expect(await db.select().from(deletions)).toEqual([]);
 
