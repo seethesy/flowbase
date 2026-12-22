@@ -111,6 +111,9 @@ describe("clients", () => {
   it("refuses a cursor it didn't issue", async () => {
     for (const cursor of ["nonsense", "WyJ4Il0", encodeURIComponent("%%%")])
       expect((await get(`/api/clients?cursor=${cursor}`)).status).toBe(400);
+    // The right shape with an id that isn't one: refused before the query.
+    const forged = btoa(JSON.stringify(["Juniper & Co.", "not-a-uuid"])).replace(/=+$/, "");
+    expect((await get(`/api/clients?cursor=${forged}`)).status).toBe(400);
   });
 });
 

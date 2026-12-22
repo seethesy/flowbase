@@ -1,10 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { auditLog, clientContacts, clients, deletions, events, leads, users, venues } from "../../../worker/db/schema";
+import { attachments, auditLog, clientContacts, clients, deletions, events, leads, users, venues } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -20,7 +20,7 @@ if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
-const env = { ASSETS: { fetch }, FILES: { head: async () => null, delete: async () => undefined } };
+const env = { ASSETS: { fetch }, FILES: { head: async () => null, delete: vi.fn<(keys: string | string[]) => Promise<void>>(async () => undefined) } };
 const people: Record<"admin" | "sam", Actor> = {
   admin: { userId: "f4750000-0000-4000-8000-000000000001", role: "admin" },
   sam: { userId: "f4750000-0000-4000-8000-000000000002", role: "salesperson" },
@@ -132,5 +132,32 @@ describe("Clear history", () => {
     expect(result.purged).toEqual([{ id: juniper.id, entityType: "client" }]);
     expect(result.skipped).toEqual([expect.objectContaining({ id: glasshouse.id, entityType: "venue", reason: expect.stringContaining("events") })]);
     expect((await admin<DeletedRecord[]>("GET", "/api/deletions")).map((row) => row.entityId)).toEqual([glasshouse.id]);
+  });
+
+  it("keeps going when the store refuses to delete a record's files, and logs their keys", async () => {
+    const made = [await newVenue("The Glasshouse"), await newVenue("The Boathouse")];
+    await db.insert(attachments).values(made.map((venue) => ({
+      recordType: "venue", recordId: venue.id, fileName: "plan.pdf", status: "ready" as const,
+      variants: [{ name: "original" as const, key: `venue/${venue.id}/plan.pdf`, contentType: "application/pdf", size: 10 }],
+    })));
+    await admin("POST", "/api/deletions/venue", { ids: made.map((venue) => venue.id) });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    env.FILES.delete.mockClear();
+    env.FILES.delete.mockRejectedValueOnce(new Error("Storage is down"));
+    try {
+      const result = await admin<ClearResult>("POST", "/api/deletions/clear", {});
+      expect(result.skipped).toEqual([]);
+      expect(result.purged.map((row) => row.id).sort()).toEqual(made.map((venue) => venue.id).sort());
+      const asked = env.FILES.delete.mock.calls.map(([keys]) => keys);
+      expect(asked.flat().sort()).toEqual(made.map((venue) => `venue/${venue.id}/plan.pdf`).sort());
+      expect(asked).toHaveLength(2);
+      expect(logged.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual([
+        { event: "purge_files_failed", keys: asked[0], message: "Storage is down" },
+      ]);
+      expect(await db.select().from(venues)).toEqual([]);
+      expect(await db.select().from(attachments).where(eq(attachments.recordType, "venue"))).toEqual([]);
+    } finally {
+      logged.mockRestore();
+    }
   });
 });
