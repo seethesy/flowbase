@@ -140,7 +140,6 @@ export const actions = [
     "home.kitchen",
     "operations.read",
     "reports.operations.read",
-    "beos.approve",
     "rentals.apply_directly",
     // Master inventory changes: staff with this action submit rental
     // and service item edits as a batch; rentals.apply_directly applies them
@@ -187,7 +186,6 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "recipes.write",
       "attachments.write",
       "sops.write",
-      "beos.approve",
       "events.production_leads",
       "rentals.apply_directly",
       "inventory.consumables.count",

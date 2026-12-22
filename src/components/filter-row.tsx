@@ -222,7 +222,10 @@ export function SavedViews({ table, picks: picksTable, state }: { table: string;
       // Storage full or blocked: the views last until the page reloads.
     }
   };
-  const current = views.find((view) => same(view.value, state.value) && same(view.picks, picks));
+  // A filter the page no longer has says nothing about the rows, so a view that
+  // names one is still the one shown.
+  const known = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([key]) => key in state.value));
+  const current = views.find((view) => same(known(view.value), state.value) && same(view.picks, picks));
   return (
     <SavedViewsMenu views={views} current={current?.id}
       onSave={(name) => {

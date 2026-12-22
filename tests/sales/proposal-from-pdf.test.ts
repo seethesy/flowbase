@@ -5,7 +5,7 @@ import { richText } from "../../shared/document-template";
 import type { PdfLayoutBlock } from "../../shared/pdf-layout";
 import { formatCents } from "../../shared/proposal-pricing";
 import { estimatedBreakdown, structuredDocumentSchema, structuredPricing, type StructuredContext, type StructuredDocument, type StructuredDocumentInput } from "../../shared/structured-document";
-import { breakdownLabels } from "../../src/features/documents/render/proposal-model";
+import { breakdownLabels } from "../../shared/proposal-model";
 import { inSteps, pdfPageLayouts, readProposalPdfLines } from "../../src/features/sales/proposal-pdf";
 import { IMPORTED_CONTENT, proposalFromPdf, withCustomSlot } from "../../src/features/sales/structured-editor/proposal-from-pdf";
 import { blobOf, syntheticPdf, syntheticScanPdf } from "../fixtures/documents/synthetic-documents";

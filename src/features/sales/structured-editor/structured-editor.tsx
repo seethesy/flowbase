@@ -37,7 +37,7 @@ import { DownloadMenu } from "../../documents/export/download-menu";
 import { saveBlob } from "../../documents/export/download";
 import { proposalFileName, type ExportFormat } from "../../documents/export/file-names";
 import { DocumentPreview } from "../../documents/render/document-preview";
-import { breakdownLabels, buildProposalModel, renderValues } from "../../documents/render/proposal-model";
+import { breakdownLabels, buildProposalModel, renderValues } from "../../../../shared/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
 import type { DocImage } from "../../../../shared/doc-model";
 import { DOCX_TYPE } from "../../../../shared/proposals";
@@ -545,8 +545,10 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
   const [saving, setSaving] = useState(false);
   const saved = useRef<string>("");
   const loaded = leadId ? lead.data && leadDraftOf(lead.data) : event.data && eventDraftOf(event.data);
-  if (loaded && !draft) {
-    saved.current = JSON.stringify(loaded);
+  // The record as it is now, also when it changes elsewhere while nothing is typed here.
+  const latest = loaded ? JSON.stringify(loaded) : "";
+  if (loaded && (!draft || (latest !== saved.current && !saving && JSON.stringify(draft) === saved.current))) {
+    saved.current = latest;
     setDraft(loaded);
   }
   // Writes the lead or the event when the draft differs from what was saved.

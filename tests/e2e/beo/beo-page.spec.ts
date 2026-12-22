@@ -9,7 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 
-// The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with the parts editor at /edit.
+// The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with its editor at /edit.
 test("the hub links to the BEO page, which refuses another BEO's id", async ({
   page,
 }) => {
@@ -32,10 +32,10 @@ test("the hub links to the BEO page, which refuses another BEO's id", async ({
   await expect(page.getByRole("alert")).toHaveText("BEO not found.");
 });
 
-// The BEO page shows the team's sample layout in order, saves the
-// Event summary's Components and Set Up / Breakdown times, and lists the
-// event's trucks under Transportation.
-test("the BEO page follows the team's layout and saves components and times", async ({ page }) => {
+// Edit on a BEO made from its event: the Event summary's own times and components
+// save with it, and the event's trucks are under Transportation.
+test("Edit saves the BEO's components and times, which the BEO page then shows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.beos).values({ eventId: fallGala().id });
@@ -47,82 +47,62 @@ test("the BEO page follows the team's layout and saves components and times", as
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await page.getByRole("link", { name: "Open BEO", exact: true }).click();
   await page.locator('[data-page-header="beo.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
-  const parts = page.locator(".beo-section > h3");
-  await expect(parts).toHaveText(["BEO", "Event summary", "Menu", "Drinks", "Staff", "Schedule", "Layout",
-    "Setup/Decor list", "Inventory pull lists", "Photos of space", "Additional notes"]);
-  const summary = page.locator('.beo-section[data-section="summary"]');
+  const summary = page.getByRole("region", { name: "Event summary", exact: true });
   await expect(summary).toContainText("Synthetic Truck 7");
-
-  await page.getByRole("button", { name: "Edit summary times, setup details and notes" }).click();
-  await page.getByLabel("Components").fill("food, drinks, staffing");
-  await setTime(page, "Set up from", "15:00");
-  await setTime(page, "Set up to", "17:00");
-  await setTime(page, "Breakdown from", "23:00");
-  await setTime(page, "Breakdown to", "23:59");
-  await page.locator(".beo-edit").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(summary).toContainText("food, drinks, staffing");
-  await expect(summary).toContainText("3:00 PM–5:00 PM");
-  await expect(summary).toContainText("11:00 PM–11:59 PM");
-  await page.reload();
-  await expect(page.locator('.beo-section[data-section="summary"]')).toContainText("food, drinks, staffing");
-});
-
-const pdfVersion = (eventId: string) => ({
-  documentId: eventId, recordType: "event", recordId: eventId, group: "generated", fileName: "BEO-2026-11-14.pdf",
-  displayName: "BEO - Fall gala", docType: "beo", versionNumber: 1, protected: true, status: "ready" as const,
-  variants: [{ name: "original" as const, key: `beo/${eventId}/v1/beo.pdf`, contentType: "application/pdf", size: 10 }],
+  await expect(summary.getByLabel("Components")).toBeEnabled();
+  await summary.getByLabel("Components").fill("food, drinks, staffing");
+  await setTime(summary, "Set up from", "15:00");
+  await setTime(summary, "Set up to", "17:00");
+  await setTime(summary, "Breakdown from", "23:00");
+  await setTime(summary, "Breakdown to", "23:59");
+  await page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.locator(".back-link").click();
+  await expect(page).toHaveURL(/\/beo\/[0-9a-f-]+$/);
+  const pages = page.locator('[data-block-id="document"] svg.document-preview-page');
+  for (const text of ["food, drinks, staffing", "3:00 PM–5:00 PM", "11:00 PM–11:59 PM"]) await expect(pages.getByText(text).first()).toBeVisible();
 });
 
 // The BEO page in the Proposal page's layout.
-test("the BEO page's header, glance, document, details and rail; approval flips Status and marks the version", async ({ page }) => {
+test("the BEO page's header, glance, document, details and rail, with no status, approval or version", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  const [beo] = await browserDb(async (db) => {
-    const rows = await db.insert(s.beos).values({ eventId: fallGala().id }).returning();
-    await db.insert(s.attachments).values(pdfVersion(fallGala().id));
-    return rows;
-  });
+  const [beo] = await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }).returning());
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
-  // Status beside the title; the header's Edit, Documents and More
-  // (Print, the downloads and Import BEO are under More).
-  const status = page.getByRole("combobox", { name: "BEO status" });
-  await expect(status).toHaveAttribute("data-value", "working_on");
+  // The header's Edit, Documents and More (the downloads and Import BEO are
+  // under More).
   const header = page.locator('[data-page-header="beo.detail"]');
   const actions = await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(actions).toEqual(["beo-page.open-editor", "events.docs.menu", "record-header.more"]);
   await expect(header.getByRole("link", { name: "Edit", exact: true })).toHaveAttribute("href", `#/events/${fallGala().id}/beo/${beo.id}/edit`);
-  await expect(main.getByRole("button", { name: "Print", exact: true })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Open proposal" })).toHaveCount(0);
   const more = header.getByRole("combobox", { name: "More", exact: true });
   await more.click();
   await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Print", "Download PDF", "Download Word", "Import BEO"]);
   await page.keyboard.press("Escape");
   // The glance tiles.
-  await expect(main.locator(".glance-tile small")).toHaveText(["Event", "Client", "Status", "Guests", "Version", "Proposal"]);
-  // The printout in the Document card and BEO details beside the rail.
-  await expect(main.locator('[data-block-id="document"] .document-beo-preview')).toBeVisible();
+  await expect(main.locator(".glance-tile small")).toHaveText(["Event", "Client", "Guests", "Proposal"]);
+  // The BEO's pages in the Document card, with Print and Make available
+  // offline, and BEO details beside the rail.
+  const documentCard = main.locator('[data-block-id="document"]');
+  await expect(documentCard.locator("svg.document-preview-page").first()).toBeVisible();
+  await expect(documentCard.getByRole("button", { name: "Print", exact: true })).toBeVisible();
+  await expect(documentCard.getByRole("button", { name: "Make available offline" })).toBeVisible();
+  for (const word of [/\bstatus\b/i, /\bapprov/i, /changes? since/i]) await expect(main.getByText(word)).toHaveCount(0);
   await expect(main.locator('[data-block-id="beo-facts"]')).toContainText("Production lead");
   const box = async (id: string) => (await main.locator(`[data-block-id="${id}"]`).first().boundingBox())!;
-  const [documentBox, event, client, versions, log] = await Promise.all(["document", "event", "client", "versions", "change-log"].map(box));
+  const [documentBox, event, client, log] = await Promise.all(["document", "event", "client", "change-log"].map(box));
   expect(event.x).toBeGreaterThan(documentBox.x + documentBox.width - 1);
   expect(event.y).toBeLessThan(client.y);
-  expect(client.y).toBeLessThan(versions.y);
-  expect(versions.y).toBeLessThan(log.y);
-  const versionList = main.getByRole("list", { name: "Versions" });
-  await expect(versionList).toContainText("Version 1");
-  await expect(versionList.getByText("Approved")).toHaveCount(0);
+  expect(client.y).toBeLessThan(log.y);
+  await expect(main.locator('[data-block-id="versions"]')).toHaveCount(0);
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-page-header="beo.detail"] .page-header-right'));
   await expectNoCrowding(page.locator(".glance-tiles"));
+  await expectNoCrowding(documentCard.locator(".document-card-actions"));
   await cancelEditing(page);
-
-  // Approving from the Status dropdown flips it and marks the version.
-  await choose(status, { label: "Approved" });
-  await expect(page.getByTestId("beo-status")).toHaveText("Approved");
-  await expect(main.locator('[data-glance="status"] .status-pill--beo-approved')).toBeVisible();
-  await expect(versionList.getByText("Approved")).toBeVisible();
 
   // The header's Edit opens the BEO editor.
   await header.getByRole("link", { name: "Edit", exact: true }).click();
@@ -132,10 +112,10 @@ test("the BEO page's header, glance, document, details and rail; approval flips 
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}$`));
 });
 
-test("a guest count changed after approval shows on the Guests tile and in the Change log", async ({ page }) => {
+test("a changed guest count shows on the Guests tile and in the Change log", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 150 }] });
   const [beo] = await browserDb(async (db) => {
-    const rows = await db.insert(s.beos).values({ eventId: fallGala().id, status: "approved", approvedAt: new Date() }).returning();
+    const rows = await db.insert(s.beos).values({ eventId: fallGala().id }).returning();
     await db.insert(s.beoChanges).values({ beoId: rows[0].id, eventId: fallGala().id, fieldKey: "guest_count", fieldLabel: "Guest count",
       section: "summary", oldValue: "120", newValue: "150" });
     return rows;
@@ -143,11 +123,9 @@ test("a guest count changed after approval shows on the Guests tile and in the C
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   const guests = page.locator('[data-glance="guests"]');
   await expect(guests).toContainText("150");
-  await expect(guests).toContainText("was 120 at approval");
-  await expect(page.locator('[data-glance="status"]')).toContainText("1 changes since approval");
   const log = page.getByRole("list", { name: "Change log" });
-  await expect(log).toContainText("Guest count");
-  await expect(log).toContainText("after approval");
+  await expect(log).toContainText("Guest count: 120 → 150");
+  await expect(log.getByText(/approval/)).toHaveCount(0);
 });
 
 // The BEO page links to the proposal it was built from.

@@ -41,7 +41,6 @@ export type NumberKey =
   | "addendumReminderDays"
   | "paymentReminderDays"
   | "productionEscalationHours"
-  | "beoApprovalDays"
   | "balanceWarningDays"
   | "runOfShowGuestThreshold";
 const numberKeys: NumberKey[] = [
@@ -53,7 +52,6 @@ const numberKeys: NumberKey[] = [
   "addendumReminderDays",
   "paymentReminderDays",
   "productionEscalationHours",
-  "beoApprovalDays",
   "balanceWarningDays",
   "runOfShowGuestThreshold",
 ];

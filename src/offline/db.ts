@@ -1,30 +1,25 @@
 import Dexie, { type EntityTable } from "dexie";
 import type { Attachment } from "../../shared/attachments";
-import type { BeoView } from "../../shared/beo";
-import type { FlowEvent } from "../../shared/core-records";
 import type { User } from "../../shared/users";
+import { CopyError, removeEndedCopies, type CopyStore, type SavedBeo, type SavedFile } from "./copies";
 
-// The read-only offline copy of a person's upcoming BEOs (ADR-18),
-// kept in IndexedDB. It holds only what the signed-in person's role may see (the
-// API already projects it), is replaced each time Flowbase opens online, and is
-// removed on sign-out.
-
-export type CachedBeo = { eventId: string; event: FlowEvent; beo: BeoView; syncedAt: string };
-export type CachedAttachments = { key: string; items: Attachment[] };
-export type CachedImage = { key: string; blob: Blob };
-export type CachedMeta = { key: string; value: string };
-export type CachedProfile = { key: string; user: User };
+// The BEOs kept on this device (ADR-18), in IndexedDB, read-only. They hold only
+// what the signed-in person's role may see (the API already projects it), are
+// brought up to date each time Flowbase opens online, and are removed on sign-out.
 
 type OfflineDb = Dexie & {
-  beos: EntityTable<CachedBeo, "eventId">;
-  attachmentLists: EntityTable<CachedAttachments, "key">;
-  images: EntityTable<CachedImage, "key">;
-  meta: EntityTable<CachedMeta, "key">;
-  profile: EntityTable<CachedProfile, "key">;
+  beos: EntityTable<SavedBeo, "eventId">;
+  // The photo lists of a copy saved before BEOs were kept by choice; its photos
+  // are in `images`, one per size.
+  attachmentLists: EntityTable<{ key: string; items: Attachment[] }, "key">;
+  // The PDF and pictures of the copies.
+  images: EntityTable<SavedFile, "key">;
+  meta: EntityTable<{ key: string; value: string }, "key">;
+  profile: EntityTable<{ key: string; user: User }, "key">;
 };
 
 let instance: OfflineDb | undefined;
-export function offlineDb(): OfflineDb {
+function offlineDb(): OfflineDb {
   if (!instance) {
     const db = new Dexie("flowbase-offline") as OfflineDb;
     db.version(1).stores({
@@ -41,7 +36,7 @@ export function offlineDb(): OfflineDb {
 
 // Storage can be missing or refused (private windows, blocked site data): the app
 // then simply has no offline copy.
-export async function safely<T>(work: () => Promise<T>, fallback: T): Promise<T> {
+async function safely<T>(work: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await work();
   } catch {
@@ -54,21 +49,95 @@ export async function safely<T>(work: () => Promise<T>, fallback: T): Promise<T>
 export const isNetworkError = (error: unknown) =>
   error instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false);
 
-export const attachmentsKey = (recordType: string, recordId: string) => `${recordType}:${recordId}`;
-export const imageKey = (attachmentId: string, variant: string) => `${attachmentId}:${variant}`;
-// A structured BEO's saved PDF, kept with the images.
-export const savedPdfKey = (eventId: string) => `beo-pdf:${eventId}`;
-export const cachedFile = (key: string) => safely(() => offlineDb().images.get(key), undefined);
+const imageKey = (attachmentId: string, variant: string) => `${attachmentId}:${variant}`;
+const areaListKey = (areaId: string) => `beo_area:${areaId}`;
+const areaIds = ({ beo: { content } }: SavedBeo) => [...content.layout.areas, ...content.setupCleanup.areas].map((area) => area.id);
+
+// Out of space, however the browser or Dexie wraps it.
+const isFull = (error: unknown): boolean => {
+  const { name, inner } = (error ?? {}) as { name?: string; inner?: unknown };
+  return name === "QuotaExceededError" || (inner !== undefined && inner !== error && isFull(inner));
+};
+async function stored<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof CopyError) throw error;
+    throw new CopyError(isFull(error) ? "full" : "storage");
+  }
+}
+
+// Files and lists no copy uses any more.
+async function prune(db: OfflineDb) {
+  const rows = await db.beos.toArray();
+  const lists = new Set(rows.filter((row) => !row.files).flatMap(areaIds).map(areaListKey));
+  const used = new Set(rows.flatMap((row) => row.files ?? [`beo-pdf:${row.eventId}`]));
+  for (const list of await db.attachmentLists.toArray()) {
+    if (!lists.has(list.key)) await db.attachmentLists.delete(list.key);
+    else for (const file of list.items) for (const variant of Object.keys(file.urls)) used.add(imageKey(file.id, variant));
+  }
+  const keys = await db.images.toCollection().primaryKeys();
+  await db.images.bulkDelete(keys.filter((key) => !used.has(key)));
+}
+
+const clearAll = (db: OfflineDb) =>
+  db.transaction("rw", [db.beos, db.attachmentLists, db.images, db.meta, db.profile], () =>
+    Promise.all([db.beos.clear(), db.attachmentLists.clear(), db.images.clear(), db.meta.clear(), db.profile.clear()]));
+
+export const copyStore: CopyStore = {
+  claim: (userId) => stored(async () => {
+    const db = offlineDb();
+    const owner = await db.meta.get("user");
+    if (owner?.value === userId) return;
+    if (owner) {
+      const profile = await db.profile.get("user");
+      await clearAll(db);
+      if (profile?.user.id === userId) await db.profile.put(profile);
+    }
+    await db.meta.put({ key: "user", value: userId });
+  }),
+  list: () => stored(() => offlineDb().beos.toArray()),
+  files: (keys) => stored(async () => {
+    const found = await offlineDb().images.bulkGet(keys);
+    return new Map(found.flatMap((file) => (file ? [[file.key, file.blob] as const] : [])));
+  }),
+  put: (userId, copy, files, update) => stored(async () => {
+    const db = offlineDb();
+    await db.transaction("rw", [db.beos, db.attachmentLists, db.images, db.meta], async () => {
+      // Signed out, or someone else signed in, while it was being made.
+      if ((await db.meta.get("user"))?.value !== userId) throw new CopyError("gone");
+      if (update && !(await db.beos.get(copy.eventId))) return;
+      await db.images.bulkPut(files);
+      await db.beos.put(copy);
+      await prune(db);
+    });
+  }),
+  remove: (eventIds) => stored(async () => {
+    const db = offlineDb();
+    await db.transaction("rw", [db.beos, db.attachmentLists, db.images], async () => {
+      await db.beos.bulkDelete(eventIds);
+      await prune(db);
+    });
+  }),
+};
 
 export const cachedBeo = (eventId: string) => safely(() => offlineDb().beos.get(eventId), undefined);
-export const cachedBeos = () => safely(() => offlineDb().beos.orderBy("eventId").toArray(), []);
+// The copies to read, soonest event first; those of events that are over go.
+export const cachedBeos = () =>
+  safely(async () => (await removeEndedCopies(copyStore)).sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt)), []);
+export const anyCachedBeo = () => safely(async () => (await offlineDb().beos.count()) > 0, false);
+export const cachedFile = (key: string) => safely(() => offlineDb().images.get(key), undefined);
+// The photos of an area on an older copy, each with the size its pages show.
+export const cachedAreaPhotos = (areaId: string) => safely(async () => {
+  const db = offlineDb();
+  const list = await db.attachmentLists.get(areaListKey(areaId));
+  return Promise.all((list?.items ?? []).filter((file) => file.kind === "photo").map(async (file) => ({
+    file, blob: (await db.images.get(imageKey(file.id, "display")) ?? await db.images.get(imageKey(file.id, "original")))?.blob,
+  })));
+}, []);
 
-// Signing out (or changing user) removes every cached BEO, photo and the profile.
-export const clearOfflineData = () =>
-  safely(async () => {
-    const db = offlineDb();
-    await Promise.all([db.beos.clear(), db.attachmentLists.clear(), db.images.clear(), db.meta.clear(), db.profile.clear()]);
-  }, undefined);
+// Signing out (or changing user) removes every cached BEO, file and the profile.
+export const clearOfflineData = () => safely(async () => { await clearAll(offlineDb()); }, undefined);
 
 export const rememberProfile = (user: User) =>
   safely(() => offlineDb().profile.put({ key: "user", user }), undefined);

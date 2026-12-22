@@ -209,7 +209,6 @@
   --paper-shadow-soft: rgb(0 0 0 / 0.06);
   --paper-table-border: #d8dfdb;
   --paper-text: #1f2a24;
-  --paper-text-muted: #4b5a52;
   --pdf-backdrop: #f3f4f6;
   --pdf-page-shadow: rgb(0 0 0 / 0.15);
   /* Sidebar, header, toasts and other dark chrome. */
@@ -312,10 +311,6 @@
   --announcement-border: #f3dc9c;
   --announcement-bubble-bg: #fff7dd;
   --app-footer-fg: #687a6b;
-  --beo-changed: #b54708;
-  --beo-changed-tint: rgb(181 71 8 / 8%);
-  --beo-setup: #175cd3;
-  --beo-setup-tint: rgb(23 92 211 / 6%);
   --company-avatar-bg: #edf1e7;
   --company-avatar-fg: #63805b;
   --content-album-cover-bg: #eef1f0;
@@ -690,10 +685,6 @@
     --announcement-border: #4b3b06;
     --announcement-bubble-bg: #2b2510;
     --app-footer-fg: #b0c4b3;
-    --beo-changed: #fea47e;
-    --beo-changed-tint: rgb(236 133 89 / 13%);
-    --beo-setup: #9cbffa;
-    --beo-setup-tint: rgb(113 164 252 / 10%);
     --company-avatar-bg: #272a22;
     --company-avatar-fg: #a9c8a0;
     --content-album-cover-bg: #262928;

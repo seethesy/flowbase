@@ -680,7 +680,7 @@ function BeoFileImportPage() {
         continue;
       }
       try {
-        const result = await beoApi.importFile({ eventId: event.id, ...reviewedValues(row.review) });
+        const result = await beoApi.importFile({ eventId: event.id, replace: existing, ...reviewedValues(row.review) });
         given.add(event.id);
         let detail = "";
         try {

@@ -544,6 +544,17 @@ describe("notification center", () => {
   });
 });
 
+// A notice of a type that is no longer sent.
+it("still shows a stored notice about a changed BEO, and offers no choice for one", async () => {
+  await db.insert(schema.notifications).values({ userId: people.casey, type: "beo_changed", title: "BEO changed: Synthetic gala", body: "Guest count", sourceKey: "synthetic-beo-change" });
+  await db.insert(schema.notificationPreferences).values({ userId: people.casey, type: "beo_changed", email: true, sms: true });
+  const inbox = await casey.send<NotificationInbox>("GET", "/api/notifications");
+  expect(inbox.notifications.map((n) => n.title)).toEqual(["BEO changed: Synthetic gala"]);
+  const preferences = await casey.send<{ type: string }[]>("GET", "/api/notifications/preferences");
+  expect(preferences.map((p) => p.type)).not.toContain("beo_changed");
+  expect((await casey.call("PUT", "/api/notifications/preferences", { email: { beo_changed: true } })).status).toBe(400);
+});
+
 describe("SMS stub routing", () => {
   const send = async (key: string, type: "task_assigned" | "collector_failure", userId: string) => {
     const [job] = await db.insert(schema.jobs).values({ type: `event:${key}`,

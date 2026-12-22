@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Pin } from "lucide-react";
-import { LabelT, T, useCopy } from "../../app/copy";
+import { T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
 import { StatusPill } from "../../components/ui/status-pill";
 import { showToast } from "../../components/shared/toast";
 import { actionBarPinApi } from "../../services/action-bar-pin";
 import { activeRow, isPinnedPage, pageRecord, shortPinName, type PinnedRecord, type PinRow, type PinTarget } from "../../../shared/action-bar-pin";
-import { beoStatusLabels, type BeoStatus } from "../../../shared/beo";
 import type { EventStatus } from "../../../shared/core-records";
 import type { PipelineStatus } from "../../../shared/pipeline";
 import { BarButton } from "./action-bar-button";
@@ -211,8 +210,6 @@ function RowDetail({ row, internal }: { row: PinRow; internal: boolean }) {
       ? <T id="home.action-bar.proposal-version-sent" values={{ version: row.version }}>{"v{version} sent"}</T>
       : <T id="home.action-bar.proposal-version-draft" values={{ version: row.version }}>{"v{version} draft"}</T>;
   }
-  if (row.key === "beo" && row.status)
-    return <LabelT id="labels.beo-status" value={row.status}>{beoStatusLabels[row.status as BeoStatus] ?? row.status}</LabelT>;
   if (row.key === "tasks" && row.open !== null)
     return <T id="home.action-bar.tasks-open" values={{ count: row.open }}>{"{count} open"}</T>;
   return null;

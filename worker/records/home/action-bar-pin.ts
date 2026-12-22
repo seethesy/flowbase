@@ -72,11 +72,11 @@ async function pinRows(db: DbLike, actor: Actor, lead: LeadRow | null, leadId: s
   if (can(actor, "events.read")) rows.push(event ? row("event", `/events/${event.id}`, { status: event.status }) : row("event", null, noEvent));
   if (can(actor, "beos.read")) {
     const [beo] = event
-      ? await db.select({ id: beos.id, status: beos.status }).from(beos)
+      ? await db.select({ id: beos.id }).from(beos)
         .where(and(eq(beos.eventId, event.id), isNull(beos.archivedAt))).orderBy(desc(beos.createdAt)).limit(1)
       : [];
     rows.push(!event ? row("beo", null, noEvent)
-      : beo ? row("beo", `/events/${event.id}/beo/${beo.id}`, { status: beo.status })
+      : beo ? row("beo", `/events/${event.id}/beo/${beo.id}`)
         : row("beo", null, { missing: "no_beo" }));
   }
   if (can(actor, "tasks.read")) {

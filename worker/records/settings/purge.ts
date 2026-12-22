@@ -239,17 +239,20 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
   for (const [owner, ids] of found)
     for (const tag of tags[owner] ?? [])
       await tx.execute(sql`update ${ident(tag.table)} set ${ident(tag.column)} = null where ${ident(tag.column)} = any(${uuids(ids)})`);
-  // Files: attachments on any of the rows (or a proposal's generated documents),
+  // Files: attachments on any of the rows (or a proposal's generated documents, or
+  // the PDF a BEO keeps in Documents, which has the BEO's id),
   // and proposal versions' stored .docx and PDF.
   const keys = new Set<string>();
   const attachmentIds: string[] = [];
   for (const [owner, ids] of found) {
     const types = attachmentTypes[owner];
     const byDocument = owner === "proposals";
-    if (!types && !byDocument) continue;
+    const byId = owner === "beos";
+    if (!types && !byDocument && !byId) continue;
     const rows = (await tx.execute(sql`select id, variants from attachments where
       ${types ? sql`(record_type in (${sql.join(types.map((type) => sql`${type}`), sql`, `)}) and record_id = any(${uuids(ids)}))` : sql`false`}
-      ${byDocument ? sql`or document_id = any(${uuids(ids)})` : sql``}`)) as unknown as { id: string; variants: { key: string }[] }[];
+      ${byDocument ? sql`or document_id = any(${uuids(ids)})` : sql``}
+      ${byId ? sql`or (id = any(${uuids(ids)}) and doc_type = 'beo')` : sql``}`)) as unknown as { id: string; variants: { key: string }[] }[];
     for (const row of rows) {
       attachmentIds.push(row.id);
       for (const variant of row.variants) keys.add(variant.key);

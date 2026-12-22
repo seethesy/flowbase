@@ -60,33 +60,22 @@ test("folding the organizer hides its filters too", async ({ page }) => {
   await expect(block.locator(".filter-row")).toBeVisible();
 });
 
-test("on All BEOs: two statuses, Clear resets every filter, and a filter row that wraps clear of the actions", async ({ page }) => {
-  const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
-  const draft = { ...fallGala(), date };
-  const approved = { ...fallGala(), id: "e0000000-0000-4000-8000-000000005861", title: "Winter dinner", date };
-  await seedRecords({ clients: [juniper()], events: [draft, approved] });
-  await browserDb(async (db) => {
-    await db.insert(s.beos).values([
-      { eventId: draft.id, status: "working_on", snapshot: {} },
-      { eventId: approved.id, status: "approved", approvedAt: new Date(), snapshot: {} },
-    ]);
-  });
+test("on All BEOs: Clear resets the filters, and a filter row that wraps clear of the actions", async ({ page }) => {
+  const today = utcToBusinessTime(new Date()).date;
+  const gala = { ...fallGala(), date: addLocalDays(today, 10) };
+  const winter = { ...fallGala(), id: "e0000000-0000-4000-8000-000000005861", title: "Winter dinner", date: addLocalDays(today, -10) };
+  await seedRecords({ clients: [juniper()], events: [gala, winter] });
+  await browserDb((db) => db.insert(s.beos).values([{ eventId: gala.id }, { eventId: winter.id }]));
   await page.goto("/#/beos");
   const filterRow = page.locator('.filter-row[data-block="list"]');
   const clear = filterRow.getByRole("button", { name: "Clear all filters" });
   await expect(clear).toBeDisabled();
-  const status = filterRow.getByRole("combobox", { name: "Status", exact: true });
-  await choose(status, ["draft", "approved"]);
-  await expect(status).toHaveText("Status · 2");
-  await expect(page.getByRole("row", { name: /Fall gala/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Winter dinner/ })).toBeVisible();
-  await choose(status, ["approved"]);
-  await expect(page.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
   const when = filterRow.getByRole("combobox", { name: "When", exact: true });
-  await choose(when, "all");
+  await choose(when, "past");
+  await expect(page.getByRole("row", { name: /Winter dinner/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
   await expect(clear).toBeEnabled();
   await clear.click();
-  await expect(status).toHaveText("Status");
   await expect(when).toHaveText(/Upcoming/);
   await expect(page.getByRole("row", { name: /Fall gala/ })).toBeVisible();
   await expect(clear).toBeDisabled();

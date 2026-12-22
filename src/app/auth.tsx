@@ -23,8 +23,7 @@ import { authClient, authFetch, configureAuthRequest } from "../services/auth";
 import { Button } from "../components/shared";
 import { queryClient } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
-import { cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
-import { syncOfflineBeos } from "../offline/sync";
+import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { entranceReady } from "./entrance";
 
 // Loads the roles and permissions matrix so `can` in the browser
@@ -153,10 +152,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
             setLoading(false);
             setError("");
             restoreRoute();
-            // Save this person's upcoming BEOs for reading offline,
-            // each time Flowbase opens online. A failed sync leaves the last copy.
+            // The BEOs kept on this device are brought up to date each time
+            // Flowbase opens online. A failed update leaves the last copy.
             void rememberProfile(profile);
-            void syncOfflineBeos(profile.id).catch(() => undefined);
+            void anyCachedBeo()
+              .then((any) => (any ? import("../offline/sync").then((sync) => sync.syncOfflineBeos(profile.id)) : undefined))
+              .catch(() => undefined);
           }
         };
         const url = new URL(window.location.href);

@@ -18,7 +18,7 @@ export const deletableEntities = [
   // The staff directory and SOPs tabs.
   "staff_member",
   "sop",
-  // The Events screen's BEOs tab: approved BEOs are skipped.
+  // The Events screen's BEOs tab.
   "beo",
   // The Purchasing tab: only Draft, Rejected and Cancelled lists.
   "order_list",

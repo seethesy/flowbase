@@ -6,7 +6,7 @@ import {
   estimatedBreakdown, rentalLineCents, sectionTotals, staffingLineCents,
   type DrinkPackageCopy, type RentalLine, type StructuredCatalog, type StructuredContext, type StructuredDocument,
 } from "../../../../shared/structured-document";
-import { renderValues } from "../../documents/render/proposal-model";
+import { renderValues } from "../../../../shared/proposal-model";
 import { emailPattern, menuSubheading, phonePattern, startsWithTime, unbullet } from "../proposal-template-rules";
 
 // A PDF proposal's lines as a structured document, for the first Edit of a

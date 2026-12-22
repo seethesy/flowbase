@@ -127,7 +127,7 @@ export async function startDocumentUpload(db: Db, actor: Actor, env: Partial<Bin
   const existing = input.documentId ? await rowsFor(db, input.documentId) : [];
   if (existing.length) {
     await authorize(db, actor, existing[0], true);
-    if (existing[0].protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "Approved BEO documents are kept permanently.");
+    if (existing[0].protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "Flowbase makes this file, so it can't be changed or deleted here.");
   }
   const recordType = existing[0]?.recordType ?? input.recordType;
   const recordId = existing[0]?.recordId ?? (input.recordType === "document" ? documentId : input.recordId);
@@ -211,7 +211,7 @@ export async function archiveDocument(db: Db, actor: Actor, id: string, restore 
   const rows = restore ? await db.select().from(attachments).where(eq(attachments.documentId, id)) : await rowsFor(db, id);
   if (!rows.length) throw notFound("Document");
   await authorize(db, actor, rows[0], true);
-  if (rows[0].protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "Approved BEO documents are kept permanently.");
+  if (rows[0].protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "Flowbase makes this file, so it can't be changed or deleted here.");
   await db.update(attachments).set({ archivedAt: restore ? null : new Date(), updatedBy: actor.userId })
     .where(eq(attachments.documentId, id));
   return { id, restored: restore };

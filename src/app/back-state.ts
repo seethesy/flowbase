@@ -43,7 +43,7 @@ function write(key: string, value: unknown) {
 }
 
 // useState that Back restores. `name` is unique on the page (e.g.
-// "beo-list.status"); null keeps it as plain state.
+// "beo-list.owner"); null keeps it as plain state.
 export function useBackState<T>(name: string | null, initial: T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => {
     if (!name || entryKey() === NO_KEY) return initial;

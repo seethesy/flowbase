@@ -1,0 +1,33 @@
+/* The saved BEOs with no signal, laid out like an app page. */
+.offline-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 32px 48px;
+}
+.offline-heading {
+  align-items: flex-start;
+}
+.offline-heading p {
+  margin-top: 4px;
+}
+.offline-page .panel h2 {
+  margin-bottom: 8px;
+}
+.offline-beo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.offline-beo-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 767px) {
+  .offline-page {
+    padding: 20px 17px 32px;
+  }
+}

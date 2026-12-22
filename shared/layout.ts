@@ -748,7 +748,7 @@ export const layoutTables: Record<string, LayoutTable> = {
   "time-tracking.by-date": { title: "By date", source: null, locked: [], code: [] },
   "settings.analytics.automation": { title: "Automation candidates", source: null, locked: [], code: [] },
   "settings.analytics.workflows": { title: "Workflows", source: null, locked: [], code: [] },
-  // Version, Guests, Last edited by and Saved PDF are added in Columns.
+  // Guests, Last edited by and Saved PDF are added in Columns.
   "beo-list.table": { title: "BEOs", source: null, locked: [], code: [], codePicker: true },
   // Marketing › Influencers, its Social leads view and the
   // influencer page's Events table. Email, Phone, Total revenue and Added on

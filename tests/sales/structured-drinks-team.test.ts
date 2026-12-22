@@ -10,7 +10,7 @@ import {
   type StructuredDocumentInput,
 } from "../../shared/structured-document";
 import { plainText, type DocParagraph } from "../../shared/doc-model";
-import { buildProposalModel } from "../../src/features/documents/render/proposal-model";
+import { buildProposalModel } from "../../shared/proposal-model";
 import { sampleInput } from "../fixtures/proposals/structured-sample";
 
 // The Drinks section total from the shared price function and the

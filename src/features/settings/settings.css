@@ -146,15 +146,6 @@
   align-items: center;
   gap: 8px;
 }
-/* BEO key fields, a checklist of field names in columns. */
-.beo-key-fields {
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  column-gap: 16px;
-}
-.beo-key-fields > legend,
-.beo-key-fields > .settings-hint {
-  grid-column: 1 / -1;
-}
 
 /* Links in the Staff access and Deleted records cards look clickable:
    underlined, staying underlined on hover and focus (thicker as feedback). The

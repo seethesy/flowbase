@@ -1,5 +1,5 @@
 import { toCanvas } from "html-to-image";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 
 // PDFs made in the browser, at no cost and with no server: the page is
 // laid out by the browser, each page is drawn to an image (html-to-image) and the
@@ -10,10 +10,10 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 const LETTER = { width: 612, height: 792 };
 const PIXEL_RATIO = 2;
 // What may hold a page break between it and what comes before it.
-const BREAKABLE = "h1, h2, h3, h4, p, li, tr, img, section, .beo-print-area, .print-section";
+const BREAKABLE = "h1, h2, h3, h4, p, li, tr, img, section";
 
 // Off-screen, laid out at a fixed width, never visible.
-export async function withOffscreenHost<T>(width: number, run: (host: HTMLElement) => Promise<T>): Promise<T> {
+async function withOffscreenHost<T>(width: number, run: (host: HTMLElement) => Promise<T>): Promise<T> {
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
   // Paper in every mode: the light colours, whatever the person's appearance.
@@ -28,7 +28,7 @@ export async function withOffscreenHost<T>(width: number, run: (host: HTMLElemen
 }
 
 // Waits until every image inside has loaded (or failed) and nothing is still loading.
-export async function settled(root: HTMLElement, timeoutMs = 15_000) {
+async function settled(root: HTMLElement, timeoutMs = 15_000) {
   const started = Date.now();
   let stableSince = 0;
   for (;;) {
@@ -46,11 +46,10 @@ export async function settled(root: HTMLElement, timeoutMs = 15_000) {
 
 const top = (el: Element, root: Element) => el.getBoundingClientRect().top - root.getBoundingClientRect().top;
 
-// Where to cut a tall element into pages of `pageHeight` CSS pixels (the first
-// page `firstHeight`, when its header takes room the others don't): at a forced
+// Where to cut a tall element into pages of `pageHeight` CSS pixels: at a forced
 // break (break-before: page), else at the last place a new block starts on the
 // page, so a line, row or picture isn't cut in half.
-export function pageSlices(root: HTMLElement, pageHeight: number, firstHeight = pageHeight): [number, number][] {
+export function pageSlices(root: HTMLElement, pageHeight: number): [number, number][] {
   const total = Math.ceil(root.scrollHeight || root.getBoundingClientRect().height);
   const starts: number[] = [];
   const forced: number[] = [];
@@ -66,15 +65,14 @@ export function pageSlices(root: HTMLElement, pageHeight: number, firstHeight = 
   const slices: [number, number][] = [];
   let start = 0;
   while (start < total) {
-    const height = slices.length ? pageHeight : firstHeight;
-    const limit = start + height;
+    const limit = start + pageHeight;
     const hard = forced.find((at) => at > start && at <= limit);
     let end: number;
     if (hard !== undefined) end = hard;
     else if (limit >= total) end = total;
     else {
       // The last block start on this page, if the page is at least a third full.
-      const soft = starts.filter((at) => at > start + height / 3 && at <= limit).pop();
+      const soft = starts.filter((at) => at > start + pageHeight / 3 && at <= limit).pop();
       end = soft ?? limit;
     }
     slices.push([start, end]);
@@ -84,7 +82,7 @@ export function pageSlices(root: HTMLElement, pageHeight: number, firstHeight = 
 }
 
 // One region of an element as PNG bytes.
-async function capture(el: HTMLElement, from = 0, height = el.scrollHeight) {
+async function capture(el: HTMLElement, from: number, height: number) {
   const width = el.scrollWidth || el.getBoundingClientRect().width;
   const canvas = await toCanvas(el, {
     pixelRatio: PIXEL_RATIO,
@@ -101,54 +99,17 @@ async function capture(el: HTMLElement, from = 0, height = el.scrollHeight) {
   return { bytes: new Uint8Array(await blob.arrayBuffer()), width, height };
 }
 
-export type PagedSource = {
-  // The part cut into pages.
-  body: HTMLElement;
-  // Repeated at the top and bottom of every page, as in the print view.
-  header?: HTMLElement | null;
-  footer?: HTMLElement | null;
-  // The header on page 1 only; pages 2+ use its room for the body.
-  headerOnce?: boolean;
-  // Page margin in points.
-  margin?: number;
-  pageNumbers?: boolean;
-};
-
-export async function pagedPdf(sources: PagedSource[]): Promise<Blob> {
+// Elements as wide as a page, each cut into as many pages as it needs.
+async function pagedPdf(bodies: HTMLElement[]): Promise<Blob> {
   const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  for (const source of sources) {
-    const margin = source.margin ?? 36;
-    const cssWidth = source.body.scrollWidth || source.body.getBoundingClientRect().width || 1;
-    // Points per CSS pixel: the body fills the width between the margins.
-    const scale = (LETTER.width - 2 * margin) / cssWidth;
-    const header = source.header ? await capture(source.header) : null;
-    const footer = source.footer ? await capture(source.footer) : null;
-    const [headerImage, footerImage] = await Promise.all([header && pdf.embedPng(header.bytes), footer && pdf.embedPng(footer.bytes)]);
-    const headerRoom = (header?.height ?? 0) * scale;
-    const reserved = (footer?.height ?? 0) * scale + (source.pageNumbers ? 14 : 0);
-    const heightCss = (room: number) => Math.max(100, (LETTER.height - 2 * margin - reserved - room) / scale);
-    const firstHeightCss = heightCss(headerRoom);
-    const slices = pageSlices(source.body, source.headerOnce ? heightCss(0) : firstHeightCss, firstHeightCss);
-    for (const [index, [from, to]] of slices.entries()) {
+  for (const body of bodies) {
+    // Points per CSS pixel: the body fills the page's width.
+    const scale = LETTER.width / (body.scrollWidth || body.getBoundingClientRect().width || 1);
+    for (const [from, to] of pageSlices(body, Math.max(100, LETTER.height / scale))) {
       const page = pdf.addPage([LETTER.width, LETTER.height]);
-      let y = LETTER.height - margin;
-      if (headerImage && header && (index === 0 || !source.headerOnce)) {
-        y -= header.height * scale;
-        page.drawImage(headerImage, { x: margin, y, width: header.width * scale, height: header.height * scale });
-      }
-      const shot = await capture(source.body, from, to - from);
-      const image = await pdf.embedPng(shot.bytes);
-      y -= shot.height * scale;
-      page.drawImage(image, { x: margin, y, width: shot.width * scale, height: shot.height * scale });
-      let bottom = margin;
-      if (source.pageNumbers) {
-        const label = `Page ${index + 1} of ${slices.length}`;
-        page.drawText(label, { x: LETTER.width - margin - font.widthOfTextAtSize(label, 8), y: bottom, size: 8, font, color: rgb(0.4, 0.4, 0.4) });
-        bottom += 14;
-      }
-      if (footerImage && footer)
-        page.drawImage(footerImage, { x: margin, y: bottom, width: footer.width * scale, height: footer.height * scale });
+      const shot = await capture(body, from, to - from);
+      const height = shot.height * scale;
+      page.drawImage(await pdf.embedPng(shot.bytes), { x: 0, y: LETTER.height - height, width: shot.width * scale, height });
     }
   }
   const bytes = await pdf.save();
@@ -173,6 +134,6 @@ export async function docxToPdf(file: Blob): Promise<Blob> {
     if (!pages.length) throw new Error("The Word document could not be laid out as pages.");
     // A docx page is already a whole page with its margins; long ones (no stored
     // page breaks) are cut at the page height.
-    return pagedPdf(pages.map((body) => ({ body, margin: 0 })));
+    return pagedPdf(pages);
   });
 }

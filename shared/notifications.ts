@@ -6,7 +6,10 @@ import { id, text, timestamp } from "./schema-primitives";
 // is triggered by one domain event (worker/notifications/fanout.ts). Business
 // settings mark types as urgent; the SMS channel reads that flag.
 
-export const notificationTypes = [
+// Every type a stored notice or preference may carry. beo_changed and
+// proposal_approved are no longer sent or offered; a stored row may still hold
+// them.
+export const storedNotificationTypes = [
   "account_email_changed",
   "task_assigned",
   "task_claimed",
@@ -32,7 +35,10 @@ export const notificationTypes = [
   "announcement",
   "pickup_assigned",
   "pickup_ready",
+  "proposal_approved",
 ] as const;
+type RetiredType = "beo_changed" | "proposal_approved";
+export const notificationTypes = storedNotificationTypes.filter((type): type is Exclude<typeof type, RetiredType> => type !== "beo_changed" && type !== "proposal_approved");
 export const notificationTypeSchema = z.enum(notificationTypes);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -115,7 +121,7 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
   },
   offline_reminder: {
     label: "Open BEO offline",
-    description: "Open Flowbase before your event to keep its BEO available offline.",
+    description: "Save your event's BEO on your device before you lose signal.",
     event: "event.offline_reminder",
   },
   addendum_reminder: {
@@ -138,11 +144,6 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     label: "Lead collector failure",
     description: "The lead collector stopped collecting from a site.",
     event: "collector.failed",
-  },
-  beo_changed: {
-    label: "BEO changed after approval",
-    description: "An event you're staffing changes on its approved banquet event order.",
-    event: "beo.changed_after_approval",
   },
   availability_conflict: {
     label: "Staff unavailable for a shift",
@@ -189,7 +190,7 @@ export type NotifyPayload = z.input<typeof notifyPayloadSchema>;
 
 export const notificationSchema = z.object({
   id,
-  type: notificationTypeSchema,
+  type: z.enum(storedNotificationTypes),
   title: z.string(),
   body: z.string(),
   // Where opening it goes in the app; null when there is no record to show.

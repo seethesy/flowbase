@@ -121,4 +121,17 @@ describe("saved views", () => {
     await user.click(screen.getByRole("option", { name: "Lost only" }));
     expect(within(first).getByRole("status", { name: "Shown on time-tracking.by-date" })).toHaveTextContent("lost");
   });
+
+  it("opens a view that names a filter the table no longer has, without that filter", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(savedViewsKey("38000000-0000-4000-8000-000000000001", "events.table"), JSON.stringify([
+      { id: "view-1", name: "Lost by owner", value: { search: "", owner: ["someone"], status: ["lost"] }, picks: [] },
+    ]));
+    render(<TestAuth><Row table="events.table" /></TestAuth>);
+    const views = screen.getByRole("combobox", { name: "Saved views" });
+    await user.click(views);
+    await user.click(screen.getByRole("option", { name: "Lost by owner" }));
+    expect(screen.getByRole("status", { name: "Shown on events.table" })).toHaveTextContent("lost");
+    expect(views).toHaveTextContent("Lost by owner");
+  });
 });

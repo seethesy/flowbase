@@ -42,7 +42,7 @@ import { RoundCheck } from "../../../components/ui/round-check";
 import { uploadAttachment } from "../../../services/attachments";
 import { documentTemplatesApi } from "../../../services/document-templates";
 import { DocumentPreview } from "../../documents/render/document-preview";
-import { buildProposalModel } from "../../documents/render/proposal-model";
+import { buildProposalModel } from "../../../../shared/proposal-model";
 import { SAMPLE_EVENT_VALUES, SAMPLE_SALESPERSON, sampleDocument, sampleInvoice } from "../../documents/render/sample";
 import { loadPictures } from "../../documents/render/structured-files";
 import type { DocImage } from "../../../../shared/doc-model";

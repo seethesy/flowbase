@@ -72,7 +72,7 @@ export const areas: readonly AreaDef[] = [
   { key: "clients", label: "Clients", own: true, read: ["clients.read"], write: ["clients.write"] },
   { key: "proposals", label: "Proposals", own: true, read: ["proposals.read"], write: ["proposals.write", "bookings.record", "addendums.record", "payments.record"] },
   { key: "events", label: "Events", own: true, read: ["events.read", "venues.read"], write: ["events.write", "venues.write", "events.status", "events.production_leads"] },
-  { key: "beos", label: "BEOs", own: true, read: ["beos.read"], write: ["beos.approve"] },
+  { key: "beos", label: "BEOs", own: true, read: ["beos.read"], write: [] },
   { key: "production", label: "Production", read: ["production.read"], write: ["home.kitchen"] },
   { key: "tasks", label: "Tasks", own: true, read: ["tasks.read"], write: ["tasks.write", "tasks.delegate", "tasks.triage", "tasks.templates"] },
   // Write: add and remove people's skills, Admin only by default.
@@ -190,7 +190,9 @@ export function completeMatrix(
       role,
       Object.fromEntries(
         areas.map((area) => {
-          const stored = partial[role]?.[area.key];
+          const saved = partial[role]?.[area.key];
+          // Write saved for an area that only has Read any more reads it.
+          const stored = saved === "write" && !area.write.length && area.read.length ? "read" : saved;
           const level = role === "admin" ? "write" : stored && levelsFor(area).includes(stored) ? stored : defaultLevel(role, area.key);
           return [area.key, level];
         }),

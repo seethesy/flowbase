@@ -82,6 +82,7 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   app.delete("/api/proposals/:id/edit-lock", (c) => c.json({ ok: true }));
   app.post("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
   app.delete("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
+  app.post("/api/offline-beos", (c) => c.json({ ok: true }));
   app.post("/api/unmapped-things", (c) => c.json({ ok: true }));
   return app;
 }
@@ -187,6 +188,8 @@ it("sends no ping for tracker sessions, previews, editor locks and no-op writes"
     ["/api/proposals/1/edit-lock", "DELETE"],
     ["/api/events/1/beo/structured/edit-lock", "POST"],
     ["/api/events/1/beo/structured/edit-lock", "DELETE"],
+    // Asking for the BEOs kept on a device only reads.
+    ["/api/offline-beos", "POST"],
   ]) {
     const response = await app.request(path, { method });
     expect(response.status).toBeLessThan(300);

@@ -62,10 +62,9 @@ export default ts.config(
     rules: { "flowbase-colors/no-raw-color": "error" },
   },
   {
-    // No colour literal in a component's inline style either. The
-    // BEO PDF host renders paper for the PDF output.
+    // No colour literal in a component's inline style either.
     files: ["src/**/*.tsx"],
-    ignores: ["src/features/documents/render/**", "src/features/beo/beo-download.tsx"],
+    ignores: ["src/features/documents/render/**"],
     plugins: { "flowbase-colors": colors },
     rules: { "flowbase-colors/no-inline-color": "error" },
   },
@@ -103,7 +102,6 @@ export default ts.config(
     ignores: [
       "src/components/print/**",
       "src/features/beo/print-sample.tsx",
-      "src/features/beo/beo-print.tsx",
       "src/features/beo/offline-beos.tsx",
     ],
     plugins: { "live-copy": liveCopy },

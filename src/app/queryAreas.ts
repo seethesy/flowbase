@@ -45,6 +45,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // Drink packages (Settings › Records).
   "drink-packages": ["settings", "inventory", "events"],
   "event-beo": eventPaperwork,
+  // The BEO as its page draws it, with its photos.
+  "event-beo-document": [...eventPaperwork, "documents"],
   "event-closeout": ["events", "pull-lists", "inventory"],
   "event-conflicts": eventPlanning,
   "event-contracts": proposals,
@@ -90,7 +92,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   notes: ["notes", "layout", "leads"],
   "offline-beo": eventPaperwork,
   "offline-beos": eventPaperwork,
-  "offline-copy": [...eventPaperwork, "record-notes"],
   "open-addendums": proposals,
   "order-list": ["inventory", "vendors"],
   "order-lists": ["inventory", "vendors"],

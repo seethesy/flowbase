@@ -5,7 +5,7 @@ import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, text, u
 import { type StoredLayoutDoc } from "../../../shared/layout";
 import { listKeys, storedSettingKeys } from "../../../shared/settings";
 import { importStatuses } from "../../../shared/imports";
-import { notificationTypes } from "../../../shared/notifications";
+import { storedNotificationTypes } from "../../../shared/notifications";
 import { deletableEntities } from "../../../shared/deletions";
 import { areaNoteKeys } from "../../../shared/area-notes";
 import { fieldRecordTypes } from "../../../shared/field-availability";
@@ -203,9 +203,6 @@ export const attachments = pgTable(
     oneOf("attachments_content_status_check", table.contentStatus, contentStatuses),
   ],
 ).enableRLS();
-// What a stored row may hold: a retired type stays allowed and is no longer
-// written.
-const storedNotificationTypes = [...notificationTypes, "proposal_approved"] as const;
 // Notifications: one row per recipient per domain event. source_key is
 // the event job's idempotency key, so a retried job never notifies anyone twice.
 // emailed_at is set once the email is accepted by the provider.

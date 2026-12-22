@@ -1,16 +1,21 @@
-import { TrailBackLink } from "../../app/navigation-trail";
-import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ExternalLink } from "lucide-react";
+import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
+import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
+import { TrailBackLink } from "../../app/navigation-trail";
 import { useResource } from "../../app/useResource";
-import { Button, LoadingSkeleton } from "../../components/shared";
-import { cachedBeo, cachedBeos } from "../../offline/db";
-import { EventBeoSection } from "./event-beo";
+import { Button, ErrorText, LoadingSkeleton } from "../../components/shared";
+import { pictureKey, savedPdfKey, type SavedBeo } from "../../offline/copies";
+import { cachedBeo, cachedBeos, cachedFile } from "../../offline/db";
+import { LayoutPages, useDocumentLayout } from "../documents/render/document-preview";
+import { beoRenderInputWith } from "./beo-document";
+import { olderCopyInput } from "./older-copy";
+import "./offline-beos.css";
 
-// What Flowbase shows with no signal (ADR-18): the approved BEOs saved on
-// this device, read-only. These screens sit outside the app shell, which needs the
-// network. They open straight from the saved copy.
-
-const when = formatBusinessDateTime;
+// What Flowbase shows with no signal (ADR-18): the BEOs kept on this device,
+// read-only. These screens sit outside the app shell, which needs the network.
+// They open straight from the saved copy.
 
 export function OfflineBeoList() {
   const saved = useResource(["offline-beos"], cachedBeos);
@@ -31,17 +36,17 @@ export function OfflineBeoList() {
           <LoadingSkeleton />
         ) : count === 0 ? (
           <p>
-            No BEOs are saved on this device. Open Flowbase with a connection before your event to save your BEOs.
+            No BEOs are saved on this device. With a connection, open a BEO and choose Make available offline.
           </p>
         ) : (
           <>
             <h2>{count === 1 ? "1 BEO saved on this device" : `${count} BEOs saved on this device`}</h2>
-            <ul className="beo-list offline-beo-list">
+            <ul className="offline-beo-list">
               {saved.data.map((row) => (
                 <li key={row.eventId}>
                   <Link to={`/offline/events/${row.eventId}`}>{row.event.title}</Link>
                   <small className="muted">
-                    {formatBusinessDate(row.event.date)} · last synced {when(row.syncedAt)}
+                    {formatBusinessDate(row.event.date)} · saved {formatBusinessDateTime(row.syncedAt)}
                   </small>
                 </li>
               ))}
@@ -53,25 +58,68 @@ export function OfflineBeoList() {
   );
 }
 
+// What the copy's pages are drawn from, with the pictures kept beside it.
+async function savedInput(copy: SavedBeo): Promise<RenderInput | null> {
+  if (!copy.document) return olderCopyInput(copy);
+  const pictures = new Map<string, Blob>();
+  for (const id of Object.keys(copy.document.context.pictures)) {
+    const file = await cachedFile(pictureKey(id));
+    if (file) pictures.set(id, file.blob);
+  }
+  return beoRenderInputWith(copy.document, pictures);
+}
+
 export function OfflineBeoPage() {
   const { id = "" } = useParams();
-  const saved = useResource(["offline-beo", id], () => cachedBeo(id));
+  const saved = useResource(["offline-beo", id, "pages"], async () => {
+    const copy = await cachedBeo(id);
+    return copy ? { copy, input: await savedInput(copy), pdf: await cachedFile(savedPdfKey(id)) } : null;
+  });
+  const copy = saved.data?.copy;
+  const input = saved.data?.input;
+  const model = useMemo(() => (input ? buildProposalModel(input) : null), [input]);
+  const { layout, error } = useDocumentLayout(model);
+  const pdf = useObjectUrl(saved.data?.pdf?.blob);
   if (!saved.data && saved.loading) return <LoadingSkeleton />;
   return (
     <main className="offline-page">
       <TrailBackLink to="/offline">
         ← BEOs available offline
       </TrailBackLink>
-      {saved.data ? (
+      {copy ? (
         <>
-          <div className="record-heading">
-            <h1>{saved.data.event.title}</h1>
+          <div className="page-heading offline-heading">
+            <div>
+              <h1>{copy.event.title}</h1>
+              <p className="muted" data-testid="offline-saved">{formatBusinessDate(copy.event.date)} · saved {formatBusinessDateTime(copy.syncedAt)}</p>
+            </div>
+            {pdf && (
+              <Button variant="outline" asChild>
+                <a href={pdf} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden />Open PDF</a>
+              </Button>
+            )}
           </div>
-          <EventBeoSection event={saved.data.event} standalone offline />
+          <ErrorText message={error} />
+          <section className="panel" aria-label="Banquet event order">
+            {layout ? <LayoutPages layout={layout} />
+              : input && !error ? <LoadingSkeleton />
+              : !input && (pdf ? <p>This BEO is saved as a PDF. Choose Open PDF to read it.</p> : <p role="alert">This BEO's PDF isn't on this device.</p>)}
+          </section>
         </>
       ) : (
         <p role="alert">This BEO isn't saved on this device.</p>
       )}
     </main>
   );
+}
+
+function useObjectUrl(blob: Blob | undefined) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!blob) return;
+    const made = URL.createObjectURL(blob);
+    setUrl(made);
+    return () => { URL.revokeObjectURL(made); setUrl(null); };
+  }, [blob]);
+  return url;
 }

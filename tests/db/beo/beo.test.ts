@@ -1,17 +1,21 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
-import type { ApprovalRequest } from "../../../shared/approvals";
 import type { UploadTicket } from "../../../shared/attachments";
-import type { BeoView, OfflineBeos } from "../../../shared/beo";
+import type { BeoOwnText, BeoView } from "../../../shared/beo";
+import { withOwnText } from "../../../shared/beo-document";
+import type { OfflineBeos } from "../../../shared/offline-beos";
+import type { BeoImportResult } from "../../../shared/beo-import";
 import type { BeoListRow } from "../../../shared/beo-list";
-import type { DeleteResult } from "../../../shared/deletions";
+import type { DeletedRecord, DeleteResult } from "../../../shared/deletions";
+import { buildProposalModel } from "../../../shared/proposal-model";
+import type { StructuredBeo } from "../../../shared/structured-beo";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventRoster } from "../../../shared/event-staff";
 import { createJobRegistry } from "../../../worker/jobs/cron";
@@ -19,9 +23,10 @@ import { runDueJobs } from "../../../worker/jobs/queue";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3, mapStore } from "../../worker/fake-s3";
 import { leadOfEvent } from "../lead-of-event";
-import { countingDb } from "../counting-db";
-import { offlineBeos } from "../../../worker/records/beo/beo";
+import { findBeo } from "../../../worker/records/beo/beo";
 import { generateBeoFromProposal } from "../../../worker/records/beo/beo-from-proposal";
+import { importBeo } from "../../../worker/records/beo/beo-import";
+import { savedBeoInput } from "../../../worker/records/beo/beo-render";
 import type { ProposalLibraryFile } from "../../../shared/proposals";
 import type { Lead } from "../../../shared/leads";
 
@@ -73,10 +78,10 @@ const directory: [keyof typeof people, Role, EmploymentType][] = [
   ["kit", "kitchen_staff", "part_time"],
   ["nora", "staff", "part_time"],
 ];
-const signedInAs = (who: keyof typeof people) => {
+const signedInAs = (who: keyof typeof people, run: RunWithDb = withDb) => {
   const [, role, employmentType] = directory.find(([name]) => name === who)!;
   const app = createApp({
-    withDb,
+    withDb: run,
     resolveActor: async () => ({ userId: people[who], role: employmentType === "part_time" ? "part_time_staff" : role, employmentType }),
   });
   const call = (method: string, path: string, body?: unknown) =>
@@ -120,16 +125,6 @@ beforeEach(async () => {
       role: employmentType === "part_time" ? "part_time_staff" : role,
       mobile: `20255591${i}`,
       status: "active" as const,
-      smsConsentAt: name === "jamie" ? new Date() : null,
-    })),
-  );
-  // SMS is opt-in per type; consent still decides who can be texted.
-  await db.insert(schema.notificationPreferences).values(
-    directory.map(([name]) => ({
-      userId: people[name],
-      type: "beo_changed" as const,
-      email: false,
-      sms: true,
     })),
   );
 });
@@ -143,13 +138,15 @@ const drain = async () => {
   for (let i = 0; i < 20; i += 1)
     if (!(await runDueJobs(db, registry, { maxAttempts: 1, env })).claimed) return;
 };
-const notificationsOf = (who: keyof typeof people) =>
-  db
-    .select()
-    .from(schema.notifications)
-    .where(and(eq(schema.notifications.userId, people[who]), eq(schema.notifications.type, "beo_changed")));
+// A saved PDF waits for the edits to settle; here it is made at once.
+const renderPdfs = async () => {
+  await db.update(schema.jobs).set({ runAt: new Date() }).where(and(eq(schema.jobs.type, "beo.render"), eq(schema.jobs.status, "pending")));
+  await drain();
+};
+const beoFiles = (eventId: string) =>
+  db.select().from(schema.attachments).where(and(eq(schema.attachments.documentId, eventId), eq(schema.attachments.docType, "beo")));
 
-// Tomorrow evening, always inside the next 48 hours; and a date well past them.
+// Tomorrow evening, and a date a month away.
 const soon = new Date(Date.now() + 20 * 3_600_000).toISOString().slice(0, 10);
 const later = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
@@ -221,20 +218,26 @@ const edit = async (event: FlowEvent, patch: Record<string, unknown>) => {
     updatedAt: current.updatedAt,
   });
 };
-const approved = async (event: FlowEvent) => {
-  await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
-  return manager.send<BeoView>("POST", `/api/events/${event.id}/beo/approve`, {}, 200);
+// The BEO's own text, as its editor saves it.
+const write = async (event: FlowEvent, text: Partial<BeoOwnText>) => {
+  const { revision, context } = await sam.send<StructuredBeo>("GET", `/api/events/${event.id}/beo/structured`);
+  await sam.send("POST", `/api/events/${event.id}/beo/structured/save`, { revision, document: withOwnText(context.document, text) }, 200);
 };
+const created = (event: FlowEvent) => sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
+const liveBeos = (eventId: string, from: typeof db = db) =>
+  from.select({ id: schema.beos.id }).from(schema.beos).where(and(eq(schema.beos.eventId, eventId), isNull(schema.beos.archivedAt)));
+// The BEOs in Settings › History › Deleted records.
+const deletedBeos = async () => (await admin.send<DeletedRecord[]>("GET", "/api/deletions")).filter((row) => row.entityType === "beo").map((row) => row.entityId);
 
 describe("generating the BEO", () => {
-  it("starts as working on, with the ten sections' data and open or TBD items marked", async () => {
+  it("starts with the ten sections' data and open or TBD items marked", async () => {
     const event = await seed();
     const [dish] = await db.insert(schema.recipes).values({ name: "Short rib", category: "Mains" }).returning();
     await sam.send("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: dish.id, course: "Mains" });
     const preview = await getBeo(sam, event);
-    expect(preview).toMatchObject({ exists: false, status: null });
+    expect(preview).toMatchObject({ exists: false, id: null, changes: [] });
     const beo = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
-    expect(beo).toMatchObject({ exists: true, status: "working_on" });
+    expect(beo).toMatchObject({ exists: true, changes: [] });
     expect(Object.keys(beo.content)).toEqual([
       "header",
       "event",
@@ -278,176 +281,75 @@ describe("generating the BEO", () => {
   });
 });
 
-describe("approval and changes after approval", () => {
-  it("is approved by the Sales Manager through the approvals queue and emits beo.approved", async () => {
+describe("one BEO, always current", () => {
+  it("saves every edit to the same BEO, with one log entry per change and nothing to approve", async () => {
     const event = await seed();
-    await sam.send("POST", `/api/events/${event.id}/beo`, {});
-    const asked = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo/request-approval`, {}, 200);
-    expect(asked.status).toBe("pending_approval");
-    const queue = await manager.send<ApprovalRequest[]>("GET", "/api/approvals?queue=true");
-    const request = queue.find((row) => row.subjectType === "beo")!;
-    expect(request.canDecide).toBe(true);
-    // The salesperson cannot approve their own BEO.
-    expect((await sam.call("POST", `/api/events/${event.id}/beo/approve`, {})).status).toBe(403);
-    await manager.send("POST", `/api/approvals/${request.id}/approve`, {}, 200);
-    const beo = await getBeo(sam, event);
-    expect(beo).toMatchObject({ status: "approved" });
-    expect(beo.approvedBy?.name).toBe("Manager");
-    const emitted = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:beo.approved"));
-    expect(emitted).toHaveLength(1);
-  });
-
-  it("lets the Sales Manager approve directly without asking anyone", async () => {
-    const event = await seed();
-    const beo = await approved(event);
-    expect(beo.status).toBe("approved");
-    expect(await db.select().from(schema.approvalRequests)).toHaveLength(1);
-    await drain();
-    // No approver was told about a request that was decided in the same breath.
-    expect(
-      await db.select().from(schema.notifications).where(eq(schema.notifications.type, "approval_requested")),
-    ).toHaveLength(0);
-  });
-
-  it("a dress code change keeps it approved, marks the field and notifies assigned staff", async () => {
-    const event = await seed();
-    await approved(event);
+    const beo = await created(event);
     await edit(event, { dressCode: "Cocktail" });
-    const beo = await getBeo(sam, event);
-    expect(beo.status).toBe("approved");
-    expect(beo.changedFields.map((field) => field.key)).toEqual(["dress_code"]);
-    expect(beo.changes[0]).toMatchObject({
-      fieldKey: "dress_code",
-      from: "Black tie",
-      to: "Cocktail",
-      changedBy: { id: people.sam },
-      marked: true,
-    });
-    expect(beo.changes[0].changedAt).toBeTruthy();
-    await drain();
-    expect(await notificationsOf("jamie")).toHaveLength(1);
-    expect(await notificationsOf("casey")).toHaveLength(1);
-    expect(await notificationsOf("kit")).toHaveLength(1);
-    expect(await notificationsOf("nora")).toHaveLength(0);
-    expect(await notificationsOf("sam")).toHaveLength(0);
-    expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:beo.changed_after_approval"))).toHaveLength(1);
-  });
-
-  it("a guest count change sends it back to working on until the next approval", async () => {
-    const event = await seed();
-    await approved(event);
-    await edit(event, { guestCount: 120 });
-    let beo = await getBeo(sam, event);
-    expect(beo.status).toBe("working_on");
-    expect(beo.changedFields.map((field) => field.key)).toContain("guest_count");
-    await drain();
-    expect(await notificationsOf("jamie")).toHaveLength(1);
-    // Approving again clears the marks and keeps the log.
-    beo = await manager.send<BeoView>("POST", `/api/events/${event.id}/beo/approve`, {}, 200);
-    expect(beo.status).toBe("approved");
-    expect(beo.changedFields).toEqual([]);
-    expect(beo.changes.map((change) => change.fieldKey)).toContain("guest_count");
-    await drain();
-    const versions = await db.select().from(schema.attachments)
-      .where(and(eq(schema.attachments.documentId, event.id), eq(schema.attachments.docType, "beo")));
-    expect(versions.map((row) => row.versionNumber).sort()).toEqual([1, 2]);
-    expect(versions.every((row) => row.protected && row.status === "ready")).toBe(true);
-    for (const version of versions) {
-      const object = bucket.get(version.variants[0].key);
-      expect(object?.contentType).toBe("application/pdf");
-      expect(new TextDecoder().decode(object?.body.slice(0, 5))).toBe("%PDF-");
-    }
-  });
-
-  it("does not log edits made before the first approval", async () => {
-    const event = await seed();
-    await sam.send("POST", `/api/events/${event.id}/beo`, {});
-    await edit(event, { dressCode: "Cocktail" });
-    const beo = await getBeo(sam, event);
-    expect(beo.changes).toEqual([]);
-    await drain();
-    expect(await notificationsOf("jamie")).toHaveLength(0);
-  });
-
-  it("logs edits to the BEO's own notes and tells staff", async () => {
-    const event = await seed();
-    await approved(event);
+    await write(event, { additionalNotes: "Loading dock closes at 5." });
     await sam.send("PUT", `/api/events/${event.id}/beo/cleanup`, {
       sections: [{ section: "Load-out", items: ["Strip linens", "Sweep floor"] }],
     });
-    const beo = await sam.send<BeoView>(
-      "PATCH",
-      `/api/events/${event.id}/beo`,
-      { additionalNotes: "Loading dock closes at 5." },
-      200,
-    );
-    expect(beo.status).toBe("approved");
-    expect(beo.changes.map((change) => change.fieldKey).sort()).toEqual(["additional_notes", "cleanup_checklist"]);
+    const after = await getBeo(sam, event);
+    expect(after.id).toBe(beo.id);
+    expect(after.changes.map((change) => change.fieldKey)).toEqual(["cleanup_checklist", "additional_notes", "dress_code"]);
+    expect(after.changes[2]).toMatchObject({ from: "Black tie", to: "Cocktail", changedBy: { id: people.sam } });
+    expect(after.changes[2].changedAt).toBeTruthy();
+    // Saving the same text again changes nothing.
+    await write(event, { additionalNotes: "Loading dock closes at 5." });
+    expect((await getBeo(sam, event)).changes).toHaveLength(3);
+    await drain();
+    expect(await db.select().from(schema.beos)).toHaveLength(1);
+    expect(await db.select().from(schema.approvalRequests)).toHaveLength(0);
+    expect(await db.select().from(schema.notifications).where(eq(schema.notifications.type, "beo_changed"))).toHaveLength(0);
   });
 
-  it("queues an SMS for opted-in staff when the change is within 48 hours", async () => {
-    const event = await seed(soon);
-    await approved(event);
-    await edit(event, { dressCode: "Cocktail" });
-    await drain();
-    const texts = await db.select().from(schema.smsOutbox);
-    expect(texts).toHaveLength(1);
-    expect(texts[0]).toMatchObject({ userId: people.jamie, status: "recorded", provider: "stub" });
-    expect(texts[0].body).toContain("BEO changed");
-  });
-
-  it("texts each opted-in recipient once, Admins included, and never twice for one change", async () => {
-    await db.update(schema.users).set({ smsConsentAt: new Date() }).where(eq(schema.users.id, people.admin));
-    const event = await seed(soon);
-    await approved(event);
-    await edit(event, { dressCode: "Cocktail" });
-    await drain();
-    await drain();
-    const texts = await db.select().from(schema.smsOutbox);
-    expect(texts.map((text) => text.userId).sort()).toEqual([people.admin, people.jamie].sort());
-    expect(await notificationsOf("admin")).toHaveLength(1);
-  });
-
-  it("a person without consent gets no SMS row, only the in-app notice", async () => {
-    await db.update(schema.users).set({ smsConsentAt: null }).where(eq(schema.users.id, people.jamie));
-    const event = await seed(soon);
-    await approved(event);
-    await edit(event, { dressCode: "Cocktail" });
-    await drain();
-    expect(await db.select().from(schema.smsOutbox)).toHaveLength(0);
-    expect(await notificationsOf("jamie")).toHaveLength(1);
-  });
-
-  it("the monthly cap falls back to email instead of a second SMS", async () => {
-    await db.insert(schema.settings).values({ key: "defaults", value: { monthlySmsCap: 1 } });
-    await db.update(schema.users).set({ smsConsentAt: new Date() }).where(eq(schema.users.id, people.admin));
-    const event = await seed(soon);
-    await approved(event);
-    await edit(event, { dressCode: "Cocktail" });
-    await drain();
-    expect(await db.select().from(schema.smsOutbox)).toHaveLength(1);
-    const alerts = (await db.select().from(schema.notifications)).filter(
-      (row) => row.title === "Monthly SMS cap reached",
-    );
-    expect(alerts).toHaveLength(1);
-  });
-
-  it("sends no SMS when the event is further away", async () => {
-    const event = await seed(later);
-    await approved(event);
-    await edit(event, { dressCode: "Cocktail" });
-    await drain();
-    expect(await db.select().from(schema.smsOutbox)).toHaveLength(0);
-    expect(await notificationsOf("jamie")).toHaveLength(1);
-  });
-
-  it("is rejected back to working on with a reason", async () => {
+  it("answers no status, approval or version, and has no address to ask for or give approval", async () => {
     const event = await seed();
-    await sam.send("POST", `/api/events/${event.id}/beo`, {});
-    await sam.send("POST", `/api/events/${event.id}/beo/request-approval`, {}, 200);
-    const [request] = await manager.send<ApprovalRequest[]>("GET", "/api/approvals?queue=true");
-    await manager.send("POST", `/api/approvals/${request.id}/reject`, { comment: "Menu is incomplete" }, 200);
-    expect((await getBeo(sam, event)).status).toBe("working_on");
+    await created(event);
+    const views = [
+      await getBeo(admin, event),
+      await admin.send<Record<string, unknown>>("GET", `/api/events/${event.id}/beo/structured`),
+      (await admin.send<Record<string, unknown>[]>("GET", "/api/beos?when=all"))[0],
+    ];
+    for (const view of views)
+      for (const key of ["status", "version", "approvedAt", "approvedBy", "changedFields", "changedSinceApproval", "keyFields", "canApprove", "canRequestApproval"])
+        expect(view).not.toHaveProperty(key);
+    for (const path of ["request-approval", "approve"])
+      for (const who of [admin, manager, sam])
+        expect((await who.call("POST", `/api/events/${event.id}/beo/${path}`, {})).status).toBe(404);
+  });
+
+  it("keeps one PDF in Documents that follows the BEO, without a phone or email", async () => {
+    const event = await seed();
+    const beo = await created(event);
+    await renderPdfs();
+    const [first] = await beoFiles(event.id);
+    expect(first).toMatchObject({ protected: true, status: "ready", recordType: "event", recordId: event.id });
+    const firstKey = first.variants[0].key;
+    expect(new TextDecoder().decode(bucket.get(firstKey)?.body.slice(0, 5))).toBe("%PDF-");
+
+    // Several edits in a row are one new PDF, once they have settled.
+    await edit(event, { dressCode: "Cocktail" });
+    await edit(event, { guestCount: 120 });
+    await drain();
+    expect((await beoFiles(event.id))[0].variants[0].key).toBe(firstKey);
+    expect(await db.select().from(schema.jobs).where(and(eq(schema.jobs.type, "beo.render"), eq(schema.jobs.status, "pending")))).toHaveLength(1);
+    await renderPdfs();
+    const files = await beoFiles(event.id);
+    expect(files).toHaveLength(1);
+    expect(files[0].variants[0].key).not.toBe(firstKey);
+    expect(bucket.has(files[0].variants[0].key)).toBe(true);
+    expect(bucket.has(firstKey)).toBe(false);
+
+    // What it is drawn from: the BEO as it is now, for everyone who may open the event.
+    const row = (await findBeo(db, event.id))!;
+    expect(row.id).toBe(beo.id);
+    const text = JSON.stringify(buildProposalModel((await savedBeoInput(db, env as never, row))!));
+    expect(text).toContain("Cocktail");
+    expect(text).toContain("120");
+    expect(text).toContain("Vic Venue");
+    for (const contact of ["2025550100", "2025550111", "pat@juniper.example", "vic@atrium.example"]) expect(text).not.toContain(contact);
   });
 });
 
@@ -665,109 +567,53 @@ describe("layouts and annotations", () => {
   it("copies a past event's layout image to new storage keys, so archiving the source can't remove it", copiesLayoutImages);
 });
 
-describe("BEOs for offline use", () => {
-  it("returns the approved BEOs of the person's upcoming assigned events, projected for their role", async () => {
+describe("the BEOs kept on a device", () => {
+  const kept = (who: ReturnType<typeof signedInAs>, ...beoIds: string[]) => who.send<OfflineBeos>("POST", "/api/offline-beos", { beoIds }, 200);
+
+  it("answers only the BEOs that were asked for, each as opening it shows it", async () => {
     const event = await seed(soon);
-    await approved(event);
-    const mine = await jamie.send<OfflineBeos>("GET", "/api/offline-beos");
-    expect(mine.days).toBe(7);
-    expect(mine.beos).toHaveLength(1);
-    expect(mine.beos[0].event.id).toBe(event.id);
-    expect(mine.beos[0].beo.status).toBe("approved");
-    // A part-time person's copy carries no contact details.
-    expect(mine.beos[0].beo.content.event.contactHidden).toBe(true);
-    expect(JSON.stringify(mine)).not.toContain("pat@juniper.example");
-    expect(JSON.stringify(mine)).not.toContain("2025550100");
+    const beo = await created(event);
+    const other = await sam.send<FlowEvent>("POST", "/api/events", {
+      title: "Winter dinner", date: later, startTime: "19:00", endTime: "22:00", clientId: event.client!.id, guestCount: 40, assignedSalespersonId: people.sam,
+    });
+    const second = await created(other);
+    const mine = await kept(sam, second.id!, beo.id!);
+    expect(mine.beos.map((one) => one.event.title)).toEqual(["Fall gala", "Winter dinner"]);
+    expect((await kept(sam, second.id!)).beos.map((one) => one.beo.id)).toEqual([second.id]);
+
+    // A part-time person's copy carries no contact details, in any part of it.
+    const { beos: [copy] } = await kept(jamie, beo.id!);
+    expect(copy.beo).toEqual(await getBeo(jamie, event));
+    expect(copy.document).toEqual(await jamie.send("GET", `/api/events/${event.id}/beo/structured`));
+    expect(copy.document.context.document.beo?.content?.event.contactHidden).toBe(true);
+    for (const contact of ["2025550100", "2025550111", "pat@juniper.example", "vic@atrium.example"]) expect(JSON.stringify(copy)).not.toContain(contact);
   });
 
-  it("leaves out events the person isn't assigned to, events beyond the window and BEOs not approved", async () => {
+  it("leaves out a BEO the person may not open, and one that was deleted", async () => {
     const event = await seed(soon);
-    await approved(event);
-    // Nora is not on the roster; Admin sees every event but isn't assigned to it.
-    expect((await nora.send<OfflineBeos>("GET", "/api/offline-beos")).beos).toHaveLength(0);
-    expect((await admin.send<OfflineBeos>("GET", "/api/offline-beos")).beos).toHaveLength(0);
-    // Beyond the next 7 days.
-    await db
-      .update(schema.events)
-      .set({ startsAt: new Date(Date.now() + 30 * 86_400_000) })
-      .where(eq(schema.events.id, event.id));
-    expect((await jamie.send<OfflineBeos>("GET", "/api/offline-beos")).beos).toHaveLength(0);
+    const beo = await created(event);
+    expect((await kept(nora, beo.id!)).beos).toEqual([]);
+    expect((await kept(jamie, beo.id!)).beos).toHaveLength(1);
+    await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [beo.id!] }, 200);
+    expect((await kept(jamie, beo.id!)).beos).toEqual([]);
+    expect((await kept(jamie, crypto.randomUUID())).beos).toEqual([]);
   });
 
-  // A second event of the same client, on the same venue, with its own roster,
-  // dish, timeline, trucks, pull list, drinks and changes since approval.
-  async function full(event: FlowEvent, label: string, guestCount: number) {
-    await edit(event, { title: `${label} gala`, guestCount });
-    const [dish] = await db.insert(schema.recipes).values({ name: `${label} short rib`, category: "Mains", allergens: [label] }).returning();
-    await sam.send("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: dish.id, course: "Mains" });
-    await sam.send("POST", `/api/events/${event.id}/timeline`, {
-      kind: "event", date: soon, startTime: "19:00", endTime: "20:00", activity: `${label} toast`, who: { type: "staff", userId: people.casey },
+  it("answers the BEO that took the place of one that was replaced", async () => {
+    const event = await seed(soon);
+    const beo = await created(event);
+    const { beoId } = await sam.send<BeoImportResult>("POST", "/api/beos/import", {
+      eventId: event.id, replace: true, runOfShow: [], setupDetails: "Eight tables", additionalNotes: "", fileName: "synthetic-beo.docx",
     });
-    await admin.send("POST", `/api/events/${event.id}/pull-list/lines`, { list: "misc", name: `${label} easel`, quantity: 2 });
-    const [wine] = await db.insert(schema.barInventoryItems).values({ name: `${label} red`, kind: "consumable", subtype: "bar", category: "Wine", unit: "bottle" }).returning();
-    const [pack] = await db.insert(schema.drinkPackages).values({
-      name: `${label} bar`, type: "alcoholic", pricing: { mode: "per_guest", priceCents: 100 },
-      lines: [{ itemId: wine.id, backups: [], amount: { type: "fixed", value: guestCount } }],
-    }).returning();
-    await db.insert(schema.eventDrinks).values({
-      eventId: event.id, value: { packages: [{ packageId: pack.id, quantities: {}, removed: [] }], extras: [], custom: [] },
-    });
-    await approved(event);
-    const [beo] = await db.select().from(schema.beos).where(eq(schema.beos.eventId, event.id));
-    await db.insert(schema.beoChanges).values({
-      beoId: beo.id, eventId: event.id, fieldKey: "dress_code", fieldLabel: "Dress code", section: "event", oldValue: "", newValue: label, changedBy: people.sam,
-    });
-  }
-
-  it("gives each event the same copy as opening it, in the same number of queries for one event and for several", async () => {
-    const first = await seed(soon);
-    await full(first, "First", 80);
-    const counted = countingDb(client);
-    const who = { userId: people.jamie, role: "part_time_staff" as const, employmentType: "part_time" as const };
-    const read = () => offlineBeos(counted.db, who, undefined, undefined, env as never);
-    const one = await counted.during(read);
-
-    const second = await sam.send<FlowEvent>("POST", "/api/events", {
-      title: "Second gala", date: soon, startTime: "19:00", endTime: "22:00", clientId: first.client!.id, pocContactId: first.pocContactId,
-      guestCount: 40, assignedSalespersonId: people.sam,
-    });
-    const [{ venueId }] = await db.select({ venueId: schema.events.venueId }).from(schema.events).where(eq(schema.events.id, first.id));
-    await db.update(schema.events).set({ venueId }).where(eq(schema.events.id, second.id));
-    let roster = await sam.send<EventRoster>("POST", `/api/events/${second.id}/shifts`, { kind: "event_day", date: soon, startTime: "17:00", endTime: "22:30" });
-    roster = await sam.send<EventRoster>("POST", `/api/events/${second.id}/slots`, { shiftId: roster.shifts[0].id, position: "Server", department: "service", count: 2 });
-    await sam.send("PATCH", `/api/events/${second.id}/slots/${roster.shifts[0].slots[0].id}`, { assigneeId: people.jamie });
-    await full(second, "Second", 40);
-    const several = await counted.during(read);
-
-    const { beos } = await jamie.send<OfflineBeos>("GET", "/api/offline-beos");
-    expect(beos.map(({ event }) => event.title)).toEqual(["First gala", "Second gala"]);
-    for (const { event, beo } of beos) {
-      // The same event as opening it; the event page also carries its linked inventory, which offline reading never did.
-      expect(event).toEqual({ ...(await jamie.send<FlowEvent>("GET", `/api/events/${event.id}`)), linkedInventory: undefined });
-      expect(beo).toEqual(await getBeo(jamie, event));
-      // Nothing of the other event.
-      const own = event.title.split(" ")[0];
-      expect(beo.content.foodSetup.courses.flatMap((course) => course.lines.map((line) => line.name))).toEqual([`${own} short rib`]);
-      expect(beo.content.timeline.flatMap((day) => day.entries.map((entry) => entry.activity))).toEqual([`${own} toast`]);
-      expect(beo.content.equipment.groups.flatMap((group) => group.lines.map((line) => line.name))).toContain(`${own} easel`);
-      expect(beo.content.drinks?.packages.map((pack) => pack.name)).toEqual([`${own} bar`]);
-      expect(beo.changes.map((change) => change.to)).toEqual([own]);
-      expect(beo.content.event.contactHidden).toBe(true);
-    }
-    expect(beos.map(({ beo }) => beo.content.staff.openSlots)).toEqual([1, 1]);
-    expect(JSON.stringify(beos)).not.toContain("pat@juniper.example");
-    // What is on order is read once per bar item (its open vendor orders and its
-    // purchase units), the one read that follows the items.
-    const onOrderRead = (query: string) =>
-      query.includes('"vendor_order') || (query.includes('"inventory_consumable_details"') && query.endsWith('where "all_inventory_items"."id" = $1'));
-    const fixed = (queries: string[]) => queries.filter((query) => !onOrderRead(query)).length;
-    expect(fixed(several)).toBe(fixed(one));
+    const { beos: [copy] } = await kept(jamie, beo.id!);
+    expect(copy.beo.id).toBe(beoId);
+    expect(copy.document.context.document.beo?.content?.setupCleanup.setupDetails).toBe("Eight tables");
   });
 
-  it("does not return a BEO that is still being worked on", async () => {
-    const event = await seed(soon);
-    await sam.send("POST", `/api/events/${event.id}/beo`, {});
-    expect((await jamie.send<OfflineBeos>("GET", "/api/offline-beos")).beos).toHaveLength(0);
+  it("is asked for by id, a few at a time", async () => {
+    expect((await sam.call("GET", "/api/offline-beos")).status).toBe(404);
+    expect((await sam.call("POST", "/api/offline-beos", { beoIds: [] })).status).toBe(400);
+    expect((await sam.call("POST", "/api/offline-beos", { beoIds: Array.from({ length: 11 }, () => crypto.randomUUID()) })).status).toBe(400);
   });
 });
 
@@ -824,26 +670,15 @@ describe("setup photos on the day", () => {
 });
 
 describe("a lead's BEO link", () => {
-  it("lists the BEO of the lead's event with its version and status, on the lead page and in the Leads table", async () => {
+  it("lists the BEO of the lead's event, on the lead page and in the Leads table", async () => {
     const event = await seed();
     const lead = { id: await leadOfEvent(db, event.id) };
     expect(await admin.send("GET", `/api/leads/${lead.id}/beos`)).toEqual([]);
 
-    const beo = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
-    expect(await admin.send("GET", `/api/leads/${lead.id}/beos`)).toEqual([
-      { id: beo.id!, eventId: event.id, version: 1, status: "working_on" },
-    ]);
-    await manager.send<BeoView>("POST", `/api/events/${event.id}/beo/approve`, {}, 200);
-    expect(await admin.send("GET", `/api/leads/${lead.id}/beos`)).toEqual([
-      { id: beo.id!, eventId: event.id, version: 1, status: "approved" },
-    ]);
+    const beo = await created(event);
+    expect(await admin.send("GET", `/api/leads/${lead.id}/beos`)).toEqual([{ id: beo.id!, eventId: event.id }]);
     const rows = await admin.send<{ id: string; latestBeo: unknown }[]>("GET", "/api/leads");
-    expect(rows.find((row) => row.id === lead.id)?.latestBeo).toEqual({
-      id: beo.id!,
-      eventId: event.id,
-      version: 1,
-      status: "approved",
-    });
+    expect(rows.find((row) => row.id === lead.id)?.latestBeo).toEqual({ id: beo.id!, eventId: event.id });
   });
 });
 
@@ -851,7 +686,7 @@ describe("the BEOs tab", () => {
   type Row = import("../../../shared/beo-list").BeoListRow;
   const list = (who: ReturnType<typeof signedInAs>, query = "") => who.send<Row[]>("GET", `/api/beos${query}`);
 
-  it("lists each event's BEO with its version, status, owner, last editor and saved PDF", async () => {
+  it("lists each event's BEO with its owner, last editor and saved PDF", async () => {
     const event = await seed();
     expect(await list(admin)).toEqual([]);
     const beo = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
@@ -860,36 +695,23 @@ describe("the BEOs tab", () => {
         id: beo.id!,
         eventId: event.id,
         eventTitle: "Fall gala",
-        version: 1,
-        status: "draft",
         guestCount: 80,
         owner: { id: people.sam, name: "Sam" },
         lastEditedBy: { id: people.sam, name: "Sam" },
         pdf: null,
       }),
     ]);
-    await sam.send<BeoView>("POST", `/api/events/${event.id}/beo/request-approval`, {}, 200);
-    expect((await list(admin))[0].status).toBe("awaiting_approval");
-
-    await manager.send<BeoView>("POST", `/api/events/${event.id}/beo/approve`, {}, 200);
-    await drain();
-    const [approvedRow] = await list(admin);
-    expect(approvedRow).toMatchObject({ status: "approved", version: 1, pdf: { documentId: event.id, name: "BEO - Fall gala" } });
-
-    // Final is an approved BEO whose event has reached Finished.
-    await db.update(schema.events).set({ status: "finished" }).where(eq(schema.events.id, event.id));
-    expect((await list(admin))[0].status).toBe("final");
+    await renderPdfs();
+    expect((await list(admin))[0].pdf).toMatchObject({ documentId: event.id, name: "BEO - Fall gala" });
   });
 
-  it("filters by when, status and owner", async () => {
+  it("filters by when and owner", async () => {
     const event = await seed();
     await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
     const ids = async (query: string) => (await list(admin, query)).map((row) => row.eventId);
     expect(await ids("?when=upcoming")).toEqual([event.id]);
     expect(await ids("?when=past")).toEqual([]);
     expect(await ids("?when=all")).toEqual([event.id]);
-    expect(await ids("?status=draft")).toEqual([event.id]);
-    expect(await ids("?status=approved")).toEqual([]);
     expect(await ids(`?owner=${people.sam}`)).toEqual([event.id]);
     expect(await ids(`?owner=${people.manager}`)).toEqual([]);
     await db.update(schema.events)
@@ -898,7 +720,6 @@ describe("the BEOs tab", () => {
     expect(await ids("?when=upcoming")).toEqual([]);
     expect(await ids("?when=past")).toEqual([event.id]);
     expect((await admin.call("GET", "/api/beos?when=soon")).status).toBe(400);
-    expect((await admin.call("GET", "/api/beos?status=done")).status).toBe(400);
   });
 
   it("shows only the BEOs of events the person may open", async () => {
@@ -912,67 +733,59 @@ describe("the BEOs tab", () => {
 describe("deleting BEOs from the BEOs tab", () => {
   const listed = async () => (await sam.send<BeoListRow[]>("GET", "/api/beos?when=all")).map((row) => row.id);
 
-  it("deletes a draft and an awaiting-approval BEO, and Undo brings them back", async () => {
-    const draftEvent = await seed();
-    // A second event for the same client (a second seed would duplicate it).
-    const pendingEvent = await sam.send<FlowEvent>("POST", "/api/events", {
-      title: "Winter dinner",
-      date: later,
-      startTime: "19:00",
-      endTime: "22:00",
-      clientId: draftEvent.client!.id,
-      pocContactId: draftEvent.pocContactId,
-      guestCount: 40,
-      assignedSalespersonId: people.sam,
-    });
-    const draft = await sam.send<BeoView>("POST", `/api/events/${draftEvent.id}/beo`, {});
-    await sam.send<BeoView>("POST", `/api/events/${pendingEvent.id}/beo`, {});
-    const pending = await sam.send<BeoView>("POST", `/api/events/${pendingEvent.id}/beo/request-approval`, {}, 200);
-    const ids = [draft.id!, pending.id!];
+  it("deletes a BEO with its PDF, and Undo brings both back with its log", async () => {
+    const event = await seed();
+    const beo = await created(event);
+    await edit(event, { dressCode: "Cocktail" });
+    await renderPdfs();
+    const ids = [beo.id!];
 
     const result = await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids }, 200);
     expect(result).toEqual({ deleted: ids, skipped: [] });
     expect(await listed()).toEqual([]);
-    // The open approval request leaves the approvers' queue.
-    const [request] = await db.select().from(schema.approvalRequests);
-    expect(request.status).toBe("withdrawn");
+    expect((await getBeo(sam, event))).toMatchObject({ exists: false });
+    expect((await beoFiles(event.id))[0].archivedAt).not.toBeNull();
 
-    expect(await sam.send("POST", "/api/deletions/beo/restore", { ids }, 200)).toEqual({ restored: expect.arrayContaining(ids) });
-    expect((await listed()).sort()).toEqual([...ids].sort());
-    // Restored as drafts: the withdrawn request is not reopened.
-    expect((await getBeo(sam, pendingEvent)).status).toBe("working_on");
+    // What changes on the event meanwhile is on its log once it is back.
+    await edit(event, { guestCount: 95 });
+    expect(await sam.send("POST", "/api/deletions/beo/restore", { ids }, 200)).toEqual({ restored: ids });
+    expect(await listed()).toEqual(ids);
+    const back = await getBeo(sam, event);
+    expect(back.changes.map((change) => change.fieldKey)).toEqual(expect.arrayContaining(["dress_code", "guest_count"]));
+    expect((await beoFiles(event.id))[0].archivedAt).toBeNull();
   });
 
-  it("skips approved and Final BEOs with the reason", async () => {
+  it("refuses to restore a BEO while the event has another, unless the two are swapped", async () => {
     const event = await seed();
-    const beo = await approved(event);
-    const result = await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [beo.id] }, 200);
-    expect(result.deleted).toEqual([]);
-    expect(result.skipped).toEqual([{ id: beo.id, name: "BEO: Fall gala", reason: "has an approved BEO" }]);
-    expect(await listed()).toEqual([beo.id]);
-  });
-
-  it("generates a new BEO after a delete, and the old one can no longer be restored", async () => {
-    const event = await seed();
-    const first = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
+    const first = await created(event);
+    await write(event, { additionalNotes: "The first one" });
     await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [first.id] }, 200);
-    expect((await getBeo(sam, event)).exists).toBe(false);
+    const second = await created(event);
+    expect(second.id).not.toBe(first.id);
+    expect(second.content.notes.additionalNotes).toBe("");
 
-    const again = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
-    expect(again).toMatchObject({ exists: true, status: "working_on" });
-    expect(again.id).not.toBe(first.id);
-    expect(again.content.summary.guestCount).toBe(80);
-    expect(await listed()).toEqual([again.id]);
+    const refused = await sam.call("POST", "/api/deletions/beo/restore", { ids: [first.id] });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "BEO_EXISTS", message: expect.stringContaining("already has a BEO") } });
+    expect(await liveBeos(event.id)).toEqual([{ id: second.id }]);
 
-    const undo = await sam.call("POST", "/api/deletions/beo/restore", { ids: [first.id] });
-    expect(undo.status).toBe(409);
-    expect(await listed()).toEqual([again.id]);
+    expect(await sam.send("POST", "/api/deletions/beo/restore", { ids: [first.id], swap: true }, 200)).toEqual({ restored: [first.id] });
+    expect(await liveBeos(event.id)).toEqual([{ id: first.id }]);
+    expect((await getBeo(sam, event)).content.notes.additionalNotes).toBe("The first one");
+    expect(await deletedBeos()).toEqual([second.id]);
+    // And back again.
+    await sam.send("POST", "/api/deletions/beo/restore", { ids: [second.id], swap: true }, 200);
+    expect(await liveBeos(event.id)).toEqual([{ id: second.id }]);
+    expect(await deletedBeos()).toEqual([first.id]);
   });
 
   it("is refused to people who can't edit events", async () => {
     const event = await seed();
     const beo = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
     expect((await jamie.call("POST", "/api/deletions/beo", { ids: [beo.id] })).status).toBe(403);
+    await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [beo.id] }, 200);
+    for (const who of [jamie, casey, kit])
+      expect((await who.call("POST", "/api/deletions/beo/restore", { ids: [beo.id], swap: true })).status).toBe(403);
   });
 });
 
@@ -1047,7 +860,7 @@ describe("generating the BEO from a proposal", () => {
     const event = await seed();
     const proposal = await proposalFor(event);
     const beo = await generate(proposal.id);
-    expect(beo).toMatchObject({ exists: true, status: "working_on", source: { proposalId: proposal.id, title: "Gala proposal", version: 2 } });
+    expect(beo).toMatchObject({ exists: true, source: { proposalId: proposal.id, title: "Gala proposal", version: 2 } });
     expect(beo.content.summary.guestCount).toBe(120);
     expect(beo.content.event.address).toBe("9 Harbor Rd");
     expect(beo.content.foodSetup.courses.flatMap((course) => course.lines.map((line) => line.name))).toEqual([expect.stringContaining("Braised short rib")]);
@@ -1097,8 +910,8 @@ describe("generating the BEO from a proposal", () => {
 });
 
 // Import BEO saves the reviewed values to the event's BEO (
-// BEO-only), creating the BEO, or the event, when missing; an approved BEO
-// takes the import and logs it.
+// BEO-only), creating the BEO, or the event, when missing. An event has one BEO:
+// importing for one that has a BEO takes the choice to replace it.
 describe("importing a BEO from a file", () => {
   const values = {
     runOfShow: [
@@ -1109,12 +922,12 @@ describe("importing a BEO from a file", () => {
     additionalNotes: "Menu\nInvented roast\n\nNot recognized\nPost event: team unloads the truck",
     fileName: "synthetic-beo.docx",
   };
-  type Result = { eventId: string; beoId: string; created: boolean };
+  type Result = BeoImportResult;
 
   it("creates the event's BEO with the schedule as run of show and the rest as notes", async () => {
     const event = await seed();
     const result = await sam.send<Result>("POST", "/api/beos/import", { eventId: event.id, ...values });
-    expect(result).toMatchObject({ eventId: event.id, created: true });
+    expect(result).toMatchObject({ eventId: event.id, replaced: null });
     const beo = await getBeo(sam, event);
     expect(beo.id).toBe(result.beoId);
     expect(beo.content.runOfShow.rows.map((row) => [row.time, row.cue])).toEqual([["17:00", "Guests arrive"], ["18:30", "Toasts"]]);
@@ -1124,16 +937,78 @@ describe("importing a BEO from a file", () => {
     expect(await db.select().from(schema.eventTimelineEntries).where(eq(schema.eventTimelineEntries.eventId, event.id))).toHaveLength(0);
     const [audit] = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.entityType, "beo"), eq(schema.auditLog.entityId, result.beoId)));
     expect(audit.changes).toMatchObject({ importedFrom: { after: "synthetic-beo.docx" }, runOfShowRows: { after: 2 } });
+    // What was imported is how it starts, not a change to it.
+    expect(beo.changes).toEqual([]);
   });
 
-  it("imports into an approved BEO and logs the changes", async () => {
+  it("refuses an event that has a BEO unless the import replaces it, naming the one it would replace", async () => {
     const event = await seed();
-    const before = await approved(event);
-    const result = await sam.send<Result>("POST", "/api/beos/import", { eventId: event.id, ...values });
-    expect(result).toMatchObject({ beoId: before.id, created: false });
-    const beo = await getBeo(sam, event);
-    expect(beo.changes.map((change) => change.fieldKey)).toEqual(expect.arrayContaining(["additional_notes", "setup_details"]));
+    const before = await created(event);
+    const refused = await sam.call("POST", "/api/beos/import", { eventId: event.id, ...values });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "BEO_EXISTS", message: expect.stringContaining("BEO: Fall gala") } });
+    expect((await getBeo(sam, event))).toMatchObject({ id: before.id, content: { notes: { additionalNotes: "" } } });
     expect(await db.select().from(schema.beos)).toHaveLength(1);
+
+    const result = await sam.send<Result>("POST", "/api/beos/import", { eventId: event.id, replace: true, ...values });
+    expect(result.replaced).toEqual({ id: before.id, name: "BEO: Fall gala" });
+    expect(await liveBeos(event.id)).toEqual([{ id: result.beoId }]);
+    expect(await deletedBeos()).toEqual([before.id]);
+    expect((await getBeo(sam, event)).content.setupCleanup.setupDetails).toBe(values.setupDetails);
+    // Someone who can't edit events can't replace it either.
+    for (const who of [jamie, casey, kit])
+      expect((await who.call("POST", "/api/beos/import", { eventId: event.id, replace: true, ...values })).status).toBe(403);
+  });
+
+  it("leaves the old BEO live when the new one can't be made", async () => {
+    const event = await seed();
+    const before = await created(event);
+    const [stored] = await db.select().from(schema.beos).where(eq(schema.beos.id, before.id!));
+    // Fails once the old one has moved and the new one is there: its notes can't be stored.
+    await expect(importBeo(db, { userId: people.sam, role: "salesperson", employmentType: "full_time" }, {
+      ...values, eventId: event.id, replace: true, additionalNotes: null as never,
+    })).rejects.toThrow();
+    expect(await db.select().from(schema.beos)).toEqual([stored]);
+    expect(await deletedBeos()).toEqual([]);
+  });
+
+  it("never leaves an event with none or two live BEOs when requests arrive together", async () => {
+    const pool = postgres(url, { max: 6 });
+    try {
+      const parallel = drizzle(pool, { schema });
+      const together = signedInAs("sam", (_env, run) => run(parallel));
+      const importing = (event: FlowEvent, body: Record<string, unknown> = {}) => together.call("POST", "/api/beos/import", { eventId: event.id, ...values, ...body });
+      const statuses = async (calls: (Response | Promise<Response>)[]) => (await Promise.all(calls)).map((response) => response.status).sort();
+
+      // Two imports for an event without a BEO: one makes it, the other is refused.
+      const event = await seed();
+      expect(await statuses([importing(event), importing(event)])).toEqual([201, 409]);
+      const [first] = await liveBeos(event.id);
+      expect(await liveBeos(event.id)).toHaveLength(1);
+
+      // Two that replace: each takes the place of the one before it.
+      expect(await statuses([importing(event, { replace: true }), importing(event, { replace: true })])).toEqual([201, 201]);
+      expect(await liveBeos(event.id)).toHaveLength(1);
+      expect(await deletedBeos()).toHaveLength(2);
+
+      // A swap back to the first one while another import replaces.
+      expect(await statuses([
+        importing(event, { replace: true }),
+        together.call("POST", "/api/deletions/beo/restore", { ids: [first.id], swap: true }),
+      ])).toEqual([200, 201]);
+      expect(await liveBeos(event.id)).toHaveLength(1);
+
+      // An import and New BEO for an event without one.
+      const other = await sam.send<FlowEvent>("POST", "/api/events", {
+        title: "Spring lunch", date: later, startTime: "12:00", endTime: "15:00", clientId: event.client!.id, guestCount: 40, assignedSalespersonId: people.sam,
+      });
+      const [made, imported] = await Promise.all([together.call("POST", `/api/events/${other.id}/beo`, {}), importing(other)]);
+      expect(made.status).toBe(201);
+      expect([201, 409]).toContain(imported.status);
+      expect(await liveBeos(other.id)).toHaveLength(1);
+    } finally {
+      await pool.end();
+    }
   });
 
   it("creates the event from the file when asked, and refuses people who can't edit events", async () => {
@@ -1141,7 +1016,7 @@ describe("importing a BEO from a file", () => {
       newEvent: { title: "Sample Harbor Reunion", date: later, startTime: "17:00", guestCount: 64, address: "12 Example Lane" },
       ...values,
     });
-    expect(result.created).toBe(true);
+    expect(result.replaced).toBeNull();
     const event = await sam.send<FlowEvent>("GET", `/api/events/${result.eventId}`);
     expect(event).toMatchObject({ title: "Sample Harbor Reunion", date: later, startTime: "17:00", guestCount: 64, address: "12 Example Lane", status: "preparation" });
     expect((await getBeo(sam, event)).content.runOfShow.rows).toHaveLength(2);
@@ -1155,7 +1030,7 @@ describe("importing a BEO from a file", () => {
 // from the file linked when one contact matches its email or phone, else made.
 describe("creating the record a file is for", () => {
   const values = { runOfShow: [], setupDetails: "", additionalNotes: "Menu\nInvented roast", fileName: "synthetic-beo.pdf" };
-  type Result = { eventId: string; beoId: string; created: boolean };
+  type Result = BeoImportResult;
   type Imported = { leadId: string; clientId: string | null; linked: boolean };
   const client = async (name: string, email: string, phone = "") => {
     const [row] = await db.insert(schema.clients).values({ name, kind: "person" }).returning();
@@ -1209,7 +1084,7 @@ describe("creating the record a file is for", () => {
 });
 
 // FILES is the Supabase Storage backend; the
-// approved BEO's PDF and a copied layout's images go through it unchanged.
+// BEO's PDF and a copied layout's images go through it unchanged.
 describe("on Supabase Storage", () => {
   const original = { ...env.FILES };
   beforeAll(() => {
@@ -1221,13 +1096,12 @@ describe("on Supabase Storage", () => {
     Object.assign(env.FILES, original);
   });
 
-  it("stores the approved BEO's PDF", async () => {
+  it("stores the BEO's PDF", async () => {
     const event = await seed();
-    await approved(event);
-    await drain();
-    const [pdf] = await db.select().from(schema.attachments)
-      .where(and(eq(schema.attachments.recordId, event.id), eq(schema.attachments.docType, "beo")));
-    expect(pdf.variants[0].key).toMatch(new RegExp(`^beo/${event.id}/[0-9a-f-]+/beo\\.pdf$`));
+    const beo = await created(event);
+    await renderPdfs();
+    const [pdf] = await beoFiles(event.id);
+    expect(pdf.variants[0].key).toMatch(new RegExp(`^beo/${event.id}/${beo.id}/[0-9a-f-]+\\.pdf$`));
     const stored = bucket.get(pdf.variants[0].key)!;
     expect(stored.contentType).toBe("application/pdf");
     expect(new TextDecoder().decode(stored.body.slice(0, 5))).toBe("%PDF-");

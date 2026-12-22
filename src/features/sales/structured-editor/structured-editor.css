@@ -130,8 +130,7 @@
 .structured-preview--phone .structured-preview-bar .btn { min-height: 44px; }
 .structured-preview--phone .structured-preview-bar .btn-icon { width: 44px; }
 .structured-preview-title { flex: 1 1 auto; min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
-/* The actions (Download; on a BEO also Request approval, Saved PDF, Approve)
-   beside the title, or on a row of their own under it when they don't fit. */
+/* The actions (Download) beside the title, or on a row of their own under it when they don't fit. */
 .structured-preview-actions { display: inline-flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); max-width: 100%; margin-left: auto; }
 .structured-preview-actions .download-menu > summary { min-height: 44px; }
 .structured-preview-actions .download-menu-items { left: auto; right: 0; }

@@ -111,7 +111,7 @@ export const usageControlLabels = {
   "proposal.edit": "Edit proposal",
   "proposal.send": "Mark proposal sent",
   "beo.open": "Open BEO",
-  "beo.edit": "Open BEO editor",
+  "beo.edit": "Edit BEO",
   "beo.save": "Save BEO",
   "staffing.open": "Open in Schedule",
   "task.new": "New task",

@@ -84,7 +84,6 @@ const expected: Record<Action, string> = {
   "proposals.write": "11110000",
   "order_lists.approve": "10000000",
   "order_lists.write": "10001000",
-  "beos.approve": "10100000",
   "users.manage": "10000000",
   "jobs.manage": "10000000",
   "imports.run": "10000000",

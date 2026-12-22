@@ -299,11 +299,15 @@ export const beoImportInputSchema = z
     setupDetails: text(20_000).default(""),
     additionalNotes: text(20_000).default(""),
     fileName: text(200).min(1),
+    // The event already has a BEO: it moves to Deleted records and the
+    // imported one takes its place. Without this the import is refused.
+    replace: z.boolean().default(false),
   })
   .strict()
   .refine((input) => Boolean(input.eventId) !== Boolean(input.newEvent), "Choose an event, or create one from the file.");
 export type BeoImportInput = z.input<typeof beoImportInputSchema>;
-export const beoImportResultSchema = z.object({ eventId: id, beoId: id, created: z.boolean() });
+// `replaced` is the BEO that moved to Deleted records, if there was one.
+export const beoImportResultSchema = z.object({ eventId: id, beoId: id, replaced: z.object({ id, name: z.string() }).nullable() });
 export type BeoImportResult = z.infer<typeof beoImportResultSchema>;
 
 // Word files and PDFs (text PDFs only).
