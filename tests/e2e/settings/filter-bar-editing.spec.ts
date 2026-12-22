@@ -4,6 +4,7 @@ import { seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { inspectorTab, saveAndExit, selectElement, startEditing } from "../live-edit";
+import { builtin, putLayout, row, rowsDoc } from "./page-grid-helpers";
 import { seedUsers } from "../../../worker/db/seed";
 
 // On the real Worker and database: in edit mode a filter bar lists every filter
@@ -65,6 +66,45 @@ test("a Calendar filter deleted from the bar is off it for everyone and stops fi
   await choose(page.getByTestId("calendar-status"), ["Preparation"]);
   await expect(event(page, "Garden dinner")).toHaveCount(0);
   await expect(event(page, "Fall gala")).toBeVisible();
+});
+
+// The bar's filters, left to right.
+const barFilters = (page: Page) =>
+  page.locator('.filter-row[data-block="calendar"] .filter-bar').getByRole("combobox").evaluateAll((all) => all.map((each) => each.getAttribute("aria-label")));
+
+test("the Calendar has no Staff, Venue or Internal events filter for the Admin or a salesperson, also in a layout saved with them", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(calendar);
+  await expect(page.getByTestId("calendar-layers")).toBeVisible();
+  expect(await barFilters(page)).toEqual(["Status", "Event type", "Owner", "Layers"]);
+
+  const doc = rowsDoc([row([10000], 6000), row([5000, 5000], 2000), row([10000], 4000)],
+    [builtin("calendar", 0, 0), builtin("this-week", 0, 1), builtin("next-week", 1, 1), builtin("events", 0, 2)]);
+  const tableFilters = { "events.event-table": ["layers", "staff", "status", "venue", "internal", "type", "owner"].map((id) => ({ id })) };
+  expect((await putLayout(page, "calendar.page", { ...doc, tableFilters })).status).toBe(200);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const other = await context.newPage();
+  await mockBrowserAuth(other, { userId: salesperson.id });
+  await other.goto(calendar);
+  await page.reload();
+  for (const each of [page, other]) {
+    const filters = each.locator('[data-table-filters="events.event-table"] [data-filter-id]');
+    await expect(filters).toHaveCount(4);
+    expect(await barFilters(each)).toEqual(["Layers", "Status", "Event type", "Owner"]);
+    // One unbroken row: each starts where the one before it ends, one bar gap on.
+    const boxes = await filters.evaluateAll((all) => all.map((filter) => {
+      const { left, right, top } = filter.getBoundingClientRect();
+      return { left, right, top };
+    }));
+    for (const [index, box] of boxes.entries()) {
+      if (!index) continue;
+      expect(Math.abs(box.top - boxes[0].top)).toBeLessThanOrEqual(1);
+      expect(box.left - boxes[index - 1].right).toBeLessThanOrEqual(16);
+    }
+  }
+  await context.close();
+  await startEditing(page);
+  await expectNoCrowding(page.locator('.filter-row[data-block="calendar"]'));
 });
 
 // The filters other pages' bars show, and what follows a filter's name in its buttons.

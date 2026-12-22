@@ -174,8 +174,6 @@ describe("calendar", () => {
         proposal: null,
         beoId: null,
         eventType: "",
-        venueId: null,
-        staffIds: [],
         // The calendar tags internal events.
         internal: false,
       },
@@ -350,12 +348,6 @@ describe("calendar overview mode", () => {
       staffCount: 2,
       venueName: null,
     });
-    // The Staff filter: who works it, and their names.
-    expect([...galaEvent.staffIds].sort()).toEqual([people.helper, people.casey].sort());
-    expect((await admin.get<Calendar>(september)).staff).toEqual([
-      { id: people.casey, name: "Casey" },
-      { id: people.helper, name: "Helper" },
-    ]);
     expect(events.find((event) => event.id === brunch.id)).toMatchObject({
       guestCount: null,
       salespersonName: "Sue",
@@ -385,8 +377,6 @@ describe("calendar overview mode", () => {
         "proposal",
         "beoId",
         "eventType",
-        "venueId",
-        "staffIds",
         "internal",
         "salespeople",
       ].sort(),
@@ -675,6 +665,14 @@ describe("calendar default views", () => {
       filter: { ...view({ layers: ["kitchen"] }), status: ["preparation", "confirmed"] } as unknown as ReturnType<typeof view>,
       createdBy: people.admin, updatedBy: people.admin });
     expect(await views(kit)).toMatchObject({ view: view({ status: ["confirmed"], layers: ["kitchen"] }), source: "role" });
+    await admin.send("PUT", "/api/calendar/views/roles/kitchen_staff", { filter: null });
+  });
+
+  it("reads a role default saved with the Staff, Venue and Internal events filters without them", async () => {
+    await db.insert(schema.calendarViews).values({ role: "kitchen_staff",
+      filter: { ...view({ layers: ["kitchen"] }), staff: ["me"], venue: [people.sam], internal: "hidden" } as ReturnType<typeof view>,
+      createdBy: people.admin, updatedBy: people.admin });
+    expect((await views(kit)).view).toEqual(view({ layers: ["kitchen"] }));
     await admin.send("PUT", "/api/calendar/views/roles/kitchen_staff", { filter: null });
   });
 

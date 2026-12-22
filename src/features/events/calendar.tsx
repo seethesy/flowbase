@@ -10,8 +10,6 @@ import {
   calendarFilterFromParams,
   calendarFilterToParams,
   calendarListStatusesFor,
-  calendarInternalChoices,
-  calendarInternalLabels,
   calendarLayerLabels,
   calendarLayerPermissions,
   calendarLayers,
@@ -21,7 +19,6 @@ import {
   emptyCalendarFilter,
   hasCalendarFilterParams,
   matchesCalendarFilter,
-  type CalendarEvent,
   type CalendarFilter,
   type CalendarLayer,
 } from "../../../shared/calendar";
@@ -68,7 +65,7 @@ import "./calendar.css";
 // and selection. The API sends New York wall-clock times
 // and the calendar runs in UTC, so they draw unchanged in any browser time zone.
 //
-// Filters (status, event type, owner, staff, venue and layers, each a
+// Filters (status, event type, owner and layers, each a
 // searchable multi-select; OR within a filter, AND across), the view and the
 // date are kept in the address, so a reload or a shared link keeps them. With
 // no filter in the address the Admin's default for the viewer's role applies,
@@ -183,15 +180,13 @@ export function CalendarPage() {
     set({ ...calendarFilterToParams(current), [key]: values.join(",") });
   // Clear empties the filters (layers stay), written to the address
   // so the role's default view doesn't come back.
-  const filterKeys = ["status", "type", "owner", "staff", "venue"] as const;
-  // Internal events (shown by default) clears back to shown.
+  const filterKeys = ["status", "type", "owner"] as const;
   const filters: FilterState = {
-    value: { ...Object.fromEntries(filterKeys.map((key) => [key, filter[key]])), internal: filter.internal ?? "shown" },
-    empty: { ...Object.fromEntries(filterKeys.map((key) => [key, []])), internal: "shown" },
+    value: Object.fromEntries(filterKeys.map((key) => [key, filter[key]])),
+    empty: Object.fromEntries(filterKeys.map((key) => [key, []])),
     apply: (value) => set(calendarFilterToParams({
       ...current,
       ...Object.fromEntries(filterKeys.map((key) => [key, Array.isArray(value[key]) ? (value[key] as string[]) : []])),
-      internal: value.internal === "hidden" ? "hidden" : "shown",
     } as CalendarFilter)),
     // Clear leaves the layers; off the bar they are the default view's.
     also: {
@@ -259,14 +254,6 @@ export function CalendarPage() {
 
   const meOption = { value: CALENDAR_ME, label: <T id="calendar.calendar-page.me">Me</T>, text: "Me" };
   const typeOptions = filterOptions(events.map((event) => ({ value: event.eventType, label: event.eventType })), filter.type);
-  const venueOptions = filterOptions(
-    events.map((event) => ({ value: event.venueId ?? "", label: event.venueName ?? "" })),
-    filter.venue,
-  );
-  const staffOptions = filterOptions(
-    (calendar.data?.staff ?? []).map((person) => ({ value: person.id, label: person.name })),
-    filter.staff,
-  );
 
   // The month grid's 4:3 day cells; Week keeps its taller cells.
   const cells = useMonthCells(view, phone);
@@ -417,54 +404,6 @@ export function CalendarPage() {
             onValueChange={(next) => setFilter("owner", next)}
           />
         </FilterItem>
-        <FilterItem id="staff" name="Staff">
-          <Dropdown
-            multiple
-            checkboxes
-            searchable
-            variant="filter"
-            aria-label="Staff"
-            data-testid="calendar-staff"
-            value={filter.staff}
-            className={filter.staff.length ? "is-filtering" : undefined}
-            summary={filterCount("Staff", filter.staff)}
-            placeholder={<T id="calendar.calendar-page.all-staff">All staff</T>}
-            options={[meOption, ...staffOptions.filter((person) => person.value !== userId)]}
-            onValueChange={(next) => setFilter("staff", next)}
-          />
-        </FilterItem>
-        <FilterItem id="venue" name="Venue">
-          <Dropdown
-            multiple
-            checkboxes
-            searchable
-            variant="filter"
-            aria-label="Venue"
-            data-testid="calendar-venue"
-            value={filter.venue}
-            className={filter.venue.length ? "is-filtering" : undefined}
-            summary={filterCount("Venue", filter.venue)}
-            placeholder={<T id="calendar.calendar-page.all-venues">All venues</T>}
-            options={venueOptions}
-            onValueChange={(next) => setFilter("venue", next)}
-          />
-        </FilterItem>
-        {/* internal events show unless hidden here. */}
-        <FilterItem id="internal" name="Internal events">
-          <Dropdown
-            variant="filter"
-            aria-label="Internal events"
-            data-testid="calendar-internal"
-            value={filter.internal ?? "shown"}
-            className={filter.internal === "hidden" ? "is-filtering" : undefined}
-            options={calendarInternalChoices.map((value) => ({
-              value,
-              label: <LabelT id="labels.calendar-internal" value={value}>{calendarInternalLabels[value]}</LabelT>,
-              text: calendarInternalLabels[value],
-            }))}
-            onValueChange={(next) => set({ ...calendarFilterToParams(current), internal: next === "hidden" ? "hidden" : "" })}
-          />
-        </FilterItem>
         <FilterItem id="layers" name="Layers">
           <Dropdown
             multiple
@@ -603,7 +542,6 @@ export function CalendarPage() {
         to={range.table.to}
         filter={filter}
         userId={userId}
-        staffOf={events}
         owners={owners}
       />
       </Block>
@@ -692,22 +630,19 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
 
 // The events table below the calendar: the events in the range the
 // calendar shows, as the old List view had them, in a fixed-height scroll with
-// a sticky header. It follows the calendar's filters; the Staff filter
-// reads who works each event from the calendar's events, so it matches only
-// those (never a Canceled event). A row opens the event's page.
+// a sticky header. It follows the calendar's filters. A row opens the event's
+// page.
 function CalendarList({
   from,
   to,
   filter,
   userId,
-  staffOf,
   owners,
 }: {
   from: string;
   to: string;
   filter: CalendarFilter;
   userId: string;
-  staffOf: CalendarEvent[];
   owners: { id: string; name: string }[];
 }) {
   // The ticked statuses, or Pending, Preparation and Finished with none
@@ -718,7 +653,6 @@ function CalendarList({
   const list = usePagedList(["events", "calendar-list", from, to, statuses.join(","), term], (cursor) =>
     eventsApi.list({ from, to, statuses, heading: "events", search: term }, cursor),
   );
-  const staffIds = new Map(staffOf.map((event) => [event.id, event.staffIds]));
   const rows = (list.data ?? []).filter((event) =>
     matchesCalendarFilter(
       {
@@ -726,9 +660,6 @@ function CalendarList({
         eventType: event.eventType,
         salespersonId: event.assignedSalespersonId,
         salespersonIds: event.salespeople?.map((person) => person.id),
-        venueId: event.venue?.id ?? null,
-        staffIds: staffIds.get(event.id) ?? [],
-        internal: event.internal,
       },
       filter,
       userId,

@@ -593,6 +593,10 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.records.title",
       // The calendar's personal saved views.
       "calendar.calendar-page.clear-my-view",
+      // The calendar's Staff, Venue and Internal events filters.
+      "calendar.calendar-page.all-staff",
+      "calendar.calendar-page.all-venues",
+      "labels.calendar-internal.",
       "calendar.calendar-page.save-my-view",
       // The side panels rows opened (calendar event, BEO preview,
       // kitchen card, document preview); rows open the record's page.
