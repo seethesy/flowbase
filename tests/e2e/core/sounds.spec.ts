@@ -242,4 +242,18 @@ test.describe("the first-load sound", () => {
     await expect.poll(() => heard(page), { timeout: 8000 }).toEqual(["entrance"]);
     await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
   });
+
+  test("with animations off a refresh plays no first-load sound", async ({ page }) => {
+    await page.goto("/#/settings");
+    await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
+    const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Animations", exact: true }) });
+    const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/animations") && response.request().method() === "PUT" && response.ok());
+    await card.getByRole("switch", { name: "Show animations" }).click();
+    await saved;
+    await page.reload();
+    await expect(card.getByRole("switch", { name: "Show animations" })).not.toBeChecked();
+    await expect(page.locator("#splash")).toHaveCount(0);
+    await page.waitForTimeout(400);
+    expect(await heard(page)).toEqual([]);
+  });
 });

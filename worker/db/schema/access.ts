@@ -75,6 +75,9 @@ export const users = pgTable(
     // Whether the app plays its soft sounds for this person (on by
     // default), on their user so it follows them to every device.
     sounds: boolean("sounds").notNull().default(true),
+    // Whether the app shows its animations to this person (on by default),
+    // on their user so it follows them to every device.
+    animations: boolean("animations").notNull().default(true),
   },
   (table) => [
     // Staff without accounts have no email, so only real addresses are unique.

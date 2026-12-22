@@ -13,9 +13,11 @@ import {
   inviteUser,
   listUsers,
   resolveUser,
+  saveAnimations,
   saveAppearance,
   saveSounds,
   trackingNoticeSeen,
+  userAnimations,
   userAppearance,
   userSounds,
   versionNoticeSeen,
@@ -231,6 +233,23 @@ it("Sounds start on and are saved per person, not per browser", async () => {
   expect(await userSounds(db, { ...actor })).toEqual({ sounds: false });
   // Only their own record.
   expect(await userSounds(db, { userId: other.id, role: "part_time_staff" })).toEqual({ sounds: true });
+  // It leaves updated_at alone, so an open staff edit doesn't go stale.
+  const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(after.updatedAt).toEqual(before.updatedAt);
+});
+
+it("Animations start on and are saved per person, not per browser", async () => {
+  const invited = await inviteUser(db, admin, input);
+  const actor = (await resolveUser(db, identity))!;
+  const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
+  const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(before.animations).toBe(true);
+  expect(await userAnimations(db, actor)).toEqual({ animations: true });
+  expect(await saveAnimations(db, actor, false)).toEqual({ animations: false });
+  expect(await userAnimations(db, { ...actor })).toEqual({ animations: false });
+  // Only their own record, and only this switch.
+  expect(await userAnimations(db, { userId: other.id, role: "part_time_staff" })).toEqual({ animations: true });
+  expect(await userSounds(db, actor)).toEqual({ sounds: true });
   // It leaves updated_at alone, so an open staff edit doesn't go stale.
   const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(after.updatedAt).toEqual(before.updatedAt);

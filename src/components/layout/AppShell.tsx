@@ -66,6 +66,7 @@ import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
 import { companySettingsLink } from "../../../shared/settings-tabs";
 import { useSavedAppearance } from "../../app/appearance";
 import { useSavedSounds, useSounds } from "../../app/sound-setting";
+import { useSavedAnimations } from "../../app/animation-setting";
 import { RoundCheck } from "../ui/round-check";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
@@ -579,6 +580,8 @@ export function AppShell() {
   useSavedAppearance();
   // The Sounds switch saved on the person's user.
   useSavedSounds();
+  // The Animations switch saved on the person's user.
+  useSavedAnimations();
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();

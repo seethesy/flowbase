@@ -4441,6 +4441,10 @@
     "settings.analytics.workflows.errors": [],
     "settings.analytics.workflows.repeats": [],
     "settings.analytics.workflows.title": [],
+    "settings.animations.device": [],
+    "settings.animations.hint": [],
+    "settings.animations.switch": [],
+    "settings.animations.title": [],
     "settings.appearance.dark": [],
     "settings.appearance.hint": [],
     "settings.appearance.light": [],
@@ -7010,6 +7014,7 @@
     },
     "settings.notifications": {
       "blocks": [
+        "animations",
         "appearance",
         "calendar-feed",
         "email-settings",

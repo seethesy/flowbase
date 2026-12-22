@@ -2888,6 +2888,16 @@ dl > div > dd,
     scroll-behavior: auto !important;
   }
 }
+/* The person's Animations switch, turned off (src/app/motion.ts): the same as
+   the device asking for reduced motion. */
+:root[data-motion="off"],
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
 /* Core record forms and filters. */
 .checkbox-filter {
   display: inline-flex;

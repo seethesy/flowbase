@@ -34,6 +34,7 @@ import {
   RecordBubble,
 } from "../../components/shared";
 import { T, LabelT, useCopy } from "../../app/copy";
+import { reduceMotion } from "../../app/motion";
 
 // Lead dashboard: which lead sources are worth paying for. Dollar
 // figures come from proposal totals only: each closed record
@@ -141,6 +142,8 @@ const statusColumns: ColumnDef<StatusRow, unknown>[] = [
 
 export function LeadDashboardPage() {
   const navigate = useNavigate();
+  // The chart draws at once when motion is off.
+  const animate = reduceMotion() ? false : "auto";
   const [range, setRange] = useState<{ from?: string; to?: string }>({});
   // Clear goes back to the default dates.
   const filters = useFilterSet({ range: [range, setRange, {}] });
@@ -229,10 +232,10 @@ export function LeadDashboardPage() {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="source" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip isAnimationActive={animate} />
                     <Legend />
-                    <Bar dataKey="leads" name="Leads" fill="var(--soft)" stroke="var(--primary)" />
-                    <Bar dataKey="converted" name="Converted" fill="var(--primary)" />
+                    <Bar dataKey="leads" name="Leads" fill="var(--soft)" stroke="var(--primary)" isAnimationActive={animate} />
+                    <Bar dataKey="converted" name="Converted" fill="var(--primary)" isAnimationActive={animate} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

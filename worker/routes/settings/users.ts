@@ -15,9 +15,10 @@ import {
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
-import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotice, inviteUser, listUsers, saveAppearance, saveSounds, toUser, trackingNoticeSeen, userAppearance, userSounds, versionNoticeSeen } from "../../records/settings/users";
+import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotice, inviteUser, listUsers, saveAnimations, saveAppearance, saveSounds, toUser, trackingNoticeSeen, userAnimations, userAppearance, userSounds, versionNoticeSeen } from "../../records/settings/users";
 import { appearanceSchema } from "../../../shared/appearance";
 import { soundsSchema } from "../../../shared/sounds";
+import { animationsSchema } from "../../../shared/animations";
 import { versionNoticeDismissSchema } from "../../../shared/changelog";
 import { users } from "../../db/schema";
 import { eq } from "drizzle-orm";
@@ -174,6 +175,15 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/sounds", requirePermission("auth.read"), async (c) => {
     const { sounds } = await parseBody(c, soundsSchema);
     return c.json(await record(c, (db, actor) => saveSounds(db, actor, sounds)));
+  });
+  // The person's Animations switch.
+  routes.get("/animations", requirePermission("auth.read"), async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await record(c, (db, actor) => userAnimations(db, actor)));
+  });
+  routes.put("/animations", requirePermission("auth.read"), async (c) => {
+    const { animations } = await parseBody(c, animationsSchema);
+    return c.json(await record(c, (db, actor) => saveAnimations(db, actor, animations)));
   });
   return routes;
 }

@@ -10,6 +10,7 @@ import { activeRoleKeys, isBuiltinRole, roles as builtinRoles, type Actor, type 
 import type { Db } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
 import { DEFAULT_SOUNDS, type SoundsSetting } from "../../../shared/sounds";
+import { DEFAULT_ANIMATIONS, type AnimationsSetting } from "../../../shared/animations";
 import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -251,6 +252,21 @@ export async function saveSounds(db: Db, actor: Actor, sounds: boolean): Promise
     .set({ sounds, updatedAt: sql`${users.updatedAt}` })
     .where(eq(users.id, actor.userId));
   return { sounds };
+}
+
+// Whether the app shows animations to the signed-in person (on by default),
+// kept like Sounds.
+export async function userAnimations(db: Db, actor: Actor): Promise<AnimationsSetting> {
+  const [row] = await db.select({ animations: users.animations }).from(users).where(eq(users.id, actor.userId));
+  return { animations: row?.animations ?? DEFAULT_ANIMATIONS };
+}
+
+export async function saveAnimations(db: Db, actor: Actor, animations: boolean): Promise<AnimationsSetting> {
+  await db
+    .update(users)
+    .set({ animations, updatedAt: sql`${users.updatedAt}` })
+    .where(eq(users.id, actor.userId));
+  return { animations };
 }
 
 export async function dismissTrackingNotice(db: Db, actor: Actor): Promise<{ seen: boolean }> {

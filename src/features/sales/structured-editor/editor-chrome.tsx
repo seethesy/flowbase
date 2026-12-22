@@ -5,6 +5,7 @@ import type { CustomSection } from "../../../../shared/structured-document";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T } from "../../../app/copy";
+import { scrollMotion } from "../../../app/motion";
 import { Button, ConfirmationDialog, DetailDrawer, ErrorText } from "../../../components/shared";
 import "./editor-chrome.css";
 
@@ -327,9 +328,8 @@ export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
     const target = document.getElementById(id);
     if (!target) return;
     target.style.scrollMarginTop = `${(bar.current?.offsetHeight ?? 0) + 8}px`;
-    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     tapped.current = id;
-    target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    target.scrollIntoView({ block: "start", behavior: scrollMotion() });
     setActive(id);
   };
   return (

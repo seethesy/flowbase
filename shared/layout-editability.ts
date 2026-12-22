@@ -294,7 +294,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
-  ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds"]),
+  ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds", "animations"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
