@@ -254,14 +254,16 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     : everyColumn;
   const table = <>
       <FilterBar table="leads.inbox.table" state={filters}>
-        <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />
+        </FilterItem>
         <FilterItem id="owners" name="Owners">
         <Dropdown multiple checkboxes searchable variant="filter" aria-label="Owners" value={ownerValues}
           summary={owner === "" ? <T id="leads.inbox.all-owners">All owners</T> : ownerValues.length === 1 ? ownerOptions.find((option) => option.value === ownerValues[0])?.label : <T id="leads.inbox.owner-count" values={{ count: ownerValues.length }}>{"{count} owners"}</T>}
           options={[{ value: "__all__", label: ownerValues.length === ownerOptions.length ? <T id="leads.inbox.deselect-all">Deselect all</T> : <T id="leads.inbox.select-all">Select all</T> }, ...ownerOptions]}
           onValueChange={(values) => changeMulti("owners", values, ownerOptions.map((option) => option.value))} />
         </FilterItem>
-        <FilterItem id="statuses" name="Statuses">
+        <FilterItem id="statuses" name="Statuses" keys={["status"]}>
         <MultiFilter label="Statuses" value={status ? status.split(",") : []} onChange={(values) => setParam("status", values.join(","))}
           options={statuses.map((value) => ({ value, label: leadStatusLabels[value] }))} />
         </FilterItem>

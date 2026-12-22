@@ -23,6 +23,7 @@ import {
   matchesCalendarFilter,
   type CalendarEvent,
   type CalendarFilter,
+  type CalendarLayer,
 } from "../../../shared/calendar";
 import { roles, type Role } from "../../../shared/access";
 import { addLocalDays } from "../../../shared/time";
@@ -52,7 +53,7 @@ import { EventTable } from "./event-list";
 import { InternalTag } from "./internal-event";
 import { EventsHeading } from "./events-heading";
 import { NewEventButton } from "./new-event";
-import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 import { filterCount, type FilterState } from "../../components/filter-row";
 import "./calendar.css";
 
@@ -155,13 +156,10 @@ export function CalendarPage() {
   const filter = explicit ? calendarFilterFromParams(params) : (views.data?.view ?? emptyCalendarFilter());
   // Layers live in state, so a check shows at once; the address follows (a URL
   // update lands a moment later and would let the box flip back first).
-  const [layers, setLayers] = useState(() => new Set(calendarFilterFromParams(params).layers));
-  const applied = useRef(explicit);
-  useEffect(() => {
-    if (applied.current || !views.data) return;
-    applied.current = true;
-    setLayers(new Set(views.data.view.layers));
-  }, [views.data]);
+  // Until the viewer picks some, the default view's layers show.
+  const [pickedLayers, setLayers] = useState(() => (explicit ? new Set(calendarFilterFromParams(params).layers) : null));
+  const defaultLayers = calendarLayers.filter((layer) => views.data?.view.layers.includes(layer));
+  const layers = pickedLayers ?? new Set(defaultLayers);
   const current: CalendarFilter = { ...filter, layers: calendarLayers.filter((layer) => layers.has(layer)) };
   // My Google Calendar: on by default once connected; "?gcal=0"
   // keeps it off.
@@ -195,16 +193,23 @@ export function CalendarPage() {
       ...Object.fromEntries(filterKeys.map((key) => [key, Array.isArray(value[key]) ? (value[key] as string[]) : []])),
       internal: value.internal === "hidden" ? "hidden" : "shown",
     } as CalendarFilter)),
+    // Clear leaves the layers; off the bar they are the default view's.
+    also: {
+      value: { layers: current.layers, google: googleOn },
+      empty: { layers: views.data ? defaultLayers : current.layers, google: true },
+      apply: (value) => pickLayers(value.layers as CalendarLayer[], Boolean(value.google)),
+    },
   };
   // The layers dropdown: the calendar layers, and My Google Calendar
   // when it is connected. Google keeps its own "?gcal=0" switch.
-  const chooseLayers = (chosen: string[]) => {
-    const next = new Set(calendarLayers.filter((layer) => chosen.includes(layer)));
-    setLayers(next);
-    const gcal: Record<string, string> = googleConnected ? { gcal: chosen.includes("google") ? "" : "0", google: "" } : {};
-    if (googleConnected) setGoogleOn(chosen.includes("google"));
-    set({ ...calendarFilterToParams({ ...current, layers: [...next] }), ...gcal });
+  const pickLayers = (next: CalendarLayer[], withGoogle: boolean) => {
+    setLayers(new Set(next));
+    const gcal: Record<string, string> = googleConnected || withGoogle !== googleOn ? { gcal: withGoogle ? "" : "0", google: "" } : {};
+    setGoogleOn(withGoogle);
+    set({ ...calendarFilterToParams({ ...current, layers: next }), ...gcal });
   };
+  const chooseLayers = (chosen: string[]) =>
+    pickLayers(calendarLayers.filter((layer) => chosen.includes(layer)), googleConnected ? chosen.includes("google") : googleOn);
 
   const [viewMessage, setViewMessage] = useState("");
   const [viewError, setViewError] = useState("");
@@ -360,124 +365,138 @@ export function CalendarPage() {
           the right of its filter row. */}
       <Block id="calendar" name="Calendar" h={30}>
       <FilterBar table="events.event-table" actionsOf="calendar.page.calendar" state={filters} views={false} actions={viewControls}>
-        <Dropdown
-          multiple
-          checkboxes
-          searchable
-          variant="filter"
-          aria-label="Status"
-          data-testid="calendar-status"
-          value={filter.status}
-          className={filter.status.length ? "is-filtering" : undefined}
-          summary={filterCount("Status", filter.status)}
-          placeholder={<T id="calendar.calendar-page.all-statuses">All statuses</T>}
-          options={calendarStatusGroups.map((value) => ({
-            value,
-            label: <LabelT id="labels.calendar-status" value={value}>{calendarStatusGroupLabels[value]}</LabelT>,
-            text: calendarStatusGroupLabels[value],
-          }))}
-          onValueChange={(next) => setFilter("status", next)}
-        />
-        <Dropdown
-          multiple
-          checkboxes
-          searchable
-          variant="filter"
-          aria-label="Event type"
-          data-testid="calendar-type"
-          value={filter.type}
-          className={filter.type.length ? "is-filtering" : undefined}
-          summary={filterCount("Event type", filter.type)}
-          placeholder={<T id="calendar.calendar-page.all-event-types">All event types</T>}
-          options={typeOptions}
-          onValueChange={(next) => setFilter("type", next)}
-        />
-        <Dropdown
-          multiple
-          checkboxes
-          searchable
-          variant="filter"
-          aria-label="Owner"
-          data-testid="calendar-owner"
-          value={filter.owner}
-          className={filter.owner.length ? "is-filtering" : undefined}
-          summary={filterCount("Owner", filter.owner)}
-          placeholder={<T id="calendar.calendar-page.all-owners">All owners</T>}
-          options={[meOption, ...owners.filter((person) => person.id !== userId).map((person) => ({ value: person.id, label: person.name }))]}
-          onValueChange={(next) => setFilter("owner", next)}
-        />
-        <Dropdown
-          multiple
-          checkboxes
-          searchable
-          variant="filter"
-          aria-label="Staff"
-          data-testid="calendar-staff"
-          value={filter.staff}
-          className={filter.staff.length ? "is-filtering" : undefined}
-          summary={filterCount("Staff", filter.staff)}
-          placeholder={<T id="calendar.calendar-page.all-staff">All staff</T>}
-          options={[meOption, ...staffOptions.filter((person) => person.value !== userId)]}
-          onValueChange={(next) => setFilter("staff", next)}
-        />
-        <Dropdown
-          multiple
-          checkboxes
-          searchable
-          variant="filter"
-          aria-label="Venue"
-          data-testid="calendar-venue"
-          value={filter.venue}
-          className={filter.venue.length ? "is-filtering" : undefined}
-          summary={filterCount("Venue", filter.venue)}
-          placeholder={<T id="calendar.calendar-page.all-venues">All venues</T>}
-          options={venueOptions}
-          onValueChange={(next) => setFilter("venue", next)}
-        />
+        <FilterItem id="status" name="Status">
+          <Dropdown
+            multiple
+            checkboxes
+            searchable
+            variant="filter"
+            aria-label="Status"
+            data-testid="calendar-status"
+            value={filter.status}
+            className={filter.status.length ? "is-filtering" : undefined}
+            summary={filterCount("Status", filter.status)}
+            placeholder={<T id="calendar.calendar-page.all-statuses">All statuses</T>}
+            options={calendarStatusGroups.map((value) => ({
+              value,
+              label: <LabelT id="labels.calendar-status" value={value}>{calendarStatusGroupLabels[value]}</LabelT>,
+              text: calendarStatusGroupLabels[value],
+            }))}
+            onValueChange={(next) => setFilter("status", next)}
+          />
+        </FilterItem>
+        <FilterItem id="type" name="Event type">
+          <Dropdown
+            multiple
+            checkboxes
+            searchable
+            variant="filter"
+            aria-label="Event type"
+            data-testid="calendar-type"
+            value={filter.type}
+            className={filter.type.length ? "is-filtering" : undefined}
+            summary={filterCount("Event type", filter.type)}
+            placeholder={<T id="calendar.calendar-page.all-event-types">All event types</T>}
+            options={typeOptions}
+            onValueChange={(next) => setFilter("type", next)}
+          />
+        </FilterItem>
+        <FilterItem id="owner" name="Owner">
+          <Dropdown
+            multiple
+            checkboxes
+            searchable
+            variant="filter"
+            aria-label="Owner"
+            data-testid="calendar-owner"
+            value={filter.owner}
+            className={filter.owner.length ? "is-filtering" : undefined}
+            summary={filterCount("Owner", filter.owner)}
+            placeholder={<T id="calendar.calendar-page.all-owners">All owners</T>}
+            options={[meOption, ...owners.filter((person) => person.id !== userId).map((person) => ({ value: person.id, label: person.name }))]}
+            onValueChange={(next) => setFilter("owner", next)}
+          />
+        </FilterItem>
+        <FilterItem id="staff" name="Staff">
+          <Dropdown
+            multiple
+            checkboxes
+            searchable
+            variant="filter"
+            aria-label="Staff"
+            data-testid="calendar-staff"
+            value={filter.staff}
+            className={filter.staff.length ? "is-filtering" : undefined}
+            summary={filterCount("Staff", filter.staff)}
+            placeholder={<T id="calendar.calendar-page.all-staff">All staff</T>}
+            options={[meOption, ...staffOptions.filter((person) => person.value !== userId)]}
+            onValueChange={(next) => setFilter("staff", next)}
+          />
+        </FilterItem>
+        <FilterItem id="venue" name="Venue">
+          <Dropdown
+            multiple
+            checkboxes
+            searchable
+            variant="filter"
+            aria-label="Venue"
+            data-testid="calendar-venue"
+            value={filter.venue}
+            className={filter.venue.length ? "is-filtering" : undefined}
+            summary={filterCount("Venue", filter.venue)}
+            placeholder={<T id="calendar.calendar-page.all-venues">All venues</T>}
+            options={venueOptions}
+            onValueChange={(next) => setFilter("venue", next)}
+          />
+        </FilterItem>
         {/* internal events show unless hidden here. */}
-        <Dropdown
-          variant="filter"
-          aria-label="Internal events"
-          data-testid="calendar-internal"
-          value={filter.internal ?? "shown"}
-          className={filter.internal === "hidden" ? "is-filtering" : undefined}
-          options={calendarInternalChoices.map((value) => ({
-            value,
-            label: <LabelT id="labels.calendar-internal" value={value}>{calendarInternalLabels[value]}</LabelT>,
-            text: calendarInternalLabels[value],
-          }))}
-          onValueChange={(next) => set({ ...calendarFilterToParams(current), internal: next === "hidden" ? "hidden" : "" })}
-        />
-        <Dropdown
-          multiple
-          checkboxes
-          searchable
-          variant="filter"
-          aria-label="Layers"
-          data-testid="calendar-layers"
-          value={chosenLayers}
-          summary={
-            <Plural id="calendar.calendar-page.show-layers" count={chosenLayers.length} one="Show: {count} layer" other="Show: {count} layers" />
-          }
-          options={[
-            ...calendarLayers
-              .filter((layer) => (calendarLayerPermissions[layer] ?? []).every((action) => can(action)))
-              .map((layer) => ({
-                value: layer,
-                label: (
-                  <span className="calendar-layer-option">
-                    <span className={`calendar-swatch calendar-swatch-${layer}`} aria-hidden="true" />
-                    <LabelT id="labels.calendar-layer" value={layer}>{calendarLayerLabels[layer]}</LabelT>
-                  </span>
-                ),
-                text: calendarLayerLabels[layer],
-              })),
-            ...(googleConnected
-              ? [{ value: "google", label: <T id="calendar.google.my-google-calendar">My Google Calendar</T>, text: "My Google Calendar" }]
-              : []),
-          ]}
-          onValueChange={chooseLayers}
-        />
+        <FilterItem id="internal" name="Internal events">
+          <Dropdown
+            variant="filter"
+            aria-label="Internal events"
+            data-testid="calendar-internal"
+            value={filter.internal ?? "shown"}
+            className={filter.internal === "hidden" ? "is-filtering" : undefined}
+            options={calendarInternalChoices.map((value) => ({
+              value,
+              label: <LabelT id="labels.calendar-internal" value={value}>{calendarInternalLabels[value]}</LabelT>,
+              text: calendarInternalLabels[value],
+            }))}
+            onValueChange={(next) => set({ ...calendarFilterToParams(current), internal: next === "hidden" ? "hidden" : "" })}
+          />
+        </FilterItem>
+        <FilterItem id="layers" name="Layers">
+          <Dropdown
+            multiple
+            checkboxes
+            searchable
+            variant="filter"
+            aria-label="Layers"
+            data-testid="calendar-layers"
+            value={chosenLayers}
+            summary={
+              <Plural id="calendar.calendar-page.show-layers" count={chosenLayers.length} one="Show: {count} layer" other="Show: {count} layers" />
+            }
+            options={[
+              ...calendarLayers
+                .filter((layer) => (calendarLayerPermissions[layer] ?? []).every((action) => can(action)))
+                .map((layer) => ({
+                  value: layer,
+                  label: (
+                    <span className="calendar-layer-option">
+                      <span className={`calendar-swatch calendar-swatch-${layer}`} aria-hidden="true" />
+                      <LabelT id="labels.calendar-layer" value={layer}>{calendarLayerLabels[layer]}</LabelT>
+                    </span>
+                  ),
+                  text: calendarLayerLabels[layer],
+                })),
+              ...(googleConnected
+                ? [{ value: "google", label: <T id="calendar.google.my-google-calendar">My Google Calendar</T>, text: "My Google Calendar" }]
+                : []),
+            ]}
+            onValueChange={chooseLayers}
+          />
+        </FilterItem>
       </FilterBar>
       <GoogleReconnectNotice />
       {googleShown && googleEvents.error && <ErrorText message={googleEvents.error} />}

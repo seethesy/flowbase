@@ -37,7 +37,8 @@ import { RecordForm } from "../common/forms";
 import { T, useCopy } from "../../app/copy";
 import "./proposals.css";
 import { formatBusinessDate } from "../../../shared/time";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
+import { useFilterSet } from "../../components/filter-row";
 export function ProposalDrawer({
   id,
   onClose,
@@ -271,6 +272,10 @@ export function Proposals() {
     else next.delete(key);
     setParams(next);
   };
+  const setStage = (value: string) => change("stage", value);
+  const filters = useFilterSet({
+    search: [search, setSearch, ""], owner: [owner, setOwner, ""], stage: [stage, setStage, ""], eventDate: [eventDate, setEventDate, ""],
+  });
   const drop = async ({ active, over }: DragEndEvent) => {
     if (!over) return;
     const c = store.proposals.find(String(active.id));
@@ -365,49 +370,55 @@ export function Proposals() {
           <span><T id="proposals.proposals.proposals-won-this-month">proposals won this month</T></span>
         </div>
       </div>
-      <FilterBar>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={searchProposalsPlaceholder} copyId="proposals.proposals.search-proposals.placeholder"
-        />
-        <LayoutItem id="proposals.owners" name="Owners"><Select
+      <FilterBar state={filters} clear={false}>
+        <FilterItem id="proposals.proposals.search-proposals.placeholder" name="Search box" keys={["search"]}>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={searchProposalsPlaceholder} copyId="proposals.proposals.search-proposals.placeholder"
+          />
+        </FilterItem>
+        <FilterItem id="proposals.owners" name="Owners" keys={["owner"]}><Select
           label="Owners"
           value={owner}
           onChange={setOwner}
           options={employees.map((e) => e.name)}
-        /></LayoutItem>
-        <LayoutItem id="proposals.stages" name="Stages"><Select
+        /></FilterItem>
+        <FilterItem id="proposals.stages" name="Stages" keys={["stage"]}><Select
           label="Stages"
           value={stage}
-          onChange={(v) => change("stage", v)}
+          onChange={setStage}
           options={stages}
-        /></LayoutItem>
-        <label className="date-filter">
-          <T id="proposals.proposals.events-from">{"Events from "}</T>
-          <input
-            aria-label="Events from"
-            type="date"
-            value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
-          />
-        </label>
-        <div className="view-toggle">
-          <Button
-            variant={view === "pipeline" ? "default" : "ghost"}
-            onClick={() => change("view", "pipeline")}
-          >
-            <LayoutGrid size={15} />
-            <T id="proposals.proposals.pipeline">Pipeline</T>
-          </Button>
-          <Button
-            variant={view === "table" ? "default" : "ghost"}
-            onClick={() => change("view", "table")}
-          >
-            <List size={15} />
-            <T id="proposals.proposals.table">Table</T>
-          </Button>
-        </div>
+        /></FilterItem>
+        <FilterItem id="proposals.proposals.events-from" name="Events from" keys={["eventDate"]}>
+          <label className="date-filter">
+            <T id="proposals.proposals.events-from">{"Events from "}</T>
+            <input
+              aria-label="Events from"
+              type="date"
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+            />
+          </label>
+        </FilterItem>
+        <LayoutItem id="proposals.proposals.pipeline" name="Pipeline or table">
+          <div className="view-toggle">
+            <Button
+              variant={view === "pipeline" ? "default" : "ghost"}
+              onClick={() => change("view", "pipeline")}
+            >
+              <LayoutGrid size={15} />
+              <T id="proposals.proposals.pipeline">Pipeline</T>
+            </Button>
+            <Button
+              variant={view === "table" ? "default" : "ghost"}
+              onClick={() => change("view", "table")}
+            >
+              <List size={15} />
+              <T id="proposals.proposals.table">Table</T>
+            </Button>
+          </div>
+        </LayoutItem>
       </FilterBar>
       {view === "table" ? (
         <DataTable search={false} copyKey="proposals.proposals"

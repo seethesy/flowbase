@@ -33,7 +33,7 @@ test("Admin adds an Account status filter and hides Has a car; everyone gets the
   await choose(editor.getByLabel("Add filter", { exact: true }), "status");
   await editor.getByRole("button", { name: "Hide Has a car filter" }).click();
   // The added filter moves to the front.
-  for (let i = 0; i < 5; i += 1) {
+  for (let i = 0; i < 7; i += 1) {
     const up = editor.getByRole("button", { name: "Move Account status filter up" });
     if (await up.isDisabled()) break;
     await up.click();

@@ -1,6 +1,6 @@
 import { useDeletable } from "../../app/live-edit/deletable";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -222,24 +222,38 @@ export function RecipeList() {
       <PageGrid pageKey="recipes.list">
       <Block id="list" name="List" h={24}>
       <FilterBar table="recipes.recipe-list" state={filters}>
-        <SegmentedControl quiet label={typeLabel} value={kind} onChange={setKind}
-          options={[{ value: "", label: allLabel }, { value: "recipe", label: recipesLabel }, { value: "menu_item", label: menuItemsLabel }]} />
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={searchRecipesPlaceholder} copyId="recipes.recipe-list.search-recipes.placeholder"
-        />
-        <MultiFilter label="Category" options={categoryLabels.map((option) => ({ value: option, label: markCategory(option) }))} value={category} onChange={setCategory} />
-        <MultiFilter label="Subcategory" options={subcategoryLabels.map((label) => ({ value: label, label }))} value={subcategory} onChange={setSubcategory} />
-        <MultiFilter label="Allergen" options={allergenLabels.map((tag) => ({ value: tag, label: `Free of ${markAllergen(tag)}` }))} value={allergen} onChange={setAllergen} />
-        <MultiFilter label="Dietary tag" options={dietaryTagLabels.map((tag) => ({ value: tag, label: markDietaryTag(tag) }))} value={dietaryTag} onChange={setDietaryTag} />
-        <label className="checkbox-filter">
-          <RoundCheck
-            checked={archived}
-            onChange={(e) => setArchived(e.target.checked)}
+        <FilterItem id="kind" name="Recipes or menu items">
+          <SegmentedControl quiet label={typeLabel} value={kind} onChange={setKind}
+            options={[{ value: "", label: allLabel }, { value: "recipe", label: recipesLabel }, { value: "menu_item", label: menuItemsLabel }]} />
+        </FilterItem>
+        <FilterItem id="search" name="Search">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={searchRecipesPlaceholder} copyId="recipes.recipe-list.search-recipes.placeholder"
           />
-          <T id="recipes.recipe-list.show-archived">Show archived</T>
-        </label>
+        </FilterItem>
+        <FilterItem id="category" name="Category">
+          <MultiFilter label="Category" options={categoryLabels.map((option) => ({ value: option, label: markCategory(option) }))} value={category} onChange={setCategory} />
+        </FilterItem>
+        <FilterItem id="subcategory" name="Subcategory">
+          <MultiFilter label="Subcategory" options={subcategoryLabels.map((label) => ({ value: label, label }))} value={subcategory} onChange={setSubcategory} />
+        </FilterItem>
+        <FilterItem id="allergen" name="Allergen">
+          <MultiFilter label="Allergen" options={allergenLabels.map((tag) => ({ value: tag, label: `Free of ${markAllergen(tag)}` }))} value={allergen} onChange={setAllergen} />
+        </FilterItem>
+        <FilterItem id="dietary-tag" name="Dietary tag" keys={["dietaryTag"]}>
+          <MultiFilter label="Dietary tag" options={dietaryTagLabels.map((tag) => ({ value: tag, label: markDietaryTag(tag) }))} value={dietaryTag} onChange={setDietaryTag} />
+        </FilterItem>
+        <FilterItem id="archived" name="Show archived">
+          <label className="checkbox-filter">
+            <RoundCheck
+              checked={archived}
+              onChange={(e) => setArchived(e.target.checked)}
+            />
+            <T id="recipes.recipe-list.show-archived">Show archived</T>
+          </label>
+        </FilterItem>
         <span className="result-count"><T id="recipes.recipe-list.recipes" values={{ dataCount: data.length }}>{"{dataCount} shown"}</T></span>
       </FilterBar>
       {recipes.error ? (

@@ -30,7 +30,7 @@ import {
 } from "../../../shared/pricing";
 import { pricingApi } from "../../services/pricing";
 import "./pricing.css";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
 // Sales › Pricing: the price list salespeople quote from, grouped
@@ -77,9 +77,11 @@ export function PricingPage() {
     <PageGrid pageKey="sales.pricing">
       <Block id="price-list" name="Price list" h={24}>
         <FilterBar state={filters} actionsOf="sales.pricing.price-list">
-          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sales.pricing.search-placeholder" />
-          <LayoutItem id="pricing.categories" name="Categories"><MultiFilter label="Categories" value={category} onChange={setCategory}
-            options={priceCategories.map((value) => ({ value, label: priceCategoryLabels[value] }))} /></LayoutItem>
+          <FilterItem id="sales.pricing.search-placeholder" name="Search box" keys={["search"]}>
+            <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sales.pricing.search-placeholder" />
+          </FilterItem>
+          <FilterItem id="pricing.categories" name="Categories" keys={["category"]}><MultiFilter label="Categories" value={category} onChange={setCategory}
+            options={priceCategories.map((value) => ({ value, label: priceCategoryLabels[value] }))} /></FilterItem>
         </FilterBar>
         <ErrorText message={error} />
         {prices.error ? <ErrorText message={prices.error} /> : prices.loading && !prices.data ? <LoadingSkeleton /> :

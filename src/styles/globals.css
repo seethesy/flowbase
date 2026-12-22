@@ -2777,7 +2777,8 @@ dl > div > dd,
   .filter-bar {
     gap: 8px;
   }
-  .filter-bar .search-input {
+  .filter-bar .search-input,
+  .filter-slot:has(> .search-input) {
     width: 100%;
   }
   .filter-bar select {
@@ -5317,7 +5318,7 @@ button.layout-box-remove { color: var(--info); }
 .table-filters-popover li.is-hidden > span:first-child { opacity: 0.5; }
 .table-filters-actions {
   display: inline-flex;
-  gap: 2px;
+  gap: 6px;
 }
 .table-filters-actions button {
   display: inline-flex;

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Eye, EyeOff, Palette, Pe
 import type { SourceKey } from "../../../shared/fields";
 import { layoutItemGone, layoutTables, splitSharedTable, TABLE_PAGE_SIZES, type BlockStyle, type ColumnConfig, type LayoutDoc, type LayoutRow, type TableConfig } from "../../../shared/layout";
 import { Button } from "../../components/ui/button";
+import { Dropdown } from "../../components/ui/Dropdown";
 import { tableFilterBuiltins } from "../../components/table-filters";
 import { DEFAULT_PAGE_SIZE } from "../../components/shared/page-size";
 import type { PageLayout } from "./layout-context";
@@ -251,7 +252,7 @@ export function FilterBarChrome({
   // A bar of row items: its items in code order.
   items?: { id: string; name: string }[];
   // A table's filter bar.
-  table?: { key: string; source: SourceKey; builtins: { id: string; name: string }[] };
+  table?: { key: string; source: SourceKey | null; builtins: { id: string; name: string }[] };
   selectionKey: string;
 }) {
   const editor = useEditor();
@@ -266,16 +267,20 @@ export function FilterBarChrome({
     { id: "edit", label: "Edit", name: `Edit ${name}`, icon: <Pencil {...icon} />, onClick: () => editor?.showInspector("content") },
     { id: "hide", label: "Hide", name: `Hide ${name}`, icon: <EyeOff {...icon} />, onClick: hide },
   ];
+  const deletion = useDeletion();
   const order = arrangedRow(row?.order, items.map((item) => item.id));
-  const moveItem = (index: number, step: -1 | 1) => {
-    const next = [...order];
-    const to = index + step;
-    if (to < 0 || to >= next.length) return;
-    [next[index], next[to]] = [next[to], next[index]];
+  const nameOf = (id: string) => items.find((each) => each.id === id)!.name;
+  const isGone = (id: string) => layoutItemGone(row?.items?.[id] ?? {});
+  const live = order.filter((id) => !isGone(id));
+  const gone = order.filter((id) => row?.items?.[id]?.deleted && !row.items[id].removed);
+  const moveItem = (id: string, step: -1 | 1) => {
+    const other = live[live.indexOf(id) + step];
+    if (!other) return;
+    const next = order.map((each) => (each === id ? other : each === other ? id : each));
     rowChange(layout, rowKey, (current) => ({ ...current, order: next }));
   };
-  const setHidden = (id: string, hidden: boolean) =>
-    rowChange(layout, rowKey, (current) => ({ ...current, items: { ...current.items, [id]: { ...current.items?.[id], hidden: hidden || undefined } } }));
+  const setItem = (id: string, values: Partial<ItemState>) =>
+    rowChange(layout, rowKey, (current) => ({ ...current, items: { ...current.items, [id]: { ...current.items?.[id], ...values } } }));
   return (
     <>
       <MiniToolbar kind="filters" name={name} actions={actions} />
@@ -285,28 +290,39 @@ export function FilterBarChrome({
           content: table ? (
             <FiltersList table={table.key} source={table.source} builtins={table.builtins} />
           ) : (
+            <div className="table-filters-editor" role="group" aria-label="Filters">
             <ul className="layout-bar-items" aria-label="Filters in this bar">
-              {order.map((id, index) => {
-                const item = items.find((each) => each.id === id)!;
+              {live.map((id, index) => {
+                const item = { name: nameOf(id) };
                 const hidden = Boolean(row?.items?.[id]?.hidden);
                 return (
                   <li key={id} className={hidden ? "is-hidden" : undefined}>
                     <span>{item.name}</span>
                     <span className="table-filters-actions">
-                      <button type="button" aria-label={`Move ${item.name} up`} disabled={index === 0} onClick={() => moveItem(index, -1)}>
+                      <button type="button" aria-label={`Move ${item.name} up`} disabled={index === 0} onClick={() => moveItem(id, -1)}>
                         <ArrowUp size={13} />
                       </button>
-                      <button type="button" aria-label={`Move ${item.name} down`} disabled={index === order.length - 1} onClick={() => moveItem(index, 1)}>
+                      <button type="button" aria-label={`Move ${item.name} down`} disabled={index === live.length - 1} onClick={() => moveItem(id, 1)}>
                         <ArrowDown size={13} />
                       </button>
-                      <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${item.name}`} onClick={() => setHidden(id, !hidden)}>
+                      <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${item.name}`} onClick={() => setItem(id, { hidden: hidden ? undefined : true })}>
                         {hidden ? <Eye size={13} /> : <EyeOff size={13} />}
                       </button>
+                      <DeleteLayoutButton name={item.name} onDelete={() => setItem(id, { deleted: deletion(item.name) })} />
                     </span>
                   </li>
                 );
               })}
             </ul>
+            {/* A deleted one goes back where it was (not one deleted forever). */}
+            {gone.length > 0 && (
+              <Dropdown aria-label="Add filter" value=""
+                onChange={(event) => event.target.value && setItem(event.target.value, { hidden: undefined, deleted: undefined })}>
+                <option value="">Add filter…</option>
+                {gone.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
+              </Dropdown>
+            )}
+            </div>
           ),
           style: <StylePanel kind="inline" style={row?.style} onChange={(style) => rowChange(layout, rowKey, (current) => ({ ...current, style }))} />,
           visibility: <VisibilityPanel name={name} onHide={hide} note="The filter bar shows to everyone who sees this page; each filter in it can be limited to some roles." />,
@@ -423,7 +439,7 @@ export function TableChrome({
               </section>
               <section aria-label="Filters">
                 <h4 className="layout-inspector-subhead">Filters</h4>
-                {source && builtins ? (
+                {builtins ? (
                   <FiltersList table={tableKey} source={source} builtins={builtins} />
                 ) : (
                   <p className="muted">This table has no filter bar on this page.</p>

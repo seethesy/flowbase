@@ -53,7 +53,7 @@ import {
   useRequiredFields,
 } from "../../components/shared";
 import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -266,18 +266,22 @@ export function ClientList() {
       <PageGrid pageKey="clients.list">
         <Block id="list" name="List" h={24}>
           <FilterBar table="clients.client-list" state={filters}>
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder={searchClientsOrContactsPlaceholder} copyId="clients.client-list.search-clients-or-contacts.placeholder"
-            />
-            <label className="checkbox-filter">
-              <RoundCheck
-                checked={archived}
-                onChange={(e) => setArchived(e.target.checked)}
+            <FilterItem id="search" name="Search">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={searchClientsOrContactsPlaceholder} copyId="clients.client-list.search-clients-or-contacts.placeholder"
               />
-              <T id="clients.client-list.show-archived">Show archived</T>
-            </label>
+            </FilterItem>
+            <FilterItem id="archived" name="Show archived">
+              <label className="checkbox-filter">
+                <RoundCheck
+                  checked={archived}
+                  onChange={(e) => setArchived(e.target.checked)}
+                />
+                <T id="clients.client-list.show-archived">Show archived</T>
+              </label>
+            </FilterItem>
             <span className="result-count">
               {clients.hasMore ? <T id="clients.client-list.clients-2" values={{ dataCount: data.length }}>{"{dataCount}+ clients"}</T> : <T id="clients.client-list.clients-3" values={{ dataCount: data.length }}>{"{dataCount} clients"}</T>}
             </span>

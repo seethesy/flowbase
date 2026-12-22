@@ -89,7 +89,7 @@ import { foldText, TABLE_SEARCH_DELAY_MS, TABLE_SEARCH_MIN_ROWS, textMatches, va
 export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
 import { layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
-import { LayoutFilterBar, setPickedFor, useTableFilterValues } from "../table-filters";
+import { LayoutFilterBar, setPickedFor, useFiltersOff, useTableFilterValues } from "../table-filters";
 import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
 import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
@@ -375,20 +375,22 @@ export function SearchInput({
 }
 // Its name in live edit's Parts list and toolbar (layout-row.tsx).
 SearchInput.partName = "Search box";
-// `table`: the layout key of the table it filters, so the Admin can
-// add, hide and reorder its filters in live edit; its <FilterItem>s are the
-// built-in filters that can be hidden and moved.
+// Every filter in it is a <FilterItem>, which the Admin can hide, move and
+// delete in live edit; one off the bar goes back to its default in `state`.
+// `table`: the layout key of the table it filters, so the Admin can also add
+// filters on the table's fields.
 // Without a table, its children are row items the Admin can move,
 // style and delete, keyed by the block it sits in.
 // The bar is a Table organizer's filter row, inside its organizer:
 // the filters, then Clear (greyed when nothing is set; `state` is what it
-// resets), then the table's actions on the right: Saved views (per table, of
+// resets; `clear` false: no Clear and no saved views), then the table's actions on the right: Saved views (per table, of
 // `state`), the page's own `actions`, and the Columns editor and Export CSV of
 // the DataTable whose key is `actionsOf` (default `table`).
 export function FilterBar({
   table,
   children,
   state,
+  clear = true,
   actionsOf,
   views = true,
   actions,
@@ -397,6 +399,7 @@ export function FilterBar({
   table?: string;
   children: ReactNode;
   state?: FilterState;
+  clear?: boolean;
   actionsOf?: string;
   views?: boolean;
   actions?: ReactNode;
@@ -406,15 +409,17 @@ export function FilterBar({
   twoRows?: boolean;
 }) {
   const blockId = useLayoutBlockId();
+  const rowKey = blockId ? `${blockId}.filters` : undefined;
+  useFiltersOff(state, children, { table, rowKey });
   const bar = table
     ? <LayoutFilterBar table={table}>{children}</LayoutFilterBar>
-    : blockId ? <FilterRow rowKey={`${blockId}.filters`}>{children}</FilterRow> : <div className="filter-bar">{children}</div>;
+    : rowKey ? <FilterRow rowKey={rowKey}>{children}</FilterRow> : <div className="filter-bar">{children}</div>;
   const key = actionsOf ?? table;
   return (
     // data-block: the organizer (page block) it sits in, for the organizer check.
     <div className={twoRows ? "filter-row filter-row--two-rows" : "filter-row"} data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
-      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} twoRows={twoRows} />
+      <FilterRowEnd table={key} picks={table} state={clear ? state : undefined} views={views} actions={actions} twoRows={twoRows} />
     </div>
   );
 }

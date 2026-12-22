@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CalendarDays, FileText, ImageOff, Plus } from "lucide-react";
@@ -103,7 +104,9 @@ export function MarketingEventsTable() {
         actions={can("events.write") && (
           <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-events.new-event">New event</T></Button>
         )}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-events.search.placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-events.search.placeholder" />
+        </FilterItem>
       </FilterBar>
       {events.error ? <ErrorText message={events.error} />
         : (

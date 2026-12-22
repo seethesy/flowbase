@@ -85,7 +85,7 @@ a `Block`: with a saved layout only blocks render.
 - Field boxes: wrap the record's facts in a `FieldCard` and list its key under
   `recordPages`. `useShownFields` tells the record's Edit form which optional
   fields to show.
-- Row items: give a `PageHeader` child, `Section` action or `FilterBar` child
+- Row items: give a `PageHeader` child or `Section` action
   a wording key or wrap it in `<LayoutItem id="<area>.<thing>" name="…">`
   (`tests/settings/layout-row-coverage.test.ts` fails otherwise). A record
   page's header buttons go through `RecordHeaderActions` (Page headers, below),
@@ -93,7 +93,16 @@ a `Block`: with a saved layout only blocks render.
 - Filters: put a table's `FilterBar` inside the `<Block>` that holds the
   table, with `state` (what Clear resets and a saved view keeps) and
   `actionsOf` the table's `tableKey` when it has no layout `table` key
-  (`tests/e2e/settings/filter-row.spec.ts` sweeps the pages).
+  (`tests/e2e/settings/filter-row.spec.ts` sweeps the pages). Wrap every
+  filter in the bar, the search box too, in `<FilterItem id name keys>`: `id`
+  is saved with the layout (kebab-case in a bar with a `table`), `name` shows
+  in the editor's list, and `keys` are the values it sets in `state` (its id
+  when left out), which go back to their defaults when the filter is off the
+  bar. A control that isn't a filter (a view toggle) is a `<LayoutItem>`; a
+  result count needs neither. A bar with nothing to Clear passes
+  `clear={false}` with its `state`; `state.also` holds filters that Clear and
+  saved views leave alone (the Calendar's layers). The same coverage test
+  fails on a filter the editor can't list.
 
 ## Rules
 
@@ -591,10 +600,16 @@ in cards.
   `tables[key].pageSize`; a person's own choice wins. API-paged lists fetch the
   next page as needed ("1–25 of 100+"); Export CSV still writes every matching
   row. A record page's own tables show every row (`allRows`).
-- **Filters**: a layout-aware table's filter bar can add a filter on
-  any `filterable` field the Admin can read, rename it, hide or show a built-in
-  one (`<FilterItem id name>`), remove an added one and reorder them, saved in
-  `tableFilters[tableKey]`. An added filter's control follows the field type
+- **Filters**: every filter bar lists its built-in filters
+  (`<FilterItem id name keys>`) in its inspector: each can be hidden, shown,
+  reordered and deleted, and **Add filter…** puts a deleted one back where it
+  was. A filter off the bar stops filtering: its values go back to their
+  defaults, whatever the address or a saved view says (`useFiltersOff`). A
+  built-in the saved setup doesn't list shows where the code has it. A
+  layout-aware table's bar can also add a filter on any `filterable` field the
+  Admin can read, rename it and remove it. Saved in `tableFilters[tableKey]`,
+  or in the bar's row (`rows["<block>.filters"]`) for a bar without a `table`.
+  An added filter's control follows the field type
   (`filterControl`). Filters combine with AND; a field the viewer can't read
   doesn't filter for them (`rowMatches`). Paged lists send `tableWhere=<json>`
   (`tableWhereSql` for plain columns, the rest in memory per page).
@@ -1291,6 +1306,7 @@ Each page grid registers its `PageTools` (nested grids too).
   Advanced text),
   `multi-select.test.ts`, `show-when.test.ts`, `layout.test.ts`,
   `layout-deletion.test.ts`, `layout-editability.test.ts`, `table-filters.test.ts`,
+  `filter-bar-editing.test.tsx`,
   `navigation-layout.test.ts`, `edit-history.test.ts`.
 - Controls and looks: `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
