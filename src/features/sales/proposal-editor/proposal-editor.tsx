@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { FilePlus2, FileText } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { proposalPath, proposalUploadRefusal, uploadableProposalStages, type ProposalVersion } from "../../../../shared/proposals";
+import { lostLeadRefusal, proposalPath, takesNewVersions, type ProposalVersion } from "../../../../shared/proposals";
 import { useResource } from "../../../app/useResource";
 import { usePermissions } from "../../../app/permissions";
 import { T } from "../../../app/copy";
@@ -56,7 +56,7 @@ export function ProposalEditorPage() {
             {detail.error ? <ErrorText message={detail.error} />
               : !detail.data ? <LoadingSkeleton />
               : !can("proposals.write") ? <p role="alert"><T id="proposal-editor.page.no-access">You can't edit proposals.</T></p>
-              : !(uploadableProposalStages as readonly string[]).includes(detail.data.stage) ? <p role="alert">{proposalUploadRefusal(detail.data.stage)}</p>
+              : !takesNewVersions(detail.data.leadStatus) ? <p role="alert">{lostLeadRefusal}</p>
               : <StructuredEditor key={`${fresh}-${version?.id ?? "none"}`} proposalId={id} fresh={fresh} userId={actor?.userId ?? "anonymous"} />}
           </Block>
         </PageGrid>
@@ -64,7 +64,7 @@ export function ProposalEditorPage() {
     );
   // A Word version, uploaded or generated, opens
   // read-only. Proposals are edited in the structured editor: New from template.
-  const mayStart = can("proposals.write") && !!detail.data && (uploadableProposalStages as readonly string[]).includes(detail.data.stage);
+  const mayStart = can("proposals.write") && !!detail.data && takesNewVersions(detail.data.leadStatus);
   return (
     <>
       <PageHeader pageKey="proposals.editor"

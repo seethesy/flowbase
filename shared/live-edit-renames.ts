@@ -1361,6 +1361,19 @@ export const liveEditRenames: LiveEditRenames = {
       // The proposal's BEO field and its button.
       "proposal-more.why.generate-beo",
       "proposal-page.glance.no-beo",
+      // A proposal has no status of its own: the forms open from its lead's status.
+      "event-proposals.proposal-drawer.lost",
+      "event-proposals.proposal-drawer.mark-lost",
+      "event-proposals.proposal-drawer.marking-this-proposal-lost-is",
+      "event-proposals.proposal-drawer.why-was-it-lost",
+      "event-proposals.proposal-form.the-proposal-itself-is-written",
+      "events.confirm-lost.reason",
+      "events.unsent-alert.proposal",
+      "imports.files.column-stage",
+      "proposal-page.glance.since",
+      "proposal-status.lost.title",
+      "sales.sales-reports.pipeline-by-proposal-stage",
+      "sales.sales-reports.stage",
     ],
     blocks: [
       // A note's History opens from the note's footer.

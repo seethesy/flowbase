@@ -20,9 +20,9 @@ describe("record pages", () => {
   });
 
   it("accepts proposal boxes with or without the required field and rejects other cards and unknown fields", () => {
-    const ok = withBoxes("proposal-facts", [box("b1", "title", 0), box("b2", "stage", 2)]);
+    const ok = withBoxes("proposal-facts", [box("b1", "title", 0), box("b2", "total", 2)]);
     expect(layoutProblems("proposals.detail", ok)).toEqual([]);
-    const missingTitle = withBoxes("proposal-facts", [box("b2", "stage", 0)]);
+    const missingTitle = withBoxes("proposal-facts", [box("b2", "total", 0)]);
     // A required field's box can be hidden too.
     expect(layoutProblems("proposals.detail", missingTitle)).toEqual([]);
     const unknownField = withBoxes("proposal-facts", [box("b1", "title", 0), box("b2", "nope", 2)]);

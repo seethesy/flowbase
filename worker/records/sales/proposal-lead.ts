@@ -1,12 +1,13 @@
-import { and, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { DbLike } from "../../db/client";
-import { events, leads, proposals } from "../../db/schema";
+import { contracts, events, leads, proposals } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { leadTitle } from "../leads/lead-columns";
 import { visibleLeads } from "../leads/leads";
 import { visibleEvents } from "../events/events";
 import type { DrinksRecord } from "../events/drinks";
+import { lostLeadRefusal, takesNewVersions } from "../../../shared/proposals";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
 // A proposal belongs to a lead. This is what proposal code reads of that lead,
@@ -45,6 +46,24 @@ export const proposalsOfEvents = (eventIds: readonly string[]): SQL =>
   eventIds.length
     ? sql`${proposals.leadId} in (select e.lead_id from ${events} e where e.id in (${sql.join(eventIds.map((id) => sql`${id}::uuid`), sql`, `)}))`
     : sql`false`;
+
+// In a query on `proposals`: the proposal's lead isn't Lost. A Lost lead's
+// proposals feed no total, event list or BEO, and take no new version.
+export const leadNotLost = sql`exists (select 1 from ${leads} l where l.id = ${proposals.leadId} and l.status <> 'lost')`;
+
+// In a query on `proposals`: the order that puts a lead's deciding proposal
+// first: the one with a signed contract, else the Active one, else the newest.
+export const decidingFirst = [
+  sql`exists (select 1 from ${contracts} c where c.proposal_id = ${proposals.id} and c.archived_at is null) desc`,
+  desc(proposals.active),
+  desc(proposals.createdAt),
+];
+
+// Refuses a new version (or its review) for a Lost lead's proposal.
+export async function refuseLostLead(db: DbLike, leadId: string) {
+  const [lead] = await db.select({ status: leads.status }).from(leads).where(eq(leads.id, leadId));
+  if (!lead || !takesNewVersions(lead.status)) throw new ApiError(409, "INVALID_TRANSITION", lostLeadRefusal);
+}
 
 // The lead an event was made from; null for an event with no lead (or none found).
 export async function leadOfEvent(db: DbLike, eventId: string): Promise<string | null> {
@@ -94,8 +113,8 @@ export async function requireVisibleProposalLead(db: DbLike, actor: Actor, leadI
   if (!row) throw notFound("Proposal");
 }
 
-// A lead may have no client, but nothing is sent or signed for it until one is
-// attached.
+// A lead may have no client before Closing, but nothing is signed for it until
+// one is attached.
 export async function requireLeadClient(db: DbLike, leadId: string) {
   const [row] = await db.select({ clientId: leads.clientId }).from(leads).where(eq(leads.id, leadId));
   if (!row?.clientId)

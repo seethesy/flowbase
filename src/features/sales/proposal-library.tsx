@@ -7,10 +7,11 @@ import { EmptyState, FilterBar, PageHeader, SearchInput, ErrorText, rowOpenProps
 import { useFilterSet } from "../../components/filter-row";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { T, useCopy } from "../../app/copy";
+import { LabelT, T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { proposalsApi } from "../../services/proposals";
 import { proposalPath, type ProposalLibraryFile } from "../../../shared/proposals";
+import { pipelineOptions } from "../../../shared/pipeline";
 import { NewProposalButton } from "./new-proposal";
 import { GenerateBeoButton, useGenerateBeo } from "../beo/generate-from-proposal";
 import { DeleteProposalButton } from "./delete-proposal";
@@ -96,13 +97,16 @@ export function ProposalLibrary() {
   const [view, setView] = useState<View>(() => readView(actor?.userId));
   const [search, setSearch] = useState("");
   const [uploaded, setUploaded] = useState("");
-  const filters = useFilterSet({ search: [search, setSearch, ""], uploaded: [uploaded, setUploaded, ""] });
+  // The status of the proposal's lead: a proposal has none of its own.
+  const [status, setStatus] = useState("");
+  const filters = useFilterSet({ search: [search, setSearch, ""], status: [status, setStatus, ""], uploaded: [uploaded, setUploaded, ""] });
   const choose = (next: View) => { setView(next); writeView(actor?.userId, next); };
   if (files.error) return <ErrorText message={files.error} />;
   const all = files.data ?? [];
   const term = search.trim().toLowerCase();
   const rows = all.filter((row) =>
     (!term || `${row.title} ${row.docx?.fileName ?? ""} ${row.pdf?.fileName ?? ""}`.toLowerCase().includes(term)) &&
+    (!status || row.lead.status === status) &&
     (!uploaded || (row.uploadedAt !== null && Date.parse(row.uploadedAt) >= Date.now() - Number(uploaded) * 86_400_000)));
   return <>
     <PageHeader pageKey="proposals.library" title={<T id="proposals.library.title">Proposals</T>}
@@ -116,6 +120,9 @@ export function ProposalLibrary() {
     <Block id="files" name="Proposal files" h={20}>
     <FilterBar actionsOf="proposals.library.files" state={filters}>
       <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="proposals.library.search.placeholder" />
+      <LayoutItem id="proposal-library.status" name="Lead status"><Dropdown aria-label="Lead status" value={status} onValueChange={setStatus}
+        options={[{ value: "", label: <T id="proposals.library.all-statuses">All statuses</T>, text: "All statuses" },
+          ...pipelineOptions().map(({ value, label }) => ({ value, label: <LabelT id="labels.pipeline-status" value={value}>{label}</LabelT>, text: label }))]} /></LayoutItem>
       <LayoutItem id="proposal-library.uploaded" name="Uploaded"><Dropdown aria-label="Uploaded" value={uploaded} onValueChange={setUploaded}>
         <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
       </Dropdown></LayoutItem>

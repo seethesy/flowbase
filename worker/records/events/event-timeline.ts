@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
@@ -29,7 +29,7 @@ import {
 import { ApiError, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent, instants } from "./events";
-import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
+import { eventOfProposalSql, leadNotLost, proposalsOfEvents } from "../sales/proposal-lead";
 import { groupBy } from "../core/paging";
 import { assertListLabels } from "../settings/settings";
 
@@ -76,7 +76,7 @@ async function proposalMappingsOf(db: DbLike, eventIds: string[]) {
       and(
         proposalsOfEvents(eventIds),
         isNull(proposals.archivedAt),
-        ne(proposals.stage, "lost"),
+        leadNotLost,
       ),
     )
     .orderBy(asc(proposals.createdAt));

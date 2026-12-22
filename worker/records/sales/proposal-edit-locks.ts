@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { EDIT_LOCK_SECONDS, uploadableProposalStages, type ProposalEditLock, type ProposalStage } from "../../../shared/proposals";
+import { EDIT_LOCK_SECONDS, type ProposalEditLock } from "../../../shared/proposals";
 import type { Db } from "../../db/client";
 import { proposalEditLocks, users } from "../../db/schema";
-import { ApiError } from "../../hono";
+import { refuseLostLead } from "./proposal-lead";
 import { findVisibleProposal } from "./proposals";
 
 // One editor at a time per proposal. Opening the editor takes the lock
@@ -21,8 +21,7 @@ async function holder(db: Db, userId: string) {
 
 export async function takeProposalEditLock(db: Db, actor: Actor, id: string, input: { takeOver: boolean }, now = new Date()): Promise<ProposalEditLock> {
   const proposal = await findVisibleProposal(db, actor, id);
-  if (!(uploadableProposalStages as readonly ProposalStage[]).includes(proposal.stage))
-    throw new ApiError(409, "INVALID_TRANSITION", "This proposal takes no new versions, so it can't be edited.");
+  await refuseLostLead(db, proposal.leadId);
   const result = await db.transaction(async (tx) => {
     const [current] = await tx.select().from(proposalEditLocks).where(eq(proposalEditLocks.proposalId, id)).for("update");
     if (current && current.userId !== actor.userId && fresh(current.heartbeatAt, now) && !input.takeOver)

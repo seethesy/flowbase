@@ -7,7 +7,6 @@ import {
   ilike,
   inArray,
   isNull,
-  ne,
   or,
   sql,
   type SQL,
@@ -44,6 +43,7 @@ import { listHistoryPage, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { approvalRequests, beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, proposalVersions, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
+import { leadNotLost } from "../sales/proposal-lead";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
 import { businessToday } from "../../../shared/time";
@@ -466,7 +466,7 @@ export async function listLeads(
     latestEvent: sql`lower(coalesce((select e.title from events e where e.id = ${leads.eventId}), ''))`,
     event: sql`lower(coalesce((select e.title from events e where e.id = ${leads.eventId}), ''))`,
     proposalTotal: sql`coalesce((select sum((v.pricing ->> 'totalCents')::bigint) from proposals p join proposal_versions v on v.id = p.current_version_id
-      where p.lead_id = ${leads.id} and p.archived_at is null and p.stage <> 'lost'), -1)`,
+      where p.lead_id = ${leads.id} and p.archived_at is null and ${leads.status} <> 'lost'), -1)`,
   };
   const sortColumn = filter.sort ? sortColumns[filter.sort] : undefined;
   if (filter.sort && !sortColumn) throw new ApiError(400, "INVALID_REQUEST", "Unknown sort column.");
@@ -560,15 +560,15 @@ export async function listLeads(
 }
 
 // Each lead's proposal total: its proposals' current versions added up,
-// leaving out Lost and archived proposals; a version with no pricing adds 0. A
-// lead with no such proposal has no entry.
+// archived ones left out; a version with no pricing adds 0. A Lost lead, or one
+// with no proposal, has no entry.
 async function proposalTotalsOfLeads(db: DbLike, ids: string[]): Promise<Map<string, number>> {
   if (!ids.length) return new Map();
   const rows = await db
     .select({ leadId: proposals.leadId, cents: sql<number>`coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)::float8` })
     .from(proposals)
     .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-    .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
+    .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt), leadNotLost))
     .groupBy(proposals.leadId);
   return new Map(rows.map((row) => [row.leadId, Number(row.cents)]));
 }
@@ -867,7 +867,7 @@ async function latestBeosForLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventI
 }
 
 // Status moves. From the Leads and Sales tables the list rules apply
-// (leadStatusTransitions): Lost with a reason, Closed only from Closing. From
+// (leadStatusTransitions), Closed only from Closing. From
 // the lead's own page (`override`), Admin or one of the lead's salespeople may
 // set any status. The change is the lead's own (history, audit and
 // lead.status_changed); the first move on from Inquiry stamps the
@@ -900,6 +900,7 @@ export async function changeLeadStatus(
       manual: true,
       actor,
       paymentMethod: change.paymentMethod,
+      records: { sent: change.sent, contract: change.contract },
     });
     return result.eventCreated;
   });

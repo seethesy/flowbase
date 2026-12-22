@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { id, text, timestamp } from "./schema-primitives";
+import { id, text, timestamp } from "./schema-primitives.ts";
+
+// When a proposal went out, and how.
+export const sentMethods = ["email", "google_docs", "other"] as const;
+export const proposalSentSchema = z.object({ sentAt: timestamp, method: z.enum(sentMethods) });
+export type ProposalSentInput = z.input<typeof proposalSentSchema>;
 
 export const recordContractSchema = z.object({
   signedAt: timestamp,
@@ -16,6 +21,16 @@ export const recordContractSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["cardLast4"], message: "Last four requires a card on file." });
 });
 export type RecordContractInput = z.input<typeof recordContractSchema>;
+
+// What a lead's status change records on its Active proposal, in the same save:
+// when it went out (a move to P Sent, or to Closed while it has no sent date)
+// and its signed contract (a move to Closed, or its event's to Preparation).
+// Ignored with any other status, and for a lead with no proposal.
+export const statusRecords = {
+  sent: proposalSentSchema.optional(),
+  contract: recordContractSchema.optional(),
+};
+export type StatusRecordsInput = { sent?: ProposalSentInput; contract?: RecordContractInput };
 
 export const contractSchema = z.object({
   id, eventId: id, proposalId: id, versionId: id, signedAt: timestamp,

@@ -1,5 +1,6 @@
 import { roleKeySchema } from "./access.ts";
 import { z } from "zod";
+import { statusRecords } from "./contracts.ts";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
@@ -384,7 +385,8 @@ export const leadSchema = z.object({
 });
 export type Lead = z.infer<typeof leadSchema>;
 
-// A reason is optional, for leads as for events.
+// Lost asks why; a reason is optional with any other status.
+export const lostReasonRequired = "Enter why it was lost.";
 export const leadStatusChangeSchema = z.object({
   status: leadStatusSchema,
   reason: text(1000).default(""),
@@ -393,6 +395,10 @@ export const leadStatusChangeSchema = z.object({
   // The lead's own page: any status from any status, for Admin or one of the
   // lead's salespeople. Without it the list rules apply (leadStatusTransitions).
   override: z.boolean().optional(),
+  ...statusRecords,
+}).superRefine((value, ctx) => {
+  if (value.status === "lost" && !value.reason)
+    ctx.addIssue({ code: "custom", path: ["reason"], message: lostReasonRequired });
 });
 export type LeadStatusChange = z.input<typeof leadStatusChangeSchema>;
 // One row of a lead's status history.

@@ -98,7 +98,7 @@ it("never gives a restricted role a field it can't read from an edited card", as
 mini.get("/api/recipes", (c) => c.json([{ id: userId, name: "Sample soup", category: "Soup", cost: { batchCents: 900 }, steps: ["Private preparation"] }]));
 mini.get("/api/sops", (c) => c.json([{ id: userId, title: "Loading", version: 1, content: { type: "doc" } }]));
 mini.get("/api/home/working-staff", (c) => c.json([{ id: userId, name: "Test worker", position: "Loader", since: "2026-11-23T12:00:00Z", mobile: "private" }]));
-mini.get("/api/sales/clients/:id/proposals", (c) => c.json([{ id: userId, eventId: userId, title: "Sample proposal", stage: "inquiry", currentVersion: 2, secret: "private" }]));
+mini.get("/api/sales/clients/:id/proposals", (c) => c.json([{ id: userId, eventId: userId, title: "Sample proposal", leadStatus: "inquiry", currentVersion: 2, secret: "private" }]));
 
 it("new sources project only registered readable fields", async () => {
   actor = { userId, role: "part_time_staff" };
@@ -109,9 +109,9 @@ it("new sources project only registered readable fields", async () => {
 });
 
 it("related client proposals retain the client endpoint instead of querying all sales", async () => {
-  const result = await mini.request(`/api/sales/clients/${userId}/proposals?fields=title,stage&take=10`);
+  const result = await mini.request(`/api/sales/clients/${userId}/proposals?fields=title,leadStatus&take=10`);
   expect(result.status).toBe(200);
-  expect(await result.json()).toEqual([{ id: userId, eventId: userId, title: "Sample proposal", stage: "inquiry" }]);
+  expect(await result.json()).toEqual([{ id: userId, eventId: userId, title: "Sample proposal", leadStatus: "inquiry" }]);
 });
 
 it("validates lifecycle metadata and refuses layout deletion by non-Admins", async () => {

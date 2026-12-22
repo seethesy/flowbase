@@ -3,7 +3,7 @@ import type { Actor } from "../../../shared/access";
 import { defaultDepartment } from "../../../shared/event-staff";
 import { diffProposalMappings, unmatchedLines, type ProposalMapping } from "../../../shared/proposal-mapping";
 import type { Db, DbLike } from "../../db/client";
-import { liveEventOfLead } from "./proposal-lead";
+import { liveEventOfLead, refuseLostLead } from "./proposal-lead";
 import { writeAudit } from "../../audit/log";
 import { eventShifts, eventStaffSlots, events, leads, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, proposals, recipes } from "../../db/schema";
 import { syncLinkedAssociatedItems } from "../events/linked-inventory";
@@ -53,8 +53,7 @@ export async function proposalCatalog(db: Db) {
 // saves, so an assigned slot keeps its person and a second save adds no duplicate.
 export async function saveProposalMapping(db: Db, actor: Actor, proposalId: string, data: ProposalMapping) {
   const current = await findVisibleProposal(db, actor, proposalId);
-  if (current.stage === "lost")
-    throw new ApiError(409, "INVALID_TRANSITION", "A Lost proposal can't be reviewed.");
+  await refuseLostLead(db, current.leadId);
   if (current.currentVersionId !== data.versionId)
     throw new ApiError(409, "VERSION_CHANGED", "Review the current proposal version before saving.");
   if (data.totalCents === null)

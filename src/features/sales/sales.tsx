@@ -138,7 +138,7 @@ export function ClientSalesTracker({ clientId }: { clientId: string }) {
       <p>{day(event.eventDate)} · <StatusPill status={event.status} /> · <T id="sales.client-sales-tracker.booked" values={{ day: day(event.bookedAt) }}>{"Booked {day}"}</T></p>
       <p><T id="sales.client-sales-tracker.total-received-balance-due" values={{ dollars: dollars(event.totalCents), dollars2: dollars(event.receivedCents), dollars3: dollars(event.balanceCents) }}>{"Total {dollars} · Received {dollars2} · Balance due {dollars3}"}</T></p>
       {event.proposals.map((proposal) => <div key={proposal.id}>
-        <RecordBubble kind="proposal" id={proposal.id}>{proposal.title}</RecordBubble> · <StatusPill status={proposal.stage} />
+        <RecordBubble kind="proposal" id={proposal.id}>{proposal.title}</RecordBubble>
         <span><T id="sales.client-sales-tracker.versions">{" · Versions: "}</T>{proposal.versions.map((version) => `v${version.number} ${dollars(version.totalCents)}`).join(", ") || <T id="sales.client-sales-tracker.none">None</T>}</span>
       </div>)}
     </article>)}
@@ -153,7 +153,7 @@ export function SalesReports() {
   if (!data.data) return <LoadingSkeleton />;
   const report = data.data;
   const reportRows: (string | number | null)[][] = [["Section", "Name", "Count", "Total", "Rate"],
-    ...report.pipeline.map((row) => ["Pipeline", row.stage, row.count, row.totalCents / 100, null]),
+    ...report.pipeline.map((row) => ["Pipeline", row.status, row.count, row.totalCents / 100, null]),
     ...report.bookedByMonth.map((row) => ["Booked", row.month, row.count, row.totalCents / 100, null]),
     ...report.winBySalesperson.map((row) => ["Salesperson", row.owner, row.decided, null, row.rate]),
     ...report.winBySource.map((row) => ["Source", row.source, row.decided, null, row.rate])];
@@ -169,8 +169,8 @@ export function SalesReports() {
     {/* date pills, as on every list page. */}
     <div className="sales-actions"><DateFilter label={<T id="sales.sales-reports.from">{"From "}</T>} aria-label="Report from" value={from} onChange={(event) => { setFrom(event.target.value); if (to && event.target.value > to) setTo(""); }} /><DateFilter label={<T id="sales.sales-reports.to">{"To "}</T>} aria-label="Report to" value={to} onChange={(event) => { setTo(event.target.value); if (from && event.target.value < from) setFrom(""); }} /><Button onClick={() => download("sales-reports.csv", csv)}><T id="sales.sales-reports.export-csv">Export CSV</T></Button></div>
     </Block>
-    <Block id="pipeline" name="Pipeline by proposal stage" h={10} w={6}>
-    <Section title={<T id="sales.sales-reports.pipeline-by-proposal-stage">Pipeline by proposal stage</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.stage">Stage</T></th><th><T id="sales.sales-reports.count">Count</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.pipeline.map((row) => <tr key={row.stage}><td><StatusPill status={row.stage} /></td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
+    <Block id="pipeline" name="Pipeline by lead status" h={10} w={6}>
+    <Section title={<T id="sales.sales-reports.pipeline-by-lead-status">Pipeline by lead status</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.lead-status">Lead status</T></th><th><T id="sales.sales-reports.count">Count</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.pipeline.map((row) => <tr key={row.status}><td><StatusPill status={row.status} /></td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
     </Block>
     <Block id="booked-by-month" name="Booked total by event month" h={10} w={6}>
     <Section title={<T id="sales.sales-reports.booked-total-by-event-month">Booked total by event month</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.month">Month</T></th><th><T id="sales.sales-reports.events">Events</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.bookedByMonth.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
@@ -200,7 +200,7 @@ function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<Sal
     { id: "eventType", header: "Event type", accessorFn: (row) => row.eventType || "—" },
     {
       id: "stage", header: "Stage", accessorFn: (row) => row.stage,
-      cell: ({ row: { original: row } }) => row.proposalStage ? <StatusPill status={row.proposalStage} /> : row.eventStatus ? <StatusPill status={row.eventStatus} /> : row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.stage,
+      cell: ({ row: { original: row } }) => row.kind === "proposal" && row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.eventStatus ? <StatusPill status={row.eventStatus} /> : row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.stage,
     },
     {
       id: "owner", header: "Salesperson", accessorFn: (row) => row.owner ?? "",

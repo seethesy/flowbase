@@ -1361,11 +1361,6 @@
     ],
     "event-proposals.proposal-drawer.current": [],
     "event-proposals.proposal-drawer.i-confirm-the-pdf-shows": [],
-    "event-proposals.proposal-drawer.lost": [
-      "lostReason"
-    ],
-    "event-proposals.proposal-drawer.mark-lost": [],
-    "event-proposals.proposal-drawer.marking-this-proposal-lost-is": [],
     "event-proposals.proposal-drawer.no-versions-uploaded-yet": [],
     "event-proposals.proposal-drawer.none-yet": [],
     "event-proposals.proposal-drawer.proposal-details": [],
@@ -1384,12 +1379,11 @@
       "number"
     ],
     "event-proposals.proposal-drawer.versions": [],
-    "event-proposals.proposal-drawer.why-was-it-lost": [],
     "event-proposals.proposal-form.cancel": [],
     "event-proposals.proposal-form.files": [],
     "event-proposals.proposal-form.files-hint": [],
+    "event-proposals.proposal-form.hint": [],
     "event-proposals.proposal-form.save-proposal": [],
-    "event-proposals.proposal-form.the-proposal-itself-is-written": [],
     "event-proposals.proposal-form.title": [],
     "event-proposals.proposal-row.new-from-template": [],
     "event-proposals.proposal-row.no-version-yet": [],
@@ -1510,13 +1504,14 @@
     "events.confirm-internal.title": [],
     "events.confirm-lost.cancel": [],
     "events.confirm-lost.mark-lost": [],
-    "events.confirm-lost.reason": [],
     "events.confirm-lost.title": [
       "name"
     ],
     "events.confirm-lost.title-many": [
       "count"
     ],
+    "events.confirm-lost.why": [],
+    "events.confirm-lost.why-missing": [],
     "events.docs.active-proposal": [],
     "events.docs.beo": [],
     "events.docs.contract": [],
@@ -1695,7 +1690,6 @@
     "events.unsent-alert.already-sent": [],
     "events.unsent-alert.dismiss": [],
     "events.unsent-alert.payment": [],
-    "events.unsent-alert.proposal": [],
     "events.unsent-alert.send": [],
     "fields.value.no": [],
     "fields.value.overdue": [],
@@ -2012,9 +2006,9 @@
     "imports.files.column-existing": [],
     "imports.files.column-file": [],
     "imports.files.column-goes-on": [],
+    "imports.files.column-lead-status": [],
     "imports.files.column-outcome": [],
     "imports.files.column-review": [],
-    "imports.files.column-stage": [],
     "imports.files.column-title": [],
     "imports.files.confirm-beos": [],
     "imports.files.confirm-proposals": [],
@@ -2913,6 +2907,15 @@
     "lead-entry.new-lead-form.source": [],
     "lead-entry.new-lead-form.source-missing": [],
     "lead-inbox.summary-line.unassigned": [],
+    "lead-move.contract.proposal": [
+      "title"
+    ],
+    "lead-move.no-version.body": [],
+    "lead-move.no-version.move": [],
+    "lead-move.no-version.title": [],
+    "lead-move.sent.proposal": [
+      "title"
+    ],
     "leads.contracts.addendums": [],
     "leads.contracts.client": [],
     "leads.contracts.event": [],
@@ -3736,9 +3739,6 @@
     "proposal-page.glance.guests": [
       "count"
     ],
-    "proposal-page.glance.since": [
-      "date"
-    ],
     "proposal-page.glance.version": [
       "number"
     ],
@@ -3806,7 +3806,6 @@
     "proposal-review.proposal-review.staffing": [],
     "proposal-review.source-select.view-source": [],
     "proposal-status.cancel": [],
-    "proposal-status.lost.title": [],
     "proposal-status.sent.date": [],
     "proposal-status.sent.method": [],
     "proposal-status.sent.save": [],
@@ -3822,6 +3821,7 @@
     "proposals.delete.title": [],
     "proposals.download.browser-pdf-note": [],
     "proposals.library.actions": [],
+    "proposals.library.all-statuses": [],
     "proposals.library.docx": [],
     "proposals.library.event": [],
     "proposals.library.every-proposal": [],
@@ -4260,14 +4260,14 @@
     "sales.sales-reports.events": [],
     "sales.sales-reports.export-csv": [],
     "sales.sales-reports.from": [],
+    "sales.sales-reports.lead-status": [],
     "sales.sales-reports.month": [],
     "sales.sales-reports.pipeline-booked-events-and-win": [],
-    "sales.sales-reports.pipeline-by-proposal-stage": [],
+    "sales.sales-reports.pipeline-by-lead-status": [],
     "sales.sales-reports.sales-reports": [],
     "sales.sales-reports.sales-tracker": [],
     "sales.sales-reports.salesperson": [],
     "sales.sales-reports.source": [],
-    "sales.sales-reports.stage": [],
     "sales.sales-reports.to": [],
     "sales.sales-reports.total": [],
     "sales.sales-reports.win-rate": [],
@@ -6166,7 +6166,6 @@
     "labels.payment-method.",
     "labels.pipeline-status.",
     "labels.production-type.",
-    "labels.proposal-stage.",
     "labels.pull-list.",
     "labels.pull-status.",
     "labels.pull-suggestion.",

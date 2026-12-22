@@ -10,7 +10,7 @@ import { layoutDocSchema, layoutProblems, type LayoutDoc } from "../../shared/la
 import { leadStatusChangeSchema } from "../../shared/leads";
 import type { FlowEvent } from "../../shared/core-records";
 
-// People in Event details' Edit, and the events table's actions (Archive column, Archive and Lost questions, no reason required).
+// People in Event details' Edit, and the events table's actions (Archive column, Archive and Lost questions, Lost with its reason).
 
 afterEach(cleanup);
 
@@ -41,8 +41,8 @@ describe("Archive and Lost", () => {
     expect(layoutProblems("events.overview", doc)).toEqual([]);
   });
 
-  it("takes a lead's Lost with no reason", () => {
-    expect(leadStatusChangeSchema.safeParse({ status: "lost" }).success).toBe(true);
+  it("takes a lead's Lost only with a reason", () => {
+    expect(leadStatusChangeSchema.safeParse({ status: "lost" }).success).toBe(false);
     expect(leadStatusChangeSchema.parse({ status: "lost", reason: "Booked elsewhere" }).reason).toBe("Booked elsewhere");
   });
 
@@ -60,17 +60,16 @@ describe("Archive and Lost", () => {
     await expect(answer).resolves.toBe(true);
   });
 
-  it("asks before Lost, with an optional reason: \"\" when empty, the reason when typed, null for Cancel", async () => {
+  it("asks why before Lost: the reason when typed, null for Cancel", async () => {
     render(<ConfirmHost />);
     let answer!: Promise<string | null>;
     act(() => { answer = confirmLost({ name: "Fall gala" }); });
     await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
     fireEvent.click(screen.getByRole("button", { name: "Mark lost" }));
-    await expect(answer).resolves.toBe("");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter why it was lost.");
 
     act(() => { answer = confirmLost({ name: "Fall gala" }); });
-    fireEvent.change(await screen.findByRole("textbox", { name: "Reason (optional)" }), { target: { value: "  Went elsewhere " } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Why was it lost?" }), { target: { value: "  Went elsewhere " } });
     fireEvent.click(screen.getByRole("button", { name: "Mark lost" }));
     await expect(answer).resolves.toBe("Went elsewhere");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -78,7 +77,7 @@ describe("Archive and Lost", () => {
     act(() => { answer = confirmLost({ count: 3 }); });
     await screen.findByRole("alertdialog", { name: "Mark 3 records as Lost?" });
     // The box starts empty for each question.
-    expect(screen.getByRole("textbox", { name: "Reason (optional)" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "Why was it lost?" })).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await expect(answer).resolves.toBeNull();
   });

@@ -34,7 +34,7 @@ export function salesRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolv
     const clientId = idParam(c, "Client");
     const data = await record(c, (db, actor) => salesClient(db, actor, clientId));
     return c.json(data.events.flatMap((event) => event.proposals.map((proposal) => ({
-      id: proposal.id, eventId: event.eventId, title: proposal.title, stage: proposal.stage,
+      id: proposal.id, eventId: event.eventId, title: proposal.title, leadStatus: proposal.leadStatus,
       currentVersion: proposal.versions[0]?.number ?? null,
     }))));
   });

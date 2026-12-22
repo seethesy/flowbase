@@ -1,14 +1,15 @@
 import { and, asc, desc, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import type { RecordContractInput } from "../../../shared/contracts";
-import type { Db } from "../../db/client";
+import type { ProposalSentInput, RecordContractInput } from "../../../shared/contracts";
+import type { Db, DbLike } from "../../db/client";
 import { addendums, attachments, clients, contracts, events, proposalChangeLog, proposals, proposalVersions, settings } from "../../db/schema";
-import { ApiError, notFound } from "../../hono";
+import { ApiError, forbidden, notFound } from "../../hono";
 import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
 import { findVisibleEvent, lockEvent, lockVisibleEvent, requireEventClient, visibleEvents } from "../events/events";
 import { leadOfEvent, liveEventOfLead, requireLeadClient } from "./proposal-lead";
-import { findVisibleProposal, markProposalSigned } from "./proposals";
+import { can } from "../../policy";
+import { markProposalSent } from "./proposals";
 import { defaultBusinessDefaults, businessDefaultsSchema } from "../../../shared/settings";
 
 const contractView = (row: typeof contracts.$inferSelect) => ({
@@ -42,42 +43,59 @@ export async function listContracts(db: Db, actor: Actor) {
   return rows.map(({ contract, eventTitle, clientName }) => ({ ...contractView(contract), eventTitle, clientName,
     openAddendums: counts.get(contract.eventId) ?? 0 }));
 }
-export async function recordContract(db: Db, actor: Actor, proposalId: string, input: RecordContractInput) {
-  const proposal = await findVisibleProposal(db, actor, proposalId);
-  return db.transaction(async (tx) => {
-    const [current] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
-    await requireLeadClient(tx, proposal.leadId);
-    if (!current || !current.sentAt || !current.currentVersionId)
-      throw new ApiError(409, "INVALID_TRANSITION", "Record a sent proposal before signing its contract.");
-    // Signing closes the lead, which is when its event exists: the contract is
-    // the event's.
-    await markProposalSigned(tx, actor, proposalId);
-    const eventId = await liveEventOfLead(tx, proposal.leadId);
-    if (!eventId) throw new ApiError(409, "NO_EVENT", "The lead has no event. Move the lead to Closing or Closed before recording its contract.");
-    const event = await lockEvent(tx, eventId);
-    if (input.attachmentId) {
-      // A file of the lead or of its event.
-      const [file] = await tx.select().from(attachments).where(and(eq(attachments.id, input.attachmentId),
-        or(and(eq(attachments.recordType, "event"), eq(attachments.recordId, event.id)), and(eq(attachments.recordType, "lead"), eq(attachments.recordId, proposal.leadId))),
-        eq(attachments.status, "ready"), isNull(attachments.archivedAt)));
-      if (!file || !/\.pdf$/i.test(file.fileName) || file.variants[0]?.contentType !== "application/pdf")
-        throw new ApiError(400, "INVALID_ATTACHMENT", "Choose a completed event PDF attachment.");
-    }
-    const [row] = await tx.insert(contracts).values({
-      eventId: event.id, proposalId, versionId: current.currentVersionId,
-      signedAt: new Date(input.signedAt), clientSigner: input.clientSigner,
-      salespersonSigner: input.salespersonSigner, cardOnFile: input.cardOnFile,
-      cardLast4: input.cardLast4, attachmentId: input.attachmentId,
-      createdBy: actor.userId, updatedBy: actor.userId,
-    }).returning();
-    await writeAudit(tx, actor, { entityType: "contract", entityId: row.id, action: "create", before: null, after: contractView(row) });
-    if (!event.bookedAt) {
-      await tx.update(events).set({ bookedAt: new Date(input.signedAt), updatedBy: actor.userId }).where(eq(events.id, event.id));
-      await writeAudit(tx, actor, { entityType: "event", entityId: event.id, action: "update",
-        before: { bookedAt: null }, after: { bookedAt: input.signedAt } });
-    }
-    return contractView(row);
-  });
+// The signed contract of a proposal's current version, in the caller's
+// transaction (its lead's move to Closed, which made or moved the lead's event:
+// the contract is that event's). Only a proposal with a sent date is signed.
+export async function recordContract(tx: DbLike, actor: Actor, proposalId: string, input: RecordContractInput) {
+  const [current] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
+  if (!current?.sentAt || !current.currentVersionId)
+    throw new ApiError(409, "INVALID_TRANSITION", "Record when the proposal was sent before its signed contract.");
+  await requireLeadClient(tx, current.leadId);
+  const eventId = await liveEventOfLead(tx, current.leadId);
+  if (!eventId) throw new ApiError(409, "NO_EVENT", "The lead has no event to keep its contract.");
+  const event = await lockEvent(tx, eventId);
+  if (input.attachmentId) {
+    // A file of the lead or of its event.
+    const [file] = await tx.select().from(attachments).where(and(eq(attachments.id, input.attachmentId),
+      or(and(eq(attachments.recordType, "event"), eq(attachments.recordId, event.id)), and(eq(attachments.recordType, "lead"), eq(attachments.recordId, current.leadId))),
+      eq(attachments.status, "ready"), isNull(attachments.archivedAt)));
+    if (!file || !/\.pdf$/i.test(file.fileName) || file.variants[0]?.contentType !== "application/pdf")
+      throw new ApiError(400, "INVALID_ATTACHMENT", "Choose a completed event PDF attachment.");
+  }
+  const [row] = await tx.insert(contracts).values({
+    eventId: event.id, proposalId, versionId: current.currentVersionId,
+    signedAt: new Date(input.signedAt), clientSigner: input.clientSigner,
+    salespersonSigner: input.salespersonSigner, cardOnFile: input.cardOnFile,
+    cardLast4: input.cardLast4, attachmentId: input.attachmentId,
+    createdBy: actor.userId, updatedBy: actor.userId,
+  }).returning();
+  await writeAudit(tx, actor, { entityType: "contract", entityId: row.id, action: "create", before: null, after: contractView(row) });
+  if (!event.bookedAt) {
+    await tx.update(events).set({ bookedAt: new Date(input.signedAt), updatedBy: actor.userId }).where(eq(events.id, event.id));
+    await writeAudit(tx, actor, { entityType: "event", entityId: event.id, action: "update",
+      before: { bookedAt: null }, after: { bookedAt: input.signedAt } });
+  }
+}
+
+// What a person's status change records on the lead's Active proposal (the
+// newest when none is marked); a lead with no proposal records nothing. The
+// sent date goes in before the move, so the event the move makes holds what the
+// sent version names; the contract after it, on that event.
+async function recordedProposal(tx: DbLike, leadId: string) {
+  const [row] = await tx.select({ id: proposals.id }).from(proposals)
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
+    .orderBy(desc(proposals.active), desc(proposals.createdAt), desc(proposals.id)).limit(1);
+  return row?.id ?? null;
+}
+export async function recordSentOnMove(tx: DbLike, actor: Actor, leadId: string, sent: ProposalSentInput) {
+  if (!can(actor, "proposals.write")) throw forbidden();
+  const id = await recordedProposal(tx, leadId);
+  if (id) await markProposalSent(tx, actor, id, sent);
+}
+export async function recordContractOnMove(tx: DbLike, actor: Actor, leadId: string, contract: RecordContractInput) {
+  if (!can(actor, "bookings.record")) throw forbidden();
+  const id = await recordedProposal(tx, leadId);
+  if (id) await recordContract(tx, actor, id, contract);
 }
 
 export async function listEventAddendums(db: Db, actor: Actor, eventId: string) {

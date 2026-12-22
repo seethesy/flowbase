@@ -5,13 +5,12 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { FilePenLine, Pencil, Upload } from "lucide-react";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import {
-  proposalStageLabels,
-  proposalUploadRefusal,
-  uploadableProposalStages,
+  lostLeadRefusal,
+  takesNewVersions,
   type ProposalDetail,
-  type ProposalStage,
 } from "../../../shared/proposals";
 import { formatCents, pricedFromMapping } from "../../../shared/proposal-pricing";
+import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { TrailBackLink } from "../../app/navigation-trail";
@@ -47,7 +46,6 @@ import { leadsApi } from "../../services/leads";
 import { leadDraftOf, leadInputOf } from "./lead-draft";
 import { ProposalDownloadMenu } from "./proposal-download";
 import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
-import { ProposalStatusControl } from "./proposal-status";
 import { NotesCard } from "../notes/notes-card";
 import { useProposalMore } from "./proposal-more";
 import { ProposalReviewDialog } from "./proposal-review";
@@ -69,11 +67,10 @@ import "../events/event-proposals.css";
 import "./proposal-page.css";
 
 // A proposal's own page (/proposals/:id), laid out as
-// Option A, like the Event page: the header (Status bubble, Active
-// proposal or Make active, Edit, Documents, More), At a glance, the Notes
-// card, the Document preview and Proposal details, and a rail of Event, Client, Versions
-// and the Change log. The Review, Stage history and Stage and booking cards
-// are gone: their actions live in the Status dropdown and More.
+// Option A, like the Event page: the header (Active proposal or Make active,
+// Edit, Documents, More), At a glance, the Notes card, the Document preview and
+// Proposal details, and a rail of Event, Client, Versions and the Change log.
+// It has no status of its own: its lead's status is changed on the lead.
 // Edit shows the proposal as fields: its own title, the
 // record's details (synced: they write the lead/event) and priced line items
 // whose totals calculate as they are typed. Save makes a new version from the
@@ -82,9 +79,10 @@ import "./proposal-page.css";
 const stamp = formatBusinessDateTime;
 const kilobytes = (size: number) => `${Math.max(1, Math.round(size / 1024))} KB`;
 
-function StageText({ stage }: { stage: string }) {
-  const label = proposalStageLabels[stage as ProposalStage];
-  return label ? <LabelT id="labels.proposal-stage" value={stage}>{label}</LabelT> : <>{stage}</>;
+// A status the proposal had while proposals had their own.
+function PastStatus({ status }: { status: string }) {
+  const label = pipelineLabels[status as PipelineStatus];
+  return label ? <LabelT id="labels.pipeline-status" value={status}>{label}</LabelT> : <>{status}</>;
 }
 
 // What Edit mode holds until Save or Cancel.
@@ -190,7 +188,7 @@ export function ProposalPage() {
   // Then the PDF view's own indicator, until its pages are drawn.
   if (!detail.data) return <RecordPlaceholder pageKey="proposals.detail" columns={proposalColumns} />;
   const p = detail.data;
-  const mayUpload = (uploadableProposalStages as readonly ProposalStage[]).includes(p.stage);
+  const mayUpload = takesNewVersions(p.leadStatus);
 
   const startEditing = async () => {
     setEditError("");
@@ -235,7 +233,7 @@ export function ProposalPage() {
     if (draft.event && !draft.event.title.trim())
       return setEditError("The event's name is required.");
     // Refused before anything is saved.
-    if (newVersion && !mayUpload) return setEditError(proposalUploadRefusal(p.stage));
+    if (newVersion && !mayUpload) return setEditError(lostLeadRefusal);
     // An uploaded or hand-edited version is replaced only once confirmed.
     if (newVersion && p.currentVersion && !p.currentGenerated && !replaceConfirmed) return setConfirmReplace(true);
     setBusy(true);
@@ -288,7 +286,6 @@ export function ProposalPage() {
     : null;
   const more = proposalMore(p, { eventTitle, run, onDeleted: leave, setError,
     print: { busy: printBusy, start: () => { setWantPdf(true); setPrinting(true); } } });
-  const statusDate = p.history[0]?.at;
   // The Proposal details card's Edit: the page's Edit mode.
   const factsAction = canWrite && (
                 <span className="page-actions">
@@ -315,8 +312,6 @@ export function ProposalPage() {
       {back}
       <PageHeader pageKey="proposals.detail" title={p.title} titleAside={
         <span className="document-header-badges">
-          {/* Status (the stage) as a bubble; choosing one opens its form. */}
-          <ProposalStatusControl proposal={p} canWrite={canWrite} run={run} onChanged={reloadAll} />
           {/* the event's Active proposal, or the action to make it so. */}
           {p.active ? <ActiveProposalBadge header /> : <MakeActiveButton header proposal={p} onChanged={reloadAll} />}
           {p.unfinished && <span className="badge proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
@@ -355,20 +350,18 @@ export function ProposalPage() {
           columns={proposalColumns}
           blockIds={["at-a-glance", "notes", "document", "proposal-facts", "event", "client", "versions", "change-log"]}>
           <Block id="at-a-glance" name="At a glance" h={4}>
-            {/* Event, Client, Total, Version; BEO.
-                Status only as the header's bubble (an Admin can still add it). */}
+            {/* Event, Client, Total, Version, BEO; an Admin can add the lead's status. */}
             <AtAGlance source="proposals" row={p as unknown as Record<string, unknown>} values={{
               event: e ? <RecordBubble kind="event" id={e.id}>{e.title}</RecordBubble>
                 : lead.data ? <RecordBubble kind="lead" id={lead.data.id}>{lead.data.eventName || lead.data.name}</RecordBubble> : "—",
               client: e?.client ? <RecordBubble kind="client" id={e.client.id}>{e.client.name}</RecordBubble> : "—",
-              stage: <StatusPill status={p.stage} />,
+              leadStatus: <StatusPill status={p.leadStatus} />,
               total: p.pricing ? formatCents(p.pricing.totalCents) : "—",
               currentVersion: p.currentVersion ? <T id="proposal-page.glance.version" values={{ number: p.currentVersion }}>{"v{number}"}</T> : <T id="event-proposals.proposal-drawer.none-yet">None yet</T>,
               beo: beoValue,
             }} sublines={{
               event: e ? formatBusinessDate(e.date) : lead.data?.eventDate ? formatBusinessDate(lead.data.eventDate) : null,
               client: client.client.data ? clientKindText(client.client.data.kind) : null,
-              stage: statusDate ? <T id="proposal-page.glance.since" values={{ date: formatBusinessDate(statusDate) }}>{"since {date}"}</T> : null,
               total: (e?.guestCount ?? lead.data?.guestCount) != null ? <T id="proposal-page.glance.guests" values={{ count: (e?.guestCount ?? lead.data?.guestCount)! }}>{"{count} guests"}</T> : null,
               currentVersion: addendum
                 ? <T id="proposal-page.glance.addendum-sent" values={{ date: formatBusinessDate(addendum.sentAt) }}>{"Addendum sent {date}"}</T>
@@ -415,9 +408,6 @@ export function ProposalPage() {
                   {contract ? <T id="proposal-page.details.signed-on" values={{ date: formatBusinessDate(contract.signedAt), signer: contract.clientSigner }}>{"Signed {date} by {signer}"}</T> : "—"}
                 </InfoItem>
               </div>
-              {p.stage === "lost" && p.lostReason && (
-                <p className="muted"><T id="event-proposals.proposal-drawer.lost" values={{ lostReason: p.lostReason }}>{"Lost: {lostReason}"}</T></p>
-              )}
               </Section>
             </FieldCard>
           </Block>
@@ -426,7 +416,7 @@ export function ProposalPage() {
           <Block id="versions" name="Versions" h={8}>
             <Section title={<T id="event-proposals.proposal-drawer.versions">{" Versions"}</T>} action={canWrite && (
                 <Button variant="outline" disabled={busy} onClick={() => {
-                  if (!mayUpload) return setError(proposalUploadRefusal(p.stage));
+                  if (!mayUpload) return setError(lostLeadRefusal);
                   versionInput.current?.click();
                 }}>
                   <Upload size={14} aria-hidden /><T id="proposal-page.versions.upload">Upload</T>
@@ -463,14 +453,14 @@ export function ProposalPage() {
             </Section>
           </Block>
           <Block id="change-log" name="Change log" h={8}>
-            {/* what the Stage history card showed, with the
+            {/* The statuses it had while proposals had their own, with the
                 proposal's field changes, in one list. */}
             <ChangeLogCard entries={[
               ...p.history.map((change) => ({
                 id: change.id, at: change.at, who: change.actor?.name ?? null,
                 text: change.from
-                  ? <><T id="proposal-page.change-log.status">{"Status: "}</T><StageText stage={change.from} /> → <StageText stage={change.to} />{change.reason && ` · ${change.reason}`}</>
-                  : <T id="event-proposals.proposal-drawer.created-in" values={{ proposalStageLabels: <StageText stage={change.to} /> }}>{"Created in {proposalStageLabels}"}</T>,
+                  ? <><T id="proposal-page.change-log.status">{"Status: "}</T><PastStatus status={change.from} /> → <PastStatus status={change.to} />{change.reason && ` · ${change.reason}`}</>
+                  : <T id="event-proposals.proposal-drawer.created-in" values={{ proposalStageLabels: <PastStatus status={change.to} /> }}>{"Created in {proposalStageLabels}"}</T>,
               })),
               ...p.changeLog.map((change) => ({
                 id: change.id, at: change.at, who: change.actor?.name ?? null,

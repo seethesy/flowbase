@@ -203,8 +203,8 @@ export const attachments = pgTable(
     oneOf("attachments_content_status_check", table.contentStatus, contentStatuses),
   ],
 ).enableRLS();
-// What a stored row may hold: a retired type stays allowed, for the rows
-// stored under it.
+// What a stored row may hold: a retired type stays allowed and is no longer
+// written.
 const storedNotificationTypes = [...notificationTypes, "proposal_approved"] as const;
 // Notifications: one row per recipient per domain event. source_key is
 // the event job's idempotency key, so a retried job never notifies anyone twice.
@@ -214,7 +214,7 @@ export const notifications = pgTable(
   {
     ...baseColumns(),
     userId: uuid("user_id").notNull(),
-    type: text("type", { enum: notificationTypes }).notNull(),
+    type: text("type", { enum: storedNotificationTypes }).notNull(),
     title: text("title").notNull(),
     body: text("body").notNull().default(""),
     link: text("link"),
@@ -237,7 +237,7 @@ export const notificationPreferences = pgTable(
   {
     ...baseColumns(),
     userId: uuid("user_id").notNull(),
-    type: text("type", { enum: notificationTypes }).notNull(),
+    type: text("type", { enum: storedNotificationTypes }).notNull(),
     email: boolean("email").notNull(),
     sms: boolean("sms").notNull().default(false),
   },

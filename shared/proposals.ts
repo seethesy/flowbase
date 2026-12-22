@@ -1,42 +1,18 @@
 import { z } from "zod";
 import { structuredDocumentSchema } from "./structured-document";
-import { paymentMethodSchema } from "./payments";
 import { proposalPricingSchema } from "./proposal-pricing";
 import { id, text, timestamp } from "./schema-primitives";
-import { pipelineLabels, pipelineStatusSchema, pipelineStatuses } from "./pipeline";
+import { pipelineStatusSchema, type PipelineStatus } from "./pipeline";
 
-// Proposals: an event has one or more proposals, each written in Google
-// Docs outside Flowbase and tracked here through its stages. These stages are the
-// proposal's own, separate from the event's statuses.
-export const proposalStages = pipelineStatuses;
-export const proposalStageSchema = pipelineStatusSchema;
-export type ProposalStage = z.infer<typeof proposalStageSchema>;
-export const proposalStageLabels: Record<ProposalStage, string> = pipelineLabels;
+// Proposals: a lead has one or more proposals, one of them its Active one. A
+// proposal has no status of its own: where a list or a rule needs one, it is
+// its lead's status (`leadStatus`).
 
-// The salesperson moves these by hand; every later stage is set by its action
-// (upload, sending, booking), never by hand.
-export const manualProposalStages = ["p_creation", "negotiation", "closing"] as const satisfies readonly ProposalStage[];
-// Signed and Lost end a proposal; everything else is open.
-export const closedProposalStages = [
-  "closed",
-  "lost",
-] as const satisfies readonly ProposalStage[];
-export const isOpenProposal = (stage: ProposalStage) =>
-  !(closedProposalStages as readonly ProposalStage[]).includes(stage);
-
-// Where a person may move a proposal by hand: any manual stage, or Lost, from any
-// open stage. Signed and Lost are final.
-const manualTargets: ProposalStage[] = [...manualProposalStages, "lost"];
-export type ManualProposalTarget = ProposalStage;
-export function manualProposalTargets(
-  from: ProposalStage,
-): ManualProposalTarget[] {
-  if (!isOpenProposal(from)) return [];
-  return manualTargets.filter((stage) => stage !== from);
-}
-
-// Lost takes no uploads.
-export const uploadableProposalStages = pipelineStatuses.filter((stage) => stage !== "lost");
+// A proposal takes a new version whenever its lead isn't Lost.
+export const takesNewVersions = (leadStatus: PipelineStatus) => leadStatus !== "lost";
+// The refusal for a Lost lead's proposal, shared by uploads, the proposal
+// page's buttons and generated versions.
+export const lostLeadRefusal = "This proposal's lead is Lost, so it takes no new versions.";
 
 // Every proposal opens its own page.
 export const proposalPath = (id: string) => `/proposals/${encodeURIComponent(id)}`;
@@ -54,37 +30,8 @@ export function legacyProposalRedirect(search: string): string | null {
   return id ? proposalPath(id) : null;
 }
 
-// The refusal for a new version at a stage that takes none, shared
-// by uploads, the proposal page's button and generated versions.
-export const proposalUploadRefusal = (stage: ProposalStage) =>
-  stage === "p_sent"
-    ? "This proposal was sent. Move it back to Revisions before uploading a new version."
-    : `A ${proposalStageLabels[stage]} proposal takes no new versions.`;
-
 // Sending needs something to send.
 export const proposalVersionRequired = "Add a version of the proposal first.";
-
-export const lostReasonRequired = "Enter why the proposal was lost.";
-export const proposalStageChangeSchema = z
-  .object({
-    stage: proposalStageSchema,
-    reason: text(1000).default(""),
-    // A move to Closing may name the payment method, saved on the event.
-    paymentMethod: paymentMethodSchema.nullable().optional(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.stage === "lost" && value.reason === "")
-      ctx.addIssue({ code: "custom", path: ["reason"], message: lostReasonRequired });
-  });
-export type ProposalStageChangeInput = z.input<typeof proposalStageChangeSchema>;
-
-// Bulk proposal import: an imported proposal takes its lead's status as its
-// stage, unless the row picks another; with no lead, the usual first stage.
-export function importedProposalStage(leadStatus: string | null | undefined): ProposalStage {
-  return (proposalStages as readonly string[]).includes(leadStatus ?? "") ? (leadStatus as ProposalStage) : "p_creation";
-}
-export const proposalImportStageSchema = z.object({ stage: proposalStageSchema }).strict();
-export type ProposalImportStageInput = z.input<typeof proposalImportStageSchema>;
 
 export const proposalInputSchema = z.object({
   title: text(200).min(1, "Title is required."),
@@ -193,6 +140,7 @@ export const proposalVersionSchema = z.object({
 });
 export type ProposalVersion = z.infer<typeof proposalVersionSchema>;
 
+// A status an old proposal had: kept to read, never added to.
 export const proposalStageChangeEntrySchema = z.object({
   id,
   from: z.string().nullable(),
@@ -216,8 +164,8 @@ export const proposalSchema = z.object({
   clientId: id.nullable(),
   title: z.string(),
   assignedSalesperson: z.object({ id, name: z.string() }).nullable(),
-  stage: proposalStageSchema,
-  lostReason: z.string(),
+  // Its lead's status.
+  leadStatus: pipelineStatusSchema,
   // The number of the current version; null before the first upload.
   currentVersion: z.number().nullable(),
   // The current version is a generated draft with details or
@@ -232,7 +180,8 @@ export const proposalSchema = z.object({
   updatedAt: timestamp,
 });
 export type Proposal = z.infer<typeof proposalSchema>;
-// One proposal with its versions (newest first) and stage history (newest first).
+// One proposal with its versions and the statuses it had when proposals still
+// had their own, both newest first.
 export const proposalDetailSchema = proposalSchema.extend({
   versions: z.array(proposalVersionSchema),
   history: z.array(proposalStageChangeEntrySchema),
@@ -254,8 +203,7 @@ export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
 export const proposalLibraryFileSchema = z.object({
   proposalId: id,
   title: z.string(),
-  stage: proposalStageSchema,
-  lead: z.object({ id, name: z.string() }),
+  lead: z.object({ id, name: z.string(), status: pipelineStatusSchema }),
   // The lead's event, while it has one that isn't Canceled.
   event: z.object({ id, name: z.string() }).nullable(),
   // Every proposal is listed; one with no uploaded version yet has
@@ -310,12 +258,6 @@ export const proposalEditLockSchema = z.object({
   since: timestamp.nullable(),
 });
 export type ProposalEditLock = z.infer<typeof proposalEditLockSchema>;
-
-export const proposalSentSchema = z.object({
-  sentAt: timestamp,
-  method: z.enum(["email", "google_docs", "other"]),
-});
-export type ProposalSentInput = z.input<typeof proposalSentSchema>;
 
 // GET /api/proposals/template, whether a Word proposal template
 // exists; structured, whether a default structured proposal template does.

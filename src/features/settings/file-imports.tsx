@@ -3,13 +3,8 @@ import { Link } from "react-router-dom";
 import { extractBeo, eventFromSummary, type BeoImportDraft } from "../../../shared/beo-import";
 import { proposalDate, proposalTime } from "../../../shared/beo-from-proposal";
 import { suggestCatalog, unmatchedLines, type ProposalMapping } from "../../../shared/proposal-mapping";
-import {
-  checkProposalFiles,
-  importedProposalStage,
-  proposalStageLabels,
-  proposalStages,
-  type ProposalStage,
-} from "../../../shared/proposals";
+import { checkProposalFiles, lostLeadRefusal, takesNewVersions } from "../../../shared/proposals";
+import { pipelineOptions, type PipelineStatus } from "../../../shared/pipeline";
 import {
   importOutcomeLabels,
   matchByName,
@@ -27,6 +22,7 @@ import { usePermissions } from "../../app/permissions";
 import { LabelT, T } from "../../app/copy";
 import { Button, ErrorText, FormDrawer, LoadingSkeleton, PageHeader, Section, UploadDropZone } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
+import { StatusPill } from "../../components/ui/status-pill";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { allPages, eventsApi, venuesApi } from "../../services/core";
 import { importsApi } from "../../services/imports";
@@ -242,6 +238,9 @@ const loadVenues = () => allPages((cursor) => venuesApi.list({}, cursor)).then((
 const proposalExpected = ["client", "phone", "email", "eventDate", "startTime", "endTime", "guestCount", "address", "eventType"] as const;
 const PENDING_VERSION = "00000000-0000-4000-8000-000000000000";
 
+// A new lead can start in any status but Lost, which takes no proposal file.
+const newLeadStatuses = pipelineOptions().filter(({ value }) => takesNewVersions(value));
+
 type ProposalRow = {
   key: string;
   label: string;
@@ -253,8 +252,8 @@ type ProposalRow = {
   // No event matched, so Confirm creates one from `lead`.
   createNew: boolean;
   lead: NewLeadDraft;
-  // "" takes the event's status.
-  stage: ProposalStage | "";
+  // The status a new lead starts in.
+  leadStatus: PipelineStatus;
   // add: a version on the event's proposal (or the one this import made);
   // new: a proposal of its own.
   mode: "add" | "new";
@@ -262,7 +261,6 @@ type ProposalRow = {
   status: ReadStatus;
   blocks: ProposalBlock[];
   mapping: ProposalMapping | null;
-  signed: boolean;
 };
 
 // What a proposal's mapping read: its fields found (of those expected).
@@ -332,8 +330,8 @@ function ProposalFileImportPage() {
       const hint = parseFileName(group.files[0].name);
       return {
         key: group.base, label: group.files.map((file) => file.name).join(" + "), files: group.files,
-        title: hint.title || group.base, eventId: null, how: null, skip: false, createNew: false, lead: empty, stage: "", mode: "add",
-        problem: checkProposalFiles(group.files) ?? "", status: "reading", blocks: [], mapping: null, signed: false,
+        title: hint.title || group.base, eventId: null, how: null, skip: false, createNew: false, lead: empty, leadStatus: "p_creation", mode: "add",
+        problem: checkProposalFiles(group.files) ?? "", status: "reading", blocks: [], mapping: null,
       };
     }));
     const venues = await loadVenues();
@@ -360,11 +358,10 @@ function ProposalFileImportPage() {
       const match = matchEvent(list, hint, blockText(blocks));
       const createNew = !match.eventId;
       setRows((current) => current.map((row) => row.key !== group.base ? row : {
-        ...row, eventId: match.eventId, how: match.how, createNew, blocks, mapping: extracted, signed,
+        ...row, eventId: match.eventId, how: match.how, createNew, blocks, mapping: extracted,
         status: blocks.length ? "read" : "unreadable",
         lead: leadFromProposal(extracted, hint.title, blocks),
-        // A new record has no event stage to take: Closed for a signed file, else P Creation.
-        stage: createNew ? (signed ? "closed" : "p_creation") : "",
+        leadStatus: signed ? "closed" : "p_creation",
       }));
     }
     setBusy(false);
@@ -407,14 +404,18 @@ function ProposalFileImportPage() {
       try {
         if (row.createNew) {
           const input = leadInput(row.lead);
-          const result = await importsApi.createLead({ ...input, status: row.stage || "p_creation" });
-          event = { id: result.leadId, title: input.title, status: row.stage || "p_creation", date: input.date };
+          const result = await importsApi.createLead({ ...input, status: row.leadStatus });
+          event = { id: result.leadId, title: input.title, status: row.leadStatus, date: input.date };
           lead = true;
         }
         if (!event) { done.push({ ...base(), outcome: "failed", detail: "The lead wasn't found." }); continue; }
+        if (!takesNewVersions(event.status as PipelineStatus)) { done.push({ ...base(), outcome: "failed", detail: lostLeadRefusal }); continue; }
         if (row.mode === "add") {
           proposalId = made.get(event.id);
-          if (!proposalId) proposalId = (await proposalsApi.listForLead(event.id)).find((proposal) => proposal.stage !== "lost")?.id;
+          if (!proposalId) {
+            const onLead = await proposalsApi.listForLead(event.id);
+            proposalId = (onLead.find((proposal) => proposal.active) ?? onLead[0])?.id;
+          }
         }
         if (!proposalId) {
           proposalId = (await proposalsApi.create({ leadId: event.id, title: row.title.trim() || event.title })).id;
@@ -424,8 +425,6 @@ function ProposalFileImportPage() {
         const detail = await uploadProposalVersion(proposalId, row.files);
         const versionId = detail.versions.find((version) => version.current)?.id;
         const note = versionId ? await saveMapping(proposalId, versionId, row) : "";
-        if (created || lead || row.stage)
-          await proposalsApi.importStage(proposalId, { stage: row.stage || importedProposalStage(event.status) });
         done.push({ ...base(), outcome: lead ? "created_lead" : created ? "created" : "version_added", detail: note });
       } catch (cause) {
         const reason = uploadError(cause);
@@ -460,7 +459,7 @@ function ProposalFileImportPage() {
                       <th><T id="imports.files.column-file">File</T></th>
                       <th><T id="imports.files.column-event">Event</T></th>
                       <th><T id="imports.files.column-title">Title</T></th>
-                      <th><T id="imports.files.column-stage">Stage</T></th>
+                      <th><T id="imports.files.column-lead-status">Lead status</T></th>
                       <th><T id="imports.files.column-goes-on">Goes on</T></th>
                       <th><T id="imports.files.column-review">Review</T></th>
                     </tr>
@@ -468,7 +467,6 @@ function ProposalFileImportPage() {
                   <tbody>
                     {rows.map((row, index) => {
                       const event = row.eventId ? byId.get(row.eventId) : undefined;
-                      const inherited = importedProposalStage(event?.status);
                       return [
                         <tr key={row.key} aria-label={row.label}>
                           <td>
@@ -478,21 +476,17 @@ function ProposalFileImportPage() {
                           </td>
                           <td>
                             <EventChoice label={`Event for ${row.label}`} events={list} eventId={row.eventId} skip={row.skip} createNew={row.createNew}
-                              onChange={(choice) => change(index, {
-                                ...choice, how: choice.eventId === row.eventId ? row.how : choice.eventId ? "picked" : null,
-                                stage: choice.createNew && !row.stage ? (row.signed ? "closed" : "p_creation") : row.stage,
-                              })} />
+                              onChange={(choice) => change(index, { ...choice, how: choice.eventId === row.eventId ? row.how : choice.eventId ? "picked" : null })} />
                             {!row.skip && !row.createNew && <MatchNote how={row.how} />}
                           </td>
                           <td><input aria-label={`Title for ${row.label}`} value={row.title} maxLength={200} onChange={(e) => change(index, { title: e.target.value })} /></td>
                           <td>
-                            <Dropdown aria-label={`Stage for ${row.label}`} value={row.stage}
-                              options={[
-                                // A new record has no event stage to take.
-                                ...(row.createNew ? [] : [{ value: "", label: `From the event: ${proposalStageLabels[inherited]}`, text: `From the event: ${proposalStageLabels[inherited]}` }]),
-                                ...proposalStages.map((stage) => ({ value: stage, label: proposalStageLabels[stage], text: proposalStageLabels[stage] })),
-                              ]}
-                              onValueChange={(value) => change(index, { stage: value as ProposalStage | "" })} />
+                            {/* A new lead starts in the chosen status; a matched one keeps its own. */}
+                            {row.createNew && !row.skip
+                              ? <Dropdown aria-label={`Lead status for ${row.label}`} value={row.leadStatus}
+                                  options={newLeadStatuses.map(({ value, label }) => ({ value, label, text: label }))}
+                                  onValueChange={(value) => change(index, { leadStatus: value as PipelineStatus })} />
+                              : event && <StatusPill status={event.status as PipelineStatus} />}
                           </td>
                           <td>
                             <Dropdown aria-label={`Goes on for ${row.label}`} value={row.mode}

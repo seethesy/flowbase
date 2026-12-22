@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { proposalUploadRefusal, uploadableProposalStages, type ProposalDetail, type ProposalStage } from "../../../shared/proposals";
+import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import type { MoreItem } from "../../components/shared/record-header";
@@ -8,9 +8,7 @@ import { uploadProposalVersion } from "../../services/proposals";
 import { downloadProposal } from "../documents/export/proposal-export";
 import { DeleteProposalDialog } from "./delete-proposal";
 
-// The proposal page's More menu. It holds what the removed Review,
-// Stage history and Stage and booking cards did besides the status. With the
-// record header rule it lists Print, Download, Upload new version, New from
+// The proposal page's More menu. By the record header rule it lists Print, Download, Upload new version, New from
 // template and Delete, last. An action the proposal can't take yet is
 // listed greyed out, with the reason as its tooltip; one the viewer
 // may never take is left out.
@@ -41,12 +39,12 @@ export function useProposalMore() {
   return (p: ProposalDetail, { eventTitle, print, run, onDeleted, setError }: ProposalMoreContext): { items: MoreItem[]; extra: ReactNode } => {
     const canWrite = can("proposals.write");
     const current = p.versions.find((version) => version.current);
-    const mayUpload = (uploadableProposalStages as readonly ProposalStage[]).includes(p.stage);
+    const mayUpload = takesNewVersions(p.leadStatus);
 
     const act = (action: MoreAction) => {
       if (action === "print") return print.start();
       if (action === "upload") {
-        if (!mayUpload) return setError(proposalUploadRefusal(p.stage));
+        if (!mayUpload) return setError(lostLeadRefusal);
         return fileInput.current?.click();
       }
       if (action === "download" && current)
@@ -55,12 +53,11 @@ export function useProposalMore() {
       if (action === "delete") return setDeleting(true);
     };
 
-    const refusal = proposalUploadRefusal(p.stage);
     const options: (Omit<MoreItem, "onSelect" | "id"> & { id: MoreAction; shown: boolean })[] = [
       { id: "print", text: "Print", shown: true, disabled: !current || print.busy, hint: current ? undefined : why.noVersion, label: <T id="proposal-page.header.print">Print</T> },
       { id: "download", text: "Download", shown: true, disabled: !current, hint: why.noVersion, label: <T id="proposal-page.toolbar.download">Download</T> },
-      { id: "upload", text: "Upload new version", shown: canWrite, disabled: !mayUpload, hint: refusal, label: <T id="proposal-page.toolbar.upload-new-version">Upload new version</T> },
-      { id: "new-from-template", text: "New from template", shown: canWrite, disabled: !mayUpload, hint: refusal, label: <T id="proposal-page.toolbar.new-from-template">New from template</T> },
+      { id: "upload", text: "Upload new version", shown: canWrite, disabled: !mayUpload, hint: lostLeadRefusal, label: <T id="proposal-page.toolbar.upload-new-version">Upload new version</T> },
+      { id: "new-from-template", text: "New from template", shown: canWrite, disabled: !mayUpload, hint: lostLeadRefusal, label: <T id="proposal-page.toolbar.new-from-template">New from template</T> },
       { id: "delete", text: "Delete", kind: "destructive", shown: p.canDelete, label: <T id="proposals.delete.button">Delete</T> },
     ];
     const items = options.filter((option) => option.shown).map((option): MoreItem => ({

@@ -14,6 +14,7 @@ import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { mayOverrideStatus } from "../../../shared/policy";
 import { formatBusinessDate } from "../../../shared/time";
 import { confirmArchive } from "./record-confirm";
+import { useLeadMove } from "../leads/lead-move";
 import { BalanceDuePill } from "./event-status";
 import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
 import { Button } from "../../components/ui/button";
@@ -103,6 +104,7 @@ export function EventTable({
   const navigate = useNavigate();
   const { actor, can } = usePermissions();
   const [statusError, setStatusError] = useState("");
+  const moves = useLeadMove(setStatusError);
   const clientOptions = useResource(["clients", "event-table-options"], () => allPages((cursor) => clientsApi.list({}, cursor)), { reference: true });
   const venueOptions = useResource(["venues", "event-table-options"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true });
   const edit = async (event: FlowEvent, change: EventFieldChange) => {
@@ -194,8 +196,10 @@ export function EventTable({
               const reason = await askStatusReason(event, status);
               if (reason === null) return;
               setStatusError("");
-              try { await eventsApi.setStatus(event.id, { status, reason }); onSaved?.(); }
-              catch (cause) { setStatusError((cause as Error).message); }
+              await moves.moveEvent(event, status, async (answers) => {
+                await eventsApi.setStatus(event.id, { status, reason, ...answers });
+                onSaved?.();
+              });
             }} />
           : <StatusPill status={event.status} internal={Boolean(event.internal)} />;
         return withBalanceDue(event, control);
@@ -267,6 +271,7 @@ export function EventTable({
   return (
     <>
     {statusError && <p role="alert" className="table-edit-error">{statusError}</p>}
+    {moves.dialog}
     <DataTable copyKey="events.event-table"
       data={events}
       columns={columns}

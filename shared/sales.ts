@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { eventStatusSchema, salespersonRefSchema } from "./core-records";
 import { leadStatusSchema } from "./leads";
-import { proposalStageSchema } from "./proposals";
 import { pipelineLabels, pipelineStatusSchema } from "./pipeline";
 import { id, localDate, timestamp } from "./schema-primitives";
 
@@ -29,8 +28,8 @@ export const salesRowSchema = z.object({
   receivedCents: z.number().int().nullable(), balanceCents: z.number().int().nullable(),
   lastActivity: timestamp, nextFollowUp: timestamp.nullable(),
   bookedAt: timestamp.nullable(), eventStatus: eventStatusSchema.nullable(),
+  // On lead, event and proposal rows: a proposal's status is its lead's.
   leadStatus: leadStatusSchema.nullable(),
-  proposalStage: proposalStageSchema.nullable(),
   versionNumber: z.number().int().nullable(),
 });
 export type SalesRow = z.infer<typeof salesRowSchema>;
@@ -41,13 +40,14 @@ export const salesClientSchema = z.object({
     eventDate: localDate, bookedAt: timestamp.nullable(),
     totalCents: z.number().int().nullable(), receivedCents: z.number().int(),
     balanceCents: z.number().int().nullable(),
-    proposals: z.array(z.object({ id, title: z.string(), stage: proposalStageSchema,
+    proposals: z.array(z.object({ id, title: z.string(), leadStatus: leadStatusSchema,
       versions: z.array(z.object({ id, number: z.number().int(), totalCents: z.number().int().nullable() })) })),
   })),
   eventCount: z.number().int(), lifetimeBookedCents: z.number().int(),
 });
 export const salesReportSchema = z.object({
-  pipeline: z.array(z.object({ stage: proposalStageSchema, count: z.number().int(), totalCents: z.number().int() })),
+  // Proposals by their lead's status.
+  pipeline: z.array(z.object({ status: leadStatusSchema, count: z.number().int(), totalCents: z.number().int() })),
   bookedByMonth: z.array(z.object({ month: z.string(), count: z.number().int(), totalCents: z.number().int() })),
   winBySalesperson: z.array(z.object({ owner: z.string(), wins: z.number().int(), decided: z.number().int(), rate: z.number().nullable() })),
   winBySource: z.array(z.object({ source: z.string(), wins: z.number().int(), decided: z.number().int(), rate: z.number().nullable() })),
@@ -101,7 +101,7 @@ export const salesNeedsActionKinds = ["proposal", "contract", "invoice"] as cons
 export const salesOverviewSchema = z.object({
   // Records that reached Closed this New York month, and their proposal totals.
   bookedThisMonth: z.object({ count: z.number(), cents: z.number() }).nullable(),
-  // The current versions' totals of open proposals (not Closed, Finished or Lost).
+  // The current versions' totals of the open leads' proposals (not Closed or Lost).
   pipelineCents: z.number().nullable(),
   // Leads received in the last 90 days that reached Closing or later.
   conversion: z.object({ rate: z.number().nullable(), leads: z.number(), converted: z.number() }).nullable(),

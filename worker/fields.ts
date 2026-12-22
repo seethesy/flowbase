@@ -194,7 +194,7 @@ export function salesProposals(body: unknown): Row[] {
       id: row.id,
       eventId: row.eventId,
       title: row.title,
-      stage: row.proposalStage ?? row.stage,
+      leadStatus: row.leadStatus,
       assignedSalesperson: row.ownerId ? { id: row.ownerId, name: row.owner ?? "" } : null,
       currentVersion: row.versionNumber,
       updatedAt: row.lastActivity,

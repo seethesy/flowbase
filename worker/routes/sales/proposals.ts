@@ -2,11 +2,8 @@ import { Hono } from "hono";
 import {
   proposalCreateSchema,
   proposalInputSchema,
-  proposalStageChangeSchema,
   proposalUploadSchema,
-  proposalSentSchema,
   proposalEditLockInputSchema,
-  proposalImportStageSchema,
 } from "../../../shared/proposals";
 import { releaseProposalEditLock, takeProposalEditLock } from "../../records/sales/proposal-edit-locks";
 import { id as uuid } from "../../../shared/schema-primitives";
@@ -15,7 +12,7 @@ import { proposalGenerateSchema } from "../../../shared/proposal-pricing";
 import { generateProposalVersion } from "../../records/sales/proposal-generate";
 import { getStructuredProposal, newStructuredProposal, structuredCatalog, structuredDrinks, structuredRentals, structuredTemplateChoices } from "../../records/sales/proposal-structured";
 import { structuredDrinksInputSchema, structuredNewSchema, structuredRentalsInputSchema } from "../../../shared/structured-document";
-import { recordContractSchema, recordAddendumSchema, signAddendumSchema } from "../../../shared/contracts";
+import { recordAddendumSchema, signAddendumSchema } from "../../../shared/contracts";
 import { requirePermission } from "../../auth";
 import { salesProposals } from "../../fields";
 import { salesDataset } from "../../records/sales/sales";
@@ -31,7 +28,6 @@ import {
 } from "../../hono";
 import {
   cancelProposalUpload,
-  changeProposalStage,
   completeProposalUpload,
   createProposal,
   getProposal,
@@ -40,12 +36,10 @@ import {
   listProposals,
   startProposalUpload,
   updateProposal,
-  recordProposalSent,
-  setImportedProposalStage,
   activateProposal,
 } from "../../records/sales/proposals";
 import { getPreviousProposalMapping, getProposalCatalog, getProposalMapping, proposalCatalog, saveProposalMapping } from "../../records/sales/proposal-mapping";
-import { listContracts, listEventContracts, recordContract, listEventAddendums, listOpenAddendums, recordAddendum, signAddendum } from "../../records/sales/contracts";
+import { listContracts, listEventContracts, listEventAddendums, listOpenAddendums, recordAddendum, signAddendum } from "../../records/sales/contracts";
 import { deleteRecord } from "../../records/settings/deletions";
 
 // /api/proposals. Proposals on events the user can't open answer
@@ -80,10 +74,6 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/event/:eventId/contracts", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db, actor) => listEventContracts(db, actor, idParam(c, "Event", "eventId")))),
   );
-  routes.post("/:id/contracts", requirePermission("bookings.record"), async (c) => {
-    const input = await parseBody(c, recordContractSchema);
-    return c.json(await record(c, (db, actor) => recordContract(db, actor, proposalId(c), input)), 201);
-  });
   routes.get("/event/:eventId/addendums", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db, actor) => listEventAddendums(db, actor, idParam(c, "Event", "eventId")))),
   );
@@ -138,14 +128,10 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, proposalMappingSchema);
     return c.json(await record(c, (db, actor) => saveProposalMapping(db, actor, id, input)));
   });
-  // The event's BEO from this proposal at Closing or Closed.
+  // The event's BEO from this proposal, once its lead has an event.
   routes.post("/:id/beo", requirePermission("events.write"), async (c) =>
     c.json(await record(c, (db, actor) => generateBeoFromProposal(db, actor, proposalId(c)))),
   );
-  routes.post("/:id/sent", requirePermission("proposals.write"), async (c) => {
-    const input = await parseBody(c, proposalSentSchema);
-    return c.json(await record(c, (db, actor) => recordProposalSent(db, actor, env(c), proposalId(c), input)));
-  });
   routes.put("/:id", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     const input = await parseBody(c, proposalInputSchema);
@@ -205,21 +191,6 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/:id/activate", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => activateProposal(db, actor, c.env ?? {}, id)));
-  });
-  routes.post("/:id/stage", requirePermission("proposals.write"), async (c) => {
-    const id = proposalId(c);
-    const input = await parseBody(c, proposalStageChangeSchema);
-    return c.json(
-      await record(c, (db, actor) =>
-        changeProposalStage(db, actor, env(c), id, input),
-      ),
-    );
-  });
-  // The stage of a proposal brought in by Settings › Imports.
-  routes.post("/:id/import-stage", requirePermission("imports.run"), async (c) => {
-    const id = proposalId(c);
-    const input = await parseBody(c, proposalImportStageSchema);
-    return c.json(await record(c, (db, actor) => setImportedProposalStage(db, actor, env(c), id, input.stage)));
   });
   // Save on the proposal page's Edit fields makes a new version from
   // the template with the priced lines.

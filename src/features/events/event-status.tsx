@@ -7,6 +7,7 @@ import { usePermissions } from "../../app/permissions";
 import { ErrorText } from "../../components/shared";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { eventsApi } from "../../services/core";
+import { useLeadMove } from "../leads/lead-move";
 import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
 import "./event-status.css";
 
@@ -22,7 +23,8 @@ export function BalanceDuePill({ event }: { event: FlowEvent }) {
 // The status beside an event's name, on the event page and its Operations
 // page. Admin and the event's salesperson pick it; everyone else sees the
 // pill. A client event offers Pending, Preparation and Finished (Pending only
-// with a lead: Pending and Preparation move the lead with them); an internal
+// with a lead: Pending and Preparation move the lead with them, and ask what
+// the lead's own status change asks); an internal
 // event offers Scheduled, Done and Canceled. A Canceled client event shows the
 // pill and why, with Open lead and no picker: its lead brings it back.
 export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(e.internal), onSaved }: {
@@ -34,6 +36,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
 }) {
   const [error, setError] = useState("");
   const { can } = usePermissions();
+  const moves = useLeadMove(setError);
   // Canceled by its lead: only the lead changes that.
   const canceledByLead = e.status === "canceled" && !e.internal && Boolean(e.leadId);
   return (
@@ -51,11 +54,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
               // An internal event's Canceled asks to confirm first.
               const reason = await askStatusReason(e, status);
               if (reason === null) return;
-              try {
-                onSaved(await eventsApi.setStatus(e.id, { status, reason }));
-              } catch (cause) {
-                setError((cause as Error).message);
-              }
+              await moves.moveEvent(e, status, async (answers) => onSaved(await eventsApi.setStatus(e.id, { status, reason, ...answers })));
             }}
           />
         ) : (
@@ -72,6 +71,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
         </p>
       )}
       <ErrorText message={error} />
+      {moves.dialog}
     </div></div>
   );
 }
