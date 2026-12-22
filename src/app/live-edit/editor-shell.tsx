@@ -165,6 +165,12 @@ export default function EditorShell({ pageName }: { pageName: string }) {
         }
         return;
       }
+      // Esc clears picked cells: those of an organizer's grid first, with the
+      // organizer still selected.
+      if (event.key === "Escape" && editor?.pick && !busy && editor.pick.gridKey !== editor.selection?.gridKey) {
+        editor.setPick(null);
+        return;
+      }
       if (event.key === "Escape" && editor?.selection && !busy) {
         // Esc clears a multi-selection. On an element it
         // steps back out to its organizer; on an organizer (whose parent is
@@ -769,9 +775,9 @@ function PageQuickButtons() {
 
 // ---- The Grid tab ---------------------------------------------------
 
-// The selection's grid (an Event tab's nested grid, or a card's grid while
-// one of its boxes is selected), else the page's own. An organizer's inner
-// grid also has a Grid tab in its inspector.
+// The selection's grid, under its name: a selected organizer's own grid (or the
+// grid one of its boxes sits on), an Event tab's nested grid, else the page's
+// own. An organizer's inner grid also has a Grid tab in its inspector.
 function GridPanel() {
   const editor = useEditor();
   const grids = editor?.grids ?? [];

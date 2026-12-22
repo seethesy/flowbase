@@ -6186,6 +6186,12 @@ html:has(body.workspace-dock) {
 .is-moving * {
   cursor: grabbing !important;
 }
+/* A drag across cells selects them, not the page's words. */
+.is-sweeping,
+.is-sweeping * {
+  cursor: cell !important;
+  user-select: none;
+}
 .layout-block-tag {
   position: absolute;
   top: -1px;

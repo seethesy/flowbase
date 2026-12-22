@@ -135,7 +135,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   // Selecting a box points the Grid panel at the card's grid.
   await select(page, editor.locator(".layout-card-box-frame").first(), "Event");
   let panel = await openGridPanel(page);
-  await expect(panel.getByText("Grid: Fields of event-facts: grid")).toBeVisible();
+  await expect(panel.getByText("Grid: Event details", { exact: true })).toBeVisible();
   // Right of the picked box: the row's second column.
   await addColumn(page, 1);
   const width = panel.getByRole("textbox", { name: "Row 1, column 2 width (%)" });

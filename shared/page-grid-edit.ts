@@ -459,6 +459,183 @@ export function unmergeDown<D extends GridDoc>(doc: D, slot: Slot, names: Names 
   return { ok: true, doc: withBlocks(doc, doc.blocks, grid), outcome: { message, moves: [], highlight: [slot] } };
 }
 
+// ---- A block of cells --------------------------------------------------------
+
+// A cell's place by its edges: rows (a stack's own rows inside one stack) and
+// shares of the width, so cells of rows with different columns compare.
+type Box = { top: number; bottom: number; left: number; right: number };
+const withinStack = (grid: PageGridSpec, slot: Slot): Box => {
+  const [left, right] = spanEdges(getLine(grid, slot)!.cols, slot);
+  return { top: slot.sub!, bottom: slot.sub! + 1, left, right };
+};
+const onRows = (grid: PageGridSpec, slot: Slot): Box => {
+  const span = inStack(slot) ? stackAt(grid, slot.y, slot.at!)! : slot;
+  const [left, right] = spanEdges(grid.rows[slot.y].cols, span);
+  return { top: slot.y, bottom: slot.y + (inStack(slot) ? 1 : slotRows(grid, slot)), left, right };
+};
+const around = (boxes: Box[]): Box => ({
+  top: Math.min(...boxes.map((box) => box.top)),
+  bottom: Math.max(...boxes.map((box) => box.bottom)),
+  left: Math.min(...boxes.map((box) => box.left)),
+  right: Math.max(...boxes.map((box) => box.right)),
+});
+// Edges this close (in shares) count as the same when picking cells.
+const EDGE_SLACK = 50;
+
+// The cell at a place: its own, or the merged-down cell above that covers it.
+export function cellAt(grid: PageGridSpec, cell: CellRef): Slot | undefined {
+  const own = slotAt(grid, cell);
+  if (own || inStack(cell) || !grid.rows[cell.y] || cell.x < 0 || cell.x >= grid.rows[cell.y].cols.length) return own;
+  const [left, right] = spanEdges(grid.rows[cell.y].cols, { x: cell.x, w: 1 });
+  return allSlots(grid).find((slot) => {
+    if (inStack(slot) || slot.y >= cell.y || slot.y + slotRows(grid, slot) <= cell.y) return false;
+    const box = onRows(grid, slot);
+    return box.left < right && left < box.right;
+  });
+}
+
+// The cells of the block between two cells, in reading order: a drag from one
+// to the other, or a click and a Shift-click. Inside one stack the block is
+// made of the stack's own rows; otherwise of whole rows, a stack counting with
+// all its cells. A merged cell on the edge pulls the block out to its own
+// edges. Empty when either cell isn't on the grid.
+export function areaCells(grid: PageGridSpec, from: CellRef, to: CellRef = from): Slot[] {
+  const a = cellAt(grid, from);
+  const b = cellAt(grid, to);
+  if (!a || !b) return [];
+  if (sameSlot(a, b)) return [a];
+  const oneStack = inStack(a) && inStack(b) && a.y === b.y && a.at === b.at;
+  const boxOf = (slot: Slot) => (oneStack ? withinStack(grid, slot) : onRows(grid, slot));
+  const all = allSlots(grid).filter((slot) => !oneStack || (slot.y === a.y && slot.at === a.at));
+  let area = around([boxOf(a), boxOf(b)]);
+  for (;;) {
+    const cells = all.filter((slot) => {
+      const box = boxOf(slot);
+      return box.top < area.bottom && area.top < box.bottom && box.left < area.right - EDGE_SLACK && area.left + EDGE_SLACK < box.right;
+    });
+    const merged = cells.filter((slot) => slot.w > 1 || (!oneStack && slotRows(grid, slot) > 1)).map(boxOf);
+    const next = around([area, ...merged]);
+    if (JSON.stringify(next) === JSON.stringify(area)) return cells;
+    area = next;
+  }
+}
+
+// The picked cells of one line as one span: what the row actions act on.
+export function cellsRun(cells: Slot[], anchor: Slot): Slot {
+  const line = cells.filter((slot) => sameLine(slot, anchor));
+  if (!line.length) return anchor;
+  const x = Math.min(...line.map((slot) => slot.x));
+  return { ...lineOf(anchor), x, w: Math.max(...line.map((slot) => slot.x + slot.w)) - x };
+}
+
+// What a block of cells spans, if it can be one cell: whole cells side by side
+// with the same outer edges in every row.
+function mergeTarget(doc: GridDoc, cells: Slot[], names: Names): { ok: true; area: Box; inside?: GridItem } | Refusal {
+  const highlight = cells;
+  if (cells.length < 2) return refuse("Select two or more cells first.", { highlight });
+  if (cells.some(inStack))
+    return refuse(
+      cells.every((slot) => inStack(slot) && slot.y === cells[0].y && slot.at === cells[0].at)
+        ? "A stack's cells merge along one of its rows, not down."
+        : "A cell split into a stack can't be merged. Unstack it first.",
+      { highlight },
+    );
+  const boxes = cells.map((slot) => onRows(doc.grid, slot));
+  const area = around(boxes);
+  for (let y = area.top; y < area.bottom; y++) {
+    const across = boxes.filter((box) => box.top <= y && y < box.bottom).sort((a, b) => a.left - b.left);
+    const whole = across.length > 0 && across[0].left === area.left && across[across.length - 1].right === area.right
+      && across.every((box, index) => index === 0 || box.left === across[index - 1].right);
+    if (!whole) return refuse("Those cells don't line up into one block: their rows need the same column edges first.", { highlight });
+  }
+  const inside = cells.flatMap((slot) => occupants(doc, slot));
+  if (inside.length > 1)
+    return refuse(`Move ${listNames(inside.map((block) => names(block.id)))} out first: a merged cell holds one element.`, { highlight: inside.map(slotOf) });
+  if (inside[0]?.locked) return refuse(lockedReason(names, inside[0]), { highlight });
+  return { ok: true, area, inside: inside[0] };
+}
+const oneLine = (doc: GridDoc, cells: Slot[]) =>
+  cells.length > 1 && cells.every((slot) => sameLine(slot, cells[0]) && slotRows(doc.grid, slot) === 1);
+
+// Why the picked cells can't become one cell, or undefined when they can.
+export function mergeAreaProblem(doc: GridDoc, cells: Slot[], names: Names = plainName): string | undefined {
+  const result = mergeArea(doc, cells, names);
+  return result.ok ? undefined : result.reason;
+}
+
+// Merge a block of cells into one cell, across columns and rows. It holds one
+// element, which fills it; with several inside, the merge is refused.
+export function mergeArea<D extends GridDoc>(doc: D, cells: Slot[], names: Names = plainName): GridResult<D> {
+  if (oneLine(doc, cells)) return mergeCells(doc, cellsRun(cells, cells[0]), names);
+  const target = mergeTarget(doc, cells, names);
+  if (!target.ok) return target;
+  const { area, inside } = target;
+  const spanIn = (row: GridRow): Span => {
+    const starts = row.cols.map((_, x) => sum(row.cols.slice(0, x)));
+    const x = starts.indexOf(area.left);
+    const w = starts.filter((start) => start >= area.left && start < area.right).length;
+    return { x, w };
+  };
+  const h = area.bottom - area.top;
+  const grid: PageGridSpec = {
+    rows: doc.grid.rows.map((row, y) => {
+      if (y < area.top || y >= area.bottom) return row;
+      const span = spanIn(row);
+      const merges = [...row.merges.filter((m) => !overlaps(m, span)), ...(span.w > 1 ? [span] : [])].sort((a, b) => a.x - b.x);
+      const downs = [...(row.downs ?? []).filter((d) => !overlaps(d, span)), ...(y === area.top && h > 1 ? [{ ...span, h }] : [])].sort((a, b) => a.x - b.x);
+      const next: GridRow = { ...row, merges, downs };
+      if (!downs.length) delete next.downs;
+      return next;
+    }),
+  };
+  const top: Slot = { y: area.top, ...spanIn(doc.grid.rows[area.top]) };
+  const blocks = doc.blocks.map((block) => (block === inside ? place(block, top) : block));
+  const where = `${range("row", area.top, h)}, ${range("column", top.x, top.w)}`;
+  return {
+    ok: true,
+    doc: withBlocks(doc, blocks, grid),
+    outcome: {
+      message: inside ? `Merge ${where}; ${names(inside.id)} fills it.` : `Merge ${where} into one cell.`,
+      moves: inside && !sameSlot(slotOf(inside), top) ? [{ id: inside.id, from: slotOf(inside), to: top }] : [],
+      highlight: [top],
+    },
+  };
+}
+
+// Whether a cell is merged, across columns or rows.
+export const isMerged = (grid: PageGridSpec, cell: CellRef) => {
+  const slot = slotAt(grid, cell);
+  return Boolean(slot && (slot.w > 1 || slotRows(grid, slot) > 1));
+};
+
+// Split a merged cell back into all the cells it was made of, across columns
+// and rows; its element goes to the first.
+export function splitMerged<D extends GridDoc>(doc: D, cell: CellRef, names: Names = plainName): GridResult<D> {
+  const slot = slotAt(doc.grid, cell);
+  const down = slot && downAt(doc.grid, slot);
+  if (!slot || !down) return unmergeRegion(doc, cell, names);
+  const inside = occupants(doc, slot)[0];
+  if (inside?.locked) return refuse(lockedReason(names, inside), { highlight: [slot] });
+  const edges = spanEdges(doc.grid.rows[slot.y].cols, slot);
+  const grid: PageGridSpec = {
+    rows: doc.grid.rows.map((row, y) => {
+      if (y < slot.y || y >= slot.y + down.h) return row;
+      const span = spanWithEdges(row, edges);
+      const next: GridRow = { ...row, merges: row.merges.filter((m) => !span || !overlaps(m, span)), downs: row.downs?.filter((d) => d !== down) };
+      if (!next.downs?.length) delete next.downs;
+      return next;
+    }),
+  };
+  const first: Slot = { y: slot.y, x: slot.x, w: 1 };
+  const blocks = doc.blocks.map((block) => (block === inside ? place(block, first) : block));
+  const message = inside ? `Split ${placeName(slot)} back into its cells; ${names(inside.id)} goes to ${placeName(first)}.` : `Split ${placeName(slot)} back into its cells.`;
+  return {
+    ok: true,
+    doc: withBlocks(doc, blocks, grid),
+    outcome: { message, moves: inside && slot.w > 1 ? [{ id: inside.id, from: slot, to: first }] : [], highlight: [slot] },
+  };
+}
+
 // ---- Drop rules ------------------------------------------------------------
 
 // Where a dragged element is dropped: a cell (or merged area), or the space

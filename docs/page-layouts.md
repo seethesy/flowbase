@@ -191,8 +191,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   cell, merged area or stack cell; empty cells stay. Hidden and deleted
   elements keep their last place only as a restore hint.
 - **Operations** (`shared/page-grid-edit.ts`, each a new document or a refusal
-  with its reason): move (onto a taken cell: swap), merge and unmerge within a
-  row, add or remove a row, column or stack row (removing a track that holds
+  with its reason): move (onto a taken cell: swap), merge a block of cells
+  across columns and rows and split it back, add or remove a row, column or stack row (removing a track that holds
   an element is refused), set a height or column share, drag a divider, split
   into a stack or unstack, add into an empty cell, a new row at the bottom or
   a new row between two rows, restore to the last place or a picked cell,
@@ -980,6 +980,11 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   "(Mixed)" and a change sets that option on all; a preset keeps each element's
   own spacing) and Visibility. Each is one undo step; locked blocks are skipped
   and counted.
+- **Select cells**: press an empty cell, then Shift-click another, or drag from
+  an empty part of a cell to another: every cell of the block between them is
+  selected (`areaCells`; a merged cell counts whole, a stack with all its
+  cells), on the page and in the Grid tab's map alike. A drag that starts on a
+  card, or on its Move handle, moves the card. Esc clears.
 - **Card folding**: `fold: { allowed, start, stamp? }` on
   a block sets how it starts (`allowed` is always saved true and no longer
   stops a card folding); a person's remembered choice counts only while its
@@ -1008,9 +1013,14 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   open (on the row's lower edge it stays closed); it draws over the column
   labels under it, whose exact values are also in the Grid tab; its text is
   13 px.
-- **Grid tab** (`grid-map.tsx`): **Grid actions** on top, then the
+- **Grid tab** (`grid-map.tsx`): the grid of whatever is selected, under its
+  name (`gridFor`): a selected organizer's own grid ("Grid: Event details"),
+  the grid a selected field box or cell sits on, and with nothing selected the
+  page's own ("Grid: Page grid"). **Grid actions** on top, then the
   **Layout map**. Actions: **Show grid lines**;
-  the picked cells' Merge Cells, Split Merged Cell, Merge Down / Unmerge Down
+  the selected cells' Merge Cells (any block of cells that lines up, across
+  rows and columns: `mergeArea`; off with its reason otherwise), Split Merged
+  Cell (back into every cell it was made of), Merge Down / Unmerge Down
   and Unstack; the active row's exact height and column %, remove a column,
   "Split a cell ▾", its stack rows (each with Add Column), Remove row and the
   same quick actions as its bar; one-line hints say what Merge Down
@@ -1018,10 +1028,10 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   "+ Add row" (180 px). The map draws the grid small, row by row (0.14 of the
   row heights, at least 26 px), each cell showing its element's title. A click
   selects the element on the page (a selection on the page shows in the map),
-  Shift-click adds one; on empty cells a click picks the cell and Shift-click
-  picks the run in its row. Dragging an element onto a cell or between rows
-  moves it by the drop rules, one undo step. The active row is the
-  selection's or picked cell's, else the row last clicked in the map.
+  Shift-click adds one; on empty cells a click picks the cell, and Shift-click
+  or a drag from it picks the block of cells between. Dragging an element onto
+  a cell or between rows moves it by the drop rules, one undo step. The active
+  row is the selection's or picked cell's, else the row last clicked in the map.
 - **Whole page**: the top bar's center has **Fit content** (every
   row as tall as its tallest content, measured on the canvas; a merged-down
   cell counts across its span) and **Equal columns** (every row splits its
@@ -1305,7 +1315,8 @@ Each page grid registers its `PageTools` (nested grids too).
 ## Tests
 
 - Model and helpers: `tests/settings/page-grid.test.ts`, `card-grid.test.ts`,
-  `snapped-pieces.test.ts`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
+  `snapped-pieces.test.ts`, `merge-area.test.ts` (selecting and merging a block
+  of cells), `grid-for-selection.test.ts`, `cell-drag.test.tsx`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
   `organizers.test.ts` (version 7 conversion, titles, wrapping),
   `grid-drop-merge-down.test.ts` (drop rules, merge down, Equal columns and
   Fit content), `page-defaults.test.ts` (resolution order, own looks, saved
@@ -1321,6 +1332,7 @@ Each page grid registers its `PageTools` (nested grids too).
 - Playwright (`tests/e2e/settings/`): `editor-shell.spec.ts`,
   `page-grid-render.spec.ts`, `page-grid-editor.spec.ts`,
   `row-actions.spec.ts`, `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `page-columns.spec.ts`,
+  `grid-selection.spec.ts`,
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
   `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid

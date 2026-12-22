@@ -147,12 +147,11 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   await edit(page);
   // Read Client's row once the event's cards have loaded.
   await expect(editBlock(page, key, "client")).toBeVisible();
-  // Selecting a card points the Grid panel at the page's grid (the page also
+  // With nothing selected the Grid panel is on the page's grid (the page also
   // has card grids).
   const clientFrame = editBlock(page, key, "client");
   const rowNumber = Number(/row (\d+)/.exec((await clientFrame.getAttribute("aria-label")) ?? "")?.[1]);
-  await clientFrame.focus();
-  const panel = await openGridPanel(page);
+  const panel = await gridRow(page, rowNumber);
   await expect(panel.getByText("Grid: Page grid", { exact: true })).toBeVisible();
   await choose(panel.getByRole("combobox", { name: `Split a cell of row ${rowNumber} into a stack` }), { label: "Column 2" });
   await expect(editorBar(page).getByRole("status")).toContainText(`Split row ${rowNumber}, column 2 into a stack of 2 rows`);
@@ -220,8 +219,10 @@ test("a cell's + adds a Card there; a refused edit says why without a preview st
   await page.getByRole("menu", { name: "Add to row 1, column 2" }).getByRole("menuitem", { name: "Card" }).click();
   // Content sits in a Card, so the cell's + offers organizers.
   await expect(editGrid(page, KEY).locator('[data-block-id^="card"]')).toHaveAttribute("aria-label", /row 1, column 2/);
-  // No Apply step anywhere; a refused removal says why.
+  // No Apply step anywhere; a refused removal says why. The new Card is
+  // selected, so its own grid shows until the page's empty space is clicked.
   const panel = await openGridPanel(page);
+  await expect(panel.getByText("Grid: Card", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Remove row 1" }).click();
   await expect(editorBar(page).getByRole("status")).toContainText("A grid keeps at least one row.");
   await expect(page.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0);

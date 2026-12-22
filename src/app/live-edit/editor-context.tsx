@@ -67,6 +67,10 @@ export type Selection = {
 export type GridHandle = {
   key: string;
   label: string;
+  // An organizer's grid: the organizer's selection key and name, so selecting
+  // the organizer shows its own grid in the Grid panel.
+  ownerKey?: string;
+  title?: string;
   // A page's own grid (not a card's, not nested in another grid's cell).
   main: boolean;
   doc: GridDoc;
@@ -87,6 +91,8 @@ export type GridHandle = {
   // selected by their selection keys.
   select?: (id: string, additive: boolean) => void;
   itemKey?: (id: string) => string;
+  // Selects a cell, or the block of cells between two (the layout map).
+  pickCells?: (from: Slot, to?: Slot) => void;
 };
 // ---- The page's own tools for the rail's panels --------
 // What the Add panel puts on the page: a card (with a style preset), a table
@@ -201,8 +207,21 @@ export const defaultPrefs: EditorPrefs = {
   dockWidth: DOCK_DEFAULT,
   zoom: "fit",
 };
-// A range of cells picked on the canvas (Merge in the Grid panel).
-export type CellPick = { gridKey: string; slot: Slot };
+// The cells selected on a grid: one, or with `to` the block between the two
+// (areaCells), by dragging across them or Shift-clicking the far one.
+export type CellPick = { gridKey: string; slot: Slot; to?: Slot };
+
+// The grid the Grid panel shows: a selected organizer's own; else the grid the
+// selection sits on, going out through what holds it; else the picked cells';
+// else the page's own.
+export function gridFor(grids: GridHandle[], selection: Selection | null, group: Selection[], pick: CellPick | null): GridHandle | undefined {
+  const byKey = (key: string | undefined) => (key ? grids.find((grid) => grid.key === key) : undefined);
+  for (let at = selection; at; at = at.parent ?? null) {
+    const found = (group.length ? undefined : grids.find((grid) => grid.ownerKey === at!.key)) ?? byKey(at.gridKey);
+    if (found) return found;
+  }
+  return byKey(pick?.gridKey) ?? grids.find((grid) => grid.main) ?? grids[0];
+}
 
 type Editor = {
   // The selected element; with several selected, the last one picked.
@@ -223,7 +242,7 @@ type Editor = {
   registerGrid: (handle: GridHandle) => () => void;
   // A registered grid's contents changed: the Grid panel redraws.
   gridChanged: () => void;
-  // The grid the Grid panel edits: the selection's, else the page's own.
+  // The grid the Grid panel edits (gridFor).
   activeGrid: GridHandle | undefined;
   prefs: EditorPrefs;
   setPrefs: (change: Partial<EditorPrefs>) => void;
@@ -365,7 +384,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   );
   const value = useMemo<Editor>(() => {
     const grids = [...handles.current.values()];
-    const activeGrid = grids.find((grid) => grid.key === (pick?.gridKey ?? selection?.gridKey)) ?? grids.find((grid) => grid.main) ?? grids[0];
+    const activeGrid = gridFor(grids, selection, group, pick);
     return {
       selection, select, group, toggleSelect, selectGroup, pick, setPick, grids, registerGrid, gridChanged, activeGrid, prefs, setPrefs, message, announce,
       inspectorHost, setInspectorHost, inspectorTab, setInspectorTab, showInspector, panelsHidden, setPanelsHidden,
@@ -394,6 +413,8 @@ export function useRegisterGrid(handle: GridHandle | null) {
     const entry: GridHandle = {
       key,
       get label() { return read().label; },
+      get ownerKey() { return read().ownerKey; },
+      get title() { return read().title; },
       get main() { return read().main; },
       get doc() { return read().doc; },
       get names() { return read().names; },
@@ -405,6 +426,7 @@ export function useRegisterGrid(handle: GridHandle | null) {
       get selectAll() { return read().selectAll; },
       get select() { return read().select; },
       get itemKey() { return read().itemKey; },
+      get pickCells() { return read().pickCells; },
     };
     return register(entry);
   }, [key, register]);

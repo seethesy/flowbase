@@ -38,10 +38,14 @@ import {
 } from "../../../shared/page-grid";
 import {
   allSlots,
+  areaCells,
+  cellAt,
+  cellsRun,
   columnEdge,
   dragLineDivider,
   lineName,
   dropBlock,
+  mergeAreaProblem,
   occupant,
   placeName,
   resizeLine,
@@ -69,12 +73,17 @@ import { notePress, pointerPressing, pressTarget, selectByKeyboard, stepChildren
 // onto the space between rows or under the last a new row holds it, its
 // insertion line drawn while dragging. With the keyboard: Enter picks up, the
 // arrow keys move, Enter drops, Esc cancels.
+// Cells are selected by pressing one, by dragging from an empty part of one to
+// another (every cell of the block between them) or by Shift-clicking the far
+// one; a drag that starts on an element moves the element instead.
 // Every edit applies at once; Undo takes it back, and a refused
 // edit says why. "Show grid lines" off hides the guides, not the selection.
 // Edit chrome: its wording isn't wrapped in <T>.
 
 export const pct = (share: number) => (share / 100).toFixed(2).replace(/\.?0+$/, "");
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+// "4 cells selected.", for the editor's messages and the Grid panel.
+export const cellCount = (count: number) => `${count} ${count === 1 ? "cell" : "cells"} selected.`;
 // "Row 1 (360 px)", for the breadcrumb.
 export const lineCrumb = (ref: LineRef, line: GridLine) =>
   `${capital(inStack(ref) ? `${elementName("stack")} ${elementName("row").toLowerCase()} ${ref.sub! + 1}` : `${elementName("row")} ${ref.y + 1}`)} (${line.height} px)`;
@@ -174,6 +183,11 @@ function inside(line: GridLine, ref: LineRef, index: number) {
 const INTERACTIVE = "input, textarea, select, button, a, [contenteditable='true'], [role='button'], [role='separator'], [role='menuitem'], label";
 // A native event already handled by an inner grid (a card grid inside a page block).
 const handled = new WeakSet<Event>();
+// A press on an empty part of a cell, which may become a drag across cells: the
+// organizer around it still takes the press, but doesn't start to move.
+const sweeps = new WeakSet<Event>();
+// A drag across cells: from this cell, once `on`, to that one.
+type Sweep = { from: Slot; x: number; y: number; on: boolean; to?: Slot };
 
 export function GridCanvas<I extends GridItem>({
   fillDefault = true,
@@ -272,6 +286,8 @@ export function GridCanvas<I extends GridItem>({
     () => ({
       key: gridKey,
       label,
+      ownerKey: parentSelection?.key,
+      title: parentSelection?.label,
       main,
       doc: doc as GridDoc,
       names,
@@ -294,10 +310,16 @@ export function GridCanvas<I extends GridItem>({
         const item = doc.blocks.find((each) => each.id === id);
         return item ? selectionFor(item, slotOf(item), []).key : id;
       },
+      // An organizer that is selected stays so, with its inspector.
+      pickCells: (from, to) => {
+        if (!parentSelection || editor?.selection?.key !== parentSelection.key) editor?.select(cellSelection(from));
+        editor?.setPick({ gridKey, slot: from, to });
+        if (to) sayCells(from, to);
+      },
     }),
     // selectionFor and crumbs are rebuilt each render; doc stands for them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gridKey, label, main, maxColumns, doc, names, run, commit, page, organizer, multiSelect, editor?.selectGroup],
+    [gridKey, label, main, maxColumns, doc, names, run, commit, page, organizer, multiSelect, editor?.selectGroup, editor?.selection?.key, parentSelection?.key, parentSelection?.label],
   );
   useRegisterGrid(editor ? handle : null);
 
@@ -329,6 +351,29 @@ export function GridCanvas<I extends GridItem>({
     }
     return null;
   };
+  // The cell under the pointer: an element's or an empty one's, or where the
+  // point falls in its row when nothing is drawn there (beside an element that
+  // doesn't fill its cell).
+  const cellUnder = (clientX: number, clientY: number): Slot | null => {
+    const drawn = slotUnder(clientX, clientY);
+    if (drawn) return drawn;
+    const lines = [...(own.current?.querySelectorAll<HTMLElement>(":scope > .grid-row, :scope > .grid-row > .grid-stack > .grid-subrow") ?? [])];
+    // A stack's row wins over the row it sits in.
+    for (const element of lines.reverse()) {
+      const box = element.getBoundingClientRect();
+      if (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) continue;
+      const ref: LineRef = element.dataset.sub === undefined
+        ? { y: Number(element.dataset.row) }
+        : { y: Number(element.dataset.row), at: Number(element.dataset.stack!.split(".")[1]), sub: Number(element.dataset.sub) };
+      const line = getLine(doc.grid, ref);
+      if (!line) continue;
+      let left = box.left;
+      const scale = screenScale(element);
+      const x = trackPixels(box.width / scale, line.cols, colGap).findIndex((width) => (left += (width + colGap) * scale) > clientX);
+      return cellAt(doc.grid, { ...ref, x: x < 0 ? line.cols.length - 1 : x }) ?? null;
+    }
+    return null;
+  };
   const begin = (id: string, pointer: boolean) => {
     const item = doc.blocks.find((b) => b.id === id);
     if (!item) return false;
@@ -353,8 +398,42 @@ export function GridCanvas<I extends GridItem>({
   };
   // Pointer moves while carrying, and the drag-to-move threshold.
   const pending = useRef<{ id: string; x: number; y: number } | null>(null);
+  // A drag across cells, from a press on an empty part of one.
+  const sweep = useRef<Sweep | null>(null);
+  const [sweeping, setSweeping] = useState(false);
+  // The click that ends a drag across cells doesn't pick the cell it ends on.
+  const swept = useRef(false);
+  const startSweep = (event: ReactPointerEvent<HTMLElement>, from: Slot | null) => {
+    if (!editor || !from || placing || event.button !== 0 || event.shiftKey || event.pointerType === "touch") return;
+    sweeps.add(event.nativeEvent);
+    sweep.current = { from, x: event.clientX, y: event.clientY, on: false };
+  };
+  const sweepTo = (start: Sweep, clientX: number, clientY: number) => {
+    if (!start.on) {
+      if (Math.hypot(clientX - start.x, clientY - start.y) <= 6) return;
+      start.on = true;
+      setSweeping(true);
+      window.getSelection()?.removeAllRanges();
+      editor?.select(cellSelection(start.from));
+    }
+    const to = cellUnder(clientX, clientY);
+    if (!to || (start.to && sameSlot(start.to, to))) return;
+    start.to = to;
+    editor?.setPick({ gridKey, slot: start.from, to });
+    say(cellCount(areaCells(doc.grid, start.from, to).length));
+  };
+  const endSweep = () => {
+    const start = sweep.current;
+    sweep.current = null;
+    if (!start?.on) return;
+    setSweeping(false);
+    swept.current = true;
+    window.setTimeout(() => (swept.current = false), 0);
+    if (start.to) sayCells(start.from, start.to);
+  };
   useEffect(() => {
     const move = (event: PointerEvent) => {
+      if (sweep.current) return sweepTo(sweep.current, event.clientX, event.clientY);
       const start = pending.current;
       if (start && !carry && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
         pending.current = null;
@@ -372,6 +451,7 @@ export function GridCanvas<I extends GridItem>({
     };
     const up = () => {
       pending.current = null;
+      endSweep();
       if (carry?.pointer) drop();
     };
     window.addEventListener("pointermove", move);
@@ -385,18 +465,24 @@ export function GridCanvas<I extends GridItem>({
   });
   // Esc cancels a move or a drag with no change, before Esc selects the parent.
   useEffect(() => {
-    if (!carry && !columnDrag && !edgeDrag) return;
+    if (!carry && !columnDrag && !edgeDrag && !sweeping) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
       setCarry(null);
       setColumnDrag(null);
       setEdgeDrag(null);
+      if (sweeping) {
+        sweep.current = null;
+        setSweeping(false);
+        editor?.select(null);
+        editor?.setPick(null);
+      }
       say("Cancelled. Nothing changed.");
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [carry, columnDrag, edgeDrag, say]);
+  }, [carry, columnDrag, edgeDrag, sweeping, editor, say]);
   useEffect(() => {
     if (!carry || !preview || (!carry.to && carry.between === undefined)) return;
     // Still over its own cell: "Picked up …" stays.
@@ -440,39 +526,51 @@ export function GridCanvas<I extends GridItem>({
 
   // ---- Selection -----------------------------------------------------------------
   const selectedKey = editor?.selection?.key;
-  // The row holding the selection (or the picked cell) stays the
+  // The selected cells: one, or a block of them.
+  const pick = editor?.pick?.gridKey === gridKey ? editor.pick : null;
+  const picked = pick ? areaCells(doc.grid, pick.slot, pick.to) : [];
+  const pickedKeys = new Set(picked.map(slotKey));
+  // The first cell picked, as it is now (merged since, say).
+  const anchor = pick ? cellAt(doc.grid, pick.slot) : undefined;
+  // The row holding the selection (or the picked cells) stays the
   // active row; the pointer makes another one active too (CSS :hover).
-  const held = editor?.selection?.gridKey === gridKey ? editor.selection.slot : editor?.pick?.gridKey === gridKey ? editor.pick.slot : undefined;
+  const held = anchor && picked.length > 1 ? cellsRun(picked, anchor) : editor?.selection?.gridKey === gridKey ? editor.selection.slot : anchor;
   const activeRow = held?.y;
   // Several elements of this grid selected at once.
   const group = editor?.group.length && editor.group[0].gridKey === gridKey ? editor.group : [];
   // A Shift-press adds or removes; the focus that follows it mustn't reselect.
   const toggling = useRef(false);
-  const pick = editor?.pick?.gridKey === gridKey ? editor.pick.slot : null;
   const selectItem = (item: I, slot: Slot) => editor?.select(selectionFor(item, slot, [...crumbs, ...slotCrumbs(doc, slot)]));
   const cellSelection = (slot: Slot): Selection => ({
     key: `cell:${gridKey}:${slotKey(slot)}`,
     kind: "cell",
-    label: `Empty ${slot.w > 1 ? "merged area" : "cell"}`,
+    label: `${occupant(doc, slot) ? "" : "Empty "}${slot.w > 1 ? "merged area" : "cell"}`.replace(/^./, (letter) => letter.toUpperCase()),
     crumbs: [...crumbs, ...slotCrumbs(doc, slot)],
     gridKey,
     slot,
     parent: parentSelection,
   });
-  // Click a cell to pick it; Shift and click another in the same row to pick
-  // the cells between (Merge in the Grid panel).
+  // How many cells the block between two is, and whether it can be one cell.
+  const sayCells = (from: Slot, to: Slot) => {
+    const cells = areaCells(doc.grid, from, to);
+    const problem = cells.length > 1 ? mergeAreaProblem(doc, cells, names) : undefined;
+    say(`${cellCount(cells.length)}${cells.length < 2 ? "" : ` ${problem ?? "Merge Cells in the Grid panel makes them one."}`}`);
+  };
+  // Click a cell to pick it; Shift and click another to pick every cell of the
+  // block between them. The cells are then what is selected.
   const pickCell = (slot: Slot, extend: boolean) => {
     if (!editor) return;
-    if (extend && pick && sameLine(pick, slot)) {
-      const x = Math.min(pick.x, slot.x);
-      const range = { ...slot, x, w: Math.max(pick.x + pick.w, slot.x + slot.w) - x };
-      editor.setPick({ gridKey, slot: range });
-      say(`Picked ${placeName(range)}. Merge it in the Grid panel.`);
+    if (extend && anchor) {
+      editor.select(cellSelection(anchor));
+      editor.setPick({ gridKey, slot: anchor, to: slot });
+      sayCells(anchor, slot);
       return true;
     }
     editor.setPick({ gridKey, slot });
     return false;
   };
+  // Cells, not an element, are what is selected here.
+  const cellsHeld = Boolean(anchor) && (!editor?.selection || editor.selection.kind === "cell");
 
   // The selection follows its element when it moves (fresh breadcrumb and cell).
   useEffect(() => {
@@ -490,7 +588,6 @@ export function GridCanvas<I extends GridItem>({
     const grouped = group.some((each) => each.key === ownKey);
     // One of a group isn't "selected" alone: no handles, no single mini toolbar.
     const isSelected = selectedKey === ownKey && !group.length;
-    const picked = Boolean(pick && sameLine(pick, slot) && slot.x >= pick.x && slot.x + slot.w <= pick.x + pick.w);
     return {
       slot,
       style: { ...style, ...fillStyle(item, view.grid, slot, false, typeof fillDefault === "function" ? fillDefault(item, slot, view.grid) : fillDefault) },
@@ -516,7 +613,7 @@ export function GridCanvas<I extends GridItem>({
         "data-item-id": item.id,
         "data-selected": isSelected ? "true" : undefined,
         "data-grouped": grouped ? "true" : undefined,
-        "data-picked": picked ? "true" : undefined,
+        "data-picked": pickedKeys.has(slotKey(slot)) ? "true" : undefined,
         "data-drop-target": target && sameSlot(target, slot) && carry?.id !== item.id ? (preview?.ok ? "ok" : "refused") : undefined,
         "aria-label": `${names(item.id)}, ${placeName(slot)}: Space picks it up to move`,
         onPointerDown: (event) => {
@@ -532,14 +629,19 @@ export function GridCanvas<I extends GridItem>({
           if (to && to !== event.currentTarget && !event.currentTarget.contains(to)) return;
           handled.add(event.nativeEvent);
           if (to && to !== event.currentTarget) return;
-          // Shift adds the element to the selection, or takes it out.
-          if (multiSelect && event.shiftKey && editor) {
+          // Shift adds the element to the selection, or takes it out; with
+          // cells selected it takes in the cells up to this one.
+          if (multiSelect && event.shiftKey && editor && !cellsHeld) {
             toggling.current = true;
             window.setTimeout(() => (toggling.current = false), 0);
             editor.toggleSelect(selectionFor(item, slot, [...crumbs, ...slotCrumbs(doc, slot)]));
             return;
           }
-          if (event.shiftKey && pickCell(slot, true)) return;
+          if (event.shiftKey && pickCell(slot, true)) {
+            toggling.current = true;
+            window.setTimeout(() => (toggling.current = false), 0);
+            return;
+          }
           // A control inside the element (a heading's Style, a fold arrow, a
           // button) acts on its own and doesn't select the element: selecting
           // shows the mini toolbar under the pointer and docks the inspector,
@@ -551,7 +653,7 @@ export function GridCanvas<I extends GridItem>({
           if (control && !actingTarget(event.target) && !control.matches("[data-edit-input]:not([data-editing])")) return;
           if (!isSelected && !grouped) selectItem(item, slot);
           if (!grouped) editor?.setPick({ gridKey, slot });
-          if (event.button === 0 && !item.locked) pending.current = { id: item.id, x: event.clientX, y: event.clientY };
+          if (event.button === 0 && !item.locked && !sweeps.has(event.nativeEvent)) pending.current = { id: item.id, x: event.clientX, y: event.clientY };
         },
         onFocus: (event) => {
           // A press chose what to select; only keyboard focus selects.
@@ -821,7 +923,6 @@ export function GridCanvas<I extends GridItem>({
   const renderEmpty = (slot: Slot, style: CSSProperties) => {
     const key = slotKey(slot);
     const isTarget = Boolean(target && sameSlot(target, slot));
-    const picked = Boolean(pick && sameLine(pick, slot) && slot.x >= pick.x && slot.x + slot.w <= pick.x + pick.w);
     const selected = selectedKey === `cell:${gridKey}:${key}`;
     const where = placeName(slot);
     return (
@@ -833,7 +934,7 @@ export function GridCanvas<I extends GridItem>({
         data-slot-key={key}
         data-empty-cell={key}
         data-selected={selected ? "true" : undefined}
-        data-picked={picked ? "true" : undefined}
+        data-picked={pickedKeys.has(key) ? "true" : undefined}
         data-drop-target={isTarget ? (preview?.ok ? "ok" : "refused") : undefined}
         tabIndex={0}
         role="button"
@@ -841,8 +942,10 @@ export function GridCanvas<I extends GridItem>({
         onPointerDown={(event) => {
           if (handled.has(event.nativeEvent)) return;
           handled.add(event.nativeEvent);
+          if (event.target === event.currentTarget) startSweep(event, slot);
         }}
         onClick={(event) => {
+          if (swept.current) return;
           // Shift and click anywhere in the cell, its "+" included, picks it.
           if (event.target !== event.currentTarget && !event.shiftKey) return;
           if (placing) {
@@ -895,6 +998,17 @@ export function GridCanvas<I extends GridItem>({
     if (typeof rootRef === "function") rootRef(element);
     else if (rootRef) (rootRef as { current: HTMLDivElement | null }).current = element;
   };
+  // A press on an empty part of a cell, beside an element that doesn't fill it,
+  // can become a drag across cells. Inside an organizer only once it is
+  // selected (or something in it is): until then the press is the organizer's.
+  const onBlankDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    rootProps?.onPointerDown?.(event);
+    const target = event.target as Element;
+    if (handled.has(event.nativeEvent) || target.closest("[role='group'][data-grid-key]") !== event.currentTarget) return;
+    if (target !== event.currentTarget && !target.matches(".grid-row, .grid-stack, .grid-subrow, .grid-covered")) return;
+    if (parentSelection && editor?.selection?.key !== parentSelection.key && editor?.selection?.gridKey !== gridKey) return;
+    startSweep(event, cellUnder(event.clientX, event.clientY));
+  };
   const items = view.blocks.filter((item) => blockShown(item) && occupant(view, slotOf(item)) === item);
   return (
     <GridLayout
@@ -903,9 +1017,9 @@ export function GridCanvas<I extends GridItem>({
       collapsed={folded?.size ? (ref) => lineFolded(items, ref, folded) : undefined}
       colGap={colGap}
       rowGap={rowGap}
-      className={`${className}${gridLines ? " is-guided" : " is-unguided"}${carry ? " is-moving" : ""}`}
+      className={`${className}${gridLines ? " is-guided" : " is-unguided"}${carry ? " is-moving" : ""}${sweeping ? " is-sweeping" : ""}`}
       rootRef={setRoot}
-      rootProps={{ role: "group", "aria-label": label, "data-grid-key": gridKey, ...rootProps }}
+      rootProps={{ role: "group", "aria-label": label, "data-grid-key": gridKey, ...rootProps, onPointerDown: onBlankDown }}
       renderItem={(item, place) => renderItem(item, itemFrame(item, place.slot, place.style))}
       renderEmpty={renderEmpty}
       lineChrome={lineChrome}
