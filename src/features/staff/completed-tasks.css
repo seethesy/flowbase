@@ -1,9 +1,8 @@
 /* The staff page's Completed Tasks card: three counts, then the newest tasks. */
 .completed-tasks { display: grid; gap: var(--space-4); container: completed-tasks / inline-size; }
-.completed-tasks__counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
-.completed-tasks__counts > div { display: grid; gap: 4px; padding: var(--space-3); border: var(--hairline); border-radius: var(--radius); }
-.completed-tasks__counts dt { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-.completed-tasks__counts dd { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.completed-tasks__counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.completed-tasks__counts > li { display: grid; gap: 4px; padding: var(--space-3); border: var(--hairline); border-radius: var(--radius); }
+.completed-tasks__counts strong { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .completed-tasks > p { margin: 0; }
 .completed-tasks__list { display: grid; margin: 0; padding: 0; list-style: none; }
 .completed-tasks__list li { display: flex; align-items: center; gap: var(--space-3); min-height: 40px; padding: 6px 0; font-size: 13px; }
@@ -16,5 +15,5 @@
 .completed-tasks__all { display: inline-flex; align-items: center; justify-self: start; gap: 4px; color: var(--primary-text); font-size: 12px; font-weight: 600; }
 @container completed-tasks (max-width: 360px) {
   .completed-tasks__counts { gap: var(--space-2); }
-  .completed-tasks__counts > div { padding: var(--space-2); }
+  .completed-tasks__counts > li { padding: var(--space-2); }
 }

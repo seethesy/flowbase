@@ -35,9 +35,9 @@ export function CompletedTasksCard({ id }: { id: string }) {
         <ErrorText message={completed.error} />
         {!data && !completed.error && <LoadingSkeleton compact />}
         {data && <>
-          <dl className="completed-tasks__counts">
-            {completedPeriods.map((each) => <div key={each}><dt>{names[each]}</dt><dd>{data.counts[each].toLocaleString("en-US")}</dd></div>)}
-          </dl>
+          <ul className="completed-tasks__counts" aria-label="Completed tasks counted">
+            {completedPeriods.map((each) => <li key={each}><span className="field-label">{names[each]}</span><strong>{data.counts[each].toLocaleString("en-US")}</strong></li>)}
+          </ul>
           {shown.length === 0
             ? <p className="muted"><T id="staff.completed-tasks.none">No completed tasks in this period.</T></p>
             : (

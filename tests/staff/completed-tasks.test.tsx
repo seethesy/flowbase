@@ -56,8 +56,9 @@ it("keeps a task with no finishing time to All Time", () => {
 it("opens on This Month, and the switch picks what the list shows", async () => {
   const user = userEvent.setup();
   show(some);
-  expect(await screen.findByRole("radio", { name: "This Month" })).toBeChecked();
-  expect((await screen.findAllByRole("definition")).map((count) => count.textContent)).toEqual(["1", "2", "1,480"]);
+  await screen.findByRole("list", { name: "Completed tasks" });
+  expect(screen.getByRole("radio", { name: "This Month" })).toBeChecked();
+  expect(within(screen.getByRole("list", { name: "Completed tasks counted" })).getAllByRole("listitem").map((count) => count.textContent)).toEqual(["This Week1", "This Month2", "All Time1,480"]);
   expect(listed()).toEqual([expect.stringContaining("Order linens"), expect.stringContaining("Count chafers")]);
   expect(screen.getByRole("link", { name: /Juniper Gala/ })).toHaveAttribute("href", `/events/${event.id}`);
   await user.click(screen.getByRole("radio", { name: "This Week" }));
