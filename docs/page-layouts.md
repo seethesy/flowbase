@@ -247,7 +247,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the band only fills empty space under the content.
 - **Absent elements** (a role that can't see it, another tab, a condition): a
   row, column or stack row holding only absent elements collapses;
-  otherwise the cell stays empty so neighbours stay put. "Hide on phone"
+  otherwise the cell stays empty so neighbours stay put. A row of the page
+  that holds nothing at all takes no space either (`emptyRows` in
+  `shared/page-grid.ts`); only edit mode draws it. "Hide on phone"
   (`hidePhone`) drops an element below 900 px and leaves its cell empty.
 - **Every organizer folds**: on a page grid a block's outermost
   card (a `Section`, a custom organizer) always has the fold arrow; a block

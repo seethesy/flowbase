@@ -677,12 +677,19 @@ export function convertV6(doc: LayoutDocV6): LayoutDocV7 {
 // down and no Page defaults of its own.
 export const convertV7 = (doc: LayoutDocV7): LayoutDoc => ({ ...doc, version: 8 }) as LayoutDoc;
 
+// A stored document with the parts every version has: a row written by SQL may
+// lack its tables or field boxes, which the save schema would have filled in.
+const withParts = <D extends StoredLayoutDoc>(doc: D): D =>
+  (doc.tables && doc.fieldBoxes ? doc : { ...doc, tables: doc.tables ?? {}, fieldBoxes: doc.fieldBoxes ?? {} });
+
 // Any saved version as the current one. Idempotent: a version 8 document with
-// every card on a grid is returned as it is.
-export const asLatest = (doc: StoredLayoutDoc): LayoutDoc =>
-  doc.version === 8 ? withBoxGrids(doc, boxGridOf)
-  : convertV7(doc.version === 7 ? withBoxGrids(doc, boxGridOf)
-  : convertV6(doc.version === 6 ? withBoxGrids(doc, boxGridOf) : convertV5(doc.version === 5 ? doc : convertV4(asV4(doc)))));
+// all its parts and every card on a grid is returned as it is.
+export function asLatest(stored: StoredLayoutDoc): LayoutDoc {
+  const doc = withParts(stored);
+  return doc.version === 8 ? withBoxGrids(doc, boxGridOf)
+    : convertV7(doc.version === 7 ? withBoxGrids(doc, boxGridOf)
+    : convertV6(doc.version === 6 ? withBoxGrids(doc, boxGridOf) : convertV5(doc.version === 5 ? doc : convertV4(asV4(doc)))));
+}
 
 // ---- Rendering --------------------------------------------------------------------
 
@@ -698,12 +705,21 @@ export function hideHere<I extends GridItem>(shown: I[], present: I[], hidden: R
   };
 }
 
+// The rows of a page that hold nothing: no block on the grid sits in them. A
+// row under a cell merged down holds that cell's element.
+const noRows: ReadonlySet<number> = new Set();
+export function emptyRows(grid: PageGridSpec, blocks: GridItem[]): ReadonlySet<number> {
+  const held = new Set(blocks.filter(blockShown).map((block) => block.y));
+  return new Set(grid.rows.map((_, y) => y).filter((y) => !held.has(y)));
+}
+
 // The grid view mode draws: a column of a line, a row or a
 // stack's sub-row whose only occupants are absent (not rendered by the code,
-// or hidden from the role) collapses; tracks authored empty never do. Returns
-// the pruned grid and the present items placed on it. Column shares stay as
-// they were (fr units), so the kept ones keep their ratios.
-export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], present: I[]): { grid: PageGridSpec; items: I[] } {
+// or hidden from the role) collapses; tracks authored empty never do, except
+// the rows named in `closed` (a page's rows that hold nothing, emptyRows).
+// Returns the pruned grid and the present items placed on it. Column shares
+// stay as they were (fr units), so the kept ones keep their ratios.
+export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], present: I[], closed: ReadonlySet<number> = noRows): { grid: PageGridSpec; items: I[] } {
   const presentIds = new Set(present.map((item) => item.id));
   const keepIndex = (count: number, keep: (index: number) => boolean) => Array.from({ length: count }, (_, k) => k).filter(keep);
   const covering = (items: I[], x: number) => items.filter((item) => covers(item, x));
@@ -729,7 +745,7 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
       for (const item of inRow.filter((i) => presentIds.has(i.id))) placed.push({ ...item, y: newY });
       return;
     }
-    if (!decide(inRow)) return;
+    if (closed.has(y) || !decide(inRow)) return;
     const newY = rows.length;
     const rowLevel = inRow.filter((item) => !inStack(item));
     const keptCols = keepIndex(row.cols.length, (x) => {

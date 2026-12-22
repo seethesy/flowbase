@@ -69,7 +69,7 @@ async function author(page: Page) {
   await save(page);
 }
 
-test("an authored grid keeps its shares, merged area, empty cell and empty row at two viewports, in view and edit alike", async ({ page }) => {
+test("an authored grid keeps its shares, merged area and empty cell at two viewports, in view and edit alike; its empty row shows only in edit", async ({ page }) => {
   await page.setViewportSize(viewports[0]);
   await author(page);
   for (const viewport of viewports) {
@@ -79,16 +79,16 @@ test("an authored grid keeps its shares, merged area, empty cell and empty row a
     const grid = viewGrid(page, KEY);
     await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
     const view = await measure(grid);
-    // Rows: 30% as typed, 50% (Photo gallery's code height), and a new 20% row.
-    expectRowsAtLeast(view.rows, [30, 50, 20], await screenHeight(page), label);
+    // Rows: 30% as typed and 50% (Photo gallery's code height); the empty third row takes no space.
+    expectRowsAtLeast(view.rows, [30, 50], await screenHeight(page), label);
     expect(Math.abs(view.rowCols[0][0] - (view.box.width - 12) * 0.4), `${label} column 1`).toBeLessThanOrEqual(1);
     expectFills(await boxOf(viewBlock(page, KEY, "filters")), cellBox(view, { x: 0, y: 0, w: 1 }), `${label} filters`);
     expectFills(await boxOf(viewBlock(page, KEY, "gallery")), cellBox(view, { x: 0, y: 1, w: 2 }), `${label} list`);
 
     await edit(page);
     const frame = await measure(editGrid(page, KEY));
-    // Edit mode draws what view mode shows, in the editor's content area.
-    expect(frame.rowCols.map((cols) => cols.length)).toEqual(view.rowCols.map((cols) => cols.length));
+    // Edit mode draws what view mode shows, in the editor's content area, and the empty row.
+    expect(frame.rowCols.map((cols) => cols.length)).toEqual([...view.rowCols.map((cols) => cols.length), 1]);
     expect(Math.abs(frame.rowCols[0][0] / (frame.rowCols[0][0] + frame.rowCols[0][1]) - 0.4), label).toBeLessThan(0.005);
     await expect(emptyCell(page, 0, 1)).toBeVisible();
     await expect(editGrid(page, KEY).getByRole("button", { name: "Empty cell, row 3, column 1" })).toBeVisible();

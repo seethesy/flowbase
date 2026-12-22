@@ -1,7 +1,12 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import type { GoogleCalendarStatus } from "../../../shared/google-calendar";
-import { startEditing } from "../live-edit";
+import { eq } from "drizzle-orm";
+import { uiLayout } from "../../../worker/db/schema";
+import type { LayoutDoc } from "../../../shared/layout";
+import { browserDb } from "../database";
+import { saveAndExit, startEditing } from "../live-edit";
+import { boxOf, builtin, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
 import { expectNoCrowding } from "../no-crowding";
 
 // Settings › My settings: everyone's own settings, the Admin's included, with
@@ -138,4 +143,40 @@ test("My settings fits at 1280×800 with the editor open", async ({ page }) => {
   await expect(feed.getByRole("button", { name: "Copy address" })).toBeVisible();
   await expect(feed.getByRole("button", { name: "Turn off" })).toBeVisible();
   await expectNoCrowding(feed);
+});
+
+// A stored layout can lack its table and field box parts (one a migration
+// copied) and start with an empty row.
+test("My settings with an older stored layout shows no empty row, and a row removed or added in edit mode saves", async ({ page }) => {
+  const KEY = "settings.notifications";
+  const line = (height: number) => ({ height, cols: [10000], merges: [], stacks: [] });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await browserDb((db) => db.insert(uiLayout).values({
+    pageKey: KEY,
+    layout: { version: 8, grid: { rows: [line(200), line(300)] }, blocks: [builtin("email-settings", 0, 1)] } as unknown as LayoutDoc,
+  }));
+  const rows = () => browserDb(async (db) => ((await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0].layout as LayoutDoc).grid.rows.length);
+  await page.goto("/#/settings?view=notifications");
+  await expect(viewBlock(page, KEY, "email-settings")).toBeVisible();
+  const topOfCards = async () => (await boxOf(viewBlock(page, KEY, "email-settings"))).y - (await boxOf(viewGrid(page, KEY))).y;
+  expect(await topOfCards()).toBeLessThanOrEqual(12);
+
+  await startEditing(page);
+  const panel = await openGridPanel(page);
+  await expectNoCrowding(page.locator(".editor-top-bar"));
+  await expectNoCrowding(panel);
+  await panel.getByRole("button", { name: "Remove row 1", exact: true }).click();
+  await saveAndExit(page);
+  await page.reload();
+  await expect(viewBlock(page, KEY, "email-settings")).toBeVisible();
+  const kept = await rows();
+  expect(await topOfCards()).toBeLessThanOrEqual(12);
+
+  // A row added and left empty is kept for the editor and never drawn outside it.
+  const before = (await measure(viewGrid(page, KEY))).rows.length;
+  await startEditing(page);
+  await (await openGridPanel(page)).getByRole("button", { name: "+ Add row" }).click();
+  await saveAndExit(page);
+  expect(await rows()).toBe(kept + 1);
+  expect((await measure(viewGrid(page, KEY))).rows).toHaveLength(before);
 });

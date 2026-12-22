@@ -36,7 +36,7 @@ import {
 // each row has its own columns, shares of the content width at
 // every viewport; each row is its height in px at least (a saved
 // version 5 row converts at a 900 px reference screen); a stack holds short cards beside a tall one; empty
-// cells and rows keep their space; phones keep the arrangement; absent blocks
+// cells keep their space and empty rows take none; phones keep the arrangement; absent blocks
 // collapse their tracks; view mode has no editor chrome. Every card fills its
 // whole cell, so a row that grows stretches every card in it.
 // Record pages' grids span the full content width.
@@ -142,7 +142,7 @@ test("rows adding up to more than the screen make the page scroll; nothing is sq
   expect(await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight)).toBe(true);
 });
 
-test("a block fills its merged area and a stack's cells; an empty cell and an empty row keep their space", async ({ page }) => {
+test("a block fills its merged area and a stack's cells; an empty cell keeps its space and an empty row takes none", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   // Row 1 (40%): List fills both columns. Row 2 (30%): empty. Row 3 (30%):
   // Filters in a stack's first row, beside an empty cell.
@@ -154,10 +154,11 @@ test("a block fills its merged area and a stack's cells; an empty cell and an em
   await seed(page, doc);
   const screen = await screenHeight(page);
   const m = await measure(viewGrid(page, KEY));
-  expectRowsAtLeast(m.rows, [40, 30, 30], screen);
+  expectRowsAtLeast(m.rows, [40, 30], screen);
+  expect(m.rowCols[1]).toHaveLength(2);
   expectFills(await boxOf(viewBlock(page, KEY, "gallery")), cellBox(m, { x: 0, y: 0, w: 2 }), "list");
   const filters = await boxOf(viewBlock(page, KEY, "filters"));
-  const left = cellBox(m, { x: 0, y: 2, w: 1 });
+  const left = cellBox(m, { x: 0, y: 1, w: 1 });
   expect(Math.abs(filters.x - left.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(filters.width - left.width)).toBeLessThanOrEqual(1);
   expect(filters.height).toBeGreaterThanOrEqual(screen * 0.15 - 1);

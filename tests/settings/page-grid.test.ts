@@ -11,6 +11,7 @@ import {
   codeRow,
   convertV1,
   convertV2,
+  emptyRows,
   gridProblems,
   lineFolded,
   MAX_GRID_ROWS,
@@ -638,6 +639,24 @@ describe("rendering", () => {
     expect(pruned.items.map((i) => [i.id, i.at, i.sub])).toEqual([["a", undefined, undefined], ["s1", 1, 0]]);
   });
 
+  it("drops a page's rows that hold nothing, and keeps empty cells and rows a merged-down card covers", () => {
+    const items = [builtin("a", 0, 1), builtin("tall", 1, 2), builtin("off", 0, 5, 1, 1, { hidden: true })];
+    const rows = [
+      row([10000], 200),
+      row([5000, 5000], 300),
+      row([5000, 5000], 300, { downs: [{ x: 1, w: 1, h: 2 }] }),
+      row([5000, 5000], 310),
+      row([10000], 400),
+      row([10000], 500),
+    ];
+    expect([...emptyRows({ rows }, items)]).toEqual([0, 3, 4, 5]);
+    const shown = items.slice(0, 2);
+    const view = viewGrid({ rows }, shown, shown, emptyRows({ rows }, items));
+    expect(view.grid.rows.map((r) => r.height)).toEqual([300, 300, 310]);
+    expect(view.grid.rows[0].cols).toHaveLength(2);
+    expect(view.items.map((i) => [i.id, i.y])).toEqual([["a", 0], ["tall", 1]]);
+  });
+
   it("collapses a row or a sub-row whose cards are all folded", () => {
     const items = [builtin("a", 0, 0), builtin("b", 1, 0), builtin("s", 0, 0, 1, 1, { at: 1, sub: 0 })];
     expect(lineFolded(items, { y: 0 }, new Set(["a", "b", "s"]))).toBe(true);
@@ -670,6 +689,13 @@ describe("row heights in px", () => {
     expect(layoutDocSaveSchema.parse(older)).toEqual(doc);
     // The shortest and tallest version 5 rows stay within 40–2000 px.
     expect(asLatest(v5({ ...emptyLayout(), grid: { rows: [row([10000], 500), row([10000], 20000)] } })).grid.rows.map((r) => r.height)).toEqual([45, 1800]);
+  });
+
+  it.each([5, 6, 7, 8])("a stored version %i layout without its tables or field boxes reads with both", (version) => {
+    const stored = { version, grid: { rows: [row([10000], 500)] }, blocks: [builtin("notes", 0, 0)] } as unknown as Parameters<typeof asLatest>[0];
+    expect(asLatest(stored)).toMatchObject({ version: 8, tables: {}, fieldBoxes: {}, blocks: [builtin("notes", 0, 0)] });
+    const withTables = { ...stored, tables: { "venues.venue-list": { columns: [{ key: "name" }] } } } as unknown as Parameters<typeof asLatest>[0];
+    expect(asLatest(withTables)).toMatchObject({ tables: { "venues.venue-list": { columns: [{ key: "name" }] } }, fieldBoxes: {} });
   });
 
   it("PUT accepts versions 5 and 6 and stores 6; gridProblems names a height outside 40–2000 px", () => {
