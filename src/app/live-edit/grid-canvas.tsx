@@ -23,8 +23,6 @@ import {
   MAX_ROW,
   MIN_ROW,
   sameLine,
-  type GridDoc as AnyGridDoc,
-  downAt,
   sameSlot,
   lineFolded,
   slotKey,
@@ -41,20 +39,11 @@ import {
   type Slot,
 } from "../../../shared/page-grid";
 import {
-  addColumn,
-  addRow,
   allSlots,
   columnEdge,
   dragLineDivider,
-  duplicateRow,
-  equalColumns,
-  fitLineHeight,
-  removeRow,
   lineName,
   dropBlock,
-  mergeDown,
-  mergeDownProblem,
-  unmergeDown,
   nudgeFree,
   occupant,
   placeName,
@@ -66,6 +55,7 @@ import {
 } from "../../../shared/page-grid-edit";
 import { useEditor, useRegisterGrid, type GridHandle, type OrganizerTools, type PageTools, type Selection } from "./editor-context";
 import { fillStyle, GridLayout } from "./grid-layout";
+import { RowActionButtons, rowActions } from "./row-actions";
 import { actingTarget } from "./edit-guard";
 import { notePress, pointerPressing, pressTarget, selectByKeyboard, stepChildren } from "./selection-step";
 
@@ -138,30 +128,6 @@ export function measureGrid(gridKey: string) {
 export const rowElement = (gridKey: string, y: number) =>
   document.querySelector<HTMLElement>(`[role="group"][data-grid-key="${CSS.escape(gridKey)}"] > .grid-row[data-row="${y}"]`);
 
-// A row's quick actions, on the canvas's bar over the active row
-// and in the Grid panel. Each is one edit, so one undo step.
-// With a cell of the row picked or selected, Merge down (or
-// Unmerge) for it; disabled, with the reason, where it can't merge down.
-export type RowAction = { label: string; run: () => GridResult<AnyGridDoc>; disabled?: string };
-export function rowActions<D extends AnyGridDoc>(doc: D, y: number, names: Names, measure: () => number, cell?: Slot): RowAction[] {
-  const row = doc.grid.rows[y];
-  const mine = cell && cell.y === y && !inStack(cell) ? cell : undefined;
-  const merge: RowAction[] = !mine
-    ? []
-    : downAt(doc.grid, mine)
-      ? [{ label: "Unmerge down", run: () => unmergeDown(doc, mine, names) }]
-      : [{ label: "Merge down", run: () => mergeDown(doc, mine, names), disabled: mergeDownProblem(doc, mine, names) }];
-  return [
-    ...merge,
-    { label: "+ Row above", run: () => addRow(doc, {}, y, y) },
-    { label: "+ Row below", run: () => addRow(doc, {}, y + 1, y) },
-    { label: "+ Column", run: () => addColumn(doc, { y }, row?.cols.length ?? 0) },
-    { label: "Equal columns", run: () => equalColumns(doc, { y }) },
-    { label: "Fit content", run: () => fitLineHeight(doc, { y }, measure()) },
-    { label: "Duplicate row", run: () => duplicateRow(doc, y) },
-    { label: "Delete row", run: () => removeRow(doc, {}, y, names) },
-  ];
-}
 export const cellCrumb = (slot: Slot) => (slot.w > 1 ? `Columns ${slot.x + 1}–${slot.x + slot.w}` : `Column ${slot.x + 1}`);
 // The breadcrumb from a grid's owner down to a cell.
 export function slotCrumbs(doc: GridDoc, slot: Slot): string[] {
@@ -992,11 +958,10 @@ export function GridCanvas<I extends GridItem>({
       >
         {!sub && (
           <div className="layout-row-actions" role="toolbar" aria-label={`Row ${ref.y + 1} actions`}>
-            {rowActions(doc, ref.y, names, () => contentHeight(rowElement(gridKey, ref.y)), held).map((action) => (
-              <button key={action.label} type="button" disabled={Boolean(action.disabled)} title={action.disabled} onClick={() => run(action.run() as GridResult<GridDoc<I>>)}>
-                {action.label}
-              </button>
-            ))}
+            <RowActionButtons
+              actions={rowActions(doc as GridDoc, ref.y, names, () => contentHeight(rowElement(gridKey, ref.y)), held)}
+              onRun={(result) => run(result as GridResult<GridDoc<I>>)}
+            />
           </div>
         )}
         <div className="layout-col-labels">

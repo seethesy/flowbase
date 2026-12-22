@@ -991,8 +991,16 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   10 px, Shift 50). Each value is one click from an exact entry; these size
   labels are 11 px. Empty cells show "+".
 - **Active row**: the row under the pointer or holding the selection
-  is tinted and its **quick actions** bar offers + Row above, + Row below,
-  + Column, Equal columns, Fit content, Duplicate row and Delete row. The bar
+  is tinted and its **quick actions** bar (`row-actions.tsx`) offers **Add
+  Row** (Above, Below), **Add Column** (Left, Right), **Delete Column**, Equal
+  Columns, Fit Content, Duplicate Row and Delete Row, after Merge Down (or
+  Unmerge Down) when a cell of the row is picked or selected. Add Row and Add
+  Column open under the pointer, or with Enter or ↓ on them. Add Column goes
+  beside the picked cell's column (for a merged cell or a stack, all the
+  columns it covers); with no cell picked, Left is the row's start and Right
+  its end. Delete Column removes the picked cell's column, refused while an
+  element sits only in it, as Delete Row is for a row; with no cell picked or
+  one column left it is off and says why. The bar
   sits flush on the row's top edge at its right end and is part of the row's
   hover area, so moving the pointer up from the row into the bar keeps it
   open (on the row's lower edge it stays closed); it draws over the column
@@ -1001,10 +1009,10 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 - **Grid tab** (`grid-map.tsx`): **Grid actions** on top, then the
   **Layout map**. Actions: **Show grid lines** and **Snap to grid** (Alt while
   dragging flips it; dropping with snap off makes the element Free there);
-  the picked cells' Merge, Split merged cell, Merge down / Unmerge down and
-  Unstack; the active row's exact height and column %, "+ Column", remove a
-  column, "Split a cell ▾", its stack rows, Remove row and its quick actions
-  (without a second "+ Column"); one-line hints say what Merge down
+  the picked cells' Merge Cells, Split Merged Cell, Merge Down / Unmerge Down
+  and Unstack; the active row's exact height and column %, remove a column,
+  "Split a cell ▾", its stack rows (each with Add Column), Remove row and the
+  same quick actions as its bar; one-line hints say what Merge Down
   and Split a cell do;
   "+ Add row" (180 px). The map draws the grid small, row by row (0.14 of the
   row heights, at least 26 px), each cell showing its element's title. A click
@@ -1308,13 +1316,13 @@ Each page grid registers its `PageTools` (nested grids too).
   `layout-deletion.test.ts`, `layout-editability.test.ts`, `table-filters.test.ts`,
   `filter-bar-editing.test.tsx`,
   `navigation-layout.test.ts`, `edit-history.test.ts`.
-- Controls and looks: `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
+- Controls and looks: `row-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
   `layout-blocks.test.ts`, `spacing-presets.test.tsx`, `layout-spacing.test.tsx`,
   `card-builder.test.tsx`, `record-edit-boxes.test.tsx`.
 - Playwright (`tests/e2e/settings/`): `editor-shell.spec.ts`,
   `page-grid-render.spec.ts`, `page-grid-editor.spec.ts`,
-  `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `free-placement.spec.ts`,
+  `row-actions.spec.ts`, `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `free-placement.spec.ts`,
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
   `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid

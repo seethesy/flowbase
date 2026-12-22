@@ -61,7 +61,7 @@ test("a new Card under a built-in dashboard card has its heading size and its le
   expect((await stored(DASH))!.blocks.find((block) => block.id === id)?.style).toBeUndefined();
 });
 
-test("a new Note says Note once; its Grid tab is Inside this card with one + Column and hints; Show header has room", async ({ page }) => {
+test("a new Note says Note once; its Grid tab is Inside this card with one Add Column and hints; Show header has room", async ({ page }) => {
   await seedDashboard(page);
   await startEditing(page);
   const content = await addCard(page, "Note");
@@ -76,10 +76,9 @@ test("a new Note says Note once; its Grid tab is Inside this card with one + Col
   const grid = await inspectorTab(page, "Grid");
   await expect(grid.getByText("Inside this card", { exact: true })).toBeVisible();
   await expect(grid.getByText(/^Grid: /)).toHaveCount(0);
-  // The row's own "+ Column" (named "Add a column to row 1"), and no second one in its quick actions.
-  await expect(grid.getByRole("button", { name: /^Add a column to/ })).toHaveCount(1);
-  await expect(grid.getByRole("button", { name: "+ Column", exact: true })).toHaveCount(0);
-  await expect(grid.getByText("Merge down: the picked cell takes in the cell below it.")).toBeVisible();
+  // Columns are added in one place: the row's quick actions.
+  await expect(grid.getByRole("button", { name: /Add Column/ })).toHaveCount(1);
+  await expect(grid.getByText("Merge Down: the picked cell takes in the cell below it.")).toBeVisible();
   await expect(grid.getByText("Split a cell: one cell of this row becomes two, one above the other.")).toBeVisible();
   await expectNoCrowding(grid.getByRole("group", { name: "Picked cells" }));
   await saveAndExit(page);

@@ -16,6 +16,7 @@ import {
   expectSameBox,
   GAP,
   measure,
+  addColumn,
   gridRow,
   openGridPanel,
   pressFrame,
@@ -54,15 +55,15 @@ async function author(page: Page) {
   await page.goto(PATH);
   await edit(page);
   const panel = await openGridPanel(page);
-  await panel.getByRole("button", { name: "Add a column to row 1" }).click();
-  await (await gridRow(page, 2)).getByRole("button", { name: "Add a column to row 2" }).click();
+  await addColumn(page, 1);
+  await addColumn(page, 2);
   await panel.getByRole("button", { name: "+ Add row" }).click();
-  // Pick List's cell and the empty one beside it, then Merge.
+  // Pick List's cell and the empty one beside it, then Merge Cells.
   await pressFrame(editBlock(page, KEY, "gallery"));
   await emptyCell(page, 1, 1).click({ modifiers: ["Shift"] });
   // Selecting List showed the dock's Inspector tab; the Grid panel's comes back.
   await openGridPanel(page);
-  await panel.getByRole("button", { name: "Merge", exact: true }).click();
+  await panel.getByRole("button", { name: "Merge Cells", exact: true }).click();
   await expect(editorBar(page).getByRole("status")).toHaveText("Merge row 2, columns 1–2; Photo gallery fills it.");
   await exact(page, "Row 1 height (px)", "270");
   await exact(page, "Row 1, column 1 width (%)", "40");

@@ -47,8 +47,8 @@ test("the Grid tab has actions on top and a map below; a map click selects; Merg
   await expectNoCrowding(actions);
 
   // Photo filters reaches down over the empty cell below it.
-  await actions.getByRole("button", { name: "Merge down" }).click();
-  await expect(actions.getByRole("button", { name: "Unmerge down" })).toBeVisible();
+  await actions.getByRole("button", { name: "Merge Down" }).click();
+  await expect(actions.getByRole("button", { name: "Unmerge Down" })).toBeVisible();
   await saveAndExit(page);
   const doc = (await stored())!;
   expect(doc.version).toBe(8);

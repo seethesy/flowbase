@@ -6025,6 +6025,57 @@ html:has(body.workspace-dock) {
 .layout-row-actions button:focus-visible {
   background: color-mix(in srgb, var(--on-fill) 20%, transparent);
 }
+.layout-row-actions button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Add Row and Add Column (row-actions.tsx): their choices open right under
+   the button, touching it, so the pointer can go down into them. */
+.layout-row-menu {
+  position: relative;
+  display: inline-flex;
+}
+.layout-row-menu > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.layout-row-menu.is-open .layout-row-menu-arrow {
+  transform: rotate(90deg);
+}
+.layout-row-menu-items {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: var(--z-page-menu);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 0 6px 6px 6px;
+  background: var(--editor);
+  box-shadow: 0 6px 18px var(--float-shadow);
+}
+.layout-row-menu-items button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--on-fill);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.layout-row-menu-items button:hover,
+.layout-row-menu-items button:focus-visible {
+  background: color-mix(in srgb, var(--on-fill) 20%, transparent);
+}
+/* Open, the choices draw over the row's selected element. */
+.layout-line-guides:has(.layout-row-menu.is-open) {
+  z-index: var(--z-page-menu);
+}
 /* Fit content: for a moment, the row with no set height and nothing stretched. */
 .grid-row.is-measuring {
   min-height: 0 !important;

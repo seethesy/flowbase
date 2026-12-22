@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -41,8 +41,9 @@ import {
   type DropTarget,
 } from "../../../shared/page-grid-edit";
 import { useEditor, type GridHandle } from "./editor-context";
-import { cellCrumb, contentHeight, pct, rowActions, rowElement } from "./grid-canvas";
+import { cellCrumb, contentHeight, pct, rowElement } from "./grid-canvas";
 import { Choice } from "./inspector-controls";
+import { RowActionButtons, rowActions } from "./row-actions";
 
 // The Grid tab, for the page's grid in the editor panel and for an
 // organizer's inner grid in its inspector. One actions section on top (add a
@@ -106,14 +107,14 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
           <span>{cell ? `Picked: ${where}` : "Click a cell in the map (Shift-click another in its row to merge them)."}</span>
           <div className="editor-grid-buttons">
             <Button variant="outline" disabled={!picked || picked.w < 2 || Boolean(merge)} onClick={() => picked && run(mergeCells(doc, picked, grid.names))}>
-              Merge
+              Merge Cells
             </Button>
             <Button variant="outline" disabled={!merge} onClick={() => cell && run(unmergeRegion(doc, cell, grid.names))}>
-              Split merged cell
+              Split Merged Cell
             </Button>
             {down ? (
               <Button variant="outline" onClick={() => rowCell && run(unmergeDown(doc, rowCell, grid.names))}>
-                Unmerge down
+                Unmerge Down
               </Button>
             ) : (
               <Button
@@ -122,7 +123,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
                 title={rowCell ? mergeDownProblem(doc, rowCell, grid.names) : "Pick a cell first."}
                 onClick={() => rowCell && run(mergeDown(doc, rowCell, grid.names))}
               >
-                Merge down
+                Merge Down
               </Button>
             )}
             {stack ? (
@@ -133,7 +134,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
           </div>
         </div>
         {/* the two actions named in jargon, each in one line. */}
-        <p className="muted layout-inspector-hint editor-grid-hint">Merge down: the picked cell takes in the cell below it.</p>
+        <p className="muted layout-inspector-hint editor-grid-hint">Merge Down: the picked cell takes in the cell below it.</p>
         {row && (
           <div className="editor-grid-active" role="group" aria-label={`Row ${y + 1}`}>
             <LineControls grid={grid} refAt={{ y }} line={row} title={`Row ${y + 1}`} />
@@ -160,12 +161,11 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
             <p className="muted layout-inspector-hint editor-grid-hint">Split a cell: one cell of this row becomes two, one above the other.</p>
             {/* the canvas bar's quick actions, for this row (Merge down is under Picked cells). */}
             <div className="editor-grid-row-quick" role="group" aria-label={`Row ${y + 1} quick actions`}>
-              {/* + Column is the row's own button above, once. */}
-              {rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y))).filter((action) => action.label !== "+ Column").map((action) => (
-                <Button key={action.label} variant="ghost" disabled={Boolean(action.disabled)} title={action.disabled} onClick={() => run(action.run())}>
-                  {action.label}
-                </Button>
-              ))}
+              <RowActionButtons
+                panel
+                actions={rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y)), cell ?? undefined).filter((action) => !["Merge Down", "Unmerge Down"].includes(action.label))}
+                onRun={run}
+              />
             </div>
           </div>
         )}
@@ -181,7 +181,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
   );
 }
 
-// A row's (or a stack row's) height and columns, exactly; + Column.
+// A row's (or a stack row's) height and columns, exactly.
 function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: LineRef; line: GridLine; title: string }) {
   const name = refAt.sub !== undefined ? `Stack row ${refAt.sub + 1} in row ${refAt.y + 1}` : `Row ${refAt.y + 1}`;
   // A column is a % (basis points); a row's height is px.
@@ -228,9 +228,13 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
           </span>
         ))}
       </span>
-      <Button variant="outline" aria-label={`Add a column to ${name.toLowerCase()}`} onClick={() => grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
-        + Column
-      </Button>
+      {/* A row's own columns are added with its quick actions below. */}
+      {refAt.sub !== undefined && (
+        <Button variant="outline" aria-label={`Add Column to ${name.toLowerCase()}`} onClick={() => grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
+          <Plus size={13} aria-hidden="true" />
+          Add Column
+        </Button>
+      )}
     </div>
   );
 }

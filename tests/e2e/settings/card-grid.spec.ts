@@ -4,7 +4,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import type { Locator } from "@playwright/test";
-import { boxOf, builtin, edit, editBlock, eventColumnsDoc, gridDoc, openGridPanel, putLayout, save, screenHeight, selectBlock, viewBlock, type Box } from "./page-grid-helpers";
+import { addColumn, boxOf, builtin, edit, editBlock, eventColumnsDoc, gridDoc, openGridPanel, putLayout, save, screenHeight, selectBlock, viewBlock, type Box } from "./page-grid-helpers";
 import { uiLayout } from "../../../worker/db/schema";
 import { editorBar, phoneToggle, select, inspector, inspectorTab } from "../live-edit";
 import { answerDialog } from "../dialog";
@@ -136,11 +136,12 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   await select(page, editor.locator(".layout-card-box-frame").first(), "Event");
   let panel = await openGridPanel(page);
   await expect(panel.getByText("Grid: Fields of event-facts: grid")).toBeVisible();
-  await panel.getByRole("button", { name: "Add a column to row 1" }).click();
-  const width = panel.getByRole("textbox", { name: "Row 1, column 3 width (%)" });
+  // Right of the picked box: the row's second column.
+  await addColumn(page, 1);
+  const width = panel.getByRole("textbox", { name: "Row 1, column 2 width (%)" });
   await width.fill("30");
   await width.press("Enter");
-  await expect(panel.getByRole("textbox", { name: "Row 1, column 3 width (%)" })).toHaveValue("30");
+  await expect(panel.getByRole("textbox", { name: "Row 1, column 2 width (%)" })).toHaveValue("30");
   // Row 2 keeps its two columns.
   await expect(panel.getByRole("textbox", { name: "Row 2, column 3 width (%)" })).toHaveCount(0);
 
@@ -153,7 +154,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   await content.getByRole("button", { name: "+ Add a field" }).click();
   await content.getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Servings", exact: true }).click();
   const servings = editor.locator(".layout-card-box-frame").filter({ hasText: "Servings" });
-  await expect(servings).toHaveAttribute("aria-label", /^Servings, row 1, column 3/);
+  await expect(servings).toHaveAttribute("aria-label", /^Servings, row 1, column 2/);
 
   // Move the title ("Event") one cell right with the keyboard: it swaps with the box there.
   // By its label: focused, it is selected and its mini toolbar adds text.
@@ -185,7 +186,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   const cols = await columns();
   expect(cols).toHaveLength(3);
   const total = cols.reduce((a, b) => a + b, 0);
-  expect(Math.abs(cols[2] / total - 0.3)).toBeLessThan(0.01);
+  expect(Math.abs(cols[1] / total - 0.3)).toBeLessThan(0.01);
   await expect(card.locator("> .grid-row").nth(1).locator("> .grid-stack")).toHaveCount(1);
   await context.close();
 });

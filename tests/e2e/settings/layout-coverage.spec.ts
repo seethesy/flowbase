@@ -4,7 +4,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { choose } from "../dropdown";
 import { fallGala, juniper, lead } from "../fixtures";
 import { seedLeads, seedRecords } from "../database";
-import { dragPoint, gridRow } from "./page-grid-helpers";
+import { addColumn, dragPoint } from "./page-grid-helpers";
 import { cancelEvent, editEvent } from "../event-page";
 import { editPage, editorBar, saveAndExit, tool, tableSettings, blockTab, addCard, addTile, cardContent, inspector, inspectorTab, select, setCardHeading, styleSection } from "../live-edit";
 
@@ -43,7 +43,7 @@ test("an Admin moves and resizes a built-in card, saves, and another user sees i
   await expect(frame).toBeVisible();
   const before = (await frame.boundingBox())!;
   const rowNumber = /, row (\d+)/.exec((await frame.getAttribute("aria-label")) ?? "")?.[1] ?? "1";
-  await (await gridRow(page, rowNumber)).getByRole("button", { name: `Add a column to row ${rowNumber}`, exact: true }).click();
+  await addColumn(page, rowNumber);
   const resized = (await frame.boundingBox())!;
   expect(resized.width).toBeLessThan(before.width * 0.75);
   // From the frame's own edge, clear of the card's controls, to the empty cell.

@@ -298,18 +298,19 @@ test("the active row's quick actions add a row, even its columns and refuse to d
   await edit(page);
   await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
   const bar = page.getByRole("toolbar", { name: "Row 1 actions" });
-  await bar.getByRole("button", { name: "Equal columns" }).click();
+  await bar.getByRole("button", { name: "Equal Columns" }).click();
   await expect(colLabels(page, 1)).toHaveText(["50%", "50%"]);
-  await bar.getByRole("button", { name: "+ Row below" }).click();
+  await bar.getByRole("button", { name: "Add Row" }).hover();
+  await bar.getByRole("menuitem", { name: "Below" }).click();
   await expect(editorBar(page).getByRole("status")).toContainText("180 px tall");
   await expect(editGrid(page, KEY).locator(".layout-line-guides:not(.is-sub)")).toHaveCount(3);
   // The new row is empty, with row 1's columns.
   await expect(colLabels(page, 2)).toHaveText(["50%", "50%"]);
-  await bar.getByRole("button", { name: "Delete row" }).click();
+  await bar.getByRole("button", { name: "Delete Row" }).click();
   await expect(editorBar(page).getByRole("status")).toContainText("Move Photo filters out of row 1 first.");
   // The same actions are in the Grid panel.
   const panel = await gridRow(page, 2);
-  await expect(panel.getByRole("group", { name: "Row 2 quick actions" }).getByRole("button", { name: "Fit content" })).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Row 2 quick actions" }).getByRole("button", { name: "Fit Content" })).toBeVisible();
   await save(page);
   const layout = await stored();
   expect(layout.grid.rows.map((r) => [r.height, r.cols])).toEqual([[225, [5000, 5000]], [180, [5000, 5000]], [225, [10000]]]);
