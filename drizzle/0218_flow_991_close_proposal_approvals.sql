@@ -6,5 +6,5 @@ WHERE "subject_type" = 'proposal_version' AND "status" = 'pending';--> statement
 -- "Approval decided", and nobody's choices or the urgent list name it.
 UPDATE "notifications" SET "type" = 'approval_decided' WHERE "type" = 'proposal_approved';--> statement-breakpoint
 DELETE FROM "notification_preferences" WHERE "type" = 'proposal_approved';--> statement-breakpoint
-UPDATE "settings" SET "value" = jsonb_set("value", '{urgentNotificationTypes}', "value"->'urgentNotificationTypes' - 'proposal_approved')
+UPDATE "settings" SET "value" = jsonb_set("value", '{urgentNotificationTypes}', ("value"->'urgentNotificationTypes') - 'proposal_approved')
 WHERE "key" = 'defaults' AND jsonb_typeof("value"->'urgentNotificationTypes') = 'array' AND "value"->'urgentNotificationTypes' ? 'proposal_approved';
