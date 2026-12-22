@@ -1,7 +1,7 @@
 import { test, expect } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
 import { startEditing, cancelEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { browserDb, seedInventory, seedLeads, seedRecords } from "../database";
 import { chairs, fallGala, juniper, lead } from "../fixtures";
 import { invoices } from "../../../worker/db/schema";
@@ -59,7 +59,8 @@ test("Company settings' tabs sit above Business settings", async ({ page }) => {
   await expect(title).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Company settings pages" });
   expect((await box(tabs)).y + (await box(tabs)).height).toBeLessThanOrEqual((await box(title)).y + 1);
-  await editorOpenFits(page, tabs);
+  await startEditing(page);
+  await expectNoCrowdingInRow(tabs);
 });
 
 test("the six tables show their last column or a fade, and the pager is one line", async ({ page }) => {

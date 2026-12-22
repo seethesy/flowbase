@@ -3,7 +3,7 @@ import { browserDb, collectUsage } from "../database";
 import { answerDialog } from "../dialog";
 import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 import { businessToday } from "../../../shared/time";
 import { personCode, reportPeople, seedReport, weeksBefore } from "../../fixtures/app-usage-report";
@@ -151,7 +151,7 @@ test("App analytics fits at 1280×800 with the editor open and at 390 px without
   await expectNoCrowding(page.locator(".analytics-filters"));
   await expectNoCrowding(panel(page).locator(".analytics-tiles"));
   await expectNoCrowding(card(page, "Collection"));
-  await expectNoCrowding(page.getByRole("navigation", { name: "Company settings pages" }));
+  await expectNoCrowdingInRow(page.getByRole("navigation", { name: "Company settings pages" }));
 
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });

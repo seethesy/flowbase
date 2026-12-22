@@ -66,3 +66,11 @@ export async function expectNoCrowding(root: Locator, minGap = MIN_GAP) {
   await expect(root).toBeVisible();
   expect(await crowdingIn(root, minGap)).toEqual([]);
 }
+
+// A row that scrolls sideways when it is long (a heading's tabs, each with its
+// "Who sees" eye while the editor is open): controls past its edge are reached
+// by scrolling, so only overlaps and tight gaps count.
+export async function expectNoCrowdingInRow(row: Locator, minGap = MIN_GAP) {
+  await expect(row).toBeVisible();
+  expect((await crowdingIn(row, minGap)).filter((problem) => problem.kind !== "outside")).toEqual([]);
+}

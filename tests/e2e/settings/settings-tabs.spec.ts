@@ -5,7 +5,7 @@ import { browserDb } from "../database";
 import { uiLayout } from "../../../worker/db/schema";
 import { halfWidthAndMove } from "./page-grid-helpers";
 import { saveAndExit, startEditing, phoneToggle } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { choose } from "../dropdown";
 
 // Company settings: a sidebar heading with one page per tab.
@@ -128,7 +128,7 @@ test("Lists, Events, Inventory and Imports fit at 1280×800 with the editor open
     const panel = page.locator("#record-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
-    await expectNoCrowding(tabRow(page));
+    await expectNoCrowdingInRow(tabRow(page));
     await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
   }
 });
@@ -169,7 +169,7 @@ test("a Company settings page and its tabs fit at 1280×800 with the editor open
   await expect(page.getByRole("heading", { name: "Company profile" })).toBeVisible();
   await startEditing(page);
   await expect(tabRow(page).getByRole("link")).toHaveCount(companyTabs.length);
-  await expectNoCrowding(tabRow(page));
+  await expectNoCrowdingInRow(tabRow(page));
   await expectNoCrowding(page.locator(".fixed-page-header"));
 });
 
