@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, max, or, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { SalesRow } from "../../../shared/sales";
 import type { DbLike } from "../../db/client";
-import { approvalRequests, auditLog, clients, communications, events, leads, payments, tasks, paymentScheduleItems, proposalMappings, proposals, proposalVersionMappings, proposalVersions, users, salesViews } from "../../db/schema";
+import { auditLog, clients, communications, events, leads, payments, tasks, paymentScheduleItems, proposalMappings, proposals, proposalVersionMappings, proposalVersions, users, salesViews } from "../../db/schema";
 import { forbidden, notFound, ApiError } from "../../hono";
 import { visibleClients } from "./clients";
 import { leadSalespeopleOf, salespeopleOf } from "./salespeople";
@@ -45,14 +45,9 @@ export async function salesDataset(db: DbLike, actor: Actor) {
     eventIds.length ? db.select().from(payments).where(and(inArray(payments.eventId, eventIds), isNull(payments.archivedAt))) : [],
   ]);
   const proposalIds = proposalRows.map((row) => row.id);
-  const currentVersionIds = proposalRows.map((row) => row.currentVersionId).filter((id): id is string => Boolean(id));
-  const [mappingRows, versionRows, approvalRows] = await Promise.all([
+  const [mappingRows, versionRows] = await Promise.all([
     proposalIds.length ? db.select().from(proposalMappings).where(inArray(proposalMappings.proposalId, proposalIds)) : [],
     proposalIds.length ? db.select().from(proposalVersions).where(and(inArray(proposalVersions.proposalId, proposalIds), eq(proposalVersions.status, "ready"))) : [],
-    currentVersionIds.length ? db.select({ subjectId: approvalRequests.subjectId, status: approvalRequests.status, createdAt: approvalRequests.createdAt })
-      .from(approvalRequests).where(and(eq(approvalRequests.subjectType, "proposal_version"),
-        inArray(approvalRequests.subjectId, currentVersionIds)))
-      .orderBy(asc(approvalRequests.createdAt)) : [],
   ]);
   const visibleIds = [...clientRows, ...eventRows, ...leadRows, ...proposalRows].map((row) => row.id);
   const activities = visibleIds.length ? await db.select({ entityType: auditLog.entityType, entityId: auditLog.entityId, at: max(auditLog.createdAt) })
@@ -92,7 +87,6 @@ export async function salesDataset(db: DbLike, actor: Actor) {
   const received = sumBy(paymentRows, (row) => row.eventId, (row) => row.amountCents);
   const mappings = new Map(mappingRows.map((row) => [row.proposalId, row]));
   const currentVersions = new Map(versionRows.map((row) => [row.id, row]));
-  const latestApprovals = new Map(approvalRows.map((row) => [row.subjectId, row.status]));
   const proposalsByLead = new Map<string, typeof proposalRows>();
   for (const proposal of proposalRows) proposalsByLead.set(proposal.leadId, [...(proposalsByLead.get(proposal.leadId) ?? []), proposal]);
   for (const list of proposalsByLead.values()) list.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
@@ -134,14 +128,13 @@ export async function salesDataset(db: DbLike, actor: Actor) {
     rows.push({ ...common, id: lead.id, kind: "lead", title: leadTitle(lead.eventName, lead.name), stage: lead.status,
       ownerId: lead.assignedSalespersonId, owner: owners.get(lead.assignedSalespersonId ?? "") ?? null,
       ...money(event?.id ?? null, leadTotal(lead.id)), lastActivity: last("lead", lead.id, lead.updatedAt),
-      nextFollowUp: nextFollowUp("lead", lead.id), proposalStage: null, versionNumber: null, approvalStatus: null });
+      nextFollowUp: nextFollowUp("lead", lead.id), proposalStage: null, versionNumber: null });
     for (const proposal of proposalsByLead.get(lead.id) ?? []) rows.push({
       ...common, nextFollowUp: null, id: proposal.id, kind: "proposal", title: proposal.title,
       stage: proposal.stage, ownerId: proposal.assignedSalespersonId,
       owner: owners.get(proposal.assignedSalespersonId ?? "") ?? null,
       ...money(event?.id ?? null, proposalTotal(proposal)), lastActivity: last("proposal", proposal.id, proposal.updatedAt),
       proposalStage: proposal.stage, versionNumber: currentVersions.get(proposal.currentVersionId ?? "")?.number ?? null,
-      approvalStatus: latestApprovals.get(proposal.currentVersionId ?? "") ?? null,
     });
   }
   for (const client of clientRows) rows.push({
@@ -150,7 +143,7 @@ export async function salesDataset(db: DbLike, actor: Actor) {
     ownerId: client.assignedSalespersonId, owner: owners.get(client.assignedSalespersonId ?? "") ?? null,
     source: null, totalCents: null, receivedCents: null, balanceCents: null,
     lastActivity: last("client", client.id, client.updatedAt), nextFollowUp: nextFollowUp("client", client.id), bookedAt: null,
-    eventStatus: null, leadStatus: null, proposalStage: null, versionNumber: null, approvalStatus: null,
+    eventStatus: null, leadStatus: null, proposalStage: null, versionNumber: null,
   });
   for (const event of eventRows) {
     const lead = event.leadId ? leadById.get(event.leadId) ?? null : null;
@@ -163,7 +156,7 @@ export async function salesDataset(db: DbLike, actor: Actor) {
       bookedAt: event.bookedAt?.toISOString() ?? null, eventStatus: event.status, leadStatus: lead?.status ?? null,
       ownerId: event.assignedSalespersonId, owner: owners.get(event.assignedSalespersonId ?? "") ?? null,
       ...money(event.id, eventTotal(event.id)), lastActivity: last("event", event.id, event.updatedAt), nextFollowUp: nextFollowUp("event", event.id),
-      proposalStage: null, versionNumber: null, approvalStatus: null,
+      proposalStage: null, versionNumber: null,
     });
   }
   return { rows, clientRows, eventRows, proposalRows, versionRows, money, eventTotal };

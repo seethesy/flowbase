@@ -1520,6 +1520,20 @@
       "when": 1797896765728,
       "tag": "0216_flow_934_notes_store",
       "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1797963602992,
+      "tag": "0217_flow_991_notification_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1797963613269,
+      "tag": "0218_flow_991_close_proposal_approvals",
+      "breakpoints": true
     }
   ]
 }

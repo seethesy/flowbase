@@ -342,7 +342,7 @@ const upload = async (
   );
 };
 
-describe("proposal approval, revision, booking and addendum", () => {
+describe("proposal sending, revision, booking and addendum", () => {
   const mapping = (versionId: string, guestCount: string, rentalId: string) => ({
     versionId, totalCents: 100_000, fields: { guestCount: { value: guestCount, sourceBlockId: null } },
     lines: [{ id: "chairs", kind: "rental", section: "", name: "Chairs", notes: "", quantity: 20, sourceBlockId: null, catalogId: rentalId, notTracked: false }],
@@ -352,37 +352,30 @@ describe("proposal approval, revision, booking and addendum", () => {
     const response = await sam.call("PUT", `/api/proposals/${proposalId}/mapping`, data);
     expect(response.status, await response.clone().text()).toBe(200);
   };
-  const submit = async (proposalId: string) => {
-    const response = await sam.call("POST", `/api/proposals/${proposalId}/submit`, {});
-    expect(response.status, await response.clone().text()).toBe(200);
-    return (await response.json()) as ProposalDetail;
-  };
-  const approve = async (id: string) => {
-    const response = await admin.call("POST", `/api/approvals/${id}/approve`, { comment: "Ready" });
-    expect(response.status, await response.clone().text()).toBe(200);
-  };
   const sendProposal = async (id: string) => {
     const response = await sam.call("POST", `/api/proposals/${id}/sent`, { sentAt: "2026-11-01T12:00:00.000Z", method: "email" });
     expect(response.status, await response.clone().text()).toBe(200);
   };
 
-  it("requires current approval, creates a hold, diffs a revision and preserves first booking order", async () => {
+  it("records a version as sent with no approval step, creates a hold, diffs a revision and preserves first booking order", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
     const [item] = await insertItems(db, { name: "Chairs", kind: "rental", category: "Furniture" });
+    const contract = { signedAt: "2026-11-02T12:00:00.000Z", clientSigner: "Client", salespersonSigner: "Sam", cardOnFile: true, cardLast4: "1234", attachmentId: null, noFullCardNumberConfirmed: false };
+    // With no version there is nothing to send, and an unsent one can't be signed.
+    const empty = await sam.call("POST", `/api/proposals/${proposal.id}/sent`, { sentAt: "2026-11-01T12:00:00.000Z", method: "email" });
+    expect(empty.status).toBe(409);
+    expect((await empty.json()).error).toMatchObject({ code: "VERSION_REQUIRED", message: "Add a version of the proposal first." });
     const first = await upload(proposal, { docx: docx() });
     await setMapping(proposal.id, mapping(first.versions[0].id, "100", item.id));
-    expect((await sam.call("POST", `/api/proposals/${proposal.id}/sent`, { sentAt: "2026-11-01T12:00:00.000Z", method: "email" })).status).toBe(409);
-    const submitted = await submit(proposal.id);
-    expect(submitted.approval?.status).toBe("pending");
-    await approve(submitted.approval!.id);
+    expect((await sam.call("POST", `/api/proposals/${proposal.id}/contracts`, contract)).status).toBe(409);
     await sendProposal(proposal.id);
+    expect(await db.select().from(schema.approvalRequests)).toEqual([]);
     // A sent proposal never pulls a lead at Closing, or its event, back.
     expect((await leadOf(event)).status).toBe("closing");
     expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).status).toBe("pending");
     const [hold] = await db.select().from(schema.reservations);
     expect(hold).toMatchObject({ eventId: event.id, itemId: item.id, quantity: 20, status: "tentative" });
-    const contract = { signedAt: "2026-11-02T12:00:00.000Z", clientSigner: "Client", salespersonSigner: "Sam", cardOnFile: true, cardLast4: "1234", attachmentId: null, noFullCardNumberConfirmed: false };
     expect((await sam.call("POST", `/api/proposals/${proposal.id}/contracts`, { ...contract, cardLast4: "12345" })).status).toBe(400);
     expect((await sam.call("POST", `/api/proposals/${proposal.id}/contracts`, contract)).status).toBe(201);
     const allContracts = await sam.send<{ eventId: string; eventTitle: string; openAddendums: number }[]>("GET", "/api/proposals/contracts/all");
@@ -399,7 +392,6 @@ describe("proposal approval, revision, booking and addendum", () => {
     await setMapping(proposal.id, mapping(second.versions[0].id, "120", item.id));
     const revised = await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`);
     expect(revised.changeLog.filter((change) => change.path === "fields.guestCount")).toMatchObject([{ oldValue: 100, newValue: 120 }]);
-    await approve((await submit(proposal.id)).approval!.id);
     await sendProposal(proposal.id);
     expect((await sam.call("POST", `/api/proposals/${proposal.id}/contracts`, { ...contract, signedAt: "2026-11-05T12:00:00.000Z" })).status).toBe(201);
     expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).bookedAt).toBe(contract.signedAt);
@@ -423,7 +415,6 @@ describe("proposal approval, revision, booking and addendum", () => {
     const [item] = await insertItems(db, { name: "Chairs", kind: "rental", category: "Furniture" });
     const first = await upload(proposal, { docx: docx() });
     await setMapping(proposal.id, mapping(first.versions[0].id, "100", item.id));
-    await approve((await submit(proposal.id)).approval!.id);
     await sendProposal(proposal.id);
     // Sent while the lead has no event: nothing to hold the chairs for yet.
     expect(await db.select().from(schema.reservations)).toEqual([]);
@@ -465,7 +456,6 @@ describe("proposal approval, revision, booking and addendum", () => {
     const [item] = await insertItems(db, { name: "Chairs", kind: "rental", category: "Furniture" });
     const first = await upload(proposal, { docx: docx() });
     await setMapping(proposal.id, mapping(first.versions[0].id, "100", item.id));
-    await approve((await submit(proposal.id)).approval!.id);
     await sendProposal(proposal.id);
     // A lost lead (its event Canceled) whose proposal is still out with the client.
     const lead = await leadOf(event);
@@ -481,19 +471,6 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect((await db.select().from(schema.proposalStageHistory).where(eq(schema.proposalStageHistory.proposalId, proposal.id)))
       .filter((row) => row.toStage === "closed")).toEqual([]);
     expect((await leadOf(event)).status).toBe("lost");
-  });
-
-  it("returns a rejected version to revisions and notifies its salesperson with the comment", async () => {
-    const event = await newEvent();
-    const proposal = await newProposal(event);
-    const first = await upload(proposal, { docx: docx() });
-    await setMapping(proposal.id, { ...mapping(first.versions[0].id, "100", "00000000-0000-4000-8000-000000000001"), lines: [] });
-    const submitted = await submit(proposal.id);
-    const rejected = await admin.call("POST", `/api/approvals/${submitted.approval!.id}/reject`, { comment: "Please revise the guest count" });
-    expect(rejected.status, await rejected.clone().text()).toBe(200);
-    expect((await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).stage).toBe("p_creation");
-    const jobs = await db.select({ type: schema.jobs.type, payload: schema.jobs.payload }).from(schema.jobs);
-    expect(jobs.some((job) => job.type === "event:approval.decided" && JSON.stringify(job.payload).includes("Please revise the guest count"))).toBe(true);
   });
 });
 
@@ -736,7 +713,6 @@ describe("Proposals library", () => {
       uploadedAt: "2026-10-03T12:00:00.000Z",
       docx: { fileName: "Dinner v2.docx" },
       pdf: null,
-      approved: false,
       final: false,
     });
     expect(byId.get(cocktails.id)).toMatchObject({ versionNumber: 1, docx: { fileName: "Cocktails.docx" } });
@@ -750,26 +726,21 @@ describe("Proposals library", () => {
     expect((await files()).map((row) => row.proposalId).sort()).toEqual([dinner.id, never.id].sort());
   });
 
-  it("shows no label by default, Approved once approved and Final once its contract is signed", async () => {
+  it("shows no label by default and Final once its contract is signed", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
     const uploaded = await upload(proposal, { docx: docx(), pdf: pdf() });
     const versionId = uploaded.versions[0].id;
-    expect(await files()).toMatchObject([{ approved: false, final: false, pdf: { fileName: "Gala proposal.pdf" } }]);
-    const request = { subjectType: "proposal_version", subjectId: versionId, summary: "Gala", approverRole: "admin" as const };
-    await db.insert(schema.approvalRequests).values({ ...request, status: "rejected", createdAt: new Date("2026-10-01T12:00:00.000Z") });
-    expect((await files())[0].approved).toBe(false);
-    await db.insert(schema.approvalRequests).values({ ...request, status: "approved", createdAt: new Date("2026-10-02T12:00:00.000Z") });
-    expect((await files())[0]).toMatchObject({ approved: true, final: false });
+    expect(await files()).toMatchObject([{ final: false, pdf: { fileName: "Gala proposal.pdf" } }]);
     // The proposal's stage alone doesn't make it Final; a signed contract does.
     await db.update(schema.proposals).set({ stage: "closed" }).where(eq(schema.proposals.id, proposal.id));
     expect((await files())[0].final).toBe(false);
     await db.insert(schema.contracts).values({ eventId: event.id, proposalId: proposal.id, versionId,
       signedAt: new Date("2026-10-03T12:00:00.000Z"), clientSigner: "Client", salespersonSigner: "Sam" });
-    expect((await files())[0]).toMatchObject({ approved: true, final: true });
-    // A newer version is neither approved nor the signed contract.
+    expect((await files())[0]).toMatchObject({ final: true });
+    // A newer version is not the signed contract.
     const next = await upload(proposal, { docx: docx("Addendum.docx") });
-    expect((await files())[0]).toMatchObject({ versionId: next.versions[0].id, approved: false, final: false });
+    expect((await files())[0]).toMatchObject({ versionId: next.versions[0].id, final: false });
   });
 
   it("shows only files for events the person can open", async () => {

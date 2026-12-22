@@ -85,7 +85,6 @@ const adminOnly = [
   "inventory.sections",
   "leads.assign",
   "rentals.approve",
-  "proposals.approve",
   "order_lists.approve",
   // Admin live text editing: change the app's built-in wording.
   "copy.edit",

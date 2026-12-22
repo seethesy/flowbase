@@ -25,17 +25,6 @@ export const proposalFields: SourceDef = {
     },
     { key: "assignedSalesperson", label: "Salesperson", type: "person", sortable: true, filterable: true },
     { key: "currentVersion", label: "Version", type: "number", sortable: true },
-    {
-      key: "approvalStatus",
-      label: "Approval",
-      type: "status",
-      options: {
-        labels: { pending: "Pending", approved: "Approved", rejected: "Rejected", withdrawn: "Withdrawn" },
-        copyId: "labels.approval-status",
-      },
-      sortable: true,
-      filterable: true,
-    },
     { key: "notes", label: "Notes", type: "text" },
     // At a glance tiles on the proposal page (the page fills them in).
     { key: "event", label: "Event", type: "text" },

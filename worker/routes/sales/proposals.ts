@@ -40,7 +40,6 @@ import {
   listProposals,
   startProposalUpload,
   updateProposal,
-  submitProposalForApproval,
   recordProposalSent,
   setImportedProposalStage,
   activateProposal,
@@ -142,9 +141,6 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   // The event's BEO from this proposal at Closing or Closed.
   routes.post("/:id/beo", requirePermission("events.write"), async (c) =>
     c.json(await record(c, (db, actor) => generateBeoFromProposal(db, actor, proposalId(c)))),
-  );
-  routes.post("/:id/submit", requirePermission("proposals.write"), async (c) =>
-    c.json(await record(c, (db, actor) => submitProposalForApproval(db, actor, env(c), proposalId(c)))),
   );
   routes.post("/:id/sent", requirePermission("proposals.write"), async (c) => {
     const input = await parseBody(c, proposalSentSchema);

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { RecordContractInput } from "../../../shared/contracts";
 import type { Db } from "../../db/client";
-import { addendums, approvalRequests, attachments, clients, contracts, events, proposalChangeLog, proposals, proposalVersions, settings } from "../../db/schema";
+import { addendums, attachments, clients, contracts, events, proposalChangeLog, proposals, proposalVersions, settings } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -95,12 +95,10 @@ export async function recordAddendum(db: Db, actor: Actor, eventId: string, inpu
   return db.transaction(async (tx) => {
     await lockVisibleEvent(tx, actor, eventId);
     await requireEventClient(tx, eventId);
-    const [version] = await tx.select({ proposalId: proposalVersions.proposalId }).from(proposalVersions).where(eq(proposalVersions.id, input.proposalVersionId));
+    const [version] = await tx.select({ proposalId: proposalVersions.proposalId, sentAt: proposalVersions.sentAt }).from(proposalVersions).where(eq(proposalVersions.id, input.proposalVersionId));
     const [proposal] = version ? await tx.select({ leadId: proposals.leadId }).from(proposals).where(eq(proposals.id, version.proposalId)) : [];
     if (!proposal || (await leadOfEvent(tx, eventId)) !== proposal.leadId) throw notFound("Proposal version");
-    const [approved] = await tx.select({ id: approvalRequests.id }).from(approvalRequests)
-      .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, input.proposalVersionId), eq(approvalRequests.status, "approved")));
-    if (!approved) throw new ApiError(409, "APPROVAL_REQUIRED", "Approve the revised proposal before recording an addendum.");
+    if (!version!.sentAt) throw new ApiError(409, "INVALID_TRANSITION", "Record the revised proposal as sent before its addendum.");
     const [contract] = await tx.select({ id: contracts.id }).from(contracts).where(eq(contracts.eventId, eventId));
     if (!contract) throw new ApiError(409, "CONTRACT_REQUIRED", "Record a signed contract before an addendum.");
     const changes = await tx.select({ id: proposalChangeLog.id }).from(proposalChangeLog).where(eq(proposalChangeLog.versionId, input.proposalVersionId));

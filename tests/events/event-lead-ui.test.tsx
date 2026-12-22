@@ -57,7 +57,7 @@ const withLead = (status: FlowEvent["status"], leadStatus: NonNullable<FlowEvent
 });
 const proposal = {
   id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", notes: "", stage: "negotiation", lostReason: "", active: true,
-  currentVersion: null, assignedSalesperson: null, approvalStatus: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
+  currentVersion: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 
 function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[] } = {}) {

@@ -152,7 +152,7 @@ test("the proposal page in Option A: Status bubble, Active proposal or Make acti
   await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
   // More lists every action; In the record header's order.
   await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "More" }))).toEqual(
-    ["Print", "Download", "Request approval", "Record addendum sent", "Generate BEO", "Upload new version", "New from template", "Delete"]);
+    ["Print", "Download", "Generate BEO", "Upload new version", "New from template", "Delete"]);
   // No Review, Stage history or Stage and booking card.
   for (const id of ["review", "history", "workflow"]) await expect(main.locator(`[data-block-id="${id}"]`)).toHaveCount(0);
   // The rail is Event, Client, Versions and Change log, beside the wide column.
@@ -381,7 +381,6 @@ test("disabled More items explain themselves", async ({ page }) => {
   const generate = list.getByRole("option", { name: "Generate BEO" });
   await expect(generate).toHaveAttribute("aria-disabled", "true");
   await expect(generate).toHaveAttribute("title", "A BEO is generated once the proposal reaches Closing or Closed.");
-  await expect(list.getByRole("option", { name: "Record addendum sent" })).toHaveAttribute("title", /approved version that was sent/);
   // Items that can be chosen carry no tooltip.
   await expect(list.getByRole("option", { name: "Download" })).not.toHaveAttribute("title", /./);
   await page.keyboard.press("Escape");

@@ -14,7 +14,7 @@ export type ProposalStage = z.infer<typeof proposalStageSchema>;
 export const proposalStageLabels: Record<ProposalStage, string> = pipelineLabels;
 
 // The salesperson moves these by hand; every later stage is set by its action
-// (upload, approval, sending, booking), never by hand.
+// (upload, sending, booking), never by hand.
 export const manualProposalStages = ["p_creation", "negotiation", "closing"] as const satisfies readonly ProposalStage[];
 // Signed and Lost end a proposal; everything else is open.
 export const closedProposalStages = [
@@ -25,8 +25,7 @@ export const isOpenProposal = (stage: ProposalStage) =>
   !(closedProposalStages as readonly ProposalStage[]).includes(stage);
 
 // Where a person may move a proposal by hand: any manual stage, or Lost, from any
-// open stage. A finalized, approved or sent proposal can go back to Revisions when
-// the client asks for changes. Signed and Lost are final.
+// open stage. Signed and Lost are final.
 const manualTargets: ProposalStage[] = [...manualProposalStages, "lost"];
 export type ManualProposalTarget = ProposalStage;
 export function manualProposalTargets(
@@ -36,10 +35,7 @@ export function manualProposalTargets(
   return manualTargets.filter((stage) => stage !== from);
 }
 
-// Uploading a version finalizes the proposal from a manual stage, or
-// from Finalized or Approved (the new version needs approving again). A sent
-// proposal goes back to Revisions first. A signed contract can have an addendum
-// version; Lost takes no uploads.
+// Lost takes no uploads.
 export const uploadableProposalStages = pipelineStatuses.filter((stage) => stage !== "lost");
 
 // Every proposal opens its own page.
@@ -64,6 +60,9 @@ export const proposalUploadRefusal = (stage: ProposalStage) =>
   stage === "p_sent"
     ? "This proposal was sent. Move it back to Revisions before uploading a new version."
     : `A ${proposalStageLabels[stage]} proposal takes no new versions.`;
+
+// Sending needs something to send.
+export const proposalVersionRequired = "Add a version of the proposal first.";
 
 export const lostReasonRequired = "Enter why the proposal was lost.";
 export const proposalStageChangeSchema = z
@@ -200,7 +199,7 @@ export const proposalStageChangeEntrySchema = z.object({
   from: z.string().nullable(),
   to: z.string(),
   reason: z.string(),
-  // false when an action (upload, approval, sending, booking) set the stage.
+  // false when an action (upload, sending, booking) set the stage.
   manual: z.boolean(),
   actor: z.object({ id, name: z.string() }).nullable(),
   at: timestamp,
@@ -223,7 +222,6 @@ export const proposalSchema = z.object({
   lostReason: z.string(),
   // The number of the current version; null before the first upload.
   currentVersion: z.number().nullable(),
-  approvalStatus: z.enum(["pending", "approved", "rejected", "withdrawn"]).nullable().optional(),
   // The current version is a generated draft with details or
   // [placeholders] still missing (grey "Unfinished").
   unfinished: z.boolean().default(false),
@@ -240,7 +238,6 @@ export type Proposal = z.infer<typeof proposalSchema>;
 export const proposalDetailSchema = proposalSchema.extend({
   versions: z.array(proposalVersionSchema),
   history: z.array(proposalStageChangeEntrySchema),
-  approval: z.object({ id, status: z.enum(["pending", "approved", "rejected", "withdrawn"]), versionId: id }).nullable(),
   sentAt: timestamp.nullable(),
   sentMethod: z.string().nullable(),
   changeLog: z.array(z.object({ id, versionId: id, path: z.string(), oldValue: z.unknown(), newValue: z.unknown(), actor: z.object({ id, name: z.string() }).nullable(), at: timestamp })),
@@ -273,9 +270,7 @@ export const proposalLibraryFileSchema = z.object({
   createdAt: timestamp,
   docx: proposalFileSchema.nullable(),
   pdf: proposalFileSchema.nullable(),
-  // Both false by default. Approved: the shown version's latest approval is
-  // approved, as on the event page. Final: the client signed a contract for it.
-  approved: z.boolean(),
+  // The client signed a contract for the shown version.
   final: z.boolean(),
   // The file is a draft Flowbase generated from the proposal template
   // and it still lacks details or has [placeholders] left (grey "Unfinished").

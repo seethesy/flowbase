@@ -32,7 +32,6 @@ export const salesRowSchema = z.object({
   leadStatus: leadStatusSchema.nullable(),
   proposalStage: proposalStageSchema.nullable(),
   versionNumber: z.number().int().nullable(),
-  approvalStatus: z.enum(["pending", "approved", "rejected", "withdrawn"]).nullable().optional(),
 });
 export type SalesRow = z.infer<typeof salesRowSchema>;
 export const salesDataSchema = z.object({ rows: salesRowSchema.array() });

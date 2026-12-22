@@ -5,7 +5,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
-import { approvalRequests, contracts, proposals, proposalVersions } from "../../../worker/db/schema";
+import { contracts, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 
 // The Proposals library as the seeded Admin on the real Worker and
@@ -32,7 +32,6 @@ async function seedLibrary() {
     ]);
     await db.update(proposals).set({ currentVersionId: gala.v2 }).where(eq(proposals.id, gala.proposal));
     await db.update(proposals).set({ currentVersionId: brunch.v1 }).where(eq(proposals.id, brunch.proposal));
-    await db.insert(approvalRequests).values({ subjectType: "proposal_version", subjectId: gala.v2, summary: "Gala", approverRole: "admin", status: "approved" });
     // Final: the client signed the contract for the gala's latest version.
     await db.insert(contracts).values({ eventId: fallGala().id, proposalId: gala.proposal, versionId: gala.v2,
       signedAt: daysAgo(1), clientSigner: "Client", salespersonSigner: "Salesperson" });
@@ -48,9 +47,7 @@ test("lists one file per event with labels, links, search and the upload-date fi
   const galaRow = table.getByRole("row", { name: /Gala proposal/ });
   const brunchRow = table.getByRole("row", { name: /Brunch proposal/ });
   // Labels for the shown version only.
-  await expect(galaRow.getByText("Approved", { exact: true })).toBeVisible();
   await expect(galaRow.getByText("Final", { exact: true })).toBeVisible();
-  await expect(brunchRow.getByText("Approved", { exact: true })).toHaveCount(0);
   await expect(brunchRow.getByText("Final", { exact: true })).toHaveCount(0);
   // The event shows by its name, with no other details.
   await expect(galaRow).toContainText("Fall gala");

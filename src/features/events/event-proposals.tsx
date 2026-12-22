@@ -152,7 +152,6 @@ export function ProposalRow({
       <ProposalTotal proposal={proposal} />
       {/* a generated draft not ready to send, in grey. */}
       {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
-      {proposal.approvalStatus && <span className="badge neutral">{proposal.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : proposal.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : proposal.approvalStatus}</span>}
       {!readOnly && <MakeActiveButton proposal={proposal} onChanged={onActivated} />}
       {/* a new version from the default proposal template. */}
       {canWrite && (uploadableProposalStages as readonly string[]).includes(proposal.stage) && (

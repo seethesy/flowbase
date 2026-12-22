@@ -69,7 +69,6 @@ const proposal = (id: string, extra: Record<string, unknown> = {}) => ({
   active: false,
   currentVersion: null,
   assignedSalesperson: null,
-  approvalStatus: null,
   unfinished: false,
   canDelete: false,
   createdAt: "2026-10-21T10:00:00.000Z",

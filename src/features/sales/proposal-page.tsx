@@ -285,7 +285,7 @@ export function ProposalPage() {
       ? <Button variant="outline" asChild data-usage="proposal.edit"><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Link></Button>
       : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()} data-usage="proposal.edit"><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Button>)
     : null;
-  const more = proposalMore(p, { eventTitle, run, onChanged: reloadAll, onDeleted: leave, setError,
+  const more = proposalMore(p, { eventTitle, run, onDeleted: leave, setError,
     print: { busy: printBusy, start: () => { setWantPdf(true); setPrinting(true); } } });
   const statusDate = p.history[0]?.at;
   // The Proposal details card's Edit: the page's Edit mode.
@@ -305,7 +305,7 @@ export function ProposalPage() {
   ) : beoView ? <T id="proposal-page.glance.no-beo">No BEO yet</T> : "—";
   const beoSubline = !beoAllowed ? null : beoView?.exists
     ? (beoView.source?.version ? <T id="proposal-page.glance.built-from" values={{ version: beoView.source.version }}>{"built from v{version}"}</T> : null)
-    : beoView && p.eventId && <GenerateBeoButton proposal={{ id: p.id, eventId: p.eventId, stage: p.stage }} onNeedsReview={() => setError("Review the current version first: More › Request approval.")} />;
+    : beoView && p.eventId && <GenerateBeoButton proposal={{ id: p.id, eventId: p.eventId, stage: p.stage }} onNeedsReview={() => setError("Review the current version first: More › Generate BEO.")} />;
 
   return (
     <>
@@ -317,7 +317,6 @@ export function ProposalPage() {
           {/* the event's Active proposal, or the action to make it so. */}
           {p.active ? <ActiveProposalBadge header /> : <MakeActiveButton header proposal={p} onChanged={reloadAll} />}
           {p.unfinished && <span className="badge proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
-          {p.approvalStatus && <span className="badge neutral" data-testid="proposal-approval">{p.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : p.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : p.approvalStatus}</span>}
         </span>
       }>
         {/* The record header rule: Edit, Documents (the event's, this proposal

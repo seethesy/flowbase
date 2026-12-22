@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
-import { approvalRequests, drinkPackages, eventDrinks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
+import { drinkPackages, eventDrinks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -26,7 +26,6 @@ async function seedProposal() {
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
     await db.update(proposals).set({ currentVersionId: gala.v1 }).where(eq(proposals.id, gala.proposal));
-    await db.insert(approvalRequests).values({ subjectType: "proposal_version", subjectId: gala.v1, summary: "Gala", approverRole: "admin", status: "approved" });
   });
 }
 
@@ -50,7 +49,6 @@ test("Edit (was Edit document) on a Word version shows it read-only, with no Sav
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
-  await expect(page.getByTestId("proposal-approval")).toHaveText("Approved");
   await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
 

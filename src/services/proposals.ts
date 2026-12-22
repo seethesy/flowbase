@@ -68,7 +68,6 @@ export const proposalsApi = {
   saveMapping: (id: string, input: ProposalMapping) => request(proposalMappingSchema, at("proposals", id, "mapping"), "PUT", input),
   // The event's BEO from this proposal (Closing or Closed).
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
-  submit: (id: string) => request(proposalDetailSchema, at("proposals", id, "submit"), "POST", {}),
   recordSent: (id: string, input: ProposalSentInput) =>
     request(proposalDetailSchema, at("proposals", id, "sent"), "POST", input).then((proposal) => {
       usageStep("proposal.sent", { kind: "proposal", id });
@@ -78,8 +77,6 @@ export const proposalsApi = {
   recordContract: (id: string, input: RecordContractInput) => request(contractSchema, at("proposals", id, "contracts"), "POST", input),
   addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
   openAddendums: () => request(openAddendumSchema.array(), "/api/proposals/addendums/open"),
-  recordAddendum: (eventId: string, input: { proposalVersionId: string; changeIds: string[]; sentAt: string }) =>
-    request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`, "POST", input),
   signAddendum: (eventId: string, id: string, signedAt: string) =>
     request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
   create: (input: ProposalCreateInput) =>

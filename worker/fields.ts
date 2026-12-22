@@ -197,7 +197,6 @@ export function salesProposals(body: unknown): Row[] {
       stage: row.proposalStage ?? row.stage,
       assignedSalesperson: row.ownerId ? { id: row.ownerId, name: row.owner ?? "" } : null,
       currentVersion: row.versionNumber,
-      approvalStatus: row.approvalStatus ?? null,
       updatedAt: row.lastActivity,
     }));
 }

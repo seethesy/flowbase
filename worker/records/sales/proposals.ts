@@ -13,8 +13,8 @@ import {
   manualProposalTargets,
   proposalStageLabels,
   uploadableProposalStages,
-  proposalPath,
   proposalUploadRefusal,
+  proposalVersionRequired,
   type Proposal,
   type ProposalDetail,
   type ProposalLibraryFile,
@@ -38,7 +38,6 @@ import {
   contracts,
   documentTemplateVersions,
   events,
-  approvalRequests,
   proposalMappings,
   proposalVersionMappings,
   proposalChangeLog,
@@ -56,7 +55,6 @@ import { findVisibleEvent, savePaymentMethod } from "../events/events";
 import { advanceLeadStatus, changeLeadStatusTx } from "../leads/lead-status";
 import { auditLead, leadSnapshot } from "../leads/lead-audit";
 import { liveEventOfLead, liveEventOfLeadSql, proposalLead, requireLeadClient, requireVisibleProposalLead, visibleProposals } from "./proposal-lead";
-import { closeForDeletedSubject, registerApprovalSubject, requestApproval } from "../inventory/approvals";
 import { syncProposalRentalHolds } from "../inventory/reservations";
 import { indexBy } from "../core/paging";
 import { markPlanningStale } from "../events/planning-stale";
@@ -92,7 +90,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
   const versionIds = rows
     .map((row) => row.currentVersionId)
     .filter((id): id is string => !!id);
-  const [names, current, approvals] = await Promise.all([
+  const [names, current] = await Promise.all([
     userNames(
       db,
       rows.map((row) => row.assignedSalespersonId),
@@ -103,14 +101,8 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
           .from(proposalVersions)
           .where(inArray(proposalVersions.id, versionIds))
       : Promise.resolve([]),
-    versionIds.length ? db.select({ subjectId: approvalRequests.subjectId,
-      status: approvalRequests.status, createdAt: approvalRequests.createdAt })
-      .from(approvalRequests).where(and(eq(approvalRequests.subjectType, "proposal_version"),
-        inArray(approvalRequests.subjectId, versionIds)))
-      .orderBy(desc(approvalRequests.createdAt)) : Promise.resolve([]),
   ]);
   const numberOf = indexBy(current, (row) => row.id);
-  const approvalOf = indexBy(approvals, (row) => row.subjectId);
   // Each lead's event, while it has one that isn't Canceled.
   const liveEvents = new Map((await db.select({ id: events.id, leadId: events.leadId }).from(events)
     .where(and(inArray(events.leadId, [...new Set(rows.map((row) => row.leadId))]), ne(events.status, "canceled"))))
@@ -133,7 +125,6 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
     currentVersion:
       (row.currentVersionId && numberOf.get(row.currentVersionId)?.number) ||
       null,
-    approvalStatus: row.currentVersionId ? approvalOf.get(row.currentVersionId)?.status ?? null : null,
     // The current version is a generated draft that isn't complete.
     unfinished: (() => {
       const draft = row.currentVersionId ? numberOf.get(row.currentVersionId)?.draft : null;
@@ -223,7 +214,7 @@ export async function getProposal(
 ): Promise<ProposalDetail> {
   const row = await findVisibleProposal(db, actor, id);
   const event = await proposalLead(db, row.leadId);
-  const [[proposal], versions, history, approvals, changes] = await Promise.all([
+  const [[proposal], versions, history, changes] = await Promise.all([
     toProposals(db, [row], actor),
     db
       .select()
@@ -240,9 +231,6 @@ export async function getProposal(
       .from(proposalStageHistory)
       .where(eq(proposalStageHistory.proposalId, id))
       .orderBy(desc(proposalStageHistory.createdAt), desc(proposalStageHistory.id)),
-    db.select({ id: approvalRequests.id, status: approvalRequests.status, subjectId: approvalRequests.subjectId })
-      .from(approvalRequests).where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, row.currentVersionId ?? "00000000-0000-0000-0000-000000000000")))
-      .orderBy(desc(approvalRequests.createdAt)).limit(1),
     db.select().from(proposalChangeLog).where(eq(proposalChangeLog.proposalId, id))
       .orderBy(desc(proposalChangeLog.createdAt), desc(proposalChangeLog.id)),
   ]);
@@ -259,7 +247,6 @@ export async function getProposal(
     ...proposal,
     pricing: currentRow?.pricing ?? null,
     currentGenerated: Boolean(currentRow?.draft),
-    approval: approvals[0] ? { id: approvals[0].id, status: approvals[0].status, versionId: approvals[0].subjectId } : null,
     sentAt: row.sentAt?.toISOString() ?? null,
     sentMethod: row.sentMethod,
     changeLog: changes.map((change) => ({ id: change.id, versionId: change.versionId,
@@ -354,12 +341,6 @@ export async function listProposalFiles(
   // Newest first, so the first row per proposal is the one shown.
   const latestOf = indexBy(versions, (row) => row.proposalId);
   const versionIds = [...latestOf.values()].map((row) => row.versionId);
-  const approvals = versionIds.length ? await db.select({ subjectId: approvalRequests.subjectId, status: approvalRequests.status })
-    .from(approvalRequests)
-    .where(and(eq(approvalRequests.subjectType, "proposal_version"), inArray(approvalRequests.subjectId, versionIds)))
-    .orderBy(desc(approvalRequests.createdAt)) : [];
-  // indexBy keeps the first row: the newest request per version.
-  const approvalOf = indexBy(approvals, (row) => row.subjectId);
   // Final: the client signed a contract for this exact version.
   const signed = new Set(versionIds.length ? (await db.select({ versionId: contracts.versionId }).from(contracts)
     .where(and(inArray(contracts.versionId, versionIds), isNull(contracts.archivedAt))))
@@ -381,7 +362,6 @@ export async function listProposalFiles(
       createdAt: row.createdAt.toISOString(),
       docx: version?.docx ? await file(storage, version.docx, now, naming) : null,
       pdf: version?.pdf ? await file(storage, version.pdf, now, naming) : null,
-      approved: version ? approvalOf.get(version.versionId)?.status === "approved" : false,
       final: version ? signed.has(version.versionId) : false,
       unfinished: version?.draft ? draftUnfinished(version.draft) : false,
       active: row.active,
@@ -966,7 +946,6 @@ export async function completeProposalUpload(
       entityId: id,
       data: { versionId, number },
     });
-    // Uploading creates a new version; approval stays separate from pipeline status.
   });
   return getProposal(db, actor, env, id);
 }
@@ -1023,8 +1002,8 @@ export async function proposalDeleteBlocked(db: DbLike, actor: Actor, id: string
 
 // Archives (or restores) the proposal, its versions and its files on the event's
 // Documents, all with the same timestamp, so a restore brings back exactly what
-// the delete took. Stage history, change log and approval rows stay; a pending
-// approval is withdrawn. The audit log records the delete and the restore.
+// the delete took. Stage history and change log rows stay. The audit log records
+// the delete and the restore.
 export async function setProposalArchived(db: Db, actor: Actor, id: string, archived: boolean) {
   return db.transaction(async (tx) => {
     const row = await lockProposal(tx, id);
@@ -1037,19 +1016,12 @@ export async function setProposalArchived(db: Db, actor: Actor, id: string, arch
     }
     const at = archived ? new Date() : null;
     // Restore takes back only what this delete archived.
-    const versions = await tx.update(proposalVersions).set({ archivedAt: at, updatedBy: actor.userId })
+    await tx.update(proposalVersions).set({ archivedAt: at, updatedBy: actor.userId })
       .where(and(eq(proposalVersions.proposalId, id),
-        archived ? isNull(proposalVersions.archivedAt) : eq(proposalVersions.archivedAt, row.archivedAt!)))
-      .returning({ id: proposalVersions.id });
+        archived ? isNull(proposalVersions.archivedAt) : eq(proposalVersions.archivedAt, row.archivedAt!)));
     await tx.update(attachments).set({ archivedAt: at, updatedBy: actor.userId })
       .where(and(eq(attachments.documentId, id), eq(attachments.docType, "proposal"),
         archived ? isNull(attachments.archivedAt) : eq(attachments.archivedAt, row.archivedAt!)));
-    if (archived && versions.length) {
-      const pending = await tx.select({ id: approvalRequests.id }).from(approvalRequests)
-        .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.status, "pending"),
-          inArray(approvalRequests.subjectId, versions.map((version) => version.id))));
-      for (const request of pending) await closeForDeletedSubject(tx, actor, request.id);
-    }
     // A deleted proposal stops being Active and the event's most
     // recently created remaining one takes over; a restored one is Active again
     // only when its event has none.
@@ -1104,66 +1076,15 @@ export async function activateProposal(db: Db, actor: Actor, env: Partial<Bindin
   return getProposal(db, actor, env, id);
 }
 
-registerApprovalSubject("proposal_version", {
-  approverRole: "admin",
-  onApproved: async (tx, _actor, request) => {
-    const [version] = await tx.select().from(proposalVersions).where(eq(proposalVersions.id, request.subjectId));
-    if (!version) throw notFound("Proposal version");
-    const proposal = await lockProposal(tx, version.proposalId);
-    if (proposal.currentVersionId !== version.id)
-      throw new ApiError(409, "VERSION_CHANGED", "This proposal version is no longer awaiting approval.");
-  },
-  onRejected: async (tx, _actor, request, comment) => {
-    const [version] = await tx.select().from(proposalVersions).where(eq(proposalVersions.id, request.subjectId));
-    if (!version) throw notFound("Proposal version");
-    const proposal = await lockProposal(tx, version.proposalId);
-    if (proposal.currentVersionId !== version.id)
-      throw new ApiError(409, "VERSION_CHANGED", "This proposal version is no longer awaiting approval.");
-    if (proposal.assignedSalespersonId && proposal.assignedSalespersonId !== request.requesterId)
-      await emitDomainEvent(tx, { name: "approval.decided", entityId: request.id,
-        idempotencyKey: `proposal.rejected:${request.id}`, data: {
-          recipientIds: [proposal.assignedSalespersonId], title: `Proposal rejected: ${proposal.title}`,
-          body: comment, link: proposalPath(proposal.id),
-        } });
-  },
-});
-
-export async function submitProposalForApproval(db: Db, actor: Actor, env: Partial<Bindings>, id: string) {
-  await findVisibleProposal(db, actor, id);
-  await db.transaction(async (tx) => {
-    const proposal = await lockProposal(tx, id);
-    if (proposal.stage === "lost" || !proposal.currentVersionId)
-      throw new ApiError(409, "INVALID_TRANSITION", "Upload and review the current version first.");
-    const [mapping] = await tx.select({ versionId: proposalMappings.versionId, data: proposalMappings.data })
-      .from(proposalMappings).where(eq(proposalMappings.proposalId, id));
-    if (mapping?.versionId !== proposal.currentVersionId)
-      throw new ApiError(409, "MAPPING_REQUIRED", "Review and save the current version's mapping first.");
-    const [pending] = await tx.select({ id: approvalRequests.id }).from(approvalRequests)
-      .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, proposal.currentVersionId), eq(approvalRequests.status, "pending")));
-    if (pending) throw new ApiError(409, "APPROVAL_PENDING", "This version already awaits approval.");
-    const [version] = await tx.select({ number: proposalVersions.number, docx: proposalVersions.docx, pdf: proposalVersions.pdf })
-      .from(proposalVersions).where(eq(proposalVersions.id, proposal.currentVersionId));
-    await requestApproval(tx, actor, { subjectType: "proposal_version", subjectId: proposal.currentVersionId,
-      summary: `${proposal.title} · version ${version.number} · ${Object.entries(mapping.data.fields).map(([key, field]) => `${key}: ${field.value}`).join(", ")} · ${(version.docx ?? version.pdf)?.fileName ?? ""}`,
-      link: proposalPath(id) });
-  });
-  return getProposal(db, actor, env, id);
-}
-
+// Records when the proposal's current version went out, and how. Any saved
+// version can be sent.
 export async function recordProposalSent(db: Db, actor: Actor, env: Partial<Bindings>, id: string, input: { sentAt: string; method: string }) {
   await findVisibleProposal(db, actor, id);
   await db.transaction(async (tx) => {
     const proposal = await lockProposal(tx, id);
-    if (proposal.stage === "lost" || !proposal.currentVersionId)
-      throw new ApiError(409, "INVALID_TRANSITION", "The current version must be approved before it is recorded as sent.");
+    if (proposal.stage === "lost") throw new ApiError(409, "INVALID_TRANSITION", "A Lost proposal can't be recorded as sent.");
+    if (!proposal.currentVersionId) throw new ApiError(409, "VERSION_REQUIRED", proposalVersionRequired);
     await requireLeadClient(tx, proposal.leadId);
-    const [approved] = await tx.select({ id: approvalRequests.id }).from(approvalRequests)
-      .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, proposal.currentVersionId), eq(approvalRequests.status, "approved")));
-    if (!approved) throw new ApiError(409, "APPROVAL_REQUIRED", "The current version must be approved.");
-    const [mapping] = await tx.select({ data: proposalMappings.data, versionId: proposalMappings.versionId })
-      .from(proposalMappings).where(eq(proposalMappings.proposalId, id));
-    if (mapping?.versionId !== proposal.currentVersionId)
-      throw new ApiError(409, "MAPPING_REQUIRED", "Review the current version's mapping first.");
     await tx.update(proposals).set({ sentAt: new Date(input.sentAt), sentMethod: input.method, updatedBy: actor.userId }).where(eq(proposals.id, id));
     await tx.update(proposalVersions).set({ sentAt: new Date(input.sentAt), sentMethod: input.method }).where(eq(proposalVersions.id, proposal.currentVersionId));
     if (isForward(proposal.stage, "p_sent"))
@@ -1175,7 +1096,12 @@ export async function recordProposalSent(db: Db, actor: Actor, env: Partial<Bind
     const [priorMapping] = priorVersion ? await tx.select({ data: proposalVersionMappings.data })
       .from(proposalVersionMappings).where(eq(proposalVersionMappings.versionId, priorVersion.id)) : [];
     const sentEventId = await liveEventOfLead(tx, proposal.leadId);
-    if (sentEventId) await syncProposalRentalHolds(tx, actor, sentEventId, mapping.data, priorMapping?.data ?? null);
+    // The rentals a reviewed version names are held; a version nobody reviewed
+    // names none.
+    const [mapping] = await tx.select({ data: proposalMappings.data, versionId: proposalMappings.versionId })
+      .from(proposalMappings).where(eq(proposalMappings.proposalId, id));
+    if (sentEventId && mapping?.versionId === proposal.currentVersionId)
+      await syncProposalRentalHolds(tx, actor, sentEventId, mapping.data, priorMapping?.data ?? null);
   });
   return getProposal(db, actor, env, id);
 }

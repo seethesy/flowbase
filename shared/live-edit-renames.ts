@@ -1338,6 +1338,22 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.social-leads.unassigned",
       // The recipe book's New recipe button is a New menu (Recipe or Menu item).
       "recipes.recipe-list.new-recipe",
+      // Proposal approval, and Record addendum sent, which the proposal page doesn't offer.
+      "event-proposals.proposal-drawer.record-addendum-sent",
+      "event-proposals.proposal-drawer.save-addendum",
+      "event-proposals.proposal-drawer.sent-date",
+      "event-proposals.proposal-row.approved",
+      "event-proposals.proposal-row.awaiting-approval",
+      "proposal-more.approve",
+      "proposal-more.awaiting-approval",
+      "proposal-more.request-approval",
+      "proposal-more.review.description",
+      "proposal-more.review.title",
+      "proposal-more.why.addendum",
+      "proposal-more.why.approved",
+      "proposal-more.why.pending",
+      "proposal-review.proposal-review.submit-for-approval",
+      "proposals.library.approved",
     ],
     blocks: [
       // A note's History opens from the note's footer.

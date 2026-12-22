@@ -201,8 +201,7 @@ function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<Sal
     { id: "eventType", header: "Event type", accessorFn: (row) => row.eventType || "—" },
     {
       id: "stage", header: "Stage", accessorFn: (row) => row.stage,
-      cell: ({ row: { original: row } }) => <>{row.proposalStage ? <StatusPill status={row.proposalStage} /> : row.eventStatus ? <StatusPill status={row.eventStatus} /> : row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.stage}
-        {row.approvalStatus && <span className={`badge ${row.approvalStatus === "approved" ? "success" : "neutral"}`}>{row.approvalStatus}</span>}</>,
+      cell: ({ row: { original: row } }) => row.proposalStage ? <StatusPill status={row.proposalStage} /> : row.eventStatus ? <StatusPill status={row.eventStatus} /> : row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.stage,
     },
     {
       id: "owner", header: "Salesperson", accessorFn: (row) => row.owner ?? "",

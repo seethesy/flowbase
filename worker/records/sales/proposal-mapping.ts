@@ -5,7 +5,7 @@ import { diffProposalMappings, unmatchedLines, type ProposalMapping } from "../.
 import type { Db, DbLike } from "../../db/client";
 import { liveEventOfLead } from "./proposal-lead";
 import { writeAudit } from "../../audit/log";
-import { eventShifts, eventStaffSlots, events, leads, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, approvalRequests, proposals, recipes } from "../../db/schema";
+import { eventShifts, eventStaffSlots, events, leads, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, proposals, recipes } from "../../db/schema";
 import { syncLinkedAssociatedItems } from "../events/linked-inventory";
 import { ApiError } from "../../hono";
 import { findVisibleProposal } from "./proposals";
@@ -54,14 +54,11 @@ export async function proposalCatalog(db: Db) {
 export async function saveProposalMapping(db: Db, actor: Actor, proposalId: string, data: ProposalMapping) {
   const current = await findVisibleProposal(db, actor, proposalId);
   if (current.stage === "lost")
-    throw new ApiError(409, "INVALID_TRANSITION", "Only a finalized proposal can be reviewed for approval.");
+    throw new ApiError(409, "INVALID_TRANSITION", "A Lost proposal can't be reviewed.");
   if (current.currentVersionId !== data.versionId)
     throw new ApiError(409, "VERSION_CHANGED", "Review the current proposal version before saving.");
   if (data.totalCents === null)
-    throw new ApiError(400, "TOTAL_REQUIRED", "Confirm the total from this proposal version before submitting it.");
-  const [pending] = await db.select({ id: approvalRequests.id }).from(approvalRequests)
-    .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, data.versionId), eq(approvalRequests.status, "pending")));
-  if (pending) throw new ApiError(409, "APPROVAL_PENDING", "Withdraw or reject the pending request before changing its mapping.");
+    throw new ApiError(400, "TOTAL_REQUIRED", "Confirm the total from this proposal version before saving it.");
   const unmatched = unmatchedLines(data);
   if (unmatched.length)
     throw new ApiError(400, "UNMATCHED_LINE", `Match or mark not tracked: ${unmatched.join(", ")}`);

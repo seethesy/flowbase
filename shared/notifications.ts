@@ -22,7 +22,6 @@ export const notificationTypes = [
   "production_alert",
   "production_urgent",
   "offline_reminder",
-  "proposal_approved",
   "addendum_reminder",
   "payment_due",
   "payment_overdue",
@@ -118,11 +117,6 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     label: "Open BEO offline",
     description: "Open Flowbase before your event to keep its BEO available offline.",
     event: "event.offline_reminder",
-  },
-  proposal_approved: {
-    label: "Proposal approved",
-    description: "A proposal is approved.",
-    event: "proposal.approved",
   },
   addendum_reminder: {
     label: "Unsigned addendum",

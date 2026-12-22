@@ -203,6 +203,9 @@ export const attachments = pgTable(
     oneOf("attachments_content_status_check", table.contentStatus, contentStatuses),
   ],
 ).enableRLS();
+// What a stored row may hold: a retired type stays allowed, for the rows
+// stored under it.
+const storedNotificationTypes = [...notificationTypes, "proposal_approved"] as const;
 // Notifications: one row per recipient per domain event. source_key is
 // the event job's idempotency key, so a retried job never notifies anyone twice.
 // emailed_at is set once the email is accepted by the provider.
@@ -225,7 +228,7 @@ export const notifications = pgTable(
       table.userId,
     ),
     index("notifications_user_created_idx").on(table.userId, table.createdAt),
-    oneOf("notifications_type_check", table.type, notificationTypes),
+    oneOf("notifications_type_check", table.type, storedNotificationTypes),
   ],
 ).enableRLS();
 // Email and SMS choices per user and notification type. No row means off.
@@ -243,7 +246,7 @@ export const notificationPreferences = pgTable(
       table.userId,
       table.type,
     ),
-    oneOf("notification_preferences_type_check", table.type, notificationTypes),
+    oneOf("notification_preferences_type_check", table.type, storedNotificationTypes),
   ],
 ).enableRLS();
 // Stub SMS delivery log. A provider can later replace the recorder while keeping
