@@ -3,7 +3,7 @@ import { can, type Action } from "../../shared/policy";
 import { useSyncExternalStore } from "react";
 import { navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
 import type { NavIconName } from "../../shared/nav-icon-names";
-import { customTabPath, mergeNav, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
+import { customTabPath, mergeNav, untabbedPages, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
 import { canSeePayments, editsSchedule } from "../../shared/visibility";
 import { MY_SETTINGS_VIEW, settingsView } from "../../shared/settings-tabs";
 
@@ -36,8 +36,22 @@ export type NavTab = {
   // The Overview that opens a heading (withOverview): never a reason on its
   // own to show the heading.
   opener?: boolean;
+  // A page of the heading with no tab until an Admin adds it in Settings ›
+  // Navigation. It keeps its address, breadcrumb and "Who sees this" key.
+  untabbed?: true;
 };
-export type NavGroup = { copyId: string; name: string; tabs: NavTab[]; custom?: boolean; removed?: NavRemoval; icon?: NavIconName };
+export type NavGroup = {
+  copyId: string;
+  name: string;
+  tabs: NavTab[];
+  // Its pages without a tab, in an arranged heading (arrangedGroups).
+  pages?: NavTab[];
+  custom?: boolean;
+  removed?: NavRemoval;
+  icon?: NavIconName;
+};
+// Everything under a heading: its tabs, then its pages without one.
+export const groupPlaces = (group: NavGroup): NavTab[] => [...group.tabs, ...(group.pages ?? [])];
 
 // The wording key of a nav name.
 export const navKey = (copyId: string) => `nav.${copyId}`;
@@ -75,41 +89,32 @@ export const navigationGroups: NavGroup[] = [
       // No Approvals tab; the queue is Inventory › Order › Approvals.
     ],
   },
-  // Getting and pitching leads (Leads) and closing them (Sales) have
-  // their own headings. Leads › Overview is the leads table at /leads, limited to
-  // the early stages; Sales › Overview lists the late ones. Who saw the old
-  // Sales › Leads and Sales › Proposals tabs moved with them (migration 0083).
-  {
-    copyId: "leads",
-    name: "Leads",
-    tabs: [
-      { copyId: "overview", name: "Overview", to: "/leads", visible: "leads.read" },
-      { copyId: "proposals", name: "Proposals", to: "/proposals", visible: "proposals.read" },
-      { copyId: "contracts", name: "Contracts", to: "/leads/contracts", visible: "proposals.read" },
-      { copyId: "payment", name: "Payment", to: "/leads/payment", visible: (actor) => can(actor, "events.read") && canSeePayments(actor, { assignedSalespersonId: actor.userId }) },
-      // One name for the key on all three headings (it read "BEO").
-      { copyId: "beos", name: "BEOs", to: "/beos", visible: "beos.read" },
-    ],
-  },
+  // Getting, pitching and closing leads. Pipeline is the leads table past
+  // Pitching, Leads (/leads) the same table for the early stages. The rest are
+  // pages without a tab: opened from search and from links in other pages.
   {
     copyId: "sales",
     name: "Sales",
-    tabs: withOverview("sales", "/sales/overview", [
-      // Overview, Past Events, Network, Analytics, Pricing, Time
-      // Tracking. Network holds the Clients and Venues tables (their record
-      // pages sit under it), Analytics the Sales tracker and its reports. Who
-      // had Clients, Venues or the tracker hidden moved with them (migration 0090).
-      // The leads table past Pitching, moved off the Overview (its tiles).
+    tabs: [
       { copyId: "pipeline", name: "Pipeline", to: "/sales/pipeline", visible: "leads.read" },
-      { copyId: "past-events", name: "Past Events", to: "/sales/past-events", visible: "events.read" },
+      { copyId: "leads", name: "Leads", to: "/leads", visible: "leads.read" },
+      { copyId: "proposals", name: "Proposals", to: "/proposals", visible: "proposals.read" },
       { copyId: "invoices", name: "Invoices", to: "/sales/invoices", visible: "payments.record" },
-      { copyId: "network", name: "Network", to: "/sales/network", also: ["/clients", "/venues"],
-        visible: (actor) => can(actor, "clients.read") || can(actor, "venues.read") },
-      { copyId: "analytics", name: "Analytics", to: "/sales/analytics", visible: "proposals.read" },
-      // The price list salespeople quote from.
-      { copyId: "pricing", name: "Pricing", to: "/sales/pricing", visible: "proposals.read" },
       { copyId: "time-tracking", name: "Time Tracking", to: "/sales/time-tracking", visible: (actor) => can(actor, "time.read") || can(actor, "reports.operations.read") },
-    ]),
+      { copyId: "overview", name: "Overview", to: "/sales/overview", untabbed: true, visible: "leads.read" },
+      { copyId: "contracts", name: "Contracts", to: "/leads/contracts", untabbed: true, visible: "proposals.read" },
+      { copyId: "payment", name: "Payment", to: "/leads/payment", untabbed: true, visible: (actor) => can(actor, "events.read") && canSeePayments(actor, { assignedSalespersonId: actor.userId }) },
+      { copyId: "past-events", name: "Past Events", to: "/sales/past-events", untabbed: true, visible: "events.read" },
+      // Network holds the Clients and Venues tables; their record pages sit under it.
+      { copyId: "network", name: "Network", to: "/sales/network", untabbed: true, also: ["/clients", "/venues"],
+        visible: (actor) => can(actor, "clients.read") || can(actor, "venues.read") },
+      // The Sales tracker and its reports.
+      { copyId: "analytics", name: "Analytics", to: "/sales/analytics", untabbed: true, visible: "proposals.read" },
+      // The price list salespeople quote from.
+      { copyId: "pricing", name: "Pricing", to: "/sales/pricing", untabbed: true, visible: "proposals.read" },
+      // Events › BEOs and Documents › BEOs are the tabs for this list.
+      { copyId: "beos", name: "BEOs", to: "/beos", untabbed: true, visible: "beos.read" },
+    ],
   },
   {
     copyId: "events",
@@ -119,7 +124,7 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "overview", name: "Overview", to: "/events/overview", also: ["/events"], visible: "events.read" },
       // Every event's BEO.
       { copyId: "production", name: "Production", to: "/production", visible: "production.read" },
-      // Every BEO with its saved PDF, like Leads › Proposals.
+      // Every BEO with its saved PDF, like Sales › Proposals.
       { copyId: "beos", name: "BEOs", to: "/events/beos", visible: "beos.read" },
     ],
   },
@@ -280,7 +285,8 @@ export const currentNavLayout = () => (previewNavLayout !== undefined ? previewN
 // The headings and tabs in force: the code's, in the Admin's order, with the
 // Admin's own headings and tabs; removed ones only when `removed` is asked for.
 export function arrangedGroups(removed = false): NavGroup[] {
-  return mergeNav(navigationGroups, currentNavLayout()).flatMap((group): NavGroup[] => {
+  const merged = mergeNav(navigationGroups, currentNavLayout());
+  return merged.flatMap((group): NavGroup[] => {
     if (group.removed && !removed) return [];
     const code = navigationGroups.find((each) => each.copyId === group.id);
     const tabs = group.tabs.flatMap((tab): NavTab[] => {
@@ -296,10 +302,13 @@ export function arrangedGroups(removed = false): NavGroup[] {
         ...(tab.icon ? { icon: tab.icon } : {}),
       }];
     });
+    const without = untabbedPages(navigationGroups, merged, group.id);
+    const pages = code?.tabs.filter((tab) => without.includes(tab.copyId)) ?? [];
     return [{
       copyId: group.id,
       name: code?.name ?? group.name ?? group.id,
       tabs,
+      ...(pages.length ? { pages } : {}),
       ...(group.custom ? { custom: true } : {}),
       ...(group.removed ? { removed: group.removed } : {}),
       ...(group.icon ? { icon: group.icon } : {}),
@@ -461,8 +470,11 @@ export function navHiddenFor(group: NavGroup, tab: NavTab, actor: Actor | null) 
   if (!tab.home || tab.home === group.copyId) return navHides(navHidden(), role, group.copyId, tab.copyId);
   return navHides(navHidden(), role, group.copyId) || navHides(navHidden(), role, navTabKey(tab.home, tab.copyId));
 }
-export const visibleTabs = (group: NavGroup, actor: Actor | null) =>
-  group.tabs.filter((tab) => !tab.removed && canSee(tab, actor) && !navHiddenFor(group, tab, actor));
+const opens = (group: NavGroup, tab: NavTab, actor: Actor | null) =>
+  !tab.removed && canSee(tab, actor) && !navHiddenFor(group, tab, actor);
+export const visibleTabs = (group: NavGroup, actor: Actor | null) => group.tabs.filter((tab) => opens(group, tab, actor));
+// A heading's tabs and its pages without one that the user may open.
+export const visiblePlaces = (group: NavGroup, actor: Actor | null) => groupPlaces(group).filter((tab) => opens(group, tab, actor));
 // Headings with no tab the user may open are hidden. Its
 // Overview alone doesn't count: a heading whose other tabs are all
 // hidden from the role, or moved under another heading, is hidden too.
@@ -490,7 +502,7 @@ export function matchNavigation(pathname: string, preferredGroup?: string): NavM
   let best: NavMatch | null = null;
   // Removed tabs too: their pages show "Not available".
   for (const group of arrangedGroups(true))
-    for (const tab of group.tabs)
+    for (const tab of groupPlaces(group))
       for (const prefix of [tab.to, ...(tab.also ?? [])]) {
         if (prefix === tab.to ? !owns(prefix, pathname) : !ownsBelow(prefix, pathname)) continue;
         const longer = !best || prefix.length > best.prefix.length;
@@ -506,7 +518,7 @@ export function matchNavigation(pathname: string, preferredGroup?: string): NavM
 export function pageHiddenFrom(match: NavMatch, actor: Actor | null) {
   if (!actor) return false;
   const owners = arrangedGroups(true).flatMap((group) =>
-    group.tabs
+    groupPlaces(group)
       .filter((tab) => [tab.to, ...(tab.also ?? [])].includes(match.prefix))
       .map((tab) => ({ group, tab })),
   );
@@ -531,13 +543,13 @@ export type Crumb = {
 // The heading and tab crumbs. The name shows once when the tab would only repeat
 // the heading: a heading with one page, a tab with the heading's name
 // (Inventory › Inventory), or the heading's own Overview above one of its pages
-// (a lead, an event, an event's kitchen menu). The heading then links to that
+// (an event, an event's kitchen menu). The heading then links to that
 // tab: "Workspace / Kitchen / <event>".
 function placeCrumbs({ group, tab }: NavMatch, actor: Actor | null, below: boolean): Crumb[] {
   // Without a signed-in user (tests, sign-in) every tab is listed.
   const tabs = actor ? visibleTabs(group, actor) : group.tabs;
   const overview = below && tab.copyId === "overview" && (!tab.home || tab.home === group.copyId);
-  const once = group.tabs.length < 2 || overview || tab.name === group.name;
+  const once = groupPlaces(group).length < 2 || overview || tab.name === group.name;
   const heading: Crumb = { copyId: group.copyId, label: group.name, to: once ? tab.to : (tabs[0] ?? tab).to, ...(group.custom ? { plain: true } : {}) };
   if (once) return [heading];
   return [heading, { copyId: tab.copyId, label: tab.name, to: tab.to, ...(tab.custom ? { plain: true } : {}) }];
@@ -551,7 +563,7 @@ export const crumbName = (name: string) =>
 
 // Where a page lives, the same however it was reached: Workspace /
 // <Heading> / <Tab> / <Record> / <page below the record>. A record listed in
-// another record's page names its own list: a proposal is under Leads ›
+// another record's page names its own list: a proposal is under Sales ›
 // Proposals, a BEO under Events › BEOs, an invoice under Sales › Invoices.
 // Every crumb but the last links to its page. `address` is a path, with its
 // query string when Settings' tab should be named.

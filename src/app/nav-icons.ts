@@ -105,8 +105,6 @@ export const navIconList = navIconNames.map((name) => ({ name, ...navIcons[name]
 // The built-in headings' own icons ("Default" in the picker).
 const defaultGroupIcons: Record<string, NavIconName> = {
   dashboard: "dashboard",
-  // Sales is Trending up; Leads took Sales' old inbox.
-  leads: "inbox",
   sales: "trending-up",
   events: "calendar",
   staffing: "contact",

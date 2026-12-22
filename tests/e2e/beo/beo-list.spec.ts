@@ -7,7 +7,7 @@ import * as s from "../../../worker/db/schema";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Leads › BEOs.
+// Sales › BEOs.
 test("lists BEOs with working filters", async ({ page }) => {
   const event = { ...fallGala(), date: addLocalDays(utcToBusinessTime(new Date()).date, 10) };
   await seedRecords({ clients: [juniper()], events: [event] });
@@ -32,7 +32,7 @@ test("lists BEOs with working filters", async ({ page }) => {
   await expect(row).toBeVisible();
 });
 
-// Leads › BEOs, Events › BEOs and Documents › BEOs show the one
+// Sales › BEOs, Events › BEOs and Documents › BEOs show the one
 // BEO list: the same columns, filters and actions, and a row opens the BEO page.
 test("the three BEOs tabs show the same list, columns and actions", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -58,7 +58,7 @@ test("the three BEOs tabs show the same list, columns and actions", async ({ pag
   await expectNoCrowding(page.locator('[data-page-header="beos.library"] .page-header-right'));
   await expectNoCrowding(page.locator(".filter-row").first());
   await cancelEditing(page);
-  // A row opens the BEO page, as on Leads › BEOs.
+  // A row opens the BEO page, as on Sales › BEOs.
   await page.goto("/#/events/beos");
   await page.locator("#main-content").getByRole("table").getByRole("row", { name: /Fall gala/ }).getByRole("cell").nth(3).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${event.id}/beo/${beo.id}$`));

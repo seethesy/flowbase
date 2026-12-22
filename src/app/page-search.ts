@@ -2,11 +2,11 @@ import type { Actor } from "../../shared/access";
 import { can } from "../../shared/policy";
 import { copySlug, type CopyOverrides } from "../../shared/copy";
 import { SEARCH_MIN_LENGTH } from "../../shared/search";
-import { arrangedGroups, navKey, otherPages, settingsViews, visibleTabs } from "./navigation";
+import { arrangedGroups, navKey, otherPages, settingsViews, visiblePlaces } from "./navigation";
 import { settingsViewsFor } from "./settings-views";
 
-// The app's pages, as search offers them: every tab the person sees, Clients
-// and Venues (views of Network), Settings' tabs, and the pages at the foot of
+// The app's pages, as search offers them: every tab the person sees, every page
+// they may open that has no tab, Clients and Venues (views of Network), Settings' tabs, and the pages at the foot of
 // the sidebar. Names are the ones on screen, an Admin's changes included.
 
 export type SearchPage = {
@@ -26,7 +26,7 @@ export function searchablePages(actor: Actor | null, names: CopyOverrides, arran
   const pages: SearchPage[] = [];
   for (const group of arrangedGroups()) {
     const place = group.custom ? group.name : named(group.copyId, group.name);
-    for (const tab of visibleTabs(group, actor)) {
+    for (const tab of visiblePlaces(group, actor)) {
       pages.push({
         to: tab.to,
         name: tab.custom ? tab.name : named(tab.copyId, tab.name),

@@ -48,10 +48,14 @@ async function upgradeFrom<T = undefined>(tagEnd: string, seed: (client: Sql) =>
   }
 }
 
-// Sales › Leads and Sales › Proposals moved to the new Leads
-// heading, and each role keeps what the Admin hid. Later moves
-// run in the same upgrade.
-it("moves each role's hidden Sales tabs to the Leads heading", async () => {
+// What hiding only the former Leads heading, or only Sales, comes to under one
+// Sales heading.
+const leadsPages = ["sales.beos", "sales.contracts", "sales.leads", "sales.payment", "sales.proposals"];
+const salesPages = ["sales.analytics", "sales.invoices", "sales.network", "sales.overview", "sales.past-events", "sales.pipeline", "sales.pricing", "sales.time-tracking"];
+
+// Every Sales tab a role had hidden stays hidden through the moves to a Leads
+// heading and back under Sales, all run in one upgrade.
+it("keeps each role's hidden Sales tabs hidden through every later move", async () => {
   const { hidden } = await upgradeFrom("_flow_328_leads_heading_visibility", (client) => client`insert into role_nav_hidden (role, hidden) values
       ('salesperson', '["sales.proposals", "sales.sales-tracker"]'::jsonb),
       ('staff', '["reports", "sales"]'::jsonb),
@@ -65,13 +69,13 @@ it("moves each role's hidden Sales tabs to the Leads heading", async () => {
     .filter(([, keys]) => keys.length));
   expect(moved).toEqual({
     // Clients and Venues became Network, the Sales tracker Analytics.
-    kitchen_lead: ["leads.overview", "sales.network"],
+    kitchen_lead: ["sales.leads", "sales.network"],
     part_time_staff: ["sales.network"],
     sales_manager: ["sales.time-tracking"],
-    salesperson: ["leads.proposals", "sales.analytics"],
-    // The whole Sales heading was hidden, so the new Leads heading is too.
-    staff: ["leads", "sales", "sales.time-tracking"],
-    technical: ["leads.beos"],
+    salesperson: ["sales.analytics", "sales.proposals"],
+    // The whole Sales heading was hidden, and still is.
+    staff: ["sales", "sales.time-tracking"],
+    technical: ["sales.beos"],
   });
 }, 30_000);
 
@@ -89,8 +93,9 @@ it("hides the empty Marketing tabs for every role", async () => {
   expect(marketing).toEqual(["marketing.seo", "marketing.socials", "marketing.website"]);
   expect(Object.keys(hidden).sort()).toEqual(["admin", "event_host", "kitchen_lead", "kitchen_staff", "marketing", "part_time_staff",
     "sales_manager", "salesperson", "staff", "technical"]);
-  expect(hidden.staff).toEqual(["leads", ...marketing]);
-  expect(hidden.marketing).toEqual([...marketing, "sales"]);
+  // Only the Leads heading, or only Sales, was hidden: its pages are, one by one.
+  expect(hidden.staff).toEqual([...marketing, ...leadsPages]);
+  expect(hidden.marketing).toEqual([...marketing, ...salesPages]);
   for (const role of ["admin", "event_host", "kitchen_staff", "salesperson"]) expect(hidden[role], role).toEqual(marketing);
 }, 30_000);
 
@@ -113,7 +118,7 @@ it("moves the Movies and Other Events notes into Events and renames the tabs", a
     { key: "marketing.events", body: "From the Movies tab:\nFriday movie nights: Home Alone.\n\nFrom the Other Events tab:\nPop-up brunch in March." },
     { key: "marketing.seo", body: "Refresh keywords." },
   ]);
-  expect(hidden.staff).toEqual(["marketing.content", "sales"]);
+  expect(hidden.staff).toEqual(["marketing.content", ...salesPages]);
   expect(hidden.marketing).toEqual([]);
 }, 30_000);
 
@@ -122,4 +127,92 @@ it("makes no Events note when the old notes are empty", async () => {
     client`insert into area_notes (key, body) values ('marketing.movies', '  '), ('marketing.other-events', 'Only this one.')`,
   (client) => client<{ key: string; body: string }[]>`select key, body from area_notes order by key`);
   expect(read).toEqual([{ key: "marketing.events", body: "From the Other Events tab:\nOnly this one." }]);
+}, 30_000);
+
+// The Leads heading joins Sales. The arrangement an Admin saved comes along: a
+// renamed tab, a hidden one, icons, and tabs of their own under either heading.
+const removal = { at: "2026-12-01T06:00:00.000Z", by: "admin" };
+const arrangement = {
+  version: 1,
+  groups: [
+    { id: "dashboard", tabs: [{ id: "overview" }, { id: "tasks" }] },
+    { id: "leads", icon: "star", tabs: [
+      { id: "proposals", icon: "receipt" },
+      { id: "overview" },
+      { id: "run-sheets", custom: true, name: "Run sheets" },
+      { id: "payment", removed: removal },
+      { id: "production", from: "events" },
+      { id: "beos" },
+    ] },
+    { id: "events", tabs: [{ id: "overview" }, { id: "contracts", from: "leads" }, { id: "pricing", from: "sales" }] },
+    { id: "sales", icon: "wallet", tabs: [
+      { id: "time-tracking" },
+      { id: "overview" },
+      { id: "run-sheets", custom: true, name: "Sales run sheets" },
+      { id: "pipeline" },
+    ] },
+  ],
+};
+const json = (value: unknown) => `'${JSON.stringify(value).replace(/'/g, "''")}'::jsonb`;
+it("brings the saved arrangement, own pages and hidden tabs of Leads under Sales", async () => {
+  const { hidden, read } = await upgradeFrom("_flow_989_sales_heading", async (client) => {
+    // Inline, so each document is stored as an object. Synthetic data only.
+    await client.unsafe(`insert into ui_layout (page_key, layout) values
+      ('app.navigation', ${json(arrangement)}),
+      ('custom.leads.run-sheets', ${json({ version: 8, blocks: [] })}),
+      ('custom.sales.run-sheets', ${json({ version: 8, blocks: [{ kind: "button", id: "b1", link: { page: "/leads/p/run-sheets" } }] })})
+      on conflict (page_key) do update set layout = excluded.layout`);
+    await client`insert into ui_copy (key, text) values ('nav.proposals', 'Quotes'), ('nav.leads', 'Enquiries'), ('page-header.custom.leads.run-sheets.title', 'Run sheets')`;
+    await client.unsafe(`insert into notes_docs (title, content, source) values ('Loading notes', '{"type":"doc"}'::jsonb, 'custom.leads.run-sheets:note-1')`);
+    await client`insert into help_guides (title, area, path) values ('Read a run sheet', 'Leads', '/leads/p/run-sheets')`;
+    await client`insert into role_nav_hidden (role, hidden) values
+      ('staff', '["leads.overview", "leads.run-sheets", "sales.run-sheets"]'::jsonb),
+      ('marketing', '["leads"]'::jsonb),
+      ('salesperson', '["leads", "sales"]'::jsonb),
+      ('technical', '["events.beos"]'::jsonb)
+      on conflict (role) do update set hidden = excluded.hidden`;
+  }, async (client) => ({
+    layouts: Object.fromEntries((await client<{ page_key: string; layout: unknown }[]>`select page_key, layout from ui_layout where page_key = 'app.navigation' or page_key like 'custom.%'`)
+      .map((row) => [row.page_key, row.layout])),
+    copy: (await client<{ key: string; text: string }[]>`select key, text from ui_copy where key like 'nav.%' or key like 'page-header.custom.%' order by key`).map((row) => `${row.key}: ${row.text}`),
+    notes: (await client<{ source: string }[]>`select source from notes_docs where source like 'custom.%'`).map((row) => row.source),
+    guides: (await client<{ path: string }[]>`select path from help_guides where path like '%/p/%'`).map((row) => row.path),
+  }));
+  expect(read!.layouts["app.navigation"]).toEqual({
+    version: 1,
+    groups: [
+      arrangement.groups[0],
+      // Where Leads was: the five in order, then what the Admin added.
+      { id: "sales", icon: "wallet", tabs: [
+        { id: "pipeline" },
+        { id: "leads", icon: "star" },
+        { id: "proposals", icon: "receipt" },
+        { id: "invoices" },
+        { id: "time-tracking" },
+        { id: "run-sheets-2", custom: true, name: "Run sheets" },
+        { id: "payment", removed: removal },
+        { id: "production", from: "events" },
+        { id: "run-sheets", custom: true, name: "Sales run sheets" },
+      ] },
+      { id: "events", tabs: [{ id: "overview" }, { id: "contracts", from: "sales" }, { id: "pricing", from: "sales" }] },
+    ],
+  });
+  // Sales already had a Run sheets page, so the one from Leads gets a number.
+  expect(Object.keys(read!.layouts).sort()).toEqual(["app.navigation", "custom.sales.run-sheets", "custom.sales.run-sheets-2"]);
+  expect(JSON.stringify(read!.layouts["custom.sales.run-sheets"])).toContain('"page":"/sales/p/run-sheets-2"');
+  // A renamed built-in tab keeps its name.
+  expect(read!.copy).toEqual(["nav.leads: Enquiries", "nav.proposals: Quotes", "page-header.custom.sales.run-sheets-2.title: Run sheets"]);
+  expect(read!.notes).toEqual(["custom.sales.run-sheets-2:note-1"]);
+  expect(read!.guides).toEqual(["/sales/p/run-sheets-2"]);
+  expect(hidden.staff).toEqual(["sales.leads", "sales.run-sheets", "sales.run-sheets-2"]);
+  // The tabs the hidden Leads heading held, and none that sat under Sales.
+  expect(hidden.marketing).toEqual(["events.production", "sales.beos", "sales.leads", "sales.payment", "sales.proposals", "sales.run-sheets-2"]);
+  expect(hidden.salesperson).toEqual(["sales"]);
+  expect(hidden.technical).toEqual(["events.beos"]);
+}, 30_000);
+
+it("adds no arrangement where none was saved", async () => {
+  const { read } = await upgradeFrom("_flow_989_sales_heading", async () => undefined,
+    (client) => client`select 1 from ui_layout where page_key = 'app.navigation'`);
+  expect(read).toHaveLength(0);
 }, 30_000);

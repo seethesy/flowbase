@@ -123,7 +123,7 @@ export function Breadcrumbs() {
     // A phone shows a back arrow and the page's name instead of the
     // breadcrumb. The arrow goes where the back link does, the trail's last
     // step, else the nearest parent; a heading's first tab is named after its
-    // heading (Leads, not Overview).
+    // heading (Events, not Overview).
     const visited = trail.filter((entry) => {
       const match = matchNavigation(entry.to);
       return !match || !pageHiddenFrom(match, actor);

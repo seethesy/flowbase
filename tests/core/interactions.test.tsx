@@ -2,7 +2,7 @@ import { TestAuth } from "../auth-provider";
 import { choose } from "../dropdown-helpers";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { Link, MemoryRouter, Routes, Route } from "react-router-dom";
 import { it, expect, vi } from "vitest";
 import { DemoProvider, DemoScreen } from "../../src/app/store";
 import { AppShell } from "../../src/components/layout/AppShell";
@@ -41,16 +41,15 @@ it("navigates using the sidebar and exposes mobile navigation", async () => {
     <Routes>
       <Route element={<AppShell />}>
         <Route path="/" element={<p>Home content</p>} />
-        <Route path="/sales/overview" element={<p>Sales overview content</p>} />
+        <Route path="/sales/pipeline" element={<Link to="/sales/network">Clients and venues</Link>} />
         <Route path="/leads" element={<p>Leads content</p>} />
         <Route path="/sales/network" element={<ClientList />} />
       </Route>
     </Routes>,
   );
-  // Clients are under the Sales heading's Network tab; the
-  // heading opens on its Overview.
+  // Sales opens on its first tab; a link there opens Network, which has none.
   await user.click(screen.getByRole("link", { name: "Sales" }));
-  await user.click(screen.getByRole("link", { name: "Network" }));
+  await user.click(screen.getByRole("link", { name: "Clients and venues" }));
   expect(screen.getByRole("heading", { name: "Clients" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Open navigation" }));
   expect(

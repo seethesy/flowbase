@@ -509,7 +509,7 @@ export async function ensureLeadProposal(tx: DbLike, actor: Actor, leadId: strin
 // P Creation with the lead's name, client and salesperson, unless it already
 // has an open one, so moving back and forth never makes a second. Runs inside
 // the status change's transaction; the draft from the template follows
-// (draftLeadProposals here, or on the next visit to Leads › Proposals).
+// (draftLeadProposals here, or on the next visit to Sales › Proposals).
 export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, leadId: string) {
   const [open] = await tx.select({ id: proposals.id }).from(proposals)
     .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt), sql`${proposals.stage} <> 'lost'`))

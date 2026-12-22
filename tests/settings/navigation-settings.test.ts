@@ -78,30 +78,28 @@ describe("icons", () => {
   });
 
   it("shows the chosen icon, and Default (none chosen) gives the built-in one back", () => {
-    setNavLayout({ version: 1, groups: [{ id: "sales", icon: "wallet", tabs: [{ id: "pricing", icon: "receipt" }] }] });
+    setNavLayout({ version: 1, groups: [{ id: "sales", icon: "wallet", tabs: [{ id: "proposals", icon: "receipt" }] }] });
     const shown = visibleGroups(admin).find((group) => group.copyId === "sales")!;
     expect(groupIcon(shown)).toBe(navIcons.wallet.icon);
-    expect(tabIcon(shown.tabs.find((tab) => tab.copyId === "pricing")!)).toBe(navIcons.receipt.icon);
+    expect(tabIcon(shown.tabs.find((tab) => tab.copyId === "proposals")!)).toBe(navIcons.receipt.icon);
     setNavLayout(null);
     const plain = visibleGroups(admin).find((group) => group.copyId === "sales")!;
     expect(groupIcon(plain)).toBe(navIcons[defaultGroupIcon("sales")].icon);
-    expect(tabIcon(plain.tabs.find((tab) => tab.copyId === "pricing")!)).toBeNull();
+    expect(tabIcon(plain.tabs.find((tab) => tab.copyId === "proposals")!)).toBeNull();
   });
 });
 
 describe("default heading icons", () => {
-  it("gives Sales Trending up and Leads the inbox when nothing is saved", () => {
+  it("gives Sales Trending up when nothing is saved", () => {
     setNavLayout(null);
     expect(defaultGroupIcon("sales")).toBe("trending-up");
-    expect(defaultGroupIcon("leads")).toBe("inbox");
     const groups = visibleGroups(admin);
     expect(groupIcon(groups.find((group) => group.copyId === "sales")!)).toBe(navIcons["trending-up"].icon);
-    expect(groupIcon(groups.find((group) => group.copyId === "leads")!)).toBe(navIcons.inbox.icon);
   });
 
-  it("keeps a saved Leads icon", () => {
-    setNavLayout({ version: 1, groups: [{ id: "leads", icon: "star", tabs: [] }] });
-    expect(groupIcon(visibleGroups(admin).find((group) => group.copyId === "leads")!)).toBe(navIcons.star.icon);
+  it("keeps a saved heading icon", () => {
+    setNavLayout({ version: 1, groups: [{ id: "sales", icon: "star", tabs: [] }] });
+    expect(groupIcon(visibleGroups(admin).find((group) => group.copyId === "sales")!)).toBe(navIcons.star.icon);
     setNavLayout(null);
   });
 });

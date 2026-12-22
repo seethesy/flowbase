@@ -96,7 +96,7 @@ export const eventStatusForLead = (status: LeadStatus): EventStatus =>
 export const leadStatusForEvent = (status: EventStatus): LeadStatus | null =>
   status === "pending" ? "closing" : status === "preparation" ? "closed" : null;
 
-// Each sidebar heading lists its own records: Leads › Overview the leads at
+// Each list keeps to its own statuses: Sales › Leads the leads at
 // Inquiry or Pitching; Sales › Pipeline the leads from P Creation on (Lost
 // behind its status filter); the Events heading lists events, at Pending,
 // Preparation or Finished. The list endpoints enforce the same sets.

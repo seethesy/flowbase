@@ -67,7 +67,7 @@ export function EventOperationsPage() {
     () => eventsApi.hub(id),
   );
   const navigate = useNavigate();
-  // ?tab=<card> (Leads › Payment, the Docs card's Payment link) scrolls to that
+  // ?tab=<card> (the Payment page, the Docs card's Payment link) scrolls to that
   // card once the page has loaded.
   const [params] = useSearchParams();
   const tab = params.get("tab");

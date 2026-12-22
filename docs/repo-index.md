@@ -38,7 +38,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
 - `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
-- Tests: `tests/home/` (8), `tests/db/home/` (12), `tests/e2e/home/` (14)
+- Tests: `tests/home/` (9), `tests/db/home/` (12), `tests/e2e/home/` (14)
 
 ### inventory
 
@@ -109,7 +109,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/features/common/`: attachments, communications, email-draft, forms, list-fields, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, store, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/app/`: App, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, settings-views, sound-cues, sound-setting, sounds, store, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`

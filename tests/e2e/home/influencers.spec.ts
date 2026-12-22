@@ -188,7 +188,7 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Second Lead/ })).toContainText("@second.lead");
 
-  // Still an ordinary lead on Leads › Overview, and its page shows the handle under Source.
+  // Still an ordinary lead on Sales › Leads, and its page shows the handle under Source.
   await page.goto("/#/leads");
   await expect(page.getByText("Second Lead").first()).toBeVisible();
   await page.goto("/#/events/d0000000-0000-4000-8000-000000000783/operations");

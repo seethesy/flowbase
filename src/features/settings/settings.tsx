@@ -33,29 +33,6 @@ const titles: Record<string, React.ReactNode> = {
 };
 // Settings › App analytics: who may see it, and the line under its title.
 const ANALYTICS_VIEW = "analytics";
-// Each tab's name and page. Who gets which, and their order: settingsViewsFor.
-const tabs: Record<string, { name: string; page: React.ReactNode }> = {
-  // The Admin's Company tab has sub-tabs.
-  company: { name: "Company", page: <CompanyTab /> },
-  // Everyone's own settings, after Company for the Admin and first for everyone else.
-  [MY_SETTINGS_VIEW]: { name: "My settings", page: <MySettingsPage /> },
-  // People (users.manage), and roles and access (Admin).
-  staff: { name: "Staff", page: <StaffTab /> },
-  // Records' cards, split into four tabs.
-  lists: { name: "Lists", page: <ListsTab /> },
-  events: { name: "Events", page: <EventsSettingsTab /> },
-  inventory: { name: "Inventory", page: <InventorySettingsTab /> },
-  imports: { name: "Imports", page: <ImportsTab /> },
-  // Structured proposal and BEO templates (Admin); email templates, for
-  // everyone who keeps them (personal ones beside the company's).
-  templates: { name: "Templates", page: <TemplatesTab /> },
-  // Outside services' status and setup steps (Admin).
-  connections: { name: "Connections", page: <ConnectionsTab /> },
-  history: { name: "History", page: <HistoryTab /> },
-  navigation: { name: "Navigation", page: <NavigationTab /> },
-  // Counts and timings of how the app is used (Admin only).
-  [ANALYTICS_VIEW]: { name: "App analytics", page: <AppAnalyticsTab /> },
-};
 export function SettingsPage() {
   const permissions = usePermissions();
   const manage = permissions.can("settings.manage");
@@ -63,6 +40,29 @@ export function SettingsPage() {
   // Who may arrange the sidebar (the editor's Menu panel had the same rule).
   const arrange = useLiveEdit().canEditLayout;
   const [params, setParams] = useSearchParams();
+  // Each tab's name and page. Who gets which, and their order: settingsViewsFor.
+  const tabs: Record<string, { name: string; page: React.ReactNode }> = {
+    // The Admin's Company tab has sub-tabs.
+    company: { name: "Company", page: <CompanyTab /> },
+    // Everyone's own settings, after Company for the Admin and first for everyone else.
+    [MY_SETTINGS_VIEW]: { name: "My settings", page: <MySettingsPage /> },
+    // People (users.manage), and roles and access (Admin).
+    staff: { name: "Staff", page: <StaffTab /> },
+    // Records' cards, split into four tabs.
+    lists: { name: "Lists", page: <ListsTab /> },
+    events: { name: "Events", page: <EventsSettingsTab /> },
+    inventory: { name: "Inventory", page: <InventorySettingsTab /> },
+    imports: { name: "Imports", page: <ImportsTab /> },
+    // Structured proposal and BEO templates (Admin); email templates, for
+    // everyone who keeps them (personal ones beside the company's).
+    templates: { name: "Templates", page: <TemplatesTab /> },
+    // Outside services' status and setup steps (Admin).
+    connections: { name: "Connections", page: <ConnectionsTab /> },
+    history: { name: "History", page: <HistoryTab /> },
+    navigation: { name: "Navigation", page: <NavigationTab /> },
+    // Counts and timings of how the app is used (Admin only).
+    [ANALYTICS_VIEW]: { name: "App analytics", page: <AppAnalyticsTab /> },
+  };
   const views = settingsViewsFor(permissions.can, arrange).map((id) => ({ view: id, ...tabs[id] }));
   // ?view=records (and ?view=records&card=<card>) open the tab that
   // now holds that card, Lists by default. The former Company ›

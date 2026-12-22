@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Search, Trash2, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { z } from "zod";
 import { activeRoleKeys } from "../../shared/access";
 import { navHidden, navHiddenWithKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../shared/nav-visibility";
@@ -14,6 +14,7 @@ import {
   navDocOf,
   navSlug,
   tabKeyClash,
+  untabbedPages,
   type MergedGroup,
   type MergedTab,
   type NavLayoutDoc,
@@ -351,11 +352,26 @@ export function NavigationSettings() {
     });
     setMessage(`${groupName(group)} › ${name} is deleted when you save.`);
   };
+  // A heading's pages without a tab, by the names on screen. Adding one gives
+  // it a tab, last under its heading; removing the tab leaves the page open
+  // from search and links.
+  const pageTab = (id: string): MergedTab => ({ id, custom: false, removed: null });
+  const pagesOf = (group: MergedGroup) => untabbedPages(navigationGroups, groups, group.id).map((id) => ({ id, name: tabName(group, pageTab(id)) }));
+  const addPage = (group: MergedGroup, id: string) => {
+    setGroup(group.id, (each) => ({ ...each, tabs: [...each.tabs, pageTab(id)] }));
+    setMessage(`${tabName(group, pageTab(id))} is now a tab under ${groupName(group)}.`);
+  };
+  const removePageTab = (group: MergedGroup, tab: MergedTab) => {
+    setGroup(group.id, (each) => ({ ...each, tabs: each.tabs.filter((one) => tabKey(one) !== tabKey(tab)) }));
+    setMessage(`${tabName(group, tab)} has no tab now. Its page still opens from search and from links.`);
+  };
   // A name a new or renamed tab can't take, because a tab already
   // holds its key (built-in tabs wherever they sit) or its name under that heading.
   const tabNameProblem = (group: MergedGroup, name: string, self?: MergedTab) => {
     const text = name.trim();
     if (!text) return null;
+    const page = pagesOf(group).find((each) => each.id === navSlug(text, []) || each.name.trim().toLowerCase() === text.toLowerCase());
+    if (page) return `${page.name} is a page of ${groupName(group)} without a tab: choose it in Add a page`;
     const clash =
       tabKeyClash(groups, group.id, navSlug(text, []), self?.custom ? self.id : undefined) ??
       (() => {
@@ -533,6 +549,11 @@ export function NavigationSettings() {
             <Trash2 size={14} aria-hidden="true" /> Delete
           </Button>
         )}
+        {tab && codeTab(group.id, tab)?.untabbed && !tab.removed && (
+          <Button variant="ghost" aria-label={`Remove the tab ${label}`} title="Take the tab away. The page still opens from search and from links." onClick={() => removePageTab(group, tab)}>
+            <X size={14} aria-hidden="true" /> Remove tab
+          </Button>
+        )}
         {(removed || seen.some) && (
           <small className="nav-settings-seen muted">{removed ? "Hidden for everyone" : `Visible to ${seen.roles.map(roleLabel).join(", ")}`}</small>
         )}
@@ -588,7 +609,7 @@ export function NavigationSettings() {
       <div className="nav-settings-main">
         <p className="muted">
           Drag headings and tabs into order, or use the arrows. Choose a tab's heading to move it under another one. A blank name goes back to the default.
-          Settings and the Dashboard are always shown to Admin. Built-in tabs can be hidden, not deleted.
+          Settings and the Dashboard are always shown to Admin. Built-in tabs can be hidden, not deleted. A page without a tab opens from search and from links; Add a page gives it a tab.
         </p>
         <ol className="nav-settings-tree" aria-label="Sidebar headings">
           {shownGroups.map((group, index) => {
@@ -616,9 +637,20 @@ export function NavigationSettings() {
                     onCancel={() => setAdding(null)}
                   />
                 ) : (
-                  <button type="button" className="nav-settings-add" aria-label={`Add tab under ${name}`} onClick={() => setAdding(group.id)}>
-                    <Plus size={13} aria-hidden="true" /> Tab
-                  </button>
+                  <div className="nav-settings-adds">
+                    <button type="button" className="nav-settings-add" aria-label={`Add tab under ${name}`} onClick={() => setAdding(group.id)}>
+                      <Plus size={13} aria-hidden="true" /> Tab
+                    </button>
+                    {pagesOf(group).length > 0 && (
+                      <Dropdown
+                        aria-label={`Add a page of ${name} as a tab`}
+                        value=""
+                        placeholder="Add a page"
+                        options={pagesOf(group).map((page) => ({ value: page.id, label: page.name }))}
+                        onValueChange={(id) => addPage(group, id)}
+                      />
+                    )}
+                  </div>
                 )}
               </li>
             );

@@ -16,9 +16,8 @@ import { ClientList } from "./clients";
 import { VenueList } from "./venues";
 import { SalesReports, SalesTracker } from "./sales";
 
-// The Sales heading's tabs: Overview, Past Events, Network, Analytics,
-// Pricing, Time Tracking. Past Events, Network and Analytics are views switched
-// by sub-tabs (?view=). The former Clients, Venues, Sales tracker and Sales
+// Three pages of the Sales heading without a tab: Past Events, Network and
+// Analytics, each with views switched by sub-tabs (?view=). The former Clients, Venues, Sales tracker and Sales
 // reports pages are views that keep their page keys, so the Admin's saved
 // layouts and wording of those pages still apply.
 

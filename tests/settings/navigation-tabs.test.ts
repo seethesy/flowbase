@@ -39,7 +39,7 @@ describe("a tab name that is taken", () => {
   });
 
   it("finds a built-in at home and a tab of the Admin's own, but not the tab being renamed", () => {
-    expect(tabKeyClash(groups, "sales", "pricing")?.group.id).toBe("sales");
+    expect(tabKeyClash(groups, "sales", "proposals")?.group.id).toBe("sales");
     expect(tabKeyClash(groups, "sales", "vendors-list")?.tab.custom).toBe(true);
     expect(tabKeyClash(groups, "sales", "vendors-list", "vendors-list")).toBeNull();
     expect(tabKeyClash(groups, "sales", "suppliers")).toBeNull();

@@ -3,7 +3,7 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Action } from "../../../shared/policy";
 import { lastRecord, recordOf, type RecordPageKind } from "../last-record";
-import { matchNavigation, secondaryPages, useNavigationVersion, visibleGroups } from "../navigation";
+import { arrangedGroups, matchNavigation, secondaryPages, useNavigationVersion, visiblePlaces } from "../navigation";
 import { usePermissions } from "../permissions";
 import { allowEditorMove } from "./edit-navigation";
 
@@ -97,8 +97,8 @@ export function PageMenu({ fallback, onRefused }: { fallback: string; onRefused:
   const current = matchNavigation(pathname);
   const currentRecord = recordOf(pathname);
   const entries: Entry[] = [
-    ...visibleGroups(actor).flatMap((group) =>
-      group.tabs.map((tab) => ({ key: `${group.copyId}.${tab.copyId}`, label: tab.name, heading: group.name, to: tab.to, navGroup: group.name })),
+    ...arrangedGroups().flatMap((group) =>
+      visiblePlaces(group, actor).map((tab) => ({ key: `${group.copyId}.${tab.copyId}`, label: tab.name, heading: group.name, to: tab.to, navGroup: group.name })),
     ),
     ...secondaryPages.map((page) => ({ key: page.copyId, label: page.name, heading: "Other pages", to: page.to })),
     ...recordPages.filter((page) => can(page.read)).map((page) => ({ key: `record.${page.kind}`, label: page.label, heading: "Records", to: "", record: page.kind })),

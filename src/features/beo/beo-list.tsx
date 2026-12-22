@@ -26,7 +26,7 @@ import { ImportBeoButton } from "./import-beo";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
-// One BEO list for Leads › BEOs, Events › BEOs and Documents › BEOs:
+// One BEO list for /beos, Events › BEOs and Documents › BEOs:
 // every event's BEO the viewer may open, with Event,
 // Date, Status (Final = approved on a Finished event), Owner and Updated.
 // The BEO version, guests, last editor and the approved PDF saved in Documents
@@ -58,7 +58,7 @@ const eventDay = (row: BeoListRow) => {
   return <DateTimeCell date={parts.date} time={parts.time} />;
 };
 
-// Leads › BEOs: the Leads heading reads "All BEOs".
+// /beos, titled "All BEOs".
 export function BeoListPage() {
   return (
     <>

@@ -30,16 +30,16 @@ test("lists orphaned edits; Delete removes one and Move to key re-keys another",
 
   const heading = notice(page).getByRole("listitem").filter({ hasText: "Our venues" });
   await heading.getByRole("button", { name: "Move to key" }).click();
-  await heading.getByRole("textbox", { name: "New wording key" }).fill("nav.network");
+  await heading.getByRole("textbox", { name: "New wording key" }).fill("nav.proposals");
   await heading.getByRole("button", { name: "Move", exact: true }).click();
   await expect(notice(page).getByText("Saved edits that no longer match a screen (1)")).toBeVisible();
-  // The moved text now names the Network tab (Venues are under it).
+  // The moved text now names the Proposals tab.
   await expect(page.getByRole("navigation", { name: "Sales pages" }).getByText("Our venues")).toBeVisible();
 
   await notice(page).getByRole("listitem").filter({ hasText: "gone-section" }).getByRole("button", { name: "Delete" }).click();
   await expect(notice(page).getByText("Every saved edit matches a screen.")).toBeVisible();
   const rows = await browserDb((db) => db.select({ key: s.uiCopy.key }).from(s.uiCopy));
-  expect(rows.map((row) => row.key)).toEqual(["nav.network"]);
+  expect(rows.map((row) => row.key)).toEqual(["nav.proposals"]);
 });
 
 test("keeps the saved Tasks label under its fixed key", async ({ page, isMobile }) => {

@@ -36,15 +36,13 @@ const trail = (path: string, who: Actor | null = admin, from?: string) =>
 describe("navigation groups", () => {
   it("lists the headings and moved tabs in order", () => {
     expect(navigationGroups.map((group) => group.name)).toEqual([
-      "Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents",
+      "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents",
     ]);
-    expect(headings(admin)).toHaveLength(10);
+    expect(headings(admin)).toHaveLength(9);
     // No Approvals tab.
     expect(tabs(admin, "Dashboard")).toEqual(["Overview", "Tasks"]);
-    // Leads (early stages) and Sales (late stages); Pricing.
-    expect(tabs(admin, "Leads")).toEqual(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
-    // Overview, Past Events, Network, Analytics, Pricing, then Time Tracking.
-    expect(tabs(admin, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
+    // The leads table past Pitching, then the early stages; its other pages have no tab.
+    expect(tabs(admin, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
     // BEOs on Events and on Documents too.
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
     expect(tabs(admin, "Staffing")).toEqual(["My schedule", "Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
@@ -59,13 +57,11 @@ describe("navigation groups", () => {
   });
 
   it("hides tabs a role can't open, and headings left with none", () => {
-    expect(tabs(salesperson, "Leads")).toEqual(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
-    expect(tabs(salesperson, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
+    expect(tabs(salesperson, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
+    expect(tabs(actor("sales_manager"), "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
     expect(tabs(salesperson, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-    // Staff can open BEO for events they can see; payment amounts stay restricted.
-    expect(tabs(staff, "Leads")).toEqual(["BEOs"]);
-    // Network for the venues they may read.
-    expect(tabs(staff, "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
+    // No leads, proposals or invoices for staff.
+    expect(tabs(staff, "Sales")).toEqual(["Time Tracking"]);
     expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
@@ -73,7 +69,7 @@ describe("navigation groups", () => {
     expect(tabs(staff, "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Notes"]);
     expect(tabs(salesperson, "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Notes"]);
     expect(tabs(actor("technical"), "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
-    expect(headings(staff)).toHaveLength(10);
+    expect(headings(staff)).toHaveLength(9);
     // Signed out, only pages that need no permission remain.
     expect(visibleGroups(null).map((group) => group.name)).toEqual(["Dashboard", "Documents"]);
   });
@@ -107,10 +103,9 @@ describe("navigation groups", () => {
     };
     expect(at("/")).toBe("Dashboard › Overview");
     expect(at("/tasks/all")).toBe("Dashboard › Tasks");
-    // The leads table is Leads › Overview; Proposals moved to Leads.
-    expect(at("/leads")).toBe("Leads › Overview");
-    expect(at("/leads/abc")).toBe("Leads › Overview");
-    expect(at("/leads/dashboard")).toBe("Leads › Overview");
+    expect(at("/leads")).toBe("Sales › Leads");
+    expect(at("/leads/abc")).toBe("Sales › Leads");
+    expect(at("/leads/dashboard")).toBe("Sales › Leads");
     // Record pages sit under Sales › Network.
     expect(at("/clients/cli-1")).toBe("Sales › Network");
     expect(at("/venues/v-1")).toBe("Sales › Network");
@@ -122,14 +117,14 @@ describe("navigation groups", () => {
     // Movies and Other Events are one Events tab; Photos is Content.
     expect(at("/marketing/events")).toBe("Marketing › Events");
     expect(at("/marketing")).toBe("Marketing › Content");
-    expect(at("/proposals")).toBe("Leads › Proposals");
+    expect(at("/proposals")).toBe("Sales › Proposals");
     expect(at("/sales/pricing")).toBe("Sales › Pricing");
     expect(at("/documents/templates")).toBe("Documents › Templates");
     expect(at("/events/e-1/beo/b-1")).toBe("Events › Overview");
     // The calendar is Events › Overview; Kitchen › Overview.
     expect(at("/events/overview")).toBe("Events › Overview");
     expect(at("/kitchen/overview")).toBe("Kitchen › Overview");
-    expect(at("/beos")).toBe("Leads › BEOs");
+    expect(at("/beos")).toBe("Sales › BEOs");
     // The BEOs tab on Events and on Documents.
     expect(at("/events/beos")).toBe("Events › BEOs");
     expect(at("/documents/beos")).toBe("Documents › BEOs");
@@ -144,8 +139,8 @@ describe("navigation groups", () => {
     expect(at("/inventory/photos")).toBe("Inventory › Photos");
     expect(at("/kitchen/photos")).toBe("Kitchen › Photos");
     expect(at("/marketing")).toBe("Marketing › Content");
-    expect(at("/leads/contracts")).toBe("Leads › Contracts");
-    expect(at("/leads/payment")).toBe("Leads › Payment");
+    expect(at("/leads/contracts")).toBe("Sales › Contracts");
+    expect(at("/leads/payment")).toBe("Sales › Payment");
     expect(at("/sales/time-tracking")).toBe("Sales › Time Tracking");
     // Each heading's Overview, with the old tabs at their URLs.
     expect(at("/sales/overview")).toBe("Sales › Overview");
@@ -185,15 +180,26 @@ describe("breadcrumb trail", () => {
     // The approval queue is a tab of Inventory › Order.
     expect(trail("/inventory/order/approvals")).toEqual(["Workspace>/", "Inventory>/inventory", "Order>/inventory/order", "Approvals"]);
     expect(trail("/")).toEqual(["Workspace>/", "Dashboard>/", "Overview"]);
-    expect(trail("/leads")).toEqual(["Workspace>/", "Leads>/leads", "Overview"]);
-    expect(trail("/proposals")).toEqual(["Workspace>/", "Leads>/leads", "Proposals"]);
-    expect(trail("/sales/overview")).toEqual(["Workspace>/", "Sales>/sales/overview", "Overview"]);
-    expect(trail("/sales/pricing")).toEqual(["Workspace>/", "Sales>/sales/overview", "Pricing"]);
+    expect(trail("/leads")).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Leads"]);
+    expect(trail("/proposals")).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Proposals"]);
+    expect(trail("/sales/overview")).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Overview"]);
+    expect(trail("/sales/pricing")).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Pricing"]);
     expect(trail("/documents/templates")).toEqual(["Workspace>/", "Documents>/documents/overview", "Templates"]);
     expect(trail("/kitchen/ingredients")).toEqual(["Workspace>/", "Kitchen>/kitchen/overview", "Ingredients"]);
     expect(trail("/marketing")).toEqual(["Workspace>/", "Marketing>/marketing/overview", "Content"]);
-    expect(trail("/sales/time-tracking")).toEqual(["Workspace>/", "Sales>/sales/overview", "Time Tracking"]);
+    expect(trail("/sales/time-tracking")).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Time Tracking"]);
     expect(trail("/events/overview")).toEqual(["Workspace>/", "Events>/events/overview", "Overview"]);
+  });
+
+  it("names a page without a tab under its heading, with no tab of it marked", () => {
+    for (const [path, page] of [
+      ["/sales/overview", "Overview"], ["/leads/contracts", "Contracts"], ["/leads/payment", "Payment"], ["/sales/past-events", "Past Events"],
+      ["/sales/network", "Network"], ["/sales/analytics", "Analytics"], ["/sales/pricing", "Pricing"], ["/beos", "BEOs"],
+    ]) {
+      expect(trail(path), path).toEqual(["Workspace>/", "Sales>/sales/pipeline", page]);
+      const match = matchNavigation(path)!;
+      expect(visibleGroups(admin).find((group) => group.copyId === match.group.copyId)!.tabs.map((tab) => tab.to), path).not.toContain(match.tab.to);
+    }
   });
 
   it("ends with the record, which the header names once it loads", () => {
@@ -202,8 +208,9 @@ describe("breadcrumb trail", () => {
       label: "Lead",
       record: { kind: "leads", id: "lead-1" },
     });
+    expect(trail("/leads/lead-1")).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Leads>/leads", "Lead"]);
     // Below a heading's Overview, the heading is named once and links to it.
-    expect(trail("/leads/lead-1")).toEqual(["Workspace>/", "Leads>/leads", "Lead"]);
+    expect(trail("/events/e-1")).toEqual(["Workspace>/", "Events>/events/overview", "Event"]);
     for (const [path, kind] of [
       ["/clients/c-1", "clients"],
       ["/venues/v-1", "venues"],
@@ -239,12 +246,11 @@ describe("breadcrumb trail", () => {
   });
 
   it("links a heading to the first tab the user can open", () => {
-    // The heading's Overview first, for anyone who sees another tab.
-    expect(trail("/sales/network", staff)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network"]);
+    expect(trail("/sales/network", staff)).toEqual(["Workspace>/", "Sales>/sales/time-tracking", "Network"]);
     // Signed out (e.g. tests rendering the header alone), every tab counts.
-    expect(trail("/sales/network", null)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network"]);
-    // A record page names Network as its tab.
-    expect(trail("/venues/v-1", staff)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network>/sales/network", "Venue"]);
+    expect(trail("/sales/network", null)).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Network"]);
+    // A record page names Network, its list.
+    expect(trail("/venues/v-1", staff)).toEqual(["Workspace>/", "Sales>/sales/time-tracking", "Network>/sales/network", "Venue"]);
   });
 });
 
@@ -295,9 +301,9 @@ describe("breadcrumbs name where a page lives", () => {
     [`/events/${id}/beo/b-1`, ["Workspace", "Events", "BEOs", "[BEO]"], "beos"],
     [`/events/${id}/beo/b-1/edit`, ["Workspace", "Events", "BEOs", "[BEO]", "Edit"], "beos"],
     [`/kitchen/events/${id}`, ["Workspace", "Kitchen", "[Event menu]"], "events"],
-    [`/leads/${id}`, ["Workspace", "Leads", "[Lead]"], "leads"],
-    [`/proposals/${id}`, ["Workspace", "Leads", "Proposals", "[Proposal]"], "proposals"],
-    [`/proposals/${id}/edit`, ["Workspace", "Leads", "Proposals", "[Proposal]", "Edit"], "proposals"],
+    [`/leads/${id}`, ["Workspace", "Sales", "Leads", "[Lead]"], "leads"],
+    [`/proposals/${id}`, ["Workspace", "Sales", "Proposals", "[Proposal]"], "proposals"],
+    [`/proposals/${id}/edit`, ["Workspace", "Sales", "Proposals", "[Proposal]", "Edit"], "proposals"],
     [`/sales/invoices/${id}`, ["Workspace", "Sales", "Invoices", "[Invoice]"], "invoices"],
     [`/clients/${id}`, ["Workspace", "Sales", "Network", "[Client]"], "clients"],
     [`/venues/${id}`, ["Workspace", "Sales", "Network", "[Venue]"], "venues"],
@@ -325,9 +331,9 @@ describe("breadcrumbs name where a page lives", () => {
     }
     // The examples: a heading's tab with its own name shows once; a page below
     // a record adds one crumb, which the record links to.
-    expect(trail(`/sales/invoices/${id}`)).toEqual(["Workspace>/", "Sales>/sales/overview", "Invoices>/sales/invoices", "Invoice"]);
+    expect(trail(`/sales/invoices/${id}`)).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Invoices>/sales/invoices", "Invoice"]);
     expect(trail(`/events/${id}/operations`)).toEqual(["Workspace>/", "Events>/events/overview", `Event>/events/${id}`, "Operations"]);
-    expect(trail(`/proposals/${id}/edit`)).toEqual(["Workspace>/", "Leads>/leads", "Proposals>/proposals", `Proposal>/proposals/${id}`, "Edit"]);
+    expect(trail(`/proposals/${id}/edit`)).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Proposals>/proposals", `Proposal>/proposals/${id}`, "Edit"]);
     expect(trail(`/events/${id}/beo/b-1/edit`)).toEqual(["Workspace>/", "Events>/events/overview", "BEOs>/events/beos", `BEO>/events/${id}/beo/b-1`, "Edit"]);
     expect(trail(`/inventory/${id}`)).toEqual(["Workspace>/", "Inventory>/inventory", "Item"]);
     expect(trail("/help/guides/new/edit").at(-1)).toBe("New guide");

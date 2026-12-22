@@ -7052,6 +7052,7 @@ button.layout-delete.layout-delete--words {
 }
 .nav-settings-step:disabled { opacity: 0.4; cursor: default; }
 .nav-settings-name { flex: 1 1 160px; min-width: 120px; }
+.nav-settings-adds { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .nav-settings-add { margin-left: var(--space-6); border-style: dashed; color: var(--muted); }
 .nav-settings-who { flex-basis: 100%; margin: var(--space-1) 0 0; }
 .nav-settings-who ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }

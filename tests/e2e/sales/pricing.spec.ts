@@ -3,10 +3,10 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { answerDialog } from "../dialog";
 
-// Sales › Pricing: the Admin keeps the price list on the tab; roles
-// that read proposals see it; others don't get the tab.
+// Sales › Pricing, a page without a tab: the Admin keeps the price list on
+// it and roles that read proposals see it. Search offers it only to them:
+// tests/e2e/home/search.spec.ts.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
-const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
 test("the Admin adds and edits prices that a salesperson then sees", async ({ page, browser }) => {
   await page.goto("/#/sales/pricing");
@@ -40,8 +40,7 @@ test("the Admin adds and edits prices that a salesperson then sees", async ({ pa
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
-  await other.goto("/#/sales/overview");
-  await other.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Pricing" }).click();
+  await other.goto("/#/sales/pricing");
   await expect(other.getByRole("region", { name: "Packages" }).getByRole("row", { name: /Buffet package/ })).toContainText("$50.00 per guest");
   await expect(other.getByRole("button", { name: "New price" })).toHaveCount(0);
   await expect(other.getByRole("button", { name: "Edit Buffet package" })).toHaveCount(0);
@@ -50,13 +49,4 @@ test("the Admin adds and edits prices that a salesperson then sees", async ({ pa
   await page.getByRole("button", { name: "Archive Service charge" }).click();
   await answerDialog(page, "Archive");
   await expect(page.getByRole("row", { name: /Service charge/ })).toHaveCount(0);
-});
-
-test("roles that can't read proposals get no Pricing tab", async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await mockBrowserAuth(page, { userId: partTime.id });
-  await page.goto("/#/sales/network?view=venues");
-  await expect(page.getByRole("navigation", { name: "Sales pages" }).getByRole("link")).toHaveText(["Overview", "Past Events", "Network", "Time Tracking"]);
-  await context.close();
 });

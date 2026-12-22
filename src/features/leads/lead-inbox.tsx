@@ -247,7 +247,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo-version" values={{ version: lead.latestBeo.version }}>{"BEO v{version}"}</T></RecordBubble> : "—" },
   ];
   // Sales › Pipeline opens with the columns a salesperson reads first; the
-  // rest follow in the order Leads › Overview shows them. A table whose
+  // rest follow in the order Sales › Leads shows them. A table whose
   // columns were saved keeps its saved order.
   const leadColumns = heading === "sales"
     ? [...pipelineFirstColumns.flatMap((key) => everyColumn.filter((column) => column.key === key)), ...everyColumn.filter((column) => !pipelineFirstColumns.includes(column.key))]
@@ -359,8 +359,8 @@ function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
   </li>;
 }
 
-// Leads › Overview: Inquiry and Pitching only; every
-// later status, Lost included, is under Sales.
+// Sales › Leads: Inquiry and Pitching only; every
+// later status, Lost included, is on Pipeline.
 export function LeadInbox() {
   const [entering, setEntering] = useState(false);
   const leads = useLeadTable({ heading: "leads", statuses: leadsHeadingStatuses, shownByDefault: leadsHeadingDefaultStatuses });

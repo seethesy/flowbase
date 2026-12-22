@@ -29,7 +29,8 @@ export type NavLayoutGroup = NavLayoutTab & { tabs: NavLayoutTab[] };
 export type NavLayoutDoc = { version: typeof NAV_LAYOUT_VERSION; groups: NavLayoutGroup[] };
 
 // The code's navigation as the document needs it: ids in order.
-export type CodeNav = { copyId: string; tabs: { copyId: string }[] }[];
+// An untabbed one is a page with no tab until the document names it.
+export type CodeNav = { copyId: string; tabs: { copyId: string; untabbed?: true }[] }[];
 
 export const emptyNavLayout = (): NavLayoutDoc => ({ version: NAV_LAYOUT_VERSION, groups: [] });
 
@@ -48,7 +49,7 @@ export function navSlug(name: string, taken: Iterable<string>): string {
 
 // The arrangement in force: the document's headings and tabs in its order,
 // then any heading or tab the code has that the document doesn't name, at the
-// end of its place (code added later). Ids the code no longer has are dropped,
+// end of its place (code added later), except pages without a tab. Ids the code no longer has are dropped,
 // unless custom. Each entry says whether it is custom or removed.
 export type MergedTab = { id: string; name?: string; custom: boolean; removed: NavRemoval | null; icon?: NavIconName; from?: string };
 export type MergedGroup = MergedTab & { tabs: MergedTab[] };
@@ -95,9 +96,18 @@ export function mergeNav(code: CodeNav, doc: NavLayoutDoc | null): MergedGroup[]
   for (const group of code) {
     const home = groups.find((g) => g.id === group.copyId)!;
     for (const codeTab of group.tabs)
-      if (!placed.has(`${group.copyId}.${codeTab.copyId}`)) home.tabs.push({ id: codeTab.copyId, custom: false, removed: null });
+      if (!codeTab.untabbed && !placed.has(`${group.copyId}.${codeTab.copyId}`)) home.tabs.push({ id: codeTab.copyId, custom: false, removed: null });
   }
   return groups;
+}
+
+// The pages of a built-in heading that have no tab in an arrangement: its
+// untabbed pages no heading has been given.
+export function untabbedPages(code: CodeNav, groups: MergedGroup[], groupId: string): string[] {
+  const placed = new Set(groups.flatMap((group) => group.tabs.filter((tab) => !tab.custom).map((tab) => homeKey(group.id, tab))));
+  return (code.find((group) => group.copyId === groupId)?.tabs ?? [])
+    .filter((tab) => tab.untabbed && !placed.has(`${groupId}.${tab.copyId}`))
+    .map((tab) => tab.copyId);
 }
 
 // The document for an arrangement (what the editor saves).

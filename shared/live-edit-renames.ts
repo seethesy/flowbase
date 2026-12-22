@@ -825,7 +825,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-beo.event-beo-section.transportation",
       "event-beo.event-beo-section.venue",
       "event-beo.event-beo-section.when",
-      // Leads › Proposals lists every proposal, not one file per event.
+      // Sales › Proposals lists every proposal, not one file per event.
       "proposals.library.empty",
       "proposals.library.empty-description",
       "proposals.library.subtitle",
