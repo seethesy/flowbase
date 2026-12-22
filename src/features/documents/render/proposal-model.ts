@@ -1,3 +1,4 @@
+import { packageCents, packageLabel } from "../../../../shared/food-packages";
 import {
   fillTokens,
   pricedSectionLabels,
@@ -351,7 +352,7 @@ class Builder {
     if (this.beo) return this.beoPart(block, this.beo);
     const doc = this.input.document;
     const has: Record<PricedSection, boolean> = {
-      catering_quote: doc.catering.perGuestCents !== null || doc.catering.menuItems.length > 0 || doc.catering.customItems.length > 0,
+      catering_quote: !!doc.catering.packages?.length || doc.catering.perGuestCents !== null || doc.catering.menuItems.length > 0 || doc.catering.customItems.length > 0,
       drinks: doc.drinks.length > 0,
       staffing: doc.staffing.length > 0,
       rentals: doc.rentals.some((line) => line.quantity > 0),
@@ -381,6 +382,7 @@ class Builder {
       if (group) this.sub(group);
       for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
     }
+    this.foodPackages();
     if (this.house) return this.customItems();
     // Custom items: the name and its price (none when it has no price),
     // with the notes as a smaller grey subtitle on the item's own
@@ -425,7 +427,15 @@ class Builder {
       this.para([text("Menu", { bold: true, underline: true, highlight: this.highlight }), text(formula, { bold: true, highlight: this.highlight })], { align: "center", spaceBefore: 4 });
     }
     for (const item of catering.menuItems) if (item.name.trim()) this.para(item.name.trim(), { align: "center" });
+    this.foodPackages("center");
     this.customItems("center");
+  }
+
+  foodPackages(align?: "center") {
+    for (const pack of this.input.document.catering.packages ?? []) {
+      const price = this.prices ? ` ${money(packageCents(pack, this.input.guestCount))}` : "";
+      this.para(packageLabel(pack) + price, { align, keepLines: true });
+    }
   }
 
   // A custom item: a highlighted line with its name underlined and its price

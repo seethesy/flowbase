@@ -195,6 +195,7 @@
         "worker/routes/kitchen/**",
         "src/services/kitchen.ts",
         "shared/kitchen-menu.ts",
+        "shared/food-packages.ts",
         "shared/kitchen-overview.ts",
         "shared/recipes.ts"
       ],

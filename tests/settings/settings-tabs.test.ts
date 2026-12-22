@@ -5,7 +5,7 @@ import { settingsFieldCards } from "../../shared/layout";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
 // Settings › Records split into Lists, Events, Inventory and Imports.
-const recordsCards = ["categories", "cost-categories", "drink-packages", "event-cards", "fields", "imports", "lists", "locations", "pull-list-buffer", "ratio-defaults"];
+const recordsCards = ["categories", "cost-categories", "event-cards", "fields", "imports", "lists", "locations", "pull-list-buffer", "ratio-defaults"];
 
 describe("Records tabs", () => {
   it("puts every Records card on exactly one tab", () => {
@@ -18,7 +18,7 @@ describe("Records tabs", () => {
     expect(Object.fromEntries(recordsTabs.map((tab) => [tab.view, [...tab.blocks].sort()]))).toEqual({
       lists: ["lists"],
       events: ["cost-categories", "event-cards", "fields"],
-      inventory: ["categories", "drink-packages", "locations", "pull-list-buffer", "ratio-defaults"],
+      inventory: ["categories", "locations", "pull-list-buffer", "ratio-defaults"],
       imports: ["imports"],
     });
   });
@@ -38,16 +38,17 @@ describe("Records tabs", () => {
     expect(settingsView("staff", "imports")).toBe("staff");
     expect(settingsView(null)).toBeNull();
     expect(settingsCardLink("locations")).toBe("/settings?view=inventory");
+    expect(settingsCardLink("drink-packages")).toBe("/kitchen/packages");
   });
 
-  // The carry-over migration lists the same cards, field cards and tables per tab.
+  // Compare the split with today’s tabs after moving drink packages to Kitchen.
   it("is the mapping migration 0136 carries saved layouts over with", () => {
     const sql = readFileSync("drizzle/0136_flow_626_settings_tabs.sql", "utf8");
     const arrays = (text: string) => [...text.matchAll(/ARRAY\[([^\]]*)\]/g)].map((m) => [...m[1].matchAll(/'([^']+)'/g)].map((v) => v[1]));
     for (const tab of recordsTabs) {
       const row = sql.split("\n").find((line) => line.trim().startsWith(`('${tab.pageKey}'`));
       expect(row, tab.pageKey).toBeDefined();
-      expect(arrays(row!), tab.pageKey).toEqual([tab.blocks.filter((block) => !addedRecordsCards.includes(block)), [...tab.fieldCards], [...tab.tables]]);
+      expect(arrays(row!).map((ids) => ids.filter((id) => id !== "drink-packages")), tab.pageKey).toEqual([tab.blocks.filter((block) => !addedRecordsCards.includes(block)), [...tab.fieldCards], [...tab.tables]]);
     }
   });
 });

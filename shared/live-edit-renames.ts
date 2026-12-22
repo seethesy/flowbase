@@ -1405,6 +1405,7 @@ export const liveEditRenames: LiveEditRenames = {
       // saved layout with them.
       "settings.records/categories",
       "settings.records/drink-packages",
+      "settings.inventory/drink-packages",
       "settings.records/event-cards",
       "settings.records/fields",
       "settings.records/imports",

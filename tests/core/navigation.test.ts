@@ -49,7 +49,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
     expect(tabs(admin, "Staffing")).toEqual(["My schedule", "Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
     expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-    expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Photos"]);
+    expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
     // Influencers, Content (was Photos), Partners, Events (was Movies
     // and Other Events) and Orders; Analytics is the same page as on Sales,
     // listed only once it holds something (below).
@@ -141,6 +141,7 @@ describe("navigation groups", () => {
     expect(at("/inventory/orders/o-1")).toBe("Inventory › Order");
     expect(at("/kitchen/ingredients")).toBe("Kitchen › Ingredients");
     expect(at("/kitchen/menus")).toBe("Kitchen › Menus");
+    expect(at("/kitchen/packages")).toBe("Kitchen › Packages");
     expect(at("/inventory/photos")).toBe("Inventory › Photos");
     expect(at("/kitchen/photos")).toBe("Kitchen › Photos");
     expect(at("/marketing")).toBe("Marketing › Content");

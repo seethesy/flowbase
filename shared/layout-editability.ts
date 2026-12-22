@@ -303,7 +303,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.lists", "controls", ["lists"]),
   ...parts("settings.events", "controls", ["fields", "event-cards", "cost-categories"]),
   ...parts("settings.automatic-tasks", "controls", ["automatic-tasks"]),
-  ...parts("settings.inventory", "controls", ["drink-packages"]),
+  ...parts("kitchen.packages", "controls", ["food-packages", "drink-packages"]),
   // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
   ...parts("settings.history", "controls", ["roles"]),

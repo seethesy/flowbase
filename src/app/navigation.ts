@@ -169,6 +169,7 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "ingredients", name: "Ingredients", to: "/kitchen/ingredients", visible: "recipes.read" },
       // Every menu PDF: Documents of type Menu and the client recipe book.
       { copyId: "menus", name: "Menus", to: "/kitchen/menus", visible: "recipes.read" },
+      { copyId: "packages", name: "Packages", to: "/kitchen/packages", visible: "settings.manage" },
       // Kitchen photos.
       { copyId: "photos", name: "Photos", to: "/kitchen/photos", visible: "recipes.read" },
     ],

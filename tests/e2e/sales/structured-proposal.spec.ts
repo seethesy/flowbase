@@ -1,3 +1,6 @@
+import { foodPackages } from "../../../worker/db/schema";
+import { startEditing, cancelEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
 import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
@@ -269,4 +272,55 @@ test("the client preview prints the \"#\" of \"# of Guests\" in the label's weig
   expect(hash.weight).toBe(label.weight);
   expect(hash.family).toContain("Times New Roman");
   expect(label.family).toContain("Playfair Display");
+});
+
+test("the Food section prices editable copies without changing the kitchen package", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedProposal();
+  await storage(page);
+  const source = await browserDb(async (db) => {
+    const dishes = await db.insert(recipes).values(["Synthetic rice", "Synthetic soup"].map((name) => ({ name, category: "Lunch" }))).returning();
+    const menuItems = dishes.map((dish) => dish.id);
+    const [pack] = await db.insert(foodPackages).values([
+      { name: "Garden lunch", mode: "per_guest", menuItems, priceCents: 1200 },
+      { name: "Past lunch", mode: "flat", menuItems, priceCents: 1000, archivedAt: new Date() },
+    ]).returning();
+    return pack;
+  });
+  await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
+  const guests = page.getByRole("spinbutton", { name: "# of Guests" });
+  await guests.fill("80");
+  await guests.blur();
+  const food = page.getByRole("region", { name: "CATERING QUOTE" });
+  const picker = food.getByRole("combobox", { name: "Add a package" });
+  await picker.fill("lunch");
+  await expect(food.getByRole("option", { name: "Garden lunch" })).toBeVisible();
+  await expect(food.getByRole("option", { name: "Past lunch" })).toHaveCount(0);
+  await food.getByRole("option", { name: "Garden lunch" }).click();
+  await expect(food.getByLabel("Food total")).toHaveText("$960.00");
+  const group = food.getByRole("group", { name: /lunch/ });
+  await expect(group.locator("li")).toHaveText(["Synthetic rice", "Synthetic soup"]);
+  await expect(group.getByRole("textbox", { name: /Package price/ })).toHaveCount(0);
+  await food.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await group.getByLabel("Package price of Garden lunch").fill("10");
+  await group.getByLabel("Package name").fill("Private lunch");
+  await group.getByLabel("Remove Synthetic rice").click();
+  await expect(food.getByLabel("Food total")).toHaveText("$800.00");
+  await group.getByLabel("Remove package Private lunch").click();
+  await food.getByRole("button", { name: "Undo removal of Private lunch" }).click();
+  await expect(group.locator("li")).toHaveText(["Synthetic soup"]);
+  await startEditing(page);
+  await expect(picker).toBeVisible();
+  await expectNoCrowding(food);
+  await cancelEditing(page);
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
+  await browserDb(async (db) => {
+    expect((await db.select().from(foodPackages).where(eq(foodPackages.id, source.id)))[0]).toEqual(source);
+    await db.update(foodPackages).set({ name: "Updated", priceCents: 500, archivedAt: new Date() }).where(eq(foodPackages.id, source.id));
+  });
+  await page.goto(`/#/proposals/${gala.proposal}/edit`);
+  await expect(group.getByLabel("Package name")).toHaveValue("Private lunch");
+  await expect(group.locator("li")).toHaveText(["Synthetic soup"]);
+  await expect(food.getByLabel("Food total")).toHaveText("$800.00");
 });

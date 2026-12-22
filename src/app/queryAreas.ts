@@ -44,6 +44,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-cards": ["events", "settings"],
   // Drink packages (Settings › Records).
   "drink-packages": ["settings", "inventory", "events"],
+  "food-packages": ["kitchen", "events"],
   "event-beo": eventPaperwork,
   "event-closeout": ["events", "pull-lists", "inventory"],
   "event-conflicts": eventPlanning,

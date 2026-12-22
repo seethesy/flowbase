@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { usePermissions } from "../../app/permissions";
 import { T, useLiveEdit } from "../../app/copy";
 import { PageHeader, Tabs } from "../../components/shared";
@@ -71,10 +71,12 @@ export function SettingsPage() {
   // now holds that card, Lists by default. The former Company ›
   // Notifications sub-tab opens My settings.
   const requested = params.get("view");
+  const packages = params.get("card") === "drink-packages";
   const view = settingsView(requested, params.get("card"), params.get("tab"));
   useEffect(() => {
-    if (requested && view && view !== requested) setParams({ view }, { replace: true });
-  }, [requested, view, setParams]);
+    if (!packages && requested && view && view !== requested) setParams({ view }, { replace: true });
+  }, [packages, requested, view, setParams]);
+  if (packages) return <Navigate to="/kitchen/packages" replace />;
   const current = views.find((entry) => entry.view === view) ?? views[0];
   // App analytics' address for anyone else: the no-access page.
   if (view === ANALYTICS_VIEW && !analytics)

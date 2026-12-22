@@ -86,3 +86,20 @@ describe("Settings › Records split migration", () => {
   });
 });
 
+
+it("carries the drink card and its heading to Kitchen without moving inventory cards", async () => {
+  const sql = readFileSync(new URL("../../../drizzle/0218_package_layout.sql", import.meta.url), "utf8");
+  const drinks = { ...block("drink-packages", 0, 1, 1, 1), hidden: true };
+  const inventory = block("locations", 0, 0, 1, 1);
+  const title = { "settings.drink-packages.title": { hidden: true } };
+  await client.begin(async (tx) => {
+    await tx.unsafe("create temporary table ui_layout (page_key text primary key, layout jsonb, created_by uuid, updated_by uuid) on commit drop");
+    const doc = { ...records, blocks: [inventory, drinks], headers: title };
+    await tx`insert into ui_layout (page_key, layout) values ('settings.inventory', ${tx.json(doc)})`;
+    for (const statement of sql.split("--> statement-breakpoint")) await tx.unsafe(statement);
+    const [kitchen] = await tx`select layout from ui_layout where page_key = 'kitchen.packages'`;
+    expect(kitchen.layout).toEqual({ version: records.version, grid: records.grid, blocks: [drinks], headers: title });
+    const [settings] = await tx`select layout from ui_layout where page_key = 'settings.inventory'`;
+    expect(settings.layout.blocks).toEqual([inventory]);
+  });
+});

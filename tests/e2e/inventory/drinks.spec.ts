@@ -5,12 +5,12 @@ import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// Drink packages in Settings › Records. The event's Drinks
+// Drink packages in Kitchen › Packages. The event's Drinks
 // card, which replaced the Bar plan. Synthetic items only.
 const bar = (name: string, onHand: number) => consumable(name, { subtype: "bar", unit: "each", onHand });
 
 async function openRecords(page: Page) {
-  await page.goto("/#/settings?view=inventory");
+  await page.goto("/#/kitchen/packages");
   await page.getByRole("heading", { name: "Drink packages" }).scrollIntoViewIfNeeded();
 }
 
@@ -58,6 +58,8 @@ test("builds a drink package with lines, backups and amounts, and warns about an
   // Archived packages aren't offered for new choices.
   await page.getByRole("form", { name: "Drink package" }).getByRole("button", { name: "Archive", exact: true }).click();
   await expect(page.getByRole("list", { name: "Drink packages" })).toContainText("(archived)");
+  await page.getByRole("form", { name: "Drink package" }).getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Drink packages" })).not.toContainText("(archived)");
 });
 
 test("adds a package to an event, works out quantities, takes a shortfall from the backup and keeps hand changes", async ({ page }) => {

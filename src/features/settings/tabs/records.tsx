@@ -18,7 +18,6 @@ import { ImportsCard } from "../imports";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 import { SettingsFieldBox, SettingsFields } from "../settings-fields";
 import { EventCardsSettingsCard } from "../event-cards-settings";
-import { DrinkPackagesCard } from "../drink-packages";
 import { settingsCardLink } from "../../../../shared/settings-tabs";
 import { PositionSkillsPicker, SkillsSettings } from "../skills-settings";
 import { SuggestedTasksCard } from "../automatic-tasks";
@@ -31,7 +30,6 @@ import "../event-records-settings.css";
 // shared/settings-tabs.ts lists which card each tab holds.
 const inventoryColumns: CodeColumns = {
   columns: [["categories", "locations"], ["ratio-defaults", "pull-list-buffer"]],
-  below: ["drink-packages"],
 };
 const eventsColumns: CodeColumns = { columns: [["fields"], ["event-cards", "cost-categories"]] };
 
@@ -66,7 +64,6 @@ export function InventorySettingsTab() {
     <Block id="locations" name="Locations" h={12}><LocationsCard /></Block>
     {manage && <Block id="ratio-defaults" name="Per-guest ratio defaults" h={10}><RatioDefaultsCard /></Block>}
     {manage && <Block id="pull-list-buffer" name="Pull list buffer" h={5}><PullListBufferCard /></Block>}
-    {manage && <Block id="drink-packages" name="Drink packages" h={16}><DrinkPackagesCard /></Block>}
   </PageGrid>;
 }
 
