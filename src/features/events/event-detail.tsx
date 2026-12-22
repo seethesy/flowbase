@@ -51,8 +51,7 @@ import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHin
 import { PosterCard } from "./poster-card";
 import { EventStatusBand } from "./event-status";
 import { EventLeadCard } from "./event-lead";
-import { EventNotesBody } from "./event-notes";
-import { VersionHistoryButton, type VersionHistorySource } from "../notes/version-history";
+import { NotesCard } from "../notes/notes-card";
 import { QuickClient } from "./quick-client";
 import { confirmArchive, confirmClientEvent, confirmInternalSwitch } from "./record-confirm";
 import { usePermissions } from "../../app/permissions";
@@ -210,7 +209,7 @@ export function EventDetail() {
   const [emailing, setEmailing] = useState(false);
   const navigate = useNavigate();
   // Edit mode: one Edit for the page turns the name, the
-  // line under it, Event details and Notes into one form, saved together.
+  // line under it and Event details into one form, saved together.
   // Null when not editing.
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [draftVersion, setDraftVersion] = useState<string>();
@@ -500,8 +499,8 @@ export function EventDetail() {
           address: null,
           guestCount: null,
           assignedSalespersonId: null,
-          // The notes as a field box edit as rich text too.
-          eventNotes: <EventNotesBody notes={draft.eventNotes} editing onChange={(notes) => set("eventNotes", notes)} />,
+          // The notes are edited in their own card.
+          eventNotes: null,
           // The status changes beside the name.
           status: null,
         },
@@ -533,15 +532,6 @@ export function EventDetail() {
       ))}
     </div>
   );
-  const notesHistory: VersionHistorySource = {
-    what: "event",
-    queryKey: ["event-notes-history", e.id],
-    load: (cursor) => eventsApi.notesHistory(e.id, cursor),
-    loadVersion: (versionId) => eventsApi.notesVersion(e.id, versionId),
-    restore: async (entry) => setEvent(await eventsApi.restoreNotes(e.id, entry.id, { updatedAt: e.updatedAt })),
-    stale: "reload",
-    onReload: hub.reload,
-  };
   // The hub's Details section is three cards, each its own block
   // (moved, resized, styled and folded on its own): Event details, Notes and
   // the Communication log. Never combine cards into one block.
@@ -559,25 +549,8 @@ export function EventDetail() {
           </Section>
           </FieldCard></RecordEditing>
     ) },
-    { id: "event-notes", name: "Notes", h: 2, open: true, render: () => (
-          <Section title={<T id="events.event-detail.notes">Notes</T>} action={
-            // Earlier versions of the notes. Restore saves one as an
-            // edit of the event, for whoever may edit it, outside Edit (whose
-            // Save would otherwise meet a newer version).
-            <LayoutItem id="events.event-detail.notes-history" name="Notes history">
-              <VersionHistoryButton source={notesHistory} canRestore={canEdit && !editing}
-                title={<T id="events.event-detail.notes-history-title">Event notes</T>} />
-            </LayoutItem>
-          }>
-            {/* the notes are one part of the card, restyled or moved as one. */}
-            <LayoutItem id="events.event-detail.notes-body" name="Notes body"><div className="event-notes-body">
-            {/* one rich-text block, no built-in headings. */}
-            {draft
-              ? <EventNotesBody notes={draft.eventNotes} editing onChange={(notes) => set("eventNotes", notes)} />
-              : <EventNotesBody notes={e.eventNotes} editing={false} onChange={() => undefined} />}
-            </div></LayoutItem>
-          </Section>
-    ) },
+    // Its notes save by themselves, apart from the page's Edit.
+    { id: "event-notes", name: "Notes", h: 2, open: true, render: () => <NotesCard place={{ kind: "event", key: e.id }} /> },
   ];
   // Every card folds. Client and Proposals start open; the rest
   // start closed (the Block wraps each section in FoldableSections below).

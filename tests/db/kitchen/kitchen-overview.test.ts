@@ -8,6 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { KitchenEventMenu, KitchenEventMenus, KitchenOverview } from "../../../shared/kitchen-overview";
+import { noteFromText } from "../../../shared/notes";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
 import { defaultMatrix, type Matrix } from "../../../shared/role-permissions";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -56,7 +57,7 @@ const as = (who: Who) => {
 };
 const admin = as("admin");
 
-const tables = sql`truncate table marketing_orders, kitchen_menu_lines, kitchen_menus, recipes, audit_log, event_salespeople, events, users cascade`;
+const tables = sql`truncate table marketing_orders, kitchen_menu_lines, kitchen_menus, recipes, audit_log, notes_docs, event_salespeople, events, users cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -147,10 +148,8 @@ describe("Kitchen › Overview", () => {
   it("the kitchen menu page has the tiles, event notes, dishes and non-alcoholic drinks", async () => {
     const rib = await dish("Short rib", ["Milk"]);
     const { event, menu } = await eventWithMenu("Gala", 4, { leaves: "16:30" });
-    await db.update(schema.events).set({
-      servingsCount: 55, assignedSalespersonId: people.server,
-      eventNotes: paragraphsDoc("Severe nut allergy: pack items separately"),
-    }).where(eq(schema.events.id, event.id));
+    await db.update(schema.events).set({ servingsCount: 55, assignedSalespersonId: people.server }).where(eq(schema.events.id, event.id));
+    await db.insert(schema.notesDocs).values({ title: "Event notes", content: noteFromText("Severe nut allergy: pack items separately"), eventId: event.id });
     await db.insert(schema.kitchenMenuLines).values([
       { menuId: menu.id, recipeId: rib.id, course: "Mains", notes: "Sauce on the side", display: "plated" },
       { menuId: menu.id, recipeId: rib.id, course: "Mains", archivedAt: new Date() },
@@ -164,7 +163,7 @@ describe("Kitchen › Overview", () => {
       foodReadyTime: "16:30",
       servings: 55,
       salesManager: "Server",
-      // The event's notes block, where the allergies now live.
+      // The event's Company notes, where the allergies are written.
       eventNotes: paragraphsDoc("Severe nut allergy: pack items separately"),
       drinks: [],
     });

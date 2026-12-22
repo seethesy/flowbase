@@ -38,7 +38,6 @@ test("the page's Edit changes a field in each lead card and keeps it after a rel
   await choose(card(page, "Source").getByRole("combobox", { name: "Channel" }), { label: "Manual" });
   await setDateTime(card(page, "Source"), "Received", "2026-10-05T09:30");
   await card(page, "Source").getByRole("textbox", { name: "Source lead", exact: true }).fill("ref-7");
-  await card(page, "Notes").getByRole("textbox", { name: "Lead notes" }).fill("Call back Friday.");
   await saveRecord(page, pageKey);
 
   await page.reload();
@@ -50,7 +49,6 @@ test("the page's Edit changes a field in each lead card and keeps it after a rel
   await expect(card(page, "Source")).toContainText("Manual");
   await expect(card(page, "Source")).toContainText("Oct 5, 2026");
   await expect(card(page, "Source")).toContainText("ref-7");
-  await expect(card(page, "Notes")).toContainText("Call back Friday.");
 });
 
 // A lead from a site's email carries its link on the site.

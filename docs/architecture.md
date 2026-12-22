@@ -156,6 +156,10 @@ An open screen shows another user's committed change without navigating.
   without areas. The write's response also carries `X-Changed-Areas`, so the
   browser that saved marks only those areas' cached data stale (`send` in
   `src/services/core.ts`); without the header it marks everything stale.
+- **One person's changes.** A write only its author may hear of (a personal
+  note's) calls `onlyFor(c, userId)`: the same `changed` ping goes to that
+  person's private topic (`messagesTopic`) instead of the shared channel, and
+  `receiveOwnPing` treats it like any other.
 - **Origin.** Each browser tab sends a random tab id on every `/api/`
   call (`X-Flowbase-Client`, `CLIENT_ID` in `src/services/auth.ts`); the ping
   carries it as `origin`. The tab that saved has already shown its own change

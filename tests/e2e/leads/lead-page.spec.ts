@@ -137,10 +137,7 @@ test("the lead page doesn't crowd at 1280×800, in Edit and with the page editor
   const cards = ["inquiry", "proposal", "communication-log", "contact", "source", "salesperson", "notes"];
   await editRecord(page, pageKey);
   await expectNoCrowding(page.locator(".record-page-heading"));
-  // In Edit the Notes card is the notes editor, whose toolbar keeps its own
-  // 2px between buttons.
-  for (const id of cards.filter((card) => card !== "notes")) await expectNoCrowding(block(page, id));
-  await expectNoCrowding(block(page, "notes").getByRole("toolbar", { name: "Lead notes formatting" }), 2);
+  for (const id of cards) await expectNoCrowding(block(page, id));
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));

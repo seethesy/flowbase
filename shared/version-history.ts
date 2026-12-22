@@ -1,41 +1,34 @@
 import { z } from "zod";
 import { id, timestamp } from "./schema-primitives";
-import { formatBusinessDate, formatBusinessDateTime, formatBusinessInstant } from "./time";
+import { businessToday, formatBusinessDate, formatBusinessInstant, utcToBusinessTime } from "./time";
 
-// Version history of one rich-text field (a notes doc's body, an event's
-// notes), read from the record's audit rows: every save already stores the
-// text before and after, so history reaches back to edits made before this
-// list existed. Consecutive saves of the field by the same person with no gap
-// over 30 minutes are one sitting; anything else (a rename, a pin, a restore)
-// is its own entry. Each sitting's version is the text at its end.
+// A note's version history. Every save of its text keeps the text it left: a
+// Company note's in its audit rows, a personal note's in rows of its own that
+// only its author reads. Consecutive saves by the same person with no gap over
+// 30 minutes are one sitting, and the sitting's version is the text at its end.
+// The note's creation and each restore are entries of their own. A rename, a
+// pin or a delete changes no text, so it isn't a version.
 
 export const SITTING_GAP_MS = 30 * 60_000;
 // Entries per page of a history list.
 export const VERSION_PAGE_SIZE = 20;
 
-export const versionKinds = ["create", "edit", "restore", "rename", "pin", "unpin", "archive", "unarchive", "access", "change"] as const;
+export const versionKinds = ["create", "edit", "restore"] as const;
 export type VersionKind = (typeof versionKinds)[number];
-// Entries whose audit row holds the field's text, so they can be viewed and restored.
-const withVersion = new Set<VersionKind>(["create", "edit", "restore"]);
 
-// One audit row, as the history reads it.
+// One saved row, as the history reads it.
 export type VersionRow = {
   id: string;
   at: string;
   actorId: string | null;
   actorName: string | null;
   kind: VersionKind;
-  // The new title, for a rename.
-  title?: string | null;
   // The time of the version a restore brought back.
   restoredFrom?: string | null;
-  // Whether the row holds the field's text (default: by kind). A restore of
-  // the text already there changed nothing to show.
-  hasVersion?: boolean;
 };
 
 export const versionEntrySchema = z.object({
-  // The newest audit row of the entry: its version's id.
+  // The newest row of the entry: its version's id.
   id,
   kind: z.enum(versionKinds),
   actorId: id.nullable(),
@@ -44,13 +37,11 @@ export const versionEntrySchema = z.object({
   from: timestamp,
   to: timestamp,
   saves: z.number().int().positive(),
-  title: z.string().nullable(),
   restoredFrom: timestamp.nullable(),
-  hasVersion: z.boolean(),
 });
 export type VersionEntry = z.infer<typeof versionEntrySchema>;
 
-// One version's text, read-only. Null: the field was empty.
+// One version's text, read-only. Null: the note was empty.
 export const versionContentSchema = z.object({ id, at: timestamp, content: z.unknown() });
 export type VersionContent = z.infer<typeof versionContentSchema>;
 
@@ -65,7 +56,7 @@ const joins = (newer: VersionRow, older: VersionRow) =>
   Date.parse(newer.at) - Date.parse(older.at) <= SITTING_GAP_MS;
 
 // Rows newest first, grouped into entries newest first. Only an unbroken run of
-// edits joins: a rename or pin between two saves starts a new sitting.
+// one person's edits joins.
 export function groupSittings(rows: VersionRow[]): VersionEntry[] {
   const entries: VersionEntry[] = [];
   let previous: VersionRow | null = null;
@@ -77,8 +68,7 @@ export function groupSittings(rows: VersionRow[]): VersionEntry[] {
     } else {
       entries.push({
         id: row.id, kind: row.kind, actorId: row.actorId, actorName: row.actorName,
-        from: row.at, to: row.at, saves: 1, title: row.title ?? null, restoredFrom: row.restoredFrom ?? null,
-        hasVersion: row.hasVersion ?? withVersion.has(row.kind),
+        from: row.at, to: row.at, saves: 1, restoredFrom: row.restoredFrom ?? null,
       });
     }
     previous = row;
@@ -86,11 +76,34 @@ export function groupSittings(rows: VersionRow[]): VersionEntry[] {
   return entries;
 }
 
-// "Dec 11, 2026, 2:05 PM – 2:40 PM" in New York time; one time for a single
-// save, both dates when the sitting crosses midnight.
-export function sittingTime(entry: Pick<VersionEntry, "from" | "to">): string {
-  const start = formatBusinessDateTime(entry.from);
-  if (formatBusinessInstant(entry.from) === formatBusinessInstant(entry.to) && formatBusinessDate(entry.from) === formatBusinessDate(entry.to)) return start;
-  const end = formatBusinessDate(entry.from) === formatBusinessDate(entry.to) ? formatBusinessInstant(entry.to) : formatBusinessDateTime(entry.to);
-  return `${start} – ${end}`;
+// A day as the notes screens name it: "Today", "Dec 14", or "Dec 14, 2025" in
+// another year. New York time, as everywhere.
+const dayOf = (value: string) => utcToBusinessTime(new Date(value)).date;
+function noteDay(value: string, now: Date): string {
+  const today = businessToday(now);
+  if (dayOf(value) === today) return "Today";
+  const date = formatBusinessDate(value);
+  return dayOf(value).slice(0, 4) === today.slice(0, 4) ? date.replace(/, \d{4}$/, "") : date;
+}
+
+// When a note last changed, in a list: "2:14 PM" today, else the day.
+export const noteChangedAt = (value: string, now = new Date()): string =>
+  dayOf(value) === businessToday(now) ? formatBusinessInstant(value) : noteDay(value, now);
+
+// The footer's "Saved at …": "2:14 PM" today, else "10:40 AM, Dec 14".
+export const noteSavedAt = (value: string, now = new Date()): string =>
+  dayOf(value) === businessToday(now) ? formatBusinessInstant(value) : `${formatBusinessInstant(value)}, ${noteDay(value, now)}`;
+
+// One moment of a note's history: "Today, 2:14 PM" or "Dec 14, 10:40 AM".
+export const versionTime = (value: string, now = new Date()): string => `${noteDay(value, now)}, ${formatBusinessInstant(value)}`;
+
+// A sitting's span: "Today, 2:02 – 2:14 PM", one time for a single save, both
+// days when it crosses midnight.
+export function sittingTime(entry: Pick<VersionEntry, "from" | "to">, now = new Date()): string {
+  if (dayOf(entry.from) !== dayOf(entry.to)) return `${versionTime(entry.from, now)} – ${versionTime(entry.to, now)}`;
+  const [start, end] = [formatBusinessInstant(entry.from), formatBusinessInstant(entry.to)];
+  if (start === end) return versionTime(entry.from, now);
+  // One AM or PM when both times share it.
+  const from = start.slice(-2) === end.slice(-2) ? start.slice(0, -3) : start;
+  return `${noteDay(entry.from, now)}, ${from} – ${end}`;
 }

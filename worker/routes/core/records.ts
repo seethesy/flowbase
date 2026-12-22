@@ -43,19 +43,15 @@ import {
 import {
   createEvent,
   eventHistory,
-  eventNotesHistory,
-  eventNotesVersion,
   eventStatusChanges,
   getEvent,
   getEventHub,
   listEvents,
   overrideEventStatus,
-  restoreEventNotes,
   setEventArchived,
   setEventPoster,
   updateEvent,
 } from "../../records/events/events";
-import { versionRestoreSchema } from "../../../shared/version-history";
 import {
   createVenue,
   getVenue,
@@ -218,23 +214,6 @@ export function recordRoutes(options: {
     const id = idParam(c, "Event");
     const { attachmentId } = await parseBody(c, posterInputSchema);
     return c.json(await record(c, (db, actor) => setEventPoster(db, actor, id, attachmentId)));
-  });
-  // The Notes card's History: earlier versions of the event's
-  // notes for anyone who can open it; Restore needs Events write.
-  routes.get("/events/:id/notes-history", requirePermission("events.read"), async (c) => {
-    const id = idParam(c, "Event");
-    return sendPage(c, await record(c, (db, actor) => eventNotesHistory(db, actor, id, queryParam(c, "cursor"))));
-  });
-  routes.get("/events/:id/notes-versions/:versionId", requirePermission("events.read"), async (c) => {
-    const id = idParam(c, "Event");
-    const versionId = idParam(c, "Version", "versionId");
-    return c.json(await record(c, (db, actor) => eventNotesVersion(db, actor, id, versionId)));
-  });
-  routes.post("/events/:id/notes-versions/:versionId/restore", requirePermission("events.write"), async (c) => {
-    const id = idParam(c, "Event");
-    const versionId = idParam(c, "Version", "versionId");
-    const input = await parseBody(c, versionRestoreSchema);
-    return c.json(await record(c, (db, actor) => restoreEventNotes(db, actor, id, versionId, input)));
   });
   // The Event Details "Docs" card.
   routes.get("/events/:id/docs", requirePermission("events.read"), async (c) => {

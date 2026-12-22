@@ -13,6 +13,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import { sameRichText } from "../../../shared/rich-text-plain";
+import type { PlaceNotes } from "../../../shared/notes";
 import type {
   Client,
   ClientInput,
@@ -508,17 +509,11 @@ describe("events", () => {
     expect((await admin.get<FlowEvent>(`/api/events/${event.id}`)).address).toBe(event.address);
   });
 
-  // The Notes card is one rich-text block. Leaving it out of a save
-  // keeps it; the dropped Transportation and Guest allergies fields are ignored.
-  it("saves the event's notes block, keeps it when a save leaves it out, and ignores the dropped fields", async () => {
+  // The text sent with a new event is its first Company note. From then on the
+  // notes are changed in the notes store: an event's save never touches them,
+  // whatever it sends.
+  it("makes the event's first note from a new event's notes and leaves notes alone when the event is saved", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
-    const event = await admin.post<FlowEvent>("/api/events", newEvent(owner.id), 201);
-    expect(event.eventNotes).toBeNull();
-    const put = async (body: unknown) => {
-      const response = await admin.call("PUT", `/api/events/${event.id}`, body);
-      expect(response.status).toBe(200);
-      return (await response.json()) as FlowEvent;
-    };
     const notes = {
       type: "doc",
       content: [
@@ -526,25 +521,25 @@ describe("events", () => {
         { type: "paragraph", content: [{ type: "text", text: "Side door", marks: [{ type: "underline" }] }] },
       ],
     };
-    const saved = await put({
+    expect((await admin.post<FlowEvent>("/api/events", newEvent(owner.id), 201)).eventNotes).toBeNull();
+    const event = await admin.post<FlowEvent>("/api/events", { ...newEvent(owner.id), eventNotes: notes }, 201);
+    expect(sameRichText(event.eventNotes, notes)).toBe(true);
+    const { company } = await admin.get<PlaceNotes>(`/api/notes/places/event/${event.id}`);
+    expect(company.notes).toEqual([expect.objectContaining({ title: "Event notes", space: "company", source: null })]);
+    const response = await admin.call("PUT", `/api/events/${event.id}`, {
       ...newEvent(owner.id),
-      eventNotes: notes,
+      eventNotes: { type: "doc", content: [{ type: "paragraph" }] },
       guestRestrictions: "Severe nut allergy",
       transportationNotes: "Van",
       updatedAt: event.updatedAt,
     });
+    expect(response.status).toBe(200);
+    const saved = (await response.json()) as FlowEvent;
     expect(sameRichText(saved.eventNotes, notes)).toBe(true);
-    expect(saved).not.toHaveProperty("guestRestrictions");
-    expect(saved).not.toHaveProperty("transportationNotes");
-    expect(saved).not.toHaveProperty("internalNotes");
-    const again = await put({
-      ...newEvent(owner.id),
-      address: "Somewhere else",
-      updatedAt: saved.updatedAt,
-    });
-    expect(sameRichText(again.eventNotes, notes)).toBe(true);
-    const history = await admin.get<{ items: { changes: Record<string, unknown> }[] }>(`/api/events/${event.id}/history`);
-    expect(JSON.stringify(history)).toContain("eventNotes");
+    for (const dropped of ["guestRestrictions", "transportationNotes", "internalNotes"]) expect(saved).not.toHaveProperty(dropped);
+    // The notes keep a history of their own, out of the event's.
+    const history = await admin.get<unknown>(`/api/events/${event.id}/history`);
+    expect(JSON.stringify(history)).not.toContain("eventNotes");
   });
 
   it("answers 404, not 403, for another salesperson's event", async () => {

@@ -11,8 +11,8 @@ import { cancelEvent, editEvent, eventBasics, eventHeader, saveEvent } from "../
 import * as s from "../../../worker/db/schema";
 
 // The event page has one Edit, left of Documents, instead of an Edit
-// on each card. It edits the name, the line under it and Event details (and
-// Notes); Save changes saves them together. Invented data only.
+// on each card. It edits the name, the line under it and Event details;
+// Save changes saves them together. Notes save by themselves. Invented data only.
 const venueId = "a6940000-0000-4000-8000-000000000001";
 const eventRow = async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, fallGala().id))))[0];
 const card = (page: import("@playwright/test").Page, name: string) =>
@@ -62,11 +62,11 @@ test("Edit, change the name, start time, venue and food service style, Save: all
   await expect(card(page, "Event details")).toContainText("Plated");
 });
 
-test("an empty Notes card shows the No notes yet empty look; an empty field shows Not set", async ({ page }) => {
+test("an empty Notes card shows the No company notes yet empty look; an empty field shows Not set", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const empty = card(page, "Notes").locator(".empty-state");
-  await expect(empty).toContainText("No notes yet");
+  await expect(empty).toContainText("No company notes yet");
   await expect(empty.locator(".empty-state__icon")).toBeVisible();
   // The fixture has no service type, dress code or arrival time.
   const details = card(page, "Event details");

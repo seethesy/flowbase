@@ -14,7 +14,7 @@ describe("row Delete buttons", () => {
   it("draws every row's Delete as the outlined red button", () => {
     const rows: [string, RegExp][] = [
       ["src/features/sales/delete-proposal.tsx", /<Button variant="destructive-outline" aria-label=\{`Delete \$\{proposal\.title\}`\}/],
-      ["src/features/notes/notes-pages.tsx", /<Button variant="destructive-outline" onClick=\{\(\) => void act\(async \(\) => \{ await notesApi\.archive/],
+      ["src/features/notes/notes-pages.tsx", /<Button variant="destructive-outline" ownSound onClick=\{\(\) => void act\(onDelete\)\}/],
       ["src/features/settings/archived.tsx", /<Button variant="destructive-outline"[^>]*permanently`\}/],
     ];
     // A task row's Delete moved into the row's menu.

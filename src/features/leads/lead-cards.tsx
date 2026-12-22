@@ -31,17 +31,12 @@ import { leadChanges, leadDraft, type LeadDraft } from "./lead-edit";
 import { SalespeopleNames, SalespeoplePicker } from "../events/event-salesperson";
 import { RecordWarnings } from "../events/record-warnings";
 import { T, LabelT } from "../../app/copy";
-import type { JSONContent } from "@tiptap/core";
-import { RichTextEditor } from "../../components/rich-text/RichTextEditor";
-import { RichTextView } from "../../components/rich-text/RichTextView";
-import { emptyRichText } from "../../components/rich-text/extensions";
 import { LeadSourceBubble, originLabel } from "./lead-source-bubble";
 import "./leads.css";
 
 // The lead page's cards: what the person asked for (the inquiry), who they
 // are, where the inquiry came from, possible duplicates (with Merge), the
-// salespeople, the lead's notes and its source payload. The status is the
-// page's status.
+// salespeople and its source payload. The status is the page's status.
 
 // The lead cards, for a page to place in its grid. Null until the lead has
 // loaded; a card with nothing to show (no duplicates, no source payload) is
@@ -54,7 +49,6 @@ export type LeadCards = {
   contact: ReactNode;
   source: ReactNode;
   assignment: ReactNode;
-  notes: ReactNode;
   payload: ReactNode | null;
   warnings: ReactNode | null;
   edit: { dirty: boolean; save: () => Promise<void> };
@@ -73,8 +67,6 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
   const [busy, setBusy] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [draft, setDraft] = useState<LeadDraft | null>(null);
-  const [editingNotes, setEditingNotes] = useState(false);
-  const [notes, setNotes] = useState<JSONContent>(emptyRichText);
   const listedSources = useListLabels("lead_source");
   const canUpdate = permissions.can("leads.update");
   // The page's Edit opens and closes the lead's draft.
@@ -331,25 +323,6 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
                 }} />
             </FormField>
           </Allowed>
-        </Section>
-        </>
-      ),
-      notes: (
-        <>
-        <Section title={<T id="lead-detail.notes.title">Notes</T>}>
-          {draft ? <RichTextEditor label="Lead notes" value={draft.notes ?? emptyRichText} onChange={(value) => set("notes", value)} />
-          : editingNotes ? <form onSubmit={async (event) => {
-            event.preventDefault(); setBusy(true); setError("");
-            try { saved(await leadsApi.update(l.id, { notes })); setEditingNotes(false); }
-            catch (cause) { setError((cause as Error).message); }
-            finally { setBusy(false); }
-          }}><RichTextEditor label="Lead notes" value={notes} onChange={setNotes} />
-            <Button type="submit" disabled={busy}><T id="lead-detail.notes.save">Save notes</T></Button>
-            <Button type="button" variant="outline" onClick={() => setEditingNotes(false)}><T id="lead-detail.notes.cancel">Cancel</T></Button>
-          </form> : <>{l.notes ? <RichTextView doc={l.notes} /> : <p><T id="lead-detail.notes.empty">No notes yet.</T></p>}
-            <Allowed action="leads.update">
-              <Button variant="outline" onClick={() => { setNotes(l.notes ?? emptyRichText); setEditingNotes(true); }}><T id="lead-detail.notes.edit">Edit notes</T></Button>
-            </Allowed></>}
         </Section>
         </>
       ),

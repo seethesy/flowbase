@@ -47,7 +47,7 @@ export function diffSnapshots(
 // nothing writes no row. actor is null for changes the system makes on its own.
 export async function writeAudit(
   tx: DbLike,
-  actor: Actor | null,
+  actor: Pick<Actor, "userId"> | null,
   entry: {
     entityType: AuditEntity;
     entityId: string;
@@ -63,6 +63,21 @@ export async function writeAudit(
     entityId: entry.entityId,
     action: entry.action,
     changes,
+    createdBy: actor?.userId ?? null,
+    updatedBy: actor?.userId ?? null,
+  });
+}
+
+// Says that a record changed, and when, but nothing about what: for a record
+// whose contents nobody else may learn (a personal note).
+export async function writeBareAudit(
+  tx: DbLike,
+  actor: Pick<Actor, "userId"> | null,
+  entry: { entityType: AuditEntity; entityId: string; action: AuditAction },
+) {
+  await tx.insert(auditLog).values({
+    ...entry,
+    changes: {},
     createdBy: actor?.userId ?? null,
     updatedBy: actor?.userId ?? null,
   });

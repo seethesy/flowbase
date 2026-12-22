@@ -90,6 +90,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/(settings|permissions)(\/|$)/, ["settings"]],
   // The App analytics collection switch.
   [/^\/api\/app-usage(\/|$)/, ["settings"]],
+  [/^\/api\/notes(\/|$)/, ["notes"]],
   [/^\/api\/layout(\/|$)/, ["layout"]],
   [/^\/api\/copy(\/|$)/, ["copy"]],
 ];
@@ -107,14 +108,21 @@ export function unchanged(c: Context<AppEnv>) {
   c.set("unchanged", true);
 }
 
+// The write changed something only this person may know of (their personal
+// note): the ping goes to their own topic, and nobody else hears of it.
+export function onlyFor(c: Context<AppEnv>, userId: string) {
+  c.set("onlyFor", userId);
+}
+
 // Sends the "changed" ping through Supabase Realtime's broadcast REST
-// endpoint. Without Supabase configured it does nothing; clients then rely on
+// endpoint, to everyone or on one person's own topic. Without Supabase configured it does nothing; clients then rely on
 // the 30-second polling fallback.
 export async function publishChanged(
   env: Bindings | undefined,
   areas: ChangeArea[] | null = null,
   send: typeof fetch = fetch,
   origin?: string,
+  userId?: string,
 ) {
   if (!env?.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) return;
   const payload: ChangedPing = {
@@ -138,7 +146,7 @@ export async function publishChanged(
       body: JSON.stringify({
         // A private channel: only signed-in staff may listen, and only
         // this secret-key call may send.
-        messages: [{ topic: CHANGES_CHANNEL, event: CHANGED_EVENT, payload, private: true }],
+        messages: [{ topic: userId ? messagesTopic(userId) : CHANGES_CHANNEL, event: CHANGED_EVENT, payload, private: true }],
       }),
     },
   );
@@ -196,8 +204,8 @@ const setAreasHeader = (c: Context<AppEnv>, areas: ChangeArea[]) => {
 // committed; a rolled-back write answers with an error and sends nothing. The
 // ping never delays or fails the response: it runs after it (waitUntil) and
 // failures are only logged.
-export type Publish = (env: Bindings | undefined, areas: ChangeArea[] | null, origin?: string) => Promise<void>;
-export const publishPing: Publish = (env, areas, origin) => publishChanged(env, areas, fetch, origin);
+export type Publish = (env: Bindings | undefined, areas: ChangeArea[] | null, origin?: string, userId?: string) => Promise<void>;
+export const publishPing: Publish = (env, areas, origin, userId) => publishChanged(env, areas, fetch, origin, userId);
 export function announceChanges(
   publish: Publish = publishPing,
 ): MiddlewareHandler<AppEnv> {
@@ -219,7 +227,9 @@ export function announceChanges(
     if (areas) setAreasHeader(c, areas);
     // The tab that saved, so it skips refetching its own change.
     const origin = c.req.header(CLIENT_HEADER);
-    const sent = (isClientId(origin) ? publish(c.env, areas, origin) : publish(c.env, areas)).catch((error: unknown) =>
+    const from = isClientId(origin) ? origin : undefined;
+    const userId = c.get("onlyFor");
+    const sent = (userId ? publish(c.env, areas, from, userId) : from ? publish(c.env, areas, from) : publish(c.env, areas)).catch((error: unknown) =>
       console.error(
         JSON.stringify({
           event: "realtime_ping_failed",

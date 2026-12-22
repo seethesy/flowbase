@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { test, expect, signedInUser, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
+import { newTabNote } from "../notes-card";
 import { cancelEditing, startEditing } from "../live-edit";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
@@ -25,10 +26,7 @@ const gala = fallGala();
 
 // A note with two lines, all selected.
 async function selectNoteLines(page: Page) {
-  await page.goto("/#/documents/notes");
-  await page.getByLabel("New note title").fill("Planning notes");
-  await page.getByRole("button", { name: "New note" }).click();
-  await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
+  await newTabNote(page, "documents", "Planning notes");
   const editor = page.locator(".rich-text-editor").first();
   await editor.click();
   await page.keyboard.type("Call the florist");

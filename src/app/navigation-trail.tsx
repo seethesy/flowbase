@@ -62,8 +62,10 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     const match = matchNavigation(location.pathname);
     if (match && pageHiddenFrom(match, actor)) return [];
     const fallback = breadcrumbTrail(location.pathname, actor).at(-1)?.label ?? "Page";
+    // A title edited where it stands (a note's) is an input in the heading.
+    const heading = document.querySelector("#main-content h1");
     const label = match?.tab.to === location.pathname ? match.tab.name
-      : document.querySelector("#main-content h1")?.textContent?.trim() || fallback;
+      : heading?.textContent?.trim() || heading?.querySelector("input")?.value.trim() || fallback;
     return [...base, { to: path, label }];
   };
   const capture = (event: MouseEvent<HTMLDivElement>) => {

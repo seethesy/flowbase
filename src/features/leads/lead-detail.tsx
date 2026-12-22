@@ -18,6 +18,7 @@ import { RecordHeaderActions } from "../../components/shared/record-header";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { leadsApi } from "../../services/leads";
 import { CommunicationLog } from "../common/communications";
+import { NotesCard } from "../notes/notes-card";
 import { useLeadCards } from "./lead-cards";
 import { LeadHistorySection } from "./lead-history";
 import { LeadProposalsSection } from "./lead-proposals";
@@ -168,7 +169,8 @@ export function LeadDetail() {
           <Block id="contact" name="Contact" h={6}><FoldableSections defaultOpen>{cards.contact}</FoldableSections></Block>
           <Block id="source" name="Source" h={6}><FoldableSections defaultOpen>{cards.source}</FoldableSections></Block>
           <Block id="salesperson" name="Salesperson" h={4}><FoldableSections defaultOpen>{cards.assignment}</FoldableSections></Block>
-          <Block id="notes" name="Notes" h={4}><FoldableSections defaultOpen>{cards.notes}</FoldableSections></Block>
+          {/* The lead's own notes, which stay with it once it has an event. */}
+          <Block id="notes" name="Notes" h={4}><FoldableSections defaultOpen><NotesCard place={{ kind: "lead", key: l.id }} /></FoldableSections></Block>
           {cards.duplicates && <Block id="duplicates" name="Possible duplicates" h={6}><FoldableSections defaultOpen>{cards.duplicates}</FoldableSections></Block>}
           {cards.payload && <Block id="payload" name="Source payload" h={2}><FoldableSections defaultOpen={false}>{cards.payload}</FoldableSections></Block>}
         </PageGrid>

@@ -22,6 +22,9 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // The event's, the lead's and the Notes tabs' notes share the Notes card.
+    "lead-detail.notes.title": "notes.card.title",
+    "notes.list.new": "notes.card.new",
     // New event's Required box, tags, banner and footer status are the
     // shared add-form pieces.
     "events.new-event.required": "shared.add-form.required",
@@ -181,6 +184,29 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A note saves by itself and is titled in place, its History lists only
+      // saved versions, and an empty space of notes has its own words.
+      "events.event-detail.notes-history-title",
+      "lead-detail.notes.cancel",
+      "lead-detail.notes.edit",
+      "lead-detail.notes.empty",
+      "lead-detail.notes.save",
+      "notes.doc.history",
+      "notes.history.kind.access",
+      "notes.history.kind.archive",
+      "notes.history.kind.change",
+      "notes.history.kind.create-event",
+      "notes.history.kind.edit",
+      "notes.history.kind.edit-event",
+      "notes.history.kind.pin",
+      "notes.history.kind.rename",
+      "notes.history.kind.restore-any",
+      "notes.history.kind.unarchive",
+      "notes.history.kind.unpin",
+      "notes.history.saves",
+      "notes.list.empty",
+      "notes.list.new-title.placeholder",
+      "notes.note-body.unsaved",
       // A first load shows a placeholder shaped like the content, not a
       // "Loading …" line.
       "app-shell.app-shell.loading-screen",
@@ -1314,6 +1340,8 @@ export const liveEditRenames: LiveEditRenames = {
       "recipes.recipe-list.new-recipe",
     ],
     blocks: [
+      // A note's History opens from the note's footer.
+      "notes.doc/history",
       // Movies and Other Events are Marketing › Events.
       "marketing.movies/notes",
       "marketing.other-events/notes",

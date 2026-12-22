@@ -2,6 +2,7 @@ import postgres from "postgres";
 import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { eq } from "drizzle-orm";
+import type { JSONContent } from "@tiptap/core";
 import type { Db } from "../../worker/db/client";
 import * as s from "../../worker/db/schema";
 import { seedUsers } from "../../worker/db/seed";
@@ -9,6 +10,7 @@ import { builtinRoleInfos } from "../../shared/access";
 import { assertTestDatabaseUrl } from "../db/test-database";
 import { eventStatuses, type Client, type EventStatus, type FlowEvent } from "../../shared/core-records";
 import type { InventoryItem, Section } from "../../shared/inventory";
+import { noteFromText } from "../../shared/notes";
 import { eventStatusForLead, hasEventAt, type Lead, type LeadDuplicateReason, type LeadStatus } from "../../shared/leads";
 import { addLocalDays, businessTimeToUtc } from "../../shared/time";
 import { defaultListValues, listKeys } from "../../shared/settings";
@@ -206,18 +208,36 @@ export async function seedRecords(
           productionLeadId: row.productionLeadId,
           assistantLeadIds: row.assistantLeadIds,
           dressCode: row.dressCode,
-          eventNotes: row.eventNotes ?? null,
           status: eventStatus,
           internal: row.internal ?? false,
           // Listed on Marketing › Events.
           marketing: row.marketing ?? false,
         });
+      if (row.eventNotes)
+        await insertNote(db, { title: "Event notes", text: row.eventNotes, eventId: row.id, source: `event:${row.id}` });
       for (const [sortOrder, area] of row.areas.entries())
         await db
           .insert(s.eventAreas)
           .values({ ...area, eventId: row.id, sortOrder });
     }
   });
+}
+
+// A Company note as the app leaves it, with the first version its History reads.
+// The one a record's form and importer write has its source ("event:<id>").
+type SeedNote = {
+  title: string; text: string | JSONContent; eventId?: string; leadId?: string; source?: string;
+  by?: string; at?: Date; editRoles?: string[] | null; pinned?: boolean;
+};
+export async function insertNote(db: Db, { title, text, by, at = new Date(), ...rest }: SeedNote) {
+  const content = typeof text === "string" ? noteFromText(text) : text;
+  const [note] = await db.insert(s.notesDocs)
+    .values({ title, content, ...rest, createdBy: by, updatedBy: by, createdAt: at, updatedAt: at }).returning();
+  await db.insert(s.auditLog).values({
+    entityType: "notes_doc", entityId: note.id, action: "create", createdBy: by, createdAt: at,
+    changes: { title: { before: null, after: title }, content: { before: null, after: content } },
+  });
+  return note;
 }
 
 export async function seedInventory(seed: { items?: InventoryItem[] } = {}) {

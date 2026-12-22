@@ -108,7 +108,7 @@ export function EventOperationsPage() {
       <Section title={<T id="events.event-detail.notes">Notes</T>}>
         {/* the notes are one part of the card, restyled or moved as one. */}
         <LayoutItem id="events.event-detail.notes-body" name="Notes body"><div className="event-notes-body">
-          <EventNotesBody notes={e.eventNotes} editing={false} onChange={() => undefined} />
+          <EventNotesBody notes={e.eventNotes} />
         </div></LayoutItem>
       </Section>
     ) },

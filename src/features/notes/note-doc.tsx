@@ -1,175 +1,145 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { NoteDoc } from "../../../shared/notes";
-import { formatBusinessDateTime } from "../../../shared/time";
+import { noteSavedAt } from "../../../shared/version-history";
 import { T } from "../../app/copy";
 import { useResource } from "../../app/useResource";
-import { queryClient } from "../../app/queryClient";
-import { Button, ErrorText, LoadingSkeleton, UnsavedLeaveGuard } from "../../components/shared";
-import { RichTextEditor } from "../../components/rich-text/RichTextEditor";
+import { ErrorText, LoadingSkeleton, UnsavedLeaveGuard } from "../../components/shared";
+import { leaveUnsaved } from "../../components/shared/record-edit";
+import { RichTextEditor, type RichTextControl } from "../../components/rich-text/RichTextEditor";
 import { RichTextView } from "../../components/rich-text/RichTextView";
-import type { RichTextDoc } from "../../components/rich-text/extensions";
-import { ApiRequestError } from "../../services/core";
 import { notesApi } from "../../services/notes";
-import { VersionHistoryButton, type VersionHistorySource } from "./version-history";
+import { useOpenNote, type OpenNote } from "./use-open-note";
+import { StaleWarning, VersionHistoryButton } from "./version-history";
+import "./notes.css";
 
-// A notes doc as a page shows it. Someone the doc's edit roles let
-// edit changes it in place: it saves every minute while changed, when the
-// editor loses focus, and at once on Ctrl+S / Cmd+S (without the browser's
-// save dialog). "Saved at …" or "Unsaved changes" says where it stands, and
-// leaving with unsaved changes asks first. A save from an older version than
-// the stored one is refused, and the person chooses Reload or Overwrite.
-// Everyone else sees it read-only.
+// A note as every screen shows it. Whoever may change it edits it in place: it
+// saves by itself (use-open-note.ts), the footer says where that stands and
+// opens its History, and leaving with a change saves it first, asking only when
+// the save didn't go through. Everyone else reads it.
 
-export const AUTOSAVE_MS = 60_000;
+const noteControls: readonly RichTextControl[] = ["bold", "italic", "underline", "bulletList", "orderedList", "link"];
 
-// A note's History. `current` reads the version the screen holds
-// at the moment of the restore, so a save made just before (leaving the
-// editor saves) isn't mistaken for someone else's.
-export function noteHistorySource(id: string, current: () => { updatedAt: string }, onRestored: (doc: NoteDoc) => void, onReload: () => void): VersionHistorySource {
-  return {
-    what: "note",
-    queryKey: ["notes", "history", id],
-    load: (cursor) => notesApi.history(id, cursor),
-    loadVersion: (versionId) => notesApi.version(id, versionId),
-    restore: async (entry, force) => {
-      const saved = await notesApi.restoreVersion(id, entry.id, { updatedAt: current().updatedAt, ...(force && { force: true }) });
-      onRestored(saved);
-      // Every Notes screen shows who edited it last.
-      void queryClient.invalidateQueries({ queryKey: ["notes"] });
-    },
-    stale: "choice",
-    onReload,
-  };
+const unsavedMessage = <T id="notes.note-body.leave">This note has unsaved changes. Leave anyway?</T>;
+// Before another note takes this one's place on the same screen.
+export const mayLeaveNote = async (flush: (() => Promise<boolean>) | null) => !flush || (await flush()) || leaveUnsaved(unsavedMessage);
+
+const selectTitle = (input: HTMLInputElement | null | undefined) => {
+  input?.focus();
+  input?.select();
+};
+// A menu's Rename: the title inside `box`, ready to be typed over.
+export const renameIn = (box: HTMLElement | null) => selectTitle(box?.querySelector<HTMLInputElement>("[data-note-title]"));
+
+// The title, edited where it stands: Enter or leaving the box saves it, Escape
+// puts the saved one back. `selected`: a new note's, ready to be typed over.
+export function NoteTitle({ note, className, selected = false }: { note: OpenNote; className?: string; selected?: boolean }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const pending = useRef({ draft, note });
+  pending.current = { draft, note };
+  useEffect(() => {
+    if (selected) selectTitle(input.current);
+  }, [selected]);
+  const save = useCallback(async () => {
+    const { draft: typed, note: open } = pending.current;
+    const title = typed?.trim();
+    pending.current.draft = null;
+    if (title && title !== open.doc.title) {
+      setError("");
+      try {
+        await open.rename(title);
+      } catch (cause) {
+        setError((cause as Error).message);
+      }
+    }
+    setDraft((now) => (now === typed ? null : now));
+  }, []);
+  // A title typed just before the note goes off the screen is kept.
+  useEffect(() => () => void save(), [save]);
+  return (
+    <>
+      <input ref={input} className={className ?? "note-title"} aria-label="Note title" data-note-title="" value={draft ?? note.doc.title} maxLength={200}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => void save()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key !== "Escape" || draft === null) return;
+          // Only the typing is dropped, not the sheet around the note.
+          event.stopPropagation();
+          setDraft(null);
+        }} />
+      <ErrorText message={error} />
+    </>
+  );
 }
 
-export function NoteBody({ doc, onSaved, label, history = true }: {
-  doc: NoteDoc;
-  onSaved: (doc: NoteDoc) => void;
-  label?: string;
-  // A History button under the note; off where the page lists the
-  // history itself (the note's own page).
-  history?: boolean;
-}) {
-  const [draft, setDraft] = useState<RichTextDoc | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [stale, setStale] = useState(false);
-  const [error, setError] = useState("");
-  const [savedAt, setSavedAt] = useState<string | null>(null);
-  // Remounts the editor with the stored text after a reload.
-  const [editorKey, setEditorKey] = useState(0);
-  const latest = useRef({ doc, draft, saving, stale });
-  latest.current = { doc, draft, saving, stale };
-  const dirty = draft !== null;
-
-  const save = useCallback(async (force = false) => {
-    const { doc: current, draft: pending, saving: busy, stale: refused } = latest.current;
-    if (!pending || busy || (refused && !force)) return;
-    setSaving(true);
-    setError("");
-    try {
-      const saved = await notesApi.save(current.id, { content: pending, updatedAt: current.updatedAt, ...(force && { force: true }) });
-      // Keep typing that happened during the save.
-      setDraft((now) => (now === pending ? null : now));
-      setStale(false);
-      setSavedAt(saved.updatedAt);
-      onSaved(saved);
-    } catch (cause) {
-      if (cause instanceof ApiRequestError && cause.code === "STALE") setStale(true);
-      else setError((cause as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  }, [onSaved]);
-
-  // The timer starts when the note becomes dirty and isn't reset by
-  // re-renders (a refetch or live update elsewhere on the page), so a change
-  // is saved a minute later at most.
-  const saveRef = useRef(save);
-  saveRef.current = save;
-  useEffect(() => {
-    if (!dirty) return;
-    const timer = window.setInterval(() => void saveRef.current(), AUTOSAVE_MS);
-    return () => window.clearInterval(timer);
-  }, [dirty]);
-
-  const reload = async () => {
-    const fresh = await notesApi.get(doc.id);
-    setDraft(null);
-    setStale(false);
-    onSaved(fresh);
-    setEditorKey((key) => key + 1);
-  };
-
-  const historyButton = history && (
-    <VersionHistoryButton title={doc.title} canRestore={doc.canEdit}
-      source={noteHistorySource(doc.id, () => latest.current.doc, (restored) => {
-        setDraft(null);
-        setStale(false);
-        setSavedAt(restored.updatedAt);
-        onSaved(restored);
-        setEditorKey((key) => key + 1);
-      }, () => void reload())} />
+function SaveStatus({ note }: { note: OpenNote }) {
+  return (
+    <p className="note-doc-status muted" role="status">
+      {note.state === "saving" ? <T id="notes.note-body.saving">Saving…</T>
+        : note.state === "saved" ? <T id="notes.note-body.saved-at" values={{ at: noteSavedAt(note.doc.updatedAt) }}>{"Saved at {at}"}</T>
+        : <T id="notes.note-body.not-saved">Couldn't save.</T>}
+      {note.state === "failed" && (
+        <button type="button" className="note-doc-retry" onClick={() => void note.flush()}><T id="notes.note-body.retry">Retry</T></button>
+      )}
+    </p>
   );
+}
 
+// The note's text and its footer.
+export function NoteText({ note }: { note: OpenNote }) {
+  const { doc } = note;
+  const history = (
+    <VersionHistoryButton note={doc} flush={note.flush} version={note.version} onRestored={note.show} onReload={note.reload} />
+  );
   if (!doc.canEdit)
     return (
       <>
         <RichTextView doc={doc.content} className="note-doc-view" />
-        {historyButton && <div className="note-doc-footer">{historyButton}</div>}
+        <div className="note-doc-footer note-doc-footer--read">{history}</div>
       </>
     );
   return (
-    <div
-      className="note-doc-editor"
-      onKeyDown={(event) => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-          event.preventDefault();
-          void save();
-        }
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) void save();
-      }}
-    >
-      {dirty && <UnsavedLeaveGuard dirty message="This note has unsaved changes. Leave anyway?" />}
-      <RichTextEditor key={editorKey} label={label ?? doc.title} value={doc.content} onChange={setDraft} />
-      <div className="note-doc-footer">
-        <p className="note-doc-status muted" role="status">
-          {saving ? (
-            <T id="notes.note-body.saving">Saving…</T>
-          ) : dirty ? (
-            <T id="notes.note-body.unsaved">Unsaved changes</T>
-          ) : (
-            <T id="notes.note-body.saved-at" values={{ at: formatBusinessDateTime(savedAt ?? doc.updatedAt) }}>{"Saved at {at}"}</T>
-          )}
-        </p>
-        {historyButton}
+    <div className="note-doc-editor">
+      {note.typed && <UnsavedLeaveGuard dirty={note.state !== "saved"} message={unsavedMessage} save={note.flush} />}
+      <div className="note-doc-text"
+        onKeyDown={(event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+            event.preventDefault();
+            void note.flush();
+          }
+        }}
+        onFocus={() => note.onFocus(true)}
+        onBlur={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          note.onFocus(false);
+          void note.flush();
+        }}>
+        <RichTextEditor key={note.textKey} label={doc.title} value={note.text()} onChange={note.type} controls={noteControls} />
       </div>
-      {stale && (
-        <div className="note-doc-stale" role="alert">
-          <p><T id="notes.note-body.stale">Someone else saved this note since you opened it.</T></p>
-          <Button variant="outline" onClick={() => void reload()}><T id="notes.note-body.reload">Reload theirs</T></Button>
-          <Button variant="destructive" onClick={() => void save(true)}><T id="notes.note-body.overwrite">Overwrite with mine</T></Button>
-        </div>
-      )}
-      <ErrorText message={error} />
+      <div className="note-doc-footer">
+        <SaveStatus note={note} />
+        {history}
+      </div>
+      {note.state === "stale" && <StaleWarning onReload={() => void note.reload()} onOverwrite={() => void note.overwrite()} />}
     </div>
   );
 }
 
-// A doc with its title and a link to its full page. docTitle false:
-// the link without the title, where the card around it already names the note.
-export function NoteCardBody({ doc, onSaved, showTitle = true, docTitle = true }: { doc: NoteDoc; onSaved: (doc: NoteDoc) => void; showTitle?: boolean; docTitle?: boolean }) {
+// A note in someone else's card (the pinned card, a Note on a page): its title
+// and a link to its own page. docTitle false: the link without the title, where
+// the card around it already names the note.
+function NoteCardBody({ doc, onSaved, docTitle = true }: { doc: NoteDoc; onSaved: (doc: NoteDoc) => void; docTitle?: boolean }) {
+  const note = useOpenNote(doc, onSaved);
   return (
     <div className="note-doc">
-      {showTitle && (
-        <div className="note-doc-heading">
-          {docTitle ? <h3>{doc.title}</h3> : <span />}
-          <Link to={`/notes/${doc.id}`} className="muted"><T id="notes.note-card.open">Open</T></Link>
-        </div>
-      )}
-      <NoteBody doc={doc} onSaved={onSaved} />
+      <div className="note-doc-heading">
+        {docTitle ? <h3>{doc.title}</h3> : <span />}
+        <Link to={`/notes/${doc.id}`} className="muted"><T id="notes.note-card.open">Open</T></Link>
+      </div>
+      <NoteText note={note} />
     </div>
   );
 }
@@ -182,18 +152,18 @@ export function PageNote({ pageKey, itemId, fallback, className, docTitle = true
   if (!note.data) return <p className={className}>{fallback}</p>;
   return (
     <div className={className} data-note-id={note.data.id}>
-      <NoteCardBody doc={note.data} onSaved={note.replace} docTitle={docTitle} />
+      <NoteCardBody key={note.data.id} doc={note.data} onSaved={note.replace} docTitle={docTitle} />
     </div>
   );
 }
 
-// The Notes card: the pinned doc, on Staffing › Schedule,
-// Marketing › Overview and Documents › Overview.
+// The Notes card on Staffing › Schedule, Marketing › Overview and Documents ›
+// Overview: the pinned Company note.
 export function PinnedNotesCard() {
   const pinned = useResource(["notes", "pinned"], notesApi.pinned);
   if (pinned.error) return <ErrorText message={pinned.error} />;
   if (pinned.data === undefined) return <LoadingSkeleton />;
   if (!pinned.data)
     return <p className="muted"><T id="notes.pinned-card.none">No pinned note. Pin one from a Notes tab.</T></p>;
-  return <NoteCardBody doc={pinned.data} onSaved={pinned.replace} />;
+  return <NoteCardBody key={pinned.data.id} doc={pinned.data} onSaved={pinned.replace} />;
 }

@@ -30,6 +30,8 @@ const owns: Record<string, Link[]> = {
       "beo_areas", "beo_changes", "beo_checklist_items", "beo_run_of_show", "communications",
       "readiness_responses", "google_calendar_event_links", "tasks",
     ].map((table) => ({ table, column: "event_id" })),
+    // Its notes, everyone's personal ones with them.
+    { table: "notes_docs", column: "event_id" },
     // The event's influencer tags, and their posts with them.
     { table: "event_influencers", column: "event_id" },
   ],
@@ -39,7 +41,9 @@ const owns: Record<string, Link[]> = {
     ...["lead_salespeople", "lead_status_history", "lead_warning_dismissals", "proposals", "communications", "tasks",
       "lead_duplicates"].map((table) => ({ table, column: "lead_id" })),
     { table: "lead_duplicates", column: "matched_lead_id" },
+    { table: "notes_docs", column: "lead_id" },
   ],
+  notes_docs: [{ table: "note_versions", column: "note_id" }],
   event_influencers: [{ table: "influencer_posts", column: "event_influencer_id" }],
   influencers: [
     { table: "influencer_channels", column: "influencer_id" },
@@ -89,6 +93,8 @@ const owns: Record<string, Link[]> = {
   users: [
     ...["notification_preferences", "notifications", "sms_outbox", "calendar_views", "sales_views", "task_views",
       "google_calendar_connections", "proposal_edit_locks"].map((table) => ({ table, column: "user_id" })),
+    // Their personal notes.
+    { table: "notes_docs", column: "owner_id" },
   ],
   notifications: [{ table: "sms_outbox", column: "notification_id" }],
   google_calendar_connections: [{ table: "google_calendar_event_links", column: "connection_id" }],

@@ -27,7 +27,8 @@ import { changeLeadStatusTx, lockLead } from "../leads/lead-status";
 import { writeProposalDetailsToEvent } from "../leads/lead-event";
 import { linkEventToMatchingClient, linkMatchingClient, type ClientTarget } from "../leads/client-link";
 import { phoneDigits } from "../core/sync";
-import { paragraphsDoc, sameRichText } from "../../../shared/rich-text-plain";
+import { firstNoteDiffers, writeFirstNote } from "../notes/record-notes";
+import { paragraphsDoc } from "../../../shared/rich-text-plain";
 
 // The Events importer, in Settings › Imports. A row whose status is a lead
 // status becomes a lead at that status (its event is made with it at Closing or
@@ -55,8 +56,6 @@ const leadValues = (row: EventImportRow) => ({
   // An imported record is a client event: an Internal type reads as none.
   eventType: clientEventType(row.eventType),
   message: row.notes,
-  // The notes text as paragraphs in the notes block.
-  notes: paragraphsDoc(row.notes),
   eventDate: row.date as string | null,
   startTime: row.startTime as string | null,
 });
@@ -67,8 +66,10 @@ const eventValues = (row: EventImportRow) => ({
   guestCount: row.guestCount,
   address: row.venue,
   eventType: clientEventType(row.eventType),
-  eventNotes: paragraphsDoc(row.notes),
 });
+
+// The row's notes text, as paragraphs, is the record's first Company note.
+const notesOf = (row: EventImportRow) => paragraphsDoc(row.notes);
 
 // The record a row imported before: the lead, or the event with no lead. A key
 // that points at an event that has a lead reads as that lead: the row updates
@@ -189,14 +190,12 @@ const eventChanged = (event: EventRow, row: EventImportRow) => {
   const wanted = eventValues(row);
   return {
     start: event.dateTbd || local.date !== row.date || local.time !== row.startTime,
-    details: (Object.keys(wanted) as (keyof typeof wanted)[]).some((field) =>
-      field === "eventNotes" ? !sameRichText(event.eventNotes, wanted.eventNotes) : event[field] !== wanted[field]),
+    details: (Object.keys(wanted) as (keyof typeof wanted)[]).some((field) => event[field] !== wanted[field]),
   };
 };
 const leadChanged = (lead: LeadRow, row: EventImportRow) => {
   const wanted = leadValues(row);
-  return (Object.keys(wanted) as (keyof typeof wanted)[]).some((field) =>
-    field === "notes" ? !sameRichText(lead.notes, wanted.notes) : lead[field] !== wanted[field]);
+  return (Object.keys(wanted) as (keyof typeof wanted)[]).some((field) => lead[field] !== wanted[field]);
 };
 
 // Writes what the row changed to its record. Answers the lead as it was
@@ -205,6 +204,7 @@ const leadChanged = (lead: LeadRow, row: EventImportRow) => {
 // back (catchUpEvent).
 async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImportRow): Promise<LeadRow | null> {
   const record = await requireRecord(tx, key);
+  await writeFirstNote(tx, actor, record.kind, record.kind === "lead" ? record.lead.id : record.event.id, notesOf(row));
   if (record.kind === "lead") {
     if (!leadChanged(record.lead, row)) return null;
     const id = record.lead.id;
@@ -289,6 +289,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
   wouldChange: async (db, _actor, id, row) => {
     const record = await recordOf(db, id);
     if (!record) return true;
+    if (await firstNoteDiffers(db, record.kind, record.kind === "lead" ? record.lead.id : record.event.id, notesOf(row))) return true;
     if (record.kind === "lead") {
       if (leadChanged(record.lead, row) || record.lead.status !== leadStatusOf(row) || (createsClient(row.status) && !record.lead.clientId)) return true;
       if (row.status !== "finished") return false;

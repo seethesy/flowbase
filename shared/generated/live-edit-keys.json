@@ -1573,7 +1573,6 @@
     "events.event-detail.no-venue-use-address": [],
     "events.event-detail.not-set": [],
     "events.event-detail.notes": [],
-    "events.event-detail.notes-history-title": [],
     "events.event-detail.organization": [
       "value"
     ],
@@ -2888,11 +2887,6 @@
     "lead-detail.lead-detail.source-lead-link": [],
     "lead-detail.lead-detail.source-links": [],
     "lead-detail.lead-detail.unnamed-lead": [],
-    "lead-detail.notes.cancel": [],
-    "lead-detail.notes.edit": [],
-    "lead-detail.notes.empty": [],
-    "lead-detail.notes.save": [],
-    "lead-detail.notes.title": [],
     "lead-detail.proposal.back": [],
     "lead-detail.proposal.new": [],
     "lead-detail.proposal.no-access": [],
@@ -3289,11 +3283,25 @@
       "address"
     ],
     "not-found.page.title": [],
+    "notes.card.delete-ask": [
+      "title"
+    ],
+    "notes.card.more": [
+      "count"
+    ],
+    "notes.card.new": [],
+    "notes.card.no-company": [],
+    "notes.card.no-personal": [],
+    "notes.card.title": [],
+    "notes.doc.event": [],
     "notes.doc.eyebrow": [],
-    "notes.doc.history": [],
+    "notes.doc.lead": [],
     "notes.doc.linked-records": [],
     "notes.doc.loading": [],
     "notes.doc.no-links": [],
+    "notes.doc.on-tab": [
+      "tab"
+    ],
     "notes.doc.pinned-cards": [],
     "notes.doc.placed-on": [
       "page"
@@ -3302,27 +3310,17 @@
     "notes.history.current": [],
     "notes.history.empty": [],
     "notes.history.flowbase": [],
-    "notes.history.kind.access": [],
-    "notes.history.kind.archive": [],
-    "notes.history.kind.change": [],
     "notes.history.kind.create": [],
-    "notes.history.kind.create-event": [],
-    "notes.history.kind.edit": [],
-    "notes.history.kind.edit-event": [],
-    "notes.history.kind.pin": [],
-    "notes.history.kind.rename": [
-      "title"
-    ],
     "notes.history.kind.restore": [
       "at"
     ],
-    "notes.history.kind.restore-any": [],
-    "notes.history.kind.unarchive": [],
-    "notes.history.kind.unpin": [],
     "notes.history.older": [],
     "notes.history.open": [],
     "notes.history.restore": [],
-    "notes.history.saves": [
+    "notes.history.save-count.one": [
+      "count"
+    ],
+    "notes.history.save-count.other": [
       "count"
     ],
     "notes.history.someone": [],
@@ -3347,12 +3345,9 @@
       "name",
       "when"
     ],
-    "notes.list.empty": [],
     "notes.list.eyebrow.documents": [],
     "notes.list.eyebrow.marketing": [],
     "notes.list.eyebrow.staffing": [],
-    "notes.list.new": [],
-    "notes.list.new-title.placeholder": [],
     "notes.list.pin": [],
     "notes.list.pinned": [],
     "notes.list.rename": [],
@@ -3361,19 +3356,28 @@
     "notes.list.title": [],
     "notes.list.undo": [],
     "notes.list.unpin": [],
+    "notes.note-body.leave": [],
+    "notes.note-body.not-saved": [],
     "notes.note-body.overwrite": [],
     "notes.note-body.reload": [],
+    "notes.note-body.retry": [],
     "notes.note-body.saved-at": [
       "at"
     ],
     "notes.note-body.saving": [],
     "notes.note-body.stale": [],
-    "notes.note-body.unsaved": [],
     "notes.note-card.open": [],
     "notes.pinned-card.none": [],
     "notes.pinned-card.title": [],
     "notes.schedule.eyebrow": [],
     "notes.schedule.title": [],
+    "notes.spaces.company": [
+      "count"
+    ],
+    "notes.spaces.mine": [
+      "count"
+    ],
+    "notes.spaces.personal": [],
     "notifications.notification-bell.hide-date-time": [],
     "notifications.notification-bell.mark-all-as-read": [],
     "notifications.notification-bell.notifications": [],
@@ -6739,7 +6743,6 @@
     },
     "notes.doc": {
       "blocks": [
-        "history",
         "linked-records",
         "note"
       ],

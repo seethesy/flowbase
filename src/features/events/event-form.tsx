@@ -46,7 +46,6 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
   timeNote: event?.timeNote ?? "",
   arrivalTime: event?.arrivalTime ?? null,
   // Edited in the Notes card, as rich text.
-  eventNotes: event?.eventNotes ?? null,
   paymentMethod: event?.paymentMethod ?? null,
   // The salespeople, edited in the event page's Edit (the first
   // is the lead salesperson). A new event leaves them out unless chosen, so

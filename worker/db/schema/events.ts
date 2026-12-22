@@ -67,8 +67,8 @@ export const events = pgTable(
     timeNote: text("time_note").notNull().default(""),
     // Venue arrival time on the event date.
     arrivesAt: timestamptz("arrives_at"),
-    // The event page's Notes card, one rich-text block (TipTap JSON).
-    // Null when none were written. Not the lead's notes (`notes` below).
+    // Not read or written: the event's notes are rows of notes_docs. Holds the
+    // text they were made from.
     eventNotes: jsonb("event_notes").$type<JSONContent>(),
     status: text("status", { enum: eventStatuses })
       .notNull()

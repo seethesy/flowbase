@@ -58,8 +58,8 @@ a `Block`: with a saved layout only blocks render.
 
 ```tsx
 <PageGrid pageKey="leads.detail" record={{ source: "leads", id: lead.id, row: lead }}>
-  <Block id="notes" name="Notes" w={6} h={10}>
-    <Section title={<T id="lead-detail.notes.title">Notes</T>}>…</Section>
+  <Block id="contact" name="Contact" w={6} h={10}>
+    <Section title={<T id="lead-detail.lead-detail.contact">Contact</T>}>…</Section>
   </Block>
 </PageGrid>
 ```

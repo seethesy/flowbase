@@ -240,13 +240,20 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
 
 let users = 0;
 let stopShared: (() => void) | undefined;
+// The running service's ping handler, for the pings that come on the person's
+// own topic (useMessagePings).
+let sharedPing: Parameters<ChangeTransport>[0]["onPing"] | undefined;
 // Starts the shared service on first use and stops it when its last user does.
 export function startLiveUpdates(
   transport: ChangeTransport,
   options?: Options,
 ) {
   users += 1;
-  if (users === 1) stopShared = createLiveUpdates(transport, options);
+  if (users === 1)
+    stopShared = createLiveUpdates((handlers) => {
+      sharedPing = handlers.onPing;
+      return transport(handlers);
+    }, options);
   let released = false;
   return () => {
     if (released) return;
@@ -255,6 +262,7 @@ export function startLiveUpdates(
     if (users === 0) {
       stopShared?.();
       stopShared = undefined;
+      sharedPing = undefined;
     }
   };
 }
@@ -270,7 +278,8 @@ export function useLiveUpdates(client: SupabaseClient | null) {
 
 // ---- Messages ----------------------------------------------------
 // Each person listens on a private topic of their own (shared/messages.ts);
-// the Worker pings it when a conversation they are in changes. The Messages
+// the Worker pings it when a conversation they are in changes, and when a
+// personal note of theirs does. The Messages
 // page and the sidebar badge listen here; while the topic isn't connected they
 // poll instead (MESSAGES_POLL_MS).
 export const MESSAGES_POLL_MS = 5_000;
@@ -294,6 +303,11 @@ export function useMessagesConnected() {
     () => messagesConnected,
     () => false,
   );
+}
+// A change only this person may hear of (their personal note), saved in another
+// tab or on another device of theirs.
+export function receiveOwnPing(payload: { areas?: unknown; origin?: unknown } | undefined) {
+  sharedPing?.(parseAreas(payload?.areas), isClientId(payload?.origin) ? payload.origin : undefined);
 }
 const setMessagesConnected = (now: boolean) => {
   if (messagesConnected === now) return;
@@ -320,6 +334,8 @@ export function useMessagePings(client: SupabaseClient | null, userId: string | 
             const id = (message as { payload?: { conversationId?: unknown } }).payload?.conversationId;
             if (typeof id === "string") receiveMessagePing(id);
           })
+          .on("broadcast", { event: CHANGED_EVENT }, (message) =>
+            receiveOwnPing((message as { payload?: { areas?: unknown; origin?: unknown } }).payload))
           .subscribe((status) => setMessagesConnected(status === "SUBSCRIBED"));
       });
     return () => {

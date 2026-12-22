@@ -8,6 +8,7 @@ import { useListLabels } from "../common/list-fields";
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { leadScope } from "../../../shared/policy";
+import { paragraphsDoc } from "../../../shared/rich-text-plain";
 import { SalespeoplePicker } from "../events/event-salesperson";
 import "./leads.css";
 
@@ -60,7 +61,7 @@ export function NewLeadForm({
   const [eventType, setEventType] = useState("");
   const eventTypes = leadEventTypeOptions(useBusinessSettings().lists.event_type, eventType);
   const [budget, setBudget] = useState("");
-  const [message, setMessage] = useState("");
+  const [notes, setNotes] = useState("");
   // The salespeople, for whoever sees every lead (a salesperson's
   // own lead is theirs).
   const [salespeopleIds, setSalespeopleIds] = useState<string[]>([]);
@@ -89,7 +90,8 @@ export function NewLeadForm({
           eventType,
           // Any text, as the client put it.
           budget,
-          message,
+          // The lead's first note, "Lead notes".
+          notes: paragraphsDoc(notes),
           socialHandle: social ? socialHandle : "",
           ...(picksSalespeople && salespeopleIds.length ? { salespeopleIds } : {}),
       });
@@ -193,7 +195,7 @@ export function NewLeadForm({
           </AddField>
         )}
         <AddField label={<T id="lead-entry.new-lead-form.notes">Notes</T>} htmlFor={`${id}-notes`}>
-          <textarea id={`${id}-notes`} rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <textarea id={`${id}-notes`} rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </AddField>
       </OptionalGroup>
     </FormDrawer>

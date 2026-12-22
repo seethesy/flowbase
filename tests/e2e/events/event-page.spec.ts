@@ -405,7 +405,7 @@ test("Event details, Notes, Client and Proposals start open; the other cards sta
   await expect(card(page, "Venue").getByRole("button", { name: "Unfold Venue" })).toHaveAttribute("aria-expanded", "false");
   // Each folds and unfolds with its arrow.
   await card(page, "Notes").getByRole("button", { name: "Fold Notes" }).click();
-  await expect(card(page, "Notes").getByText("No notes yet")).toBeHidden();
+  await expect(card(page, "Notes").getByText("No company notes yet")).toBeHidden();
   await card(page, "Notes").getByRole("button", { name: "Unfold Notes" }).click();
   await card(page, "Venue").getByRole("button", { name: "Unfold Venue" }).click();
   await expect(card(page, "Venue").getByRole("button", { name: "Fold Venue" })).toHaveAttribute("aria-expanded", "true");

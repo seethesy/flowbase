@@ -7,11 +7,11 @@ import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import * as s from "../../../worker/db/schema";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
-import { paragraphsDoc, richTextPlain } from "../../../shared/rich-text-plain";
+import { paragraphsDoc } from "../../../shared/rich-text-plain";
 import { editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { choose, optionTexts } from "../dropdown";
-import { editEvent, saveEvent } from "../event-page";
+import { notesCard, typeNote } from "../notes-card";
 
 // Kitchen › Overview lists the upcoming events; a row opens the
 // event's kitchen menu page, which prints without the app around it. Invented
@@ -125,22 +125,12 @@ test("notes edited on the event show read-only on the kitchen page", async ({ pa
   test.skip(isMobile, "One viewport is enough.");
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
-  const notes = page.locator("section.panel", { has: page.getByRole("heading", { name: "Notes", exact: true }) });
-  // The page's one Edit.
-  await editEvent(page);
-  const editor = notes.getByRole("textbox", { name: "Event notes" });
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.type("Two vegan guests");
-  await saveEvent(page);
-  await expect(notes).toContainText("Two vegan guests");
+  await typeNote(page, notesCard(page), "Event notes", ". Two vegan guests");
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   await page.reload();
   const box = page.getByRole("region", { name: "Event notes" });
-  await expect(box.locator(".kitchen-allergies-text")).toHaveText("Two vegan guests");
+  await expect(box.locator(".kitchen-allergies-text")).toHaveText(`${restriction}. Two vegan guests`);
   await expect(box.getByRole("textbox")).toHaveCount(0);
-  const [stored] = await browserDb((db) => db.select({ notes: s.events.eventNotes }).from(s.events).where(eq(s.events.id, fallGala().id)));
-  expect(richTextPlain(stored.notes)).toBe("Two vegan guests");
 });
 
 test("Print preview and print show only the page content, the event notes first", async ({ page, isMobile }) => {
