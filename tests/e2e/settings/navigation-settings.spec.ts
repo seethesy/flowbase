@@ -7,7 +7,7 @@ import { cancelEditing, openPanel, saveAndExit, startEditing } from "../live-edi
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 
-// Arranging the sidebar, now on Settings › Navigation
+// Arranging the sidebar, now on Company settings › Navigation
 // instead of the editor's Menu panel, and hiding things from
 // Admin's own normal view, on the real Worker and database.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
@@ -18,7 +18,7 @@ const tabNames = async (page: Page) => {
   return (await salesTabs(page).getByRole("link").allTextContents()).map((text) => text.replace(/Hidden$/, "").trim());
 };
 async function openNavigation(page: Page) {
-  await page.goto("/#/settings?view=navigation");
+  await page.goto("/#/company-settings/navigation");
   await expect(page.getByRole("list", { name: "Sidebar headings" })).toBeVisible();
 }
 async function saveNavigation(page: Page) {
@@ -251,9 +251,9 @@ test("hidden from every role with live edit's eye, Settings reads Hidden for eve
   const popover = page.getByRole("dialog", { name: "Who sees Sales › Pricing" });
   for (const box of await popover.getByRole("checkbox").all()) if ((await box.isEnabled()) && (await box.isChecked())) await box.uncheck();
   await saveAndExit(page);
-  // No page reload: the app moves to Settings › Navigation in place.
+  // No page reload: the app moves to Company settings › Navigation in place.
   await page.evaluate(() => {
-    window.location.hash = "#/settings?view=navigation";
+    window.location.hash = "#/company-settings/navigation";
   });
   await expect(page.getByRole("list", { name: "Sidebar headings" })).toBeVisible();
   await expect(salesTabRow(page, "Pricing")).toContainText("Hidden for everyone");
@@ -383,7 +383,7 @@ test("renaming a built-in tab changes only its label; its address stays", async 
   await expect(page).toHaveURL(/#\/sales\/pricing$/);
 });
 
-test("Settings › Navigation's rows fit at 1280×800 with the editor open", async ({ page }) => {
+test("Company settings › Navigation's rows fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openNavigation(page);
   // The new-tab field with a clash under it, at 1280 wide.

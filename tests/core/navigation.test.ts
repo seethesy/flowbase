@@ -36,9 +36,9 @@ const trail = (path: string, who: Actor | null = admin, from?: string) =>
 describe("navigation groups", () => {
   it("lists the headings and moved tabs in order", () => {
     expect(navigationGroups.map((group) => group.name)).toEqual([
-      "Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents",
+      "Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
     ]);
-    expect(headings(admin)).toHaveLength(10);
+    expect(headings(admin)).toHaveLength(11);
     // No Approvals tab.
     expect(tabs(admin, "Dashboard")).toEqual(["Overview", "Tasks"]);
     // Leads (early stages) and Sales (late stages); Pricing.
@@ -56,6 +56,16 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     // Templates after Documents.
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
+    // How the business works, last.
+    expect(tabs(admin, "Company settings")).toEqual([
+      "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics",
+    ]);
+  });
+
+  it("shows each role the Company settings tabs its access opens, and no heading without one", () => {
+    // Templates holds a person's own proposal and email templates too.
+    for (const role of ["sales_manager", "salesperson"] as const) expect(tabs(actor(role), "Company settings"), role).toEqual(["Templates"]);
+    for (const role of ["staff", "part_time_staff", "kitchen_staff"] as const) expect(headings(actor(role)), role).not.toContain("Company settings");
   });
 
   it("hides tabs a role can't open, and headings left with none", () => {
@@ -155,6 +165,10 @@ describe("navigation groups", () => {
     expect(at("/documents/overview")).toBe("Documents › Overview");
     expect(at("/documents")).toBe("Documents › Documents");
     expect(at("/settings")).toBeNull();
+    expect(at("/company-settings/company")).toBe("Company settings › Company");
+    expect(at("/company-settings/analytics")).toBe("Company settings › App analytics");
+    // The import pages keep their own addresses.
+    expect(at("/settings/imports/kitchen_inventory")).toBe("Company settings › Imports");
   });
 
   // The record pages under an `also` prefix keep their tab, but
@@ -228,13 +242,13 @@ describe("breadcrumb trail", () => {
     expect(trail("/inventory/counts/c-1")).toEqual(["Workspace>/", "Inventory>/inventory", "Stock count"]);
     expect(trail("/sops/new").at(-1)).toBe("New SOP");
     expect(trail("/settings/operations")).toEqual(["Workspace>/", "Settings>/settings", "Operations"]);
-    // An importer, opened from Settings › Imports, links back there.
-    expect(trail("/settings/imports/kitchen_inventory")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import"]);
+    // An importer, opened from Company settings › Imports, links back there.
+    expect(trail("/settings/imports/kitchen_inventory")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import"]);
     // One import's page.
-    expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import record"]);
-    // The bulk file imports name themselves under Settings › Imports.
-    expect(trail("/settings/imports/files/proposals")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import proposals"]);
-    expect(trail("/settings/imports/files/beos")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import BEOs"]);
+    expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import record"]);
+    // The bulk file imports name themselves under Company settings › Imports.
+    expect(trail("/settings/imports/files/proposals")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import proposals"]);
+    expect(trail("/settings/imports/files/beos")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import BEOs"]);
     expect(breadcrumbTrail("/inventory/bar", admin).some((crumb) => crumb.record)).toBe(false);
   });
 
@@ -346,20 +360,17 @@ describe("breadcrumbs name where a page lives", () => {
       for (const group of navigationGroups) expect(breadcrumbTrail(path, admin, group.name), `${path} from ${group.name}`).toEqual(breadcrumbTrail(path, admin));
   });
 
-  it("names Settings' tab: Workspace / Settings / Templates", () => {
-    expect(trail("/settings?view=templates")).toEqual(["Workspace>/", "Settings>/settings", "Templates"]);
-    expect(trail("/settings?view=staff")).toEqual(["Workspace>/", "Settings>/settings", "Staff"]);
-    // An old Records link opens the tab now holding its card.
-    expect(trail("/settings?view=records&card=categories")).toEqual(["Workspace>/", "Settings>/settings", "Inventory"]);
+  it("names Company settings' tab, and Settings alone", () => {
+    expect(trail("/company-settings/templates")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Templates"]);
+    expect(trail("/company-settings/staff?tab=roles")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Staff"]);
     expect(trail("/settings")).toEqual(["Workspace>/", "Settings"]);
-    expect(trail("/settings?view=nothing-here")).toEqual(["Workspace>/", "Settings"]);
   });
 
   it("never repeats a word twice in a row", () => {
     const pages = [
       ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
       ...recordPages.map(([path]) => path),
-      "/settings", "/settings?view=templates", "/settings?view=inventory", "/settings?view=events", "/help", "/help/changelog", "/profile",
+      "/settings", "/help", "/help/changelog", "/profile",
       "/inventory/counts/c-1", "/leads/dashboard", "/tasks/all", "/recipes/client", "/inventory/order/approvals",
     ];
     for (const path of pages) {

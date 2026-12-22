@@ -4,7 +4,7 @@
 }
 .role-manager-actions { display: flex; gap: 6px; }
 .role-manager-actions .btn { min-height: 28px; padding-block: 3px; }
-/* Compact rows, so Settings › Staff › Roles & access (Roles, Areas
+/* Compact rows, so Company settings › Staff › Roles & access (Roles, Areas
    and Dashboard cards on one page) stays under 2,000px. */
 .perm-grid th,
 .perm-grid td {

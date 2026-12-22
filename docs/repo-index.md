@@ -78,7 +78,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### settings
 
-- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, defaults-draft, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
+- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
 - `worker/routes/settings/`: admin, app-usage, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
 - `worker/records/settings/`: app-usage-reports, app-usage, archive, connections, copy, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
@@ -288,9 +288,11 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/settings/imports/log/:id` | `ImportLogPage` | `src/features/settings/imports.tsx` | settings |
 | `/settings/imports/:module` | `ImportPage` | `src/features/settings/imports.tsx` | settings |
 | `/settings` | `SettingsPage` | `src/features/settings/settings.tsx` | settings |
-| `/settings/collector` | redirects to `/settings?view=connections&tab=collector` | | |
-| `/settings/usage` | redirects to `/settings?view=connections&tab=usage` | | |
-| `/settings/operations` | redirects to `/settings?view=connections&tab=status` | | |
+| `/company-settings` | `CompanySettingsPage` | `src/features/settings/company-settings.tsx` | settings |
+| `/company-settings/:view` | `CompanySettingsPage` | `src/features/settings/company-settings.tsx` | settings |
+| `/settings/collector` | redirects to `/company-settings/connections?tab=collector` | | |
+| `/settings/usage` | redirects to `/company-settings/connections?tab=usage` | | |
+| `/settings/operations` | redirects to `/company-settings/connections?tab=status` | | |
 | `/:group/p/:tab` | `CustomTabPage` | `src/app/router.tsx` | core |
 | `/help` | `HelpPage` | `src/features/home/help.tsx` | home |
 | `/help/guides` | `ManageGuidesPage` | `src/features/help/guides.tsx` | home |

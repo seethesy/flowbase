@@ -26,7 +26,7 @@ import "./inventory.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, LabelT } from "../../app/copy";
 
-// Settings › Records › Locations (a card):
+// Company settings › Records › Locations (a card):
 // where stock lives, and the kitchen's storage areas. Admin adds,
 // renames, reorders and archives them; a location that still holds stock can't
 // be archived.

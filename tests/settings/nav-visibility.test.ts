@@ -106,6 +106,18 @@ describe("navigation by role", () => {
     expect(navHides(hiding(["sales"]), "part_time_staff", "sales", "time-tracking")).toBe(true);
   });
 
+  it("always shows Admin Company settings and its Navigation tab, where the lists are kept", () => {
+    const known = new Set(manifest.nav);
+    for (const key of ["company-settings", "company-settings.navigation"])
+      expect(navHiddenProblem({ ...emptyNavHidden(), admin: [key] }, known), key).toBe("Company settings and its Navigation tab always show to Admin.");
+    expect(navHiddenProblem({ ...emptyNavHidden(), admin: ["company-settings.history"], sales_manager: ["company-settings"] }, known)).toBeNull();
+    // A list saved with them all the same still leaves Admin the way back.
+    setNavHidden({ ...emptyNavHidden(), admin: ["company-settings", "company-settings.navigation", "company-settings.history"], sales_manager: ["company-settings"] });
+    expect(tabs(admin, "Company settings")).toContain("Navigation");
+    expect(tabs(admin, "Company settings")).not.toContain("History");
+    expect(headings(actor("sales_manager"))).not.toContain("Company settings");
+  });
+
   it("changes one cell and keeps lists sorted without duplicates", () => {
     const next = withCell(hiding(["sales.time-tracking"]), "part_time_staff", "sales.network", false);
     expect(next.part_time_staff).toEqual(["sales.network", "sales.time-tracking"]);

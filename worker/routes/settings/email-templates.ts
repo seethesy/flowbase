@@ -16,7 +16,7 @@ import {
   updateEmailTemplate,
 } from "../../records/settings/email-templates";
 
-// /api/email-templates: Settings › Templates › Email templates, and
+// /api/email-templates: Company settings › Templates › Email templates, and
 // drafting an email from an event or lead. Who may read and change each
 // template is checked in the record functions: company templates by their
 // audience's managers (Clients: email_templates.manage; Influencers:

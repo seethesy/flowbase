@@ -137,7 +137,7 @@ declare module "@tanstack/react-table" {
     // Columns (a table with codePicker in layoutTables).
     defaultHidden?: boolean;
     // The registry field a code column shows; the column is left out
-    // where the Admin made that field unavailable (Settings › Fields).
+    // where the Admin made that field unavailable (Company settings › Fields).
     field?: { source: SourceKey; key: string };
     // The Admin's header for the column (shown and exported in place
     // of the default), its alignment and its long text (wrap, or one line cut
@@ -1469,7 +1469,7 @@ export function Tabs({
   onChange: (v: string) => void;
   // Prefix of the tab names' text keys: <copyKey>.tab.<name>.
   copyKey?: string;
-  // A second row of tabs inside a tab's page (Settings › Company's
+  // A second row of tabs inside a tab's page (Company settings › Company's
   // Company, Defaults and SMS): smaller pills, their own ids and
   // panel (`sub-panel`).
   sub?: boolean;

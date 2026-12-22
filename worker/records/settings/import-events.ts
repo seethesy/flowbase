@@ -30,7 +30,7 @@ import { phoneDigits } from "../core/sync";
 import { firstNoteDiffers, writeFirstNote } from "../notes/record-notes";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
 
-// The Events importer, in Settings › Imports. A row whose status is a lead
+// The Events importer, in Company settings › Imports. A row whose status is a lead
 // status becomes a lead at that status (its event is made with it at Closing or
 // Closed, as in the app), unless it is at Closing or Closed with no lead
 // details: like a row whose status is an event status, it becomes an event
@@ -245,7 +245,7 @@ async function catchUpEvent(tx: DbLike, actor: Actor, before: LeadRow | null) {
 export const eventsImporter = defineImportModule<EventImportRow>({
   key: "events",
   label: "Events",
-  // Settings › Imports is Admin only.
+  // Company settings › Imports is Admin only.
   permission: "imports.run",
   fields: eventImportFields,
   parse: parseEventRow,

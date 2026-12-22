@@ -104,9 +104,9 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
   await context.close();
 });
 
-test("archiving Grill on Settings › Lists › Skills keeps it greyed on people and takes it out of the picker", async ({ page }) => {
+test("archiving Grill on Company settings › Lists › Skills keeps it greyed on people and takes it out of the picker", async ({ page }) => {
   await giveSkill(kitchenStaff.id, "Grill");
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   await choose(page.getByLabel(/^List/), { label: "Skills" });
   const kitchen = page.getByRole("region", { name: "Kitchen" });
   await expect(kitchen.getByText("Grill")).toBeVisible();

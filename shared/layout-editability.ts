@@ -232,7 +232,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("notes.list", "mixed", ["notes-list"]),
   // Marketing › Notes' Tab notes, each Marketing tab's shared note.
   ...parts("notes.list", "notes", ["tab-notes"]),
-  // Settings › Fields: one Available toggle per field.
+  // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
   ...parts("notifications.settings", "form", ["preferences"]),
@@ -260,7 +260,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("beo.detail", "record", ["at-a-glance", "event", "client", "beo-facts"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
-  // Settings › Templates, the template list and the builder.
+  // Company settings › Templates, the template list and the builder.
   // And the email templates.
   ...parts("settings.templates", "form", ["templates", "builder", "my-proposal-templates", "my-template-builder", "email-templates"]),
   // One document's page: its file and its earlier versions.
@@ -289,11 +289,11 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.tracker", "controls", ["filters"]),
   ...parts("sales.tracker", "report", ["table"]),
   ...parts("settings.collector", "form", ["monitoring", "sites"]),
-  // Settings › Connections' System status (with failed receipts) and SMS outbox.
+  // Company settings › Connections' System status (with failed receipts) and SMS outbox.
   ...parts("settings.operations", "history", ["receipts"]),
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
-  // The Company and Staff sub-tabs' and My settings' editors with their own controls.
+  // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
   ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
@@ -307,10 +307,10 @@ export const partBlocks: Record<string, PartKind> = {
   // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
   ...parts("settings.history", "controls", ["roles"]),
-  // Settings › Navigation, an editor with its own Save.
+  // Company settings › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
-  // Settings › App analytics: the range and role filters, the collection switch and the report.
+  // Company settings › App analytics: the range and role filters, the collection switch and the report.
   ...parts("settings.analytics", "controls", ["filters", "collection"]),
   ...parts("settings.analytics", "report", ["headline", "journey"]),
   ...parts("sops.detail", "files", ["attachments"]),

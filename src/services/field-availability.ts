@@ -1,7 +1,7 @@
 import { fieldAvailabilitySchema, setFieldAvailability, type FieldAvailability } from "../../shared/field-availability";
 import { request } from "./core";
 
-// Settings › Fields. A save also applies the setting in this browser.
+// Company settings › Fields. A save also applies the setting in this browser.
 export const fieldAvailabilityApi = {
   get: () => request(fieldAvailabilitySchema, "/api/settings/fields"),
   save: async (value: FieldAvailability) => {

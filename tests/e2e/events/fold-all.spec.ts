@@ -83,7 +83,7 @@ test("it is reachable and operable by keyboard with a visible focus ring", async
 });
 
 test("without a back arrow it is right-aligned on the top row; without folding cards it is absent", async ({ page }) => {
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
   const control = collapse(page);
   await expect(control).toBeVisible();
   const headingBox = page.locator("#main-content .page-heading");

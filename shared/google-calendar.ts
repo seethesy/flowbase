@@ -35,11 +35,11 @@ export type GoogleCalendarStatus = z.infer<typeof googleCalendarStatusSchema>;
 
 export const googleConnectSchema = z.object({ url: z.url() });
 
-// Where Google's OAuth callback sends the browser back to: My settings, with
+// Where Google's OAuth callback sends the browser back to: Settings, with
 // the outcome for its Google Calendar card to show.
 export const googleConnectResults = ["connected", "cancelled", "failed"] as const;
 export type GoogleConnectResult = (typeof googleConnectResults)[number];
-export const googleConnectResultPath = (result: GoogleConnectResult) => `/#${mySettingsLink}&google=${result}`;
+export const googleConnectResultPath = (result: GoogleConnectResult) => `/#${mySettingsLink}?google=${result}`;
 
 const wallClock = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 // One of the user's own Google events, in New York wall-clock time like the

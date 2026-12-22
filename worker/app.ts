@@ -436,7 +436,7 @@ export function createApp(options: Options = {}) {
   app.route("/api/proposals", proposalRoutes(options));
   app.route("/api/sales", salesRoutes(options));
   app.route("/api/pricing", pricingRoutes(options));
-  // Settings › Records › Drink packages.
+  // Company settings › Records › Drink packages.
   app.route("/api/drink-packages", drinkPackageRoutes(options));
   app.route("/api/operational-reports", operationalReportRoutes(options));
   app.route("/api/home", homeRoutes(options));

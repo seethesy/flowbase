@@ -486,7 +486,7 @@ export function StaffStatusPill({ member }: { member: StaffMember }) {
 }
 
 // The header's Status (the Status bubble): Active or
-// Inactive. An account is deactivated or reactivated (the Settings › Staff
+// Inactive. An account is deactivated or reactivated (the Company settings › Staff
 // actions); staff without an account change their own status. An invited
 // person stays Invited until they sign in.
 function StaffStatus({ member, manage, onChanged, onError }: {

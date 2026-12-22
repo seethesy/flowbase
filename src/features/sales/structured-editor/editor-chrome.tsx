@@ -154,7 +154,7 @@ export function useReorder<Item>(items: Item[], editable: boolean, onMove: (next
 }
 
 // Whether an element is at least `min` px wide (the proposal editor's summary
-// rail, Settings › Templates' columns and preview). Pass the element from a
+// rail, Company settings › Templates' columns and preview). Pass the element from a
 // callback ref, so it is watched once it mounts. Layout px: live edit lays the
 // page out at the width staff see and draws it scaled, so the page keeps its
 // layout while an Admin edits.

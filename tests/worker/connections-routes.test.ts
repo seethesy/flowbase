@@ -7,7 +7,7 @@ import type { RunWithDb } from "../../worker/hono";
 import { connectionSecrets, connectionStatuses, connectionsSchema, type ConnectionActivityInput } from "../../shared/connections";
 import { emailRunCounts, emailRunSummary } from "../../shared/collector";
 
-// Settings › Connections.
+// Company settings › Connections.
 const asDb = (mock: unknown) => mock as RunWithDb;
 const actor = (role: Role): Actor => ({ userId: "8d6f2a4e-5b1c-4e8a-9f3d-2c7b1a0e6d54", role, employmentType: "full_time" });
 const none: ConnectionActivityInput = { webhooks: {}, mailbox: null };

@@ -67,11 +67,11 @@ export type AuditEntity =
   | "notes_doc"
   // Sales › Pricing's price list.
   | "price_list_item"
-  // Settings › Records › Drink packages.
+  // Company settings › Records › Drink packages.
   | "drink_package"
-  // Settings › Templates: created, draft saved, published, made default.
+  // Company settings › Templates: created, draft saved, published, made default.
   | "document_template"
-  // Settings › Templates › Email templates: created, edited, deleted.
+  // Company settings › Templates › Email templates: created, edited, deleted.
   | "email_template"
   // Proposals and their stage changes and versions.
   | "proposal"

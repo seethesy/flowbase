@@ -92,16 +92,16 @@ const adminOnly = [
   // Admin live layout editing: change page layouts, columns, field
   // boxes, custom cards and their colors. Every Admin has it.
   "layout.edit",
-  // Settings › Imports: every spreadsheet importer. Outside the Roles &
+  // Company settings › Imports: every spreadsheet importer. Outside the Roles &
   // permissions areas, so the matrix can't grant it to another role.
   "imports.run",
-  // Settings › Connections: outside services' status. Outside the
+  // Company settings › Connections: outside services' status. Outside the
   // Roles & permissions areas too: Admin only.
   "connections.read",
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
-  // Settings › App analytics: the usage reports and the collection switch.
+  // Company settings › App analytics: the usage reports and the collection switch.
   // Outside the Roles & permissions areas: Admin only.
   "usage.analytics",
 ] as const;

@@ -15,7 +15,7 @@ export const deletionsApi = {
     request(deleteResultSchema, `/api/deletions/${entityType}`, "POST", { ids }),
   restore: (entityType: DeletableEntity, ids: string[]) =>
     request(z.object({ restored: z.array(id) }), `/api/deletions/${entityType}/restore`, "POST", { ids }),
-  // Settings › History (Admin).
+  // Company settings › History (Admin).
   list: () => request(deletedRecordSchema.array(), "/api/deletions"),
   // Delete permanently (Admin), one record or all of them.
   purge: (entityType: DeletableEntity, ids: string[]) =>

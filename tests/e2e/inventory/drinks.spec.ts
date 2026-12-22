@@ -5,12 +5,12 @@ import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// Drink packages in Settings › Records. The event's Drinks
+// Drink packages in Company settings › Records. The event's Drinks
 // card, which replaced the Bar plan. Synthetic items only.
 const bar = (name: string, onHand: number) => consumable(name, { subtype: "bar", unit: "each", onHand });
 
 async function openRecords(page: Page) {
-  await page.goto("/#/settings?view=inventory");
+  await page.goto("/#/company-settings/inventory");
   await page.getByRole("heading", { name: "Drink packages" }).scrollIntoViewIfNeeded();
 }
 

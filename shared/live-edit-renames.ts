@@ -22,6 +22,16 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // Company settings' tabs are sidebar tabs. Events, Inventory and Templates
+    // share their nav names with other headings, so theirs are in `removed`.
+    "settings.views.tab.company": "nav.company",
+    "settings.views.tab.staff": "nav.staff",
+    "settings.views.tab.lists": "nav.lists",
+    "settings.views.tab.imports": "nav.imports",
+    "settings.views.tab.connections": "nav.connections",
+    "settings.views.tab.history": "nav.history",
+    "settings.views.tab.navigation": "nav.navigation",
+    "settings.views.tab.app-analytics": "nav.app-analytics",
     // The event's, the lead's and the Notes tabs' notes share the Notes card.
     "lead-detail.notes.title": "notes.card.title",
     "notes.list.new": "notes.card.new",
@@ -47,9 +57,9 @@ export const liveEditRenames: LiveEditRenames = {
     "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
     // New recipe's main button is Create recipe.
     "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
-    // Settings › Templates' Style is a tab of the builder.
+    // Company settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
-    // Google Calendar's buttons moved from the calendar to My settings.
+    // Google Calendar's buttons moved from the calendar to Settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
     "calendar.google.disconnect": "settings.google-calendar.disconnect",
@@ -84,7 +94,7 @@ export const liveEditRenames: LiveEditRenames = {
     "calendar.calendar-page.next-week": "calendar.week-card.next-week",
     // The BEO editor's Timeline is a section of its own.
     "structured-beo.timeline.title": "structured-beo.section.timeline",
-    // The Archived page's table moved to Settings › History › Deleted records.
+    // The Archived page's table moved to Company settings › History › Deleted records.
     "archived.archived-page.column.deleted": "settings.deleted-records.column.deleted",
     "archived.archived-page.column.deleted-by": "settings.deleted-records.column.deleted-by",
     "archived.archived-page.column.name": "settings.deleted-records.column.name",
@@ -119,7 +129,7 @@ export const liveEditRenames: LiveEditRenames = {
     "imports.import-log-table.failed": "imports.import-log-table.errors",
     "imports.import-log-table.unchanged": "imports.import-log-detail.unchanged",
     "imports.import-log-table.status": "imports.import-log-detail.status",
-    // Sections are Settings › Locations, and Start stock count
+    // Sections are Company settings › Locations, and Start stock count
     // picks a location on the Inventory and Bar Inventory tabs.
     "inventory-sections.section-list.archive": "inventory-sections.locations-page.archive",
     "inventory-sections.section-list.in-stock": "inventory-sections.locations-page.in-stock",
@@ -217,7 +227,7 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-page.loading",
       "users.user-list.loading-users",
       // Task templates only suggest their tasks: no back-fill offer on
-      // Settings › Events, and no Apply template on the event's Tasks card.
+      // Company settings › Events, and no Apply template on the event's Tasks card.
       "settings.automatic-tasks.backfill.body.one",
       "settings.automatic-tasks.backfill.body.other",
       "settings.automatic-tasks.backfill.confirm.one",
@@ -227,7 +237,7 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.automatic-tasks.backfill.title.one",
       "settings.automatic-tasks.backfill.title.other",
       "task-lists.event-tasks-section.apply-template",
-      // Settings › Events › Automatic tasks is Suggested tasks: its title,
+      // Company settings › Events › Automatic tasks is Suggested tasks: its title,
       // sentence and "Add automatically to" say what templates do now, as do
       // the templates page's "Suggested for" line and its editor's hints.
       "settings.automatic-tasks.title",
@@ -589,7 +599,14 @@ export const liveEditRenames: LiveEditRenames = {
       "production.overview.cancel",
       "production.overview.readiness-questions",
       "production.overview.save-answer",
-      // Settings › Records became the Lists, Events, Inventory and Imports tabs.
+      // My settings is the Settings gear's page, and three Company settings
+      // tabs read their headings' nav names.
+      "nav.my-settings",
+      "settings.views.tab.my-settings",
+      "settings.views.tab.events",
+      "settings.views.tab.inventory",
+      "settings.views.tab.templates",
+      // Company settings › Records became the Lists, Events, Inventory and Imports tabs.
       "settings.records.title",
       // The calendar's personal saved views.
       "calendar.calendar-page.clear-my-view",
@@ -1259,7 +1276,7 @@ export const liveEditRenames: LiveEditRenames = {
       // Staff access is always a table (role and actions in columns).
       "users.user-list.assigned-role",
       "users.user-list.primary-email",
-      // Collector, Usage and Operations are Settings › Connections'
+      // Collector, Usage and Operations are Company settings › Connections'
       // sub-tabs, with no page heading of their own.
       "collector-health.collector-health-page.collector-health",
       "collector-health.collector-health-page.recent-site-runs-and-alert",
@@ -1312,7 +1329,7 @@ export const liveEditRenames: LiveEditRenames = {
       "venues.venue-form-fields.stored-for-future-tax-use",
       // New lead has no line under the title.
       "lead-entry.new-lead-form.log-a-lead-that-didn",
-      // A task template's Event type match is Settings › Events ›
+      // A task template's Event type match is Company settings › Events ›
       // Automatic tasks' "Add automatically to".
       "task-templates.template-editor.event-type",
       "task-templates.template-editor.automatically-apply-to-events-of",

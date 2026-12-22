@@ -10,7 +10,7 @@ import { editEvent, eventHeader, saveEvent } from "../event-page";
 import { pullListKeys } from "../../../shared/pull-list";
 
 // The event's Cards menu shows or hides each card on that event, for
-// everyone; Settings › Records › Event cards sets the defaults.
+// everyone; Company settings › Records › Event cards sets the defaults.
 const KEY = "events.detail";
 const cardsMenu = (page: Page) => page.getByRole("combobox", { name: "Cards", exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -57,9 +57,9 @@ databaseTest("shows the event's choice to everyone; a user without Events write 
   // The API's 403 for a user without Events write: tests/db/events/drinks-and-cards.test.ts.
 });
 
-test("Settings › Records › Event cards sets which cards an event shows until the event says otherwise", async ({ page }) => {
+test("Company settings › Records › Event cards sets which cards an event shows until the event says otherwise", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto("/#/settings?view=events");
+  await page.goto("/#/company-settings/events");
   const settings = page.locator("section.panel", { has: heading(page, "Event cards") });
   await settings.scrollIntoViewIfNeeded();
   // Defaults: everything on except Drinks, Bar Pull List and Misc Pull List.

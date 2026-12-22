@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { roleKeySchema, roles } from "./access";
-import type { NavHidden } from "./nav-visibility";
+import { adminAlwaysSees, type NavHidden } from "./nav-visibility";
 
 // What GET/PUT /api/permissions/navigation carry, and the checks a
 // save must pass. Kept apart from nav-visibility.ts so the browser's first load
@@ -17,11 +17,14 @@ export const navHiddenSchema = z
 export const navVisibilitySchema = z.object({ hidden: navHiddenSchema });
 
 // Why a setting can't be saved, or null. Every key must be a heading or tab that
-// exists. Admin may hide them from their own normal view; Settings
-// and live edit aren't headings or tabs, so they can't be hidden.
+// exists. Admin may hide them from their own normal view, except Company
+// settings and its Navigation tab; the Settings gear and live edit aren't
+// headings or tabs, so they can't be hidden.
 export function navHiddenProblem(hidden: NavHidden, known: ReadonlySet<string>): string | null {
   for (const role of Object.keys(hidden))
-    for (const key of hidden[role] ?? [])
+    for (const key of hidden[role] ?? []) {
       if (!known.has(key)) return `There is no heading or tab "${key}".`;
+      if (adminAlwaysSees(role, key)) return "Company settings and its Navigation tab always show to Admin.";
+    }
   return null;
 }

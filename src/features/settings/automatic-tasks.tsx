@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ClipboardList, X } from "lucide-react";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import type { TaskTemplate, TaskTemplateAutoAdd } from "../../../shared/tasks";
 import { Button, EmptyState, ErrorText, HintTip, LoadingSkeleton, Section } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -26,7 +27,7 @@ import {
 } from "./automatic-tasks-draft";
 import "./automatic-tasks.css";
 
-// Settings › Events › Suggested tasks: one card per active task template,
+// Company settings › Events › Suggested tasks: one card per active task template,
 // saying which events it is suggested for (Generate tasks) and who gets each
 // item's task. Changing them needs tasks.templates; without it the page reads
 // only. The template's name, items, SOP and proposal matches are edited at
@@ -34,7 +35,7 @@ import "./automatic-tasks.css";
 
 export const templateEditLink = (id: string) => `/tasks/templates?edit=${encodeURIComponent(id)}`;
 export const newTemplateLink = "/tasks/templates?new=1";
-export const suggestedTasksLink = "/settings?view=events&tab=automatic-tasks";
+export const suggestedTasksLink = companySettingsLink("events", "automatic-tasks");
 
 // "Suggested for: All events", linking to this page: what the task
 // templates page shows in place of the choice.

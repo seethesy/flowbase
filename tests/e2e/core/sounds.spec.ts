@@ -207,11 +207,11 @@ test("with Sounds turned off nothing plays, and the choice is kept after reloadi
   await page.waitForTimeout(400);
   expect(await heard(page)).toEqual([]);
 
-  // Both switches read Off after the reload; My settings › Sounds turns it back on.
+  // Both switches read Off after the reload; Settings › Sounds turns it back on.
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await expect(page.locator(".profile-dropdown").getByRole("switch", { name: "Sounds" })).not.toBeChecked();
   await page.keyboard.press("Escape");
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
   const settingSwitch = card.getByRole("switch", { name: "Play sounds" });
   await expect(settingSwitch).not.toBeChecked();
@@ -219,9 +219,9 @@ test("with Sounds turned off nothing plays, and the choice is kept after reloadi
   await expect(settingSwitch).toBeChecked();
 });
 
-test("My settings › Sounds fits at 1280×800 with the editor open", async ({ page }) => {
+test("Settings › Sounds fits at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
   await startEditing(page);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
   await expect(card.getByRole("switch", { name: "Play sounds" })).toBeVisible();

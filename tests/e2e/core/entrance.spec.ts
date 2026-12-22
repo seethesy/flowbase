@@ -136,11 +136,11 @@ test("moving from Tasks to Events crossfades the page area; a Settings tab doesn
   const css = await page.evaluate(`[...document.styleSheets].flatMap((sheet) => { try { return [...sheet.cssRules].map((rule) => rule.cssText); } catch { return []; } }).join("\\n")`);
   expect(css).toMatch(/:root:active-view-transition #main-content \{ view-transition-name: main-content; \}/);
 
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
   await expect.poll(transitions).toBe(1);
-  const tabs = page.getByRole("tablist").first();
+  const tabs = page.getByRole("tablist", { name: "Sections" });
   await tabs.getByRole("tab").nth(1).click();
-  await expect(page).toHaveURL(/#\/settings\?/);
+  await expect(page).toHaveURL(/#\/company-settings\/company\?tab=/);
   expect(await transitions()).toBe(1);
 
   // 1280×800 with the editor open, the Dashboard after the entrance doesn't crowd.

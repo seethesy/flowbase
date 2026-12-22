@@ -1,11 +1,11 @@
-/* Settings › Records › Event cards. */
+/* Company settings › Records › Event cards. */
 .settings-event-cards { border: 0; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .settings-event-cards legend { font-weight: 600; margin-bottom: 4px; width: 100%; }
 .settings-event-cards label { display: inline-flex; align-items: center; gap: 6px; }
 /* Which events a card that follows the event shows on. */
 .settings-event-cards__rule { color: var(--muted); font-size: 12px; }
 
-/* Settings › Records › Drink packages: the list, then the editor. */
+/* Company settings › Records › Drink packages: the list, then the editor. */
 .drink-packages { display: grid; grid-template-columns: minmax(180px, 1fr) 3fr; gap: 16px; align-items: start; }
 .drink-packages-list ul { list-style: none; padding: 0; margin: 8px 0 0; }
 .drink-packages-list li { padding: 2px 0; }

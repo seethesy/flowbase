@@ -19,7 +19,7 @@ export type NavLayoutTab = {
   custom?: true;
   // A built-in removed for everyone (restorable); a custom one deleted (restorable).
   removed?: NavRemoval;
-  // The icon chosen in Settings › Navigation (none: the built-in one).
+  // The icon chosen in Company settings › Navigation (none: the built-in one).
   icon?: NavIconName;
   // A built-in tab moved under another heading names its own heading
   // here. Its page, wording and "Who sees this" key stay its home heading's.

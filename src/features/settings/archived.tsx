@@ -25,7 +25,7 @@ export const dateTimeOf = (iso: string) => {
 const skippedText = (skipped: { name: string; reason: string }[]) =>
   skipped.map((row) => `${row.name || "Untitled"}: ${row.reason}`).join("; ");
 
-// Settings › History › Deleted records: records deleted from a
+// Company settings › History › Deleted records: records deleted from a
 // table, newest first. The Admin restores one once its Undo toast has gone,
 // deletes one permanently, or clears them all (oldest first; a record still
 // used by a live record is kept and listed with the reason).
@@ -139,7 +139,7 @@ export function DeletedRecordsCard() {
   );
 }
 
-// Settings › History › Archived roles.
+// Company settings › History › Archived roles.
 export function ArchivedRolesCard() {
   const roles = useResource(["roles"], rolesApi.list);
   const [busy, setBusy] = useState("");

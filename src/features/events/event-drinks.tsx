@@ -13,7 +13,7 @@ import { Plural, T, useCopy } from "../../app/copy";
 import "./event-drinks.css";
 
 // The event's Drinks card (Food & drinks). The event adds drink
-// packages (Settings › Records › Drink packages); each is a foldable section with
+// packages (Company settings › Records › Drink packages); each is a foldable section with
 // the package's items for the guest count, and a primary's shortfall taken from
 // its backups in order. Quantities, removed items and items added just for this
 // event change this event only, never the package. Its items are the event's

@@ -10,7 +10,7 @@ import {
 } from "../../shared/appearance";
 import { securityHeaders } from "../../worker/security-headers";
 
-// My settings › Appearance (Light, Dark, Match my device).
+// Settings › Appearance (Light, Dark, Match my device).
 
 describe("mode resolution", () => {
   it("shows Light, Dark, or the device's setting for Match my device", () => {

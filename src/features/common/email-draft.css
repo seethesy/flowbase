@@ -1,4 +1,4 @@
-/* The email draft card and Settings › Templates › Email templates. */
+/* The email draft card and Company settings › Templates › Email templates. */
 .email-draft,
 .email-template-form { display: grid; gap: 12px; }
 .email-draft textarea { width: 100%; resize: vertical; font: inherit; }

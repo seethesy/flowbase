@@ -8,7 +8,7 @@ import { putLayout } from "./page-grid-helpers";
 import { fieldAvailability, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 
-// Settings › Fields: Lead, Event and Client are separate record types, each
+// Company settings › Fields: Lead, Event and Client are separate record types, each
 // with its own fields and its own Available toggles.
 const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("table", { name: `${type} fields` });
 const pick = (page: Page, type: "Lead" | "Event" | "Client") =>
@@ -18,7 +18,7 @@ const fieldNames = async (page: Page, type: "Lead" | "Event" | "Client") =>
 
 test("Lead and Event are two record types: Source and Budget are a lead's, and Event lists neither", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=events");
+  await page.goto("/#/company-settings/events");
   const types = page.getByRole("radiogroup", { name: "Record type" });
   await expect(types.getByRole("radio")).toHaveText(["Lead", "Event", "Client"]);
 
@@ -43,7 +43,7 @@ test("Lead and Event are two record types: Source and Budget are a lead's, and E
 });
 
 test("a field made unavailable on Lead stays available on Event, and the save is kept", async ({ page }) => {
-  await page.goto("/#/settings?view=events");
+  await page.goto("/#/company-settings/events");
   await pick(page, "Lead");
   await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Guests available", exact: true }).uncheck();
   await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget available", exact: true }).uncheck();

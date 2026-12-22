@@ -1,4 +1,4 @@
-/* Settings › App analytics: filters, the lead journey, phone cards and the collection switch. */
+/* Company settings › App analytics: filters, the lead journey, phone cards and the collection switch. */
 .analytics-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 0; color: var(--muted); }
 .analytics-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap-control) 12px; }
 /* Each filter: its name above its dropdown. */

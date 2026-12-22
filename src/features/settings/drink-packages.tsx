@@ -23,7 +23,7 @@ import { allPages, inventoryApi, recipesApi } from "../../services/core";
 import { planningApi } from "../../services/planning";
 import { SaveMessages, useSaveState } from "./tabs/common";
 
-// Settings › Records › Drink packages (Admin). The packages on the
+// Company settings › Records › Drink packages (Admin). The packages on the
 // left, the chosen one's editor on the right. A package has a name, an optional
 // client description and price per guest, and lines: a Bar Inventory item, its
 // backups in order and an amount rule. Every change is audited by the API.

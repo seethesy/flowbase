@@ -264,7 +264,7 @@ test("New lead asks for Source and Name, groups the rest under Contact and Event
   await expect(form.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
 });
 
-// Event type is picked from Settings › Lists › Event types, never typed,
+// Event type is picked from Company settings › Lists › Event types, never typed,
 // and leaves out Internal (a lead is always a client event). The type is
 // saved on the lead.
 test("New lead's Event type offers the Event types list without Internal, and the lead keeps the chosen type", async ({ page }) => {

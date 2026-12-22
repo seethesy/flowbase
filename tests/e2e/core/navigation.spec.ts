@@ -17,6 +17,8 @@ const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
 const allHeadings = ["Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
+// Company settings comes last, for those with a tab under it.
+const withCompanySettings = [...allHeadings, "Company settings"];
 async function headings(page: Page, isMobile: boolean) {
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   return page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
@@ -28,7 +30,7 @@ test("admin sees every heading and tab, and tabs deep-link", async ({ page, isMo
   await page.goto("/#/sales/time-tracking");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Sales\s*\/\s*Time Tracking/);
   await expect(tabs(page, "Sales").filter({ hasText: "Time Tracking" })).toHaveAttribute("aria-current", "page");
-  expect(await headings(page, isMobile)).toEqual(allHeadings);
+  expect(await headings(page, isMobile)).toEqual(withCompanySettings);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Help & resources", exact: true })).toBeVisible();
 });
@@ -61,7 +63,7 @@ databaseTest("a salesperson sees Leads and Sales but not operational reports", a
   await page.goto("/#/sales/overview");
   // Past Events, Network and Analytics.
   await expect(tabs(page, "Sales")).toHaveText(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
-  expect(await headings(page, isMobile)).toEqual(allHeadings);
+  expect(await headings(page, isMobile)).toEqual(withCompanySettings);
 });
 
 databaseTest("part-time staff only see the tabs they can open", async ({ page, isMobile }) => {
@@ -143,30 +145,30 @@ async function seedProposal() {
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: longTitle, stage: "negotiation" }));
 }
 
-test("Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
+test("Company settings › Templates reads Workspace / Company settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();
   await page.goto(`/#/proposals/${proposalId}/edit`);
   await expect(page.locator("#main-content h1").first()).toContainText(longTitle);
-  // From the editor (the header's profile menu), then Settings' Templates tab.
+  // From the editor (the header's profile menu), then Company settings' Templates tab.
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("link", { name: "Manage users" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=staff$/);
-  await page.getByRole("tab", { name: "Templates" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/staff$/);
+  await tabs(page, "Company settings").filter({ hasText: "Templates" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   const crumbs = crumbsOf(page);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company settings\s*\/\s*Templates\s*$/);
   await expect(crumbs).not.toContainText(longTitle.slice(0, 20));
   const fromEditor = await crumbText(crumbs);
-  // From the sidebar: the same breadcrumb. (The breadcrumb's own Settings
-  // crumb is a link too.)
-  await page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true }).click();
-  await page.getByRole("tab", { name: "Templates" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
+  // From the sidebar: the same breadcrumb. (The breadcrumb's own Company
+  // settings crumb is a link too.)
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings", exact: true }).click();
+  await tabs(page, "Company settings").filter({ hasText: "Templates" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company settings\s*\/\s*Templates\s*$/);
   expect(await crumbText(crumbs)).toBe(fromEditor);
-  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Settings"]);
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Company settings"]);
 });
 
 test("a task's crumb is its title and an invoice's its number, on a direct visit and after a reload", async ({ page, isMobile }) => {

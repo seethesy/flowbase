@@ -254,4 +254,4 @@ An open screen shows another user's committed change without navigating.
   requests and Hyperdrive queries from Cloudflare's GraphQL Analytics API. Without
   it, each isolate counts in memory and writes all metrics in one upsert at most
   once a minute and at the end of each cron run; counts in an evicted isolate are
-  lost, so Settings › usage marks the figure as an estimate.
+  lost, so Company settings › usage marks the figure as an estimate.

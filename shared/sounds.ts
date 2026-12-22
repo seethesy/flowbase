@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Each person's Sounds switch (profile menu and My settings › Sounds): on
+// Each person's Sounds switch (profile menu and Settings › Sounds): on
 // by default. Saved on their user (users.sounds) so it follows them to every
 // device, and kept in the browser (SOUNDS_STORAGE_KEY) so the first-load sound
 // knows the choice before anything is fetched.

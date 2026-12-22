@@ -28,7 +28,7 @@ import { documentTemplates, documentTemplateVersions, proposalVersions, users } 
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 
-// Settings › Templates: structured proposal and BEO templates. The
+// Company settings › Templates: structured proposal and BEO templates. The
 // builder edits a template's draft; Publish stores the draft as the next
 // version and makes it live. Published versions never change, so a proposal
 // version made from v5 keeps v5's wording after v6 is published. Each
@@ -446,7 +446,7 @@ export async function defaultPublishedTemplate(db: Db, type: DocumentType): Prom
     .innerJoin(documentTemplateVersions, eq(documentTemplateVersions.id, documentTemplates.liveVersionId))
     .where(and(eq(documentTemplates.documentType, type), eq(documentTemplates.isDefault, true), isNull(documentTemplates.archivedAt)))
     .limit(1);
-  if (!row) throw new ApiError(409, "TEMPLATE_REQUIRED", "There is no default template yet. Ask the Admin to publish one in Settings › Templates.");
+  if (!row) throw new ApiError(409, "TEMPLATE_REQUIRED", "There is no default template yet. Ask the Admin to publish one in Company settings › Templates.");
   return published(row.template, row.version);
 }
 

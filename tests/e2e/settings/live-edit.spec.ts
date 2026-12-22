@@ -9,7 +9,7 @@ const startEditing = async (page: Page) => {
   await openEditor(page);
   await expect(saveChanges(page)).toBeDisabled();
 };
-// No sidebar while editing; sidebar names are renamed in Settings ›
+// No sidebar while editing; sidebar names are renamed in Company settings ›
 // Navigation (settings/navigation-settings.spec.ts).
 
 test("saves page wording for everyone", async ({ page, browser }) => {

@@ -429,7 +429,7 @@ export type BeoField = { key: string; label: string; section: BeoSection; value:
 // unless business settings name others.
 export const defaultBeoKeyFields = ["date_time", "location", "guest_count", "menu"] as const;
 
-// Every BEO field, as beoFields names them, in their order: Settings › Company
+// Every BEO field, as beoFields names them, in their order: Company settings › Company
 // › Defaults' BEO key fields checklist. tests/beo/beo.test.ts keeps
 // it in step with beoFields.
 export const beoFieldChoices: readonly { key: string; label: string }[] = [

@@ -94,7 +94,7 @@ const addNoAccount = (name = "Riley Runner") =>
   admin.send<StaffMember>("POST", "/api/staff", { name, mobile: "2025550199", positions: [] });
 
 describe("staff without accounts", () => {
-  it("an Admin adds one: blank role, no email, listed in the directory but not in Settings › Users", async () => {
+  it("an Admin adds one: blank role, no email, listed in the directory but not in Company settings › Users", async () => {
     const riley = await addNoAccount();
     expect(riley).toMatchObject({ name: "Riley Runner", role: null, hasAccount: false, email: "", status: "active", active: true });
     const listed = await casey.send<StaffMember[]>("GET", "/api/staff");
@@ -112,7 +112,7 @@ describe("staff without accounts", () => {
     expect((await admin.call("PATCH", `/api/staff/${riley.id}`, { role: "staff" })).status).toBe(409);
     const inactive = await admin.send<StaffMember>("PATCH", `/api/staff/${riley.id}`, { status: "deactivated" });
     expect(inactive).toMatchObject({ status: "deactivated", active: false });
-    // People with an account change status in Settings › Users.
+    // People with an account change status in Company settings › Users.
     expect((await admin.call("PATCH", `/api/staff/${people.casey}`, { status: "deactivated" })).status).toBe(409);
   });
 

@@ -22,7 +22,7 @@ export const toUser = (row: typeof users.$inferSelect) =>
     invitedAt: row.invitedAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
   });
-// Settings › Users lists accounts; staff without one live only in the directory.
+// Company settings › Users lists accounts; staff without one live only in the directory.
 export const listUsers = async (db: Db) =>
   (await db.select().from(users).where(eq(users.hasAccount, true)).orderBy(desc(users.createdAt))).map(toUser);
 

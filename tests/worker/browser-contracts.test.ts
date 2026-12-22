@@ -131,13 +131,13 @@ it("maps the email template responses to their shared contracts", async () => {
   expect(used.options).toContain(communicationSchema);
 });
 
-// My settings › Appearance.
+// Settings › Appearance.
 it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "GET", 200)).toBe(appearanceSchema);
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// My settings › Sounds and the profile menu's Sounds switch.
+// Settings › Sounds and the profile menu's Sounds switch.
 it("maps the Sounds setting to its shared contract", () => {
   expect(responseSchema("/api/auth/sounds", "GET", 200)).toBe(soundsSchema);
   expect(responseSchema("/api/auth/sounds", "PUT", 200)).toBe(soundsSchema);

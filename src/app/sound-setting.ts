@@ -5,7 +5,7 @@ import { queryClient } from "./queryClient";
 import { setSoundsOn } from "./sounds";
 import { DEFAULT_SOUNDS, SOUNDS_STORAGE_KEY, soundsSchema, storedSounds, toSounds } from "../../shared/sounds";
 
-// The person's Sounds switch (profile menu, My settings › Sounds), kept like
+// The person's Sounds switch (profile menu, Settings › Sounds), kept like
 // Appearance: remembered in this browser so the first-load sound knows it
 // before anything is fetched, and after sign-in the choice saved on their user
 // wins, so it follows them to every device.

@@ -9,7 +9,7 @@ import { barInventoryItems, drinkPackages, recipes } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
-// Settings › Records › Drink packages. Anyone who plans events
+// Company settings › Records › Drink packages. Anyone who plans events
 // (events.write) reads the packages to pick them on an event's Drinks card;
 // only the Admin (settings.manage) changes them. Every change is audited.
 type PackageRow = typeof drinkPackages.$inferSelect;

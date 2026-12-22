@@ -85,14 +85,14 @@ test("a vendor's phone is edited from the Vendors table and persists", async ({ 
   expect(contacts.map((contact) => [contact.name, contact.phone])).toEqual([["Synthetic rep", "555-0199"]]);
 });
 
-// The importer cards themselves are Settings › Imports'; this checks
+// The importer cards themselves are Company settings › Imports'; this checks
 // the Recent imports table and its read-only record.
 test("Imports shows the Recent imports table of the preview and opens a record read-only", async ({ page }) => {
   const admin = seedUsers[0];
   await browserDb((db) => db.insert(importLogs).values({ module: "test_rentals", fileName: "synthetic-rentals.csv",
     status: "completed", rowCount: 4, created: 2, updated: 1, skipped: 0, failed: 1,
     createdBy: admin.id, updatedBy: admin.id }));
-  await page.goto("/#/settings?view=imports");
+  await page.goto("/#/company-settings/imports");
   const cards = page.getByRole("list", { name: "Importers" });
   await expect(cards.getByRole("listitem").filter({ hasText: "Test rentals" })).toContainText(`by ${adminName}`);
 

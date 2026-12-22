@@ -66,9 +66,9 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
   await page.getByRole("button", { name: "Delete proposal" }).click();
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
 
-  // Settings › History: the row's Delete permanently is outlined; Clear history
+  // Company settings › History: the row's Delete permanently is outlined; Clear history
   // (filled, it deletes everything) sits under the table.
-  await page.goto("/#/settings?view=history");
+  await page.goto("/#/company-settings/history");
   const row = page.getByRole("row", { name: /Gala proposal/ });
   const purge = row.getByRole("button", { name: "Delete Gala proposal permanently" });
   await expect(purge).toHaveClass(/btn-danger-outline/);
@@ -140,7 +140,7 @@ test("Import BEOs has a drop zone, a dropped .docx starts the review, and the cr
   await editorOpenFits(page, zone);
 
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(crumbs.getByRole("link", { name: "Imports" })).toHaveAttribute("href", "#/settings?view=imports");
+  await expect(crumbs.getByRole("link", { name: "Imports" })).toHaveAttribute("href", "#/company-settings/imports");
   await expect(crumbs).toContainText("Import BEOs");
 
   const bytes = [...Buffer.from(syntheticBeoDocx())];
@@ -152,7 +152,7 @@ test("Import BEOs has a drop zone, a dropped .docx starts the review, and the cr
   await expect(page.getByRole("table", { name: "BEO files" }).getByRole("row", { name: "harbor.docx", exact: true })).toBeVisible();
 
   await crumbs.getByRole("link", { name: "Imports" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=imports$/);
+  await expect(page).toHaveURL(/#\/company-settings\/imports$/);
 });
 
 test("New proposal and Import proposals use the drop zone, not the raw file input", async ({ page }) => {

@@ -52,12 +52,12 @@ test("Leads shows its tabs, then Leads once, and Skip to content only on Tab", a
   await editorOpenFits(page, header(page));
 });
 
-test("Settings tabs sit above Business settings", async ({ page }) => {
+test("Company settings' tabs sit above Business settings", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
   const title = page.getByRole("heading", { name: "Business settings", level: 1 });
   await expect(title).toBeVisible();
-  const tabs = page.getByRole("tablist").first();
+  const tabs = page.getByRole("navigation", { name: "Company settings pages" });
   expect((await box(tabs)).y + (await box(tabs)).height).toBeLessThanOrEqual((await box(title)).y + 1);
   await editorOpenFits(page, tabs);
 });

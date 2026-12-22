@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../shared/settings";
+import { companySettingsLink } from "../../shared/settings-tabs";
 import type { NotificationType } from "../../shared/notifications";
 import type { DbLike } from "../db/client";
 import { notificationPreferences, notifications, settings, smsOutbox, users } from "../db/schema";
@@ -72,8 +73,8 @@ export async function routeSms(
     for (const admin of activeAdmins) {
       const [alert] = await db.insert(notifications).values({ userId: admin.id,
         type: "production_alert", title: "Monthly SMS cap reached",
-        body: "Urgent messages are falling back to email. Review the SMS cap in Settings.",
-        link: "/settings/defaults", sourceKey })
+        body: "Urgent messages are falling back to email. Review the SMS cap in Company settings › Company › SMS.",
+        link: companySettingsLink("company", "sms"), sourceKey })
         .onConflictDoNothing({ target: [notifications.sourceKey, notifications.userId] })
         .returning({ id: notifications.id });
       if (alert) await enqueueJob(db, { type: "notification.email",

@@ -137,12 +137,12 @@ test("Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the sel
   await expect(panel(page)).toHaveAttribute("data-mode", "docked");
 });
 
-test("the editor has no Menu panel; who sees each heading is set in Settings › Navigation", async ({ page }) => {
+test("the editor has no Menu panel; who sees each heading is set in Company settings › Navigation", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
   await cancelEditing(page);
-  await page.goto("/#/settings?view=navigation");
+  await page.goto("/#/company-settings/navigation");
   const tree = page.getByRole("list", { name: "Sidebar headings" });
   await tree.getByRole("button", { name: "Visible to: Sales", exact: true }).click();
   await expect(tree.getByRole("group", { name: "Visible to Sales" })).toBeVisible();

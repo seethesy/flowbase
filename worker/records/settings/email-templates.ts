@@ -22,7 +22,7 @@ import { addInfluencerActivity, getInfluencer } from "../home/influencers";
 import { logCommunication } from "../sales/communications";
 import { getCachedSettings } from "./settings";
 
-// Settings › Templates › Email templates. Company templates
+// Company settings › Templates › Email templates. Company templates
 // (shared) are kept by their audience's managers: Clients by Admins and Sales
 // Managers (email_templates.manage), Influencers by marketing.write. Everyone
 // who drafts an audience's emails (canUseEmailTemplates) keeps personal

@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Each event shows or hides its own cards (the "Cards" dropdown beside
 // the event's title), for everyone who opens it. An event with no choice for a
-// card follows the Admin's default (Settings › Records › Event cards); once a
+// card follows the Admin's default (Company settings › Records › Event cards); once a
 // card is toggled on an event, the event's choice wins. Event details is always
 // shown and isn't listed. Per-event visibility combines with role visibility
 // and "Show only when": a card shows only if all of

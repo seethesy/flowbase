@@ -17,7 +17,7 @@ import { EmailSettings } from "../../home/notifications";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
 import { CalendarFeedCard } from "./calendar-feed";
 
-// Settings › My settings: each person's own settings, the Admin's included.
+// Settings: each person's own settings, the Admin's included.
 // Whoever sees the calendar also gets a Calendar feed card (calendar-feed.tsx).
 // Its page layout is the former "My notifications" page's (settings.notifications),
 // so a layout saved there still applies.

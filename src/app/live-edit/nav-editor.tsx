@@ -16,7 +16,7 @@ import { navigationGroups, savedNavigationLayout, setNavLayout, type NavGroup, t
 import { usePermissions } from "../permissions";
 
 // The sidebar's arrangement in live edit: headings and tabs are
-// added, renamed, removed and reordered in Settings › Navigation,
+// added, renamed, removed and reordered in Company settings › Navigation,
 // staged as one navigation document and saved by the live-edit Save; Cancel drops them. Edit chrome: its wording isn't wrapped in <T>.
 
 // The arrangement as the editor sees it: the staged one, or the saved one.

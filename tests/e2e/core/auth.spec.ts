@@ -4,7 +4,7 @@ import { apiErrorSchema } from "../../../shared/api";
 import { userSchema } from "../../../shared/users";
 import { mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
 
-// The invited person's row in Settings › Staff's Staff access table.
+// The invited person's row in Company settings › Staff's Staff access table.
 const staffRow = (page: Page) => page.getByRole("row").filter({ hasText: "staff@gmail.com" });
 
 test("an invited Google account reaches its current route and can sign out", async ({
@@ -65,13 +65,13 @@ test("a 401 returns to Google sign-in and retains the route and its filters", as
       }),
     }),
   );
-  await page.goto("/#/settings?view=staff");
+  await page.goto("/#/company-settings/staff");
   await expect(
     page.getByRole("heading", { name: "Sign in to Flowbase" }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => sessionStorage.getItem("flowbase.return-route")),
-  ).toBe("#/settings?view=staff");
+  ).toBe("#/company-settings/staff");
 });
 test("a PKCE callback returns an invited user to the saved route", async ({
   page,
@@ -129,7 +129,7 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
       status: path === "/api/admin/users" ? 201 : 200,
     });
   });
-  await page.goto("/#/settings?view=staff");
+  await page.goto("/#/company-settings/staff");
   await page.getByLabel("Email", { exact: true }).fill(staff.email);
   await choose(page.getByRole("combobox", { name: "Role" }), "part_time_staff");
   await page.getByLabel("Mobile number").fill("2025550102");
