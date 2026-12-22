@@ -35,6 +35,7 @@ import type { GoogleEvent } from "../../../shared/google-calendar";
 import { GoogleReconnectNotice } from "./google-reconnect-notice";
 import { leadsApi } from "../../services/leads";
 import { useResource } from "../../app/useResource";
+import { queryClient } from "../../app/queryClient";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
 import { Button, FilterBar, ErrorText, Section, RecordBubble } from "../../components/shared";
@@ -729,7 +730,12 @@ function CalendarList({
         exportName="events"
         paging={list}
         search={search}
-        onSaved={() => list.reload()}
+        listed={statuses}
+        // The month above and the week cards show the changed status too.
+        onSaved={() => {
+          list.reload();
+          void queryClient.invalidateQueries({ queryKey: ["calendar"] });
+        }}
       />
     </div>
   );
