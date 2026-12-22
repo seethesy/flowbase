@@ -297,7 +297,7 @@ export function GridCanvas<I extends GridItem>({
       page,
       organizer,
       selectAll: multiSelect
-        ? () => editor?.selectGroup(doc.blocks.filter(blockShown).map((item) => selectionFor(item, slotOf(item), [...crumbs, ...slotCrumbs(doc, slotOf(item))])))
+        ? (ids) => editor?.selectGroup(doc.blocks.filter((item) => blockShown(item) && (!ids || ids.includes(item.id))).map((item) => selectionFor(item, slotOf(item), [...crumbs, ...slotCrumbs(doc, slotOf(item))])))
         : undefined,
       select: (id, additive) => {
         const item = doc.blocks.find((each) => each.id === id && blockShown(each));

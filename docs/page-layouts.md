@@ -1032,6 +1032,23 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   or a drag from it picks the block of cells between. Dragging an element onto
   a cell or between rows moves it by the drop rules, one undo step. The active
   row is the selection's or picked cell's, else the row last clicked in the map.
+- **Quick Actions** (`edit-actions.tsx`): a round button at the bottom centre
+  of the page, where the action bar sits outside edit mode, drawn with its
+  buttons. Open, it has **Grid**, **Add Content**, **Styling**, **Delete
+  Selected** and **Close**, icons only: the name shows on hover, on keyboard
+  focus and to screen readers. The first three open a second bar above. Grid:
+  Add Row Above / Below, Add Column Left / Right, Delete Row, Delete Column,
+  Merge Cells and Split Cell (a merged cell back into its cells, else a cell
+  into a stack of two), on the Grid tab's grid and the selected cells
+  (`gridSteps`); with no cell selected a row goes at the top or bottom and a
+  column on the first row with room. Add Content: the Add tab's pieces, into the
+  selected cell, else the first empty one of the grid the Add tab adds to.
+  Styling: Background, Border, Spacing and Alignment open that control of the
+  selection in the Inspector (`controlTabs`; only a table's column has an
+  alignment of its own). Delete Selected asks first, as every Delete does. The
+  selection's inspector tells it what applies (`InspectorPortal`'s `removal`
+  and tabs); what can't is dimmed, with the reason under its name. The page has
+  room under it, so its last row scrolls clear.
 - **Whole page**: the top bar's center has **Fit content** (every
   row as tall as its tallest content, measured on the canvas; a merged-down
   cell counts across its span) and **Equal columns** (every row splits its
@@ -1325,14 +1342,14 @@ Each page grid registers its `PageTools` (nested grids too).
   `layout-deletion.test.ts`, `layout-editability.test.ts`, `table-filters.test.ts`,
   `filter-bar-editing.test.tsx`,
   `navigation-layout.test.ts`, `edit-history.test.ts`.
-- Controls and looks: `row-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
+- Controls and looks: `row-actions.test.tsx`, `edit-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
   `layout-blocks.test.ts`, `spacing-presets.test.tsx`, `layout-spacing.test.tsx`,
   `card-builder.test.tsx`, `record-edit-boxes.test.tsx`.
 - Playwright (`tests/e2e/settings/`): `editor-shell.spec.ts`,
   `page-grid-render.spec.ts`, `page-grid-editor.spec.ts`,
   `row-actions.spec.ts`, `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `page-columns.spec.ts`,
-  `grid-selection.spec.ts`,
+  `grid-selection.spec.ts`, `edit-actions.spec.ts`,
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
   `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid

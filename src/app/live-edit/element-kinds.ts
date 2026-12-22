@@ -1,7 +1,7 @@
 import { builtinCards, recordPages, type LayoutBlock, type LayoutBox } from "../../../shared/layout";
 import { blockParts } from "../../../shared/layout-editability";
 import { cardOrganizerKind, type OrganizerKind } from "../../../shared/organizers";
-import type { SelectionKind } from "./editor-context";
+import type { SelectionKind, StyleControl } from "./editor-context";
 import type { TextKind } from "../../../shared/text-style";
 
 // One description per element, independent of the saved layout format. The
@@ -69,6 +69,18 @@ export type ElementContext = "page" | "box";
 export function describeElement(kind: ElementKind, context?: ElementContext): ElementDescription {
   const description: ElementDescription = elementKinds[kind];
   return { ...description, ...(context && description[context]) };
+}
+// The tab each look control of an element is in, by the tabs it draws. A card or
+// box on a grid has its spacing in the Layout tab (`spacingIn`); a table column
+// has its alignment in Content, and nothing else has one of its own.
+export function controlTabs(kind: ElementKind, context: ElementContext | undefined, drawn: readonly InspectorTabId[], spacingIn: InspectorTabId = "style"): Partial<Record<StyleControl, InspectorTabId>> {
+  const { styles } = describeElement(kind, context);
+  return {
+    ...(drawn.includes("style") && styles.includes("fill") && { background: "style" }),
+    ...(drawn.includes("style") && styles.includes("border") && { border: "style" }),
+    ...(drawn.includes(spacingIn) && styles.includes("spacing") && { spacing: spacingIn }),
+    ...(kind === "column" && drawn.includes("content") && { align: "content" }),
+  };
 }
 // A wording key ("proposals.library.search.placeholder") is never a
 // name the Admin reads: an element labelled with one is named by its kind.

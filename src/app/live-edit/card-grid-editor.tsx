@@ -177,6 +177,8 @@ export default function CardGridEditor({
     return (
       <InspectorPortal kind={boxElementKind(box)} context="box"
         name={boxName}
+        spacingIn="layout"
+        removal={{ name: boxName, onDelete: () => remove(box), disabled: lockedReason }}
         tabs={{
           content:
             box.kind === "field" ? (
@@ -237,6 +239,10 @@ export default function CardGridEditor({
           if (!kind) return;
           const empty = doc.blocks.some((box) => !layoutItemGone(box)) ? undefined : emptySlots(doc)[0];
           place({ kind: "text", variant: kind }, empty ?? "bottom");
+        },
+        add: (what, target) => {
+          const kind = contentKind(what);
+          if (kind) place({ kind: "text", variant: kind }, target);
         },
         placing: Boolean(placing),
       }

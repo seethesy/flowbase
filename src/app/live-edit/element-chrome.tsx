@@ -89,6 +89,7 @@ export function HeaderChrome({
       <MiniToolbar kind={kind} name={label} actions={actions} extra={<DeleteLayoutButton name={name} onDelete={remove} />} />
       <InspectorPortal kind={kind}
         name={label}
+        removal={{ name, onDelete: remove }}
         tabs={{
           content: (
             <>
@@ -212,6 +213,7 @@ export function RowItemChrome({
       <MiniToolbar kind="button" name={item.name} actions={actions} extra={<DeleteLayoutButton name={item.name} onDelete={remove} warning={warning} />} />
       <InspectorPortal kind="button"
         name={item.name}
+        removal={{ name: item.name, onDelete: remove, warning }}
         tabs={{
           content: (
             <>
@@ -403,6 +405,7 @@ export function TableChrome({
       <MiniToolbar kind="table" name={name} actions={actions} extra={<DeleteLayoutButton name={`${tableKey} table`} onDelete={remove} />} />
       <InspectorPortal kind="table"
         name={name}
+        removal={{ name: `${tableKey} table`, onDelete: remove }}
         tabs={{
           content: (
             <div className="layout-table-inspector">

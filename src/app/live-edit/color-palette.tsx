@@ -89,10 +89,11 @@ function moveSwatchFocus(event: KeyboardEvent<HTMLElement>) {
 }
 
 type ColorProps = { label: string; value: string | undefined; onChange: (value: string | undefined) => void };
-export function ColorField(props: ColorProps) {
+// `control`: which look control it is, for the edit mode's Quick Actions.
+export function ColorField({ control, ...props }: ColorProps & { control?: string }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  return <fieldset className="layout-color layout-color-field" onKeyDown={(event) => {
+  return <fieldset className="layout-color layout-color-field" data-control={control} onKeyDown={(event) => {
     if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); event.currentTarget.querySelector<HTMLButtonElement>("button")?.focus(); }
   }}>
     <legend>{props.label}</legend>

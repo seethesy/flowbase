@@ -5678,11 +5678,11 @@ body.workspace-editing .app-shell > .layout-toolbar {
   max-width: calc(100vw - var(--sidebar-width, 240px) - var(--editor-left, 0px) - var(--editor-right, 0px) - 24px);
 }
 /* Scrolling an element into view leaves it clear of the sticky top bar and of
-   the page grid's toolbar. */
+   the Quick Actions button with the page grid's toolbar above it. */
 html:has(body.workspace-editing) {
   /* The top bar's height, two lines when it splits. */
   scroll-padding-top: calc(var(--editor-top, 56px) + 24px);
-  scroll-padding-bottom: 72px;
+  scroll-padding-bottom: 132px;
 }
 /* And clear of the panel docked on the left, when the page scrolls sideways. */
 html:has(body.workspace-dock) {

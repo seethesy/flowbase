@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Button } from "../../components/ui/button";
 import { activeRoleKeys } from "../../../shared/access";
 import { roleLabel } from "../../services/users";
-import { useEditor } from "./editor-context";
+import { useEditor, type Inspected, type Removal } from "./editor-context";
 import { DeleteLayoutButton } from "./layout-deletion";
 import type { CardFoldConfig } from "../../../shared/layout";
 
@@ -16,8 +16,10 @@ import type { CardFoldConfig } from "../../../shared/layout";
 // has it too. Edit chrome: its wording isn't wrapped in <T>.
 
 export type { InspectorTabId } from "./element-kinds";
-import { describeElement, elementName, type ElementKind, type ElementContext, type InspectorTabId } from "./element-kinds";
+import { controlTabs, describeElement, elementName, type ElementKind, type ElementContext, type InspectorTabId } from "./element-kinds";
 type InspectorProps = { name: string; kind?: ElementKind; context?: ElementContext; tabs: Partial<Record<InspectorTabId, ReactNode>> };
+const drawnTabs = ({ kind = "block", context, tabs }: InspectorProps) =>
+  describeElement(kind, context).tabs.filter((id) => tabs[id] !== undefined);
 const order: { id: InspectorTabId; label: string }[] = [
   { id: "content", label: "Content" },
   { id: "layout", label: "Layout" },
@@ -26,10 +28,12 @@ const order: { id: InspectorTabId; label: string }[] = [
   { id: "visibility", label: "Visibility" },
 ];
 
-export function InspectorTabs({ name: label, kind = "block", context, tabs }: InspectorProps) {
+export function InspectorTabs(props: InspectorProps) {
+  const { name: label, kind = "block", tabs } = props;
   const name = elementName(kind, label);
   const editor = useEditor();
-  const shown = order.filter((tab) => describeElement(kind, context).tabs.includes(tab.id) && tabs[tab.id] !== undefined);
+  const drawn = drawnTabs(props);
+  const shown = order.filter((tab) => drawn.includes(tab.id));
   const current = shown.find((tab) => tab.id === editor?.inspectorTab) ?? shown[0];
   if (!current) return null;
   return (
@@ -56,9 +60,28 @@ export function InspectorTabs({ name: label, kind = "block", context, tabs }: In
   );
 }
 
-// The tabs, drawn in the shell's inspector frame while their element is selected.
-export function InspectorPortal(props: InspectorProps) {
-  const host = useEditor()?.inspectorHost;
+// The tabs, drawn in the shell's inspector frame while their element is
+// selected. Its look controls and `removal` (how it is deleted) are the edit
+// mode's Quick Actions' too, whichever tab is open and with the panel hidden.
+export function InspectorPortal({ spacingIn, removal, ...props }: InspectorProps & { spacingIn?: InspectorTabId; removal?: Removal }) {
+  const { name, kind = "block", context } = props;
+  const editor = useEditor();
+  const host = editor?.inspectorHost;
+  const setInspected = editor?.setInspected;
+  const latest = useRef(removal);
+  latest.current = removal;
+  const offers = JSON.stringify({
+    name: elementName(kind, name),
+    controls: controlTabs(kind, context, drawnTabs(props), spacingIn),
+    removal: removal && { name: removal.name, warning: removal.warning, disabled: removal.disabled },
+  });
+  useEffect(() => {
+    if (!setInspected) return;
+    const read = JSON.parse(offers) as Inspected;
+    const entry: Inspected = { ...read, removal: read.removal && { ...read.removal, onDelete: () => latest.current?.onDelete() } };
+    setInspected(entry);
+    return () => setInspected((current) => (current === entry ? null : current));
+  }, [offers, setInspected]);
   if (!host) return null;
   return createPortal(<InspectorTabs {...props} />, host);
 }

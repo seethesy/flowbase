@@ -7,9 +7,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type Dispatch,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { useLiveEdit } from "../copy";
 import type { CellRef, GridDoc, GridResult, Names, Slot } from "../../../shared/page-grid";
@@ -84,8 +86,9 @@ export type GridHandle = {
   page?: PageTools;
   // An organizer's own grid (a card's boxes): content goes into it.
   organizer?: OrganizerTools;
-  // Ctrl/Cmd+A selects every element on it (grids that allow several).
-  selectAll?: () => void;
+  // Selects every element on it (Ctrl/Cmd+A), or these; only on grids that
+  // allow several.
+  selectAll?: (ids?: string[]) => void;
   // The Grid tab's layout map selects an element (Shift-click adds
   // it to the selection where the grid allows several) and shows which are
   // selected by their selection keys.
@@ -94,6 +97,21 @@ export type GridHandle = {
   // Selects a cell, or the block of cells between two (the layout map).
   pickCells?: (from: Slot, to?: Slot) => void;
 };
+// ---- What the selected element offers ----------------------------------------------
+// Kept by its inspector tabs (InspectorPortal), for the edit mode's Quick
+// Actions: its name, the tab each look control sits in, and how it is deleted.
+export type StyleControl = "background" | "border" | "spacing" | "align";
+export type Removal = {
+  // Its name in the confirmation.
+  name: string;
+  onDelete: () => void;
+  // What stops working when it goes.
+  warning?: string;
+  // Why it can't be deleted now.
+  disabled?: string;
+};
+export type Inspected = { name: string; controls: Partial<Record<StyleControl, string>>; removal?: Removal };
+
 // ---- The page's own tools for the rail's panels --------
 // What the Add panel puts on the page: a card (with a style preset), a table
 // or field card, a text block, a heading, a Note or a Divider.
@@ -114,6 +132,7 @@ export type OrganizerTools = {
   refusal: (what: AddWhat) => string | undefined;
   // Click a tile: then pick one of its empty cells, or New row at bottom.
   startAdd: (what: AddWhat) => void;
+  add: (what: AddWhat, target: Slot | "bottom") => void;
   placing: boolean;
 };
 // Where: a cell, a new row
@@ -257,6 +276,8 @@ type Editor = {
   // Shows the panel's Inspector tab on one of the element's tabs: a mini
   // toolbar's Edit or Style.
   showInspector: (tab: string) => void;
+  inspected: Inspected | null;
+  setInspected: Dispatch<SetStateAction<Inspected | null>>;
   // Hide panels (Ctrl+\ or Cmd+\).
   panelsHidden: boolean;
   setPanelsHidden: (hidden: boolean) => void;
@@ -284,6 +305,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState({ text: "", refused: false });
   const [inspectorHost, setInspectorHost] = useState<HTMLElement | null>(null);
   const [inspectorTab, setInspectorTab] = useState("content");
+  const [inspected, setInspected] = useState<Inspected | null>(null);
   const [panelsHidden, setPanelsHidden] = useState(false);
   const handles = useRef(new Map<string, GridHandle>());
   const [version, setVersion] = useState(0);
@@ -387,11 +409,11 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     const activeGrid = gridFor(grids, selection, group, pick);
     return {
       selection, select, group, toggleSelect, selectGroup, pick, setPick, grids, registerGrid, gridChanged, activeGrid, prefs, setPrefs, message, announce,
-      inspectorHost, setInspectorHost, inspectorTab, setInspectorTab, showInspector, panelsHidden, setPanelsHidden,
+      inspectorHost, setInspectorHost, inspectorTab, setInspectorTab, showInspector, inspected, setInspected, panelsHidden, setPanelsHidden,
     };
     // version stands for the registered grids.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selection, select, group, toggleSelect, selectGroup, pick, registerGrid, gridChanged, prefs, setPrefs, message, announce, version, inspectorHost, inspectorTab, showInspector, panelsHidden]);
+  }, [selection, select, group, toggleSelect, selectGroup, pick, registerGrid, gridChanged, prefs, setPrefs, message, announce, version, inspectorHost, inspectorTab, showInspector, inspected, panelsHidden]);
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
 }
 

@@ -28,6 +28,7 @@ import {
   type PanelName,
 } from "./editor-context";
 import { setPageZoom } from "../../components/shared/screen-scale";
+import { EditActions } from "./edit-actions";
 import { AddPanel, DeletedPanel, useAddToPage } from "./editor-panels";
 import { printable } from "./content-settings";
 import { changedPageCount, trackChangedPages, type ChangedPages } from "./edit-navigation";
@@ -56,6 +57,7 @@ import { equalAllColumns, fitAllRows } from "../../../shared/page-grid-edit";
 // elements and resets the page's wording. Ctrl/Cmd+\ (or Hide
 // panels) hides the panel. The page is laid out at the width
 // staff see and scales it to fit beside the panel (Fit width, 100%, − and +).
+// The Quick Actions button floats over the bottom of the page (edit-actions.tsx).
 // Each session opens in this default view. Edit chrome uses indigo;
 // its wording isn't wrapped in <T>.
 
@@ -414,6 +416,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
           </p>
         )}
       </header>
+      {!previewing && <EditActions />}
       {panelShown && prefs && (
         <EditorPanel
           tab={prefs.panel}

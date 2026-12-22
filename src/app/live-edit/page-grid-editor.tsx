@@ -462,11 +462,12 @@ export default function PageGridEditor({
         }]
       : []),
   ];
+  const allLocked = "Every selected item is locked. Unlock them first.";
   const groupDeleteButton = (words?: string) =>
     groupUnlocked.length ? (
       <DeleteLayoutButton name={plural(groupUnlocked.length)} onDelete={groupDelete} label={words} />
     ) : (
-      <button type="button" className={words ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={`Delete ${groupName}`} title="Every selected item is locked. Unlock them first." disabled>
+      <button type="button" className={words ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={`Delete ${groupName}`} title={allLocked} disabled>
         {words ?? "Delete"}
       </button>
     );
@@ -478,6 +479,7 @@ export default function PageGridEditor({
     return (
       <InspectorPortal
         name={groupName}
+        removal={{ name: plural(groupUnlocked.length), onDelete: groupDelete, disabled: groupUnlocked.length ? undefined : allLocked }}
         tabs={{
           layout: (
             <InspectorCheck label="Locked" checked={groupAllLocked} onChange={() => groupLock()} hint={groupAllLocked ? undefined : groupSkipped ? "Mixed: some are locked." : undefined} />
@@ -575,6 +577,8 @@ export default function PageGridEditor({
     const name = blockName(block, builtins);
     const locked = Boolean(block.locked);
     const lockedReason = locked ? `${name} is locked. Unlock it first.` : undefined;
+    // Text on the page itself has its spacing in the Style tab.
+    const looseText = block.kind === "text" && block.variant !== "note";
     const builtinConfig = block.kind === "builtin" ? builtinCard(layout.pageKey, block.id, block.data) : null;
     const fixed = block.kind === "builtin" && !builtinConfig ? blockFixedReason(layout.pageKey, block.id) : null;
     const partKind = block.kind === "builtin" && !builtinConfig ? blockPartKind(layout.pageKey, block.id) : null;
@@ -640,6 +644,8 @@ export default function PageGridEditor({
     return (
       <InspectorPortal kind={blockElementKind(block)} context="page"
         name={name}
+        spacingIn={looseText ? "style" : "layout"}
+        removal={{ name, onDelete: () => remove(block), disabled: lockedReason }}
         tabs={{
           content: builtinTitle ? <div className="layout-card-content">{builtinTitle}{content}</div> : content,
           layout: (
@@ -648,7 +654,7 @@ export default function PageGridEditor({
                 doc={doc}
                 slot={slotOf(block)}
                 run={run}
-                spacing={block.kind === "text" && block.variant !== "note" ? undefined : {
+                spacing={looseText ? undefined : {
                   style: block.style,
                   onChange: (style) => patch(block.id, { style }),
                   defaults: blockSpacing,
@@ -687,7 +693,7 @@ export default function PageGridEditor({
               } : undefined}
               style={block.style}
               onChange={(style) => patch(block.id, { style })}
-              spacing={block.kind === "text" && block.variant !== "note"}
+              spacing={looseText}
             />
           ),
           visibility: (

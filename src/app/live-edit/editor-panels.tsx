@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eye, Search } from "lucide-react";
 import { placeholderNames } from "../../../shared/copy";
 import { Button } from "../../components/ui/button";
+import type { Slot } from "../../../shared/page-grid";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { DeleteLayoutButton } from "./layout-deletion";
 import { confirmDialog } from "../../components/shared/dialog";
@@ -41,6 +42,7 @@ const tiles: Tile[] = [
   { what: { kind: "text", variant: "list" }, group: "Content", hint: "Bulleted or numbered lines" },
   { what: { kind: "text", variant: "divider" }, group: "Content", hint: "A line between rows, or across its cell" },
 ];
+export const addPieces: readonly AddWhat[] = tiles.map((tile) => tile.what);
 const addTabs = ["All", "Organizers", "Content"] as const;
 export const isContent = (what: AddWhat) => what.kind === "text";
 
@@ -53,6 +55,7 @@ export type AddDestination = {
   organizer: boolean;
   refusal: (what: AddWhat) => string | undefined;
   startAdd: (what: AddWhat) => void;
+  add: (what: AddWhat, target: Slot | "bottom") => void;
   placing: boolean;
 };
 export function addDestination(grids: readonly GridHandle[], selection: { key: string; gridKey?: string } | null | undefined, mainLabel: string): AddDestination | undefined {
@@ -69,6 +72,7 @@ export function addDestination(grids: readonly GridHandle[], selection: { key: s
       organizer: true,
       refusal: (what) => (isContent(what) ? tools.refusal(what) : "An organizer can't go inside another organizer. Press Esc to add to the page."),
       startAdd: tools.startAdd,
+      add: tools.add,
       placing: tools.placing,
     };
   }
@@ -81,6 +85,7 @@ export function addDestination(grids: readonly GridHandle[], selection: { key: s
     organizer: false,
     refusal: page.page.refusal,
     startAdd: page.page.startAdd,
+    add: page.page.add,
     placing: page.page.placing,
   };
 }
