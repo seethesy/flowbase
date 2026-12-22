@@ -3283,9 +3283,11 @@
       "address"
     ],
     "not-found.page.title": [],
+    "notes.card.collapse": [],
     "notes.card.delete-ask": [
       "title"
     ],
+    "notes.card.expand": [],
     "notes.card.more": [
       "count"
     ],

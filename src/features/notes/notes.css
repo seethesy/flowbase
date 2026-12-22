@@ -105,6 +105,51 @@
 /* The action bar steps aside for a note or its History over the whole screen. */
 body:has(.note-sheet, .version-history-sheet) .action-bar-host { visibility: hidden; }
 
+/* The card as a large panel over the dimmed page (expanded-card.tsx). Centred
+   with auto margins like the app's dialog, for the menus opened in it. The
+   titles and the open note's text scroll on their own, the rest stays put. */
+.expanded-card-scrim { position: fixed; inset: 0; z-index: var(--z-dialog); background: var(--scrim); }
+.expanded-card {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog-panel);
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, calc(100vw - 32px));
+  height: max(80vh, min(480px, calc(100vh - 32px)));
+  margin: auto;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 24px 64px var(--overlay-shadow);
+  outline: none;
+}
+.expanded-card > .section-heading { flex: none; }
+.expanded-card__body, .expanded-card .expanding-body, .expanded-card .expanding-body__content, .expanded-card .notes-card { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.expanded-card .notes-card > * { flex: none; }
+.expanded-card .notes-card > .notes-card__notes { flex: 1 1 auto; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.expanded-card .notes-card__note { min-height: 0; }
+.expanded-card .card-note { height: 100%; }
+.expanded-card .card-note, .expanded-card .note-doc-editor, .expanded-card .note-doc-text, .expanded-card .rich-text-field { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.expanded-card .rich-text-field > :last-child, .expanded-card .note-doc-view { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.expanded-card .rich-text-editor { min-height: 100%; }
+@container notes-card (min-width: 560px) {
+  .expanded-card .notes-card > .notes-card__notes { grid-template-rows: minmax(0, 1fr); }
+  .expanded-card .notes-card__titles { overflow-y: auto; padding: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .expanded-card-scrim[data-moving="in"] { animation: expanded-card-dim var(--move-ms) ease-in-out; }
+  .expanded-card-scrim[data-moving="out"] { animation: expanded-card-clear var(--move-ms) ease-in-out forwards; }
+}
+@keyframes expanded-card-dim { from { opacity: 0; } }
+@keyframes expanded-card-clear { to { opacity: 0; } }
+@media (max-width: 640px) {
+  .expanded-card { width: 100%; height: 100dvh; padding: var(--space-4); border-radius: 0; }
+  .expanded-card .notes-card { overflow-y: auto; }
+  body:has(.expanded-card) .action-bar-host { visibility: hidden; }
+}
+
 /* History: who, when and how many saves, with View and Restore. */
 .version-history__entry strong { font-size: 13px; }
 @media (max-width: 640px) {
