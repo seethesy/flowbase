@@ -1,4 +1,5 @@
 [
   { "kind": "New", "text": "Expand on a Notes card opens it as a large view over the page, with the same tabs, notes and editor. The same icon, Esc or a click outside closes it.", "area": "Events", "keys": ["FLOW-1008"] },
-  { "kind": "New", "text": "A Completed Tasks card on staff profiles and My profile counts the tasks a person finished this week, this month and in all, lists the newest and opens them all in Tasks. You see your own; Admins and Sales Managers see everyone's, and an Admin can change that under Completed Tasks in Roles & permissions.", "area": "Staffing", "link": "/profile", "keys": ["FLOW-1009"] }
+  { "kind": "New", "text": "A Completed Tasks card on staff profiles and My profile counts the tasks a person finished this week, this month and in all, and lists the newest.", "area": "Staffing", "link": "/profile", "keys": ["FLOW-1009"] },
+  { "kind": "New", "text": "Admins and Sales Managers see everyone's completed tasks. An Admin can change who does under Completed Tasks in Roles & permissions.", "area": "Settings", "keys": ["FLOW-1009"] }
 ]
