@@ -308,7 +308,7 @@ export function arrangedGroups(removed = false): NavGroup[] {
 }
 
 // Pages outside the headings: the bottom of the sidebar and the profile link.
-const otherPages: Record<string, NavLabel> = {
+export const otherPages: Record<string, NavLabel> = {
   "/settings": { copyId: "settings", label: "Settings" },
   "/help": { copyId: "help-resources", label: "Help & resources" },
   "/profile": { copyId: "employee-profile", label: "Employee profile" },
@@ -338,7 +338,7 @@ const subPages: Record<string, NavLabel> = {
 // Settings' tabs are views of one page (/settings?view=<view>); each gets a
 // crumb, "Workspace / Settings / Templates". With no view, Settings opens on
 // its first tab and the breadcrumb ends at Settings.
-const settingsViews: Record<string, NavLabel> = {
+export const settingsViews: Record<string, NavLabel> = {
   company: { copyId: "company", label: "Company" },
   [MY_SETTINGS_VIEW]: { copyId: "my-settings", label: "My settings" },
   staff: { copyId: "staff", label: "Staff" },
@@ -350,6 +350,7 @@ const settingsViews: Record<string, NavLabel> = {
   connections: { copyId: "connections", label: "Connections" },
   history: { copyId: "history", label: "History" },
   navigation: { copyId: "navigation", label: "Navigation" },
+  analytics: { copyId: "app-analytics", label: "App analytics" },
 };
 // Path segments with no page of their own that still get a crumb, linking where
 // their pages are listed: every import page sits under Settings › Imports,

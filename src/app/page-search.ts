@@ -1,0 +1,100 @@
+import type { Actor } from "../../shared/access";
+import { can } from "../../shared/policy";
+import { copySlug, type CopyOverrides } from "../../shared/copy";
+import { SEARCH_MIN_LENGTH } from "../../shared/search";
+import { arrangedGroups, navKey, otherPages, settingsViews, visibleTabs } from "./navigation";
+import { settingsViewsFor } from "./settings-views";
+
+// The app's pages, as search offers them: every tab the person sees, Clients
+// and Venues (views of Network), Settings' tabs, and the pages at the foot of
+// the sidebar. Names are the ones on screen, an Admin's changes included.
+
+export type SearchPage = {
+  to: string;
+  name: string;
+  // Where it sits: its heading, Settings or the workspace.
+  place: string;
+  // Found by its place's name too: a heading's Overview ("Kitchen").
+  opensPlace?: boolean;
+};
+
+export function searchablePages(actor: Actor | null, names: CopyOverrides, arrange = false): SearchPage[] {
+  if (!actor) return [];
+  const named = (copyId: string, fallback: string) => names[navKey(copyId)] ?? fallback;
+  // A view's name is its tab's wording on the page that holds it.
+  const viewName = (copyKey: string, name: string) => names[`${copyKey}.tab.${copySlug(name)}`];
+  const pages: SearchPage[] = [];
+  for (const group of arrangedGroups()) {
+    const place = group.custom ? group.name : named(group.copyId, group.name);
+    for (const tab of visibleTabs(group, actor)) {
+      pages.push({
+        to: tab.to,
+        name: tab.custom ? tab.name : named(tab.copyId, tab.name),
+        place,
+        ...(tab.copyId === "overview" ? { opensPlace: true } : {}),
+      });
+      if (tab.to !== "/sales/network") continue;
+      if (can(actor, "clients.read")) pages.push({ to: "/sales/network?view=clients", name: viewName("sales.network", "Clients") ?? "Clients", place });
+      if (can(actor, "venues.read")) pages.push({ to: "/sales/network?view=venues", name: viewName("sales.network", "Venues") ?? "Venues", place });
+    }
+  }
+  const workspace = named("workspace", "Workspace");
+  for (const [to, { copyId, label }] of Object.entries(otherPages)) pages.push({ to, name: named(copyId, label), place: workspace });
+  const settings = named(otherPages["/settings"].copyId, otherPages["/settings"].label);
+  for (const view of settingsViewsFor((action) => can(actor, action), arrange)) {
+    const { copyId, label } = settingsViews[view];
+    pages.push({ to: `/settings?view=${view}`, name: viewName("settings.views", label) ?? named(copyId, label), place: settings });
+  }
+  return pages;
+}
+
+const wordsOf = (text: string) =>
+  text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+// Whether one change turns `a` into `b`: a letter added, dropped, swapped for
+// another, or two neighbours the wrong way round.
+function oneTypoApart(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start += 1;
+  let end = 0;
+  while (end < Math.min(a.length, b.length) - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end += 1;
+  const [left, right] = [a.slice(start, a.length - end), b.slice(start, b.length - end)];
+  return (left.length <= 1 && right.length <= 1) || (left.length === 2 && right.length === 2 && left[0] === right[1] && left[1] === right[0]);
+}
+
+// How a typed word matches a page's word: 2 when the word starts with it, 1
+// with one typo in it, 0 not at all. Words under four letters must match as
+// typed, and four-letter ones forgive a typo only against the whole word, so
+// "past" doesn't find Partners.
+function wordScore(typed: string, word: string): number {
+  if (word.startsWith(typed)) return 2;
+  if (typed.length < 4) return 0;
+  if (oneTypoApart(typed, word)) return 1;
+  if (typed.length < 5) return 0;
+  return [typed.length - 1, typed.length, typed.length + 1].some((length) => oneTypoApart(typed, word.slice(0, length))) ? 1 : 0;
+}
+
+// The pages a search finds, best first: every typed word starts a word of the
+// page's name, or of its place once the name matches ("sales overview").
+export function matchPages(pages: SearchPage[], query: string): SearchPage[] {
+  const typed = wordsOf(query);
+  if (query.trim().length < SEARCH_MIN_LENGTH || !typed.length) return [];
+  const best = (word: string, words: string[]) => Math.max(0, ...words.map((each) => wordScore(word, each)));
+  return pages
+    .map((page, index) => {
+      const name = wordsOf(page.name);
+      const place = wordsOf(page.place);
+      const byName = typed.map((word) => best(word, name));
+      const byPlace = typed.map((word) => best(word, place));
+      const named = byName.some(Boolean) || Boolean(page.opensPlace && byPlace.some(Boolean));
+      if (!named || typed.some((_, at) => !byName[at] && !byPlace[at])) return null;
+      const whole = name.join(" ") === typed.join(" ");
+      const clean = byName.every((score) => score === 2);
+      const typo = typed.some((_, at) => Math.max(byName[at], byPlace[at]) < 2);
+      return { page, index, score: whole ? 3 : clean ? 2 : typo ? 0 : 1 };
+    })
+    .filter((match) => match !== null)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((match) => match.page);
+}

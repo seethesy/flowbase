@@ -547,7 +547,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
         open={global}
         onClose={() => setGlobal(false)}
         title={<T id="app-shell.top-header.search-your-workspace">Search your workspace</T>}
-        description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find clients, leads, events, venues and inventory items.</T>}
+        description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find pages, clients, leads, events, venues, inventory items, vendors and recipes.</T>}
       >
         <GlobalSearch
           onOpen={(path) => {

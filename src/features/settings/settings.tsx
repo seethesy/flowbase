@@ -7,10 +7,10 @@ import { MY_SETTINGS_VIEW, settingsView } from "../../../shared/settings-tabs";
 import { CompanyTab } from "./tabs/company";
 import { MySettingsPage } from "./tabs/my-settings";
 import { StaffTab } from "./tabs/staff";
-import { useCanEditPermissions } from "../../app/roles-permissions";
+import { settingsViewsFor } from "../../app/settings-views";
 import { EventsSettingsTab, ImportsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
 import { HistoryTab } from "./tabs/history";
-import { TemplatesTab, showsTemplatesTab } from "./tabs/templates";
+import { TemplatesTab } from "./tabs/templates";
 import { NavigationTab } from "./tabs/navigation";
 import { ConnectionsTab } from "./tabs/connections";
 import { AppAnalyticsTab } from "./tabs/app-analytics";
@@ -33,40 +33,37 @@ const titles: Record<string, React.ReactNode> = {
 };
 // Settings › App analytics: who may see it, and the line under its title.
 const ANALYTICS_VIEW = "analytics";
+// Each tab's name and page. Who gets which, and their order: settingsViewsFor.
+const tabs: Record<string, { name: string; page: React.ReactNode }> = {
+  // The Admin's Company tab has sub-tabs.
+  company: { name: "Company", page: <CompanyTab /> },
+  // Everyone's own settings, after Company for the Admin and first for everyone else.
+  [MY_SETTINGS_VIEW]: { name: "My settings", page: <MySettingsPage /> },
+  // People (users.manage), and roles and access (Admin).
+  staff: { name: "Staff", page: <StaffTab /> },
+  // Records' cards, split into four tabs.
+  lists: { name: "Lists", page: <ListsTab /> },
+  events: { name: "Events", page: <EventsSettingsTab /> },
+  inventory: { name: "Inventory", page: <InventorySettingsTab /> },
+  imports: { name: "Imports", page: <ImportsTab /> },
+  // Structured proposal and BEO templates (Admin); email templates, for
+  // everyone who keeps them (personal ones beside the company's).
+  templates: { name: "Templates", page: <TemplatesTab /> },
+  // Outside services' status and setup steps (Admin).
+  connections: { name: "Connections", page: <ConnectionsTab /> },
+  history: { name: "History", page: <HistoryTab /> },
+  navigation: { name: "Navigation", page: <NavigationTab /> },
+  // Counts and timings of how the app is used (Admin only).
+  [ANALYTICS_VIEW]: { name: "App analytics", page: <AppAnalyticsTab /> },
+};
 export function SettingsPage() {
   const permissions = usePermissions();
   const manage = permissions.can("settings.manage");
+  const analytics = permissions.can("usage.analytics");
   // Who may arrange the sidebar (the editor's Menu panel had the same rule).
   const arrange = useLiveEdit().canEditLayout;
-  // Staff holds people (users.manage) and roles and access (Admin).
-  const editPermissions = useCanEditPermissions();
-  const staff = permissions.can("users.manage") || editPermissions;
-  const analytics = permissions.can("usage.analytics");
   const [params, setParams] = useSearchParams();
-  const views = [
-    // The Admin's Company tab has sub-tabs.
-    ...(manage ? [{ view: "company", name: "Company", page: <CompanyTab /> }] : []),
-    // everyone's own settings, after Company for the Admin and first
-    // for everyone else.
-    { view: MY_SETTINGS_VIEW, name: "My settings", page: <MySettingsPage /> },
-    ...(staff ? [{ view: "staff", name: "Staff", page: <StaffTab /> }] : []),
-    ...(manage ? [
-      // Records' cards, split into four tabs.
-      { view: "lists", name: "Lists", page: <ListsTab /> },
-      { view: "events", name: "Events", page: <EventsSettingsTab /> },
-      { view: "inventory", name: "Inventory", page: <InventorySettingsTab /> },
-      ...(permissions.can("imports.run") ? [{ view: "imports", name: "Imports", page: <ImportsTab /> }] : []),
-    ] : []),
-    // Structured proposal and BEO templates (Admin); email templates, for
-    // everyone who keeps them (personal ones beside the company's).
-    ...(showsTemplatesTab(permissions.can) ? [{ view: "templates", name: "Templates", page: <TemplatesTab /> }] : []),
-    // Outside services' status and setup steps (Admin).
-    ...(permissions.can("connections.read") ? [{ view: "connections", name: "Connections", page: <ConnectionsTab /> }] : []),
-    ...(manage ? [{ view: "history", name: "History", page: <HistoryTab /> }] : []),
-    ...(arrange ? [{ view: "navigation", name: "Navigation", page: <NavigationTab /> }] : []),
-    // Counts and timings of how the app is used (Admin only).
-    ...(analytics ? [{ view: ANALYTICS_VIEW, name: "App analytics", page: <AppAnalyticsTab /> }] : []),
-  ];
+  const views = settingsViewsFor(permissions.can, arrange).map((id) => ({ view: id, ...tabs[id] }));
   // ?view=records (and ?view=records&card=<card>) open the tab that
   // now holds that card, Lists by default. The former Company ›
   // Notifications sub-tab opens My settings.
