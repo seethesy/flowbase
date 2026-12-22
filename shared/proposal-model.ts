@@ -7,11 +7,13 @@ import {
   type PublishedTemplate,
   type TemplateBlock,
   type TemplateStyle,
-} from "../../../../shared/document-template";
-import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
-import { beoLineKey, drinkLineKeys } from "../../../../shared/structured-beo";
-import { formatCents } from "../../../../shared/proposal-pricing";
-import { tiptapToModel } from "../../../../shared/tiptap-doc";
+} from "./document-template";
+import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "./structured-document";
+import { beoSectionEmpty, beoSectionList, type BeoSectionKey } from "./beo-document";
+import { beoContentBlocks } from "./beo-model";
+import { beoLineKey, drinkLineKeys } from "./structured-beo";
+import { formatCents } from "./proposal-pricing";
+import { tiptapToModel } from "./tiptap-doc";
 import {
   cell,
   paragraph,
@@ -24,7 +26,7 @@ import {
   type DocParagraph,
   type DocRun,
   type DocTable,
-} from "../../../../shared/doc-model";
+} from "./doc-model";
 
 // The client output of a structured proposal. One pure function turns
 // a template version and a filled document into the shared document model,
@@ -35,7 +37,7 @@ import {
 export type RenderImages = {
   logo?: DocImage | null;
   watermark?: DocImage | null;
-  // By the document photo's id.
+  // By the document photo's id (a BEO's area photo by its own).
   photos?: ReadonlyMap<string, DocImage>;
 };
 export type RenderInput = {
@@ -49,9 +51,6 @@ export type RenderInput = {
   // Whoever generates the version: the Your fields.
   you?: { name: string; title: string; email: string; phone: string } | null;
   images?: RenderImages;
-  // A BEO's parts changed since its approval (structured.* change
-  // keys without the prefix), marked on their headings.
-  changedParts?: ReadonlySet<string>;
   // The house format without its prices: no price line, formula or
   // dollar amount in the menu or drinks (names and drink lists still print).
   // Nothing in the app sets it yet.
@@ -66,6 +65,14 @@ export const breakdownLabels: Record<PricedSection, string> = {
   rentals: "Rentals",
   fees: "Fees",
 };
+
+// The headings of a BEO's sections that no template block stands for.
+export const beoSectionTitles: Partial<Record<BeoSectionKey, string>> = {
+  summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", timeline: "Timeline", run_of_show: "Run of show", layout: "Layout",
+  setup: "Setup / decor", cleanup: "Cleanup checklist", pull_lists: "Inventory pull lists", photos: "Photos", custom: "Custom sections", notes: "Additional notes",
+};
+
+const pricedSectionOf: Partial<Record<BeoSectionKey, PricedSection>> = { menu: "catering_quote", drinks: "drinks", staff: "staffing", setup: "rentals" };
 
 const PT_PER_IN = 72;
 const hex = (color: string) => color.replace(/^#/, "").toLowerCase();
@@ -122,15 +129,10 @@ class Builder {
   readonly header: DocParagraph[] = [];
   constructor(private readonly input: RenderInput, private readonly style: TemplateStyle, private readonly values: Partial<Record<string, string>>) {}
 
-  // Section headings: centered, bold capitals. A BEO part changed
-  // since approval is marked, highlighted.
-  section(title: string, ...parts: string[]) {
+  // Section headings: centered, bold capitals.
+  section(title: string) {
     if (!title.trim()) return;
-    const changed = parts.some((part) => this.input.changedParts?.has(part));
-    this.body.push(paragraph([
-      text(title.toUpperCase(), { bold: true }),
-      ...(changed ? [text(" · CHANGED SINCE APPROVAL", { bold: true, highlight: hex(this.style.highlight) })] : []),
-    ], { heading: 2, align: "center", spaceBefore: 10 }));
+    this.body.push(paragraph([text(title.toUpperCase(), { bold: true })], { heading: 2, align: "center", spaceBefore: 10 }));
   }
   get beo() {
     return this.input.document.documentType === "beo" ? this.input.document.beo : null;
@@ -168,9 +170,12 @@ class Builder {
   // Tables: header row with black borders, bold centered; body cells light grey
   // borders, centered; category rows light yellow; total rows darker yellow, bold.
   // A row's note prints in italics under its first cell's text.
-  table(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string })[], widths?: number[]) {
+  table(...args: Parameters<Builder["tableOf"]>) {
+    this.body.push(this.tableOf(...args));
+  }
+  tableOf(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string })[], widths?: number[]): DocTable {
     const center = (value: string, style: Omit<DocRun, "kind" | "text"> = {}) => [paragraph([text(value, style)], { align: "center" })];
-    const made: DocTable = {
+    return {
       kind: "table",
       borders: true,
       ...(widths && { widths }),
@@ -191,7 +196,6 @@ class Builder {
         }),
       ],
     };
-    this.body.push(made);
   }
 
   // Locked text: the template's rich text with field tokens filled in.
@@ -262,21 +266,53 @@ class Builder {
 
   // --- a BEO's parts, never with a price --------------------------------
 
+  // What a section takes straight from the BEO's event, drawn under the
+  // section's heading. Menu, Drinks and Staff are the proposal's once the BEO is
+  // built from one.
+  fromEvent(key: BeoSectionKey, beo: NonNullable<StructuredDocument["beo"]>) {
+    if (!beo.content || (beo.builtFrom && ["menu", "drinks", "staff"].includes(key))) return;
+    const fields = new Map((this.input.template.content.blocks as TemplateBlock[]).flatMap((block) => (block.kind === "fields" ? block.fields : []))
+      .flatMap((field): [string, string][] => { const value = (this.values[field] ?? "").trim(); return value ? [[field, value]] : []; }));
+    this.body.push(...beoContentBlocks(key, beo.content, beo.areaPhotos, {
+      sub: (title) => paragraph([text(title, { underline: true, highlight: this.highlight })], { heading: 3, spaceBefore: 4 }),
+      table: (head, rows, widths) => this.tableOf(head, rows, widths),
+      photo: (photo) => this.input.images?.photos?.get(photo.id),
+      width: contentWidthPt(this.style),
+      fields,
+    }));
+  }
+  // A section no template block stands for.
+  beoSection(key: BeoSectionKey, beo: NonNullable<StructuredDocument["beo"]>) {
+    const heading = beoSectionTitles[key] ?? "";
+    const part = pricedSectionOf[key];
+    if (part) return this.beoPart({ id: key, kind: "priced", section: part, heading, aliases: [], optional: false }, beo);
+    if (key === "custom") return this.custom();
+    if (key === "photos") return this.photos({ id: key, kind: "photos", heading, maxPhotos: this.input.document.photos.length, perRow: 3 });
+    this.section(heading);
+    if (key === "summary") this.beoSummary(beo);
+    else if (key === "timeline") this.beoTimeline(beo);
+    else this.fromEvent(key, beo);
+  }
+  beoSummary(beo: NonNullable<StructuredDocument["beo"]>) {
+    for (const [label, value] of [["Transportation", beo.transportation], ["Components", beo.components]] as const)
+      if (value.trim()) this.para([text(`${label}: `, { bold: true }), text(value.trim())], { list: { type: "arrow", level: 0 } });
+    this.fromEvent("summary", beo);
+  }
+  beoTimeline(beo: NonNullable<StructuredDocument["beo"]>) {
+    const timeline = beo.timeline.filter((row) => row.time.trim() || row.what.trim() || row.who.trim());
+    if (timeline.length) this.table(["Time", "What happens", "Who / notes"], timeline.map((row) => ({ cells: [row.time.trim(), row.what.trim(), row.who.trim()] })), [1, 3, 2]);
+  }
+
   beoFields(block: BlockOf<"fields">, beo: NonNullable<StructuredDocument["beo"]>) {
     const summary = block.fields.length > 0;
-    const timeline = beo.timeline.filter((row) => row.time.trim() || row.what.trim() || row.who.trim());
-    if (!summary && !(block.schedule && timeline.length)) return;
-    this.section(block.name || (summary ? "Event summary" : "Timeline"), ...(summary ? ["components"] : []), ...(block.schedule ? ["timeline"] : []));
+    if (!summary && !(block.schedule && beo.timeline.length)) return;
+    this.section(block.name || (summary ? "Event summary" : "Timeline"));
     for (const key of block.fields) {
       const value = fieldValue(key, this.values);
       if (value) this.para([text(`${fieldLabel[key] ?? key}: `, { bold: true }), text(value)], { list: { type: "arrow", level: 0 } });
     }
-    if (summary) {
-      for (const [label, value] of [["Transportation", beo.transportation], ["Components", beo.components]] as const)
-        if (value.trim()) this.para([text(`${label}: `, { bold: true }), text(value.trim())], { list: { type: "arrow", level: 0 } });
-    }
-    if (block.schedule && timeline.length)
-      this.table(["Time", "What happens", "Who / notes"], timeline.map((row) => ({ cells: [row.time.trim(), row.what.trim(), row.who.trim()] })), [1, 3, 2]);
+    if (summary) this.beoSummary(beo);
+    if (block.schedule) this.beoTimeline(beo);
   }
 
   beoPart(block: BlockOf<"priced">, beo: NonNullable<StructuredDocument["beo"]>) {
@@ -287,9 +323,10 @@ class Builder {
     switch (block.section) {
       case "catering_quote": {
         const { menuItems, customItems } = doc.catering;
-        if (block.optional && !menuItems.length && !customItems.length) return;
+        if (block.optional && beoSectionEmpty("menu", doc)) return;
         const guests = (this.values.guestCount ?? "").trim();
-        this.section(guests ? `${heading} for ${guests} guests` : heading, "menu", "kitchen-notes");
+        this.section(guests ? `${heading} for ${guests} guests` : heading);
+        this.fromEvent("menu", beo);
         const groups = new Map<string, { name: string; note: string }[]>();
         for (const item of menuItems)
           if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), { name: item.name.trim(), note: noteOf(beoLineKey.menu(item)) }]);
@@ -313,8 +350,9 @@ class Builder {
         return;
       }
       case "drinks":
-        if (block.optional && !doc.drinks.length) return;
-        this.section(heading, "drinks");
+        if (block.optional && beoSectionEmpty("drinks", doc)) return;
+        this.section(heading);
+        this.fromEvent("drinks", beo);
         for (const pack of doc.drinks) {
           const keys = drinkLineKeys(pack);
           const drinks = pack.lines.flatMap((line, at) => (line.trim() ? [{ name: line.trim(), note: noteOf(keys[at]) }] : []));
@@ -329,15 +367,17 @@ class Builder {
         }
         return;
       case "staffing":
-        if (block.optional && !doc.staffing.length) return;
-        this.section(heading, "staff");
+        if (block.optional && beoSectionEmpty("staff", doc)) return;
+        this.section(heading);
+        this.fromEvent("staff", beo);
         if (doc.staffing.length)
           this.table(["Position", "# of staff", "Hours"], doc.staffing.map((line) => ({ cells: [line.position, String(line.count), String(line.hours)], note: noteOf(beoLineKey.staff(line)) })), [3, 1, 1]);
         return;
       case "rentals": {
         const lines = doc.rentals.filter((line) => line.quantity > 0);
-        if (block.optional && !lines.length) return;
-        this.section(heading, "setup");
+        if (block.optional && beoSectionEmpty("setup", doc)) return;
+        this.section(heading);
+        this.fromEvent("setup", beo);
         if (lines.length)
           this.table(["Item", "Details", "Qty"], lines.map((line) => ({ cells: [line.item, line.details, String(line.quantity)], note: noteOf(beoLineKey.setup(line)) })), [3, 3, 1]);
         return;
@@ -518,7 +558,7 @@ class Builder {
 
   custom() {
     for (const section of this.input.document.customSections) {
-      this.section(section.title, "custom");
+      this.section(section.title);
       this.body.push(...fillRuns(tiptapToModel(section.content), this.values));
       const lines = section.lines.filter((line) => line.name.trim() || line.amountCents !== null);
       if (!lines.length || this.beo) continue;
@@ -539,7 +579,7 @@ class Builder {
       .map((photo) => ({ photo, image: this.input.images?.photos?.get(photo.id) }))
       .filter((entry): entry is { photo: (typeof entry)["photo"]; image: DocImage } => Boolean(entry.image));
     if (!photos.length) return;
-    this.section(block.heading, "photos");
+    this.section(block.heading);
     const perRow = block.perRow;
     const cellPx = (contentWidthPt(this.style) / perRow - 8) * PX_PER_PT;
     const rows: { cells: DocCell[] }[] = [];
@@ -623,11 +663,9 @@ export function buildProposalModel(input: RenderInput): DocModel {
     }
     if (input.title.trim()) builder.para([text(input.title.trim(), { bold: true, size: 20 })], { heading: 1, align: "center", spaceBefore: 6 });
   };
-  for (const block of input.template.content.blocks as TemplateBlock[]) {
-    if (block.kind === "locked" && block.repeat) {
-      builder.locked(block);
-      continue;
-    }
+  const blocks = input.template.content.blocks as TemplateBlock[];
+  const draw = (block: TemplateBlock) => {
+    if (block.kind === "locked" && block.repeat) return builder.locked(block);
     open();
     switch (block.kind) {
       case "locked": builder.locked(block); break;
@@ -639,7 +677,17 @@ export function buildProposalModel(input: RenderInput): DocModel {
       case "breakdown": builder.breakdown(block); break;
       case "page_break": builder.pageBreak(); break;
     }
-  }
+  };
+  const beo = builder.beo;
+  if (beo)
+    for (const { key, block } of beoSectionList(blocks, input.document)) {
+      if (block) draw(block);
+      else {
+        open();
+        builder.beoSection(key, beo);
+      }
+    }
+  else blocks.forEach(draw);
   open();
   // No page break at the end (nothing follows it).
   while (builder.body.at(-1)?.kind === "pageBreak") builder.body.pop();

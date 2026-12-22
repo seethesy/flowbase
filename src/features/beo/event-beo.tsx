@@ -6,17 +6,15 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, Printer, Send } from "lucide-react";
+import { Printer } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
   ANNOTATED_GROUP,
   areaPhotoGroups,
   beoPartLabels,
-  beoPartSections,
   beoDrinkCourses,
   beoDrinkItemLine,
   shownBeoParts,
-  beoStatusLabels,
   isDrinkCourse,
   displayTimeRange,
   staffLine,
@@ -43,8 +41,7 @@ import { StructuredBeoEditor } from "./structured-beo-editor";
 import { cachedFile, savedPdfKey } from "../../offline/db";
 
 // The banquet event order (144, 148): its parts in the team's sample BEO
-// order (beoParts), what is still open or TBD marked, and what changed
-// since approval marked until the next approval. Contacts arrive already limited
+// order (beoParts), what is still open or TBD marked. Contacts arrive already limited
 // to what this role may see.
 
 const Tbd = () => <span className="beo-tbd"><T id="event-beo.tbd.tbd">TBD</T></span>;
@@ -91,7 +88,7 @@ function Contact({ contact, hidden }: { contact: BeoContact; hidden: boolean }) 
 }
 
 // The event's BEO on its Operations page as a summary tile: its
-// status, guests and where it came from, with Open BEO; the document itself is
+// guests and where it came from, with Open BEO; the document itself is
 // on the BEO's own page. Before there is a BEO the tile makes or imports one.
 export function EventBeoTile({ event }: { event: FlowEvent }) {
   const beo = useResource(["event-beo", event.id], () => beoApi.get(event.id));
@@ -135,10 +132,8 @@ export function EventBeoTile({ event }: { event: FlowEvent }) {
       <ErrorText message={error} />
       {data.exists ? (
         <p className="beo-tile-summary">
-          {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
           {data.source?.version != null && <span><T id="event-beo.event-beo-tile.version" values={{ version: data.source.version }}>{"From proposal v{version}"}</T></span>}
           {guests != null && <span><T id="event-beo.event-beo-tile.guests" values={{ count: guests }}>{"{count} guests"}</T></span>}
-          {data.approvedAt && <span><T id="event-beo.event-beo-tile.approved" values={{ when: when(data.approvedAt) }}>{"Approved {when}"}</T></span>}
         </p>
       ) : (
         <p className="muted"><T id="event-beo.event-beo-tile.none-yet">None yet</T></p>
@@ -184,39 +179,14 @@ export function EventBeoSection({
     }
   };
   // A BEO built from a structured proposal: its editor on the BEO's
-  // page (online), its saved PDF everywhere else; approval as before.
-  // On its page the editor's toolbar holds Request approval.
+  // page (online), its saved PDF everywhere else.
   const editorOpen = Boolean(standalone && !offline);
-  // On the editor page the editor's header is the one block: the
-  // status and approval move into it, with no card around the editor.
-  const approve = data.exists && data.status !== "approved" && data.canApprove && (
-    <Button onClick={() => void run(() => beoApi.approve(event.id))}>
-      <Check size={14} />
-      <T id="event-beo.event-beo-section.approve">Approve</T>
-    </Button>
-  );
   if (data.structured && editorOpen)
     return (
       <>
         <ErrorText message={error} />
         <OfflineStatus eventId={event.id} />
-        <StructuredBeoEditor eventId={event.id} approval={{
-          canRequest: data.canRequestApproval && !data.canApprove && data.status !== "approved",
-          onRequest: () => run(() => beoApi.requestApproval(event.id)),
-          status: (
-            <>
-              {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
-              {data.approvedAt && (
-                <span className="muted">
-                  <T id="event-beo.event-beo-section.approved" values={{ when: when(data.approvedAt) }}>{"Approved {when}"}</T>
-                  {data.approvedBy && <T id="event-beo.event-beo-section.by" values={{ name: data.approvedBy.name }}>{" by {name}"}</T>}
-                </span>
-              )}
-            </>
-          ),
-          links: <SavedPdfLink eventId={event.id} url={data.savedPdf?.url ?? null} />,
-          approve: approve || undefined,
-        }} />
+        <StructuredBeoEditor eventId={event.id} />
       </>
     );
   if (data.structured)
@@ -225,31 +195,17 @@ export function EventBeoSection({
         title={<T id="event-beo.event-beo-section.banquet-event-order">Banquet event order</T>}
         action={
           <span className="page-actions">
-            {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
             {!standalone && data.id && (
               <Button variant="outline" asChild>
                 <Link to={`/events/${event.id}/beo/${data.id}/edit`} data-usage="beo.edit"><T id="event-beo.structured.open-editor">Open BEO editor</T></Link>
               </Button>
             )}
             <SavedPdfLink eventId={event.id} url={data.savedPdf?.url ?? null} />
-            {data.canRequestApproval && !data.canApprove && !editorOpen && (
-              <Button variant="outline" onClick={() => void run(() => beoApi.requestApproval(event.id))}>
-                <Send size={14} />
-                <T id="event-beo.event-beo-section.request-approval">Request approval</T>
-              </Button>
-            )}
-            {approve}
           </span>
         }
       >
         <ErrorText message={error} />
         <OfflineStatus eventId={event.id} />
-        {data.approvedAt && (
-          <p className="muted">
-            <T id="event-beo.event-beo-section.approved" values={{ when: when(data.approvedAt) }}>{"Approved {when}"}</T>
-            {data.approvedBy && <T id="event-beo.event-beo-section.by" values={{ name: data.approvedBy.name }}>{" by {name}"}</T>}.
-          </p>
-        )}
         {data.source && !editorOpen && (
           <p className="muted">
             <T id="event-beo.structured.built-from" values={{ title: data.source.title, version: data.source.version ?? "–" }}>{"Built from Proposal v{version} ({title})"}</T>
@@ -257,13 +213,6 @@ export function EventBeoSection({
         )}
         {!data.savedPdf && <p className="muted"><T id="event-beo.structured.no-pdf">Not saved as a PDF yet. Open the BEO editor and save it.</T></p>}
       </Section>
-    );
-  const changed = (part: BeoPart) => data.changedFields.filter((field) => beoPartSections[part].includes(field.section));
-  const marks = (part: BeoPart) =>
-    changed(part).length > 0 && (
-      <p className="beo-changed" role="note">
-        <T id="event-beo.marks.changed-since-approval">{"Changed since approval: "}</T>{changed(part).map((field) => field.label).join(", ")}
-      </p>
     );
   const part = (key: BeoPart, body: ReactNode) => (
     <div className="beo-section" key={key} data-section={key}>
@@ -274,7 +223,6 @@ export function EventBeoSection({
           <LabelT id="labels.beo-part" value={key}>{beoPartLabels[key]}</LabelT>
         </h3>
       </LayoutItem>
-      {marks(key)}
       <LayoutItem id={`event-beo.${blockIds[key]}.details`} name={`${beoPartLabels[key]} details`}>{body}</LayoutItem>
     </div>
   );
@@ -492,7 +440,6 @@ export function EventBeoSection({
       title={<T id="event-beo.event-beo-section.banquet-event-order">Banquet event order</T>}
       action={
         <span className="page-actions">
-          {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
           {!standalone && data.id && (
             <Button variant="outline" asChild>
               <Link to={`/events/${event.id}/beo/${data.id}`} data-usage="beo.open"><T id="event-beo.event-beo-section.open-beo-page">Open BEO page</T></Link>
@@ -508,18 +455,6 @@ export function EventBeoSection({
           {!data.exists && data.canEdit && (
             <Button onClick={() => void run(() => beoApi.generate(event.id))}><T id="event-beo.event-beo-section.generate-beo">Generate BEO</T></Button>
           )}
-          {data.canRequestApproval && !data.canApprove && (
-            <Button variant="outline" onClick={() => void run(() => beoApi.requestApproval(event.id))}>
-              <Send size={14} />
-              <T id="event-beo.event-beo-section.request-approval">Request approval</T>
-            </Button>
-          )}
-          {data.exists && data.status !== "approved" && data.canApprove && (
-            <Button onClick={() => void run(() => beoApi.approve(event.id))}>
-              <Check size={14} />
-              <T id="event-beo.event-beo-section.approve">Approve</T>
-            </Button>
-          )}
         </span>
       }
     >
@@ -528,12 +463,6 @@ export function EventBeoSection({
       <Block id="status" name="BEO status" h={4}>
       <OfflineStatus eventId={event.id} />
       {!data.exists && <p className="muted"><T id="event-beo.event-beo-section.this-is-a-preview-generate">This is a preview. Generate the BEO to start working on it.</T></p>}
-      {data.approvedAt && (
-        <p className="muted">
-          <T id="event-beo.event-beo-section.approved" values={{ when: when(data.approvedAt) }}>{"Approved {when}"}</T>
-          {data.approvedBy && <T id="event-beo.event-beo-section.by" values={{ name: data.approvedBy.name }}>{" by {name}"}</T>}.
-        </p>
-      )}
       {/* the proposal it was generated from. */}
       {data.source && (
         <p className="muted">
@@ -634,10 +563,10 @@ export function EventBeoSection({
       <Block id="changes" name="BEO changes" h={10}>
       {data.changes.length > 0 && (
         <div className="beo-log">
-          <h3><T id="event-beo.event-beo-section.changes-after-approval">Changes after approval</T></h3>
+          <h3><T id="event-beo.event-beo-section.changes">Changes</T></h3>
           <ul className="beo-list">
             {data.changes.map((change) => (
-              <li key={change.id} data-marked={change.marked || undefined}>
+              <li key={change.id}>
                 <strong>{change.fieldLabel}</strong>: {change.from || <T id="event-beo.event-beo-section.empty">(empty)</T>} → {change.to || <T id="event-beo.event-beo-section.empty">(empty)</T>}
                 <small>
                   {change.changedBy?.name ?? <T id="event-beo.event-beo-section.someone">Someone</T>} · {when(change.changedAt)}

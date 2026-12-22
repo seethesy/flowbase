@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { beoContentSchema } from "./beo";
 import { adjustmentSchema, pricedSectionLabels, publishedTemplateSchema, richDocSchema, type PricedSection } from "./document-template";
 import { drinkPricingSchema, drinkTypeSchema, eventDrinksInputSchema } from "./drinks";
 import type { InvoiceContent } from "./invoices";
@@ -121,8 +122,11 @@ export type TeamMember = z.infer<typeof teamMemberSchema>;
 // transportation are the BEO's.
 export const beoProposalParts = ["menu", "drinks", "staff", "setup"] as const;
 export type BeoProposalPart = (typeof beoProposalParts)[number];
-export const beoTimelineRowSchema = z.object({ id: lineId, time: text(60), what: text(500), who: text(300) });
+export const beoTimelineRowSchema = z.object({ id: lineId, time: text(100), what: text(500), who: text(2000) });
 export type BeoTimelineRow = z.infer<typeof beoTimelineRowSchema>;
+// A picture of one of the BEO's setup or layout areas (an attachment on the area).
+export const beoAreaPhotoSchema = z.object({ id: lineId, areaId: id, group: text(100), attachmentId: id, caption: text(1000) });
+export type BeoAreaPhoto = z.infer<typeof beoAreaPhotoSchema>;
 export const beoPartsSchema = z.object({
   // The proposal version it was built from (the banner's "Built from Proposal vN").
   builtFrom: z.object({ proposalId: id, versionId: id, versionNumber: z.number().int().positive() }).nullable().default(null),
@@ -135,7 +139,15 @@ export const beoPartsSchema = z.object({
   // shared/structured-beo.ts). The BEO's own: never on the proposal.
   lineNotes: z.record(z.string().max(300), z.string().max(1000)).default({}),
   components: text(500),
-  transportation: text(500),
+  transportation: text(5500),
+  // The BEO shows its event's own records and the parts only a BEO has: contacts
+  // and times, run of show, areas, checklist, pull lists and notes. Every BEO
+  // but one that began as a proposal's.
+  fromEvent: z.boolean().default(false),
+  // Those records as they are now, and the areas' pictures. Filled in whenever
+  // the BEO is read (shared/beo-document.ts), never stored with the document.
+  content: beoContentSchema.nullable().default(null),
+  areaPhotos: z.array(beoAreaPhotoSchema).default([]),
 });
 export type BeoParts = z.infer<typeof beoPartsSchema>;
 

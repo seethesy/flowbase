@@ -5,9 +5,7 @@ import {
   beoLineKey,
   beoLines,
   beoSectionChanges,
-  beoTimelineRows,
   buildBeoDocument,
-  changedBeoParts,
   drinkLineKeys,
   droppedLineNotes,
   proposalChanges,
@@ -15,11 +13,12 @@ import {
   resyncBeoDocument,
   type BeoBuildInput,
 } from "../../shared/structured-beo";
+import { beoTimelineRows } from "../../shared/beo-document";
 import { structuredDocumentSchema, type BeoParts, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { plainText, type DocModel } from "../../shared/doc-model";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
+import { buildProposalModel, type RenderInput } from "../../shared/proposal-model";
 import { prepare, renderPdf } from "../../shared/doc-pdf";
 import { layoutDocument, layoutText, type Layout, type TextItem } from "../../shared/doc-layout";
 import JSZip from "jszip";
@@ -27,7 +26,7 @@ import { nodeFonts, SAMPLE_VALUES } from "../fixtures/proposals/structured-sampl
 
 // A structured BEO built from a structured proposal version: the
 // build mapping, the re-sync merge rules, the change log rows
-// after approval and the exported files' text. Invented values only.
+// and the exported files' text. Invented values only.
 
 const BEO_TEMPLATE: PublishedTemplate = {
   id: "5b5b0000-0000-4000-8000-000000000001",
@@ -431,15 +430,22 @@ describe("A printed BEO keeps lines together", () => {
   });
 });
 
-describe("changes since approval", () => {
-  it("lists a timeline edit as a Timeline change", () => {
+describe("the change log of a save", () => {
+  it("has one row per part that changed, with what it read before and after", () => {
     const before = buildBeoDocument(input());
-    const after: StructuredDocument = { ...before, beo: { ...before.beo!, timeline: [{ id: "row1", time: "7:30pm", what: "Doors open", who: "" }] } };
+    const after: StructuredDocument = {
+      ...before,
+      photos: [{ id: "p1", attachmentId: "5c5c0000-0000-4000-8000-0000000000f1", caption: "Synthetic view" }],
+      beo: { ...before.beo!, components: "food, drinks", kitchenNotes: { Entrées: "Sauce on the side" }, lineNotes: { [beoLineKey.menu(before.catering.menuItems[0])]: "Synthetic note" } },
+    };
     const changes = beoSectionChanges(before, after);
-    expect(changes.map((one) => [one.key, one.label, one.section])).toEqual([["structured.timeline", "Timeline", "timeline"]]);
-    expect(changes[0]).toMatchObject({ from: "7pm, Doors open", to: "7:30pm, Doors open" });
+    expect(changes.map((one) => one.label)).toEqual(["Notes on lines", "Kitchen notes", "Components", "Photos"]);
+    expect(changes[0]).toMatchObject({ from: "", to: "Synthetic dish 1: Synthetic note" });
+    expect(changes[3]).toMatchObject({ from: "", to: "Synthetic view" });
     expect(beoSectionChanges(before, before)).toEqual([]);
-    expect([...changedBeoParts(["structured.timeline", "drinks"])]).toEqual(["timeline"]);
+    // Another photo with the same caption is a change too.
+    const swapped = { ...after, photos: [{ ...after.photos[0], attachmentId: "5c5c0000-0000-4000-8000-0000000000f2" }] };
+    expect(beoSectionChanges(after, swapped).map((one) => one.label)).toEqual(["Photos"]);
   });
 });
 
@@ -453,8 +459,8 @@ describe("BEO output", () => {
       beo: { ...built.beo!, kitchenNotes: { Entrées: "Sauce on the side" } },
     };
   };
-  const renderInput = (changed?: Set<string>): RenderInput => ({
-    template: BEO_TEMPLATE, document: beo(), values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {}, changedParts: changed,
+  const renderInput = (): RenderInput => ({
+    template: BEO_TEMPLATE, document: beo(), values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
   });
   const allText = (model: DocModel) => model.body.map((block) => (block.kind === "paragraph" ? plainText([block]) : block.kind === "table" ? block.rows.map((row) => row.cells.map((one) => plainText(one.blocks)).join(" | ")).join("\n") : "")).join("\n");
   const every = [
@@ -471,12 +477,6 @@ describe("BEO output", () => {
     const text = allText(buildProposalModel(renderInput()));
     for (const expected of every) expect(text).toContain(expected);
     expect(text).not.toMatch(/\$\d/);
-  });
-
-  it("marks a part changed since approval on its heading", () => {
-    const text = allText(buildProposalModel(renderInput(new Set(["timeline"]))));
-    expect(text).toContain("TIMELINE · CHANGED SINCE APPROVAL");
-    expect(text).not.toContain("STAFF · CHANGED SINCE APPROVAL");
   });
 
   it("exports PDF and Word files whose text has every section's content", async () => {
@@ -571,7 +571,7 @@ describe("BEO header on the first page only", () => {
 });
 
 describe("the BEO's timeline is the event's", () => {
-  const entry = (id: string, startTime: string, activity: string, notes = "", who: { type: "role"; label: string } | null = null) => ({ id, startTime, activity, notes, who });
+  const entry = (id: string, startTime: string, activity: string, notes = "", who: { type: "role"; label: string } | null = null) => ({ id, startTime, endTime: "", activity, where: "", notes, who });
   it("lists the event's entries in order: time, what happens, who with notes; another day carries its date", () => {
     expect(beoTimelineRows([
       { date: "2026-12-04", isEventDay: false, entries: [entry("a", "15:00", "Synthetic load-in")] },

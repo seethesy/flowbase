@@ -40,7 +40,6 @@ export async function regeneratePlanningOutput(db: Db, actor: Actor, eventId: st
       throw new ApiError(409, "STALE_PREVIEW", "Event details changed again. Review the new diff before regenerating.");
     // The requirements and order list are live projections; the truck log is
     // manually maintained. Confirming their diff keeps those manual values.
-    // BEO synchronization handles key-field re-approval after approval.
     if (kind === "beo") await syncBeo(tx, actor, eventId);
     await clearPlanningStale(tx, eventId, kind);
   });

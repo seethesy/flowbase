@@ -42,7 +42,7 @@ import {
 import { clientEventType, isInternalEventType } from "../../../shared/core-records";
 import { listHistoryPage, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { approvalRequests, beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, proposalVersions, users, venues } from "../../db/schema";
+import { beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, proposalVersions, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
@@ -451,7 +451,7 @@ export async function listLeads(
     channel: sql`lower(${leads.channel})`,
     assignedSalespersonId: sql`coalesce(${leads.assignedSalespersonId}::text, '')`,
     latestProposal: sql`coalesce((select lower(p.title) from proposals p where p.lead_id = ${leads.id} and p.archived_at is null order by p.created_at desc, p.id desc limit 1), '')`,
-    latestBeo: sql`coalesce((select b.status from beos b where b.event_id = ${leads.eventId} and b.archived_at is null order by b.updated_at desc, b.id desc limit 1), '')`,
+    latestBeo: sql`case when exists (select 1 from beos b where b.event_id = ${leads.eventId} and b.archived_at is null) then 1 else 0 end`,
     guestCount: sql`coalesce(${leads.guestCount}, 0)`,
     eventType: sql`lower(coalesce(${leads.eventType}, ''))`,
     location: sql`lower(coalesce(${leads.location}, ''))`,
@@ -819,51 +819,24 @@ export async function dismissLeadWarning(db: Db, actor: Actor, id: string, kind:
   return getLead(db, actor, recordId);
 }
 
-// The BEOs of the lead's event, newest first (the "BEO: v3 (Approved)" links).
+// The BEO of the lead's event, if it has one.
 // The lead must be visible.
 export async function listLeadBeos(db: Db, actor: Actor, id: string): Promise<LeadBeo[]> {
   const row = await findVisibleLead(db, actor, id);
-  const rows = await beoRowsForEvents(db, row.eventId ? [row.eventId] : []);
-  return withVersions(db, rows);
+  return beosForEvents(db, row.eventId ? [row.eventId] : []);
 }
 
-type BeoRow = { id: string; eventId: string; status: LeadBeo["status"] };
-async function beoRowsForEvents(db: DbLike, eventIds: string[]): Promise<BeoRow[]> {
+async function beosForEvents(db: DbLike, eventIds: string[]): Promise<LeadBeo[]> {
   if (!eventIds.length) return [];
   return db
-    .select({ id: beos.id, eventId: beos.eventId, status: beos.status })
+    .select({ id: beos.id, eventId: beos.eventId })
     .from(beos)
-    .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)))
-    .orderBy(desc(beos.updatedAt), desc(beos.id));
+    .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
 }
-async function withVersions(db: DbLike, rows: BeoRow[]): Promise<LeadBeo[]> {
-  if (!rows.length) return [];
-  const approved = await db
-    .select({ subjectId: approvalRequests.subjectId, count: sql<number>`count(*)::int` })
-    .from(approvalRequests)
-    .where(
-      and(
-        eq(approvalRequests.subjectType, "beo"),
-        eq(approvalRequests.status, "approved"),
-        inArray(approvalRequests.subjectId, rows.map((row) => row.id)),
-      ),
-    )
-    .groupBy(approvalRequests.subjectId);
-  const counts = new Map(approved.map((row) => [row.subjectId, Number(row.count)]));
-  return rows.map((row) => {
-    const times = counts.get(row.id) ?? 0;
-    return { id: row.id, eventId: row.eventId, status: row.status, version: Math.max(1, row.status === "approved" ? times : times + 1) };
-  });
-}
-// Each lead's latest BEO (its event's), by lead id.
+// Each lead's BEO (its event's), by lead id.
 async function latestBeosForLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LeadBeo>> {
   const leadOf = new Map(rows.flatMap((row) => (row.eventId ? [[row.eventId, row.id] as const] : [])));
-  const beoRows = await beoRowsForEvents(db, [...leadOf.keys()]);
-  const latest = new Map<string, BeoRow>();
-  for (const row of beoRows) if (!latest.has(row.eventId)) latest.set(row.eventId, row);
-  const versioned = await withVersions(db, [...latest.values()]);
-  const byId = new Map(versioned.map((beo) => [beo.id, beo]));
-  return new Map([...latest].map(([eventId, row]) => [leadOf.get(eventId)!, byId.get(row.id)!]));
+  return new Map((await beosForEvents(db, [...leadOf.keys()])).map((beo) => [leadOf.get(beo.eventId)!, beo]));
 }
 
 // Status moves. From the Leads and Sales tables the list rules apply

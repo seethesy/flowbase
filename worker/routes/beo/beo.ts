@@ -15,9 +15,9 @@ import { importBeo } from "../../records/beo/beo-import";
 import { requirePermission } from "../../auth";
 import { ApiError, idParam, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { listBeos } from "../../records/beo/beo-list";
-import { approveBeo, createBeo, getBeo, offlineBeos, requestBeoApproval, updateBeoNotes } from "../../records/beo/beo";
-import { completeStructuredBeoSave, getStructuredBeo, resyncStructuredBeo, startStructuredBeoSave } from "../../records/beo/beo-structured";
-import { structuredBeoSaveCompleteSchema, structuredBeoSaveStartSchema } from "../../../shared/structured-beo";
+import { createBeo, getBeo, offlineBeos, updateBeoNotes } from "../../records/beo/beo";
+import { getStructuredBeo, resyncStructuredBeo, saveStructuredBeo } from "../../records/beo/beo-structured";
+import { structuredBeoSaveSchema } from "../../../shared/structured-beo";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { proposalEditLockInputSchema } from "../../../shared/proposals";
 import { releaseBeoEditLock, takeBeoEditLock } from "../../records/beo/beo-edit-locks";
@@ -36,7 +36,7 @@ import {
 
 // The banquet event order (144, 148), mounted at /api/events. Anyone who
 // can open the event reads the BEO, as projectBeo allows their role; an event they
-// can't open answers 404. The records check who may generate, edit and approve.
+// can't open answers 404. The records check who may generate and edit.
 // The run of show, areas, layouts and cleanup checklist (146, 147) are
 // edited through the routes below.
 export function beoRoutes(options: { withDb?: RunWithDb }) {
@@ -49,8 +49,8 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => getBeo(db, actor, id, c.env ?? {})));
   });
-  // A BEO built from a structured proposal: its editor's data, Review
-  // changes (nothing written) and Save (the PDF's upload, then the document).
+  // The BEO's document for its page and editor, Review changes (a newer
+  // proposal version; nothing written) and Save.
   routes.get("/:id/beo/structured", read, async (c) => {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => getStructuredBeo(db, actor, c.env ?? {}, id)));
@@ -62,13 +62,8 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
   });
   routes.post("/:id/beo/structured/save", read, async (c) => {
     const id = eventId(c);
-    const input = await parseBody(c, structuredBeoSaveStartSchema);
-    return c.json(await record(c, (db, actor) => startStructuredBeoSave(db, actor, c.env ?? {}, id, input)), 201);
-  });
-  routes.post("/:id/beo/structured/save/complete", read, async (c) => {
-    const id = eventId(c);
-    const input = await parseBody(c, structuredBeoSaveCompleteSchema);
-    return c.json(await record(c, (db, actor) => completeStructuredBeoSave(db, actor, c.env ?? {}, id, input)));
+    const input = await parseBody(c, structuredBeoSaveSchema);
+    return c.json(await record(c, (db, actor) => saveStructuredBeo(db, actor, c.env ?? {}, id, input)));
   });
   // The BEO editor's lock, one editor at a time (events.write edits).
   routes.post("/:id/beo/structured/edit-lock", read, async (c) => {
@@ -88,14 +83,6 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     const id = eventId(c);
     const input = await parseBody(c, beoNotesInputSchema);
     return c.json(await record(c, (db, actor) => updateBeoNotes(db, actor, id, input)));
-  });
-  routes.post("/:id/beo/request-approval", read, async (c) => {
-    const id = eventId(c);
-    return c.json(await record(c, (db, actor) => requestBeoApproval(db, actor, id)));
-  });
-  routes.post("/:id/beo/approve", read, async (c) => {
-    const id = eventId(c);
-    return c.json(await record(c, (db, actor) => approveBeo(db, actor, id)));
   });
 
   // Run of show.
@@ -166,7 +153,7 @@ export function offlineBeoRoutes(options: { withDb?: RunWithDb }) {
 }
 
 // The BEOs tab, mounted at /api/beos: every BEO of an event the viewer
-// may open, filtered by when, status and owner.
+// may open, filtered by when and owner.
 export function beoListRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -177,7 +164,8 @@ export function beoListRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, (db, actor) => listBeos(db, actor, query.data)));
   });
   // Import BEO: the values reviewed in the browser, saved to the
-  // event's BEO (and the event created from the file when asked).
+  // event's BEO, in place of the one it has when asked (and the event created
+  // from the file when asked).
   routes.post("/import", requirePermission("events.write"), async (c) => {
     const input = await parseBody(c, beoImportInputSchema);
     return c.json(await record(c, (db, actor) => importBeo(db, actor, input)), 201);

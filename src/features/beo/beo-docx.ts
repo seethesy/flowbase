@@ -6,7 +6,6 @@ import {
   beoDrinkCourses,
   beoDrinkItemLine,
   shownBeoParts,
-  beoStatusLabels,
   displayTimeRange,
   isDrinkCourse,
   staffLine,
@@ -33,7 +32,7 @@ const photosOf = (photos: BeoPhotos, areaId: string, groups: readonly string[]) 
   groups.flatMap((group) => photos[areaId]?.[group] ?? []);
 
 export function beoDocModel(view: BeoView, options: { printedAt: string; company: BeoCompany; photos?: BeoPhotos }): DocModel {
-  const { content, status } = view;
+  const { content } = view;
   const photos = options.photos ?? {};
   const hidden = content.event.contactHidden;
   const summary = content.summary;
@@ -163,7 +162,7 @@ export function beoDocModel(view: BeoView, options: { printedAt: string; company
     ],
     // The company header on page 1 only, as in the print view.
     headerFirstPageOnly: true,
-    footer: [paragraph(`BEO status: ${status ? beoStatusLabels[status] : "Not generated (preview)"} · Printed at ${options.printedAt}`, { align: "center" })],
+    footer: [paragraph(`Printed at ${options.printedAt}`, { align: "center" })],
     body: [
       heading(`BEO ${content.event.title}`, 1),
       ...(content.header.eventDate ? [paragraph(formatBusinessDate(content.header.eventDate))] : []),

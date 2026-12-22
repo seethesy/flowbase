@@ -6,13 +6,12 @@ import {
   BEO_LINE_NOTE_MAX,
   beoLineKey,
   beoPartLabels,
-  beoTimelineRows,
-  changedBeoParts,
   drinkLineKeys,
   droppedLineNotes,
   pruneLineNotes,
   type StructuredBeo,
 } from "../../../shared/structured-beo";
+import { beoTimelineRows } from "../../../shared/beo-document";
 import { beoPartsSchema, type BeoParts, type BeoProposalPart, type BeoTimelineRow, type CustomSection, type DrinkPackageCopy, type StructuredDocument } from "../../../shared/structured-document";
 import { formatBusinessDate, formatBusinessDateTime, parseTimeText } from "../../../shared/time";
 import { T, useCopy } from "../../app/copy";
@@ -24,13 +23,12 @@ import { TimeInput } from "../../components/shared/time-input";
 import { usePhone } from "../../components/shared/use-phone";
 import { eventTimelineApi } from "../../services/event-timeline";
 import { beoApi } from "../../services/beo";
-import { putToStorage } from "../../services/attachments";
 import { DownloadMenu } from "../documents/export/download-menu";
 import { saveBlob } from "../documents/export/download";
 import { beoFileName, type ExportFormat } from "../documents/export/file-names";
 import type { DocImage } from "../../../shared/doc-model";
 import { DocumentPreview } from "../documents/render/document-preview";
-import { buildProposalModel } from "../documents/render/proposal-model";
+import { buildProposalModel } from "../../../shared/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../documents/render/structured-files";
 import { blankCustomSection, CustomSections, FieldsEditor, PhotosEditor, type BlockProps } from "../sales/structured-editor/structured-editor";
 import {
@@ -39,7 +37,6 @@ import {
 } from "../sales/structured-editor/editor-chrome";
 import { NumberInput } from "../sales/structured-editor/priced-sections";
 import { RichView } from "../sales/structured-editor/rich-view";
-import { useUploadError } from "../common/upload-error";
 import "../sales/structured-editor/structured-editor.css";
 import "./structured-beo.css";
 
@@ -49,8 +46,7 @@ import "./structured-beo.css";
 // Setup come from the proposal, read-only until Override; custom sections,
 // photos, the timeline and kitchen notes belong to this BEO. A newer proposal
 // version shows "Proposal changed" and Review changes applies it (overrides
-// kept). Save renders the PDF (the document renderer, the BEO template's styles)
-// into Documents with the document. Never a price. It
+// kept). Save goes straight to the BEO. Never a price. It
 // has the proposal editor's look (editor-chrome.css): one header block,
 // soft section cards with a kind bar and a state chip, compact rows.
 
@@ -66,19 +62,7 @@ const partOf: Partial<Record<BlockOf<"priced">["section"], BeoProposalPart>> = {
   catering_quote: "menu", drinks: "drinks", staffing: "staff", rentals: "setup",
 };
 
-export type BeoApproval = {
-  canRequest: boolean;
-  onRequest: () => Promise<void>;
-  // The BEO's status (and when it was approved) on the header's
-  // first line; the saved PDF and Approve after the editor's own actions.
-  // Approve is the header's one filled button when it is there.
-  status?: ReactNode;
-  links?: ReactNode;
-  approve?: ReactNode;
-};
-
-export function StructuredBeoEditor({ eventId, approval }: { eventId: string; approval?: BeoApproval }) {
-  const uploadError = useUploadError();
+export function StructuredBeoEditor({ eventId }: { eventId: string }) {
   const [data, setData] = useState<StructuredBeo | null>(null);
   const [document, setDocument] = useState<StructuredDocument | null>(null);
   const [error, setError] = useState("");
@@ -149,8 +133,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   }, []);
 
   const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Settings › Templates");
-  const changed = useMemo(() => changedBeoParts((data?.changedSinceApproval ?? []).map((one) => one.key)), [data]);
-  const input = useMemo(() => (data && document ? { ...renderInputOf(data.context, document, pictures), changedParts: changed } : null), [data, document, pictures, changed]);
+  const input = useMemo(() => (data && document ? renderInputOf(data.context, document, pictures) : null), [data, document, pictures]);
   const model = useMemo(() => (preview && input ? buildProposalModel(input) : null), [preview, input]);
   // One column on a phone, with section chips and a bottom bar.
   const phone = usePhone();
@@ -161,16 +144,13 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
     saveBlob(format === "docx" ? docx : pdf, beoFileName(data.context.eventTitle, format));
   };
   const save = async () => {
-    if (!input || !data || !document) return;
+    if (!data || !document) return;
     setSaving(true);
     setError("");
     try {
-      const { pdf } = await structuredFiles(input);
-      const ticket = await beoApi.saveStart(eventId, { fileName: beoFileName(data.context.eventTitle, "pdf"), size: pdf.size });
-      await putToStorage(ticket.url, ticket.headers, pdf);
-      load(await beoApi.saveComplete(eventId, ticket.attachmentId, document));
+      load(await beoApi.saveStructured(eventId, data.beoId, document));
     } catch (cause) {
-      setError(uploadError(cause));
+      setError((cause as Error).message);
     } finally {
       setSaving(false);
     }
@@ -178,7 +158,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   // Review changes: the changes listed, with the line notes the re-sync
   // drops, then the newer version applied here (overridden parts, the
   // timeline, custom sections and the notes of lines still there kept), saved
-  // with Save as new version.
+  // with Save.
   const review = async () => {
     if (!document) return;
     setError("");
@@ -201,15 +181,9 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   if (error && !data) return <ErrorText message={error} />;
   if (!data || !document) return <LoadingSkeleton />;
   const parts = partsOf(document);
-  const requestApproval = approval && (
-    <Button variant="outline" disabled={!approval.canRequest || !mine || dirty} onClick={() => void approval.onRequest()}>
-      <T id="structured-beo.head.request-approval">Request approval</T>
-    </Button>
-  );
 
   if (preview && phone)
-    // The whole screen, with a back arrow; Download, Request
-    // approval and Approve are here on a phone.
+    // The whole screen, with a back arrow; Download is here on a phone.
     return (
       <div className="structured-preview structured-preview--phone">
         <div className="structured-preview-bar">
@@ -217,9 +191,6 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
           <strong className="structured-preview-title"><T id="structured-beo.head.preview">Preview</T></strong>
           <span className="structured-preview-actions">
             <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
-            {requestApproval}
-            {approval?.links}
-            {approval?.approve}
           </span>
         </div>
         <DocumentPreview model={model} />
@@ -284,18 +255,6 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
           {data.canEdit && <Button variant="outline" className="doc-strip-end" disabled={!editable} onClick={() => void review()}><T id="structured-beo.proposal-changed.review">Review changes</T></Button>}
         </div>
       )}
-      {data.changedSinceApproval.length > 0 && (
-        <section className="doc-summary structured-beo-approval" aria-label="Changed since approval">
-          <h4><T id="structured-beo.approval.title">Changed since approval</T></h4>
-          <ul>
-            {data.changedSinceApproval.map((one) => (
-              <li key={one.key}>
-                <strong>{one.label}</strong> <small className="muted">{[one.changedBy, formatBusinessDateTime(new Date(one.changedAt))].filter(Boolean).join(" · ")}</small>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </>
   );
   const canvas = (
@@ -349,12 +308,11 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
           <Block id="head" name="Editor bar" h={4}>
             <PhoneHeader label={<T id="structured-beo.phone.label">BEO · Editing</T>} title={data.context.eventTitle}>
               {builtFrom}
-              {approval?.status}
             </PhoneHeader>
             {lockNotice}
             <ErrorText message={error} />
           </Block>
-          <Block id="notices" name="Proposal changed and changes since approval" h={6}>{notices}</Block>
+          <Block id="notices" name="Proposal changed" h={6}>{notices}</Block>
           <Block id="sections" name="BEO sections" h={40}>
             <PhoneChips chips={beoChips(data.context.template.content.blocks, document.customSections)} />
             {canvas}
@@ -372,7 +330,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
           {data.canEdit && (
             <Button disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
-              {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.phone.save">Save version</T>}
+              {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save-beo">Save</T>}
             </Button>
           )}
         </PhoneBar>
@@ -387,18 +345,15 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
               then the actions with the save state. */}
           <EditorToolbar stacked
             crumbs={
-              <nav aria-label="BEO and version" className="structured-editor-crumbs structured-beo-title">
+              <nav aria-label="BEO" className="structured-editor-crumbs structured-beo-title">
                 <T id="structured-beo.head.crumb">BEO</T>{" › "}
-                {data.savedPdf
-                  ? <T id="structured-beo.head.version" values={{ number: data.savedPdf.versionNumber }}>{"Version {number}"}</T>
-                  : <T id="structured-beo.head.not-saved">Not saved yet</T>}
+                {data.context.eventTitle}
               </nav>
             }
             badges={
               <>
                 {builtFrom}
-                {approval?.status}
-              </>
+                </>
             }
             state={readOnlyState
               ? <T id="structured-beo.head.read-only">Read-only</T>
@@ -407,21 +362,18 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
               <>
                 <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
                 <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
-                {requestApproval}
                 {data.canEdit && (
-                  <Button variant={approval?.approve ? "outline" : "default"} disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
-                    {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save">Save as new version</T>}
+                  <Button disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
+                    {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save-beo">Save</T>}
                   </Button>
                 )}
-                {approval?.links}
-                {approval?.approve}
               </>
             }
           />
           {lockNotice}
           <ErrorText message={error} />
         </Block>
-        <Block id="notices" name="Proposal changed and changes since approval" h={6}>{notices}</Block>
+        <Block id="notices" name="Proposal changed" h={6}>{notices}</Block>
         <Block id="sections" name="BEO sections" h={40}>
           <ColorKey entries={beoKey} />
           <div className="structured-editor-body">

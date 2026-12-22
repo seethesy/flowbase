@@ -44,7 +44,7 @@ import { eventCardStateSchema } from "../../shared/event-cards";
 import { beoSceneSchema, beoViewSchema, offlineBeosSchema } from "../../shared/beo";
 import { beoListRowSchema } from "../../shared/beo-list";
 import { beoImportResultSchema } from "../../shared/beo-import";
-import { structuredBeoSaveTicketSchema, structuredBeoSchema } from "../../shared/structured-beo";
+import { structuredBeoSchema } from "../../shared/structured-beo";
 import { closeoutSchema } from "../../shared/closeout";
 import { eventRosterSchema } from "../../shared/event-staff";
 import { eventTimelineSchema } from "../../shared/event-timeline";
@@ -409,7 +409,6 @@ export function responseSchema(
     // A structured BEO's editor data, Review changes and Save.
     if (action === "beo" && path.includes("/beo/structured")) {
       if (path.endsWith("/structured/resync")) return z.object({ document: structuredDocumentSchema });
-      if (path.endsWith("/structured/save")) return structuredBeoSaveTicketSchema;
       if (path.endsWith("/structured/edit-lock")) return proposalEditLockSchema;
       return structuredBeoSchema;
     }

@@ -5,7 +5,6 @@ import {
   ANNOTATED_GROUP,
   areaPhotoGroups,
   beoPartLabels,
-  beoStatusLabels,
   beoDrinkCourses,
   beoDrinkItemLine,
   isDrinkCourse,
@@ -32,7 +31,7 @@ import "./beo-print.css";
 // The printable BEO (ADR-17): generated in the browser from the viewer's
 // own role-filtered projection, so a part-time user's printout never
 // holds client or venue contact details. The parts print in the order of
-// beoParts; the footer shows the BEO status and when it was printed,
+// beoParts; the footer shows when it was printed,
 // so an outdated printout can be recognised.
 
 function Contact({ contact, hidden }: { contact: BeoContact; hidden: boolean }) {
@@ -68,7 +67,7 @@ export function BeoPrint() {
 
 // The printout itself, also drawn off-screen for the PDF download.
 export function BeoPrintDocument({ view, printedAt, toolbar }: { view: BeoView; printedAt: string; toolbar?: ReactNode }) {
-  const { content, status } = view;
+  const { content } = view;
   const hidden = content.event.contactHidden;
   const summary = content.summary;
   const courses = content.foodSetup.courses.filter((course) => !isDrinkCourse(course.course));
@@ -313,7 +312,7 @@ export function BeoPrintDocument({ view, printedAt, toolbar }: { view: BeoView; 
       toolbar={toolbar}
       footer={
         <p data-testid="beo-print-footer">
-          BEO status: {status ? beoStatusLabels[status] : "Not generated (preview)"} · Printed at {printedAt}
+          Printed at {printedAt}
         </p>
       }
     >

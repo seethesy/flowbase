@@ -1,0 +1,147 @@
+import {
+  ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, beoDrinkItemLine, displayTimeRange, isDrinkCourse, staffLine, type BeoArea, type BeoContact, type BeoContent,
+} from "./beo";
+import type { BeoSectionKey } from "./beo-document";
+import { cell, paragraph, text, type DocBlock, type DocCell, type DocImage, type DocInline, type DocParagraph } from "./doc-model";
+import type { BeoAreaPhoto } from "./structured-document";
+import { formatPhone } from "./phone";
+import { formatBusinessDate, formatBusinessTime } from "./time";
+
+// The parts of a BEO that show its event's records (shared/beo-document.ts),
+// as blocks of the document model.
+
+export type BeoDrawing = {
+  // A sub-heading, and a table in the document's style.
+  sub: (title: string) => DocBlock;
+  table: (head: string[], rows: { cells: string[] }[], widths?: number[]) => DocBlock;
+  photo: (photo: BeoAreaPhoto) => DocImage | undefined;
+  // The width of the text, in points.
+  width: number;
+  // What the template's own fields already print, by field.
+  fields: ReadonlyMap<string, string>;
+};
+
+const PX_PER_PT = 4 / 3;
+const PHOTOS_PER_ROW = 3;
+const t = (time: string | null | undefined) => (time ? formatBusinessTime(time) : "");
+const bullet = (content: string | DocInline[]) => paragraph(content, { list: { type: "bullet", level: 0 } });
+const lines = (value: string): DocParagraph[] => value.split(/\r?\n/).map((line) => paragraph(line));
+const box = (ticked: boolean) => (ticked ? "[x]" : "[ ]");
+const quantity = (line: { quantity: number | null; tbd: boolean }) => (line.tbd || line.quantity === null ? "TBD" : String(line.quantity));
+
+// "Synthetic crab cakes × 120 - no garlic, *GF, **nuts allergy": the marks as the team writes them.
+export const beoFoodLine = (line: { name: string; quantity: number | null; tbd: boolean; notes: string; dietaryTags: string[]; allergens: string[] }) => {
+  const marks = [line.notes, ...line.dietaryTags.map((tag) => `*${tag}`), ...line.allergens.map((allergen) => `**${allergen} allergy`)].filter(Boolean).join(", ");
+  return `${line.name} × ${quantity(line)}${marks ? ` - ${marks}` : ""}`;
+};
+export const beoContactLine = (contact: BeoContact) =>
+  [`${contact.name} (${contact.role})`, formatPhone(contact.phone), contact.email].filter(Boolean).join(" · ");
+export const beoContacts = (content: BeoContent) =>
+  [...(content.event.pointOfContact ? [content.event.pointOfContact] : []), ...content.event.clientContacts, ...content.event.venueContacts]
+    .filter((one, index, all) => all.findIndex((other) => other.name === one.name && other.role === one.role && other.phone === one.phone && other.email === one.email) === index);
+
+// The Event summary beyond the template's own fields, as label and value; what
+// the team still has to settle reads TBD.
+export function beoDetails(content: BeoContent, fields: ReadonlyMap<string, string> = new Map()): { label: string; value: string }[] {
+  const { event, summary } = content;
+  const timed = fields.has("time") || (fields.has("startTime") && fields.has("endTime"));
+  const rows: [string, string, boolean?][] = [
+    ["Client name", event.client, fields.get("clientName") === event.client],
+    ["Date", formatBusinessDate(summary.date), fields.has("date")],
+    ["# of Guests", summary.guestCount === null ? "TBD" : String(summary.guestCount), fields.has("guestCount")],
+    ["Venue", event.venue, fields.has("location") && !event.address],
+    ["Address", event.address, fields.has("location")],
+    ["Event type", [summary.eventType, summary.serviceType, summary.foodServiceStyle].filter(Boolean).join(" · ")],
+    ["Set up", displayTimeRange(summary.setupStart, summary.setupEnd) || "TBD"],
+    ["Event time", `${t(summary.startTime)}${summary.endTime ? `–${t(summary.endTime)}` : ""}`, timed],
+    ["Breakdown", displayTimeRange(summary.breakdownStart, summary.breakdownEnd) || "TBD"],
+    ["Crew arrives", t(summary.arrivalTime) || "TBD"],
+    ["Servings", summary.servings === null ? "" : String(summary.servings)],
+    ["Dress code", summary.dressCode],
+    ["Salesperson", summary.salesperson ?? "", fields.has("salesperson")],
+  ];
+  return rows.flatMap(([label, value, printed]) => (printed || !value ? [] : [{ label, value }]));
+}
+
+export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPhotos: readonly BeoAreaPhoto[], draw: BeoDrawing): DocBlock[] {
+  switch (key) {
+    case "summary": {
+      const contacts = beoContacts(content);
+      return [
+        ...beoDetails(content, draw.fields).map(({ label, value }) => paragraph([text(`${label}: `, { bold: true }), text(value)], { list: { type: "arrow", level: 0 } })),
+        ...(contacts.length ? [draw.sub("Contacts"), ...contacts.map((contact) => bullet(beoContactLine(contact)))] : []),
+      ];
+    }
+    case "menu": {
+      const courses = content.foodSetup.courses.filter((course) => !isDrinkCourse(course.course));
+      return [
+        ...(content.foodSetup.leavesKitchenTime ? [paragraph(`Food leaves the kitchen at ${t(content.foodSetup.leavesKitchenTime)}.`)] : []),
+        ...foodCourses(courses, draw),
+      ];
+    }
+    case "drinks":
+      return content.drinks
+        ? [
+            ...content.drinks.packages.flatMap((pack) => [draw.sub(pack.name), ...pack.items.map((item) => bullet(beoDrinkItemLine(item)))]),
+            ...(content.drinks.others.length ? [draw.sub("Other drinks"), ...content.drinks.others.map((item) => bullet(beoDrinkItemLine(item)))] : []),
+          ]
+        : foodCourses(beoDrinkCourses(content), draw);
+    case "staff": return [
+      paragraph([
+        text("Captain: ", { bold: true }), text(content.staff.productionLead ?? "OPEN"),
+        ...(content.staff.assistantLeads.length ? [text(" · Assistants: ", { bold: true }), text(content.staff.assistantLeads.join(", "))] : []),
+      ]),
+      ...content.staff.shifts.flatMap((shift) => [
+        draw.sub(`${shift.kindLabel} · ${formatBusinessDate(shift.date)} ${displayTimeRange(shift.startTime, shift.endTime)}`),
+        ...(shift.activities ? lines(shift.activities) : []),
+        ...shift.slots.map((slot) => bullet(staffLine(slot))),
+      ]),
+    ];
+    case "run_of_show": return [
+      draw.table(["Time", "Cue", "Owner", "Notes"], content.runOfShow.rows.map((row) => ({ cells: [t(row.time), row.cue, row.owner, row.notes] })), [1, 3, 1.5, 2]),
+    ];
+    case "layout": return [
+      ...content.layout.areas.flatMap((area) => areaBlocks(area, areaPhotos, [ANNOTATED_GROUP, ...areaPhotoGroups.layout.map((group) => group.group)], draw)),
+      ...(content.layout.loadInNotes ? lines(`Load-in: ${content.layout.loadInNotes}`) : []),
+      ...(content.layout.parkingNotes ? lines(`Parking: ${content.layout.parkingNotes}`) : []),
+    ];
+    case "setup": return [
+      ...(content.setupCleanup.setupDetails ? lines(content.setupCleanup.setupDetails) : []),
+      ...content.setupCleanup.areas.flatMap((area) => areaBlocks(area, areaPhotos, areaPhotoGroups.setup.map((group) => group.group), draw)),
+    ];
+    case "cleanup": return content.setupCleanup.cleanup.flatMap((group) => [
+      draw.sub(group.section),
+      ...group.items.map((item) => paragraph(`${box(item.checkedAt !== null)} ${item.label}`)),
+    ]);
+    case "pull_lists": return content.pullLists.flatMap((list) => [
+      draw.sub(list.location),
+      draw.table(["Left", "Arrived", "Qty", "Item", "Unload"], list.lines.map((line) => ({ cells: [box(line.left), box(false), quantity(line), line.name, line.unload] })), [1, 1, 1, 4, 2]),
+    ]);
+    case "notes": return content.notes.additionalNotes ? lines(content.notes.additionalNotes) : [];
+    default: return [];
+  }
+}
+
+const foodCourses = (courses: BeoContent["foodSetup"]["courses"], draw: BeoDrawing): DocBlock[] =>
+  courses.flatMap((course) => [draw.sub(course.course), ...course.lines.map((line) => bullet(beoFoodLine(line)))]);
+
+// An area: its name, notes and pictures, three to a row.
+function areaBlocks(area: BeoArea, photos: readonly BeoAreaPhoto[], groups: readonly string[], draw: BeoDrawing): DocBlock[] {
+  const shown = groups.flatMap((group) => photos.filter((photo) => photo.areaId === area.id && photo.group === group))
+    .flatMap((photo) => { const image = draw.photo(photo); return image ? [{ photo, image }] : []; });
+  const perRow = Math.min(PHOTOS_PER_ROW, Math.max(1, shown.length));
+  const widest = (draw.width / perRow - 8) * PX_PER_PT;
+  const rows: { cells: DocCell[] }[] = [];
+  for (let at = 0; at < shown.length; at += perRow) {
+    const cells = shown.slice(at, at + perRow).map(({ photo, image }): DocCell => {
+      const scale = Math.min(1, widest / image.width, 480 / image.height);
+      return { blocks: [
+        paragraph([{ ...image, width: Math.round(image.width * scale), height: Math.round(image.height * scale), alt: photo.caption || area.name }], { align: "center" }),
+        ...(photo.caption ? [paragraph([text(photo.caption, { italic: true, size: 9 })], { align: "center" })] : []),
+      ] };
+    });
+    while (cells.length < perRow) cells.push(cell(""));
+    rows.push({ cells });
+  }
+  return [draw.sub(area.name), ...(area.notes ? lines(area.notes) : []), ...(rows.length ? [{ kind: "table", borders: false, rows } as const] : [])];
+}

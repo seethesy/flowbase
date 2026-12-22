@@ -7,7 +7,7 @@ import { paragraph, plainText, text, type DocBlock, type DocModel, type DocPage,
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { layoutDocument, type Layout, type Metrics, type TextItem } from "../../shared/doc-layout";
 import { prepare, renderPdf } from "../../shared/doc-pdf";
-import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
+import { buildProposalModel, type RenderInput } from "../../shared/proposal-model";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 
 // What stays together on a printed page (the preview and the PDF

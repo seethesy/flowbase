@@ -16,7 +16,6 @@ import { PurgeBlocked, purgeRows, storageUnavailable } from "./purge";
 import { can } from "../../policy";
 import type { Db, DbLike } from "../../db/client";
 import {
-  beos,
   contracts,
   deletions,
   events,
@@ -27,7 +26,7 @@ import {
 import type { Bindings } from "../../bindings";
 import { ApiError, forbidden } from "../../hono";
 import { proposalDeleteBlocked, proposalDeleteName, setProposalArchived } from "../sales/proposals";
-import { beoDeleteBlocked, beoDeleteName, setBeoArchived } from "../beo/beo";
+import { beoDeleteName, restoreBeoInstead, setBeoArchived } from "../beo/beo";
 import { getClient, setClientArchived } from "../sales/clients";
 import { getEvent, setEventArchived } from "../events/events";
 import { findItem, getItem, setItemArchived } from "../inventory/inventory-items";
@@ -52,6 +51,8 @@ type Entity = {
   // Why the record can't be deleted, or null.
   blocked?: (db: DbLike, actor: Actor, id: string) => Promise<string | null>;
   archive: (db: Db, actor: Actor, id: string, archived: boolean) => Promise<unknown>;
+  // Restores the record in place of the live one that holds its place.
+  swap?: (db: Db, actor: Actor, id: string) => Promise<unknown>;
   // The table its row lives in, for Delete permanently.
   table: string | ((db: Db, id: string) => Promise<string>);
   audit: AuditEntity;
@@ -99,8 +100,6 @@ const entities: Record<DeletableEntity, Entity> = {
     blocked: async (db, _actor, id) => {
       if (await exists(db, sql`select 1 from ${contracts} where ${contracts.eventId} = ${id} and ${contracts.archivedAt} is null`))
         return "has a signed contract";
-      if (await exists(db, sql`select 1 from ${beos} where ${beos.eventId} = ${id} and ${beos.status} = 'approved' and ${beos.archivedAt} is null`))
-        return "has an approved BEO";
       return null;
     },
     archive: setEventArchived,
@@ -158,11 +157,12 @@ const entities: Record<DeletableEntity, Entity> = {
     table: "sops",
     audit: "sop",
   },
-  // The BEOs tab. The id is the BEO's; the event must be visible.
+  // The BEOs tab. The id is the BEO's; the event must be visible. An event has
+  // one live BEO, so restoring onto an event that has another swaps the two when asked.
   beo: {
     name: beoDeleteName,
-    blocked: beoDeleteBlocked,
     archive: setBeoArchived,
+    swap: restoreBeoInstead,
     table: "beos",
     audit: "beo",
   },
@@ -237,7 +237,9 @@ export async function deleteRecords(db: Db, actor: Actor, input: BulkDelete): Pr
 
 const isAdmin = (actor: Actor) => can(actor, "settings.manage");
 
-export async function restoreRecords(db: Db, actor: Actor, input: BulkDelete): Promise<{ restored: string[] }> {
+// swap: what is in a restored record's place (the event's current BEO) moves to
+// Deleted records; without it such a restore is refused.
+export async function restoreRecords(db: Db, actor: Actor, input: BulkDelete & { swap?: boolean }): Promise<{ restored: string[] }> {
   if (!can(actor, deletePermission[input.entityType])) throw forbidden();
   const entity = entities[input.entityType];
   const open = await db
@@ -255,7 +257,8 @@ export async function restoreRecords(db: Db, actor: Actor, input: BulkDelete): P
   if (!isAdmin(actor) && open.some((row) => row.deletedBy !== actor.userId)) throw forbidden();
   const restored: string[] = [];
   for (const row of open) {
-    await entity.archive(db, actor, row.entityId, false);
+    if (input.swap && entity.swap) await entity.swap(db, actor, row.entityId);
+    else await entity.archive(db, actor, row.entityId, false);
     await db
       .update(deletions)
       .set({ restoredAt: new Date(), restoredBy: actor.userId, updatedBy: actor.userId })

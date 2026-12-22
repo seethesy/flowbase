@@ -1,16 +1,17 @@
 // BEOs: run of show, areas, checklist and changes.
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { beoAreaKinds, beoStatuses, runOfShowModes } from "../../../shared/beo";
+import { beoAreaKinds, runOfShowModes } from "../../../shared/beo";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 import { events } from "./events";
 import { proposals, proposalVersions } from "./sales";
 import type { StructuredDocument } from "../../../shared/structured-document";
 
 // The banquet event order: one per event. Its content is assembled
-// live from the event's records; the row keeps the approval state, the free-text
-// parts nothing else owns yet, and the field values as of the last check
-// (`snapshot`), which change tracking compares against.
+// live from the event's records; the row keeps the free-text parts nothing else
+// owns yet, and the field values as of the last check (`snapshot`), which change
+// tracking compares against.
+const unusedStatuses = ["working_on", "pending_approval", "approved"] as const;
 export const beos = pgTable(
   "beos",
   {
@@ -19,7 +20,8 @@ export const beos = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id),
-    status: text("status", { enum: beoStatuses }).notNull().default("working_on"),
+    // Unused, as are the approval columns: a BEO has no status and no approval.
+    status: text("status", { enum: unusedStatuses }).notNull().default("working_on"),
     approvalId: uuid("approval_id"),
     approvedAt: timestamptz("approved_at"),
     approvedBy: uuid("approved_by"),
@@ -44,14 +46,14 @@ export const beos = pgTable(
     // the BEO page. Null for a BEO generated from the event alone.
     sourceProposalId: uuid("source_proposal_id").references(() => proposals.id),
     sourceVersionId: uuid("source_version_id").references(() => proposalVersions.id),
-    // A BEO built from a structured proposal version keeps its
-    // structured document here (shared/structured-document.ts, documentType
-    // "beo"); null for classic and imported BEOs, which keep today's screens.
+    // The BEO's own structured document (shared/structured-document.ts,
+    // documentType "beo", as ownBeoDocument keeps it); null until it is built
+    // from a proposal or first saved in the editor (shared/beo-document.ts).
     document: jsonb("document").$type<StructuredDocument>(),
   },
   (table) => [
     uniqueIndex("beos_event_live_idx").on(table.eventId).where(sql`${table.archivedAt} is null`),
-    oneOf("beos_status_check", table.status, beoStatuses),
+    oneOf("beos_status_check", table.status, unusedStatuses),
     oneOf("beos_run_of_show_mode_check", table.runOfShowMode, runOfShowModes),
   ],
 ).enableRLS();
@@ -119,9 +121,7 @@ export const beoChecklistItems = pgTable(
   },
   (table) => [index("beo_checklist_items_beo_idx").on(table.beoId, table.sortOrder)],
 ).enableRLS();
-// Every edit made once a BEO has been approved: field, old value, new value, who
-// and when. `marked` is true until the next approval, which is how a
-// field shows "changed since approval".
+// Every edit made to a BEO: field, old value, new value, who and when.
 export const beoChanges = pgTable(
   "beo_changes",
   {
@@ -138,6 +138,7 @@ export const beoChanges = pgTable(
     oldValue: text("old_value").notNull().default(""),
     newValue: text("new_value").notNull().default(""),
     changedBy: uuid("changed_by"),
+    // Unused: no change waits for an approval.
     marked: boolean("marked").notNull().default(true),
   },
   (table) => [

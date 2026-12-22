@@ -141,7 +141,7 @@ describe("making the event", () => {
       .toEqual([{ userId: people.sam }]);
     // The BEO, from that proposal.
     const [beo] = await beosOf(event.id);
-    expect(beo).toMatchObject({ status: "working_on", sourceProposalId: proposal.id, sourceVersionId: version.id });
+    expect(beo).toMatchObject({ sourceProposalId: proposal.id, sourceVersionId: version.id });
     // The event's history and audit say where it came from, by Flowbase.
     const history = await db.select().from(schema.eventStatusHistory).where(eq(schema.eventStatusHistory.eventId, event.id));
     expect(history).toEqual([expect.objectContaining({ fromStatus: null, toStatus: "pending", reason: "From lead Fall gala", manual: false, createdBy: null })]);
@@ -166,7 +166,7 @@ describe("making the event", () => {
     expect(closed.eventCreated).toEqual({ id: event.id, name: "Fall gala" });
     expect(event).toMatchObject({ status: "preparation", leadId: lead.id });
     const [beo] = await beosOf(event.id);
-    expect(beo).toMatchObject({ status: "working_on", sourceProposalId: null, document: null });
+    expect(beo).toMatchObject({ sourceProposalId: null, document: null });
     await runJobs();
     // A matching template only suggests its tasks: none are made.
     expect(await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, event.id))).toEqual([]);
@@ -219,7 +219,7 @@ describe("keeping the two in step", () => {
     const back = await move(lead, "negotiation");
     expect(back.event).toMatchObject({ id: event.id, status: "canceled", canceled: true });
     expect(await listed()).toEqual([]);
-    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ id: beo.id, status: "working_on", archivedAt: null })]);
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ id: beo.id, archivedAt: null })]);
     expect(await db.select().from(schema.payments).where(eq(schema.payments.eventId, event.id))).toHaveLength(1);
     const history = await db.select().from(schema.eventStatusHistory).where(eq(schema.eventStatusHistory.eventId, event.id));
     expect(history.find((row) => row.toStatus === "canceled")).toMatchObject({ reason: "Lead moved to Negotiation", manual: false });
@@ -392,7 +392,7 @@ describe("the BEO and what the proposal holds, whoever moved the lead", () => {
     await db.transaction((tx) => changeLeadStatusTx(tx, lead.id, { to: "closed", reason: "", manual: false, actor: null }));
     const [event] = await eventsOf(lead.id);
     expect(event).toMatchObject({ status: "preparation", assignedSalespersonId: null, createdBy: null });
-    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ status: "working_on", createdBy: null })]);
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ createdBy: null })]);
 
     // The step that drafts the BEO, for an event that has none and nobody to own it.
     await db.delete(schema.beoAreas);
@@ -403,7 +403,7 @@ describe("the BEO and what the proposal holds, whoever moved the lead", () => {
     const [step] = await db.select().from(schema.eventPlanningSteps)
       .where(and(eq(schema.eventPlanningSteps.eventId, event.id), eq(schema.eventPlanningSteps.step, "beo_draft")));
     expect(step).toMatchObject({ status: "done", detail: "BEO draft created." });
-    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ status: "working_on", createdBy: null })]);
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ createdBy: null })]);
   });
 });
 
@@ -426,7 +426,7 @@ describe("an event that comes back from Canceled", () => {
     expect(closing.eventCreated).toBeNull();
     expect(closing.event).toMatchObject({ id: event.id, status: "pending" });
     const [beo] = await beosOf(event.id);
-    expect(beo).toMatchObject({ status: "working_on", sourceProposalId: proposal.id, sourceVersionId: version.id });
+    expect(beo).toMatchObject({ sourceProposalId: proposal.id, sourceVersionId: version.id });
     await move(lead, "negotiation");
     await move(lead, "closed");
     expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);

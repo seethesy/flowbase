@@ -38,7 +38,7 @@ const sortValues: Record<string, (lead: Lead) => SortValue> = {
   latestProposal: (lead) => text(lead.latestProposal?.title),
   // A lead with no proposal sorts below a $0 one.
   proposalTotal: (lead) => lead.proposalTotalCents ?? -1,
-  latestBeo: (lead) => lead.latestBeo?.status ?? "",
+  latestBeo: (lead) => lead.latestBeo ? 1 : 0,
   guestCount: (lead) => lead.guestCount ?? 0,
   eventType: (lead) => text(lead.eventType),
   location: (lead) => text(lead.location),

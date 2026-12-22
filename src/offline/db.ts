@@ -58,6 +58,8 @@ export const attachmentsKey = (recordType: string, recordId: string) => `${recor
 export const imageKey = (attachmentId: string, variant: string) => `${attachmentId}:${variant}`;
 // A structured BEO's saved PDF, kept with the images.
 export const savedPdfKey = (eventId: string) => `beo-pdf:${eventId}`;
+// A picture on a saved BEO, by its attachment id.
+export const pictureKey = (attachmentId: string) => `beo-picture:${attachmentId}`;
 export const cachedFile = (key: string) => safely(() => offlineDb().images.get(key), undefined);
 
 export const cachedBeo = (eventId: string) => safely(() => offlineDb().beos.get(eventId), undefined);

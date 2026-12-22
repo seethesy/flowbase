@@ -3,12 +3,12 @@ import type { Actor } from "../../../shared/access";
 import { EDIT_LOCK_SECONDS, type ProposalEditLock } from "../../../shared/proposals";
 import type { Db } from "../../db/client";
 import { beoEditLocks, users } from "../../db/schema";
-import { ApiError, forbidden, notFound } from "../../hono";
+import { forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent } from "../events/events";
 import { findBeo } from "./beo";
 
-// One editor at a time per structured BEO, like the proposal
+// One editor at a time per BEO, like the proposal
 // editor's lock. Opening the BEO editor takes the lock (or renews it
 // while the editor is open); someone else then sees who is editing, reads the
 // BEO read-only and can take over. A lock not renewed for EDIT_LOCK_SECONDS (a
@@ -22,17 +22,16 @@ async function holder(db: Db, userId: string) {
   return row ?? { id: userId, name: "" };
 }
 
-async function structuredBeoId(db: Db, actor: Actor, eventId: string) {
+async function editedBeoId(db: Db, actor: Actor, eventId: string) {
   if (!can(actor, "events.write")) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   const beo = await findBeo(db, eventId);
   if (!beo) throw notFound("Banquet event order");
-  if (!beo.document) throw new ApiError(409, "NOT_STRUCTURED", "This BEO wasn't built from a structured proposal. It opens on the BEO page.");
   return beo.id;
 }
 
 export async function takeBeoEditLock(db: Db, actor: Actor, eventId: string, input: { takeOver: boolean }, now = new Date()): Promise<ProposalEditLock> {
-  const beoId = await structuredBeoId(db, actor, eventId);
+  const beoId = await editedBeoId(db, actor, eventId);
   const result = await db.transaction(async (tx) => {
     const [current] = await tx.select().from(beoEditLocks).where(eq(beoEditLocks.beoId, beoId)).for("update");
     if (current && current.userId !== actor.userId && fresh(current.heartbeatAt, now) && !input.takeOver)
@@ -53,7 +52,7 @@ export async function takeBeoEditLock(db: Db, actor: Actor, eventId: string, inp
 
 // Closing the editor frees the lock (only the holder's own).
 export async function releaseBeoEditLock(db: Db, actor: Actor, eventId: string) {
-  const beoId = await structuredBeoId(db, actor, eventId);
+  const beoId = await editedBeoId(db, actor, eventId);
   await db.delete(beoEditLocks).where(and(eq(beoEditLocks.beoId, beoId), eq(beoEditLocks.userId, actor.userId)));
   return { mine: false, holder: null, since: null } satisfies ProposalEditLock;
 }

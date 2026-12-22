@@ -1,12 +1,9 @@
 import { FileText } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
-  beoListStatuses,
-  beoListStatusLabels,
   beoListWhens,
   beoListWhenLabels,
   type BeoListRow,
-  type BeoListStatus,
   type BeoListWhen,
 } from "../../../shared/beo-list";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -28,27 +25,11 @@ import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
 // One BEO list for Leads › BEOs, Events › BEOs and Documents › BEOs:
 // every event's BEO the viewer may open, with Event,
-// Date, Status (Final = approved on a Finished event), Owner and Updated.
-// The BEO version, guests, last editor and the approved PDF saved in Documents
-// are columns an Admin can add in live edit's Columns. BEO content
+// Date, Owner and Updated.
+// Guests, the last editor and the PDF saved in Documents are columns an Admin can add in live edit's Columns. BEO content
 // is edited on the BEO page. A row opens the BEO page (Ctrl or
 // middle-click a new tab, and Back returns to the list with its filters, sort,
-// page and scroll). Rows select (drag or Shift-click) for bulk Delete with Undo;
-// approved and Final BEOs are skipped with the reason.
-
-const tone: Record<BeoListStatus, string> = {
-  draft: "neutral",
-  awaiting_approval: "warning",
-  approved: "success",
-  final: "info",
-};
-function BeoStatusBadge({ status }: { status: BeoListStatus }) {
-  return (
-    <span className={`badge ${tone[status]}`}>
-      <LabelT id="labels.beo-list-status" value={status}>{beoListStatusLabels[status]}</LabelT>
-    </span>
-  );
-}
+// page and scroll). Rows select (drag or Shift-click) for bulk Delete with Undo.
 
 const day = (instant: string) => weekday(utcToBusinessTime(new Date(instant)).date);
 // The event's day with its time beneath it.
@@ -76,15 +57,13 @@ export function BeoListPage() {
 // The filters and the table, the same on every BEOs tab.
 export function BeoList() {
   const [when, setWhen] = useBackState<BeoListWhen>("beo-list.when", "upcoming");
-  const [status, setStatus] = useBackState<BeoListStatus[]>("beo-list.status", []);
   const [owner, setOwner] = useBackState<string[]>("beo-list.owner", []);
-  const filters = useFilterSet({ when: [when, setWhen, "upcoming"], status: [status, setStatus, []], owner: [owner, setOwner, []] });
-  // Status and Owner pick any number, matched here on the BEOs in view.
+  const filters = useFilterSet({ when: [when, setWhen, "upcoming"], owner: [owner, setOwner, []] });
+  // Owner picks any number, matched here on the BEOs in view.
   const ownerList = useResource(["beos", when, "owners"], () => beoApi.list({ when }));
   const beos = {
     ...ownerList,
-    data: ownerList.data?.filter((row) =>
-      (!status.length || status.includes(row.status)) && (!owner.length || (row.owner !== null && owner.includes(row.owner.id)))),
+    data: ownerList.data?.filter((row) => !owner.length || (row.owner !== null && owner.includes(row.owner.id))),
   };
   const owners = [
     ...new Map(
@@ -96,22 +75,9 @@ export function BeoList() {
   const columns: ColumnDef<BeoListRow, unknown>[] = [
     { id: "event", header: "Event", accessorFn: (row) => row.eventTitle, cell: ({ row }) => <RecordBubble kind="beo" to={`/events/${row.original.eventId}/beo/${row.original.id}`}>{row.original.eventTitle}</RecordBubble> },
     { id: "date", header: "Date", accessorFn: (row) => row.eventStartsAt, cell: ({ row }) => eventDay(row.original) },
-    {
-      id: "status",
-      header: "Status",
-      accessorFn: (row) => beoListStatusLabels[row.status],
-      cell: ({ row }) => <BeoStatusBadge status={row.original.status} />,
-    },
     { id: "owner", header: "Owner", accessorFn: (row) => row.owner?.name ?? "—" },
     { id: "updated", header: "Updated", accessorFn: (row) => row.updatedAt, cell: ({ row }) => day(row.original.updatedAt) },
     // Added by an Admin in Columns.
-    {
-      id: "version",
-      header: "BEO version",
-      accessorFn: (row) => row.version,
-      cell: ({ row }) => <T id="beo-list.table.version" values={{ version: row.original.version }}>{"v{version}"}</T>,
-      meta: { defaultHidden: true },
-    },
     { id: "guests", header: "Guests", accessorFn: (row) => row.guestCount ?? "—", meta: { defaultHidden: true } },
     { id: "editedBy", header: "Last edited by", accessorFn: (row) => row.lastEditedBy?.name ?? "—", meta: { defaultHidden: true } },
     {
@@ -143,16 +109,6 @@ export function BeoList() {
             text: beoListWhenLabels[value],
           }))}
           onValueChange={(next) => setWhen(next as BeoListWhen)}
-        /></LayoutItem>
-        <LayoutItem id="beo-list.status" name="Status"><MultiFilter
-          label="Status"
-          value={status}
-          options={beoListStatuses.map((value) => ({
-            value,
-            label: <LabelT id="labels.beo-list-status" value={value}>{beoListStatusLabels[value]}</LabelT>,
-            text: beoListStatusLabels[value],
-          }))}
-          onChange={(next) => setStatus(next as BeoListStatus[])}
         /></LayoutItem>
         <LayoutItem id="beo-list.owner" name="Owner"><MultiFilter
           label="Owner"

@@ -12,7 +12,7 @@ import {
 } from "../../shared/attachments";
 import type { Bindings } from "../bindings";
 import type { Db, DbLike } from "../db/client";
-import { attachments, photoFolders, type AttachmentVariant } from "../db/schema";
+import { attachments, beoAreas, photoFolders, type AttachmentVariant } from "../db/schema";
 import { ApiError, forbidden, notFound } from "../hono";
 import { can, attachmentWriteActions, type Action } from "../policy";
 import { findVisibleClient } from "../records/sales/clients";
@@ -22,6 +22,7 @@ import { findRecipe } from "../records/kitchen/recipes";
 import { findVisibleTask } from "../records/tasks/tasks";
 import { findSop } from "../records/tasks/sops";
 import { findBeoArea } from "../records/beo/beo-edit";
+import { requestBeoPdf } from "../records/beo/beo-documents";
 import { findVenue } from "../records/sales/venues";
 import { findVisibleLead } from "../records/leads/leads";
 import { findVendor } from "../records/inventory/vendors";
@@ -276,7 +277,14 @@ export async function completeUpload(
     .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
     .returning();
   if (!ready) throw alreadyComplete();
+  await areaPhotosChanged(db, ready);
   return toAttachment(ready, env, now);
+}
+// The pictures of a BEO's areas are on its PDF in Documents.
+async function areaPhotosChanged(db: Db, row: AttachmentRow) {
+  if (row.recordType !== "beo_area") return;
+  const [area] = await db.select({ beoId: beoAreas.beoId }).from(beoAreas).where(eq(beoAreas.id, row.recordId));
+  if (area) await requestBeoPdf(db, area.beoId);
 }
 const alreadyComplete = () => new ApiError(409, "ALREADY_COMPLETE", "This upload is already complete.");
 
@@ -322,7 +330,7 @@ export async function updateAttachment(
 ): Promise<Attachment> {
   const current = await findAttachment(db, actor, id, true);
   if (change.archived && current.protected)
-    throw new ApiError(409, "PROTECTED_DOCUMENT", "Approved BEO documents are kept permanently.");
+    throw new ApiError(409, "PROTECTED_DOCUMENT", "Flowbase makes this file, so it can't be changed or deleted here.");
   const [row] = await db
     .update(attachments)
     .set({
@@ -333,6 +341,7 @@ export async function updateAttachment(
     })
     .where(eq(attachments.id, id))
     .returning();
+  await areaPhotosChanged(db, row);
   return toAttachment(row, env, now);
 }
 

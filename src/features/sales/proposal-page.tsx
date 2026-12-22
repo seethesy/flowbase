@@ -42,7 +42,6 @@ import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import { beoApi } from "../../services/beo";
 import { useUploadError } from "../common/upload-error";
 import { GenerateBeoButton } from "../beo/generate-from-proposal";
-import { BeoStatusPill } from "../beo/beo-status";
 import type { EventDraft } from "../events/event-form";
 import { leadsApi } from "../../services/leads";
 import { leadDraftOf, leadInputOf } from "./lead-draft";
@@ -298,9 +297,9 @@ export function ProposalPage() {
                 </span>);
 
   // The event's BEO, beside this proposal.
-  const beoTile = !beoAllowed ? null : beoView?.exists && beoView.status ? (
+  const beoTile = !beoAllowed ? null : beoView?.exists ? (
     <span className="glance-other-document">
-      {beoUrl ? <Link to={beoUrl} aria-label="Open the BEO"><BeoStatusPill status={beoView.status} /></Link> : <BeoStatusPill status={beoView.status} />}
+      {beoUrl ? <Link to={beoUrl}><T id="proposal-page.glance.open-beo">Open the BEO</T></Link> : "—"}
     </span>
   ) : beoView ? <T id="proposal-page.glance.no-beo">No BEO yet</T> : "—";
   const beoSubline = !beoAllowed ? null : beoView?.exists

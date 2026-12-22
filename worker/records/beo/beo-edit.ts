@@ -27,12 +27,12 @@ import {
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findBeo, getBeo, syncBeo } from "./beo";
+import { requestBeoPdf } from "./beo-documents";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 
 // Edits to the parts of a BEO that have rows of their own (146, 147):
 // the run of show, setup and layout areas, and the cleanup checklist. Each edit
-// runs in one transaction with the BEO change check (syncBeo), so a change made
-// after approval is logged and can send the BEO back for approval.
+// runs in one transaction with the BEO change check (syncBeo), which logs it.
 // Checking a cleanup item off during breakdown is not an edit of the BEO.
 
 type BeoRow = typeof beos.$inferSelect;
@@ -359,7 +359,7 @@ export async function checkCleanupItem(
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
     const [item] = await tx
-      .select({ id: beoChecklistItems.id })
+      .select({ id: beoChecklistItems.id, beoId: beoChecklistItems.beoId })
       .from(beoChecklistItems)
       .where(
         and(
@@ -378,6 +378,7 @@ export async function checkCleanupItem(
         updatedBy: actor.userId,
       })
       .where(eq(beoChecklistItems.id, itemId));
+    await requestBeoPdf(tx, item.beoId);
   });
   return getBeo(db, actor, eventId);
 }

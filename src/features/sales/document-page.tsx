@@ -36,9 +36,11 @@ export function useInView<E extends Element>(): [React.RefObject<E | null>, bool
 // The Document card: the preview with Open PDF and "Page 1 of N" in its title
 // bar. The body is drawn once the card is in view; a placeholder holds its
 // place until then.
-export function DocumentCard({ openUrl, pages, onSeen, children }: {
+export function DocumentCard({ openUrl, pages, actions, onSeen, children }: {
   openUrl: string | null;
   pages: number;
+  // More buttons after Open PDF (the BEO page's Print).
+  actions?: ReactNode;
   onSeen?: () => void;
   children: (seen: boolean) => ReactNode;
 }) {
@@ -55,6 +57,7 @@ export function DocumentCard({ openUrl, pages, onSeen, children }: {
         ) : (
           <Button variant="outline" disabled><ExternalLink size={14} aria-hidden /><T id="document-page.document.open-pdf">Open PDF</T></Button>
         )}
+        {actions}
       </span>
     }>
       <div ref={ref} className="document-card-body" data-seen={seen || undefined}>

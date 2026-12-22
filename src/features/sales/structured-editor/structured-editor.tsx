@@ -36,7 +36,7 @@ import { DownloadMenu } from "../../documents/export/download-menu";
 import { saveBlob } from "../../documents/export/download";
 import { proposalFileName, type ExportFormat } from "../../documents/export/file-names";
 import { DocumentPreview } from "../../documents/render/document-preview";
-import { breakdownLabels, buildProposalModel, renderValues } from "../../documents/render/proposal-model";
+import { breakdownLabels, buildProposalModel, renderValues } from "../../../../shared/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
 import type { DocImage } from "../../../../shared/doc-model";
 import { DOCX_TYPE } from "../../../../shared/proposals";

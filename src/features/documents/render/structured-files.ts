@@ -4,7 +4,7 @@ import type { DocImage, DocModel } from "../../../../shared/doc-model";
 import { imageFromUrl } from "../export/images";
 import { browserFonts } from "./fonts";
 import { renderPdf } from "../../../../shared/doc-pdf";
-import { buildProposalModel, type RenderInput } from "./proposal-model";
+import { buildProposalModel, type RenderInput } from "../../../../shared/proposal-model";
 
 // A structured proposal in the browser: its pictures, the render
 // input, and the Word and PDF files made from one model.
@@ -34,7 +34,8 @@ export function renderInputOf(context: StructuredContext, document: StructuredDo
     images: {
       logo: picture(style.logo?.attachmentId),
       watermark: picture(style.watermark?.attachmentId),
-      photos: new Map(document.photos.flatMap((photo) => {
+      // A BEO's area pictures too.
+      photos: new Map([...document.photos, ...(document.beo?.areaPhotos ?? [])].flatMap((photo) => {
         const image = pictures.get(photo.attachmentId);
         return image ? [[photo.id, image] as const] : [];
       })),

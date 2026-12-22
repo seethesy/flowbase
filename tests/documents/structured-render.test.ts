@@ -4,7 +4,7 @@ import { plainText, type DocParagraph, type DocTable } from "../../shared/doc-mo
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { layoutText } from "../../shared/doc-layout";
-import { buildProposalModel, compactTime, CUSTOM_ITEM_NOTES_COLOR, CUSTOM_ITEM_NOTES_SIZE } from "../../src/features/documents/render/proposal-model";
+import { buildProposalModel, compactTime, CUSTOM_ITEM_NOTES_COLOR, CUSTOM_ITEM_NOTES_SIZE } from "../../shared/proposal-model";
 import { prepare, renderPdf } from "../../shared/doc-pdf";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 import { rich } from "../../shared/document-template";
