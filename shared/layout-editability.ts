@@ -342,8 +342,6 @@ export const fixedBlocks: Record<string, FixedReason> = {
 
 // DataTables (copyKey or tableKey) that aren't layout-aware, with the reason.
 export const fixedTables: Record<string, string> = {
-  // The legacy Proposals component is not routed.
-  "proposals.proposals": "Not on a routed page.",
 };
 
 // Why a block's content can't be changed in live edit, or null when it can.

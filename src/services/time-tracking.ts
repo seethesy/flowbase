@@ -46,9 +46,6 @@ export function contextForPath(
       return { activity: "lead_follow_up", ...record("lead") };
     case "clients":
       return { activity: "client_work", ...record("client") };
-    // The proposals pipeline is demo data, so only the activity is
-    // credited; real proposals open on their event.
-    // The Sales tracker moved from /proposals to /sales.
     case "proposals":
       // A proposal's own page (/proposals/<id>, and its document
       // editor /proposals/<id>/edit) is credited to the proposal.

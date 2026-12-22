@@ -25,7 +25,7 @@ import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import type { ProposalGenerateInput } from "../../shared/proposal-pricing";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
-import { contractSchema, addendumSchema, openAddendumSchema, type RecordContractInput } from "../../shared/contracts";
+import { contractSchema, addendumSchema, type RecordContractInput } from "../../shared/contracts";
 
 // Proposals and their versions.
 export const proposalsApi = {
@@ -77,7 +77,6 @@ export const proposalsApi = {
   contracts: (eventId: string) => request(contractSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/contracts`),
   recordContract: (id: string, input: RecordContractInput) => request(contractSchema, at("proposals", id, "contracts"), "POST", input),
   addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
-  openAddendums: () => request(openAddendumSchema.array(), "/api/proposals/addendums/open"),
   recordAddendum: (eventId: string, input: { proposalVersionId: string; changeIds: string[]; sentAt: string }) =>
     request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`, "POST", input),
   signAddendum: (eventId: string, id: string, signedAt: string) =>

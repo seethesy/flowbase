@@ -13,11 +13,11 @@ import {
 import { MESSAGE_EVENT, messagesTopic, type MessagePing } from "../shared/messages";
 
 const READS = ["GET", "HEAD", "OPTIONS"];
-// Writes that change no shared record: demo echoes, the dev check, sign-in,
+// Writes that change no shared record: the dev check, sign-in,
 // a person's own notification read state and email preferences, and
 // messages, whose pings go only to each conversation's members on
 // their own topics (publishMessagePings), never to everyone.
-const UNSHARED = /^\/api\/(demo|dev|auth|notifications|messages)\//;
+const UNSHARED = /^\/api\/(dev|auth|notifications|messages)\//;
 // Writes that change nothing anyone else sees: the activity
 // tracker's minute-by-minute session posts, a person's own Dashboard
 // arrangement and action bar pin, the read-only regeneration previews, which
@@ -34,16 +34,22 @@ const NO_PING = [
   /^\/api\/home\/action-bar-pin\/?$/,
   // Speech to text: answers with text and keeps nothing anyone sees.
   /^\/api\/transcribe\/?$/,
+  // An import's dry run only reports what the import would do.
+  /^\/api\/imports\/dry-run\/?$/,
   // A person's own usage events: no screen shows them as they arrive.
   /^\/api\/app-usage\/events\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];
 
+// A write to this path pings nobody.
+export const pingsNobody = (path: string) => UNSHARED.test(path) || NO_PING.some((pattern) => pattern.test(path));
+
 // The areas a write changes, by the router's mount path: the first
 // matching rule wins, so sub-paths that also change other areas come first. A
 // handler adds more with `touches`. A path no rule covers pings without areas,
-// which refetches everything, as before areas existed.
+// which refetches everything; tests/worker/realtime.test.ts fails for a write
+// route left without a rule.
 const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/admin\/users(\/|$)/, ["users", "staff"]],
   [/^\/api\/admin(\/|$)/, ["settings"]],
@@ -67,7 +73,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // production scan.
   // An event's move between Pending and Preparation moves its lead.
   [/^\/api\/events\/[^/]+\/status(\/|$)/, ["events", "leads", "proposals", "sales", "tasks", "inventory", "production"]],
-  [/^\/api\/(events|reservations|beos|offline-beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
+  [/^\/api\/(events|reservations|reservation-conflicts|beos|offline-beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],
   // Drink packages feed events' Drinks cards.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],
@@ -86,12 +92,50 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/(documents|attachments|photos|sops)(\/|$)/, ["documents"]],
   [/^\/api\/staff(\/|$)/, ["staff", "users"]],
   [/^\/api\/(staff-pay|time)(\/|$)/, ["time", "staff"]],
-  // Roles and permissions change what everyone may see.
+  // The skills people and positions have, which the directory and the staff
+  // pickers show.
+  [/^\/api\/skills(\/|$)/, ["staff"]],
+  // Staffing › Schedule: someone's availability, the sheet's roles (an event's
+  // staff slots), and its events (an ordinary event save; making one internal
+  // archives its sales records).
+  [/^\/api\/schedule\/(availability|unavailable)(\/|$)/, ["staff"]],
+  [/^\/api\/schedule\/sheet\/events\/[^/]+\/roles(\/|$)/, ["events", "staff", "tasks", "production"]],
+  [/^\/api\/schedule\/sheet\/events(\/|$)/, ["events", "leads", "proposals", "sales", "staff", "tasks", "inventory", "production"]],
+  [/^\/api\/schedule(\/|$)/, ["events", "staff", "tasks", "production"]],
+  // Address suggestions for events and venues.
+  [/^\/api\/places(\/|$)/, ["events", "clients"]],
+  // An invoice's total and balance feed its event's payments and financials.
+  [/^\/api\/invoices(\/|$)/, ["events", "sales"]],
+  // The price list and the templates proposals are built from.
+  [/^\/api\/(pricing|document-templates)(\/|$)/, ["proposals"]],
+  // Drafting an email from a template logs a communication.
+  [/^\/api\/email-templates(\/|$)/, ["communications"]],
+  [/^\/api\/(marketing|influencers|area-notes)(\/|$)/, ["marketing"]],
+  // The content library's files are attachments, which Photos and the event show.
+  [/^\/api\/content(\/|$)/, ["documents", "marketing"]],
+  [/^\/api\/help-guides(\/|$)/, ["documents"]],
+  // Bulk delete, Undo and Delete permanently: the areas of the record's own
+  // archive. Clear history can purge any type.
+  [/^\/api\/deletions\/lead(\/|$)/, ["leads", "events", "proposals", "sales"]],
+  [/^\/api\/deletions\/(client|venue)(\/|$)/, ["clients"]],
+  [/^\/api\/deletions\/(event|beo)(\/|$)/, ["events", "tasks", "inventory", "production"]],
+  [/^\/api\/deletions\/(vendor|inventory_item|order_list)(\/|$)/, ["inventory", "vendors"]],
+  [/^\/api\/deletions\/recipe(\/|$)/, ["kitchen", "events"]],
+  [/^\/api\/deletions\/staff_member(\/|$)/, ["staff", "users"]],
+  [/^\/api\/deletions\/sop(\/|$)/, ["documents"]],
+  [/^\/api\/deletions\/proposal(\/|$)/, ["proposals", "leads", "events", "sales"]],
+  [/^\/api\/deletions(\/|$)/, ["settings"]],
+  // Everything the import modules write: events with their leads and clients,
+  // inventory with its vendors, and recipes.
+  [/^\/api\/imports(\/|$)/, ["events", "leads", "clients", "proposals", "sales", "tasks", "inventory", "vendors", "kitchen", "production"]],
+  // Roles and permissions change what everyone may see; removing a role moves
+  // the people who hold it, so their sessions re-check too.
+  [/^\/api\/roles(\/|$)/, ["settings", "users", "staff"]],
   [/^\/api\/(settings|permissions)(\/|$)/, ["settings"]],
   // The App analytics collection switch.
   [/^\/api\/app-usage(\/|$)/, ["settings"]],
   [/^\/api\/notes(\/|$)/, ["notes"]],
-  [/^\/api\/layout(\/|$)/, ["layout"]],
+  [/^\/api\/(layout|layout-palette)(\/|$)/, ["layout"]],
   [/^\/api\/copy(\/|$)/, ["copy"]],
 ];
 export function routeAreas(path: string): ChangeArea[] | null {
@@ -218,7 +262,7 @@ export function announceChanges(
       c.res.status >= 300
     )
       return;
-    if (c.get("unchanged") || NO_PING.some((pattern) => pattern.test(c.req.path))) {
+    if (c.get("unchanged") || pingsNobody(c.req.path)) {
       setAreasHeader(c, []);
       return;
     }

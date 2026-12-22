@@ -29,7 +29,6 @@ import { authConfigSchema, trackingNoticeSchema, userSchema } from "../../shared
 import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
-import { recordSchemas } from "../../shared/records";
 import {
   clientSchema,
   venueSchema,
@@ -245,10 +244,6 @@ export function responseSchema(
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
     return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : userSchema;
-  if (resource === "demo") {
-    const schema = recordSchemas[id as keyof typeof recordSchemas];
-    if (schema) return method === "GET" ? schema.array() : schema;
-  }
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();

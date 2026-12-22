@@ -139,8 +139,6 @@ export async function seedDatabase(value: string | undefined, mode?: string) {
         .insert(schema.venueAreas)
         .values({ id: seedId(6, 1), venueId: seedId(5, 1), name: "Garden" })
         .onConflictDoNothing();
-      // Prototype proposals, vendors and purchase orders still have no durable
-      // tables. Their demo endpoints retain the original fixtures until those modules land.
       for (const [i, row] of fixtures.events.entries()) {
         await tx
           .insert(schema.events)
