@@ -5151,6 +5151,11 @@
     "structured-beo.menu.kitchen-note-menu": [],
     "structured-beo.menu.none": [],
     "structured-beo.menu.other": [],
+    "structured-beo.not-printing.hint": [],
+    "structured-beo.not-printing.label": [],
+    "structured-beo.not-printing.names": [
+      "names"
+    ],
     "structured-beo.note.add": [],
     "structured-beo.note.edit": [
       "name"

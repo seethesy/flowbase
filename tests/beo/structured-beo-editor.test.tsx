@@ -58,8 +58,8 @@ function mount(view: BeoView, { holder = null, structured = olderBeo(view) }: { 
     { path: "/events/:id/beo/:beoId/edit", element: <><Link to="/elsewhere">Elsewhere</Link><EventBeoEditorPage /></> },
     { path: "/elsewhere", element: <p>Another page</p> },
   ], { initialEntries: [`/events/${BEO_IDS.event}/beo/${BEO_IDS.beo}/edit`] });
-  render(<QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={router} /></TestAuth></QueryClientProvider>);
-  return { user: userEvent.setup() };
+  const { container } = render(<QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={router} /></TestAuth></QueryClientProvider>);
+  return { user: userEvent.setup(), container };
 }
 const section = (name: string) => screen.findByRole("region", { name });
 
@@ -143,10 +143,48 @@ it("says who is editing, and lets a second person take over", async () => {
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Additional notes" })).toBeEnabled());
 });
 
-it("opens a BEO with almost nothing in it the same way", async () => {
+const everySection = [
+  "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Inventory pull lists", "Photos", "Custom sections", "Additional notes",
+];
+it("shows every section of a BEO with almost nothing in it, each marked as not printing", async () => {
   mount(emptyBeoView());
   const page = await section("BEO document");
-  expect(await within(page).findByRole("region", { name: "Event summary" })).toBeInTheDocument();
+  await within(page).findByRole("region", { name: "Event summary" });
+  for (const name of everySection) expect(within(within(page).getByRole("region", { name })).getByText("Not printing"), name).toBeInTheDocument();
   expect(within(page).getByRole("textbox", { name: "Additional notes" })).toHaveValue("");
   expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+});
+
+it("takes the mark off a section as soon as it has something in it, and puts it back once it is empty again", async () => {
+  const { user } = mount(emptyBeoView());
+  const notes = await screen.findByRole("textbox", { name: "Additional notes" });
+  await waitFor(() => expect(notes).toBeEnabled());
+  const card = within(await section("Additional notes"));
+  await user.type(notes, "TBD");
+  expect(card.getByText("Not printing")).toBeInTheDocument();
+  await user.clear(notes);
+  await user.type(notes, "Bring ice");
+  expect(card.queryByText("Not printing")).not.toBeInTheDocument();
+  await user.clear(notes);
+  expect(card.getByText("Not printing")).toBeInTheDocument();
+});
+
+it("marks each custom section and locked text with nothing in it, and none that has something", async () => {
+  const structured = olderBeo(beoView());
+  const paragraph = (text: string) => ({ type: "doc" as const, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] });
+  const { context } = structured;
+  const locked = (id: string, text: string) => ({ id, kind: "locked" as const, name: id, repeat: false, content: paragraph(text) });
+  const { container } = mount(beoView(), { structured: { ...structured, context: {
+    ...context,
+    template: { ...context.template, content: { ...context.template.content, blocks: [locked("Welcome", "House rules apply"), locked("Reach", "{Email}"), ...context.template.content.blocks] } },
+    document: { ...context.document, customSections: [
+      { id: "c1", title: "Parking", content: paragraph("Use the side gate"), lines: [] },
+      { id: "c2", title: "Loading", content: paragraph(""), lines: [] },
+    ] },
+  } } });
+  const custom = within(await section("Custom sections"));
+  expect(custom.getAllByText("Not printing")).toHaveLength(1);
+  expect(within(container.querySelector<HTMLElement>("#custom-c2")!).getByText("Not printing")).toBeInTheDocument();
+  expect(within(await section("Locked text")).getAllByText("Not printing")).toHaveLength(1);
+  expect(within(await section("Menu")).queryByText("Not printing")).not.toBeInTheDocument();
 });

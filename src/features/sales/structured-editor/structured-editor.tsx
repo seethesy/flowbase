@@ -711,7 +711,11 @@ function ScheduleEditor({ rows, editable, onChange }: { rows: ScheduleRow[]; edi
 export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), title: "New section", content: rich.doc(rich.p("")), lines: [] });
 
 // A BEO's custom sections have no priced lines (`priced` false).
-export function CustomSections({ document, editable, onChange, priced = true }: Pick<BlockProps, "document" | "editable" | "onChange"> & { priced?: boolean }) {
+// `mark` is shown beside a section's title (the BEO says which don't print).
+export function CustomSections({ document, editable, onChange, priced = true, mark }: Pick<BlockProps, "document" | "editable" | "onChange"> & {
+  priced?: boolean;
+  mark?: (section: CustomSection) => ReactNode;
+}) {
   // On a phone the text shows as text until tapped, and the priced
   // lines are rows that open a sheet.
   const phone = usePhone();
@@ -725,6 +729,7 @@ export function CustomSections({ document, editable, onChange, priced = true }: 
           <div className="structured-custom-head">
             <input aria-label={`Title of custom section ${index + 1}`} value={section.title} maxLength={200} disabled={!editable}
               onChange={(event) => update(index, { title: event.target.value })} />
+            {mark?.(section)}
             <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${section.title || `custom section ${index + 1}`}`} disabled={!editable}
               onClick={() => onChange({ ...document, customSections: sections.filter((_, at) => at !== index) })}><Trash2 size={14} aria-hidden /></Button>
           </div>
