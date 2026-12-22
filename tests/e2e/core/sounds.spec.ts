@@ -56,14 +56,14 @@ test("a filter press plays Pop once, by mouse or keyboard; a sidebar link plays 
   await expectHeard(page, ["page"]);
 });
 
-test("Export CSV, New lead, Invite staff, Add design and Cancel in an add form each play one Pop", async ({ page }) => {
+test("Export CSV, New lead, Invite staff, Add design and the button that closes their form each play one Pop", async ({ page }) => {
   // A client to export: an empty list has no table.
   await browserDb((db) => db.insert(clients).values({ name: "Synthetic Gala", kind: "organization" }));
-  for (const { path, name } of [
-    { path: "/sales/network", name: "Export CSV" },
-    { path: "/leads", name: "New lead" },
-    { path: "/staff", name: "Invite staff" },
-    { path: "/marketing/overview", name: "Add design" },
+  for (const { path, name, close } of [
+    { path: "/sales/network", name: "Export CSV", close: null },
+    { path: "/leads", name: "New lead", close: "Cancel" },
+    { path: "/staff", name: "Invite staff", close: "Close" },
+    { path: "/marketing/overview", name: "Add design", close: "Cancel" },
   ]) {
     await page.goto(`/#${path}`);
     const button = page.getByRole("button", { name, exact: true }).first();
@@ -71,10 +71,11 @@ test("Export CSV, New lead, Invite staff, Add design and Cancel in an add form e
     await forget(page);
     await button.click();
     await expectHeard(page, ["pop"]);
-    if (name === "Export CSV") continue;
+    if (!close) continue;
     const form = page.getByRole("dialog");
     await forget(page);
-    await form.getByRole("button", { name: "Cancel" }).click();
+    // The footer's, after the ✕ in the head.
+    await form.getByRole("button", { name: close, exact: true }).last().click();
     await expect(form).toHaveCount(0);
     await expectHeard(page, ["pop"]);
   }
