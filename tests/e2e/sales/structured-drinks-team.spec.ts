@@ -17,7 +17,7 @@ const server = "f0000000-0000-4000-8000-0000000005c2";
 async function seed() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 45, endTime: "22:00" }] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(s.proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     const [vodka] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic rail vodka", unit: "bottle" });
     const [lemonade] = await db.insert(s.recipes).values({ name: "Synthetic lemonade", category: "Drinks" }).returning();
     await db.insert(s.drinkPackages).values([

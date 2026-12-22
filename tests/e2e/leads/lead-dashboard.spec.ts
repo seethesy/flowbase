@@ -10,7 +10,7 @@ import { expectNoCrowding } from "../no-crowding";
 // Closed value is the lead's proposal totals (current versions).
 async function seedProposal(leadId: string, totalCents: number) {
   await browserDb(async (db) => {
-    const [proposal] = await db.insert(schema.proposals).values({ leadId, title: "Proposal", stage: "closed" }).returning({ id: schema.proposals.id });
+    const [proposal] = await db.insert(schema.proposals).values({ leadId, title: "Proposal" }).returning({ id: schema.proposals.id });
     const [version] = await db.insert(schema.proposalVersions).values({
       proposalId: proposal.id,
       number: 1,

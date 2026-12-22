@@ -140,7 +140,7 @@ const invoiceId = "e5400000-0000-4000-8000-000000008551";
 
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: longTitle, stage: "negotiation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: longTitle }));
 }
 
 test("Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {

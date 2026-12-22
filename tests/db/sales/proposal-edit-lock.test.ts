@@ -5,7 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { leadOfEvent } from "../lead-of-event";
-import { proposalEditLocks, proposals, users } from "../../../worker/db/schema";
+import { leads, proposalEditLocks, users } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { takeProposalEditLock } from "../../../worker/records/sales/proposal-edit-locks";
 import type { RunWithDb } from "../../../worker/hono";
@@ -94,10 +94,10 @@ describe("one editor at a time", () => {
     expect((await takeProposalEditLock(db, people.mia, proposal.id, { takeOver: false }, later)).mine).toBe(true);
   });
 
-  it("refuses editing without proposal rights, and a Lost proposal (409)", async () => {
+  it("refuses editing without proposal rights, and a Lost lead's proposal (409)", async () => {
     const proposal = await setup();
     await kit("POST", lockPath(proposal.id), {}, 403);
-    await db.update(proposals).set({ stage: "lost" }).where(eq(proposals.id, proposal.id));
+    await db.update(leads).set({ status: "lost" }).where(eq(leads.id, proposal.leadId));
     await sam("POST", lockPath(proposal.id), {}, 409);
   });
 });

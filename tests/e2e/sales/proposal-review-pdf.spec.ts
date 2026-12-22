@@ -17,7 +17,7 @@ test("a PDF-only proposal version opens the review with its fields filled", asyn
   const pdf = Buffer.from(await syntheticPdf(syntheticBulletedProposal("•")));
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Holiday proposal", stage: "p_creation" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Holiday proposal" });
     await db.insert(s.proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready",
       pdf: { key: `proposal/${proposalId}/${versionId}/proposal.pdf`, fileName: "proposal.pdf", contentType: PDF_TYPE, size: pdf.length }, completedAt: new Date() });
     await db.update(s.proposals).set({ currentVersionId: versionId }).where(eq(s.proposals.id, proposalId));

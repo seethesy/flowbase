@@ -104,7 +104,6 @@ async function setUp(edit: (document: StructuredDocument) => StructuredDocument 
     schedule: [{ id: "row1", time: "7pm", description: "Doors open" }],
   });
   await saveVersion(proposal.id, document);
-  await db.update(schema.proposals).set({ stage: "closing" }).where(eq(schema.proposals.id, proposal.id));
   return { event, proposal, document };
 }
 const structured = (eventId: string) => send<StructuredBeo>("GET", `/api/events/${eventId}/beo/structured`);

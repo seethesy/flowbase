@@ -2921,6 +2921,7 @@
     "leads.contracts.event": [],
     "leads.contracts.file": [],
     "leads.contracts.open-file": [],
+    "leads.contracts.proposal": [],
     "leads.contracts.signed": [],
     "leads.contracts.title": [],
     "leads.financials.empty": [],

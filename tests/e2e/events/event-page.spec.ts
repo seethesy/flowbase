@@ -140,7 +140,7 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   const proposalId = "f0000000-0000-4000-8000-000000000899";
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation", active: true });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true });
   });
   await page.goto(`/#/events/${fallGala().id}`);
   const proposals = card(page, "Proposals");

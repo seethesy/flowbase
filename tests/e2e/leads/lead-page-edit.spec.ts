@@ -102,9 +102,9 @@ test("a saved edit stays as the status moves, and Lost keeps its reason on the S
   await choose(leadStatus(page), { label: "Pitching" });
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
   await choose(leadStatus(page), { label: "Lost" });
-  // A confirm dialog with an optional reason, not the browser's prompt.
+  // A confirm dialog that asks why, not the browser's prompt.
   const lost = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
-  await lost.getByRole("textbox", { name: "Reason (optional)" }).fill("Booked another caterer");
+  await lost.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked another caterer");
   await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "lost");
   await expect(card(page, "Source")).toContainText("Booked another caterer");

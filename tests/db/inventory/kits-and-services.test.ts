@@ -156,7 +156,7 @@ async function eventWith(lines: Line[], { status = "preparation", guests = 80 }:
     .returning();
   const [proposal] = await db
     .insert(schema.proposals)
-    .values({ leadId: await leadOfEvent(db, event.id), clientId: owner.id, title: "Holiday", stage: "closed" })
+    .values({ leadId: await leadOfEvent(db, event.id), clientId: owner.id, title: "Holiday" })
     .returning();
   const [version] = await db
     .insert(schema.proposalVersions)

@@ -67,8 +67,6 @@ describe("Archive and Lost", () => {
     await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
     fireEvent.click(screen.getByRole("button", { name: "Mark lost" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter why it was lost.");
-
-    act(() => { answer = confirmLost({ name: "Fall gala" }); });
     fireEvent.change(await screen.findByRole("textbox", { name: "Why was it lost?" }), { target: { value: "  Went elsewhere " } });
     fireEvent.click(screen.getByRole("button", { name: "Mark lost" }));
     await expect(answer).resolves.toBe("Went elsewhere");

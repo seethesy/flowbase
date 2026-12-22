@@ -995,9 +995,9 @@ describe("creating from the list pages needs the permission", () => {
 // the confirmed mapping first, the mapping applied to the event's records, the
 // source shown, and one BEO whoever presses: an existing one is never replaced.
 describe("generating the BEO from a proposal", () => {
-  async function proposalFor(event: FlowEvent, stage: "negotiation" | "p_sent" | "closing" | "closed" = "closing", reviewed = true) {
+  async function proposalFor(event: FlowEvent, reviewed = true) {
     const [proposal] = await db.insert(schema.proposals)
-      .values({ leadId: await leadOfEvent(db, event.id), clientId: event.client!.id, title: "Gala proposal", stage, assignedSalespersonId: people.sam }).returning();
+      .values({ leadId: await leadOfEvent(db, event.id), clientId: event.client!.id, title: "Gala proposal", assignedSalespersonId: people.sam }).returning();
     const [version] = await db.insert(schema.proposalVersions).values({
       proposalId: proposal.id, number: 2, status: "ready", completedAt: new Date(),
       docx: { key: `proposal/${proposal.id}/v2.docx`, fileName: "Gala v2.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 },
@@ -1036,7 +1036,7 @@ describe("generating the BEO from a proposal", () => {
 
   it("asks for the reviewed mapping first", async () => {
     const event = await seed();
-    const proposal = await proposalFor(event, "closing", false);
+    const proposal = await proposalFor(event, false);
     const response = await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {});
     expect(response.status).toBe(409);
     expect(await response.text()).toContain("MAPPING_REQUIRED");
@@ -1045,7 +1045,7 @@ describe("generating the BEO from a proposal", () => {
 
   it("creates the BEO from the mapping, shows the source, and refuses to make it again", async () => {
     const event = await seed();
-    const proposal = await proposalFor(event, "closed");
+    const proposal = await proposalFor(event);
     const beo = await generate(proposal.id);
     expect(beo).toMatchObject({ exists: true, status: "working_on", source: { proposalId: proposal.id, title: "Gala proposal", version: 2 } });
     expect(beo.content.summary.guestCount).toBe(120);

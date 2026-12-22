@@ -5,7 +5,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
-import { contracts, proposals, proposalVersions } from "../../../worker/db/schema";
+import { contracts, leads, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 
 // The Proposals library as the seeded Admin on the real Worker and
@@ -21,7 +21,7 @@ async function seedLibrary() {
   await seedRecords({ clients: [juniper()], events: [fallGala(), { ...fallGala(), id: brunch.event, title: "Spring brunch", date: "2027-03-14" }] });
   await browserDb(async (db) => {
     await db.insert(proposals).values([
-      { id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closed", active: true },
+      { id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true },
       { id: brunch.proposal, leadId: leadIdOf(brunch.event), clientId: juniper().id, title: "Brunch proposal", active: true },
     ]);
     await db.insert(proposalVersions).values([
@@ -71,6 +71,29 @@ test("lists one file per event with labels, links, search and the upload-date fi
   await expect(galaRow).toBeVisible();
   await choose(page.getByLabel("Uploaded"), { label: "Last 7 days" });
   await expect(galaRow).toBeVisible();
+});
+
+test("filters by the status of the proposal's lead", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedLibrary();
+  await browserDb((db) => db.update(leads).set({ status: "negotiation" }).where(eq(leads.id, leadIdOf(brunch.event))));
+  await page.goto("/#/proposals");
+  const rows = page.getByRole("table", { name: "Proposal files" }).locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  const status = page.getByRole("combobox", { name: "Lead status" });
+  await choose(status, { label: "Negotiation" });
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Brunch proposal");
+  await choose(status, { label: "Closed" });
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Gala proposal");
+  await choose(status, { label: "P Sent" });
+  await expect(page.getByText("No proposals", { exact: true })).toBeVisible();
+  await choose(status, { label: "All statuses" });
+  await expect(rows).toHaveCount(2);
+  await startEditing(page);
+  await expectNoCrowding(page.locator('.filter-row[data-filter-row="proposals.library.files"]'));
+  await cancelEditing(page);
 });
 
 test("names can't be edited in the library; they change on the event page", async ({ page }) => {

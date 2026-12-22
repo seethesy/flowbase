@@ -56,11 +56,11 @@ async function seed(
     // The record's proposals, each with a current version priced at
     // this total (null: an uploaded version, no pricing); lost ones too.
     proposalTotals?: (number | null)[];
-    lostProposalTotal?: number;
+    deletedProposalTotal?: number;
   },
 ) {
   n += 1;
-  const { status, booked, respondedAfterHours, salesperson, proposalTotals = [], lostProposalTotal, ...intake } = lead;
+  const { status, booked, respondedAfterHours, salesperson, proposalTotals = [], deletedProposalTotal, ...intake } = lead;
   const receivedAt = intake.receivedAt ?? "2026-10-10T15:00:00.000Z";
   const { id } = await createLead(
     db,
@@ -95,11 +95,11 @@ async function seed(
     })
     .where(eq(leads.id, id));
   const proposalsOf = [
-    ...proposalTotals.map((total) => ({ total, stage: "closed" as const })),
-    ...(lostProposalTotal === undefined ? [] : [{ total: lostProposalTotal, stage: "lost" as const }]),
+    ...proposalTotals.map((total) => ({ total, archivedAt: null })),
+    ...(deletedProposalTotal === undefined ? [] : [{ total: deletedProposalTotal, archivedAt: new Date(receivedAt) }]),
   ];
-  for (const [index, { total, stage }] of proposalsOf.entries()) {
-    const [proposal] = await db.insert(proposals).values({ leadId: id, title: `Proposal ${n}.${index}`, stage }).returning({ id: proposals.id });
+  for (const [index, { total, archivedAt }] of proposalsOf.entries()) {
+    const [proposal] = await db.insert(proposals).values({ leadId: id, title: `Proposal ${n}.${index}`, archivedAt }).returning({ id: proposals.id });
     const [version] = await db.insert(proposalVersions).values({
       proposalId: proposal.id,
       number: 1,
@@ -128,11 +128,11 @@ beforeEach(async () => {
   await db.execute(clearTables);
   // Budgets no longer count: closed value is proposal totals.
   await seed({ purchased: true, budget: "$50k", booked: true, respondedAfterHours: 1, salesperson: people.sam,
-    proposalTotals: [1_000_000], lostProposalTotal: 999_999 });
+    proposalTotals: [1_000_000], deletedProposalTotal: 999_999 });
   await seed({ booked: true, respondedAfterHours: 3, salesperson: people.sue, proposalTotals: [500_000, 250_000, null] });
   await seed({ budget: "$5,000", salesperson: people.sam, proposalTotals: [300_000] });
   await seed({ source: "Thumbtack", channel: "webhook", status: "pitching", respondedAfterHours: 2, salesperson: people.sue });
-  await seed({ source: "Thumbtack", channel: "webhook", status: "lost" });
+  await seed({ source: "Thumbtack", channel: "webhook", status: "lost", proposalTotals: [777_777] });
   // Outside the range.
   await seed({ budget: "$90,000", receivedAt: "2026-09-15T15:00:00.000Z" });
 });

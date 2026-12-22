@@ -5,7 +5,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
-import { beos, proposals, proposalVersions } from "../../../worker/db/schema";
+import { beos, leads, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";
 import { answerDialog } from "../dialog";
@@ -14,23 +14,25 @@ import { PDFDocument } from "pdf-lib";
 
 // A proposal's own page with a PDF view and toolbar; its
 // Edit fields with synced event details and priced lines that total
-// themselves; moving to Closing asks only for a payment method. As
+// themselves; its lead moving to Closing asks only for a payment method. As
 // the seeded Admin. E2E has no file storage: the signed storage link is
 // answered here.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000419", v1: "a0000000-0000-4000-8000-000000004191" };
 const template = Buffer.from(syntheticProposalTemplate());
 
-async function seedProposal(stage: "negotiation" | "lost" = "negotiation") {
+async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage,
-      ...(stage === "lost" && { lostReason: "Went elsewhere" }) });
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
     await db.update(proposals).set({ currentVersionId: gala.v1 }).where(eq(proposals.id, gala.proposal));
   });
 }
+
+const loseLead = () =>
+  browserDb((db) => db.update(leads).set({ status: "lost", lostReason: "Went elsewhere" }).where(eq(leads.id, leadIdOf(fallGala().id))));
 
 test("a proposal opens on its own page with the PDF, More and its rail; old links land there", async ({ page }) => {
   // Laying the .docx out and drawing its pages takes longer than a usual step.
@@ -109,20 +111,21 @@ test("Edit shows synced event details and priced lines whose totals update as ty
   await expect(main.getByLabel("Proposal PDF")).toBeVisible();
 });
 
-test("a stage that takes no versions refuses Upload with the existing message", async ({ page }) => {
-  await seedProposal("lost");
+test("a Lost lead's proposal refuses Upload and says why", async ({ page }) => {
+  await seedProposal();
+  await loseLead();
   await page.goto(`/#/proposals/${gala.proposal}`);
   await page.locator('[data-block-id="versions"]').getByRole("button", { name: "Upload", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "A Lost proposal takes no new versions." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "This proposal's lead is Lost, so it takes no new versions." })).toBeVisible();
 });
 
 const second = "f0000000-0000-4000-8000-000000000611";
 const v3 = "a0000000-0000-4000-8000-000000006113";
-async function seedOptionA({ stage = "negotiation" as "negotiation" | "closing", beo = false } = {}) {
+async function seedOptionA({ beo = false } = {}) {
   await seedProposal();
   await browserDb(async (db) => {
-    await db.update(proposals).set({ active: true, stage }).where(eq(proposals.id, gala.proposal));
-    await db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal", stage: "p_creation" });
+    await db.update(proposals).set({ active: true }).where(eq(proposals.id, gala.proposal));
+    await db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal" });
     if (beo) {
       await db.insert(proposalVersions).values({ id: v3, proposalId: gala.proposal, number: 3, status: "ready", completedAt: new Date(),
         docx: { key: "proposal/gala/v3/proposal.docx", fileName: "Gala v3.docx", contentType: DOCX_TYPE, size: template.length } });
@@ -131,18 +134,16 @@ async function seedOptionA({ stage = "negotiation" as "negotiation" | "closing",
   });
 }
 
-test("the proposal page in Option A: Status bubble, Active proposal or Make active, More, no old cards, rail order", async ({ page }) => {
+test("the proposal page in Option A: no status, Active proposal or Make active, More, no old cards, rail order", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedOptionA();
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
-  // Status, never Stage. Shown once, as the header's bubble;
-  // the glance and Proposal details don't repeat it.
-  await expect(page.getByRole("combobox", { name: "Proposal status" })).toHaveAttribute("data-value", "negotiation");
-  await expect(main.locator(".glance-tiles .status-pill--negotiation")).toHaveCount(0);
-  await expect(main.locator('[data-block-id="proposal-facts"] .status-pill--negotiation')).toHaveCount(0);
-  await expect(main.locator('[data-glance="stage"]')).toHaveCount(0);
+  // A proposal has no status of its own: none in the header, the glance or the details.
+  await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
+  for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles", '[data-block-id="proposal-facts"]'])
+    await expect(page.locator(`${part} .status-pill`)).toHaveCount(0);
   await expect(main.locator('[data-block-id="proposal-facts"]').getByText("Status", { exact: true })).toHaveCount(0);
   await expect(main.getByText(/\bStage\b/)).toHaveCount(0);
   // The glance: Event, Client, Total, Version and BEO.
@@ -177,29 +178,9 @@ test("the proposal page in Option A: Status bubble, Active proposal or Make acti
   await expect(page.getByRole("button", { name: "Make Gala proposal the active proposal" })).toBeVisible();
 });
 
-test("Lost asks why; Closing asks for a payment method; P Creation needs no form", async ({ page }) => {
-  await seedOptionA();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const status = page.getByRole("combobox", { name: "Proposal status" });
-  await choose(status, { label: "P Creation" });
-  await expect(status).toHaveAttribute("data-value", "p_creation");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await choose(status, { label: "Closing" });
-  const closing = page.getByRole("alertdialog");
-  await expect(closing).toContainText("Move to Closing?");
-  await closing.getByRole("button", { name: "Confirm" }).click();
-  await expect(status).toHaveAttribute("data-value", "closing");
-  await choose(status, { label: "Lost" });
-  const lost = page.getByRole("dialog", { name: "Mark this proposal Lost?" });
-  await lost.getByLabel("Why was it lost? *").fill("Went elsewhere");
-  await lost.getByRole("button", { name: "Mark lost" }).click();
-  await expect(page.getByTestId("proposal-status")).toHaveText("Lost");
-  await expect(page.locator('[data-block-id="proposal-facts"]')).toContainText("Lost: Went elsewhere");
-});
-
 test("a BEO built from v3 shows on the tile, and Documents › BEO opens it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedOptionA({ stage: "closing", beo: true });
+  await seedOptionA({ beo: true });
   await page.goto(`/#/proposals/${gala.proposal}`);
   // The BEO, and the version it was built from.
   const tile = page.locator('[data-glance="beo"]');
@@ -220,7 +201,7 @@ test("a BEO built from v3 shows on the tile, and Documents › BEO opens it", as
 // event's menu, with this proposal marked when it is the active one.
 test("the header shows Edit, Documents and More; Documents opens the BEO, whose Documents leads back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedOptionA({ stage: "closing", beo: true });
+  await seedOptionA({ beo: true });
   await page.goto(`/#/proposals/${gala.proposal}`);
   const header = page.locator('[data-page-header="proposals.detail"]');
   await expect(header.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
@@ -347,7 +328,7 @@ test("Print prints the proposal's PDF in place, spinning while it is fetched", a
 test("Edit on a proposal with no version opens the editor from the default template", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
-  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "p_creation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }));
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
   await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
@@ -363,13 +344,14 @@ test("Edit on a proposal with no version opens the editor from the default templ
 // A greyed-out More item says why, as its tooltip.
 test("disabled More items explain themselves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedProposal("lost");
+  await seedProposal();
+  await loseLead();
   await page.goto(`/#/proposals/${gala.proposal}`);
   await page.getByRole("combobox", { name: "More" }).click();
   const list = page.getByRole("listbox").last();
   const upload = list.getByRole("option", { name: "Upload new version" });
   await expect(upload).toHaveAttribute("aria-disabled", "true");
-  await expect(upload).toHaveAttribute("title", "A Lost proposal takes no new versions.");
+  await expect(upload).toHaveAttribute("title", "This proposal's lead is Lost, so it takes no new versions.");
   // Items that can be chosen carry no tooltip.
   await expect(list.getByRole("option", { name: "Download" })).not.toHaveAttribute("title", /./);
   await page.keyboard.press("Escape");

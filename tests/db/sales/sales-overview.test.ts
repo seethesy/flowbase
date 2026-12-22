@@ -35,7 +35,7 @@ let n = 0;
 // and Preparation; `finished` for an event that is over).
 async function record(options: {
   status: LeadStatus; startsAt: string; closedOn?: string; owner?: string; finished?: boolean;
-  proposal?: { stage: "p_sent" | "negotiation" | "closed" | "lost"; totalCents: number };
+  proposal?: { totalCents: number };
   contract?: boolean;
 }) {
   n += 1;
@@ -54,7 +54,7 @@ async function record(options: {
   if (options.closedOn)
     await db.insert(s.leadStatusHistory).values({ leadId: lead.id, fromStatus: "closing", toStatus: "closed", createdAt: day(options.closedOn) });
   if (options.proposal) {
-    const [proposal] = await db.insert(s.proposals).values({ leadId: lead.id, title: `Proposal ${n}`, stage: options.proposal.stage }).returning();
+    const [proposal] = await db.insert(s.proposals).values({ leadId: lead.id, title: `Proposal ${n}`, active: true }).returning();
     const [version] = await db.insert(s.proposalVersions).values({
       proposalId: proposal.id, number: 1, status: "ready", completedAt: day("2026-10-01"),
       docx: { key: `p/${proposal.id}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
@@ -83,15 +83,15 @@ afterAll(async () => {
 describe("Sales overview", () => {
   it("adds up the four tiles and lists what needs action, soonest first", async () => {
     // Booked this month at $10,000; one booked last month doesn't count.
-    await record({ status: "closed", startsAt: "2026-12-01", closedOn: "2026-10-05", proposal: { stage: "closed", totalCents: 1_000_000 }, contract: true });
-    await record({ status: "closed", startsAt: "2026-12-02", closedOn: "2026-09-20", proposal: { stage: "closed", totalCents: 400_000 }, contract: true });
-    // Open proposals: $3,000 waiting on a reply and $2,000 in negotiation; a lost one doesn't count.
-    const sent = await record({ status: "p_sent", startsAt: "2026-11-20", proposal: { stage: "p_sent", totalCents: 300_000 } });
-    await record({ status: "negotiation", startsAt: "2026-11-25", proposal: { stage: "negotiation", totalCents: 200_000 } });
-    await record({ status: "lost", startsAt: "2026-11-26", proposal: { stage: "lost", totalCents: 999_999 } });
+    await record({ status: "closed", startsAt: "2026-12-01", closedOn: "2026-10-05", proposal: { totalCents: 1_000_000 }, contract: true });
+    await record({ status: "closed", startsAt: "2026-12-02", closedOn: "2026-09-20", proposal: { totalCents: 400_000 }, contract: true });
+    // Open proposals: $3,000 waiting on a reply and $2,000 in negotiation; a Lost lead's doesn't count.
+    const sent = await record({ status: "p_sent", startsAt: "2026-11-20", proposal: { totalCents: 300_000 } });
+    await record({ status: "negotiation", startsAt: "2026-11-25", proposal: { totalCents: 200_000 } });
+    await record({ status: "lost", startsAt: "2026-11-26", proposal: { totalCents: 999_999 } });
     // Closing with no signed contract, in 3 days; a Closing one with a contract isn't listed.
     const unsigned = await record({ status: "closing", startsAt: "2026-10-18" });
-    await record({ status: "closing", startsAt: "2026-10-19", proposal: { stage: "negotiation", totalCents: 100_000 }, contract: true });
+    await record({ status: "closing", startsAt: "2026-10-19", proposal: { totalCents: 100_000 }, contract: true });
     // Finished with an unpaid invoice: $7,425 less $5,000 paid.
     const { event: finished } = await record({ status: "closed", startsAt: "2026-10-10", finished: true });
     if (!finished) throw new Error("A Closed lead has its event.");

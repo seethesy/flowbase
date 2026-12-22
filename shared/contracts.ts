@@ -38,6 +38,8 @@ export const contractSchema = z.object({
   cardLast4: z.string().nullable(), attachmentId: id.nullable(),
 });
 export const contractListSchema = contractSchema.extend({
+  // The contract's file is the lead's (an older one's, the event's).
+  leadId: id, proposalTitle: z.string(),
   eventTitle: z.string(), clientName: z.string().nullable(), openAddendums: z.number().int(),
 });
 

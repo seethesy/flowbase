@@ -17,7 +17,7 @@ const ids = { proposal: "f0000000-0000-4000-8000-000000000337", version: "a00000
 async function seedReviewed() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closing" });
+    await db.insert(proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(proposalVersions).values({ id: ids.version, proposalId: ids.proposal, number: 3, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v3/proposal.docx", fileName: "Gala v3.docx", contentType: DOCX_TYPE, size: 10 } });
     await db.update(proposals).set({ currentVersionId: ids.version }).where(eq(proposals.id, ids.proposal));

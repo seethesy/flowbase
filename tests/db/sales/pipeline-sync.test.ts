@@ -12,9 +12,8 @@ import type { Lead } from "../../../shared/leads";
 import type { ProposalDetail } from "../../../shared/proposals";
 import type { BeoView } from "../../../shared/beo";
 
-// The lead is the one source for its proposals' client and salesperson, and
-// its status and its proposals' stages move together, both ways, without
-// looping. An event's BEO writes its guest count back to the event.
+// The lead is the one source for its proposals' client, salesperson and
+// status: a proposal has no status of its own. An event's BEO writes its guest count back to the event.
 // Synthetic people and records only.
 
 const url = process.env.DATABASE_URL;
@@ -73,8 +72,6 @@ const proposal = (id: string) => sam.send<ProposalDetail>("GET", `/api/proposals
 const record = (id: string) => sam.send<Lead>("GET", `/api/leads/${id}`);
 const setStatus = (lead: Lead, status: string, reason = "") =>
   admin.send<Lead>("POST", `/api/leads/${lead.id}/status`, { status, reason, override: true });
-const moveProposal = (id: string, stage: string, reason = "") =>
-  sam.send<ProposalDetail>("POST", `/api/proposals/${id}/stage`, { stage, reason });
 const statusRows = (leadId: string) =>
   db.select().from(schema.leadStatusHistory).where(eq(schema.leadStatusHistory.leadId, leadId));
 const stageRows = (proposalId: string) =>
@@ -150,64 +147,44 @@ describe("pipeline sync", () => {
     expect(audit.some((row) => JSON.stringify(row.changes).includes("120"))).toBe(true);
   });
 
-  it("moves the open proposal with the lead and the lead with the proposal", async () => {
-    const lead = await newLead();
-    const first = await newProposal(lead);
-    await moveProposal(first.id, "negotiation");
-    expect((await record(lead.id)).status).toBe("negotiation");
-    const leadRowsBefore = (await statusRows(lead.id)).length;
-    const stageRowsBefore = (await stageRows(first.id)).length;
-    await setStatus(lead, "closing");
-    expect((await proposal(first.id)).stage).toBe("closing");
-    // One row on each side for the change, none bounced back.
-    const leadRows = await statusRows(lead.id);
-    const proposalRows = await stageRows(first.id);
-    expect(leadRows).toHaveLength(leadRowsBefore + 1);
-    expect(proposalRows).toHaveLength(stageRowsBefore + 1);
-    expect(proposalRows.find((row) => row.toStage === "closing")).toMatchObject({ reason: "Synced from lead", manual: false });
-    // Moving the proposal back moves the lead back, once.
-    await moveProposal(first.id, "negotiation");
-    expect((await record(lead.id)).status).toBe("negotiation");
-    expect(await statusRows(lead.id)).toHaveLength(leadRowsBefore + 2);
-    expect(await stageRows(first.id)).toHaveLength(stageRowsBefore + 2);
-    expect((await statusRows(lead.id)).some((row) => row.toStatus === "negotiation" && row.reason === "Synced from proposal")).toBe(true);
-  });
-
-  it("moves only the primary proposal: the most recently created open one", async () => {
+  it("shows every proposal at its lead's status, and changes nothing on them when it moves", async () => {
     const lead = await newLead();
     const older = await newProposal(lead, "Plated");
     const newer = await newProposal(lead, "Buffet");
-    // Editing the older one doesn't make it the primary one.
-    await sam.send("PUT", `/api/proposals/${older.id}`, { title: "Plated dinner" });
-    await setStatus(lead, "negotiation");
-    expect((await proposal(newer.id)).stage).toBe("negotiation");
-    expect((await proposal(older.id)).stage).toBe("p_creation");
-  });
-
-  it("marks open proposals Lost with the lead's reason", async () => {
-    const lead = await newLead();
-    const first = await newProposal(lead, "Plated");
-    const second = await newProposal(lead, "Buffet");
-    await setStatus(lead, "lost", "Went with another caterer");
-    for (const id of [first.id, second.id]) {
-      const detail = await proposal(id);
-      expect(detail).toMatchObject({ stage: "lost", lostReason: "Went with another caterer" });
-      expect(detail.history[0]).toMatchObject({ to: "lost", reason: "Synced from lead", manual: false });
+    const stored = () => db.select().from(schema.proposals).where(eq(schema.proposals.leadId, lead.id)).orderBy(schema.proposals.createdAt);
+    const before = await stored();
+    for (const [status, reason] of [["negotiation", ""], ["closing", ""], ["lost", "Went with another caterer"]]) {
+      await setStatus(lead, status, reason);
+      for (const { id } of [older, newer]) expect((await proposal(id)).leadStatus).toBe(status);
     }
-    // The lead changed once: no row bounced back from the proposals.
-    expect((await statusRows(lead.id)).filter((row) => row.toStatus === "lost")).toHaveLength(1);
+    expect(await stored()).toEqual(before);
+    for (const { id } of [older, newer]) expect(await stageRows(id)).toEqual([]);
+    expect((await record(lead.id)).lostReason).toBe("Went with another caterer");
+    // One row for each of the lead's changes.
+    expect((await statusRows(lead.id)).map((row) => row.toStatus).filter((status) => ["negotiation", "closing", "lost"].includes(status)).sort())
+      .toEqual(["closing", "lost", "negotiation"]);
   });
 
-  it("moves the primary proposal to P Sent and Closed when the lead is moved there by hand", async () => {
+  it("keeps the statuses a proposal had while proposals had their own, readable in its history", async () => {
     const lead = await newLead();
     const first = await newProposal(lead);
-    await setStatus(lead, "p_sent");
-    expect((await proposal(first.id)).stage).toBe("p_sent");
-    await setStatus(lead, "closed");
+    // Stored by the time a proposal had a status: not the lead's now.
+    await db.update(schema.proposals).set({ stage: "closed", lostReason: "", sentAt: new Date("2026-11-01T12:00:00Z"), sentMethod: "email" }).where(eq(schema.proposals.id, first.id));
+    await db.insert(schema.proposalStageHistory).values([
+      { proposalId: first.id, fromStage: null, toStage: "p_creation", reason: "", manual: false, createdBy: people.sam, createdAt: new Date("2026-10-01T12:00:00Z") },
+      { proposalId: first.id, fromStage: "p_creation", toStage: "p_sent", reason: "By email", manual: true, createdBy: people.sam, createdAt: new Date("2026-11-01T12:00:00Z") },
+    ]);
+    const status = (await record(lead.id)).status;
     const detail = await proposal(first.id);
-    expect(detail.stage).toBe("closed");
-    expect(detail.history[0]).toMatchObject({ to: "closed", reason: "Synced from lead", manual: false });
-    // Nothing bounced back to the lead.
-    expect((await statusRows(lead.id)).filter((row) => row.toStatus === "closed")).toHaveLength(1);
+    expect(detail).toMatchObject({ leadStatus: status, sentAt: "2026-11-01T12:00:00.000Z", sentMethod: "email" });
+    expect(detail).not.toHaveProperty("stage");
+    expect(detail.history).toMatchObject([
+      { from: "p_creation", to: "p_sent", reason: "By email" },
+      { from: null, to: "p_creation" },
+    ]);
+    // Reading it, and moving the lead, leave the old record as it is.
+    await setStatus(lead, "negotiation");
+    expect(await stageRows(first.id)).toHaveLength(2);
+    expect((await record(lead.id)).status).toBe("negotiation");
   });
 });

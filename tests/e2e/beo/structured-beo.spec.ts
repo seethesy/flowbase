@@ -64,7 +64,7 @@ async function seed({ approved = false, lines = false, withRecipes = false } = {
       values: { guestCount: guests }, catering: { perGuestCents: 4_500, menuItems: menu(dishes), customItems: [] },
       schedule: [{ id: "row1", time: "6pm", description: "Doors open" }],
     });
-    await db.insert(s.proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closing" });
+    await db.insert(s.proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     const completedAt = new Date("2026-11-01T12:00:00Z");
     await db.insert(s.proposalVersions).values([
       { id: ids.v1, proposalId: ids.proposal, number: 1, status: "ready", pdf: file, completedAt, document: version("45", 8), templateVersionId: proposalTemplate.id },
