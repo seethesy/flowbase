@@ -603,7 +603,8 @@ export function recordMeets(record: PageLayout["record"], conditions: Condition[
 
 // A built-in card the code has nothing to put in right now (no payment
 // suggestions): its name and the shared empty look, so the card keeps its
-// place open, folded and after a reload.
+// place open, folded and after a reload. A block meant to stay blank holds an
+// empty fragment.
 function NothingInCard({ name }: { name: string }) {
   return (
     <section className="panel">

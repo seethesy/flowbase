@@ -81,7 +81,9 @@ test("facts saved as starting collapsed open showing, and a page's card look doe
   const doc = eventColumnsDoc();
   const blocks = doc.blocks.map((block) => (block.id === "at-a-glance"
     ? { ...block, fold: { allowed: true, start: "collapsed", stamp: "s1" }, style: { background: "#ffeeaa", shadow: "large" } } : block));
-  expect((await putLayout(page, KEY, { ...doc, blocks, defaults: { preset: "outline", accent: "#a91e34", inside: "roomy" } })).status).toBe(200);
+  // Page defaults go on the document as it is stored, in the current version.
+  const { layout } = (await putLayout(page, KEY, { ...doc, blocks })).body as { layout: object };
+  expect((await putLayout(page, KEY, { ...layout, defaults: { preset: "outline", accent: "#a91e34", inside: "roomy" } })).status).toBe(200);
   await page.reload();
   await expect(glance(page).locator(".glance-tile small")).toHaveText(["Staff", "Readiness"]);
   await expectPlain(glance(page));

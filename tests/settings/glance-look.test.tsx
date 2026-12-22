@@ -44,6 +44,14 @@ describe("a built-in card with nothing in it", () => {
   });
 });
 
+describe("a built-in block meant to stay blank", () => {
+  it("draws no empty card", () => {
+    render(<BlockContent pageKey="inventory.photos" block={block("filters")} content={new Map([["filters", <></>]])} record={null} builtinName="Photo filters" />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByText("Nothing here yet.")).toBeNull();
+  });
+});
+
 describe("what a folded card says beside its title", () => {
   it("is a table's row count, or a note's first line, and nothing for any other card", () => {
     expect(foldSummaryOf(holder("<table><tbody><tr></tr><tr></tr></tbody></table>"), false)).toEqual({ rows: 2 });
