@@ -593,7 +593,10 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
             </Dropdown>
           </Labelled>
           {heading(block.heading)}
-          <label className="template-check"><RoundCheck checked={block.optional} onChange={(event) => onChange({ ...block, optional: event.target.checked })} /> <T id="templates.settings.optional">Optional (printed only when it has lines)</T></label>
+          {/* A BEO never prints an empty section, so there is nothing to choose. */}
+          {documentType === "beo"
+            ? <p className="muted template-header-note"><T id="templates.settings.beo-empty-note">On BEOs a section with nothing in it isn't printed</T></p>
+            : <label className="template-check"><RoundCheck checked={block.optional} onChange={(event) => onChange({ ...block, optional: event.target.checked })} /> <T id="templates.settings.optional">Optional (printed only when it has lines)</T></label>}
           <Labelled label={<T id="templates.settings.aliases">Headings the import also recognises (comma separated)</T>}>
             <input aria-label="Also recognised headings" value={block.aliases.join(", ")}
               onChange={(event) => onChange({ ...block, aliases: event.target.value.split(",").map((one) => one.trim()).filter(Boolean) })} />

@@ -19,11 +19,17 @@ export type SavedBeo = {
   document?: StructuredBeo;
   // The keys of its files: the PDF and each picture.
   files?: string[];
+  // How the PDF was drawn (PDF_DRAWING).
+  drawing?: number;
   // The day it was saved, New York.
   savedOn?: string;
   syncedAt: string;
 };
 export type SavedFile = { key: string; blob: Blob };
+
+// Goes up when the app draws the same BEO differently, so the PDFs kept on
+// devices are made again and match their pages.
+export const PDF_DRAWING = 1;
 
 export const savedPdfKey = (eventId: string) => `beo-pdf:${eventId}`;
 export const pictureKey = (attachmentId: string) => `beo-picture:${attachmentId}`;
@@ -112,7 +118,7 @@ async function keep({ store, source }: Copies, userId: string, { event, beo, doc
   const links = Object.entries(document.context.pictures);
   const copy: SavedBeo = {
     eventId: event.id, event, beo, document, files: [pdfKey, ...links.map(([id]) => pictureKey(id))],
-    savedOn: before ? before.savedOn : businessToday(new Date(syncedAt)), syncedAt,
+    savedOn: before ? before.savedOn : businessToday(new Date(syncedAt)), syncedAt, drawing: PDF_DRAWING,
   };
   const here = await store.files(copy.files!);
   const fresh: SavedFile[] = [];
@@ -123,8 +129,8 @@ async function keep({ store, source }: Copies, userId: string, { event, beo, doc
     pictures.set(id, blob);
     if (!stored) fresh.push({ key: pictureKey(id), blob });
   }));
-  // The PDF is made again only when what it shows has changed.
-  if (!here.has(pdfKey) || !before?.document || drawnFrom(before.document) !== drawnFrom(document))
+  // The PDF is made again only when what it shows, or how, has changed.
+  if (!here.has(pdfKey) || !before?.document || before.drawing !== PDF_DRAWING || drawnFrom(before.document) !== drawnFrom(document))
     fresh.push({ key: pdfKey, blob: await source.pdf(document, pictures).catch(() => { throw new CopyError("incomplete"); }) });
   await store.put(userId, copy, fresh, Boolean(before));
   return copy;

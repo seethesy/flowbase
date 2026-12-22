@@ -203,7 +203,8 @@ describe("Kitchen › Overview", () => {
     beo: {
       // The tart's note was cleared on the BEO: no recipe note fills it.
       lineNotes: { "menu:m1": "Plate the jus last" },
-      kitchenNotes: { Desserts: "Plate at 9", "Entrées": "Fire at 7", Other: "  " },
+      // A placeholder is no note.
+      kitchenNotes: { Desserts: "Plate at 9", "Entrées": "Fire at 7", Other: "  ", Sides: "TBD" },
       timeline: [{ id: "t1", time: "18:00", what: "Synthetic doors open", who: "Captain" }],
     },
   });

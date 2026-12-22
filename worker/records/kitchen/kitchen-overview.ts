@@ -13,6 +13,7 @@ import {
   type KitchenOverview,
   type KitchenOverviewRow,
 } from "../../../shared/kitchen-overview";
+import { hasContent } from "../../../shared/beo-document";
 import { mayEditKitchenMenu } from "../../../shared/policy";
 import { beoLineKey, drinkLineKeys } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
@@ -165,7 +166,7 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
       return at < 0 ? "" : note(keys[at]);
     },
     groups: Object.entries(kitchenNotes)
-      .filter(([, text]) => text.trim())
+      .filter(([, text]) => hasContent(text))
       .sort(([a], [b]) => rank(a) - rank(b))
       .map(([group, text]) => ({
         group,
