@@ -86,12 +86,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### staff
 
-- `src/features/staff/`: availability, my-schedule, payroll, person-picker, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff, staffing-sheet, time-tracking
+- `src/features/staff/`: availability, completed-tasks, my-schedule, payroll, person-picker, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff, staffing-sheet, time-tracking
 - `worker/routes/staff/`: schedule, skills, staff-pay, staff, time-tracking
-- `worker/records/staff/`: availability, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
+- `worker/records/staff/`: availability, completed-tasks, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
-- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
-- Tests: `tests/staff/` (10), `tests/db/staff/` (8), `tests/e2e/staff/` (15)
+- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/completed-tasks.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
+- Tests: `tests/staff/` (11), `tests/db/staff/` (9), `tests/e2e/staff/` (16)
 
 ### tasks
 

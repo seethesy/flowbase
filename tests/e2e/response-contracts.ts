@@ -117,6 +117,7 @@ import {
   listValueSchema,
   settingsHistoryEntrySchema,
 } from "../../shared/settings";
+import { completedTasksSchema } from "../../shared/completed-tasks";
 import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
 import {
@@ -493,6 +494,7 @@ export function responseSchema(
     return !id && method === "GET" ? importLogSchema.array() : importLogSchema;
   }
   // A person's whole set of skills.
+  if (resource === "staff" && action === "completed-tasks") return completedTasksSchema;
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;

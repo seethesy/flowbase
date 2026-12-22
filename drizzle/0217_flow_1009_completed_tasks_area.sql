@@ -1,0 +1,2 @@
+ALTER TABLE "role_permissions" DROP CONSTRAINT "role_permissions_area_check";--> statement-breakpoint
+ALTER TABLE "role_permissions" ADD CONSTRAINT "role_permissions_area_check" CHECK ("role_permissions"."area" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs', 'completed_tasks'));

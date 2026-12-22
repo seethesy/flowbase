@@ -21,6 +21,7 @@ import { activeRoleKeys, roleKeySchema } from "../../../shared/access";
 type Role = string;
 import type { StaffMember, StaffUpdate } from "../../../shared/staff";
 import { staffApi } from "../../services/staff";
+import { CompletedTasksCard } from "./completed-tasks";
 import { messagesApi } from "../../services/messages";
 import { approvalsApi } from "../../services/approvals";
 import {
@@ -406,7 +407,7 @@ export function StaffDetail() {
 // secondary email and work texts; Staff directory write (staff.skills.write)
 // the skills; everyone else reads it.
 // The page's code-default columns, for its grid and its placeholder.
-const staffColumns = { above: ["at-a-glance"], columns: [["staff-skills", "staff-facts", "staff-positions", "staff-availability", "staff-proposal"], ["staff-details", "staff-notes"]], weights: [2, 1] };
+const staffColumns = { above: ["at-a-glance"], columns: [["completed-tasks", "staff-skills", "staff-facts", "staff-positions", "staff-availability", "staff-proposal"], ["staff-details", "staff-notes"]], weights: [2, 1] };
 
 export function StaffProfile({
   id,
@@ -774,6 +775,11 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
             status: member.hasAccount && (member.status === "pending" ? <T id="staff.glance.invite-pending">Invite pending</T> : <T id="staff.glance.invite-accepted">Invite accepted</T>),
           }} />
       </Block>
+      {(own || permissions.can("tasks.completed.read")) && (
+        <Block id="completed-tasks" name="Completed Tasks" w={6} h={12}>
+          <CompletedTasksCard id={member.id} />
+        </Block>
+      )}
       {/* the person's skills by category; Admins add and remove them. */}
       <Block id="staff-skills" name="Skills" w={6} h={10}>
         <StaffSkillsCard member={member} draft={draft?.skills ?? null}

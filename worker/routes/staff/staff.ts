@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { proposalRequestInputSchema, staffCreateSchema, staffUpdateSchema } from "../../../shared/staff";
 import { requestProposalBio } from "../../records/staff/proposal-bio";
+import { completedTasksOf } from "../../records/staff/completed-tasks";
 import { setStaffSkills } from "../../records/staff/skills";
 import { staffSkillsInputSchema } from "../../../shared/skills";
 import { requirePermission } from "../../auth";
@@ -34,6 +35,11 @@ export function staffRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/:id", requirePermission("staff.read"), async (c) => {
     const id = idParam(c, "Staff member");
     return c.json(await record(c, (db, actor) => getStaffMember(db, actor, id)));
+  });
+  // The tasks they finished: their own, or anyone's with tasks.completed.read.
+  routes.get("/:id/completed-tasks", requirePermission("staff.read"), async (c) => {
+    const id = idParam(c, "Staff member");
+    return c.json(await record(c, (db, actor) => completedTasksOf(db, actor, id)));
   });
   // A person's own proposal title and bio, for Admin approval.
   routes.post("/:id/proposal-request", requirePermission("staff.update_self"), async (c) => {

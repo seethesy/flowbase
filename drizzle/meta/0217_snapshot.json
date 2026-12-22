@@ -1,6 +1,6 @@
 {
-  "id": "a7afed6f-7ffc-4475-b004-06a02e097e8b",
-  "prevId": "907ed08a-af3e-4e4e-a1df-6250fedbea26",
+  "id": "22c688c3-00d3-4cd7-9edf-d2075d356f95",
+  "prevId": "a7afed6f-7ffc-4475-b004-06a02e097e8b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -380,7 +380,7 @@
       "checkConstraints": {
         "role_permissions_area_check": {
           "name": "role_permissions_area_check",
-          "value": "\"role_permissions\".\"area\" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs')"
+          "value": "\"role_permissions\".\"area\" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs', 'completed_tasks')"
         },
         "role_permissions_level_check": {
           "name": "role_permissions_level_check",

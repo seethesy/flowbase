@@ -137,6 +137,9 @@ export const actions = [
     // Admin, Technical, Sales Manager and Kitchen Lead.
     "tasks.triage",
     "tasks.templates",
+    // How many tasks someone else finished, on their staff page: Admin and
+    // Sales Manager.
+    "tasks.completed.read",
     // Role home and read-only operational summaries.
     "home.kitchen",
     "operations.read",
@@ -196,6 +199,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "tasks.delegate",
       "tasks.triage",
       "tasks.templates",
+      "tasks.completed.read",
       "reports.operations.read",
       "email_templates.manage",
     ]),

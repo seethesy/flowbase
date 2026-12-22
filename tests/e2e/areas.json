@@ -228,6 +228,7 @@
         "src/services/time-tracking.ts",
         "shared/staff-pay.ts",
         "shared/staff.ts",
+        "shared/completed-tasks.ts",
         "shared/skills.ts",
         "shared/schedule.ts",
         "shared/availability.ts",

@@ -5028,6 +5028,14 @@
     "staff.add-staff-form.staff-created": [],
     "staff.add-staff-form.title": [],
     "staff.availability.title": [],
+    "staff.completed-tasks.all": [],
+    "staff.completed-tasks.month": [],
+    "staff.completed-tasks.none": [],
+    "staff.completed-tasks.title": [],
+    "staff.completed-tasks.view-all": [
+      "count"
+    ],
+    "staff.completed-tasks.week": [],
     "staff.detail.message": [],
     "staff.glance.has-a-car": [],
     "staff.glance.invite-accepted": [],
@@ -7095,6 +7103,7 @@
     "staff.detail": {
       "blocks": [
         "at-a-glance",
+        "completed-tasks",
         "staff-availability",
         "staff-details",
         "staff-facts",
