@@ -41,7 +41,8 @@ import { eventDocLinkSchema, eventDocsSchema, eventHubSchema } from "../../share
 import { itemAllocationSchema, requirementSchema } from "../../shared/allocation";
 import { drinkPackageSchema, eventDrinksSchema } from "../../shared/drinks";
 import { eventCardStateSchema } from "../../shared/event-cards";
-import { beoSceneSchema, beoViewSchema, offlineBeosSchema } from "../../shared/beo";
+import { beoSceneSchema, beoViewSchema } from "../../shared/beo";
+import { offlineBeosSchema } from "../../shared/offline-beos";
 import { beoListRowSchema } from "../../shared/beo-list";
 import { beoImportResultSchema } from "../../shared/beo-import";
 import { structuredBeoSchema } from "../../shared/structured-beo";

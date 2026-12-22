@@ -3,7 +3,8 @@ import type { DocImage } from "../../../shared/doc-model";
 import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
 import type { StructuredBeo } from "../../../shared/structured-beo";
 import { useResource } from "../../app/useResource";
-import { cachedFile, pictureKey } from "../../offline/db";
+import { pictureKey } from "../../offline/copies";
+import { cachedFile } from "../../offline/db";
 import { beoApi } from "../../services/beo";
 import { saveBlob } from "../documents/export/download";
 import { beoFileName, type ExportFormat } from "../documents/export/file-names";
@@ -22,6 +23,16 @@ export async function beoPictures(urls: Record<string, string>): Promise<Map<str
     if (image) pictures.set(id, image);
   }));
   return pictures;
+}
+
+// The same from picture files at hand, by attachment id (the copy kept on this device).
+export async function beoRenderInputWith(beo: StructuredBeo, files: ReadonlyMap<string, Blob>): Promise<RenderInput> {
+  const pictures = new Map<string, DocImage>();
+  for (const [id, file] of files) {
+    const image = await imageFromBlob(file);
+    if (image) pictures.set(id, image);
+  }
+  return renderInputOf(beo.context, beo.context.document, pictures);
 }
 
 export const beoRenderInput = async (beo: StructuredBeo): Promise<RenderInput> =>

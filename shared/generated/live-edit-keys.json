@@ -176,23 +176,13 @@
     "beo-list.new-beo.title": [],
     "beo-list.table.beos": [],
     "beo-list.table.none": [],
-    "beo-list.table.version": [
-      "version"
-    ],
-    "beo-page.change-log.after-approval": [],
     "beo-page.details.generated-from": [],
-    "beo-page.details.last-approved": [],
     "beo-page.details.notes": [],
     "beo-page.details.production-lead": [],
-    "beo-page.details.status": [],
     "beo-page.details.title": [],
-    "beo-page.document.loading": [],
     "beo-page.glance.active-only": [],
     "beo-page.glance.active-proposal": [
       "proposal"
-    ],
-    "beo-page.glance.changes-since-approval": [
-      "count"
     ],
     "beo-page.glance.client": [],
     "beo-page.glance.event": [],
@@ -203,37 +193,26 @@
     "beo-page.glance.no-proposal": [],
     "beo-page.glance.not-active": [],
     "beo-page.glance.not-built-from": [],
-    "beo-page.glance.not-saved": [],
     "beo-page.glance.open-active": [],
     "beo-page.glance.proposal": [],
-    "beo-page.glance.saved": [
-      "date"
-    ],
-    "beo-page.glance.status": [],
-    "beo-page.glance.version": [],
     "beo-page.glance.version-active": [
       "version"
-    ],
-    "beo-page.glance.version-number": [
-      "number"
     ],
     "beo-page.glance.version-only": [
       "version"
     ],
-    "beo-page.glance.was-at-approval": [
-      "count"
-    ],
     "beo-page.header.edit": [],
     "beo-page.more.download-pdf": [],
     "beo-page.more.download-word": [],
+    "beo-page.offline.available": [
+      "when"
+    ],
+    "beo-page.offline.make": [],
+    "beo-page.offline.remove": [],
+    "beo-page.offline.saving": [],
+    "beo-page.offline.update": [],
     "beo-page.title": [
       "event"
-    ],
-    "beo-page.versions.approved": [],
-    "beo-page.versions.none": [],
-    "beo-page.versions.title": [],
-    "beo-page.versions.version": [
-      "number"
     ],
     "beo-print.structured.no-pdf": [],
     "beo-print.structured.open-pdf": [],
@@ -271,6 +250,7 @@
     "beo.import.confirm": [],
     "beo.import.contacts": [],
     "beo.import.create-event": [],
+    "beo.import.deleted-records": [],
     "beo.import.description": [],
     "beo.import.drinks": [],
     "beo.import.duration": [],
@@ -291,6 +271,10 @@
     "beo.import.other": [],
     "beo.import.prep": [],
     "beo.import.read": [],
+    "beo.import.replace": [],
+    "beo.import.replaced": [],
+    "beo.import.replaced-moved": [],
+    "beo.import.replaces": [],
     "beo.import.review-description": [
       "file"
     ],
@@ -784,10 +768,6 @@
     "event-beo.event-beo-section.additional-notes": [],
     "event-beo.event-beo-section.address": [],
     "event-beo.event-beo-section.allergens": [],
-    "event-beo.event-beo-section.approve": [],
-    "event-beo.event-beo-section.approved": [
-      "when"
-    ],
     "event-beo.event-beo-section.arrived": [],
     "event-beo.event-beo-section.assistants": [
       "join"
@@ -799,11 +779,8 @@
     "event-beo.event-beo-section.breakdown": [],
     "event-beo.event-beo-section.breakdown-from": [],
     "event-beo.event-beo-section.breakdown-to": [],
-    "event-beo.event-beo-section.by": [
-      "name"
-    ],
     "event-beo.event-beo-section.cancel": [],
-    "event-beo.event-beo-section.changes-after-approval": [],
+    "event-beo.event-beo-section.changes": [],
     "event-beo.event-beo-section.client-name": [],
     "event-beo.event-beo-section.components": [],
     "event-beo.event-beo-section.components-field": [],
@@ -849,7 +826,6 @@
     "event-beo.event-beo-section.print": [],
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
-    "event-beo.event-beo-section.request-approval": [],
     "event-beo.event-beo-section.save": [],
     "event-beo.event-beo-section.servings": [],
     "event-beo.event-beo-section.set-up": [],
@@ -861,9 +837,6 @@
     "event-beo.event-beo-section.transportation-label": [],
     "event-beo.event-beo-section.transportation-notes": [],
     "event-beo.event-beo-section.unload": [],
-    "event-beo.event-beo-tile.approved": [
-      "when"
-    ],
     "event-beo.event-beo-tile.beo": [],
     "event-beo.event-beo-tile.guests": [
       "count"
@@ -873,10 +846,6 @@
     "event-beo.event-beo-tile.version": [
       "version"
     ],
-    "event-beo.marks.changed-since-approval": [],
-    "event-beo.offline-status.available-offline-last-synced": [
-      "when"
-    ],
     "event-beo.open.open": [],
     "event-beo.structured.built-from": [
       "title",
@@ -884,7 +853,6 @@
     ],
     "event-beo.structured.no-pdf": [],
     "event-beo.structured.open-editor": [],
-    "event-beo.structured.saved-pdf": [],
     "event-beo.tbd.tbd": [],
     "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked": [],
     "event-closeout.event-closeout-section.by": [
@@ -2932,9 +2900,7 @@
     "leads.inbox.all-sources": [],
     "leads.inbox.assign-selected": [],
     "leads.inbox.assign-selected-to": [],
-    "leads.inbox.beo-version": [
-      "version"
-    ],
+    "leads.inbox.beo": [],
     "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
     "leads.inbox.deselect-all": [],
@@ -3747,6 +3713,7 @@
       "count"
     ],
     "proposal-page.glance.no-beo": [],
+    "proposal-page.glance.open-beo": [],
     "proposal-page.glance.since": [
       "date"
     ],
@@ -4603,11 +4570,7 @@
     "settings.default-settings.all-admins": [],
     "settings.default-settings.balance-warning-days": [],
     "settings.default-settings.balance-warning-days-hint": [],
-    "settings.default-settings.beo-approval-warning-days": [],
-    "settings.default-settings.beo-approval-warning-days-hint": [],
     "settings.default-settings.beo-cleanup-checklist-template": [],
-    "settings.default-settings.beo-key-fields": [],
-    "settings.default-settings.beo-key-fields-hint": [],
     "settings.default-settings.category.placeholder": [],
     "settings.default-settings.choose-task-managers": [],
     "settings.default-settings.choose-task-managers-hint": [],
@@ -4937,6 +4900,9 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
+    "shared.restore-beo.body": [],
+    "shared.restore-beo.confirm": [],
+    "shared.restore-beo.title": [],
     "shared.row-delete.confirm": [],
     "shared.row-delete.label": [
       "name"
@@ -5213,7 +5179,6 @@
     "stock-counts.count-summary.nothing-counted": [],
     "stock-counts.start-count.start-stock-count": [],
     "stock-counts.start-count.which-locations": [],
-    "structured-beo.approval.title": [],
     "structured-beo.chip.setup": [],
     "structured-beo.chip.summary": [],
     "structured-beo.drinks.add-line": [],
@@ -5222,17 +5187,12 @@
       "version"
     ],
     "structured-beo.head.crumb": [],
-    "structured-beo.head.not-saved": [],
     "structured-beo.head.preview": [],
     "structured-beo.head.read-only": [],
-    "structured-beo.head.request-approval": [],
-    "structured-beo.head.save": [],
+    "structured-beo.head.save-beo": [],
     "structured-beo.head.saved": [],
     "structured-beo.head.saving": [],
     "structured-beo.head.unsaved": [],
-    "structured-beo.head.version": [
-      "number"
-    ],
     "structured-beo.key.custom": [],
     "structured-beo.key.field": [],
     "structured-beo.key.locked": [],
@@ -5269,7 +5229,6 @@
     "structured-beo.phone.custom-items": [],
     "structured-beo.phone.draft": [],
     "structured-beo.phone.label": [],
-    "structured-beo.phone.save": [],
     "structured-beo.phone.staff-end": [
       "count",
       "hours"
@@ -6142,10 +6101,8 @@
     "labels.approval-status.",
     "labels.bar-container.",
     "labels.beo-import-summary.",
-    "labels.beo-list-status.",
     "labels.beo-list-when.",
     "labels.beo-part.",
-    "labels.beo-status.",
     "labels.calendar-internal.",
     "labels.calendar-layer.",
     "labels.calendar-status.",
@@ -6235,7 +6192,6 @@
     "settings.categories.",
     "settings.company.",
     "settings.connections.",
-    "settings.default-settings.beo-field.",
     "settings.default-settings.readiness-kind.",
     "settings.deleted-records.",
     "settings.events.",
@@ -6273,8 +6229,7 @@
         "change-log",
         "client",
         "document",
-        "event",
-        "versions"
+        "event"
       ],
       "fieldCards": []
     },

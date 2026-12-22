@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   beoFields,
@@ -11,10 +11,7 @@ import {
   type BeoFieldChange,
   type BeoNotesInput,
   type BeoView,
-  type OfflineBeos,
-  OFFLINE_BEO_DAYS,
 } from "../../../shared/beo";
-import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/event-staff";
 import { timelineWhoLabel, type EventTimeline } from "../../../shared/event-timeline";
 import type { FlowEvent } from "../../../shared/core-records";
@@ -26,9 +23,7 @@ import {
   beos,
   clientContacts,
   deletions,
-  eventShifts,
   events,
-  eventStaffSlots,
   proposals,
   proposalVersions,
   truckAssignments,
@@ -402,7 +397,7 @@ const CHANGES_SHOWN = 100;
 
 // The BEOs of events the caller has already checked the actor may open, each as
 // this reader may see it, by event id, in a fixed number of queries.
-async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Partial<Bindings>): Promise<Map<string, BeoView>> {
+export async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Partial<Bindings>): Promise<Map<string, BeoView>> {
   if (!eventIds.length) return new Map();
   const beoRows = await db.select().from(beos).where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
   const beoByEvent = indexBy(beoRows, (beo) => beo.eventId);
@@ -628,39 +623,4 @@ export async function updateBeoNotes(
     await syncBeo(tx, actor, eventId);
   });
   return getBeo(db, actor, eventId);
-}
-
-// The BEOs of the events the actor is assigned to (production or assistant
-// lead, or a staff slot) that start today or in the next `days` days, New York time.
-// Each BEO is projected for the actor's role, like getBeo.
-export async function offlineBeos(
-  db: Db,
-  actor: Actor,
-  days = OFFLINE_BEO_DAYS,
-  now = new Date(),
-  env: Partial<Bindings> = {},
-): Promise<OfflineBeos> {
-  const today = utcToBusinessTime(now).date;
-  const rows = await db
-    .select({ id: events.id })
-    .from(events)
-    .innerJoin(beos, and(eq(beos.eventId, events.id), isNull(beos.archivedAt)))
-    .where(
-      and(
-        isNull(events.archivedAt),
-        gte(events.startsAt, businessTimeToUtc(today, "00:00")),
-        lt(events.startsAt, businessTimeToUtc(addLocalDays(today, days + 1), "00:00")),
-        or(
-          eq(events.productionLeadId, actor.userId),
-          sql`${events.assistantLeadIds} @> ${JSON.stringify([actor.userId])}::jsonb`,
-          sql`exists (select 1 from ${eventStaffSlots} join ${eventShifts} on ${eventShifts.id} = ${eventStaffSlots.shiftId} where ${eventShifts.eventId} = ${events.id} and ${eventStaffSlots.assigneeId} = ${actor.userId} and ${eventStaffSlots.archivedAt} is null and ${eventShifts.archivedAt} is null)`,
-        ),
-      ),
-    )
-    .orderBy(asc(events.startsAt));
-  // An event the actor's role doesn't let them open is left out.
-  const eventById = await getEvents(db, actor, rows.map((row) => row.id));
-  const list = rows.flatMap(({ id }) => eventById.get(id) ?? []);
-  const beoByEvent = await beoViews(db, actor, list.map((event) => event.id), env);
-  return { days, syncedAt: now.toISOString(), beos: list.map((event) => ({ event, beo: beoByEvent.get(event.id)! })) };
 }

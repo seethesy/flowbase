@@ -36,6 +36,8 @@ const NO_PING = [
   /^\/api\/transcribe\/?$/,
   // A person's own usage events: no screen shows them as they arrive.
   /^\/api\/app-usage\/events\/?$/,
+  // The BEOs kept on a device: it reads, and is a POST to carry their ids.
+  /^\/api\/offline-beos\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];
@@ -67,7 +69,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // production scan.
   // An event's move between Pending and Preparation moves its lead.
   [/^\/api\/events\/[^/]+\/status(\/|$)/, ["events", "leads", "proposals", "sales", "tasks", "inventory", "production"]],
-  [/^\/api\/(events|reservations|beos|offline-beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
+  [/^\/api\/(events|reservations|beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],
   // Drink packages feed events' Drinks cards.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],

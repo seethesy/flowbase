@@ -6,7 +6,7 @@ import { playSound } from "../../app/sounds";
 import "./toast.css";
 
 // The app's one toast, at the bottom of the screen: bold first words, the
-// rest of the line, an optional Open link to a record's page, × to close it
+// rest of the line, an optional link to a record's page, × to close it
 // and a bar that runs down while it shows. Only one shows at a time: a newer
 // one replaces it. It is a status line, so screen readers announce it. The
 // tables' Undo toast (table-selection-ui.tsx) is the one other toast.
@@ -18,8 +18,9 @@ export type ToastMessage = {
   lead?: ReactNode;
   // The rest of the line, e.g. the record's name.
   text?: ReactNode;
-  // A record's page: the toast's Open.
+  // A page: the toast's Open, or `open` as its words.
   href?: string;
+  open?: ReactNode;
   // A green check before the words (something was just created or saved).
   check?: boolean;
 };
@@ -66,7 +67,7 @@ export function ToastHost() {
       </span>
       {toast.href && (
         <Link className="app-toast__open" to={toast.href} onClick={dismissToast}>
-          <T id="shared.toast.open">Open</T>
+          {toast.open ?? <T id="shared.toast.open">Open</T>}
         </Link>
       )}
       <button type="button" aria-label="Dismiss" className="app-toast__close" onClick={dismissToast}>

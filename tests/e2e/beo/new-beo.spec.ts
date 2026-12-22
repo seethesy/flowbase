@@ -16,7 +16,7 @@ test("New BEO creates the event's BEO and opens it; an event with a BEO can't be
   const open = { ...fallGala(), date };
   const done = { ...fallGala(), id: "e0000000-0000-4000-8000-000000003361", title: "Fall gala rehearsal", date };
   await seedRecords({ clients: [juniper()], events: [open, done] });
-  await browserDb((db) => db.insert(s.beos).values({ eventId: done.id, status: "working_on", snapshot: {} }));
+  await browserDb((db) => db.insert(s.beos).values({ eventId: done.id }));
 
   await page.goto("/#/beos");
   await page.getByRole("button", { name: "New BEO" }).click();

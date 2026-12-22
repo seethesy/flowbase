@@ -2,6 +2,7 @@ import { deletePermission, type DeletableEntity } from "../../../shared/deletion
 import type { SelectionOptions } from "../../components/shared/table-selection-ui";
 import { deletionsApi } from "../../services/deletions";
 import { usePermissions } from "../permissions";
+import { restoreRecords } from "./restore";
 
 // Delete and Undo for a table of one record type. Delete is offered
 // only to people who can edit the records; reload refreshes the table after a
@@ -19,7 +20,7 @@ export function useDeletable(
       return result;
     },
     onRestore: async (ids) => {
-      await deletionsApi.restore(entityType, ids);
+      await restoreRecords(entityType, ids);
       reload();
     },
   };

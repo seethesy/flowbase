@@ -15,7 +15,9 @@ import { importBeo } from "../../records/beo/beo-import";
 import { requirePermission } from "../../auth";
 import { ApiError, idParam, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { listBeos } from "../../records/beo/beo-list";
-import { createBeo, getBeo, offlineBeos, updateBeoNotes } from "../../records/beo/beo";
+import { offlineBeos } from "../../records/beo/beo-offline";
+import { offlineBeosInputSchema } from "../../../shared/offline-beos";
+import { createBeo, getBeo, updateBeoNotes } from "../../records/beo/beo";
 import { getStructuredBeo, resyncStructuredBeo, saveStructuredBeo } from "../../records/beo/beo-structured";
 import { structuredBeoSaveSchema } from "../../../shared/structured-beo";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -141,14 +143,15 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
   return routes;
 }
 
-// The approved BEOs of the signed-in person's upcoming events, for offline use,
-// mounted at /api/offline-beos.
+// The BEOs a person chose to keep on their device, mounted at /api/offline-beos.
+// Asking is a POST, to carry the ids; it writes nothing.
 export function offlineBeoRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
-  routes.get("/", requirePermission("beos.read"), async (c) =>
-    c.json(await record(c, (db, actor) => offlineBeos(db, actor, undefined, undefined, c.env ?? {}))),
-  );
+  routes.post("/", requirePermission("beos.read"), async (c) => {
+    const { beoIds } = await parseBody(c, offlineBeosInputSchema);
+    return c.json(await record(c, (db, actor) => offlineBeos(db, actor, c.env ?? {}, beoIds)));
+  });
   return routes;
 }
 

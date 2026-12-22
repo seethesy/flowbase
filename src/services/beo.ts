@@ -51,7 +51,15 @@ export const beoApi = {
   generate: (eventId: string) => view(beo(eventId), "POST"),
   // The BEO's document for its page and editor, Review changes (a newer
   // proposal version; nothing written), and Save.
-  structured: (eventId: string) => request(structuredBeoSchema, beo(eventId, "/structured")),
+  structured: async (eventId: string) => {
+    try {
+      return await request(structuredBeoSchema, beo(eventId, "/structured"));
+    } catch (error) {
+      const document = isNetworkError(error) ? (await cachedBeo(eventId))?.document : undefined;
+      if (!document) throw error;
+      return { ...document, canEdit: false };
+    }
+  },
   resync: (eventId: string, document: StructuredDocument) =>
     request(z.object({ document: structuredDocumentSchema }), beo(eventId, "/structured/resync"), "POST", { document }),
   saveStructured: (eventId: string, beoId: string, document: StructuredDocument) =>

@@ -83,7 +83,7 @@ describe("BEO as Word", () => {
     // Drinks are the bar course, not the menu.
     const drinksAt = all.indexOf("DRINKS");
     expect(all.indexOf("Mock lemonade")).toBeGreaterThan(drinksAt);
-    expect(plainText(model.footer)).toBe("BEO status: Approved · Printed at May 1, 2027 9:00 AM");
+    expect(plainText(model.footer)).toBe("Printed at May 1, 2027 9:00 AM");
     expect(plainText(model.header)).toContain("Sample Catering Co.");
     // The company header is page 1's only, as in the print view.
     expect(model.headerFirstPageOnly).toBe(true);
@@ -103,7 +103,7 @@ describe("BEO as Word", () => {
     for (const part of beoParts.filter((part) => part !== "header")) expect(text).toContain(beoPartLabels[part].toUpperCase());
     expect(reopened.body.filter((block) => block.kind === "table").length).toBeGreaterThanOrEqual(4);
     expect(reopened.body.some((block) => block.kind === "paragraph" && block.content.some((part) => part.kind === "image"))).toBe(true);
-    expect(plainText(reopened.footer)).toContain("BEO status: Approved");
+    expect(plainText(reopened.footer)).toContain("Printed at");
   });
 });
 

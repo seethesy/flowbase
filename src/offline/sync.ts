@@ -1,71 +1,46 @@
-import { offlineBeosSchema, type BeoView } from "../../shared/beo";
-import type { Attachment } from "../../shared/attachments";
-import { request } from "../services/core";
-import { attachmentsApi } from "../services/attachments";
-import { attachmentsKey, clearOfflineData, imageKey, offlineDb, safely, savedPdfKey } from "./db";
+import { offlineBeosSchema } from "../../shared/offline-beos";
+import { queryClient } from "../app/queryClient";
+import { beoRenderInputWith, beoPdf } from "../features/beo/beo-document";
+import { fetchFile } from "../features/documents/export/download";
+import { ApiRequestError, request } from "../services/core";
+import { CopyError, saveCopy, syncCopies, type Copies } from "./copies";
+import { copyStore, isNetworkError } from "./db";
 
-// Each time Flowbase is opened online: keep the approved BEOs of the person's
-// assigned events in the next days, with their layout images and setup photos, in
-// IndexedDB for reading with no signal.
+// Keeping BEOs on this device: what src/offline/copies.ts does, with the API, the
+// file store, the browser's own PDF renderer and IndexedDB behind it.
+const copies: Copies = {
+  store: copyStore,
+  source: {
+    ask: (beoIds) => request(offlineBeosSchema, "/api/offline-beos", "POST", { beoIds }).catch((error: unknown) => {
+      // Someone who may not open BEOs any more keeps none.
+      if (error instanceof ApiRequestError && error.status === 403) return { syncedAt: new Date().toISOString(), beos: [] };
+      throw error;
+    }),
+    picture: fetchFile,
+    pdf: async (document, pictures) => beoPdf(await beoRenderInputWith(document, pictures)),
+  },
+};
 
-const areaIds = (beo: BeoView) => [
-  ...beo.content.layout.areas.map((area) => area.id),
-  ...beo.content.setupCleanup.areas.map((area) => area.id),
-];
+// Screens that show a copy, or its time, read it again.
+const shown = () => Promise.all([["offline-beo"], ["offline-beos"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
-// The photo variant the BEO shows, as a blob; a photo that can't be fetched (the
-// storage host refusing the request) is skipped, not fatal.
-async function fetchBlob(file: Attachment, variant: keyof Attachment["urls"]) {
-  const url = file.urls[variant];
-  if (!url) return null;
+export async function saveOfflineBeo(userId: string, beoId: string) {
   try {
-    const response = await fetch(url);
-    return response.ok ? await response.blob() : null;
-  } catch {
-    return null;
+    await saveCopy(copies, userId, beoId);
+  } catch (error) {
+    throw !(error instanceof CopyError) && isNetworkError(error) ? new CopyError("offline") : error;
+  } finally {
+    await shown();
   }
 }
 
-export async function syncOfflineBeos(userId: string) {
-  const data = await request(offlineBeosSchema, "/api/offline-beos");
-  await safely(async () => {
-    const db = offlineDb();
-    // Another person signed in on this device: their copy must not stay.
-    const owner = await db.meta.get("user");
-    if (owner && owner.value !== userId) await clearOfflineData();
-    await db.meta.put({ key: "user", value: userId });
-    const keep = data.beos.map(({ event }) => event.id);
-    await db.beos.where("eventId").noneOf(keep).delete();
-    const listKeys = new Set<string>();
-    const photoKeys = new Set<string>();
-    for (const { event, beo } of data.beos) {
-      for (const areaId of areaIds(beo)) {
-        const files = await attachmentsApi.list("beo_area", areaId);
-        listKeys.add(attachmentsKey("beo_area", areaId));
-        await db.attachmentLists.put({ key: attachmentsKey("beo_area", areaId), items: files });
-        for (const file of files) {
-          if (file.kind !== "photo") continue;
-          for (const variant of Object.keys(file.urls) as (keyof Attachment["urls"])[]) {
-            const key = imageKey(file.id, variant);
-            photoKeys.add(key);
-            if (await db.images.get(key)) continue;
-            const blob = await fetchBlob(file, variant);
-            if (blob) await db.images.put({ key, blob });
-          }
-        }
-      }
-      // A structured BEO is read from its saved PDF.
-      if (beo.structured && beo.savedPdf?.url) {
-        const key = savedPdfKey(event.id);
-        photoKeys.add(key);
-        try {
-          const response = await fetch(beo.savedPdf.url);
-          if (response.ok) await db.images.put({ key, blob: await response.blob() });
-        } catch { /* kept from the last sync, if any */ }
-      }
-      await db.beos.put({ eventId: event.id, event, beo, syncedAt: data.syncedAt });
-    }
-    await db.attachmentLists.where("key").noneOf([...listKeys]).delete();
-    await db.images.where("key").noneOf([...photoKeys]).delete();
-  }, undefined);
+export async function removeOfflineBeo(eventId: string) {
+  await copyStore.remove([eventId]);
+  await shown();
+}
+
+let running: Promise<void> | null = null;
+export function syncOfflineBeos(userId: string) {
+  running ??= syncCopies(copies, userId).finally(() => { running = null; return shown(); });
+  return running;
 }

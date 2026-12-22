@@ -6,7 +6,6 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Printer } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
   ANNOTATED_GROUP,
@@ -38,7 +37,6 @@ import { ImportBeoButton } from "./import-beo";
 import { BeoDownloadMenu } from "./beo-download";
 import { BeoPrintButton, useBeoPrint } from "./beo-print";
 import { StructuredBeoEditor } from "./structured-beo-editor";
-import { cachedFile, savedPdfKey } from "../../offline/db";
 
 // The banquet event order (144, 148): its parts in the team's sample BEO
 // order (beoParts), what is still open or TBD marked. Contacts arrive already limited
@@ -47,34 +45,6 @@ import { cachedFile, savedPdfKey } from "../../offline/db";
 const Tbd = () => <span className="beo-tbd"><T id="event-beo.tbd.tbd">TBD</T></span>;
 const Open = () => <span className="beo-open"><T id="event-beo.open.open">OPEN</T></span>;
 const when = formatBusinessDateTime;
-
-// A structured BEO's saved PDF, to print or read: the stored link
-// online, the copy saved on this device offline.
-function SavedPdfLink({ eventId, url }: { eventId: string; url: string | null }) {
-  const saved = useResource(["offline-pdf", eventId], async () => {
-    const file = await cachedFile(savedPdfKey(eventId));
-    return file ? URL.createObjectURL(file.blob) : null;
-  });
-  const href = url ?? saved.data ?? null;
-  if (!href) return null;
-  return (
-    <Button variant="outline" asChild>
-      <a href={href} target="_blank" rel="noreferrer"><Printer size={14} /><T id="event-beo.structured.saved-pdf">Saved PDF</T></a>
-    </Button>
-  );
-}
-
-// Says the BEO is saved on this device for reading offline, and when it was last
-// saved.
-function OfflineStatus({ eventId }: { eventId: string }) {
-  const saved = useResource(["offline-copy", eventId], () => cachedBeo(eventId));
-  if (!saved.data) return null;
-  return (
-    <p className="muted" data-testid="offline-status">
-      <T id="event-beo.offline-status.available-offline-last-synced" values={{ when: when(saved.data.syncedAt) }}>{"Available offline · last synced {when}"}</T>
-    </p>
-  );
-}
 
 function Contact({ contact, hidden }: { contact: BeoContact; hidden: boolean }) {
   return (
@@ -147,12 +117,9 @@ export function EventBeoTile({ event }: { event: FlowEvent }) {
 export function EventBeoSection({
   event,
   standalone = false,
-  offline = false,
 }: {
   event: FlowEvent;
   standalone?: boolean;
-  // On the offline page (no editor, the saved PDF only).
-  offline?: boolean;
 }) {
   const componentsPlaceholder = useCopy("event-beo.event-beo-section.components.placeholder", "food, drinks, staffing, rentals");
   const beo = useResource(["event-beo", event.id], () => beoApi.get(event.id));
@@ -180,12 +147,11 @@ export function EventBeoSection({
   };
   // A BEO built from a structured proposal: its editor on the BEO's
   // page (online), its saved PDF everywhere else.
-  const editorOpen = Boolean(standalone && !offline);
+  const editorOpen = standalone;
   if (data.structured && editorOpen)
     return (
       <>
         <ErrorText message={error} />
-        <OfflineStatus eventId={event.id} />
         <StructuredBeoEditor eventId={event.id} />
       </>
     );
@@ -200,12 +166,10 @@ export function EventBeoSection({
                 <Link to={`/events/${event.id}/beo/${data.id}/edit`} data-usage="beo.edit"><T id="event-beo.structured.open-editor">Open BEO editor</T></Link>
               </Button>
             )}
-            <SavedPdfLink eventId={event.id} url={data.savedPdf?.url ?? null} />
           </span>
         }
       >
         <ErrorText message={error} />
-        <OfflineStatus eventId={event.id} />
         {data.source && !editorOpen && (
           <p className="muted">
             <T id="event-beo.structured.built-from" values={{ title: data.source.title, version: data.source.version ?? "–" }}>{"Built from Proposal v{version} ({title})"}</T>
@@ -461,7 +425,6 @@ export function EventBeoSection({
       <ErrorText message={error} />
       <PageGrid pageKey="events.beo" blockIds={["status", "header", "summary", "food-setup", "drinks", "staff", "timeline", "layout", "setup-cleanup", "equipment", "photos", "notes", "edit-notes", "changes"]}>
       <Block id="status" name="BEO status" h={4}>
-      <OfflineStatus eventId={event.id} />
       {!data.exists && <p className="muted"><T id="event-beo.event-beo-section.this-is-a-preview-generate">This is a preview. Generate the BEO to start working on it.</T></p>}
       {/* the proposal it was generated from. */}
       {data.source && (

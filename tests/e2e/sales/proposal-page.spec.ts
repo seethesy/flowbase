@@ -212,9 +212,9 @@ test("a BEO built from v3 shows on the tile, and Documents › BEO opens it", as
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedOptionA({ stage: "closing", beo: true });
   await page.goto(`/#/proposals/${gala.proposal}`);
-  // The BEO's Status and the version it was built from.
+  // The BEO, and the version it was built from.
   const tile = page.locator('[data-glance="beo"]');
-  await expect(tile.locator(".status-pill--beo-working_on")).toHaveText("Working on");
+  await expect(tile.getByRole("link", { name: "Open the BEO" })).toBeVisible();
   await expect(tile).toContainText("built from v3");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));

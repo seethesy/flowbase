@@ -1,6 +1,6 @@
 import { TimeInput } from "../../components/shared/time-input";
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
   beoImportSummaryKeys,
@@ -15,19 +15,24 @@ import {
 } from "../../../shared/beo-import";
 import { beoApi } from "../../services/beo";
 import { uploadDocument } from "../../services/documents";
+import { ApiRequestError } from "../../services/core";
 import { useUploadError } from "../common/upload-error";
 import { Button, FormDrawer, FormField, UploadField } from "../../components/shared";
+import { showToast } from "../../components/shared/toast";
 import { RoundCheck } from "../../components/ui/round-check";
-import { Allowed } from "../../app/permissions";
+import { Allowed, usePermissions } from "../../app/permissions";
+import { useResource } from "../../app/useResource";
 import { LabelT, T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
 import { readBeoFile } from "./beo-import-read";
+import "./import-beo.css";
 
 // Import BEO on the BEOs tab and an event's BEO page: pick the event
 // (or, for an event not in Flowbase yet, create it from the file) and a Word
 // or PDF BEO. The file is read here, in the browser, and a review shows each
 // value with where it goes; any can be fixed or skipped, and text that fits no
-// section is listed. Nothing is saved until Import BEO; Cancel saves nothing.
+// section is listed. An event that has a BEO shows that importing replaces it.
+// Nothing is saved until Import BEO (or Replace BEO); Cancel saves nothing.
 // Then the BEO is saved (BEO-only), the file stored in Documents as the
 // event's BEO, and the BEO page opens.
 export function ImportBeoButton({ event, onImported }: { event?: FlowEvent; onImported?: () => void }) {
@@ -57,6 +62,18 @@ export type Review = {
   unrecognized: string;
   schedule: Row[];
 };
+
+// The event's BEO goes to Deleted records when the import is confirmed.
+function ReplacesBeo() {
+  return (
+    <p role="status" className="warning beo-import-replaces">
+      <T id="beo.import.replaces">This event already has a BEO. Importing replaces it. The current one moves to Deleted records.</T>
+    </p>
+  );
+}
+
+const DELETED_RECORDS = "/settings?view=history";
+const FormerBeo = () => <T id="beo.import.replaced-moved">The former one moved to Deleted records.</T>;
 
 const joined = (values: string[]) => values.join("\n");
 const split = (value: string) => value.split("\n").map((line) => line.trim()).filter(Boolean);
@@ -113,6 +130,7 @@ export function reviewedValues(review: Review) {
 
 export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?: FlowEvent; onImported?: () => void; onClose: () => void }) {
   const navigate = useNavigate();
+  const { can } = usePermissions();
   const [event, setEvent] = useState<FlowEvent | null>(fixed ?? null);
   const [createEvent, setCreateEvent] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -122,6 +140,12 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<BeoImportResult | null>(null);
   const uploadError = useUploadError();
+  // The event the server said has a BEO, when its BEO was made after this
+  // drawer looked.
+  const [refusedFor, setRefusedFor] = useState("");
+  const chosen = createEvent ? null : event;
+  const current = useResource(["event-beo", chosen?.id], () => beoApi.get(chosen!.id), { enabled: Boolean(chosen) });
+  const replaces = Boolean(chosen) && (refusedFor === chosen!.id || current.data?.exists === true);
 
   const read = async () => {
     if (!createEvent && !event) return setError("Choose the event, or create one from the file.");
@@ -153,11 +177,13 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
       result = await beoApi.importFile({
         ...(createEvent
           ? { newEvent: { ...newEvent, title: newEvent.title.trim(), guestCount: fromFile.guestCount, address: fromFile.address, eventType: fromFile.eventType } }
-          : { eventId: event!.id }),
+          : { eventId: event!.id, replace: replaces }),
         ...reviewedValues(review),
       });
     } catch (cause) {
-      setError((cause as Error).message);
+      // Asked again with the warning in view; nothing was saved.
+      if (cause instanceof ApiRequestError && cause.code === "BEO_EXISTS") setRefusedFor(event!.id);
+      else setError((cause as Error).message);
       setBusy(false);
       return;
     }
@@ -168,6 +194,13 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
       await uploadDocument(review.file, { name: `BEO - ${title}`.slice(0, 200), docType: "beo", recordType: "event", recordId: result.eventId });
       navigate(`/events/${result.eventId}/beo/${result.beoId}`);
       onClose();
+      if (result.replaced)
+        showToast({
+          check: true,
+          lead: <T id="beo.import.replaced">BEO replaced</T>,
+          text: <FormerBeo />,
+          ...(can("settings.manage") ? { href: DELETED_RECORDS, open: <T id="beo.import.deleted-records">Deleted records</T> } : {}),
+        });
     } catch (cause) {
       setSaved(result);
       setError(`The BEO was saved, but the file wasn't stored in Documents: ${uploadError(cause)}`);
@@ -182,6 +215,12 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
         onSubmit={() => { navigate(`/events/${saved.eventId}/beo/${saved.beoId}`); onClose(); }}
         error={error} saveLabel={<T id="beo.import.open-beo">Open BEO</T>} cancelLabel={<T id="beo.import.close">Close</T>}>
         <p><T id="beo.import.saved">The BEO was saved. Upload the file on the event to keep it in Documents.</T></p>
+        {saved.replaced && (
+          <p>
+            <FormerBeo />{" "}
+            {can("settings.manage") && <Link to={DELETED_RECORDS}><T id="beo.import.deleted-records">Deleted records</T></Link>}
+          </p>
+        )}
       </FormDrawer>
     );
 
@@ -206,6 +245,7 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
         )}
         {!fixed && !createEvent && <EventPicker value={event} onChange={setEvent} />}
         {fixed && <p><T id="beo.import.for-event" values={{ title: fixed.title }}>{"For {title}"}</T></p>}
+        {replaces && <ReplacesBeo />}
         <UploadField heading={<T id="beo.import.file">BEO file *</T>} label="BEO file"
           accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           files={file ? [file] : []} onFiles={(picked) => setFile(picked[0] ?? null)} />
@@ -221,9 +261,10 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
       onSubmit={confirm}
       error={error}
       saving={busy}
-      saveLabel={<T id="beo.import.confirm">Import BEO</T>}
+      saveLabel={replaces ? <T id="beo.import.replace">Replace BEO</T> : <T id="beo.import.confirm">Import BEO</T>}
       cancelLabel={<T id="beo.import.cancel">Cancel</T>}
     >
+      {replaces && <ReplacesBeo />}
       {createEvent && (
         <section aria-label="New event">
           <h3><T id="beo.import.new-event">New event</T></h3>

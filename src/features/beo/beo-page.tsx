@@ -24,6 +24,7 @@ import { RecordHeaderActions, type MoreItems } from "../../components/shared/rec
 import { EventDocsMenu } from "../events/event-docs";
 import { beoPdf, downloadBeo, useBeoDocument, useBeoPdfUrl } from "./beo-document";
 import { ImportBeoDrawer } from "./import-beo";
+import { OfflineCopyButton } from "./offline-copy";
 import { uuidPattern } from "../../../shared/app-usage";
 import { usageStep } from "../../app/usage";
 
@@ -168,11 +169,12 @@ export function BeoPage() {
         blockIds={["at-a-glance", "document", "beo-facts", "event", "client", "change-log"]}>
         <Block id="at-a-glance" name="At a glance" h={4}><GlanceTiles tiles={tiles} /></Block>
         <Block id="document" name="Document" h={30}>
-          <DocumentCard openUrl={pdfUrl} pages={layout?.pages.length ?? 0} onSeen={show} actions={
+          <DocumentCard openUrl={pdfUrl} pages={layout?.pages.length ?? 0} onSeen={show} actions={<>
             <Button variant="outline" disabled={printer.busy} aria-busy={printer.busy || undefined} onClick={print}>
               {printer.busy ? <PrintBusy /> : <Printer size={14} aria-hidden />}<T id="event-beo.event-beo-section.print">Print</T>
             </Button>
-          }>
+            <OfflineCopyButton eventId={e.id} beoId={data.id!} onError={setError} />
+          </>}>
             {() => doc.error || layoutError
               ? <ErrorText message={doc.error || layoutError} />
               : layout ? <LayoutPages layout={layout} /> : <LoadingSkeleton />}

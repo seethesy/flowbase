@@ -92,7 +92,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   notes: ["notes", "layout", "leads"],
   "offline-beo": eventPaperwork,
   "offline-beos": eventPaperwork,
-  "offline-copy": [...eventPaperwork, "record-notes"],
   "open-addendums": proposals,
   "order-list": ["inventory", "vendors"],
   "order-lists": ["inventory", "vendors"],

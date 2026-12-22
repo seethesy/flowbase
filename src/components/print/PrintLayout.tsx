@@ -23,8 +23,8 @@ export function PrintLayout({
   headerOnce?: boolean;
   // More actions beside Print (the BEO's Download menu).
   toolbar?: ReactNode;
-  // Repeated at the bottom of every printed page (a table footer group), e.g. the
-  // BEO's status and print time.
+  // Repeated at the bottom of every printed page (a table footer group), e.g.
+  // the print time.
   footer?: ReactNode;
   children: ReactNode;
 }) {

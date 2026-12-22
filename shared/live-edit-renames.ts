@@ -184,6 +184,44 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A BEO has no status, approval or version of its own, one editor, and
+      // copies on a device only when asked for.
+      "beo-list.table.version",
+      "beo-page.change-log.after-approval",
+      "beo-page.details.last-approved",
+      "beo-page.details.status",
+      "beo-page.document.loading",
+      "beo-page.glance.changes-since-approval",
+      "beo-page.glance.not-saved",
+      "beo-page.glance.saved",
+      "beo-page.glance.status",
+      "beo-page.glance.version",
+      "beo-page.glance.version-number",
+      "beo-page.glance.was-at-approval",
+      "beo-page.versions.approved",
+      "beo-page.versions.none",
+      "beo-page.versions.title",
+      "beo-page.versions.version",
+      "event-beo.event-beo-section.approve",
+      "event-beo.event-beo-section.approved",
+      "event-beo.event-beo-section.by",
+      "event-beo.event-beo-section.changes-after-approval",
+      "event-beo.event-beo-section.request-approval",
+      "event-beo.event-beo-tile.approved",
+      "event-beo.marks.changed-since-approval",
+      "event-beo.offline-status.available-offline-last-synced",
+      "event-beo.structured.saved-pdf",
+      "leads.inbox.beo-version",
+      "settings.default-settings.beo-approval-warning-days",
+      "settings.default-settings.beo-approval-warning-days-hint",
+      "settings.default-settings.beo-key-fields",
+      "settings.default-settings.beo-key-fields-hint",
+      "structured-beo.approval.title",
+      "structured-beo.head.not-saved",
+      "structured-beo.head.request-approval",
+      "structured-beo.head.save",
+      "structured-beo.head.version",
+      "structured-beo.phone.save",
       // A note saves by itself and is titled in place, its History lists only
       // saved versions, and an empty space of notes has its own words.
       "events.event-detail.notes-history-title",
@@ -1340,6 +1378,8 @@ export const liveEditRenames: LiveEditRenames = {
       "recipes.recipe-list.new-recipe",
     ],
     blocks: [
+      // A BEO has no versions to list.
+      "beo.detail/versions",
       // A note's History opens from the note's footer.
       "notes.doc/history",
       // Movies and Other Events are Marketing › Events.

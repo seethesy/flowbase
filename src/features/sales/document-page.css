@@ -19,6 +19,4 @@
 .document-change-log li { display: grid; gap: 2px; }
 .document-change-log small { color: var(--muted); }
 .document-header-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.document-beo-preview { max-height: calc(100vh - 220px); min-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); }
 .glance-other-document { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.document-beo-preview .print-toolbar { display: none; }
