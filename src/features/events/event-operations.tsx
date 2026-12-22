@@ -125,7 +125,7 @@ export function EventOperationsPage() {
     // Its clients.read gate stays: without it the block isn't rendered.
     has("details") && permissions.can("clients.read") && { id: "communication-log", name: "Communication log", section: "communication_log", open: false, body: <CommunicationLog target={{ eventId: e.id }} /> },
     // A status change reloads the status history too.
-    has("history") && { id: "history", name: "History", section: "history", open: false, body: <EventHistorySection key={`history:${e.id}`} eventId={e.id} version={`${e.updatedAt}:${e.status}`} internal={e.internal} /> },
+    has("history") && { id: "history", name: "History", section: "history", open: false, body: <EventHistorySection key={`history:${e.id}`} eventId={e.id} version={`${e.updatedAt}:${e.status}`} /> },
   ]);
   const inventory = has("inventory") ? inventoryBlocks : [];
   return (

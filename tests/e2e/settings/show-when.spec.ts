@@ -33,12 +33,12 @@ async function open(page: Page, status: EventStatus, guestCount: number, showWhe
   await expect(viewBlock(page, KEY, "event-details")).toBeVisible();
 }
 
-test("Payments set to Status is at or after Preparation: hidden at Pending, shown at Preparation without a reload, and at Finished", async ({ page }) => {
+test("Payments set to Status is at or after Confirmed: hidden at Pending, shown at Confirmed without a reload, and at Finished", async ({ page }) => {
   await open(page, "pending", 120, [{ field: "status", op: "at_or_after", value: "preparation" }]);
   await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
   await status.click();
-  await page.getByRole("listbox").last().getByRole("option", { name: "Preparation", exact: true }).click();
+  await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(viewBlock(page, KEY, "payments")).toBeVisible();
   // Still shown once the event is Finished.
@@ -75,10 +75,10 @@ test("the rule saves and reloads; an invalid field or operator is refused with i
   await visibility.getByRole("button", { name: "+ Add condition" }).click();
   const condition = visibility.getByRole("group", { name: "Condition 1" });
   await choose(condition.getByRole("combobox", { name: "Condition 1 operator" }), { label: "is at or after" });
-  await choose(condition.getByRole("combobox", { name: "Condition 1 value" }), { label: "Preparation" });
+  await choose(condition.getByRole("combobox", { name: "Condition 1 value" }), { label: "Confirmed" });
   // In edit mode the card shows, tagged Conditional.
   await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveText("Conditional");
-  await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveAttribute("title", "Shows only when Status is at or after Preparation.");
+  await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveAttribute("title", "Shows only when Status is at or after Confirmed.");
   await saveAndExit(page);
   expect((await stored())?.blocks.find((block) => block.id === "payments")?.showWhen).toEqual([{ field: "status", op: "at_or_after", value: "preparation" }]);
   await page.reload();

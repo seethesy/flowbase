@@ -65,7 +65,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/(staff|timeline|trucks)(\/|$)/, ["events", "staff", "tasks", "production"]],
   // An event save can schedule planning (tasks and inventory holds) and the
   // production scan.
-  // An event's move between Pending and Preparation moves its lead.
+  // An event's move between Pending and Confirmed moves its lead.
   [/^\/api\/events\/[^/]+\/status(\/|$)/, ["events", "leads", "proposals", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/(events|reservations|beos|offline-beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],

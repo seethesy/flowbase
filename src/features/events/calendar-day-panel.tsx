@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import type { EventInput } from "@fullcalendar/core";
-import { calendarLayerLabels, calendarStatusGroupLabels } from "../../../shared/calendar";
+import { calendarGroupStatuses, calendarLayerLabels } from "../../../shared/calendar";
 import { formatBusinessTime, formatBusinessWeekdayDate } from "../../../shared/time";
 import { Button } from "../../components/shared";
 import { LabelT, T } from "../../app/copy";
+import { EventStatusName } from "../../components/ui/status-pill";
 import { dayRows, monthDays, scheduleDays, type DayRow } from "./calendar-days";
 
 // The phone month grid's day panel: a tap on a day selects it and
@@ -23,7 +24,7 @@ function Kind({ row }: { row: DayRow }) {
   if (row.group)
     return (
       <span className={`status-pill status-pill--calendar-${row.group}`}>
-        <LabelT id="labels.calendar-status" value={row.group}>{calendarStatusGroupLabels[row.group]}</LabelT>
+        <EventStatusName status={calendarGroupStatuses[row.group][0]} />
       </span>
     );
   if (row.layer === "google") return <span className="calendar-day-layer"><T id="calendar.day-panel.google">Google</T></span>;

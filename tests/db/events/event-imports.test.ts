@@ -166,7 +166,7 @@ describe("Events importer", () => {
     expect(wedding.lead.clientId).not.toBeNull();
     expect(utcToBusinessTime(wedding.event!.startsAt).time).toBe("12:00");
 
-    // An event status makes an event with no lead: Preparation with no client, Finished with the row's.
+    // An event status makes an event with no lead: Confirmed with no client, Finished with the row's.
     await noLead("Sample Retreat");
     expect(await eventNamed("Sample Retreat")).toMatchObject({ status: "preparation", leadId: null, clientId: null, channel: "import" });
     await noLead("Sample Reunion");
@@ -302,7 +302,7 @@ describe("Events importer", () => {
     expect(log).toMatchObject({ created: 0, updated: 1, failed: 0 });
     const after = await leadOf("Sample Gala");
     expect(after.lead).toMatchObject({ id: lead.id, status: "closed", startTime: "19:30", location: "Sample Terrace", guestCount: 900 });
-    // The same event, back at Preparation with the row's start time, venue and guests.
+    // The same event, back at Confirmed with the row's start time, venue and guests.
     expect(after.event).toMatchObject({ id: event!.id, status: "preparation", address: "Sample Terrace", guestCount: 900 });
     expect(utcToBusinessTime(after.event!.startsAt)).toMatchObject({ date: "2027-05-22", time: "19:30" });
     expect(await db.select().from(events)).toHaveLength(1);

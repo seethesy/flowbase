@@ -42,11 +42,12 @@ import { fieldAvailable } from "../../../shared/field-availability";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { refreshCards } from "../../components/custom-card";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
+import { EventStatusName } from "../../components/ui/status-pill";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { copySlug } from "../../../shared/copy";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
-import { statusLabels, when } from "./event-list";
+import { when } from "./event-list";
 import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
 import { PosterCard } from "./poster-card";
 import { EventStatusBand } from "./event-status";
@@ -481,7 +482,7 @@ export function EventDetail() {
             .map((member) => ({ value: member.id, label: member.name, text: member.name }))}
           onValueChange={(value) => setLeads({ ...leads, assistantLeadIds: value })} />
       ) : undefined },
-    { label: "Status", value: <LabelT id="labels.event-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
+    { label: "Status", value: <EventStatusName status={e.status} /> },
   ];
   // Edit mode keeps the page's layout; each shown field box (in this
   // card or a "This record" card) becomes its input, from the facts above.

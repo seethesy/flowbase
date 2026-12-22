@@ -110,8 +110,9 @@ export type ConfirmOptions = {
   // "danger" paints the confirm button in the danger color and ignores the scrim.
   tone?: DialogTone;
   // An optional text box under the body (promptDialog). Its label
-  // names it; it may be left empty.
-  input?: { label: ReactNode; ariaLabel: string; maxLength?: number };
+  // names it; it may be left empty unless it is `required`, when the confirm
+  // button waits for it.
+  input?: { label: ReactNode; ariaLabel: string; maxLength?: number; required?: boolean };
 };
 type Question = { id: number; options: ConfirmOptions; answer: (ok: boolean, text: string) => void };
 
@@ -200,6 +201,7 @@ export function ConfirmHost() {
           {options.cancelLabel ?? <T id="shared.confirmation-dialog.cancel">Cancel</T>}
         </Button>
         <Button variant={options.tone === "danger" ? "destructive" : "default"} autoFocus={!options.input} ownSound={options.tone === "danger"}
+          disabled={Boolean(options.input?.required && !text.trim())}
           onClick={() => {
             // A destructive confirm (a delete, a discard) plays the delete sound.
             if (options.tone === "danger" && question === current) playSound("delete");
@@ -213,7 +215,7 @@ export function ConfirmHost() {
       {options.input && (
         <label className="app-dialog-field">
           <span>{options.input.label}</span>
-          <textarea aria-label={options.input.ariaLabel} rows={3} maxLength={options.input.maxLength} autoFocus
+          <textarea aria-label={options.input.ariaLabel} rows={3} maxLength={options.input.maxLength} required={options.input.required} autoFocus
             value={text} onChange={(event) => setText(event.target.value)} />
         </label>
       )}

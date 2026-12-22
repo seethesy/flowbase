@@ -7,7 +7,7 @@ import { addLocalDays, formatBusinessDate, formatBusinessMonth, formatBusinessTi
 // Times stay New York wall-clock strings; the calendar runs in UTC so it draws
 // them unchanged. Each entry carries the page it opens.
 
-// A Pending event isn't confirmed yet; Preparation and Finished ones are.
+// A Pending event isn't booked yet; Confirmed and Finished ones are.
 export const isPendingStatus = (status: string) => calendarStatusGroup(status) === "pending";
 
 const plural = (count: number, one: string, many = `${one}s`) =>

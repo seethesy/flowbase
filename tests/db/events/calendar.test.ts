@@ -185,7 +185,7 @@ describe("calendar", () => {
     ]);
   });
 
-  it("shows events at Pending, Preparation and Finished, never Canceled", async () => {
+  it("shows events at Pending, Confirmed and Finished, never Canceled", async () => {
     const { gala, brunch, late } = await seed();
     const shown = async () => (await admin.get<Calendar>(september)).events.map((event) => event.id);
     expect(await shown()).toEqual([gala.id, brunch.id, late.id]);

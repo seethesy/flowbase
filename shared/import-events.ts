@@ -15,8 +15,8 @@ import { formatBusinessDate, formatBusinessTime } from "./time";
 // lead at that status; a lead at Closing or Closed has its event, as in the
 // app. A row at Closing or Closed with no lead details (no Contact, Email or
 // Phone) is a booked event with nobody behind it to sell to: it becomes an
-// event with no lead, Pending or Preparation. A row whose status is an event
-// status (Pending, Preparation, Finished, Canceled) becomes an event with no
+// event with no lead, Pending or Confirmed. A row whose status is an event
+// status (Pending, Confirmed, Finished, Canceled) becomes an event with no
 // lead. A row is linked to the client its contact matches, at any status; a
 // row at Closing, Closed or Finished with no match creates its client.
 

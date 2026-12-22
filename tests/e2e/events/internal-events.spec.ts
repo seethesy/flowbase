@@ -11,7 +11,7 @@ import * as s from "../../../worker/db/schema";
 
 // Internal events: training, staff meals and pickups. An event is internal
 // when its Event type is the built-in Internal. No client, proposal or
-// invoice; Scheduled, Done or Canceled; an Internal tag on the page, the
+// invoice; the same four statuses as any event; an Internal tag on the page, the
 // calendar and the Events table; off Leads, Pipeline and Sales. Invented data only.
 const training = () => ({
   ...fallGala(),
@@ -26,7 +26,7 @@ const training = () => ({
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
 const eventRow = async (id: string) => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, id))))[0];
 
-test("New event: choosing Internal as the event type shows Internal as the client and makes an internal event at Scheduled", async ({ page }) => {
+test("New event: choosing Internal as the event type shows Internal as the client and makes an internal event at Confirmed", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
@@ -48,7 +48,7 @@ test("New event: choosing Internal as the event type shows Internal as the clien
   await expect(box).toHaveValue("Internal");
   await expect(box).toHaveAttribute("readonly", "");
   await expect(form.getByRole("button", { name: /New client/ })).toHaveCount(0);
-  await expect(form.getByText(/Status starts at Scheduled/)).toBeVisible();
+  await expect(form.getByText(/Status starts at Confirmed/)).toBeVisible();
   // At 1280×800 with Internal chosen, the labels and the Client box don't crowd.
   for (const label of await form.locator(".add-field__label").all()) await expectNoCrowding(label);
   await expectNoCrowding(form.locator(".new-event__client"));
@@ -83,7 +83,7 @@ test("New event: another type after Internal makes Client a picker again, empty"
   await expect(form.locator(".picked-bubble")).toHaveCount(0);
 });
 
-test("an internal event's page: Internal event name, the tag, its three statuses and only the BEO in Documents", async ({ page }) => {
+test("an internal event's page: Internal event name, the tag, the four statuses and only the BEO in Documents", async ({ page }) => {
   await seedRecords({ events: [training()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${training().id}`);
@@ -92,8 +92,8 @@ test("an internal event's page: Internal event name, the tag, its three statuses
   const meta = page.locator(".record-heading-meta");
   await expect(meta.getByText("Internal", { exact: true })).toBeVisible();
   const status = meta.getByRole("combobox", { name: "Event status" });
-  await expect(status).toContainText("Scheduled");
-  expect(await optionTexts(status)).toEqual(["Scheduled", "Done", "Canceled"]);
+  await expect(status).toContainText("Confirmed");
+  expect(await optionTexts(status)).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
   // No client card facts and no salesperson for an internal event.
   await expect(eventHeader(page).getByText("Juniper & Co.")).toHaveCount(0);
 
@@ -103,8 +103,11 @@ test("an internal event's page: Internal event name, the tag, its three statuses
     await expect(page.getByRole("option", { name })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  // Canceled asks with no reason box, and the event stays on the list as Canceled.
+  // Canceled asks about the event only: it has no lead, so no reason either.
   await choose(status, "Canceled");
+  const ask = page.getByRole("alertdialog", { name: "Cancel this event?" });
+  await expect(ask).not.toContainText("lead");
+  await expect(ask.getByRole("textbox")).toHaveCount(0);
   await answerDialog(page, "Mark canceled");
   await expect(status).toContainText("Canceled");
   expect((await eventRow(training().id)).status).toBe("canceled");
@@ -182,7 +185,7 @@ test("the calendar and its table tag internal events, and Internal events hidden
   const table = page.locator(".calendar-events-table");
   const row = table.getByRole("row", { name: /Server training/ });
   await expect(row).toContainText("Internal");
-  await expect(row).toContainText("Scheduled");
+  await expect(row).toContainText("Confirmed");
 
   await choose(page.getByTestId("calendar-internal"), "Internal events hidden");
   await expect(day).not.toContainText("Server training");

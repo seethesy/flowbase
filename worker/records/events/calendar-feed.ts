@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { actorFor, type Actor } from "../../../shared/access";
 import { CALENDAR_FEED_PATH, calendarEventStatuses, type CalendarFeed } from "../../../shared/calendar";
-import { eventStatusLabelFor } from "../../../shared/core-records";
+import { eventStatusLabels } from "../../../shared/core-records";
 import { shiftKindLabels } from "../../../shared/event-staff";
 import { BUSINESS_TIME_ZONE } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
@@ -16,7 +16,7 @@ import { visibleEvents } from "./events";
 // address works without signing in: the random token in it is the only key,
 // so making a new one or turning it off makes the old one answer 404 at once.
 // The feed holds the events the person may open on the Flowbase calendar
-// (Pending, Preparation and Finished, the last 30 days and the next year) and
+// (Pending, Confirmed and Finished, the last 30 days and the next year) and
 // the shifts they are assigned to, with the venue's name and a link back. No
 // client or venue contact details, prices or notes.
 
@@ -174,7 +174,7 @@ export async function calendarFeedFor(db: Db, token: string, appUrl: string, now
         start: row.startsAt,
         end: row.endsAt ?? new Date(row.startsAt.getTime() + DEFAULT_LENGTH_MS),
         location: row.venueName,
-        description: `Status: ${eventStatusLabelFor(row)}\nOpen in Flowbase: ${eventLink(row.id)}`,
+        description: `Status: ${eventStatusLabels[row.status]}\nOpen in Flowbase: ${eventLink(row.id)}`,
         url: eventLink(row.id),
         tentative: row.status === "pending",
       })),

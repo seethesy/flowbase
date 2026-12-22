@@ -59,7 +59,7 @@ export const pipelineOrder = (def: FieldDef): string[] =>
   Object.keys(def.options?.labels ?? {}).filter((value) => value !== "lost" && value !== "canceled");
 
 // A rule saved on an event page while events carried the lead's statuses still
-// holds: Closing reads as Pending, Closed as Preparation and Lost as Canceled,
+// holds: Closing reads as Pending, Closed as Confirmed and Lost as Canceled,
 // and every event is past the statuses before Closing (null here).
 export const retiredEventStatuses: Record<string, string | null> = {
   inquiry: null, pitching: null, p_creation: null, p_sent: null, negotiation: null,

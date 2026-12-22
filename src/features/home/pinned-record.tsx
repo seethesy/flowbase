@@ -166,7 +166,7 @@ function PinMenu({ id, ref, pin, active, pinThis, unpin, close }: {
             aria-current={row.key === active ? "page" : undefined}
             onMouseDown={(event) => event.preventDefault()} onClick={close}>
             <span className="pin-menu__name"><RowName row={row} /></span>
-            <span className="pin-menu__detail"><RowDetail row={row} internal={pin.internal} /></span>
+            <span className="pin-menu__detail"><RowDetail row={row} /></span>
           </Link>
         ) : (
           <div key={row.key} role="menuitem" aria-disabled="true" data-row={row.key} className="pin-menu__row is-missing">
@@ -202,9 +202,9 @@ function RowName({ row }: { row: PinRow }) {
   }
 }
 
-function RowDetail({ row, internal }: { row: PinRow; internal: boolean }) {
+function RowDetail({ row }: { row: PinRow }) {
   if ((row.key === "lead" || row.key === "event") && row.status)
-    return <StatusPill status={row.status as PipelineStatus | EventStatus} internal={row.key === "event" && internal} />;
+    return <StatusPill status={row.status as PipelineStatus | EventStatus} />;
   if (row.key === "proposal") {
     if (row.version === null) return row.sent ? <T id="home.action-bar.proposal-sent">Sent</T> : <T id="home.action-bar.proposal-draft">Draft</T>;
     return row.sent

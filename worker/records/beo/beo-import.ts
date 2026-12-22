@@ -62,7 +62,7 @@ export async function importBeo(db: Db, actor: Actor, input: Input): Promise<Beo
 }
 
 // The event a BEO file is for, from its summary. A BEO means the event was
-// booked, so it starts in Preparation (the bulk import too); it has no lead.
+// booked, so it starts Confirmed (the bulk import too); it has no lead.
 // With a client read from the file it is linked or made; otherwise
 // the client is linked on the event page afterwards (the client's name is in
 // the imported notes).

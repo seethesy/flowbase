@@ -239,7 +239,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await expect(upcoming.getByRole("list", { name: "Upcoming marketing events" }).getByRole("listitem")).toHaveCount(2);
   await expect(upcoming.getByRole("listitem").first()).toContainText("Synthetic movie night");
   await expect(upcoming.getByRole("listitem").first()).toContainText("7:00 PM – 11:00 PM");
-  await expect(upcoming.getByRole("listitem").first()).toContainText("Scheduled");
+  await expect(upcoming.getByRole("listitem").first()).toContainText("Confirmed");
   await expect(upcoming.getByRole("listitem").nth(1)).toContainText("Synthetic tasting");
   await expect(upcoming.locator(".marketing-card__count")).toHaveText("2");
   const orders = overviewCard(page, "Open orders");

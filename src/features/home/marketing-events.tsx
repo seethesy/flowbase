@@ -11,7 +11,7 @@ import { StatusPill } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
 import { EventForm } from "../events/event-form";
 import { date as dateLabel, time as timeLabel } from "../events/event-format";
-import { eventStatusLabelFor, internalEventType } from "../../../shared/core-records";
+import { eventStatusLabels, internalEventType } from "../../../shared/core-records";
 import { marketingEventMatches, marketingEventsInOrder, type MarketingEventRow } from "../../../shared/marketing-events";
 import "./marketing-lists.css";
 
@@ -61,8 +61,8 @@ export function MarketingEventsTable() {
     {
       id: "status",
       header: "Status",
-      accessorFn: (row) => eventStatusLabelFor(row),
-      cell: ({ row }) => <StatusPill status={row.original.status} internal={row.original.internal} />,
+      accessorFn: (row) => eventStatusLabels[row.status],
+      cell: ({ row }) => <StatusPill status={row.original.status} />,
     },
     {
       id: "venue",
@@ -139,7 +139,7 @@ function EventCard({ row }: { row: MarketingEventRow }) {
       <span className="phone-card-main">
         <span className="marketing-events__card-head">
           <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
-          <StatusPill status={row.status} internal={row.internal} />
+          <StatusPill status={row.status} />
         </span>
         <span className="phone-card-meta"><span>{dateLabel(row.date)}</span><span>{timeRange(row)}</span></span>
         {(row.venue || row.address || row.guestCount !== null) && (

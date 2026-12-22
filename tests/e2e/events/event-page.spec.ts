@@ -93,8 +93,8 @@ test("the status changes in the dropdown under the title; the Status card is gon
   const saved = page.waitForResponse((response) =>
     response.url().endsWith(`/api/events/${fallGala().id}/status`) && response.request().method() === "POST");
   await status.click();
-  // An event with a lead offers Pending, Preparation and Finished, and nothing else.
-  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Preparation", "Finished"]);
+  // Every event offers the same four statuses.
+  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Confirmed", "Finished", "Canceled"]);
   await page.getByRole("listbox").last().getByRole("option", { name: "Finished", exact: true }).click();
   expect((await saved).ok()).toBeTruthy();
   await expect(status).toHaveAttribute("data-value", "finished");
@@ -103,7 +103,7 @@ test("the status changes in the dropdown under the title; the Status card is gon
   // Event history remains reachable on Operations.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
-  await expect(page.getByRole("list", { name: "Status history" }).getByText("Preparation → Finished")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Status history" }).getByText("Confirmed → Finished")).toBeVisible();
 });
 
 databaseTest("a viewer who may not change the status sees the plain pill", async ({ page }) => {
@@ -113,7 +113,7 @@ databaseTest("a viewer who may not change the status sees the plain pill", async
   await page.goto(`/#/events/${fallGala().id}`);
   const heading = page.locator(".record-heading");
   await expect(heading.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  await expect(heading.locator(".status-pill")).toHaveText("Preparation");
+  await expect(heading.locator(".status-pill")).toHaveText("Confirmed");
   await expect(heading.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
 });
 
@@ -152,10 +152,10 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}/edit`));
 });
 
-test("an event made without a lead has no Lead card and no Proposals card, and its status is Preparation or Finished", async ({ page }) => {
+test("an event made without a lead has no Lead card and no Proposals card, and offers the same four statuses", async ({ page }) => {
   const supperClub = "e0000000-0000-4000-8000-000000000899";
   await seedRecords({ clients: [juniper()] });
-  // As New event makes it: a client event in Preparation with no lead.
+  // As New event makes it: a Confirmed client event with no lead.
   await browserDb(async (db) => {
     await db.insert(s.events).values({ id: supperClub, title: "Supper club", startsAt: new Date("2026-12-05T23:00:00.000Z"), clientId: juniper().id, status: "preparation" });
   });
@@ -166,7 +166,7 @@ test("an event made without a lead has no Lead card and no Proposals card, and i
   await expect(card(page, "Event details")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lead", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toHaveCount(0);
-  expect(await optionTexts(status)).toEqual(["Preparation", "Finished"]);
+  expect(await optionTexts(status)).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
   // Neither card is offered in the Cards menu.
   await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
   const cards = await optionTexts(page.getByRole("combobox", { name: "Cards", exact: true }));
@@ -175,36 +175,35 @@ test("an event made without a lead has no Lead card and no Proposals card, and i
   expect(cards).not.toContain("Proposals");
 });
 
-test("picking Preparation on a Pending event moves it, and its lead to Closed", async ({ page }) => {
+test("picking Confirmed on a Pending event moves it, and its lead to Closed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   const status = eventStatus(page);
   await expect(status).toHaveAttribute("data-value", "pending");
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closing");
   await status.click();
-  await page.getByRole("listbox").last().getByRole("option", { name: "Preparation", exact: true }).click();
+  await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   // Nothing is asked: the event's statuses need no proposal or payment check.
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
-  await expect(page.getByRole("note", { name: "The lead's event" }).locator(".status-pill")).toHaveText("Preparation");
+  await expect(page.getByRole("note", { name: "The lead's event" }).locator(".status-pill")).toHaveText("Confirmed");
 });
 
-test("a Canceled event shows the Canceled pill and Open lead, with no status picker", async ({ page }) => {
+test("a Canceled event with a lead says why, with Open lead, and its status can be set back", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "canceled" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   const heading = page.locator(".record-heading");
   await expect(heading.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  await expect(heading.locator(".record-heading-meta .status-pill")).toHaveText("Canceled");
-  await expect(heading.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  await expect(eventStatus(page)).toHaveAttribute("data-value", "canceled");
   const note = heading.getByRole("note");
   await expect(note).toContainText("Its lead moved back or was lost");
   // The Operations page's header follows the same rule.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.locator(".record-heading").getByRole("note")).toContainText("Its lead moved back or was lost");
-  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  await expect(eventStatus(page)).toHaveAttribute("data-value", "canceled");
   await page.goto(`/#/events/${fallGala().id}`);
   await note.getByRole("link", { name: "Open lead" }).click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));

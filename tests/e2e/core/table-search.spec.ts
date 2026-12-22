@@ -25,7 +25,7 @@ const addTasks = (titles: string[], extra: { eventId?: string } = {}) =>
       await createTask(db, null, taskInputSchema.parse({ title, managerIds: [], ...extra }));
   });
 const chores = ["Stack chairs", "Fold linens", "Polish trays", "Load the truck", "Count glasses", "Sweep the dock", "Charge radios", "Label coolers"];
-// Events dated before today that reached Preparation: Sales › Past events.
+// Events dated before today that reached Confirmed: Sales › Past events.
 const pastEvents = (titles: string[]): FlowEvent[] =>
   titles.map((title, index) => ({
     ...fallGala(),

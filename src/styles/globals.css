@@ -114,7 +114,7 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .status-pill--closing { --status-bg: var(--status-closing-bg); --status-fg: var(--status-closing-fg); }
 .status-pill--closed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .status-pill--lost { --status-bg: var(--status-lost-bg); --status-fg: var(--status-lost-fg); }
-/* An event's statuses: muted pastels for Pending, Preparation and Finished;
+/* An event's statuses: muted pastels for Pending, Confirmed and Finished;
    Canceled is the neutral pill. */
 .status-pill--pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); }
 .status-pill--preparation { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); }
