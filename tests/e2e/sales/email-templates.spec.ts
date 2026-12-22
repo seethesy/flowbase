@@ -161,11 +161,21 @@ databaseTest("a Sales Manager gets Settings › Templates with only the email te
   await expect(page.locator('[data-block-id="builder"]')).toHaveCount(0);
 });
 
-test("1280×800 with the editor open: the event header's More, which holds Email, doesn't crowd", async ({ page }) => {
+// The card covers the page and its Edit page button, so the header is checked
+// with the editor open and the card at the same size without it.
+test("1280×800: the email card doesn't crowd, nor the event header's More with the editor open", async ({ page }) => {
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await choose(more(page), { label: "Email" });
+  const card = page.getByRole("dialog", { name: "Draft an email" });
+  await expect(card.getByRole("textbox", { name: "Message" })).toBeVisible();
+  await expectNoCrowding(card.locator(".email-draft"));
+  await expectNoCrowding(card.getByRole("button", { name: "Open in Gmail" }).locator(".."));
+  await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeInViewport();
+  await card.getByRole("textbox", { name: "Message" }).press("Escape");
+  await expect(card).toHaveCount(0);
   await startEditing(page);
   await expect(more(page)).toBeVisible();
   await expectNoCrowding(more(page).locator("xpath=ancestor::*[@data-header-action][1]/.."));
