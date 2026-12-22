@@ -1,10 +1,6 @@
 import type { ProposalMapping } from "./proposal-mapping";
-import type { ProposalStage } from "./proposals";
 
-// Generate BEO from a proposal: offered once the proposal is at
-// Closing or Closed.
-export const beoFromProposalStages: readonly ProposalStage[] = ["closing", "closed"];
-export const mayGenerateBeoFrom = (stage: ProposalStage) => beoFromProposalStages.includes(stage);
+// What Generate BEO reads from a proposal's confirmed mapping.
 
 const months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const pad = (value: number) => String(value).padStart(2, "0");

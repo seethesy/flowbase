@@ -254,7 +254,6 @@ export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
 export const proposalLibraryFileSchema = z.object({
   proposalId: id,
   title: z.string(),
-  // Generate BEO is offered at Closing or Closed.
   stage: proposalStageSchema,
   lead: z.object({ id, name: z.string() }),
   // The lead's event, while it has one that isn't Canceled.
@@ -277,6 +276,8 @@ export const proposalLibraryFileSchema = z.object({
   active: z.boolean().default(false),
   // The viewer may delete the proposal.
   canDelete: z.boolean().default(false),
+  // Its event has no BEO yet and the viewer may make one from this proposal.
+  mayGenerateBeo: z.boolean().default(false),
 });
 export type ProposalLibraryFile = z.infer<typeof proposalLibraryFileSchema>;
 // DELETE /api/proposals/:id.

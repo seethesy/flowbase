@@ -12,7 +12,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { proposalsApi } from "../../services/proposals";
 import { proposalPath, type ProposalLibraryFile } from "../../../shared/proposals";
 import { NewProposalButton } from "./new-proposal";
-import { GenerateBeoButton } from "../beo/generate-from-proposal";
+import { GenerateBeoButton, useGenerateBeo } from "../beo/generate-from-proposal";
 import { DeleteProposalButton } from "./delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "./active-proposal";
 import "./proposal-library.css";
@@ -56,15 +56,18 @@ function FileTypes({ row }: { row: ProposalLibraryFile }) {
   </span>;
 }
 
-// At Closing or Closed. An unreviewed version opens on its event, where
-// the review is.
-function GenerateBeo({ row }: { row: ProposalLibraryFile }) {
+// For an event with no BEO yet. A version that needs its review first opens on
+// the proposal's page, where the review is.
+function GenerateBeo({ row, onChanged }: { row: ProposalLibraryFile; onChanged: () => void }) {
   const navigate = useNavigate();
-  // Nothing to generate from before a version is uploaded.
-  // Nor before the lead has its event (from Closing on).
-  if (!row.versionId || !row.event) return null;
-  return <GenerateBeoButton proposal={{ id: row.proposalId, eventId: row.event.id, stage: row.stage }}
-    onNeedsReview={() => navigate(proposalPath(row.proposalId))} />;
+  const [error, setError] = useState("");
+  const { busy, generate } = useGenerateBeo({ onNeedsReview: () => navigate(proposalPath(row.proposalId)), onChanged, setError });
+  const event = row.event;
+  if (!row.mayGenerateBeo || !event) return null;
+  return <>
+    <GenerateBeoButton busy={busy} onClick={() => void generate({ id: row.proposalId, eventId: event.id })} />
+    <ErrorText message={error} />
+  </>;
 }
 
 // A row action for the Admin and the record's salesperson.
@@ -149,7 +152,7 @@ export function ProposalLibrary() {
             <td><EventName row={row} /></td>
             <td><span className="proposal-file-actions">
               <MakeActiveButton proposal={{ id: row.proposalId, title: row.title, active: row.active }} onChanged={() => files.reload()} />
-              <GenerateBeo row={row} /><DeleteProposal row={row} onDeleted={() => files.reload()} />
+              <GenerateBeo row={row} onChanged={() => files.reload()} /><DeleteProposal row={row} onDeleted={() => files.reload()} />
             </span></td>
           </tr>)}</tbody>
         </table></div>
@@ -162,7 +165,7 @@ export function ProposalLibrary() {
           <span className="proposal-file-date">{uploadedOn(row)}</span>
           <EventName row={row} />
           <MakeActiveButton proposal={{ id: row.proposalId, title: row.title, active: row.active }} onChanged={() => files.reload()} />
-          <GenerateBeo row={row} />
+          <GenerateBeo row={row} onChanged={() => files.reload()} />
           <DeleteProposal row={row} onDeleted={() => files.reload()} />
         </li>)}</ul>}
     </Block>

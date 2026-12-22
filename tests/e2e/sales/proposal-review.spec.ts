@@ -27,9 +27,9 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await page.getByRole("listitem", { name: "Gala proposal" }).getByRole("button", { name: "Gala proposal", exact: true }).click();
   // The event's Proposals card opens the proposal's page.
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
-  // The review opens from More › Request approval.
-  await choose(page.getByRole("combobox", { name: "More" }), { label: "Request approval" });
-  const dialog = page.getByRole("dialog", { name: "Review the proposal for approval" });
+  // Its BEO is made from the reviewed values, so the review opens first.
+  await page.getByRole("button", { name: "Generate BEO" }).click();
+  const dialog = page.getByRole("dialog", { name: "Review the current version" });
   await expect(dialog.getByRole("heading", { name: "Review and map" })).toBeVisible();
   await dialog.getByLabel("Proposal total (USD) *").fill("1250.00");
   await expect(dialog.getByText("Not extracted").first()).toBeVisible();
@@ -43,7 +43,7 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   const rental = dialog.locator(".proposal-mapping-line").last();
   await choose(rental.getByLabel("Line kind"), "rental");
   await rental.getByLabel("Line name").fill("Gold chairs");
-  await dialog.getByRole("button", { name: "Submit for approval" }).click();
+  await dialog.getByRole("button", { name: "Save review" }).click();
   await expect(dialog.getByRole("alert").filter({ hasText: "Gold chairs" })).toBeVisible();
   await rental.getByLabel("Not tracked").check();
   await dialog.getByRole("button", { name: "Add staffing line" }).click();
@@ -51,32 +51,13 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await dialog.getByLabel("Staff count").fill("2");
   await dialog.getByRole("button", { name: "Add payment schedule line" }).click();
   await dialog.getByLabel("Payment schedule 1").fill("Deposit $500 due at signing");
-  await dialog.getByRole("button", { name: "Submit for approval" }).click();
+  await dialog.getByRole("button", { name: "Save review" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByTestId("proposal-approval")).toHaveText("Awaiting approval");
+  // Saving it goes on to the BEO.
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/`));
   // The proposal is its own page; the plan shows on the event.
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("Tuscan Chicken");
   await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("2 Server");
   await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("Deposit $500 due at signing");
-  await page.goto("/#/inventory/order/approvals");
-  await page.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
-  await page.goto(`/#/proposals/${proposalId}`);
-  await expect(page.getByTestId("proposal-approval")).toHaveText("Approved");
-  // P Sent asks the date and method; Closed the signed contract.
-  const status = page.getByRole("combobox", { name: "Proposal status" });
-  await choose(status, "p_sent");
-  const sent = page.getByRole("dialog", { name: "Record the proposal as sent" });
-  await sent.getByRole("button", { name: "Save" }).click();
-  await expect(sent).toBeHidden();
-  await expect(status).toHaveAttribute("data-value", "p_sent");
-  await choose(status, "closed");
-  const signed = page.getByRole("dialog", { name: "Record signed contract" });
-  await signed.getByLabel("Client signer").fill("Juniper Client");
-  await signed.getByLabel("Salesperson signer").fill("Test Admin");
-  await signed.getByLabel("Card on file").check();
-  await signed.getByLabel("Card last 4").fill("1234");
-  await signed.getByRole("button", { name: "Record booking" }).click();
-  await expect(page.getByTestId("proposal-status")).toHaveText("Closed");
 });

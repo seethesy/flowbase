@@ -21,6 +21,8 @@ import { fakeS3, mapStore } from "../../worker/fake-s3";
 import { leadOfEvent } from "../lead-of-event";
 import { countingDb } from "../counting-db";
 import { offlineBeos } from "../../../worker/records/beo/beo";
+import { generateBeoFromProposal } from "../../../worker/records/beo/beo-from-proposal";
+import type { ProposalLibraryFile } from "../../../shared/proposals";
 import type { Lead } from "../../../shared/leads";
 
 // The BEO core (144, 148) through the real API, jobs and database.
@@ -989,9 +991,9 @@ describe("creating from the list pages needs the permission", () => {
   });
 });
 
-// Generate BEO from a proposal at Closing or Closed, through the real
-// API: the stage gate, the confirmed mapping first, the mapping applied to
-// the event's records once, the source shown, and an existing BEO updated.
+// Generate BEO from a proposal whose lead has its event, through the real API:
+// the confirmed mapping first, the mapping applied to the event's records, the
+// source shown, and one BEO whoever presses: an existing one is never replaced.
 describe("generating the BEO from a proposal", () => {
   async function proposalFor(event: FlowEvent, stage: "negotiation" | "p_sent" | "closing" | "closed" = "closing", reviewed = true) {
     const [proposal] = await db.insert(schema.proposals)
@@ -1020,15 +1022,13 @@ describe("generating the BEO from a proposal", () => {
   const generate = (proposalId: string, status = 200) =>
     sam.send<BeoView>("POST", `/api/proposals/${proposalId}/beo`, {}, status);
 
-  it("refuses before Closing, and for people who can't edit events", async () => {
+  it("refuses while the lead has no event, and for people who can't edit events", async () => {
     const event = await seed();
-    for (const stage of ["p_sent", "negotiation"] as const) {
-      const proposal = await proposalFor(event, stage);
-      const response = await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {});
-      expect(response.status).toBe(409);
-      expect(await response.text()).toContain("Closing or Closed");
-      await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.id, proposal.id));
-    }
+    const [lead] = await db.insert(schema.leads).values({ name: "Synthetic caller", source: "Phone", channel: "manual", status: "negotiation", assignedSalespersonId: people.sam }).returning();
+    const [early] = await db.insert(schema.proposals).values({ leadId: lead.id, title: "Early proposal", assignedSalespersonId: people.sam }).returning();
+    const response = await sam.call("POST", `/api/proposals/${early.id}/beo`, {});
+    expect(response.status).toBe(409);
+    expect(await response.text()).toContain("NO_EVENT");
     const closing = await proposalFor(event);
     expect((await casey.call("POST", `/api/proposals/${closing.id}/beo`, {})).status).toBe(403);
     expect(await db.select().from(schema.beos)).toHaveLength(0);
@@ -1043,7 +1043,7 @@ describe("generating the BEO from a proposal", () => {
     expect(await db.select().from(schema.beos)).toHaveLength(0);
   });
 
-  it("creates the BEO from the mapping, shows the source, and adds nothing twice", async () => {
+  it("creates the BEO from the mapping, shows the source, and refuses to make it again", async () => {
     const event = await seed();
     const proposal = await proposalFor(event, "closed");
     const beo = await generate(proposal.id);
@@ -1055,25 +1055,44 @@ describe("generating the BEO from a proposal", () => {
     const entries = () => db.select().from(schema.eventTimelineEntries).where(eq(schema.eventTimelineEntries.eventId, event.id));
     expect((await entries()).map((row) => row.activity).sort()).toEqual(["Dinner served", "Guests arrive"]);
 
-    const again = await generate(proposal.id);
-    expect(again.id).toBe(beo.id);
+    const again = await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {});
+    expect(again.status).toBe(409);
+    expect(await again.text()).toContain("BEO_EXISTS");
     expect(await entries()).toHaveLength(2);
     expect(await db.select().from(schema.kitchenMenuLines)).toHaveLength(1);
-    expect(again.content.staff.shifts.flatMap((shift) => shift.slots).filter((slot) => slot.label.includes("Bartender"))).toHaveLength(2);
     expect(await db.select().from(schema.beos)).toHaveLength(1);
     // A reader without proposals sees no source.
     expect((await getBeo(jamie, event)).source).toBeNull();
   });
 
-  it("updates an approved BEO and logs the changes", async () => {
+  it("makes one BEO when two people press at the same moment", async () => {
     const event = await seed();
-    const before = await approved(event);
     const proposal = await proposalFor(event);
-    const beo = await generate(proposal.id);
-    expect(beo.id).toBe(before.id);
-    expect(beo.source?.proposalId).toBe(proposal.id);
-    expect(beo.changes.map((change) => change.fieldKey)).toEqual(expect.arrayContaining([expect.stringMatching(/guest/i)]));
+    const pool = postgres(url, { max: 2 });
+    try {
+      const racing = drizzle(pool, { schema });
+      const press = () => generateBeoFromProposal(racing, { userId: people.sam, role: "admin" }, proposal.id);
+      const pressed = await Promise.allSettled([press(), press()]);
+      expect(pressed.map((one) => one.status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(pressed.find((one) => one.status === "rejected")).toMatchObject({ reason: { code: "BEO_EXISTS" } });
+    } finally {
+      await pool.end();
+    }
     expect(await db.select().from(schema.beos)).toHaveLength(1);
+  });
+
+  it("leaves the BEO an event already has as it was, and the proposals list stops offering one", async () => {
+    const event = await seed();
+    const proposal = await proposalFor(event);
+    const offered = async () => (await sam.send<ProposalLibraryFile[]>("GET", "/api/proposals/files")).find((row) => row.proposalId === proposal.id)?.mayGenerateBeo;
+    expect(await offered()).toBe(true);
+    const before = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
+    expect(await offered()).toBe(false);
+    expect((await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {})).status).toBe(409);
+    const after = await getBeo(sam, event);
+    expect(after.id).toBe(before.id);
+    expect(after.source).toEqual(before.source);
+    expect(after.content.summary.guestCount).toBe(before.content.summary.guestCount);
   });
 });
 

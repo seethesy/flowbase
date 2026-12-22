@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProposalVersion } from "../../../shared/proposals";
 import { proposalLineKinds, suggestCatalog, type ProposalLine, type ProposalMapping } from "../../../shared/proposal-mapping";
 import { Button, FormField, LoadingSkeleton, ErrorText } from "../../components/shared";
+import { Dialog } from "../../components/shared/dialog";
 import { queryClient } from "../../app/queryClient";
 import { proposalsApi } from "../../services/proposals";
 import { parseProposalDocx, type ProposalBlock } from "./proposal-docx";
@@ -25,7 +26,19 @@ const newLine = (guestCount: number | null): ProposalLine => ({
   quantity: guestCount, sourceBlockId: null, catalogId: null, notTracked: false,
 });
 
-export function ProposalReview({ id, version, canWrite, guestCount, onSaved }: { id: string; version: ProposalVersion; canWrite: boolean; guestCount: number | null; onSaved: () => void }) {
+// The review of a version read from a file, before its BEO is made.
+export function ProposalReviewDialog({ proposalId, version, canWrite, onClose, onSaved }: {
+  proposalId: string; version: ProposalVersion; canWrite: boolean; onClose: () => void; onSaved: () => void;
+}) {
+  return (
+    <Dialog open size="lg" onClose={onClose} title={<T id="proposal-more.review.heading">Review the current version</T>}
+      description={<T id="proposal-more.review.hint">Check the values read from the file. The BEO is made from them.</T>}>
+      <ProposalReview key={version.id} id={proposalId} version={version} canWrite={canWrite} guestCount={null} onSaved={onSaved} />
+    </Dialog>
+  );
+}
+
+function ProposalReview({ id, version, canWrite, guestCount, onSaved }: { id: string; version: ProposalVersion; canWrite: boolean; guestCount: number | null; onSaved: () => void }) {
   // A version with a Word file is read from it; a PDF-only version
   // through the shared PDF layout reader.
   const source = version.docx ? { url: version.docx.url, parse: parseProposalDocx } : version.pdf ? { url: version.pdf.url, parse: parseProposalPdf } : null;

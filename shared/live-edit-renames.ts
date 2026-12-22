@@ -1358,6 +1358,9 @@ export const liveEditRenames: LiveEditRenames = {
       "event-proposals.proposal-drawer.notes",
       "event-proposals.proposal-form.notes",
       "proposals.new-proposal.notes",
+      // The proposal's BEO field and its button.
+      "proposal-more.why.generate-beo",
+      "proposal-page.glance.no-beo",
     ],
     blocks: [
       // A note's History opens from the note's footer.

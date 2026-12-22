@@ -344,6 +344,10 @@ export async function listProposalFiles(
   const signed = new Set(versionIds.length ? (await db.select({ versionId: contracts.versionId }).from(contracts)
     .where(and(inArray(contracts.versionId, versionIds), isNull(contracts.archivedAt))))
     .map((row) => row.versionId) : []);
+  // The events that have their BEO already, for whoever could make one.
+  const eventIds = can(actor, "events.write") ? listed.flatMap((row) => row.eventId ?? []) : [];
+  const withBeo = new Set(eventIds.length ? (await db.select({ eventId: beos.eventId }).from(beos)
+    .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)))).map((row) => row.eventId) : []);
   const storage = fileStorage(env);
   const rows = await Promise.all(listed.map(async (row): Promise<ProposalLibraryFile> => {
     const version = latestOf.get(row.proposalId);
@@ -365,6 +369,7 @@ export async function listProposalFiles(
       unfinished: version?.draft ? draftUnfinished(version.draft) : false,
       active: row.active,
       canDelete: mayDeleteProposal(actor, row),
+      mayGenerateBeo: Boolean(version && row.eventId && eventIds.includes(row.eventId) && !withBeo.has(row.eventId)),
     };
   }));
   // Latest upload (or, without one, creation) first.

@@ -41,8 +41,7 @@ import { allPages, eventsApi, venuesApi } from "../../services/core";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import { beoApi } from "../../services/beo";
 import { useUploadError } from "../common/upload-error";
-import { GenerateBeoButton } from "../beo/generate-from-proposal";
-import { BeoStatusPill } from "../beo/beo-status";
+import { GenerateBeoButton, useGenerateBeo } from "../beo/generate-from-proposal";
 import type { EventDraft } from "../events/event-form";
 import { leadsApi } from "../../services/leads";
 import { leadDraftOf, leadInputOf } from "./lead-draft";
@@ -51,6 +50,7 @@ import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { ProposalStatusControl } from "./proposal-status";
 import { NotesCard } from "../notes/notes-card";
 import { useProposalMore } from "./proposal-more";
+import { ProposalReviewDialog } from "./proposal-review";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
 import { ChangeLogCard, DocumentCard, DocumentClientCard, DocumentEventCard, clientKindText, useClientSummary } from "./document-page";
@@ -120,13 +120,12 @@ export function ProposalPage() {
   const [printing, setPrinting] = useState(false);
   const [pages, setPages] = useState(0);
   const pdf = useProposalPdf(eventTitle, wantPdf ? currentVersion : undefined);
-  // The rail and glance: the event's documents (its BEO, when the
-  // viewer may see BEOs), this proposal's signed contract and addendums.
-  const docs = useResource(["event-docs", eventId], () => eventsApi.docs(eventId), { enabled: Boolean(eventId) });
+  // The rail and glance: this proposal's signed contract and addendums, and the
+  // event's BEO for whoever may see BEOs.
   const contracts = useResource(["proposal-contracts", eventId], () => proposalsApi.contracts(eventId), { enabled: Boolean(eventId) });
   const addendums = useResource(["proposal-addendums", eventId], () => proposalsApi.addendums(eventId), { enabled: Boolean(eventId) });
-  const beoAllowed = Boolean(docs.data?.beo.allowed);
-  const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && beoAllowed });
+  const readsBeo = can("beos.read");
+  const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && readsBeo });
   const client = useClientSummary(detail.data?.clientId ?? event.data?.client?.id);
   const [error, setError] = useState("");
   // Print waits for the PDF, then opens the print dialog over this
@@ -159,6 +158,9 @@ export function ProposalPage() {
   const showPdf = useCallback(() => setWantPdf(true), []);
   const pageLayout = usePageLayout("proposals.detail", [], null);
   const proposalMore = useProposalMore();
+  // Generate BEO: a version read from a file opens its review first.
+  const [reviewing, setReviewing] = useState(false);
+  const generateBeo = useGenerateBeo({ onNeedsReview: () => setReviewing(true), onChanged: () => { detail.reload(); beo.reload(); }, setError });
   if (draftFor !== id) {
     setDraftFor(id);
     setDraft(null);
@@ -275,7 +277,6 @@ export function ProposalPage() {
   const contract = contracts.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.signedAt) - Date.parse(a.signedAt))[0];
   const addendum = addendums.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
   const beoView = beo.data;
-  const beoUrl = docs.data?.beo.url ?? null;
   // The header's Edit (the former Edit document): the document editor
   // for a version it can edit, or for no
   // version yet, where it starts from the default template; else the page's
@@ -297,15 +298,17 @@ export function ProposalPage() {
                   </> : <Button variant="outline" onClick={() => void startEditing()} disabled={busy} data-usage="proposal.edit"><Pencil size={14} aria-hidden /><T id="proposal-page.toolbar.edit">Edit</T></Button>}
                 </span>);
 
-  // The event's BEO, beside this proposal.
-  const beoTile = !beoAllowed ? null : beoView?.exists && beoView.status ? (
-    <span className="glance-other-document">
-      {beoUrl ? <Link to={beoUrl} aria-label="Open the BEO"><BeoStatusPill status={beoView.status} /></Link> : <BeoStatusPill status={beoView.status} />}
-    </span>
-  ) : beoView ? <T id="proposal-page.glance.no-beo">No BEO yet</T> : "—";
-  const beoSubline = !beoAllowed ? null : beoView?.exists
-    ? (beoView.source?.version ? <T id="proposal-page.glance.built-from" values={{ version: beoView.source.version }}>{"built from v{version}"}</T> : null)
-    : beoView && p.eventId && <GenerateBeoButton proposal={{ id: p.id, eventId: p.eventId, stage: p.stage }} onNeedsReview={() => setError("Review the current version first: More › Generate BEO.")} />;
+  const makeBeo = () => { if (p.eventId) void generateBeo.generate({ id: p.id, eventId: p.eventId }); };
+  // The BEO field: the event's BEO, or the action that makes it, greyed out
+  // while the lead has no event yet. Whoever can't make one reads None.
+  const beoId = beoView?.exists ? beoView.id : null;
+  const beoValue = beoId ? <RecordBubble kind="beo" to={`/events/${p.eventId}/beo/${beoId}`}>{eventTitle}</RecordBubble>
+    : p.eventId && !beoView ? "—"
+    : !can("events.write") ? <T id="proposal-page.glance.beo-none">None</T>
+    : <GenerateBeoButton busy={generateBeo.busy} disabled={!p.eventId} onClick={() => makeBeo()} />;
+  const beoSubline = beoId
+    ? (beoView?.source?.version ? <T id="proposal-page.glance.built-from" values={{ version: beoView.source.version }}>{"built from v{version}"}</T> : null)
+    : !p.eventId && can("events.write") ? <T id="proposal-page.glance.beo-from-closing">Available from Closing</T> : null;
 
   return (
     <>
@@ -340,6 +343,10 @@ export function ProposalPage() {
           <T id="proposal-page.replace.body">The current version was uploaded or edited by hand. Saving makes a new version from the proposal template, so that wording is kept only in the earlier versions.</T>
         </ConfirmationDialog>
       )}
+      {reviewing && currentVersion && (
+        <ProposalReviewDialog proposalId={p.id} version={currentVersion} canWrite={canWrite}
+          onClose={() => setReviewing(false)} onSaved={() => { setReviewing(false); makeBeo(); }} />
+      )}
       {editing && <UnsavedLeaveGuard dirty={dirty} />}
       <RecordEditing source="proposals" editor={editor}>
         <div className={pageLayout.doc ? "document-page-layout" : "document-page-layout document-default-layout"}>
@@ -357,7 +364,7 @@ export function ProposalPage() {
               stage: <StatusPill status={p.stage} />,
               total: p.pricing ? formatCents(p.pricing.totalCents) : "—",
               currentVersion: p.currentVersion ? <T id="proposal-page.glance.version" values={{ number: p.currentVersion }}>{"v{number}"}</T> : <T id="event-proposals.proposal-drawer.none-yet">None yet</T>,
-              ...(beoTile !== null ? { beo: beoTile } : {}),
+              beo: beoValue,
             }} sublines={{
               event: e ? formatBusinessDate(e.date) : lead.data?.eventDate ? formatBusinessDate(lead.data.eventDate) : null,
               client: client.client.data ? clientKindText(client.client.data.kind) : null,

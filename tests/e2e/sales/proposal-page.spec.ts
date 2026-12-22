@@ -152,7 +152,7 @@ test("the proposal page in Option A: Status bubble, Active proposal or Make acti
   await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
   // More lists every action; In the record header's order.
   await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "More" }))).toEqual(
-    ["Print", "Download", "Generate BEO", "Upload new version", "New from template", "Delete"]);
+    ["Print", "Download", "Upload new version", "New from template", "Delete"]);
   // No Review, Stage history or Stage and booking card.
   for (const id of ["review", "history", "workflow"]) await expect(main.locator(`[data-block-id="${id}"]`)).toHaveCount(0);
   // The rail is Event, Client, Versions and Change log, beside the wide column.
@@ -197,24 +197,13 @@ test("Lost asks why; Closing asks for a payment method; P Creation needs no form
   await expect(page.locator('[data-block-id="proposal-facts"]')).toContainText("Lost: Went elsewhere");
 });
 
-test("the proposal page's BEO tile offers Generate BEO before there is one", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  // No BEO yet: the tile offers Generate BEO.
-  await seedOptionA({ stage: "closing" });
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const tile = page.locator('[data-glance="beo"]');
-  await expect(tile).toContainText("No BEO yet");
-  await expect(tile.getByRole("button", { name: "Generate BEO" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
-});
-
 test("a BEO built from v3 shows on the tile, and Documents › BEO opens it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedOptionA({ stage: "closing", beo: true });
   await page.goto(`/#/proposals/${gala.proposal}`);
-  // The BEO's Status and the version it was built from.
+  // The BEO, and the version it was built from.
   const tile = page.locator('[data-glance="beo"]');
-  await expect(tile.locator(".status-pill--beo-working_on")).toHaveText("Working on");
+  await expect(tile.getByRole("link", { name: "Fall gala" })).toBeVisible();
   await expect(tile).toContainText("built from v3");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
@@ -374,13 +363,13 @@ test("Edit on a proposal with no version opens the editor from the default templ
 // A greyed-out More item says why, as its tooltip.
 test("disabled More items explain themselves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedProposal();
+  await seedProposal("lost");
   await page.goto(`/#/proposals/${gala.proposal}`);
   await page.getByRole("combobox", { name: "More" }).click();
   const list = page.getByRole("listbox").last();
-  const generate = list.getByRole("option", { name: "Generate BEO" });
-  await expect(generate).toHaveAttribute("aria-disabled", "true");
-  await expect(generate).toHaveAttribute("title", "A BEO is generated once the proposal reaches Closing or Closed.");
+  const upload = list.getByRole("option", { name: "Upload new version" });
+  await expect(upload).toHaveAttribute("aria-disabled", "true");
+  await expect(upload).toHaveAttribute("title", "A Lost proposal takes no new versions.");
   // Items that can be chosen carry no tooltip.
   await expect(list.getByRole("option", { name: "Download" })).not.toHaveAttribute("title", /./);
   await page.keyboard.press("Escape");

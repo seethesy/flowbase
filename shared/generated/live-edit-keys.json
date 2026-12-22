@@ -264,6 +264,7 @@
     "beo-schedule.beo-schedule.who": [],
     "beo.download.browser-pdf-note": [],
     "beo.generate-from-proposal.button": [],
+    "beo.generate-from-proposal.working": [],
     "beo.import.all-recognized": [],
     "beo.import.button": [],
     "beo.import.cancel": [],
@@ -3698,7 +3699,6 @@
     "proposal-editor.word.read-only": [],
     "proposal-more.review.heading": [],
     "proposal-more.review.hint": [],
-    "proposal-more.why.generate-beo": [],
     "proposal-more.why.no-version": [],
     "proposal-page.back": [],
     "proposal-page.change-log.status": [],
@@ -3728,13 +3728,14 @@
     "proposal-page.glance.addendum-sent": [
       "date"
     ],
+    "proposal-page.glance.beo-from-closing": [],
+    "proposal-page.glance.beo-none": [],
     "proposal-page.glance.built-from": [
       "version"
     ],
     "proposal-page.glance.guests": [
       "count"
     ],
-    "proposal-page.glance.no-beo": [],
     "proposal-page.glance.since": [
       "date"
     ],
