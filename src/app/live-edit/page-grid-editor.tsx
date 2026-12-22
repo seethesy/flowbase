@@ -36,7 +36,7 @@ import {
   restoreBlock,
   setPlacement,
 } from "../../../shared/page-grid-edit";
-import { roles } from "../../../shared/access";
+import { activeRoleKeys } from "../../../shared/access";
 import { fieldRegistry, type SourceKey } from "../../../shared/fields";
 import { roleLabel } from "../../services/users";
 import { blockFixedReason, blockPartKind, blockParts, fixedReasonText } from "../../../shared/layout-editability";
@@ -52,7 +52,7 @@ import { styleClass, styleVars } from "./layout-style-view";
 import { cleanStyle, StylePanel } from "./layout-style";
 import { BuiltinTitle } from "./builtin-title";
 import { presetStyle } from "../../../shared/card-presets";
-import { BlockContent, blockLook, blockName, blockTextKind, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
+import { BlockContent, blockLook, blockName, blockTextKind, blockVisible, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
 import { usePageDefaults } from "./app-defaults";
 import { GridCanvas, lineCrumb, MiniToolbar, slotCrumbs, type ItemFrame } from "./grid-canvas";
 import { ADD_MIME, EditorOwner, useEditor, type AddTarget, type AddWhat, type DeletedEntry, type HiddenEntry, type MiniAction, type PageTools, type Selection, type TreeNode } from "./editor-context";
@@ -64,6 +64,7 @@ import { LayoutPanel } from "./layout-panel";
 import { blockSpacing } from "./inspector-controls";
 import { blockFillDefault, useRecordColumns } from "./record-columns";
 import { StretchNote } from "./stretch-note";
+import { hiddenFromText, roleMark, useViewerRole } from "./viewer-role";
 import { OrganizerCanvas, OrganizerGridTab, organizerGridLabel } from "./organizer-grid-panel";
 import { cardSourceKey } from "../../../shared/card-source";
 import { tableName } from "./table-layout";
@@ -210,6 +211,7 @@ export default function PageGridEditor({
   // Conditions read the record of a record page (the server checks the same).
   const conditionSource = recordPages[layout.pageKey]?.source ?? null;
   const hiddenHere = useContext(HiddenHere);
+  const viewerRole = useViewerRole();
   const names = (id: string) => {
     const block = doc.blocks.find((b) => b.id === id);
     return block ? blockName(block, builtins) : id;
@@ -1018,14 +1020,15 @@ export default function PageGridEditor({
         multiSelect
         renderItem={(block, item) => {
           const name = blockName(block, builtins);
-          // A block hidden from any role, Admin included, shows dimmed
-          // with who it's hidden from; normal mode leaves it out for them.
-          const hiddenFrom = block.kind !== "text" && block.visibleTo ? roles.filter((role) => !block.visibleTo!.includes(role)) : [];
+          // A block the person editing wouldn't see, or no role sees, shows
+          // dimmed; one only other roles don't see keeps its color and says who.
+          const mark = block.kind === "text" ? null : roleMark(block.visibleTo, activeRoleKeys(), blockVisible(layout.pageKey, block, viewerRole));
+          const hiddenFrom = (mark?.hiddenFrom ?? []).map(roleLabel);
           return (
             <div
               key={block.id}
               {...item.frameProps}
-              className={`layout-block-frame ${styleClass(blockLook(block, pageDefaults), blockTextKind(block))} ${organizerClass(block)}${item.carried ? " is-carried" : ""}${hiddenFrom.length ? " is-hidden-from" : ""}`}
+              className={`layout-block-frame ${styleClass(blockLook(block, pageDefaults), blockTextKind(block))} ${organizerClass(block)}${item.carried ? " is-carried" : ""}${mark?.kind === "dimmed" ? " is-hidden-from" : ""}`}
               data-hide-phone={block.hidePhone ? "true" : undefined}
               data-locked={block.locked ? "true" : undefined}
               data-fill={(block.fill ?? fillDefaultOf(item.slot)) ? undefined : "false"}
@@ -1047,10 +1050,26 @@ export default function PageGridEditor({
                 </span>
               )}
               {item.freeChrome}
-              {hiddenFrom.length > 0 && (
-                <span className="nav-hidden-badge layout-block-badge" title={`Hidden from: ${hiddenFrom.map(roleLabel).join(", ")}`}>
+              {mark?.kind === "dimmed" && (
+                <span className="nav-hidden-badge layout-block-badge" title={hiddenFrom.length ? `Hidden from: ${hiddenFrom.join(", ")}` : "Your role can't see this card"}>
                   Hidden
                 </span>
+              )}
+              {/* In a line of its own above the card, so it covers nothing. */}
+              {mark?.kind === "labeled" && (
+                <button
+                  type="button"
+                  className="layout-roles-label"
+                  data-edit-chrome=""
+                  title={`Hidden from: ${hiddenFrom.join(", ")}`}
+                  aria-label={`${hiddenFromText(hiddenFrom)}${hiddenFrom.length > 2 ? `: ${hiddenFrom.join(", ")}` : ""}. Change who sees ${name}`}
+                  onClick={() => {
+                    editor?.select(selectionFor(block, item.slot, slotCrumbs(doc, item.slot)));
+                    editor?.showInspector("visibility");
+                  }}
+                >
+                  {hiddenFromText(hiddenFrom)}
+                </button>
               )}
               {item.groupLead && grouped && <MiniToolbar name={groupName} actions={groupActions} extra={groupDeleteButton()} />}
               {item.selected && (

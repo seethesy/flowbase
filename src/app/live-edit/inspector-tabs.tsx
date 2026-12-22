@@ -98,6 +98,7 @@ export function VisibleToChecks({
   onChange: (visibleTo: string[] | undefined) => void;
 }) {
   const all = activeRoleKeys();
+  const hiddenFrom = visibleTo ? all.filter((role) => !visibleTo.includes(role)) : [];
   return (
     <fieldset className="layout-color layout-visible-roles">
       <legend>Visible to</legend>
@@ -117,6 +118,7 @@ export function VisibleToChecks({
           </label>
         );
       })}
+      {hiddenFrom.length > 0 && <p className="layout-inspector-hint">{`Hidden from ${hiddenFrom.map(roleLabel).join(", ")}.`}</p>}
       <p className="muted layout-inspector-hint layout-not-security">
         Not a security setting: it only hides this from a role's screen. What a role may read and change is set in Roles and permissions.
       </p>

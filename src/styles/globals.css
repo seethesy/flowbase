@@ -5170,8 +5170,9 @@ button.layout-box-remove { color: var(--info); }
 }
 
 
-/* Live edit shows everything: a heading, tab or block hidden from
-   any role, Admin included, is dimmed with a "Hidden" badge naming who. */
+/* Live edit shows everything. A heading or tab hidden from any role, and a
+   block hidden from the person editing or from every role, is dimmed with a
+   "Hidden" badge naming who. */
 .nav-is-hidden,
 .layout-block-frame.is-hidden-from > .layout-block-body {
   opacity: 0.55;
@@ -6193,6 +6194,27 @@ html:has(body.workspace-dock) {
   top: 2px;
   left: 6px;
   z-index: var(--z-page-tag);
+}
+/* Names the other roles a card is hidden from, in a line above the card. */
+.layout-roles-label {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 4px 0 0 4px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 18px;
+  border: 1px solid var(--border-dark);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text);
+  cursor: pointer;
+}
+.layout-roles-label:focus-visible {
+  outline: 2px solid var(--editor);
+  outline-offset: 1px;
 }
 /* Hidden on this event (the Cards menu), shown bottom-left so it
    never covers the role "Hidden" badge. */

@@ -321,8 +321,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 
 - **Roles** (`visibleTo`): a block or box can be limited to roles,
   Admin included; a card also hides from a role that can't read its source
-  area. Edit mode shows everything, dimmed with a "Hidden" badge listing the
-  roles.
+  area. Edit mode shows everything. A block the person editing wouldn't see on
+  the page, or that no role sees, is dimmed with a "Hidden" badge listing the
+  roles; one hidden only from other roles keeps its color and has a label
+  above it naming them ("Hidden from Part Time Staff", or "Hidden from 3
+  roles" past two), which opens its Visibility tab (`roleMark` in
+  `viewer-role.ts`).
 - **Show only when…** (`shared/show-when.ts`): a block or box may carry
   `showWhen: [{ field, op, value }]` (AND, at most 10) on the page record's
   fields. Operators by kind: pipeline status (is, is not, is at or after, is
