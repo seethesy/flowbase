@@ -49,6 +49,7 @@ import { leadDraftOf, leadInputOf } from "./lead-draft";
 import { ProposalDownloadMenu } from "./proposal-download";
 import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { ProposalStatusControl } from "./proposal-status";
+import { NotesCard } from "../notes/notes-card";
 import { useProposalMore } from "./proposal-more";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
@@ -69,11 +70,11 @@ import "./proposal-page.css";
 
 // A proposal's own page (/proposals/:id), laid out as
 // Option A, like the Event page: the header (Status bubble, Active
-// proposal or Make active, Edit, Documents, More), At a glance, the
-// Document preview and Proposal details, and a rail of Event, Client, Versions
+// proposal or Make active, Edit, Documents, More), At a glance, the Notes
+// card, the Document preview and Proposal details, and a rail of Event, Client, Versions
 // and the Change log. The Review, Stage history and Stage and booking cards
 // are gone: their actions live in the Status dropdown and More.
-// Edit shows the proposal as fields: its own title and notes, the
+// Edit shows the proposal as fields: its own title, the
 // record's details (synced: they write the lead/event) and priced line items
 // whose totals calculate as they are typed. Save makes a new version from the
 // proposal template.
@@ -88,14 +89,14 @@ function StageText({ stage }: { stage: string }) {
 
 // What Edit mode holds until Save or Cancel.
 type EditDraft = {
-  facts: { title: string; notes: string };
+  title: string;
   event: EventDraft | null;
   lines: LineDraft[];
   percentRows: PercentDraft[];
 };
 
 // The page's code-default columns, for its grid and its placeholder.
-const proposalColumns = { columns: [["document", "proposal-facts"], ["event", "client", "versions", "change-log"]], above: ["at-a-glance"], weights: [2, 1] };
+const proposalColumns = { columns: [["notes", "document", "proposal-facts"], ["event", "client", "versions", "change-log"]], above: ["at-a-glance"], weights: [2, 1] };
 
 export function ProposalPage() {
   const { id = "" } = useParams();
@@ -198,7 +199,7 @@ export function ProposalPage() {
         p.pricing ? Promise.resolve(null) : proposalsApi.mapping(p.id).then((found) => found ?? proposalsApi.previousMapping(p.id)).catch(() => null),
       ]);
       const next: EditDraft = {
-        facts: { title: p.title, notes: p.notes },
+        title: p.title,
         event: leadDraftOf(current),
         lines: lineDraftsOf(p.pricing?.lines ?? pricedFromMapping(mapping?.lines ?? [])),
         percentRows: percentDraftsOf(p.pricing?.percentRows ?? []),
@@ -211,7 +212,7 @@ export function ProposalPage() {
     }
   };
   const changed = (key: keyof EditDraft) => Boolean(draft && base && JSON.stringify(draft[key]) !== JSON.stringify(base[key]));
-  const dirty = editing && (changed("facts") || changed("event") || changed("lines") || changed("percentRows"));
+  const dirty = editing && (changed("title") || changed("event") || changed("lines") || changed("percentRows"));
   const cancelEditing = async () => {
     if (dirty && !(await discardChanges())) return;
     setDraft(null);
@@ -222,9 +223,9 @@ export function ProposalPage() {
     if (focusInvalidTime()) return;
     if (!draft || !base) return;
     // A change to the record's details or the priced lines makes a new version;
-    // the proposal's own title and notes alone don't.
+    // the proposal's own title alone doesn't.
     const newVersion = changed("event") || changed("lines") || changed("percentRows");
-    if (!draft.facts.title.trim()) return setEditError("Title is required.");
+    if (!draft.title.trim()) return setEditError("Title is required.");
     const priced = pricedLinesOf(draft.lines);
     if (priced.error) return setEditError(priced.error);
     const percents = percentRowsOf(draft.percentRows);
@@ -238,7 +239,7 @@ export function ProposalPage() {
     setBusy(true);
     setEditError("");
     try {
-      if (changed("facts")) detail.replace(await proposalsApi.update(p.id, { title: draft.facts.title.trim(), notes: draft.facts.notes }));
+      if (changed("title")) detail.replace(await proposalsApi.update(p.id, { title: draft.title.trim() }));
       if (changed("event") && draft.event) lead.replace(await leadsApi.update(p.leadId, leadInputOf(draft.event)));
       if (newVersion)
         detail.replace(await proposalsApi.generate(p.id, { lines: priced.lines, percentRows: percents.rows, confirmReplace: replaceConfirmed }));
@@ -263,8 +264,7 @@ export function ProposalPage() {
 
   const inputs: Partial<Record<string, ReactNode | null>> = draft
     ? {
-        title: <input aria-label="Title" value={draft.facts.title} maxLength={200} onChange={(e) => setDraft({ ...draft, facts: { ...draft.facts, title: e.target.value } })} />,
-        notes: <textarea aria-label="Notes" value={draft.facts.notes} maxLength={5000} onChange={(e) => setDraft({ ...draft, facts: { ...draft.facts, notes: e.target.value } })} />,
+        title: <input aria-label="Title" value={draft.title} maxLength={200} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />,
       }
     : {};
   const editor = draft ? recordFieldEditor({ source: "proposals", inputs }) : null;
@@ -346,7 +346,7 @@ export function ProposalPage() {
         <PageGrid pageKey="proposals.detail"
           record={{ source: "proposals", id: p.id, row: p as unknown as Record<string, unknown> }}
           columns={proposalColumns}
-          blockIds={["at-a-glance", "document", "proposal-facts", "event", "client", "versions", "change-log"]}>
+          blockIds={["at-a-glance", "notes", "document", "proposal-facts", "event", "client", "versions", "change-log"]}>
           <Block id="at-a-glance" name="At a glance" h={4}>
             {/* Event, Client, Total, Version; BEO.
                 Status only as the header's bubble (an Admin can still add it). */}
@@ -369,6 +369,7 @@ export function ProposalPage() {
               beo: beoSubline,
             }} />
           </Block>
+          <Block id="notes" name="Notes" h={8}><NotesCard place={{ kind: "proposal", key: p.id }} /></Block>
           <Block id="document" name="Document" h={30}>
             {editing && draft ? (
               <div className="proposal-edit-fields">
@@ -392,7 +393,7 @@ export function ProposalPage() {
           <Block id="proposal-facts" name="Proposal details" h={8}>
             <FieldCard cardKey="proposal-facts" source="proposals" row={p as unknown as Record<string, unknown>}
               title={<T id="event-proposals.proposal-drawer.proposal-details">Proposal details</T>}
-              fields={["title", "assignedSalesperson", "sentAt", "notes"]} action={factsAction}>
+              fields={["title", "assignedSalesperson", "sentAt"]} action={factsAction}>
               <Section title={<T id="event-proposals.proposal-drawer.proposal-details">Proposal details</T>} action={factsAction}>
               <div className="info-grid">
                 <InfoItem label={<T id="event-proposals.proposal-form.title">Title *</T>} editing={editing} input={inputs.title ?? undefined}>{p.title}</InfoItem>
@@ -406,7 +407,6 @@ export function ProposalPage() {
                 <InfoItem label={<T id="proposal-page.details.signed-contract">Signed contract</T>} editing={editing}>
                   {contract ? <T id="proposal-page.details.signed-on" values={{ date: formatBusinessDate(contract.signedAt), signer: contract.clientSigner }}>{"Signed {date} by {signer}"}</T> : "—"}
                 </InfoItem>
-                <InfoItem wide label={<T id="event-proposals.proposal-drawer.notes">Notes</T>} editing={editing} input={inputs.notes ?? undefined}>{p.notes || "—"}</InfoItem>
               </div>
               {p.stage === "lost" && p.lostReason && (
                 <p className="muted"><T id="event-proposals.proposal-drawer.lost" values={{ lostReason: p.lostReason }}>{"Lost: {lostReason}"}</T></p>

@@ -119,7 +119,6 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
           name: "",
         })
       : null,
-    notes: row.notes,
     stage: row.stage,
     lostReason: row.lostReason,
     currentVersion:
@@ -396,7 +395,6 @@ export async function insertProposal(
     clientId: string | null;
     title: string;
     assignedSalespersonId: string | null;
-    notes: string;
   },
 ): Promise<string> {
   // A new proposal becomes its lead's Active one. The lead
@@ -457,7 +455,6 @@ export async function createProposal(
       clientId: lead.clientId,
       title: input.title,
       assignedSalespersonId: salesperson,
-      notes: input.notes,
     });
   });
   return getProposal(db, actor, env, id);
@@ -479,7 +476,7 @@ export async function ensureLeadProposal(tx: DbLike, actor: Actor, leadId: strin
   const salesperson = salespersonFor(actor, undefined, lead.assignedSalespersonId);
   await setProposalSalesperson(tx, actor, leadId, salesperson);
   const id = await insertProposal(tx, actor, {
-    leadId, clientId: lead.clientId, title: lead.title, assignedSalespersonId: salesperson, notes: "",
+    leadId, clientId: lead.clientId, title: lead.title, assignedSalespersonId: salesperson,
   });
   return { id, created: true, hasVersion: false };
 }
@@ -498,7 +495,7 @@ export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, 
   const lead = await proposalLead(tx, leadId);
   if (!lead) return null;
   return insertProposal(tx, actor, {
-    leadId, clientId: lead.clientId, title: lead.title, assignedSalespersonId: lead.assignedSalespersonId, notes: "",
+    leadId, clientId: lead.clientId, title: lead.title, assignedSalespersonId: lead.assignedSalespersonId,
   });
 }
 
@@ -549,7 +546,6 @@ export async function updateProposal(
       .update(proposals)
       .set({
         title: input.title,
-        notes: input.notes,
         updatedBy: actor.userId,
       })
       .where(eq(proposals.id, id));

@@ -28,6 +28,7 @@ import { can, type Action } from "../../policy";
 import type { Page } from "../core/paging";
 import { findVisibleEvent } from "../events/events";
 import { findVisibleLead } from "../leads/leads";
+import { findVisibleProposal } from "../sales/proposals";
 import { recordNoteChange, type NoteRow } from "./note-store";
 import { personalVersionRows, readPersonalVersion } from "./personal-versions";
 
@@ -38,18 +39,22 @@ import { personalVersionRows, readPersonalVersion } from "./personal-versions";
 //   missing note gives.
 // - A Company note on a page: everyone signed in. Its edit roles say who may
 //   change it (403 otherwise), Admin always.
-// - A Company note on an event or a lead: whoever may open the record (404
+// - A Company note on an event, a lead or a proposal: whoever may open the record (404
 //   otherwise). Whoever may edit the record may change it.
 //
 // Nothing here changes a note's space or place.
 
 // A record's own rules, which its Company notes follow.
-const records: Record<NoteRecordKind, { read: Action; write: Action; find: (db: DbLike, actor: Actor, id: string) => Promise<unknown> }> = {
-  event: { read: "events.read", write: "events.write", find: findVisibleEvent },
-  lead: { read: "leads.read", write: "leads.update", find: findVisibleLead },
+const records: Record<NoteRecordKind, {
+  name: string; read: Action; write: Action; column: "eventId" | "leadId" | "proposalId";
+  find: (db: DbLike, actor: Actor, id: string) => Promise<unknown>;
+}> = {
+  event: { name: "Event", read: "events.read", write: "events.write", column: "eventId", find: findVisibleEvent },
+  lead: { name: "Lead", read: "leads.read", write: "leads.update", column: "leadId", find: findVisibleLead },
+  proposal: { name: "Proposal", read: "proposals.read", write: "proposals.write", column: "proposalId", find: findVisibleProposal },
 };
 async function openRecord(db: DbLike, actor: Actor, kind: NoteRecordKind, id: string) {
-  if (!can(actor, records[kind].read)) throw notFound(kind === "event" ? "Event" : "Lead");
+  if (!can(actor, records[kind].read)) throw notFound(records[kind].name);
   await records[kind].find(db, actor, id);
 }
 
@@ -61,7 +66,8 @@ void _content;
 const placeOf = (row: ListedNote): NoteDocSummary["place"] =>
   row.eventId ? { kind: "event", key: row.eventId }
     : row.leadId ? { kind: "lead", key: row.leadId }
-      : { kind: "page", key: row.page };
+      : row.proposalId ? { kind: "proposal", key: row.proposalId }
+        : { kind: "page", key: row.page };
 
 // Whether the actor may change a note they may read.
 function mayChange(actor: Actor, row: ListedNote): boolean {
@@ -130,12 +136,12 @@ async function toDoc(db: DbLike, actor: Actor, row: NoteRow): Promise<NoteDoc> {
 // the pinned one first.
 export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace): Promise<PlaceNotes> {
   if (place.kind !== "page") await openRecord(db, actor, place.kind, place.key);
-  const at = place.kind === "event" ? eq(notesDocs.eventId, place.key) : place.kind === "lead" ? eq(notesDocs.leadId, place.key) : null;
+  const at = place.kind === "page" ? null : eq(notesDocs[records[place.kind].column], place.key);
   const newest = [desc(notesDocs.updatedAt), desc(notesDocs.id)];
   const list = (where: ReturnType<typeof and>, order: typeof newest) =>
     db.select(listedColumns).from(notesDocs).where(and(isNull(notesDocs.archivedAt), where)).orderBy(...order).limit(500);
   const company = await list(
-    and(eq(notesDocs.space, "company"), at ?? and(isNull(notesDocs.eventId), isNull(notesDocs.leadId))),
+    and(eq(notesDocs.space, "company"), at ?? and(isNull(notesDocs.eventId), isNull(notesDocs.leadId), isNull(notesDocs.proposalId))),
     at ? newest : [desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)],
   );
   const personal = await list(
@@ -174,8 +180,7 @@ export async function createNote(db: Db, actor: Actor, { title, space, place }: 
     const [created] = await tx.insert(notesDocs)
       .values({
         title, space, content: emptyNote(), createdBy: actor.userId, updatedBy: actor.userId,
-        ...(place.kind === "event" && { eventId: place.key }),
-        ...(place.kind === "lead" && { leadId: place.key }),
+        ...(place.kind !== "page" && { [records[place.kind].column]: place.key }),
         ...(space === "personal" && { ownerId: actor.userId, ...(place.kind === "page" && { page: place.key }) }),
         ...(space === "company" && place.kind === "page" && { editRoles: [...defaultNoteEditRoles] }),
       })

@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { noteFromText } from "../../../shared/notes";
 import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
@@ -96,7 +97,7 @@ const sam = signedInAs(people.sam, "salesperson");
 const sue = signedInAs(people.sue, "salesperson");
 const kit = signedInAs(people.kit, "kitchen_staff");
 
-const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table notes_docs, marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -802,6 +803,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     // Made before the template existed (existing proposals too).
     const event = await newEvent();
     const proposal = await newProposal(event);
+    await db.insert(schema.notesDocs).values({ title: "Proposal notes", content: noteFromText("Ask about the kosher kitchen"), proposalId: proposal.id });
     await uploadTemplate();
     const [first] = await library();
     expect(first).toMatchObject({ proposalId: proposal.id, versionNumber: 1, unfinished: true, active: true });
@@ -809,6 +811,9 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     const [version] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.proposalId, proposal.id));
     const text = unzipText(objects.get(version.docx!.key)!);
     expect(text).toContain("Proposal for Fall gala");
+    // The document (its PDF is made from it) never holds the proposal's notes.
+    expect(text).not.toContain("kosher kitchen");
+    expect(text).not.toContain("Proposal notes");
     expect(text).toContain("Client: Juniper &amp; Co. · [Phone] · [Email]");
     expect(text).toContain("November 14, 2026, 6:00 PM at [Location] for [# of Guests] guests ([Duration])");
     expect(version.draft?.unfilled).toEqual(expect.arrayContaining(["Phone", "Email", "Location", "# of Guests", "Duration", "Menu option"]));

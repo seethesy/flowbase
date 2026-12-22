@@ -153,6 +153,7 @@ export const proposals = pgTable(
     clientId: uuid("client_id").references(() => clients.id),
     title: text("title").notNull(),
     assignedSalespersonId: uuid("assigned_salesperson_id"),
+    // Unused: a proposal's notes are notes_docs rows.
     notes: text("notes").notNull().default(""),
     stage: text("stage", { enum: proposalStages })
       .notNull()
@@ -186,7 +187,7 @@ export const proposalStageHistory = pgTable(
     fromStage: text("from_stage"),
     toStage: text("to_stage").notNull(),
     reason: text("reason").notNull().default(""),
-    // false when an action (upload, approval, sending, booking) set the stage.
+    // false when an action (upload, sending, booking) set the stage.
     manual: boolean("manual").notNull().default(true),
   },
   (table) => [

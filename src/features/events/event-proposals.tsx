@@ -170,18 +170,16 @@ export function ProposalRow({
 export function ProposalForm({
   heading,
   title,
-  notes = "",
   onClose,
   onSave,
 }: {
   heading: ReactNode;
   title: string;
-  notes?: string;
   onClose: () => void;
   // createdId: the proposal an earlier Save made before its upload failed.
-  onSave: (input: { title: string; notes: string; files: File[] }, createdId: string | null) => Promise<void>;
+  onSave: (input: { title: string; files: File[] }, createdId: string | null) => Promise<void>;
 }) {
-  const [draft, setDraft] = useState({ title, notes });
+  const [draft, setDraft] = useState({ title });
   const [files, setFiles] = useState<File[]>([]);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -210,14 +208,7 @@ export function ProposalForm({
         <input
           value={draft.title}
           maxLength={200}
-          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-        />
-      </FormField>
-      <FormField label={<T id="event-proposals.proposal-form.notes">Notes</T>}>
-        <textarea
-          value={draft.notes}
-          maxLength={5000}
-          onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+          onChange={(e) => setDraft({ title: e.target.value })}
         />
       </FormField>
       <UploadField heading={<T id="event-proposals.proposal-form.files">First version (optional)</T>}

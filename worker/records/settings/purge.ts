@@ -60,6 +60,7 @@ const owns: Record<string, Link[]> = {
   proposals: [
     ...["proposal_versions", "proposal_mappings", "proposal_stage_history", "proposal_change_log", "addendums",
       "contracts", "payment_schedule_items", "proposal_edit_locks"].map((table) => ({ table, column: "proposal_id" })),
+    { table: "notes_docs", column: "proposal_id" },
   ],
   proposal_versions: [
     { table: "proposal_version_mappings", column: "version_id" },

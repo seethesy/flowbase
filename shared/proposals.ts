@@ -91,7 +91,6 @@ export const proposalInputSchema = z.object({
   // Defaults to the lead's salesperson; only Admin, Technical and the Sales
   // Manager may pick someone else.
   assignedSalespersonId: id.nullable().optional(),
-  notes: text(5000).default(""),
 });
 export type ProposalInput = z.input<typeof proposalInputSchema>;
 // A proposal is made for a lead: name the lead, or its event.
@@ -217,7 +216,6 @@ export const proposalSchema = z.object({
   clientId: id.nullable(),
   title: z.string(),
   assignedSalesperson: z.object({ id, name: z.string() }).nullable(),
-  notes: z.string(),
   stage: proposalStageSchema,
   lostReason: z.string(),
   // The number of the current version; null before the first upload.

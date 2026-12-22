@@ -45,7 +45,7 @@ const stageLabel = (stage: string) => {
 };
 
 // A proposal row's title and salesperson are edited in place and
-// saved to the proposal itself, keeping its notes. Only managers whose scope is
+// saved to the proposal itself. Only managers whose scope is
 // every event pick another salesperson; the API enforces both rules.
 function useProposalEdits(reload: () => unknown) {
   const { actor, can } = usePermissions();
@@ -56,7 +56,6 @@ function useProposalEdits(reload: () => unknown) {
     const current = await proposalsApi.get(id);
     await proposalsApi.update(id, {
       title: change.title ?? current.title,
-      notes: current.notes,
       assignedSalespersonId: change.assignedSalespersonId !== undefined
         ? change.assignedSalespersonId : current.assignedSalesperson?.id ?? null,
     });

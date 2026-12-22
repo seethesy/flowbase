@@ -1354,6 +1354,10 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-more.why.pending",
       "proposal-review.proposal-review.submit-for-approval",
       "proposals.library.approved",
+      // The proposal's plain notes field, now its Notes card.
+      "event-proposals.proposal-drawer.notes",
+      "event-proposals.proposal-form.notes",
+      "proposals.new-proposal.notes",
     ],
     blocks: [
       // A note's History opens from the note's footer.

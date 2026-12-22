@@ -1534,6 +1534,20 @@
       "when": 1797963613269,
       "tag": "0218_flow_991_close_proposal_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1797964238510,
+      "tag": "0219_flow_992_proposal_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1797964239721,
+      "tag": "0220_flow_992_proposal_notes_text",
+      "breakpoints": true
     }
   ]
 }

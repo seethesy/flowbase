@@ -1367,7 +1367,6 @@
     "event-proposals.proposal-drawer.marking-this-proposal-lost-is": [],
     "event-proposals.proposal-drawer.no-versions-uploaded-yet": [],
     "event-proposals.proposal-drawer.none-yet": [],
-    "event-proposals.proposal-drawer.notes": [],
     "event-proposals.proposal-drawer.proposal-details": [],
     "event-proposals.proposal-drawer.record-booking": [],
     "event-proposals.proposal-drawer.record-signed-contract": [],
@@ -1388,7 +1387,6 @@
     "event-proposals.proposal-form.cancel": [],
     "event-proposals.proposal-form.files": [],
     "event-proposals.proposal-form.files-hint": [],
-    "event-proposals.proposal-form.notes": [],
     "event-proposals.proposal-form.save-proposal": [],
     "event-proposals.proposal-form.the-proposal-itself-is-written": [],
     "event-proposals.proposal-form.title": [],
@@ -3301,6 +3299,7 @@
     "notes.doc.placed-on": [
       "page"
     ],
+    "notes.doc.proposal": [],
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
@@ -3847,7 +3846,6 @@
     "proposals.new-proposal.event-missing": [],
     "proposals.new-proposal.files": [],
     "proposals.new-proposal.files-hint": [],
-    "proposals.new-proposal.notes": [],
     "proposals.new-proposal.proposal-title": [],
     "proposals.new-proposal.save": [],
     "proposals.new-proposal.title": [],
@@ -6762,6 +6760,7 @@
         "client",
         "document",
         "event",
+        "notes",
         "proposal-facts",
         "versions"
       ],

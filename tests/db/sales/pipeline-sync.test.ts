@@ -96,7 +96,7 @@ describe("pipeline sync", () => {
     const lead = await newLead();
     const first = await newProposal(lead, "Plated");
     const second = await newProposal(lead, "Buffet");
-    await admin.send("PUT", `/api/proposals/${first.id}`, { title: "Plated", notes: "", assignedSalespersonId: people.sue });
+    await admin.send("PUT", `/api/proposals/${first.id}`, { title: "Plated", assignedSalespersonId: people.sue });
     expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).assignedSalespersonId).toBe(people.sue);
     expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${second.id}`)).assignedSalesperson?.id).toBe(people.sue);
   });
@@ -110,7 +110,7 @@ describe("pipeline sync", () => {
     const sellerOf = async () =>
       (await db.select({ id: schema.events.assignedSalespersonId }).from(schema.events).where(eq(schema.events.id, eventId)))[0].id;
     expect(await sellerOf()).toBe(people.sam);
-    await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, notes: "", assignedSalespersonId: people.sue });
+    await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, assignedSalespersonId: people.sue });
     expect(await sellerOf()).toBe(people.sue);
     // First on the event, as on the lead; the others stay behind them.
     const onEvent = await db.select({ userId: schema.eventSalespeople.userId }).from(schema.eventSalespeople)
@@ -122,7 +122,7 @@ describe("pipeline sync", () => {
 
     // Back before Closing the event is Canceled and still shares the lead's list.
     await setStatus(lead, "negotiation");
-    await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, notes: "", assignedSalespersonId: people.sam });
+    await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, assignedSalespersonId: people.sam });
     expect((await record(lead.id)).assignedSalespersonId).toBe(people.sam);
     expect(await sellerOf()).toBe(people.sam);
   });
@@ -178,7 +178,7 @@ describe("pipeline sync", () => {
     const older = await newProposal(lead, "Plated");
     const newer = await newProposal(lead, "Buffet");
     // Editing the older one doesn't make it the primary one.
-    await sam.send("PUT", `/api/proposals/${older.id}`, { title: "Plated dinner", notes: "" });
+    await sam.send("PUT", `/api/proposals/${older.id}`, { title: "Plated dinner" });
     await setStatus(lead, "negotiation");
     expect((await proposal(newer.id)).stage).toBe("negotiation");
     expect((await proposal(older.id)).stage).toBe("p_creation");

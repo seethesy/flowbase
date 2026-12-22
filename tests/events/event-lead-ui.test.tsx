@@ -56,7 +56,7 @@ const withLead = (status: FlowEvent["status"], leadStatus: NonNullable<FlowEvent
   lead: { id: leadId, name: "Fall gala", status: leadStatus, contactName: "Maya Ortiz", email: "maya@example.com", phone: "2025550142", source: "Bark", receivedAt: "2026-10-20T14:30:00.000Z" },
 });
 const proposal = {
-  id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", notes: "", stage: "negotiation", lostReason: "", active: true,
+  id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", stage: "negotiation", lostReason: "", active: true,
   currentVersion: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 

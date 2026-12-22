@@ -934,7 +934,8 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   tasks: ["priority"],
   // The lead's fields: on the Leads source, no longer on an event.
   events: leadOwnedEventFields,
-  proposals: ["approvalStatus"],
+  // A proposal's notes are its Notes card's.
+  proposals: ["approvalStatus", "notes"],
 };
 
 type Gone = readonly string[];
