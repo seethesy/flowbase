@@ -291,6 +291,47 @@ test("delete with Undo, and the event page links to the event's album", async ({
   await expect(page).toHaveURL(new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
 });
 
+const backLink = (page: Page) => page.locator(".back-link");
+
+test("an album opened from an event's page goes back to that event, also after viewing a photo", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), id: galaId, title: "Synthetic gala" }] });
+  await mockContent(page, sample());
+  await page.goto(`/#/events/${galaId}`);
+  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Photos and videos" });
+  await expect(tiles(page)).toHaveCount(5);
+  await expect(backLink(page)).toHaveText("← Synthetic gala");
+  // Filtering the album is still the same page, and a photo opens over it.
+  await statusFilter(page).getByRole("button", { name: "Posted" }).click();
+  await expect(tiles(page)).toHaveCount(1);
+  await expect(backLink(page)).toHaveText("← Synthetic gala");
+  await page.getByRole("button", { name: "Open Team photo" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await backLink(page).click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${galaId}$`));
+  await expect(page.getByRole("heading", { name: "Synthetic gala", level: 1 })).toBeVisible();
+});
+
+test("an album opened from Content, or from its own address, goes back to Content", async ({ page }) => {
+  await mockContent(page, sample());
+  await page.goto("/#/marketing?status=new");
+  await page.getByRole("link", { name: /Synthetic gala/ }).click();
+  await expect(tiles(page).first()).toBeVisible();
+  await expect(backLink(page)).toHaveText("← Content");
+  await backLink(page).click();
+  await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
+  // The overview keeps its filter.
+  await expect(page).toHaveURL(/#\/marketing\?status=new$/);
+
+  await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
+  await page.reload();
+  await expect(tiles(page)).toHaveCount(5);
+  await expect(backLink(page)).toHaveText("← Content");
+  await backLink(page).click();
+  await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
+});
+
 test("Content at 1280×800 with the editor open", async ({ page }) => {
   await mockContent(page, sample());
   await page.setViewportSize({ width: 1280, height: 800 });

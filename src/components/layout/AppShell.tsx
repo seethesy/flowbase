@@ -48,6 +48,7 @@ import { useAuth } from "../../app/auth";
 import {
   arrangedGroups,
   breadcrumbTrail,
+  pageBelowTab,
   crumbName,
   firstVisiblePage,
   MARKETING_ANALYTICS_PATH,
@@ -128,8 +129,12 @@ export function Breadcrumbs() {
       const match = matchNavigation(entry.to);
       return !match || !pageHiddenFrom(match, actor);
     }).map((entry): Crumb => ({ label: entry.label, copyId: "trail", to: entry.to }));
-    const steps = visited.length ? [...visited, crumbs.at(-1)!] : crumbs;
-    const back = steps.slice(0, -1).reverse().find((crumb) => crumb.to && crumb.to !== pathname);
+    // An album is a page below its tab: from a direct address its arrow goes to
+    // the tab's own page.
+    const below = pageBelowTab(`${pathname}${search}`) !== null;
+    const steps = visited.length ? [...visited, crumbs.at(-1)!]
+      : below ? [...crumbs.slice(0, -1), { ...crumbs.at(-1)!, to: pathname }, crumbs.at(-1)!] : crumbs;
+    const back = steps.slice(0, -1).reverse().find((crumb) => crumb.to && (below || crumb.to !== pathname));
     const page = crumbs.length > 2 && crumbs.at(-2)?.to === pathname ? crumbs.at(-2)! : crumbs.at(-1)!;
     return (
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
