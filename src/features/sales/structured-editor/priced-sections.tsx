@@ -251,15 +251,15 @@ function FoodGroups({ packs, options, editable, locked, guests, onChange }: {
   onChange: (packs: FoodPackageCopy[]) => void;
 }) {
   const { can } = usePermissions();
-  const pick = editable && (can("events.write") || can("settings.manage"));
-  const catalog = useResource(["food-packages"], planningApi.foodPackages, { enabled: pick });
+  const pick = can("events.write") || can("settings.manage");
+  const catalog = useResource(["food-packages"], planningApi.foodPackages, { enabled: editable && pick });
   const available = availableFoodPackages(catalog.data ?? []).filter((pack) => !packs.some((item) => item.id === pack.id));
   const placeholder = useCopy("structured-editor.food.package", "Add a package");
   const [removed, setRemoved] = useState<{ pack: FoodPackageCopy; index: number } | null>(null);
   return <>
     {pick && <div>
       <ErrorText message={catalog.error} />
-      <SearchAdd label="Add a package" placeholder={placeholder} browse disabled={packs.length >= 50}
+      <SearchAdd label="Add a package" placeholder={placeholder} browse disabled={!editable || packs.length >= 50}
         options={available.map(({ id, name }) => ({ id, label: name }))}
         onPick={(id) => {
           const source = available.find((item) => item.id === id);

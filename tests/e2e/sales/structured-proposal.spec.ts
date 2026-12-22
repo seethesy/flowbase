@@ -1,5 +1,5 @@
 import { foodPackages } from "../../../worker/db/schema";
-import { startEditing, cancelEditing } from "../live-edit";
+import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
@@ -309,13 +309,11 @@ test("the Food section prices editable copies without changing the kitchen packa
   await group.getByLabel("Remove package Private lunch").click();
   await food.getByRole("button", { name: "Undo removal of Private lunch" }).click();
   await expect(group.locator("li")).toHaveText(["Synthetic soup"]);
-  await startEditing(page);
-  await expect(picker).toBeVisible();
-  await expectNoCrowding(food);
-  await cancelEditing(page);
   await page.getByRole("button", { name: "Save as new version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   await browserDb(async (db) => {
+    const [version] = await db.select().from(proposalVersions).where(eq(proposalVersions.proposalId, gala.proposal));
+    expect(version.document?.catering.packages).toMatchObject([{ name: "Private lunch", priceCents: 1000, menuItems: [{ name: "Synthetic soup" }] }]);
     expect((await db.select().from(foodPackages).where(eq(foodPackages.id, source.id)))[0]).toEqual(source);
     await db.update(foodPackages).set({ name: "Updated", priceCents: 500, archivedAt: new Date() }).where(eq(foodPackages.id, source.id));
   });
@@ -323,4 +321,10 @@ test("the Food section prices editable copies without changing the kitchen packa
   await expect(group.getByLabel("Package name")).toHaveValue("Private lunch");
   await expect(group.locator("li")).toHaveText(["Synthetic soup"]);
   await expect(food.getByLabel("Food total")).toHaveText("$800.00");
+
+  // Opening the layout editor remounts the proposal from its saved version.
+  await startEditing(page);
+  await expect(picker).toBeVisible();
+  await expect(group.getByLabel("Package name")).toHaveValue("Private lunch");
+  await expectNoCrowding(food);
 });
