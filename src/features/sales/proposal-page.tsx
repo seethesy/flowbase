@@ -275,14 +275,11 @@ export function ProposalPage() {
   const contract = contracts.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.signedAt) - Date.parse(a.signedAt))[0];
   const addendum = addendums.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
   const beoView = beo.data;
-  // The header's Edit (the former Edit document): the document editor
-  // for a version it can edit, or for no
-  // version yet, where it starts from the default template; else the page's
-  // own Edit mode.
+  // The header's Edit opens the document editor: on the current version, read
+  // from its PDF when that is all there is, or from the default template when
+  // there is no version yet.
   const editDocument = canWrite && mayUpload
-    ? (!currentVersion || currentVersion.docx || currentVersion.structured
-      ? <Button variant="outline" asChild data-usage="proposal.edit"><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Link></Button>
-      : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()} data-usage="proposal.edit"><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Button>)
+    ? <Button variant="outline" asChild data-usage="proposal.edit"><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Link></Button>
     : null;
   const more = proposalMore(p, { eventTitle, run, onDeleted: leave, setError,
     print: { busy: printBusy, start: () => { setWantPdf(true); setPrinting(true); } } });

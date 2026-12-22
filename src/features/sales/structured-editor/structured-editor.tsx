@@ -10,6 +10,7 @@ import {
 } from "../../../../shared/document-template";
 import { proposalPath } from "../../../../shared/proposals";
 import type { ProposalTemplateChoice } from "../../../../shared/document-template";
+import type { ProposalVersion } from "../../../../shared/proposals";
 import { formatCents, parseDollars } from "../../../../shared/proposal-pricing";
 import { drinksTotalCents, estimatedBreakdown, rentalLineCents, staffingLineCents, withoutBlankCustomLines, type CustomSection, type DocumentPhoto, type ScheduleRow, type StructuredContext, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatBusinessDateTime } from "../../../../shared/time";
@@ -40,6 +41,8 @@ import { breakdownLabels, buildProposalModel, renderValues } from "../../documen
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
 import type { DocImage } from "../../../../shared/doc-model";
 import { DOCX_TYPE } from "../../../../shared/proposals";
+import { openPdfImport, PdfBeside, PdfImportNotice, PdfTotalNotice, withoutStalePdfTotal } from "./pdf-import";
+import { withCustomSlot, type PdfConversion } from "./proposal-from-pdf";
 import { BreakdownEditor, CateringEditor, FeesEditor, FoodSummary, Price, PriceLock, RentalsEditor, StaffingEditor } from "./priced-sections";
 import { DrinksEditor, DrinksSummary } from "./drinks-section";
 import { TeamEditor } from "./team-section";
@@ -110,7 +113,9 @@ function TemplatePicker({ choices, onPick, onClose }: { choices: ProposalTemplat
   );
 }
 
-export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: string; fresh: boolean; userId: string }) {
+// `pdf` is the current version when it is a PDF: its text is read into a new
+// document (pdf-import.tsx).
+export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalId: string; fresh: boolean; userId: string; pdf?: ProposalVersion }) {
   const navigate = useNavigate();
   const uploadError = useUploadError();
   const [context, setContext] = useState<StructuredContext | null>(null);
@@ -127,7 +132,16 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   // At phone width the editor is one column (editor-chrome.tsx, Phone layout).
   const phone = usePhone();
   const dirtyRef = useRef(false);
-  const key = structuredDraftKey(userId, proposalId, fresh ? null : context?.versionId ?? null);
+  // What was read from the PDF (null: nothing), and the PDF beside the document.
+  const [read, setRead] = useState<PdfConversion | null>(null);
+  const [beside, setBeside] = useState(false);
+  const pdfUrl = useRef(pdf?.pdf?.url);
+  pdfUrl.current = pdf?.pdf?.url;
+  const pdfId = pdf?.id ?? null;
+  // A document no version holds yet: it can be saved as it is.
+  const unsaved = fresh || pdfId !== null;
+  const draftKeyOf = useCallback((versionId: string | null) => structuredDraftKey(userId, proposalId, fresh ? null : pdfId ?? versionId), [userId, proposalId, fresh, pdfId]);
+  const key = draftKeyOf(context?.versionId ?? null);
   // New from template asks which template to start from when there is more
   // than one (?template= keeps the choice); with only the default it starts at once.
   const [params, setParams] = useSearchParams();
@@ -149,23 +163,34 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     return next;
   }, { replace: true });
 
-  // The document: the current structured version's, or a fresh one.
+  // The document: the current structured version's, a fresh one, or the one
+  // read from the PDF.
   useEffect(() => {
     if (startFrom === undefined) return;
     let live = true;
-    (fresh ? proposalsApi.newStructured(proposalId, startFrom) : proposalsApi.structured(proposalId))
+    const load = async () => {
+      if (pdfId && pdfUrl.current) {
+        const opened = await openPdfImport(proposalId, pdfUrl.current);
+        if (!live) return opened.context;
+        setRead(opened.read);
+        setBeside(!opened.read);
+        return opened.context;
+      }
+      return fresh ? proposalsApi.newStructured(proposalId, startFrom) : proposalsApi.structured(proposalId);
+    };
+    load()
       .then((loaded) => {
         if (!live) return;
-        setContext(loaded);
+        setContext({ ...loaded, template: withCustomSlot(loaded.template, loaded.document) });
         setDocument(loaded.document);
         setPictureUrls(loaded.pictures);
         // A draft kept on this device from another template isn't offered.
-        const kept = readStructuredDraft(structuredDraftKey(userId, proposalId, fresh ? null : loaded.versionId));
+        const kept = readStructuredDraft(draftKeyOf(loaded.versionId));
         setOffer(kept && kept.document.templateId === loaded.document.templateId ? kept : null);
       })
       .catch((cause: Error) => { if (live) setError(cause.message); });
     return () => { live = false; };
-  }, [proposalId, fresh, userId, startFrom]);
+  }, [proposalId, fresh, startFrom, pdfId, draftKeyOf]);
 
   useEffect(() => {
     let live = true;
@@ -192,7 +217,8 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyRef.current && currentLocation.pathname !== nextLocation.pathname);
 
   const editable = mine && !!document && !saving;
-  const change = (next: StructuredDocument) => {
+  const change = (changed: StructuredDocument) => {
+    const next = document ? withoutStalePdfTotal(changed, document) : changed;
     setDocument(next);
     dirtyRef.current = true;
     setDirty(true);
@@ -272,11 +298,17 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   const custom = blocks.find((block) => block.kind === "custom");
   const priced = (section: string) => blocks.some((block) => block.kind === "priced" && block.section === section);
   const summaries = { food: priced("catering_quote"), drinks: priced("drinks") };
-  const rail = wide && !phone && (summaries.food || summaries.drinks);
+  const rail = wide && !phone && !beside && (summaries.food || summaries.drinks);
   // Someone else has it open: the values read as plain text.
   const readOnly = lock.status === "held" || lock.status === "lost" || lock.status === "refused";
+  const breakdown = blocks.find((block): block is BlockOf<"breakdown"> => block.kind === "breakdown");
+  const total = estimatedBreakdown(document, document.adjustments ?? breakdown?.adjustments ?? [], breakdownLabels, context.guestCount).totalCents;
   const notices = (
     <>
+      {pdf?.pdf && <PdfImportNotice fileName={pdf.pdf.fileName} read={read} beside={beside} onBeside={setBeside} />}
+      {document.pdfTotalCents !== null && document.pdfTotalCents !== total && (
+        <PdfTotalNotice pdfCents={document.pdfTotalCents} cents={total} editable={editable} onDismiss={() => change({ ...document, pdfTotalCents: null })} />
+      )}
       <EditLockNotice lock={lock} onTakeOver={takeOver}
         held={(values) => <T id="proposal-editor.lock.held" values={values}>{"{name} is editing this proposal (since {since}). You're viewing it read-only."}</T>}
         lost={(values) => <T id="proposal-editor.lock.lost" values={values}>{"{name} took over editing. Your changes are kept on this device; you can't save them here now."}</T>} />
@@ -302,34 +334,36 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     <BlockEditor key={block.id} block={block} context={context} document={document} editable={editable}
       onChange={change} onError={setError} onEventSaved={refreshValues}
       pictureUrls={pictureUrls} onPictures={(more) => setPictureUrls((current) => ({ ...current, ...more }))}
-      customAllowed={Boolean(custom)} summaryInline={!rail && !phone} />
+      customAllowed={Boolean(custom)} summaryInline={!rail && !phone}
+      fromPdf={Boolean(read?.blocks.has(block.id))} />
   ));
-  if (phone) {
-    const breakdown = blocks.find((block): block is BlockOf<"breakdown"> => block.kind === "breakdown");
-    const total = estimatedBreakdown(document, document.adjustments ?? breakdown?.adjustments ?? [], breakdownLabels, context.guestCount).totalCents;
+  // Where the document comes from: the phone's header and the desktop's crumbs.
+  const made = pdfId ? <T id="structured-editor.head.imported">Imported from a PDF</T> : <T id="structured-editor.head.new">New from template</T>;
+  const original = beside && pdf && <PdfBeside eventTitle={context.eventTitle} version={pdf} />;
+  if (phone)
     return (
       <div ref={setFrame} className={`structured-editor structured-editor--phone${readOnly ? " is-read-only" : ""}`}>
         <PhoneHeader label={<T id="structured-editor.phone.label">Proposal · Editing</T>} title={context.proposalTitle}>
           <span>
             {context.versionNumber && !fresh
               ? <T id="structured-editor.phone.from-version" values={{ number: context.versionNumber }}>{"From version {number}"}</T>
-              : <T id="structured-editor.head.new">New from template</T>}
+              : made}
           </span>
           {dirty && <Chip tone="warning"><T id="structured-editor.phone.unsaved">Unsaved changes</T></Chip>}
         </PhoneHeader>
         {notices}
+        {original}
         <PhoneChips chips={proposalChips(blocks, document.customSections)} />
         <div className="structured-editor-blocks">{blockEditors}</div>
         <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated total</T><strong aria-label="Estimated total">{formatCents(total)}</strong></>}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
-          <Button disabled={!editable || (!dirty && !fresh)} onClick={() => void save()}>
+          <Button disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
             {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.phone.save">Save version</T>}
           </Button>
         </PhoneBar>
         {leave}
       </div>
     );
-  }
   return (
     <div ref={setFrame} className={`structured-editor${readOnly ? " is-read-only" : ""}`}>
       <EditorToolbar
@@ -339,7 +373,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
             <Link to={proposalPath(proposalId)}>{context.proposalTitle}</Link>{" › "}
             {context.versionNumber && !fresh
               ? <T id="structured-editor.head.version" values={{ number: context.versionNumber }}>{"Version {number}"}</T>
-              : <T id="structured-editor.head.new">New from template</T>}
+              : made}
           </nav>
         }
         state={dirty ? <T id="structured-editor.head.unsaved">Draft · unsaved changes</T> : <T id="structured-editor.head.saved">No unsaved changes</T>}
@@ -347,7 +381,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
           <>
             <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.head.preview">Client preview</T></Button>
             <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
-            <Button disabled={!editable || (!dirty && !fresh)} onClick={() => void save()}>
+            <Button disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
               {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.head.save">Save as new version</T>}
             </Button>
           </>
@@ -355,7 +389,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
       />
       {notices}
       <ColorKey entries={proposalKey} />
-      <div className={`structured-editor-body${rail ? " has-summary-rail" : ""}`}>
+      <div className={`structured-editor-body${rail ? " has-summary-rail" : ""}${original ? " has-pdf" : ""}`}>
         <SectionsRail
           items={blocks.map((block) => ({ id: block.id, href: `#block-${block.id}`, label: blockTitle(block), kind: block.kind, custom: block.kind === "custom" }))}
           sections={document.customSections} editable={editable}
@@ -367,6 +401,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
             {summaries.drinks && <DrinksSummary document={document} />}
           </div>
         )}
+        {original}
       </div>
       {leave}
     </div>
@@ -422,6 +457,8 @@ export type BlockProps = {
   // The price summary cards sit at the top of Catering quote and
   // Drinks (no room for the rail beside the sections).
   summaryInline?: boolean;
+  // The section took something from the imported PDF.
+  fromPdf?: boolean;
 };
 
 // Each section is a soft card with its kind as a bar on the left
@@ -437,8 +474,9 @@ function BlockEditor(props: BlockProps) {
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
   const optionalHint = useCopy("structured-editor.priced.optional", "Optional: printed only when it has lines.");
   const title = blockTitle(block);
+  const readFromPdf = props.fromPdf && <Chip tone="neutral"><T id="structured-editor.pdf.section">Read from the PDF</T></Chip>;
   const card = (children: ReactNode, aside?: ReactNode) => (
-    <EditorCard id={`block-${block.id}`} kind={block.kind} label={title} title={title} aside={aside}>{children}</EditorCard>
+    <EditorCard id={`block-${block.id}`} kind={block.kind} label={title} title={title} aside={readFromPdf || aside ? <>{readFromPdf}{aside}</> : undefined}>{children}</EditorCard>
   );
   switch (block.kind) {
     case "locked":

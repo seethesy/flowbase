@@ -3690,7 +3690,6 @@
     "proposal-editor.page.back": [],
     "proposal-editor.page.loading-title": [],
     "proposal-editor.page.no-access": [],
-    "proposal-editor.page.pdf-only": [],
     "proposal-editor.page.subtitle": [
       "number"
     ],
@@ -5404,6 +5403,7 @@
     "structured-editor.fields.starts": [],
     "structured-editor.fields.synced": [],
     "structured-editor.fields.time": [],
+    "structured-editor.head.imported": [],
     "structured-editor.head.new": [],
     "structured-editor.head.preview": [],
     "structured-editor.head.save": [],
@@ -5420,6 +5420,34 @@
     "structured-editor.key.priced": [],
     "structured-editor.locked.hint": [],
     "structured-editor.page.subtitle-new": [],
+    "structured-editor.pdf.check": [],
+    "structured-editor.pdf.dismiss": [],
+    "structured-editor.pdf.hide": [],
+    "structured-editor.pdf.imported": [
+      "file"
+    ],
+    "structured-editor.pdf.nothing-read": [
+      "file"
+    ],
+    "structured-editor.pdf.original": [],
+    "structured-editor.pdf.placed.one": [
+      "count"
+    ],
+    "structured-editor.pdf.placed.other": [
+      "count"
+    ],
+    "structured-editor.pdf.section": [],
+    "structured-editor.pdf.total-differs": [
+      "pdf",
+      "total"
+    ],
+    "structured-editor.pdf.unplaced.one": [
+      "count"
+    ],
+    "structured-editor.pdf.unplaced.other": [
+      "count"
+    ],
+    "structured-editor.pdf.view": [],
     "structured-editor.phone.add-custom": [],
     "structured-editor.phone.add-dish": [],
     "structured-editor.phone.add-drinks": [],

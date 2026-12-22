@@ -1374,6 +1374,8 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-status.lost.title",
       "sales.sales-reports.pipeline-by-proposal-stage",
       "sales.sales-reports.stage",
+      // A PDF proposal opens in the proposal editor.
+      "proposal-editor.page.pdf-only",
     ],
     blocks: [
       // A note's History opens from the note's footer.
