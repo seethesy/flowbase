@@ -60,7 +60,7 @@ const finishedOn = async (title: string, completedAt: Date, more: Partial<typeof
 };
 
 const clear = async () => {
-  await db.execute(sql`truncate table task_comments, task_checklist_items, task_assignees, task_managers, tasks, role_permissions, audit_log, jobs`);
+  await db.execute(sql`truncate table truck_assignments, task_comments, task_checklist_items, task_assignees, task_managers, tasks, role_permissions, audit_log, ingest_receipts, jobs`);
   await db.delete(schema.users).where(inArray(schema.users.id, ids));
   invalidatePolicy();
   setPolicyMatrix(null);
