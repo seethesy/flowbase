@@ -1,6 +1,6 @@
 {
-  "id": "2ab51535-f845-49ad-b294-50ebf5ad630f",
-  "prevId": "c160d2a2-f750-41c2-9d7b-86c383533a41",
+  "id": "10f14966-df52-428d-851a-3e82abf96f9f",
+  "prevId": "9e9ccb3d-9b38-4c6f-8b30-183b9e371707",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15165,8 +15165,8 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "food_package_mode": {
-          "name": "food_package_mode",
+        "food_packages_mode_check": {
+          "name": "food_packages_mode_check",
           "value": "\"food_packages\".\"mode\" in ('per_guest', 'flat')"
         },
         "food_package_valid": {

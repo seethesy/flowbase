@@ -10,7 +10,7 @@ CREATE TABLE "food_packages" (
 	"mode" text NOT NULL,
 	"price_cents" integer NOT NULL,
 	"menu_items" jsonb NOT NULL,
-	CONSTRAINT "food_package_mode" CHECK ("food_packages"."mode" in ('per_guest', 'flat')),
+	CONSTRAINT "food_packages_mode_check" CHECK ("food_packages"."mode" in ('per_guest', 'flat')),
 	CONSTRAINT "food_package_valid" CHECK (trim("food_packages"."name") <> '' and "food_packages"."price_cents" >= 0 and jsonb_array_length("food_packages"."menu_items") > 0)
 );
 --> statement-breakpoint

@@ -675,6 +675,6 @@ export const foodPackages = pgTable("food_packages", {
   menuItems: jsonb("menu_items").$type<string[]>().notNull(),
 }, (table) => [
   uniqueIndex("food_package_name").on(sql`lower(trim(${table.name}))`),
-  oneOf("food_package_mode", table.mode, ["per_guest", "flat"]),
+  oneOf("food_packages_mode_check", table.mode, ["per_guest", "flat"]),
   check("food_package_valid", sql`trim(${table.name}) <> '' and ${table.priceCents} >= 0 and jsonb_array_length(${table.menuItems}) > 0`),
 ]).enableRLS();
