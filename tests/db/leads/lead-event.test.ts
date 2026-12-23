@@ -465,6 +465,23 @@ describe("details a lead and its event share", () => {
     expect(await leadRow(lead.id)).toMatchObject({ guestCount: 150, location: "12 Harbor Way", eventName: "Fall gala" });
   });
 
+  it("an inquiry its source sends again leaves the shared details alone once the lead has an event", async () => {
+    const inquiry = {
+      channel: "webhook" as const, source: "Bark", sourceLeadId: "resent-1", name: "Riley Example", email: "riley@example.test", phone: "",
+      eventDate: "2027-06-12", guestCount: 80, location: "1 Sample St", eventType: "Gala", message: "First",
+    };
+    const { id: leadId } = await createLead(db, inquiry);
+    const again = { ...inquiry, eventDate: "2027-07-01", guestCount: 200, location: "2 Sample St", eventType: "Wedding" };
+    // With no event yet the lead takes all of it.
+    await createLead(db, { ...inquiry, guestCount: 90 });
+    expect(await leadRow(leadId)).toMatchObject({ guestCount: 90 });
+    await move({ id: leadId }, "closing");
+    expect(await createLead(db, { ...again, message: "Second" })).toEqual({ id: leadId, created: false });
+    expect(await leadRow(leadId)).toMatchObject({ eventDate: "2027-06-12", guestCount: 90, location: "1 Sample St", eventType: "Gala", message: "Second" });
+    const [event] = await eventsOf(leadId);
+    expect(event).toMatchObject({ guestCount: 90, address: "1 Sample St", eventType: "Gala" });
+  });
+
   it("tells other people's open pages which other lists a save changed", async () => {
     const { lead, id } = await pair();
     const areas = (response: Response) => (response.headers.get(CHANGED_AREAS_HEADER) ?? "").split(",");
