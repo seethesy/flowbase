@@ -173,8 +173,8 @@ test("the glance shows the event, client, date, venue and guests, and the BEO bu
   await expect(page.locator(".glance-tile small")).toHaveText(["Event", "Client", "Date", "Venue", "Guests", "BEO"]);
   await expect(tile(page, "event").getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `#/events/${fallGala().id}`);
   await expect(tile(page, "client").getByRole("link", { name: juniper().name })).toHaveAttribute("href", `#/clients/${juniper().id}`);
-  await expect(tile(page, "client").locator(".document-fact-line").nth(0)).toHaveText(/202.{0,2}555.{0,2}0101/);
-  await expect(tile(page, "client").locator(".document-fact-line").nth(1)).toHaveText("olivia@juniper.example");
+  await expect(tile(page, "client").locator('a[href^="tel:"]')).toHaveText(/202.{0,2}555.{0,2}0101/);
+  await expect(tile(page, "client").locator('a[href^="mailto:"]')).toHaveText("olivia@juniper.example");
   await expect(tile(page, "client")).not.toContainText(/Organization|Person/);
   await expect(tile(page, "date")).toContainText(/Nov\w* 14/);
   await expect(tile(page, "date")).toContainText("6:00 PM");

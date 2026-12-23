@@ -3,6 +3,8 @@
    grid's. Inset to line up with the text in the cards under them. */
 .glance-tiles { display: flex; gap: var(--space-3, 12px); }
 .glance-tile { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 0 12px; overflow-wrap: anywhere; }
+/* A phone or an email under a value, each on its own line. */
+.glance-line { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; }
 .glance-content ol { padding-left: 20px; }
 .glance-content li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .glance-content li > span { flex: 1; min-width: 0; }
@@ -28,4 +30,15 @@
   .glance-tile { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
   .glance-tile > .field-label { line-height: normal; }
   .glance-tile > :not(.field-label) { grid-column: 1; }
+}
+/* Six facts in one row, each as wide as what it says while there is room, so no
+   name or email breaks inside a word. Where the row is narrow (the live editor
+   open) they take even columns over two rows. */
+@media (min-width: 641px) {
+  :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .at-a-glance { container-type: inline-size; }
+  :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
+  :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tile { overflow-wrap: break-word; }
+  @container (max-width: 860px) {
+    :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  }
 }

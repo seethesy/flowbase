@@ -5,21 +5,9 @@
 /* A US Letter sheet, the size and place of the first drawn page. */
 .document-sheet-placeholder { width: min(100%, 816px); aspect-ratio: 612 / 792; margin: 1.25rem auto; background: var(--placeholder-fill); }
 .document-card-failed { display: grid; justify-items: start; gap: 12px; }
-.document-fact-line { display: block; }
 .document-change-log { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .document-change-log li { display: grid; gap: 2px; }
 .document-change-log small { color: var(--muted); }
 .document-header-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .document-card-start { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; }
 .document-card-start__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-/* Six facts in one row, each as wide as what it says while there is room, so no
-   name or email breaks inside a word. Where the row is narrow (the live editor
-   open) they take even columns over two rows. */
-@media (min-width: 641px) {
-  :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .at-a-glance { container-type: inline-size; }
-  :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
-  :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tile { overflow-wrap: break-word; }
-  @container (max-width: 860px) {
-    :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
-  }
-}

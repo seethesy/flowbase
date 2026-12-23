@@ -144,8 +144,8 @@ test("the glance shows the event, client, date, venue, guests and proposal", asy
   // The client's name, then the phone and email.
   const client = tile(page, "client");
   await expect(client.getByRole("link", { name: juniper().name })).toHaveAttribute("href", `#/clients/${juniper().id}`);
-  await expect(client.locator(".document-fact-line").nth(0)).toHaveText(/202.{0,2}555.{0,2}0101/);
-  await expect(client.locator(".document-fact-line").nth(1)).toHaveText("olivia@juniper.example");
+  await expect(client.locator('a[href^="tel:"]')).toHaveText(/202.{0,2}555.{0,2}0101/);
+  await expect(client.locator('a[href^="mailto:"]')).toHaveText("olivia@juniper.example");
   await expect(client).not.toContainText(/Organization|Person/);
   // The date with its time under it, the venue with its address, the guests.
   await expect(tile(page, "date")).toContainText(/Nov\w* 14/);
