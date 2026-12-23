@@ -60,21 +60,18 @@ test("the Lists card's deleted Restore leaves the archived rows and comes back f
   await expect(lists.getByRole("button", { name: "Restore", exact: true })).toBeVisible();
 });
 
-test("an Event's Upload moves into the Files card, the Notes body is restyled, and both stay after reload", async ({ page }) => {
+test("an Event's Upload moves into the Files card and stays after reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await startEditing(page);
   await selectElement(page, "Upload");
   await tools(page, "Upload").getByRole("button", { name: "Move Upload into the card", exact: true }).click();
-  await selectElement(page, "Notes body");
-  await tools(page, "Notes body").getByRole("button", { name: "Size L: Notes body", exact: true }).click();
   await saveAndExit(page);
 
   const saved = await storedOf("events.operations");
   expect(saved?.rows?.["attachments.title.event-files.actions"]?.items?.["attachments.upload"]?.inCard).toBe(true);
   expect(saved?.rows?.["attachments.title.event-files.parts"]?.order?.[0]).toBe("attachments.upload");
-  expect(saved?.rows?.["events.event-detail.notes.parts"]?.items?.["events.event-detail.notes-body"]?.style?.font?.size).toBe("large");
 
   await page.reload();
   const files = page.locator('[data-block-id="files"]').first();
@@ -83,7 +80,6 @@ test("an Event's Upload moves into the Files card, the Notes body is restyled, a
   await expect(files.getByRole("button", { name: "Add files" })).toBeVisible();
   await expect(files.locator(".section-heading").getByRole("button", { name: "Add files" })).toHaveCount(0);
   await expect(files.getByLabel("Add to Event files")).toHaveCount(1);
-  await expect(page.locator('[data-row-item="events.event-detail.notes-body"]')).toHaveCount(1);
 });
 
 test("on a Client page the Files hint hides and Upload is deleted, then Restore brings Upload back", async ({ page }) => {

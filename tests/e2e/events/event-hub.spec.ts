@@ -41,7 +41,7 @@ test("the event hub opens from the client page and the event list", async ({
 
 // Every way back to "all events" lands on Events › Overview. The
 // old /events address is gone.
-test("All events opens Events › Overview; the ops page has no Archive", async ({ page }) => {
+test("All events opens Events › Overview; the Operations page has no Archive", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/events/overview");
   await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
@@ -49,7 +49,7 @@ test("All events opens Events › Overview; the ops page has no Archive", async 
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("link", { name: "← All events" }).click();
   await expect(page).toHaveURL(/#\/events\/overview$/);
-  // The ops page has no Archive; the event page's
+  // The Operations page has no Archive; the event page's
   // More › Archive keeps the page with Restore (event-fixes.spec.ts).
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();

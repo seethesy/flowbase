@@ -6,20 +6,23 @@ import { choose } from "./dropdown";
 // contact, Show on Marketing) into inputs, saved with Save changes. Notes,
 // Staffing, the menu, the pull lists and Financials save by themselves.
 export const eventHeader = (page: Page) => page.locator('[data-page-header="events.detail"]');
+// The event's Operations page has the same Edit, in its own header: pass it as
+// `header` below.
+export const operationsHeader = (page: Page) => page.locator('[data-page-header="events.operations"]');
 // Edit's form under the name; the page has none outside Edit.
-export const eventBasics = (page: Page) => eventHeader(page).getByRole("group", { name: "Event basics", exact: true });
+export const eventBasics = (page: Page, header = eventHeader(page)) => header.getByRole("group", { name: "Event basics", exact: true });
 // One of the page's cards by its id, and one tile of At a glance.
 export const eventCard = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`).first();
 export const glanceTile = (page: Page, field: string) => page.locator(`.at-a-glance [data-glance="${field}"]`);
 
-export async function editEvent(page: Page) {
-  await eventHeader(page).getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(eventHeader(page).getByRole("button", { name: "Save changes", exact: true })).toBeVisible();
+export async function editEvent(page: Page, header = eventHeader(page)) {
+  await header.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(header.getByRole("button", { name: "Save changes", exact: true })).toBeVisible();
 }
 
-export async function saveEvent(page: Page) {
-  await eventHeader(page).getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(eventHeader(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+export async function saveEvent(page: Page, header = eventHeader(page)) {
+  await header.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 }
 
 export async function cancelEvent(page: Page) {

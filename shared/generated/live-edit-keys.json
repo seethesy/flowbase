@@ -436,7 +436,6 @@
     "communications.communication-log.next-follow-up": [],
     "communications.communication-log.no-follow-up": [],
     "communications.communication-log.nothing-logged-yet": [],
-    "communications.communication-log.on-lead": [],
     "communications.communication-log.outcome.none": [],
     "communications.communication-log.outcome.person": [
       "due",
@@ -775,7 +774,6 @@
     "event-beo.event-beo-section.food-leaves-the-kitchen-at": [
       "leavesKitchenTime"
     ],
-    "event-beo.event-beo-section.generate-beo": [],
     "event-beo.event-beo-section.item": [],
     "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
@@ -796,15 +794,6 @@
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
     "event-beo.event-beo-section.unload": [],
-    "event-beo.event-beo-tile.beo": [],
-    "event-beo.event-beo-tile.guests": [
-      "count"
-    ],
-    "event-beo.event-beo-tile.none-yet": [],
-    "event-beo.event-beo-tile.open-beo": [],
-    "event-beo.event-beo-tile.version": [
-      "version"
-    ],
     "event-beo.open.open": [],
     "event-beo.tbd.tbd": [],
     "event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed": [],
@@ -1570,11 +1559,9 @@
     "events.event-detail.internal-event": [],
     "events.event-detail.no-access": [],
     "events.event-detail.no-client": [],
-    "events.event-detail.no-notes": [],
     "events.event-detail.no-production-lead": [],
     "events.event-detail.no-venue-use-address": [],
     "events.event-detail.not-set": [],
-    "events.event-detail.notes": [],
     "events.event-detail.required": [],
     "events.event-detail.restore": [],
     "events.event-detail.save-changes": [],
@@ -1634,14 +1621,7 @@
     "events.new-event.venue.placeholder": [],
     "events.operations.back": [],
     "events.operations.no-access": [],
-    "events.operations.none-yet": [],
     "events.operations.open-event": [],
-    "events.operations.open-staffing": [],
-    "events.operations.staffing": [],
-    "events.operations.staffing-filled": [
-      "filled",
-      "total"
-    ],
     "events.poster.empty": [],
     "events.poster.pick.placeholder": [],
     "events.poster.remove": [],
@@ -6366,18 +6346,12 @@
     },
     "events.operations": {
       "blocks": [
-        "beo",
-        "closeout",
+        "at-a-glance",
         "communication-log",
-        "consumable-needs",
-        "equipment-holds",
         "event-notes",
         "files",
-        "rental-requests",
-        "staffing",
         "tasks",
-        "timeline",
-        "trucks"
+        "timeline"
       ],
       "fieldCards": []
     },

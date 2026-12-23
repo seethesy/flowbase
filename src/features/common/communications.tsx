@@ -54,8 +54,8 @@ function useClock() {
 
 // The communication log of a lead, client or event: a form to log a call,
 // email, text, meeting or note, always open for whoever may log, and under it
-// the entries newest first (an event's log also lists its lead's entries, each
-// marked "On lead"). A next follow-up makes a task for `salesperson`, or for the
+// the entries newest first. A lead and its event share one log: an entry logged on
+// either is on both. A next follow-up makes a task for `salesperson`, or for the
 // person logging when the record has none.
 export function CommunicationLog({ target, salesperson }: { target: CommunicationTarget; salesperson: FollowUpPerson | null }) {
   const key = Object.entries(target)[0];
@@ -199,8 +199,6 @@ function LogEntry({ entry, now }: { entry: Communication; now: Date }) {
             {formatBusinessDateTime(entry.occurredAt)}
             {entry.loggedByName ? ` · ${entry.loggedByName}` : ""}
           </small>
-          {/* On an event's log: an entry logged on the event's lead. */}
-          {entry.fromLead && <span className="badge neutral"><T id="communications.communication-log.on-lead">On lead</T></span>}
         </p>
         <p className="communication-log-summary">{entry.summary}</p>
         <FollowUpLine entry={entry} now={now} />

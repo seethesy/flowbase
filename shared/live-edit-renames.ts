@@ -189,6 +189,21 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A lead and its event share one Communication Log, with no mark for where an entry was logged.
+      "communications.communication-log.on-lead",
+      // An event's Operations page: its BEO opens from At a glance, Staffing is a card of the event page, and the notes are the shared Notes card.
+      "event-beo.event-beo-section.generate-beo",
+      "event-beo.event-beo-tile.beo",
+      "event-beo.event-beo-tile.guests",
+      "event-beo.event-beo-tile.none-yet",
+      "event-beo.event-beo-tile.open-beo",
+      "event-beo.event-beo-tile.version",
+      "events.event-detail.no-notes",
+      "events.event-detail.notes",
+      "events.operations.none-yet",
+      "events.operations.open-staffing",
+      "events.operations.staffing",
+      "events.operations.staffing-filled",
       "event-staffing.staff",
       "event-payments.event-payments-section.due",
       "event-payments.event-payments-section.item",
@@ -611,8 +626,8 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.automatic-tasks.change",
       "task-templates.template-editor.automatically-apply-when-a-mapped",
       "task-templates.template-editor.automatically-apply-when-a-mapped-2",
-      // The Operations page has no lead cards and no Edit: a lead is edited
-      // on its own page.
+      // The Operations page has no lead cards, and its Edit changes the event
+      // with the event page's wording: a lead is edited on its own page.
       "events.event-detail.save",
       "events.operations.edit",
       "events.operations.lead",
@@ -1778,6 +1793,14 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
+      "events.operations/beo",
+      "events.operations/staffing",
+      "events.operations/equipment-holds",
+      "events.operations/rental-requests",
+      "events.operations/consumable-needs",
+      "events.operations/trucks",
+      "events.operations/closeout",
       "events.detail/payments",
       "events.payments/received",
       "events.payments/schedule",

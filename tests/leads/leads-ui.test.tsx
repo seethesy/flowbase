@@ -295,7 +295,6 @@ describe("the Communication Log card", () => {
     leadId,
     clientId: null,
     eventId: null,
-    fromLead: false,
     kind: "call",
     occurredAt: "2030-06-13T19:30:00.000Z",
     summary: "Wants a tasting.",

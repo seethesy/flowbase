@@ -6,7 +6,7 @@ import { browserDb, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
 import * as schema from "../../../worker/db/schema";
 import type { Page } from "@playwright/test";
-import { editEvent, eventBasics, glanceTile, saveEvent } from "../event-page";
+import { editEvent, eventBasics, glanceTile, openEventHistory, saveEvent } from "../event-page";
 import { openSalespeople } from "../salespeople-picker";
 import { editRecord, recordHeader, saveRecord } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
@@ -238,10 +238,7 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
   const areas = await browserDb((db) => db.select().from(schema.eventAreas));
   expect(areas.map((area) => area.name).sort()).toEqual(["Inside Tent", "Outside Tent"]);
-  // The status history is on Operations.
-  await page.goto(`${page.url().split("?")[0]}/operations`);
-  const history = page.getByRole("list", { name: "Status history" });
-  await expect(history.getByText("Confirmed → Finished")).toBeVisible();
+  await expect((await openEventHistory(page)).getByText("changed Status from Confirmed to Finished")).toBeVisible();
 });
 
 // A save made from a copy another page has since changed is refused,

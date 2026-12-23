@@ -211,21 +211,36 @@ it("says a canceled event brought back leaves its lead Lost", async () => {
   expect(within(toast.closest("[role='status']") as HTMLElement).getByRole("link", { name: "Open" })).toHaveAttribute("href", `/leads/${leadId}`);
 });
 
-it("has no lead cards and no Edit on Operations, and marks the lead's conversations On lead", async () => {
-  const user = userEvent.setup();
-  const entry = (id: string, summary: string, fromLead: boolean) => ({
-    id, leadId: fromLead ? leadId : null, clientId: null, eventId: fromLead ? null : eventId, kind: "call", summary, occurredAt: now, loggedById: null,
-    loggedByName: "Ash", followUpDate: null, followUpOpen: false, followUpTaskId: null, fromLead, createdAt: now,
+it("shows the lead's and the event's conversations on Operations as one log, with no mark on either", async () => {
+  const entry = (id: string, summary: string, on: "lead" | "event") => ({
+    id, leadId: on === "lead" ? leadId : null, clientId: null, eventId: on === "event" ? eventId : null, kind: "call", summary, occurredAt: now, loggedById: null,
+    loggedByName: "Ash", followUpDate: null, followUpOpen: false, followUpTaskId: null, createdAt: now,
   });
   mount({ event: withLead("preparation", "closed"), sections: ["details"] }, {
     operations: true,
-    communications: [entry("a0000000-0000-4000-8000-0000000000c1", "Asked about parking", true), entry("a0000000-0000-4000-8000-0000000000c2", "Confirmed load-in", false)],
+    communications: [entry("a0000000-0000-4000-8000-0000000000c1", "Asked about parking", "lead"), entry("a0000000-0000-4000-8000-0000000000c2", "Confirmed load-in", "event")],
   });
-  await user.click(await screen.findByRole("button", { name: "Unfold Communication Log" }));
-  const fromLead = (await screen.findByText("Asked about parking")).closest("li")!;
-  expect(within(fromLead).getByText("On lead")).toBeInTheDocument();
-  expect(within(screen.getByText("Confirmed load-in").closest("li")!).queryByText("On lead")).not.toBeInTheDocument();
-  for (const name of ["Lead", "Lead contact", "Lead source", "Lead notes", "Salespeople", "Possible duplicates"])
+  const heads = [await screen.findByText("Asked about parking"), screen.getByText("Confirmed load-in")]
+    .map((summary) => within(summary.closest("li")!).getByText("Call").closest("p")!.textContent!.replace(/^Call/, ""));
+  expect(heads[0]).toBe(heads[1]);
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).startsWith("/api/communications?")).map(([url]) => String(url))).toEqual([`/api/communications?eventId=${eventId}`]);
+});
+
+it("has the event page's facts, Edit and Open Event on Operations, and no Documents or More", async () => {
+  mount({ event: withLead("preparation", "closed"), sections: ["details", "tasks", "timeline", "files", "trucks", "closeout", "inventory", "staff", "beo", "history"] }, { operations: true });
+  await glance();
+  await waitFor(() => expect(tiles()).toEqual(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]));
+  const actions = [...document.querySelectorAll("[data-header-action]")].map((action) => action.getAttribute("data-header-action"));
+  expect(actions).toEqual(["events.operations.edit", "events.operations.open-event"]);
+  expect(screen.getByRole("link", { name: "Open Event" })).toHaveAttribute("href", `/events/${eventId}`);
+  for (const name of ["Notes", "Communication Log", "Tasks", "Timeline"]) expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
+  for (const name of ["BEO", "Staffing", "Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns", "History", "Lead", "Salespeople"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
+});
+
+it("shows no Edit on Operations to someone who may not change the event", async () => {
+  mount({ event: withLead("preparation", "closed"), sections: ["details"], canEdit: false }, { operations: true });
+  await glance();
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open Event" })).toBeInTheDocument();
 });

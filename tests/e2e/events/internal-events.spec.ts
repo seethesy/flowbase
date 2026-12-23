@@ -84,7 +84,7 @@ test("New event: another type after Internal makes Client a picker again, empty"
   await expect(form.locator(".picked-bubble")).toHaveCount(0);
 });
 
-test("an internal event's page: Internal event name, the tag, the four statuses, no client cards and only the BEO in Operations' Documents", async ({ page }) => {
+test("an internal event's page: Internal event name, the tag, the four statuses, no client cards and only the BEO in its BEO page's Documents", async ({ page }) => {
   await seedRecords({ events: [training()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${training().id}`);
@@ -99,7 +99,8 @@ test("an internal event's page: Internal event name, the tag, the four statuses,
   await expect(page.getByText("Juniper & Co.")).toHaveCount(0);
   await expect(page.locator('[data-block-id="financials"]')).toHaveCount(0);
 
-  await page.goto(`/#/events/${training().id}/operations`);
+  const beo = await browserDb(async (db) => (await db.insert(s.beos).values({ eventId: training().id }).returning())[0]);
+  await page.goto(`/#/events/${training().id}/beo/${beo.id}`);
   await page.getByRole("combobox", { name: "Documents", exact: true }).click();
   await expect(page.getByRole("option", { name: /^BEO/ })).toBeVisible();
   for (const name of [/^Active proposal/, /^Contract/, /^Payment/, /^Invoice/])

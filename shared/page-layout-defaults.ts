@@ -40,7 +40,22 @@ export const eventPage = {
   level: true,
 } satisfies PageDefault;
 
-export const pageDefaults: Record<string, PageDefault> = { "leads.detail": leadPage, "events.detail": eventPage };
+// An event's Operations page: two equal columns that end level, then its files,
+// photos and videos across the page.
+export const operationsPage = {
+  columns: {
+    above: ["at-a-glance"],
+    columns: [["event-notes", "communication-log"], ["tasks", "timeline"]],
+    below: ["files"],
+    weights: [1, 1],
+  },
+  heights: { "at-a-glance": 4, "event-notes": 6, "communication-log": 10, tasks: 10, timeline: 6, files: 8 },
+  level: true,
+} satisfies PageDefault;
+
+export const pageDefaults: Record<string, PageDefault> = {
+  "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage,
+};
 
 // A saved layout put back to the page's default: every built-in in its default
 // place, then each card or text an Admin added, in the order it was read, in a

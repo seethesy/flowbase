@@ -164,7 +164,7 @@ describe("live-edit editability coverage", () => {
   });
 
   it("makes the BEO, closeout and Financials cards cards of parts", () => {
-    for (const key of ["events.detail/pull-list", "events.operations/trucks",
+    for (const key of ["events.detail/pull-list", "events.operations/timeline",
       "beo.structured/sections", "beo.structured/head", "events.closeout/finish", "events.closeout/pull-list",
       "events.timeline/timeline", "events.trucks/assignments", "events.detail/financials",
       "inventory.detail/planning", "inventory.detail/stock", "calendar.page/calendar", "production.overview/days"])

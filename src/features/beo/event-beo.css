@@ -79,7 +79,3 @@
   min-height: 0;
 }
 .beo-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-
-/* The BEO tile on the event's Operations page. */
-.beo-tile-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 0; color: var(--muted); }
-.beo-tile-summary > span + span::before { content: "·"; margin: 0 8px; }
