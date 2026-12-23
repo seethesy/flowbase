@@ -111,6 +111,16 @@ describe("event cards", () => {
     expect(audit.some((row) => "poster" in row.changes)).toBe(false);
   });
 
+  it("ignores choices saved for cards the page doesn't have", async () => {
+    const event = await newEvent(40);
+    await db.insert(schema.eventCardChoices).values(["event-details", "payments", "client"].map((cardId) => ({ eventId: event.id, cardId, shown: false })));
+    await db.insert(schema.eventCardChoices).values({ eventId: event.id, cardId: "staff", shown: false });
+    const cards = await admin.send<EventCardState>("GET", `/api/events/${event.id}/cards`);
+    expect(cards.hidden).toEqual(["staff", "poster", "influencers"]);
+    await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { staff: true } });
+    expect((await admin.send<EventCardState>("GET", `/api/events/${event.id}/cards`)).hidden).toEqual(["poster", "influencers"]);
+  });
+
   it("refuses a user without Events write (403) and a card that isn't on the page (400)", async () => {
     const event = await newEvent(40);
     const path = `/api/events/${event.id}/cards`;
