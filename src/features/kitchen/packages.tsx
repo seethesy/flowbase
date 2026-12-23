@@ -88,7 +88,7 @@ function FoodPackagesCard() {
         </FormField>
         <SaveMessages error={save.error} notice={save.notice} />
         <div className="form-actions">
-          <Button type="submit" disabled={save.busy}><T id="kitchen.packages.save">Save package</T></Button>
+          <Button shortcut="save" type="submit" disabled={save.busy}><T id="kitchen.packages.save">Save package</T></Button>
           {current && <Button type="button" variant="outline" disabled={save.busy} onClick={() => void save.run(async () => {
             open(await planningApi.archiveFoodPackage(current.id, !current.archived));
             packages.reload();

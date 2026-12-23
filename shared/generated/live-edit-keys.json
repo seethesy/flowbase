@@ -1817,8 +1817,6 @@
     ],
     "help.pick.cancel": [],
     "help.pick.hint": [],
-    "help.shortcuts.close": [],
-    "help.shortcuts.search": [],
     "help.shortcuts.title": [],
     "help.tour.back": [],
     "help.tour.done": [],
@@ -4703,6 +4701,21 @@
     "settings.settings-page.how-flowbase-works-for-the": [],
     "settings.settings-page.how-flowbase-works-for-you": [],
     "settings.settings-page.settings": [],
+    "settings.shortcuts.browser": [
+      "keys"
+    ],
+    "settings.shortcuts.cancel": [],
+    "settings.shortcuts.hint": [],
+    "settings.shortcuts.press": [],
+    "settings.shortcuts.replace": [],
+    "settings.shortcuts.reset": [],
+    "settings.shortcuts.reset-all": [],
+    "settings.shortcuts.title": [],
+    "settings.shortcuts.unusable": [],
+    "settings.shortcuts.used": [
+      "keys",
+      "names"
+    ],
     "settings.skills.add-category": [],
     "settings.skills.add-skill": [],
     "settings.skills.archive": [],
@@ -4963,6 +4976,15 @@
     "shared.toast.undo": [],
     "shared.upload.prompt-file": [],
     "shared.upload.prompt-files": [],
+    "shortcuts.dialog.close": [],
+    "shortcuts.dialog.title": [],
+    "shortcuts.head.action": [],
+    "shortcuts.head.mac": [],
+    "shortcuts.head.reset": [],
+    "shortcuts.head.windows": [],
+    "shortcuts.none": [],
+    "shortcuts.table": [],
+    "shortcuts.then": [],
     "sops.glance.version": [
       "version"
     ],
@@ -6318,6 +6340,8 @@
     "settings.settings-history.",
     "settings.staff-access.",
     "settings.staff.",
+    "shortcuts.action.",
+    "shortcuts.group.",
     "sops.library.",
     "staff.staff-directory.",
     "staffing.schedule.my-shifts.",
@@ -7024,6 +7048,7 @@
         "calendar-feed",
         "email-settings",
         "google-calendar",
+        "keyboard-shortcuts",
         "sounds"
       ],
       "fieldCards": []

@@ -368,6 +368,9 @@ export const liveEditRenames: LiveEditRenames = {
       "lead-detail.lead-detail.source-lead-link",
       "lead-detail.lead-detail.source-links",
       "lead-detail.proposal.title",
+      // Help's Shortcuts card lists every shortcut by its action's name.
+      "help.shortcuts.close",
+      "help.shortcuts.search",
       // New task's Add Many tab took the place of its Add several button, and
       // the review list's rows are edited in place, with a blank row at the end.
       "task-lists.new-task-drawer.add-several",

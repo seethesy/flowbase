@@ -60,7 +60,7 @@ export function CollectorHealthPage() {
       {manage && <form className="settings-inline" key={`${site.site}-${revision}`} onSubmit={(event) => { event.preventDefault(); void save(site.site, event.currentTarget); }}>
         <label><T id="collector-health.collector-health-page.no-leads-gap-hours">{"No-leads gap (hours) "}</T><input name="gap" type="number" min="1" max="720" defaultValue={site.noLeadsGapHours} /></label>{" "}
         <label><T id="collector-health.collector-health-page.failures-before-alert">{"Failures before alert "}</T><input name="failures" type="number" min="1" max="20" defaultValue={site.failureThreshold} /></label>{" "}
-        <Button type="submit"><T id="collector-health.collector-health-page.save">Save</T></Button>
+        <Button shortcut="save" type="submit"><T id="collector-health.collector-health-page.save">Save</T></Button>
       </form>}
       <ul>{site.recentRuns.map((run) => <li key={run.at}><T id="collector-health.collector-health-page.leads" values={{ at: run.at, status: run.status, leadsFound: run.leadsFound }}>{"{at}: {status}, {leadsFound} leads"}</T></li>)}</ul>
     </Section>)}

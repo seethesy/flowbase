@@ -110,7 +110,7 @@ function CompanySettings() {
           {fields.slice(2).map((field) => <div key={field.id}>{field.content}</div>)}
         </SettingsFields>
         <div className="form-actions">
-          <LayoutRow rowKey="company.actions"><Button type="submit" disabled={save.busy}>
+          <LayoutRow rowKey="company.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.company-settings.save-company-profile">Save company profile</T>
           </Button></LayoutRow>
         </div>

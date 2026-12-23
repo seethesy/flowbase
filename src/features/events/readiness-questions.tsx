@@ -65,7 +65,7 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
       {!eventId && <Dropdown aria-label="Event" value={target} options={events.map((event) => ({ value: event.id, label: event.title }))} onValueChange={setTarget} />}
       <FormField label={<T id="readiness.question">Question</T>}><textarea required value={question} maxLength={2000} onChange={(event) => setQuestion(event.target.value)} /></FormField>
       <FormField label={<T id="readiness.due-date">Due date</T>}><input type="date" value={due} onChange={(event) => setDue(event.target.value)} /></FormField>
-      <div className="page-actions"><Button type="button" variant="outline" onClick={() => setAsking(false)}><T id="readiness.cancel">Cancel</T></Button><Button type="submit" disabled={busy || !target || !question.trim()}><T id="readiness.save-question">Save question</T></Button></div>
+      <div className="page-actions"><Button type="button" variant="outline" onClick={() => setAsking(false)}><T id="readiness.cancel">Cancel</T></Button><Button shortcut="save" type="submit" disabled={busy || !target || !question.trim()}><T id="readiness.save-question">Save question</T></Button></div>
     </form>}
     {states.filter((state) => filter === "all" || filter === state).map((state) => <div key={state} data-question-group={state}>
       {state === "open" && openSlots.map(([event, count]) => <div key={`slots:${event.id}`} className="readiness-slots" data-slots-event={event.id}>
@@ -86,7 +86,7 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
           {state !== "open" && <><p>{check.response}</p><small><T id="readiness.responded-by" values={{ name: check.respondedByName ?? "Unknown user", time: check.respondedAt ? formatBusinessDateTime(check.respondedAt) : "" }}>{"{name} · {time}"}</T></small></>}
           {editing?.key === key ? <form className="readiness-answer" onSubmit={(event) => { event.preventDefault(); void run(() => productionApi.respond(check.eventId, check, editing.state, response)); }}>
             <textarea aria-label={editing.state === "answered" ? "Answer" : "Dismissal reason (optional)"} value={response} required={editing.state === "answered"} maxLength={2000} onChange={(event) => setResponse(event.target.value)} />
-            <div className="page-actions"><Button type="button" variant="outline" onClick={() => setEditing(null)}><T id="readiness.cancel">Cancel</T></Button><Button type="submit" disabled={busy}><T id={editing.state === "answered" ? "readiness.save-answer" : "readiness.dismiss"}>{editing.state === "answered" ? "Save answer" : "Dismiss"}</T></Button></div>
+            <div className="page-actions"><Button type="button" variant="outline" onClick={() => setEditing(null)}><T id="readiness.cancel">Cancel</T></Button><Button shortcut="save" type="submit" disabled={busy}><T id={editing.state === "answered" ? "readiness.save-answer" : "readiness.dismiss"}>{editing.state === "answered" ? "Save answer" : "Dismiss"}</T></Button></div>
           </form> : <div className="page-actions">
             <Button variant="outline" disabled={busy} onClick={() => { setEditing({ key, state: "answered" }); setResponse(check.response ?? ""); }}><T id={state === "open" ? "readiness.answer" : "readiness.edit-answer"}>{state === "open" ? "Answer" : "Edit answer"}</T></Button>
             {state === "open" ? <Button variant="ghost" disabled={busy} onClick={() => { setEditing({ key, state: "dismissed" }); setResponse(""); }}><T id="readiness.dismiss">Dismiss</T></Button>
