@@ -487,6 +487,7 @@ export async function updateKitchenLine(
   if (!mayEditKitchenMenu(actor)) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await requireTab(tx, eventId, "food");
     const { line: before, name } = await findLine(tx, eventId, lineId);
     const [row] = await tx
       .update(kitchenMenuLines)
@@ -511,6 +512,7 @@ export async function removeKitchenLine(db: Db, actor: Actor, eventId: string, l
   if (!mayEditKitchenMenu(actor)) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await requireTab(tx, eventId, "food");
     const { line: before, name } = await findLine(tx, eventId, lineId);
     const [row] = await tx
       .update(kitchenMenuLines)
@@ -535,6 +537,7 @@ export async function restoreKitchenLine(db: Db, actor: Actor, eventId: string, 
   if (!mayEditKitchenMenu(actor)) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await requireTab(tx, eventId, "food");
     const [found] = await tx
       .select({ line: kitchenMenuLines, name: recipes.name })
       .from(kitchenMenuLines)

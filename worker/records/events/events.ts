@@ -43,6 +43,7 @@ import {
   isAutomaticTransition,
   mayOverrideStatus,
 } from "../../../shared/event-lifecycle";
+import { eventActivityFields } from "../../../shared/event-activity";
 import { EVENT_STOCK_CARDS_ON, type EventHub, type HubSection } from "../../../shared/event-hub";
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import {
@@ -385,9 +386,9 @@ export async function eventSnapshot(db: DbLike, id: string) {
   return snapshot;
 }
 
-// Everyone who can open an event sees all of its fields but the Financials
-// card's, which only those who see its payments do.
-const financialHistory = hideFields("revenueCents", "costLine");
+// Everyone who can open an event sees the changes to all of its fields but the
+// ones about its payments, which only those who see its payments do.
+const financialHistory = hideFields(...eventActivityFields.payments);
 export async function eventHistory(db: DbLike, actor: Actor, id: string, page: PageRequest = {}) {
   const event = await findVisibleEvent(db, actor, id);
   return listHistoryPage(db, "event", id, canSeePayments(actor, event) ? (changes) => changes : financialHistory, page);

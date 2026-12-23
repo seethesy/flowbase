@@ -3,6 +3,7 @@ import {
   DOCX_TYPE,
   proposalDeleteResultSchema,
   proposalCopyChoicesSchema,
+  createdProposalSchema,
   proposalDetailSchema,
   proposalEditLockSchema,
   proposalImportTicketSchema,
@@ -74,7 +75,7 @@ export const proposalsApi = {
   startImport: (leadId: string, file: { fileName: string; contentType: string; size: number }) =>
     request(proposalImportTicketSchema, "/api/proposals/imports", "POST", { leadId, file }),
   create: (input: ProposalCreateInput) =>
-    request(proposalDetailSchema, "/api/proposals", "POST", input).then((proposal) => {
+    request(createdProposalSchema, "/api/proposals", "POST", input).then((proposal) => {
       usageStep("proposal.created", { kind: "proposal", id: proposal.id });
       return proposal;
     }),

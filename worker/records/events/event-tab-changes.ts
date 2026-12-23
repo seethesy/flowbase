@@ -14,6 +14,7 @@ import { can, editsPullList } from "../../../shared/policy";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import {
+  beos,
   closeoutLines,
   eventDrinks,
   events,
@@ -26,6 +27,8 @@ import {
 } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
 import { forbidden } from "../../hono";
+import { findBeo } from "../beo/beo";
+import { requestBeoPdf } from "../beo/beo-documents";
 import { requestEventRecompute } from "../inventory/allocations";
 import { syncKitchenRequirements } from "../kitchen/kitchen-menu";
 import { savedValue, syncDrinkRequirements } from "./drinks";
@@ -79,30 +82,58 @@ async function syncTab(tx: DbLike, actor: Actor | null, eventId: string, tab: Ev
   await requestEventRecompute(tx, eventId);
 }
 
-// Adds a tab to the event or removes it. A removed tab keeps its rows. Setting
-// what the event already has records nothing.
+// Food and Drinks are on the event's BEO, so its PDF is made again with or
+// without them, whatever the BEO was built from.
+async function redrawBeo(tx: DbLike, eventId: string) {
+  const beo = await findBeo(tx, eventId);
+  if (beo) await requestBeoPdf(tx, beo.id);
+}
+
+// Adds a tab to the event or removes it, inside the caller's transaction with
+// the event locked. A removed tab keeps its rows. Setting what the event already
+// has records nothing.
+export async function changeTab(tx: DbLike, actor: Actor, eventId: string, tab: EventTab, on: boolean) {
+  const before = (await eventTabsOf(tx, [eventId])).get(eventId)![tab];
+  await tx.update(events).set({
+    cardTabs: sql`${events.cardTabs} || ${JSON.stringify({ [tab]: on })}::jsonb`,
+    updatedBy: actor.userId,
+    // A tab isn't one of the fields the page's Edit saves, so an edit already
+    // open keeps the version it started from.
+    updatedAt: sql`${events.updatedAt}`,
+  }).where(eq(events.id, eventId));
+  if (before === on) return;
+  await syncTab(tx, actor, eventId, tab);
+  if (!isPullTab(tab)) await redrawBeo(tx, eventId);
+  await writeAudit(tx, actor, {
+    entityType: "event", entityId: eventId, action: "update",
+    before: { [tabField(tab)]: before }, after: { [tabField(tab)]: on },
+  });
+  await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
+}
+
 export async function setEventTab(db: Db, actor: Actor, eventId: string, tab: EventTab, on: boolean): Promise<EventTabState[]> {
   await findVisibleEvent(db, actor, eventId);
   if (!editsTab(actor, tab)) throw forbidden();
   await db.transaction(async (tx) => {
     await lockVisibleEvent(tx, actor, eventId);
-    const before = (await eventTabsOf(tx, [eventId])).get(eventId)![tab];
-    await tx.update(events).set({
-      cardTabs: sql`${events.cardTabs} || ${JSON.stringify({ [tab]: on })}::jsonb`,
-      updatedBy: actor.userId,
-      // A tab isn't one of the fields the page's Edit saves, so an edit already
-      // open keeps the version it started from.
-      updatedAt: sql`${events.updatedAt}`,
-    }).where(eq(events.id, eventId));
-    if (before === on) return;
-    await syncTab(tx, actor, eventId, tab);
-    await writeAudit(tx, actor, {
-      entityType: "event", entityId: eventId, action: "update",
-      before: { [tabField(tab)]: before }, after: { [tabField(tab)]: on },
-    });
-    await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
+    await changeTab(tx, actor, eventId, tab, on);
   });
   return eventTabStates(db, actor, eventId);
+}
+
+// A BEO built from a proposal has its own copy of the menu and the drinks. It goes
+// with a removed tab's rows, so the tab starts empty there too if it is added back.
+async function clearBeoCopy(tx: DbLike, eventId: string, removed: ReadonlySet<EventTab>) {
+  const beo = await findBeo(tx, eventId, true);
+  if (!beo?.document?.beo) return;
+  const document = {
+    ...beo.document,
+    ...(removed.has("food") && {
+      catering: { ...beo.document.catering, menuItems: [], customItems: [] }, beo: { ...beo.document.beo, kitchenNotes: {} },
+    }),
+    ...(removed.has("drinks") && { drinks: [] }),
+  };
+  await tx.update(beos).set({ document }).where(eq(beos.id, beo.id));
 }
 
 // The event became Finished: the rows of its removed tabs are deleted for good.
@@ -115,6 +146,8 @@ export async function deleteRemovedTabRows(tx: DbLike, actor: Actor | null, even
     entityType: "event", entityId: eventId, action: "update",
     before: Object.fromEntries(Object.keys(after).map((key) => [key, null])), after,
   });
+
+  await clearBeoCopy(tx, eventId, removed);
 
   if (removed.has("food")) {
     const lines = await tx.select({ id: kitchenMenuLines.id, archivedAt: kitchenMenuLines.archivedAt }).from(kitchenMenuLines)

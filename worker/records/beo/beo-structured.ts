@@ -22,7 +22,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { eventDocumentValuesFor } from "../sales/proposal-drafts";
-import { liveDrinks, profileOf, rentalsFromLinked } from "../sales/proposal-structured";
+import { profileOf, rentalsFromLinked, savedDrinks } from "../sales/proposal-structured";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { ensureBeoDraft, findBeo, logBeoChanges, startBeoLog, syncBeo } from "./beo";
 import { composeBeo, storedBeoDocument } from "./beo-document";
@@ -72,7 +72,7 @@ async function recipeNotesFor(db: DbLike, recipeIds: string[]): Promise<Record<s
 // the BEO starts with its recipe's note).
 async function fromEvent(db: DbLike, actor: Actor, eventId: string, version: Pick<Version, "document">) {
   const values = ((await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
-  const { drinks } = await liveDrinks(db, eventId);
+  const { drinks } = await savedDrinks(db, eventId);
   const rentals = await rentalsFromLinked(db as Db, actor, eventId);
   const recipeNotes = await recipeNotesFor(db, beoRecipeIds({ catering: version.document.catering, drinks, staffing: [], rentals: [] }));
   return { values, drinks, rentals, recipeNotes, transportation: await transportationOf(db, eventId) };

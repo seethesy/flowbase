@@ -17,6 +17,7 @@ import type { EventTab, EventTabState } from "../../../shared/event-tabs";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
 import type { PullList } from "../../../shared/pull-list";
 import { insertItems } from "../../fixtures/inventory-tables";
+import { leadOfEvent } from "../lead-of-event";
 
 // The Menu and Pull List cards' tabs against Postgres: a removed tab hides its
 // rows from everything that reads them and keeps them until the event is
@@ -126,6 +127,22 @@ async function runMigration(name: string) {
   for (const statement of readFileSync(`drizzle/${name}.sql`, "utf8").split("--> statement-breakpoint")) await db.execute(sql.raw(statement));
 }
 
+// The same, with this stored as the business defaults; answers what the
+// migration left there. The defaults are put back afterwards.
+async function runMigrationWithDefaults(name: string, value: unknown) {
+  const kept = await db.select().from(schema.settings).where(eq(schema.settings.key, "defaults"));
+  try {
+    await db.delete(schema.settings).where(eq(schema.settings.key, "defaults"));
+    await db.execute(sql`insert into settings (key, value) values ('defaults', ${JSON.stringify(value)}::jsonb)`);
+    await runMigration(name);
+    return (await db.select().from(schema.settings).where(eq(schema.settings.key, "defaults")))[0].value;
+  } finally {
+    await db.delete(schema.settings).where(eq(schema.settings.key, "defaults"));
+    if (kept.length) await db.insert(schema.settings).values(kept);
+  }
+}
+const tabChoices = async () => new Map((await db.select().from(schema.events)).map((row) => [row.id, row.cardTabs]));
+
 describe("the Menu card's tabs", () => {
   const recipeIds: string[] = [];
   afterAll(async () => { if (recipeIds.length) await db.delete(schema.recipes).where(inArray(schema.recipes.id, recipeIds)); });
@@ -170,6 +187,24 @@ describe("the Menu card's tabs", () => {
     expect((await menu()).courses).toEqual([]);
     await setTab(event.id, "food", true);
     expect((await menu()).courses.flatMap((course) => course.lines).map((line) => line.name)).toEqual(["Synthetic tart"]);
+  });
+
+  it("refuses a change to a removed Food tab's dishes", async () => {
+    const event = await newEvent(20);
+    const lineOf = (menu: KitchenMenu, name: string) => menu.courses.flatMap((course) => course.lines).find((line) => line.name === name)!.id;
+    const tart = lineOf(await addDish(event.id, "Synthetic flan"), "Synthetic flan");
+    const gone = lineOf(await addDish(event.id, "Synthetic blancmange"), "Synthetic blancmange");
+    const at = (lineId: string) => `/api/events/${event.id}/kitchen-menu/lines/${lineId}`;
+    await admin.send("POST", `${at(gone)}/archive`, {});
+    await setTab(event.id, "food", false);
+    const stored = () => db.select().from(schema.kitchenMenuLines).where(inArray(schema.kitchenMenuLines.id, [tart, gone])).orderBy(schema.kitchenMenuLines.createdAt);
+    const before = await stored();
+    for (const [method, path, body] of [["PATCH", at(tart), { notes: "Synthetic note" }], ["POST", `${at(tart)}/archive`, {}], ["POST", `${at(gone)}/restore`, {}]] as const) {
+      const refused = await admin.call(method, path, body);
+      expect(refused.status, path).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: { code: "TAB_REMOVED" } });
+    }
+    expect(await stored()).toEqual(before);
   });
 
   it("records each change once in the event's History and leaves an open edit's version alone", async () => {
@@ -239,6 +274,67 @@ describe("the Menu card's tabs", () => {
     expect(await tabOf(shown.id, "drinks")).toMatchObject({ on: true });
     expect(await tabOf(shown.id, "food")).toMatchObject({ on: false });
     expect((await db.select().from(schema.eventCardChoices)).map((row) => row.cardId)).toEqual(["staff"]);
+  });
+
+  it("turns Menu hidden by the Settings default into a removed Food tab, except where the event showed it", async () => {
+    const [usual, shows, former, canceled, archived, internal] = await db.insert(schema.events).values([
+      { title: "Synthetic usual", startsAt: new Date("2026-12-12T22:00:00Z") },
+      { title: "Synthetic shown", startsAt: new Date("2026-12-12T22:00:00Z") },
+      { title: "Synthetic former choice", startsAt: new Date("2026-12-12T22:00:00Z") },
+      { title: "Synthetic canceled", startsAt: new Date("2026-12-12T22:00:00Z"), status: "canceled" as const },
+      { title: "Synthetic archived", startsAt: new Date("2026-12-12T22:00:00Z"), archivedAt: new Date() },
+      { title: "Synthetic internal", startsAt: new Date("2026-12-12T22:00:00Z"), internal: true },
+    ]).returning();
+    await db.insert(schema.eventCardChoices).values([
+      { eventId: shows.id, cardId: "kitchen-menu", shown: true },
+      { eventId: former.id, cardId: "kitchen-menu", shown: true, archivedAt: new Date() },
+    ]);
+    const left = await runMigrationWithDefaults("0233_flow_1036_menu_tab_choices", { hiddenEventCards: ["kitchen-menu", null, "staff"] });
+    expect(left).toEqual({ hiddenEventCards: [null, "staff"] });
+    const choices = await tabChoices();
+    for (const event of [usual, former, canceled, archived, internal]) expect(choices.get(event.id), event.title).toEqual({ food: false });
+    expect(choices.get(shows.id)).toEqual({});
+  });
+
+  it.each([[null], [{}], [[]], ["kitchen-menu"], [{ hiddenEventCards: null }], [{ hiddenEventCards: "kitchen-menu" }], [{ hiddenEventCards: { "kitchen-menu": true } }]])(
+    "leaves every event its Food tab when the stored defaults are %j", async (value) => {
+      const event = await newEvent(20);
+      expect(await runMigrationWithDefaults("0233_flow_1036_menu_tab_choices", value)).toEqual(value);
+      expect((await tabChoices()).get(event.id)).toEqual({});
+    });
+});
+
+describe("a row added while its tab is being removed", () => {
+  const dishIds: string[] = [];
+  afterAll(async () => { if (dishIds.length) await db.delete(schema.recipes).where(inArray(schema.recipes.id, dishIds)); });
+
+  it.each(["food", "drinks", "misc"] as const)("waits for the change and is refused (%s)", async (tab) => {
+    const { event } = await withDrinks();
+    const [dish] = await db.insert(schema.recipes).values({ name: `Synthetic ${tab} dish`, category: "Dessert" }).returning();
+    dishIds.push(dish.id);
+    const add = {
+      food: () => admin.call("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: dish.id }),
+      drinks: () => admin.call("PUT", `/api/events/${event.id}/drinks`, { packages: [] }),
+      misc: () => admin.call("POST", `/api/events/${event.id}/pull-list/lines`, { list: "misc", name: "Synthetic late line", quantity: 1 }),
+    }[tab];
+    // Someone else's removal, not committed until the add is waiting for it.
+    const other = postgres(url, { max: 2 });
+    try {
+      let adding!: Promise<Response>;
+      await other.begin(async (tx) => {
+        await tx`update events set card_tabs = card_tabs || ${tx.json({ [tab]: false })} where id = ${event.id}`;
+        adding = Promise.resolve(add());
+        for (let tries = 0; tries < 100; tries += 1) {
+          const [{ waiting }] = await other<{ waiting: number }[]>`select count(*)::int as waiting from pg_locks where not granted`;
+          if (waiting) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+      });
+      expect((await adding).status).toBe(409);
+    } finally {
+      await other.end();
+    }
+    expect(await tabOf(event.id, tab)).toMatchObject({ on: false, rows: tab === "drinks" ? 2 : 0 });
   });
 });
 
@@ -324,20 +420,42 @@ describe("the Pull List card's tabs", () => {
       { eventId: own.id, cardId: "rental-pull-list", shown: false },
       { eventId: own.id, cardId: "misc-pull-list", shown: true },
     ]);
-    const settings = await db.select().from(schema.settings).where(eq(schema.settings.key, "defaults"));
-    try {
-      await db.delete(schema.settings).where(eq(schema.settings.key, "defaults"));
-      await db.insert(schema.settings).values({ key: "defaults", value: { hiddenEventCards: ["misc-pull-list", "staff"] } });
-      await runMigration("0234_flow_1037_pull_list_tabs");
-      const [stored] = await db.select().from(schema.settings).where(eq(schema.settings.key, "defaults"));
-      expect(stored.value).toEqual({ hiddenEventCards: ["staff"] });
-    } finally {
-      await db.delete(schema.settings).where(eq(schema.settings.key, "defaults"));
-      if (settings.length) await db.insert(schema.settings).values(settings);
-    }
-    const choices = new Map((await db.select().from(schema.events)).map((row) => [row.id, row.cardTabs]));
+    expect(await runMigrationWithDefaults("0234_flow_1037_pull_list_tabs", { hiddenEventCards: ["misc-pull-list", "staff"] })).toEqual({ hiddenEventCards: ["staff"] });
+    const choices = await tabChoices();
     expect(choices.get(own.id)).toEqual({ rental: false });
     expect(choices.get(usual.id)).toEqual({ misc: false });
     expect(await tabOf(usual.id, "misc")).toMatchObject({ on: false, rows: 1 });
+  });
+
+  it("takes only what counted off the event's supplies when a hidden list becomes a removed tab", async () => {
+    const event = await newEvent(20);
+    const [cups] = await insertItems(db, { kind: "consumable", subtype: "supply", name: "Synthetic cups", unit: "each" });
+    const [kit] = await insertItems(db, { kind: "rental", subtype: "decor", name: "Synthetic toast kit" });
+    await db.insert(schema.inventoryRentalDetails).values({ itemId: kit.id, components: [{ itemId: cups.id, quantity: 3 }] });
+    const [service] = await insertItems(db, { kind: "service", subtype: null, name: "Synthetic setup" });
+    await db.insert(schema.inventoryServiceDetails).values({ itemId: service.id, includes: [
+      { itemId: cups.id, quantity: 5, basis: "per_event" as const }, { itemId: kit.id, quantity: 1, basis: "per_event" as const },
+    ] });
+    const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, event.id), clientId, title: "Synthetic proposal", active: true }).returning();
+    const [version] = await db.insert(schema.proposalVersions).values({
+      proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(), docx: { key: "k", fileName: "p.docx", contentType: "application/octet-stream", size: 1 },
+    }).returning();
+    await db.update(schema.proposals).set({ currentVersionId: version.id }).where(eq(schema.proposals.id, proposal.id));
+    const line = { section: "", notes: "", sourceBlockId: null, notTracked: false };
+    await db.insert(schema.proposalMappings).values({ proposalId: proposal.id, versionId: version.id, data: {
+      versionId: version.id, totalCents: null, fields: {}, staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
+      lines: [
+        { ...line, id: "kit", kind: "decor" as const, name: kit.name, quantity: 2, catalogId: kit.id },
+        { ...line, id: "setup", kind: "service" as const, name: service.name, quantity: 1, catalogId: service.id },
+      ],
+    } });
+    await generate(event.id);
+    await addLine(event.id, "bar", "", 20, cups.id);
+    // 6 and 3 cups come with their kits; the service's 5 and the bar's 20 count.
+    expect(await supplyNeeds(event.id)).toEqual([[cups.id, 25]]);
+    await db.insert(schema.eventCardChoices).values({ eventId: event.id, cardId: "misc-pull-list", shown: false });
+    await runMigration("0234_flow_1037_pull_list_tabs");
+    expect(await tabOf(event.id, "misc")).toMatchObject({ on: false, rows: 3 });
+    expect(await supplyNeeds(event.id)).toEqual([[cups.id, 20]]);
   });
 });

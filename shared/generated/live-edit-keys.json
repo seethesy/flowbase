@@ -3744,6 +3744,10 @@
       "number"
     ],
     "proposal-page.pdf.loading-proposal": [],
+    "proposal-page.retired": [
+      "names"
+    ],
+    "proposal-page.retired.dismiss": [],
     "proposal-page.toolbar.new-from-template": [],
     "proposal-page.toolbar.upload-new-version": [],
     "proposal-review.list-section.add-line": [

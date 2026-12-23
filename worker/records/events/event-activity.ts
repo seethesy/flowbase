@@ -155,7 +155,7 @@ export async function eventActivity(
       const shared = { ...base, record: recordOf[entity], action: entry.action, automatic: !entry.createdBy, reason: "" };
       if (entity === "event") {
         let changes = without(entry.changes, [...eventBookkeepingFields, "deletedDishIds"]);
-        if (!money) changes = without(changes, ["revenueCents", "costLine"]);
+        if (!money) changes = without(changes, eventActivityFields.payments);
         if (entry.action === "create") changes = Object.fromEntries(Object.entries(changes).filter(([key]) => key === "status"));
         else if (changedStatusAt.has(entry.createdAt.getTime())) changes = without(changes, ["status"]);
         // The list of salespeople covers the lead one.

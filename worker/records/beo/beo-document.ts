@@ -9,6 +9,7 @@ import { attachments, type beos } from "../../db/schema";
 import { can, projectBeo } from "../../policy";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { eventDocumentValuesFor } from "../sales/proposal-drafts";
+import { removedTabsOf } from "../events/event-tabs";
 import { timelinesOf } from "../events/event-timeline";
 import { assembleBeo } from "./beo";
 
@@ -41,7 +42,9 @@ export async function composeBeo(
   const values = beoValues(((await eventDocumentValuesFor(db, [beo.eventId])).get(beo.eventId) ?? {}) as Record<string, string>, seesContacts);
   const days = (await timelinesOf(db, all, [beo.eventId])).get(beo.eventId)?.days ?? [];
   const areaPhotos = await areaPhotosOf(db, [...content.layout.areas, ...content.setupCleanup.areas].map((area) => area.id));
-  const document = beoDocument({ template, stored, content: projectBeo(actor, content, { seesContacts }), areaPhotos, values, timeline: days });
+  const removed = await removedTabsOf(db, beo.eventId);
+  const leftOut = [...(removed.has("food") ? ["menu" as const] : []), ...(removed.has("drinks") ? ["drinks" as const] : [])];
+  const document = beoDocument({ template, stored, content: projectBeo(actor, content, { seesContacts }), areaPhotos, values, timeline: days, leftOut });
   return { template, document, values, content };
 }
 

@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import type { FlowEvent } from "../../shared/core-records";
 import { queryClient } from "../../src/app/queryClient";
@@ -26,7 +27,7 @@ const proposal = {
   versions: [], history: [], sentAt: null, sentMethod: null, changeLog: [], urlsExpireAt: null,
 };
 
-function mount(path: string, at: string, page: ReactElement) {
+function mount(path: string, at: string, page: ReactElement, state?: unknown) {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const url = String(input);
     if (url === `/api/events/${BEO_IDS.event}`) return Response.json(event);
@@ -38,7 +39,7 @@ function mount(path: string, at: string, page: ReactElement) {
     return Response.json([]);
   });
   render(
-    <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[at]}>
+    <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[{ pathname: at, state }]}>
       <Routes><Route path={path} element={page} /></Routes>
     </MemoryRouter></TestAuth></QueryClientProvider>,
   );
@@ -55,4 +56,12 @@ it("lays the Proposal page's cards out on its grid", async () => {
   mount("/proposals/:id", `/proposals/${proposalId}`, <ProposalPage />);
   expect(await screen.findByRole("heading", { name: "Sample dinner", level: 1 })).toBeInTheDocument();
   await waitFor(() => expect(cards()).toEqual(["at-a-glance", "notes", "document"]));
+});
+
+it("says on a new copy's page what it was made without, until that is dismissed", async () => {
+  mount("/proposals/:id", `/proposals/${proposalId}`, <ProposalPage />, { retired: ["Synthetic arch", "Synthetic tart"] });
+  const notice = await screen.findByText("Left out of this copy because they are retired: Synthetic arch, Synthetic tart.");
+  await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(notice).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Sample dinner", level: 1 })).toBeInTheDocument();
 });

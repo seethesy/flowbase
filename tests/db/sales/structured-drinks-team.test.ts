@@ -10,6 +10,8 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { DrinkPackage, EventDrinks, EventDrinksInput } from "../../../shared/drinks";
+import type { EventActivity } from "../../../shared/event-activity";
+import type { EventCardState } from "../../../shared/event-cards";
 import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
 import { structuredDocumentSchema, type StructuredCatalog, type StructuredContext } from "../../../shared/structured-document";
 import { insertItems } from "../../fixtures/inventory-tables";
@@ -88,6 +90,8 @@ async function saveVersion(proposalId: string, document: StructuredContext["docu
     stored.set(decodeURIComponent(new URL(upload.url).pathname.replace("/storage/v1/s3/files/", "")), files[upload.name].size);
   return send<ProposalDetail>("POST", `/api/proposals/${proposalId}/versions/${ticket.versionId}/complete`);
 }
+const drinksTab = async (eventId: string) =>
+  (await send<EventCardState>("GET", `/api/events/${eventId}/cards`)).tabs.find((each) => each.tab === "drinks");
 const holiday = {
   id: "f5190000-0000-4000-8000-00000000c001",
   name: "Holiday Signature Cocktails",
@@ -157,6 +161,36 @@ describe("structured proposal Drinks", () => {
     expect(packages.find((pack) => pack.id === rail.id)?.lines.map((line) => line.itemName)).toEqual(["Synthetic rail vodka"]);
     const card = await send<EventDrinks>("GET", `/api/events/${event.id}/drinks`);
     expect(card.packages.find((pack) => pack.packageId === mocktail.id)?.removed.map((one) => one.itemName)).toEqual(["Synthetic lemonade"]);
+  });
+
+  it("has no drinks once the event's Drinks tab is removed, and a save with none keeps the tab's rows", async () => {
+    const { event, proposal, mocktail } = await setUp();
+    await send("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: mocktail.id }] });
+    const fresh = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
+    expect(fresh.document.drinks.map((pack) => pack.name)).toEqual(["Mocktail Duo"]);
+    await saveVersion(proposal.id, fresh.document);
+    await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: false });
+    const opened = await send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
+    expect(opened.document).toMatchObject({ drinks: [], eventDrinks: { packages: [], extras: [], custom: [] } });
+    expect((await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {})).document.drinks).toEqual([]);
+    expect((await saveVersion(proposal.id, opened.document)).pricing?.lines.filter((line) => line.kind === "drink")).toEqual([]);
+    expect(await drinksTab(event.id)).toMatchObject({ on: false, rows: 1 });
+    await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: true });
+    expect((await send<EventDrinks>("GET", `/api/events/${event.id}/drinks`)).packages.map((pack) => pack.name)).toEqual(["Mocktail Duo"]);
+  });
+
+  it("puts a removed Drinks tab back on with exactly the drinks a proposal is saved with, and says so in History", async () => {
+    const { event, proposal, mocktail, rail } = await setUp();
+    await send("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: mocktail.id }] });
+    await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: false });
+    const fresh = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
+    const eventDrinks = { packages: [{ packageId: rail.id, quantities: {}, removed: [] }], extras: [], custom: [] };
+    const { drinks } = await send<{ drinks: StructuredContext["document"]["drinks"] }>("POST", `/api/proposals/${proposal.id}/structured/drinks`, { eventDrinks });
+    await saveVersion(proposal.id, { ...fresh.document, eventDrinks, drinks });
+    expect(await drinksTab(event.id)).toMatchObject({ on: true, rows: 1 });
+    expect((await send<EventDrinks>("GET", `/api/events/${event.id}/drinks`)).packages.map((pack) => pack.name)).toEqual(["Synthetic Rail Bar"]);
+    const [latest] = await send<EventActivity[]>("GET", `/api/events/${event.id}/activity?filter=menu`);
+    expect(latest).toMatchObject({ actorId: adminId, automatic: false, changes: { drinksTab: { before: false, after: true } } });
   });
 
   it("refuses drinks the event couldn't save", async () => {

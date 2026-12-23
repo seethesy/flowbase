@@ -5,7 +5,6 @@ import { UPLOAD_URL_SECONDS } from "../../../shared/attachments";
 import { renderPdf } from "../../../shared/doc-pdf";
 import type { DocImage } from "../../../shared/doc-model";
 import type { PublishedTemplate } from "../../../shared/document-template";
-import { drinkPackagePriceCents } from "../../../shared/drinks";
 import { generatedFileName } from "../../../shared/file-names";
 import { buildProposalModel } from "../../../shared/proposal-model";
 import type { ProposalPricing } from "../../../shared/proposal-pricing";
@@ -14,6 +13,7 @@ import {
   PDF_TYPE,
   type ProposalCopyChoice,
   type ProposalCopyChoices,
+  type CreatedProposal,
   type ProposalDetail,
   type ProposalImportTicket,
   type proposalCreateSchema,
@@ -30,10 +30,10 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { eventScope } from "../../policy";
 import { storedPictures } from "../beo/beo-render";
 import { contains } from "../core/text-search";
-import { previewAssociatedRentals } from "../events/linked-inventory";
 import { leadTitle } from "../leads/lead-columns";
 import { choosablePublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { pdfFonts } from "./invoice-documents";
+import { copyOwnParts, documentForLead } from "./proposal-copy";
 import { proposalLead, refuseLostLead, visibleProposals } from "./proposal-lead";
 import { freshDocument, leadFacts, templateAdjustments, type LeadFacts } from "./proposal-structured";
 import {
@@ -64,21 +64,21 @@ type FirstVersion = {
 
 const fileKey = (proposalId: string, versionId: string, extension: "docx" | "pdf") => `proposal/${proposalId}/${versionId}/proposal.${extension}`;
 
-export async function startProposal(db: Db, actor: Actor, env: Partial<Bindings>, input: CreateInput): Promise<ProposalDetail> {
+export async function startProposal(db: Db, actor: Actor, env: Partial<Bindings>, input: CreateInput): Promise<CreatedProposal> {
   const { start } = input;
-  if (!start) return createProposal(db, actor, env, input);
+  if (!start) return { ...await createProposal(db, actor, env, input), retired: [] };
   const leadId = await leadForNewProposal(db, actor, input);
-  if (start.from === "import") return importedProposal(db, actor, env, { leadId, title: input.title, importId: start.importId });
+  if (start.from === "import") return { ...await importedProposal(db, actor, env, { leadId, title: input.title, importId: start.importId }), retired: [] };
   const id = crypto.randomUUID();
-  const version = start.from === "scratch" ? null : await madeVersion(db, actor, env, { id, leadId, start });
+  const { version, retired } = start.from === "scratch" ? { version: null, retired: [] } : await madeVersion(db, actor, env, { id, leadId, start });
   try {
-    await db.transaction((tx) => insertStarted(tx, actor, { id, leadId, title: input.title, version }));
+    await db.transaction((tx) => insertStarted(tx, actor, { id, leadId, title: input.title, version, copy: start.from === "copy" }));
   } catch (error) {
     // Its PDF is no proposal's.
     if (version?.pdf) await env.FILES?.delete([version.pdf.key]).catch(() => undefined);
     throw error;
   }
-  return getProposal(db, actor, env, id);
+  return { ...await getProposal(db, actor, env, id), retired };
 }
 
 // The proposal, its first version (when it has one) and the version's row on the
@@ -86,24 +86,28 @@ export async function startProposal(db: Db, actor: Actor, env: Partial<Bindings>
 async function insertStarted(
   tx: DbLike,
   actor: Actor,
-  input: { id: string; leadId: string; title: string; version: FirstVersion | null; attachmentId?: string },
+  input: { id: string; leadId: string; title: string; version: FirstVersion | null; attachmentId?: string; copy?: boolean },
 ) {
-  const { id, leadId, title, version } = input;
+  const { id, leadId, title } = input;
   const lead = await proposalLead(tx, leadId, { lock: true });
   if (!lead) throw notFound("Lead");
-  if (version) await refuseLostLead(tx, leadId);
+  if (input.version) await refuseLostLead(tx, leadId);
   const salesperson = lead.assignedSalespersonId ?? (eventScope(actor) === "all" ? null : actor.userId);
   await setProposalSalesperson(tx, actor, leadId, salesperson);
   await insertProposal(tx, actor, { id, leadId, clientId: lead.clientId, title, assignedSalespersonId: salesperson }, "first");
-  if (!version) return;
+  if (!input.version) return;
+  const [{ active }] = await tx.select({ active: proposals.active }).from(proposals).where(eq(proposals.id, id));
+  const version = { ...input.version };
+  // A copy's Rentals and Drinks stay its own where the event has its own.
+  if (input.copy && version.document && lead.eventId)
+    version.document = { ...version.document, ownParts: await copyOwnParts(tx, lead.eventId, version.document, active) };
   const by = { createdBy: actor.userId, updatedBy: actor.userId };
   await tx.insert(proposalVersions).values({
     ...version, proposalId: id, number: 1, status: "ready", completedAt: new Date(),
     templateVersionId: version.document?.templateVersionId ?? null, ...by,
   });
   const before = await proposalSnapshot(tx, id);
-  const [{ active }] = await tx.update(proposals).set({ currentVersionId: version.id, updatedBy: actor.userId })
-    .where(eq(proposals.id, id)).returning({ active: proposals.active });
+  await tx.update(proposals).set({ currentVersionId: version.id, updatedBy: actor.userId }).where(eq(proposals.id, id));
   // Its Rentals and Drinks are the event's from now on, as for any saved version,
   // unless the event already has another proposal's.
   if (version.document && lead.eventId && active) await applyDocumentToEvent(tx, actor, lead.eventId, version.document);
@@ -127,25 +131,26 @@ async function madeVersion(
   actor: Actor,
   env: Partial<Bindings>,
   input: { id: string; leadId: string; start: { from: "template"; templateId: string } | { from: "copy"; proposalId: string } },
-): Promise<FirstVersion> {
+): Promise<{ version: FirstVersion; retired: string[] }> {
   await refuseLostLead(db, input.leadId);
   const facts = await leadFacts(db, actor, input.leadId);
-  const { template, document } = input.start.from === "template"
+  const { template, document, retired } = input.start.from === "template"
     ? await fromTemplate(db, actor, facts, input.start.templateId)
     : await fromProposal(db, actor, facts, input.start.proposalId);
   const versionId = crypto.randomUUID();
-  return {
+  const version: FirstVersion = {
     id: versionId,
     docx: null,
     pdf: await storedPdf(db, env, fileKey(input.id, versionId, "pdf"), facts, template, document),
     document,
     pricing: structuredPricing(document, document.adjustments ?? templateAdjustments(template) ?? [], facts.guestCount),
   };
+  return { version, retired };
 }
 
 async function fromTemplate(db: Db, actor: Actor, facts: LeadFacts, templateId: string) {
   const template = await choosablePublishedTemplate(db, actor, templateId);
-  return { template, document: await freshDocument(db, actor, facts, template, null) };
+  return { template, document: await freshDocument(db, actor, facts, template, null), retired: [] };
 }
 
 // Another proposal's current version with this lead's details.
@@ -159,37 +164,8 @@ async function fromProposal(db: Db, actor: Actor, facts: LeadFacts, proposalId: 
   const original = structuredDocumentSchema.parse(version.document);
   return {
     template: await publishedTemplateVersion(db, original.templateVersionId),
-    document: await documentForLead(db, original, facts),
+    ...await documentForLead(db, original, facts),
   };
-}
-
-// The document with another lead's details in it, and what depends on the guest
-// count worked out for that lead's guests: the drink packages' prices, and the
-// quantities of the rentals its menu items bring that nobody changed by hand.
-// Prices per guest are multiplied out from the guest count wherever they show.
-export async function documentForLead(db: DbLike, original: StructuredDocument, facts: Pick<LeadFacts, "values" | "guestCount">): Promise<StructuredDocument> {
-  const guests = facts.guestCount ?? 0;
-  return {
-    ...original,
-    values: facts.values,
-    drinks: original.drinks.map((pack) => ({
-      ...pack, priceCents: (pack.pricing && drinkPackagePriceCents(pack.pricing, { guests, barHours: pack.barHours })) ?? pack.priceCents,
-    })),
-    rentals: await rentalsForGuests(db, original, guests),
-    pdfTotalCents: null,
-  };
-}
-
-async function rentalsForGuests(db: DbLike, original: StructuredDocument, guests: number) {
-  const follows = (line: StructuredDocument["rentals"][number]) => line.source === "associated" && line.generatedQuantity === line.quantity && line.itemId;
-  if (!original.rentals.some(follows)) return original.rentals;
-  const recipes = new Map(original.catering.menuItems.flatMap((item) => (item.recipeId ? [[item.recipeId, { id: item.recipeId, name: item.name }] as const] : [])));
-  const wanted = await previewAssociatedRentals(db, guests, [], [...recipes.values()]);
-  const quantities = new Map(wanted.map((line) => [line.itemId, line.quantity]));
-  return original.rentals.map((line) => {
-    const quantity = follows(line) ? quantities.get(line.itemId!) : undefined;
-    return quantity === undefined ? line : { ...line, quantity, generatedQuantity: quantity };
-  });
 }
 
 // The version's PDF, drawn here and put in the file store under its key.
