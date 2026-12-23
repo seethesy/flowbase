@@ -154,9 +154,9 @@ describe("a saved lead page layout from before At a glance and Details", () => {
   });
 });
 
-// The event page's cards were arranged anew too: a layout that still places a
-// card it no longer has opens as the page's default.
-describe("a saved event page layout with the cards the page had before", () => {
+// A saved event page layout that places a card the page doesn't have opens as
+// the page's default.
+describe("a saved event page layout with cards the page doesn't have", () => {
   it("opens with the page's default and the Admin's cards under it, with no empty place", () => {
     const columns = [["event-details", "proposal", "kitchen-menu", "production"], ["lead", "client", "event-notes", "venue", "staff"]];
     const old: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(["at-a-glance", ...columns.flat()]), { above: ["at-a-glance"], columns, weights: [2, 1] }), glance: ["staff", "readiness"],

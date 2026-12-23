@@ -1029,7 +1029,7 @@ export const liveEditRenames: LiveEditRenames = {
       // The file import subtitles, reworded for PDF-only files and new leads.
       "imports.files.proposals-subtitle",
       "imports.files.beos-subtitle",
-      // The Bar plan card, replaced by the drinks card.
+      // The Bar plan card, replaced by the Drinks card.
       "event-planning.add-tier-line.add-bar-tier",
       "event-planning.bar-plan-section.bar-plan",
       "event-planning.bar-plan-section.no-bar-planned-yet",
@@ -1885,7 +1885,7 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.records/locations",
       "settings.records/pull-list-buffer",
       "settings.records/ratio-defaults",
-      // The Bar plan card, replaced by the drinks card.
+      // The Bar plan card, replaced by the Drinks card.
       "events.detail/bar-plan",
       // Blocks of the retired Settings sub-pages.
       "imports.list/importers",
