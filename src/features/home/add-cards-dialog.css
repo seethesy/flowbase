@@ -8,7 +8,6 @@
 /* The chips' row scrolls sideways on a phone; the padding keeps focus rings whole. */
 .add-cards__chips { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .add-cards__chip { --pill-bg: var(--surface); flex: none; min-height: 30px; padding: 4px 12px; border-color: var(--border); font-size: 13px; }
-button.pill.add-cards__chip[aria-pressed="true"] { --pill-bg: var(--primary-soft); --pill-fg: var(--primary-text); border-color: var(--primary); font-weight: 600; }
 .add-cards__results { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 calc(-1 * var(--space-2)); padding: 4px var(--space-2) var(--space-3); }
 .add-cards__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .add-cards__tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
