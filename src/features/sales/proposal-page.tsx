@@ -24,6 +24,7 @@ import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { NotesCard } from "../notes/notes-card";
 import { useProposalMore } from "./proposal-more";
 import { ProposalReviewDialog } from "./proposal-review";
+import { SignatureStatus } from "./signature-status";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
 import { DocumentCard, useDocumentFacts } from "./document-page";
@@ -191,6 +192,7 @@ function OneProposalPage({ id }: { id: string }) {
         <Block id="document" name="Document" h={30}>
           {currentVersion ? (
             <DocumentCard edit={edit} file={{ url: pdf.pdf?.url ?? null, ready: pdf.ready }} pages={pages} onSeen={show}>
+              <SignatureStatus proposal={p} sending={more.sending} />
               <ProposalPdfView pdf={pdf} onPages={setPages} />
             </DocumentCard>
           ) : (

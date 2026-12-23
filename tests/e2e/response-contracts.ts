@@ -73,6 +73,7 @@ import {
   proposalEditLockSchema,
   proposalDeleteResultSchema,
 } from "../../shared/proposals";
+import { signatureTicketSchema } from "../../shared/signatures";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
 import { importLeadResultSchema } from "../../shared/import-file-match";
 import { addendumSchema, contractListSchema, contractSchema, openAddendumSchema } from "../../shared/contracts";
@@ -448,6 +449,8 @@ export function responseSchema(
       if (tail.includes("addendums")) return method === "GET" ? addendumSchema.array() : addendumSchema;
     }
     if (!id && method === "GET") return proposalSchema.array();
+    // Where the PDF to sign goes; sending it answers the proposal.
+    if (action === "signatures" && !path.endsWith("/send")) return signatureTicketSchema;
     // The document editor's lock.
     if (action === "edit-lock") return proposalEditLockSchema;
     // The structured editor's data (current version or New from template).
