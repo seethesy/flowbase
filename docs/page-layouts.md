@@ -1360,7 +1360,7 @@ Each page grid registers its `PageTools` (nested grids too).
   default name before the business's own), it fades out while the sidebar
   draws down and the page fades in, about 3.5 s in all (`src/app/entrance.ts`
   `ENTRANCE_TIMINGS`, `entrance.css`). Signed out, it crossfades into the
-  sign-in page. Print and offline pages skip it. Moving between pages
+  public home page or the sign-in page. Print and offline pages skip it. Moving between pages
   crossfades the page area through view transitions only when the path
   changes (`src/app/page-transition.ts`): the old page fades at once, and the
   new page stays hidden until its code and the data it asked for have loaded
