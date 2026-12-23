@@ -409,6 +409,18 @@ describe("details a lead and its event share", () => {
     expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: event.date, dateTbd: false });
   });
 
+  it("writes the guests and address of the proposal's mapping on the lead too, when the event is made", async () => {
+    const lead = await newLead();
+    const { proposal } = await sentProposal(lead);
+    const [stored] = await db.select().from(schema.proposalMappings).where(eq(schema.proposalMappings.proposalId, proposal.id));
+    await db.update(schema.proposalMappings).set({
+      data: { ...stored.data, fields: { guestCount: { value: "150", sourceBlockId: null }, address: { value: "12 Harbor Way", sourceBlockId: null } } },
+    }).where(eq(schema.proposalMappings.id, stored.id));
+    await move(lead, "closing");
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 150, address: "12 Harbor Way" });
+    expect(await leadRow(lead.id)).toMatchObject({ guestCount: 150, location: "12 Harbor Way", eventName: "Fall gala" });
+  });
+
   it("leaves a record the person can't open as it is, and refuses one they can't change", async () => {
     const { lead, id, event } = await pair();
     // Alex is on the event and not on its lead.

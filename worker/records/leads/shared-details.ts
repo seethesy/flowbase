@@ -129,9 +129,11 @@ export async function leadAccess(db: DbLike, actor: Actor, leadId: string): Prom
 
 // An event's save reaches its lead: the shared details it changed, and who
 // inquired when the event has no client record (`contact`). The caller has both
-// rows locked, the lead first.
-export async function writeEventToLead(tx: DbLike, actor: Actor, leadId: string, prior: EventRow, event: EventRow, contact?: LeadContactChange) {
-  const access = await leadAccess(tx, actor, leadId);
+// rows locked, the lead first. `made`: the event is being made from the lead, so
+// whoever moved the lead is changing it already.
+export async function writeEventToLead(tx: DbLike, actor: Actor, leadId: string, prior: EventRow, event: EventRow,
+  { contact, made = false }: { contact?: LeadContactChange; made?: boolean } = {}) {
+  const access = made ? "change" : await leadAccess(tx, actor, leadId);
   if (access === "none") {
     if (contact) throw new ApiError(403, "FORBIDDEN", "The event wasn't saved: you can't change its lead.");
     return;

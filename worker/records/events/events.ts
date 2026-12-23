@@ -724,7 +724,7 @@ export async function updateEvent(
     if (current.leadId && !fromLead) {
       const { writeEventToLead } = await import("../leads/shared-details");
       const [saved] = await tx.select().from(events).where(eq(events.id, id));
-      await writeEventToLead(tx, actor, current.leadId, current, saved, input.leadContact);
+      await writeEventToLead(tx, actor, current.leadId, current, saved, { contact: input.leadContact });
     }
     if (resolved.salespeople)
       await writeEventSalespeople(tx, actor, id, resolved.salespeople, { validate: resolved.validateSalespeople });

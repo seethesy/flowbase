@@ -257,7 +257,7 @@ async function makeBeo(tx: DbLike, owner: Actor | null, eventId: string, proposa
     const structured = await currentStructuredVersion(tx, proposal.id);
     if (structured) return generateStructuredBeo(tx, owner, eventId, structured);
     const mapping = await confirmedMapping(tx, proposal);
-    if (mapping) return buildBeoFromMapping(tx, owner, eventId, proposal, mapping);
+    if (mapping) return buildBeoFromMapping(tx, owner, eventId, proposal, mapping, true);
   }
   await ensureBeoDraft(tx, owner?.userId ?? null, eventId);
   if (proposal?.currentVersionId)
