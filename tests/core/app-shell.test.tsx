@@ -8,7 +8,7 @@ import { AppShell, Breadcrumbs } from "../../src/components/layout/AppShell";
 import { juniper } from "../e2e/fixtures";
 import { TrailBackLink } from "../../src/app/navigation-trail";
 
-// Sidebar headings, tabs and collapse edge, and the header.
+// Sidebar headings, tabs and the three buttons at its foot, and the header.
 beforeEach(() => window.localStorage.clear());
 
 function mount(path = "/", role: Role = "admin") {
@@ -25,6 +25,7 @@ function mount(path = "/", role: Role = "admin") {
             <Route path="/events/overview" element={<p>Events overview screen</p>} />
             <Route path="/events/beos" element={<p>BEOs screen</p>} />
             <Route path="/profile" element={<p>Profile screen</p>} />
+            <Route path="/settings" element={<p>Settings screen</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -33,16 +34,43 @@ function mount(path = "/", role: Role = "admin") {
 }
 const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 
-it("shows the headings, Settings and Help, and no demo note or bottom collapse button", () => {
+it("shows the headings, then Collapse, Settings and Help as named icon buttons, and no demo note", () => {
+  window.localStorage.setItem("flowbase.sidebar.collapsed", "false");
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
     "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
   ]);
-  const secondary = screen.getByRole("navigation", { name: "Settings and help" });
-  expect(within(secondary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & resources"]);
+  const foot = screen.getByRole("navigation", { name: "Settings and help" });
+  // Three buttons in this order, each an icon with no words, named for hover and a screen reader.
+  const tools = [...foot.querySelectorAll(".sidebar-tool")];
+  expect(tools.map((tool) => [tool.tagName, tool.getAttribute("aria-label"), tool.getAttribute("title"), tool.textContent])).toEqual([
+    ["BUTTON", "Collapse sidebar", "Collapse sidebar", ""], ["A", "Settings", "Settings", ""], ["A", "Help", "Help", ""],
+  ]);
+  for (const tool of tools) expect(tool.querySelector("svg")).not.toBeNull();
+  expect(within(foot).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+  expect(within(foot).getByRole("link", { name: "Help" })).toHaveAttribute("href", "/help");
   expect(screen.queryByText(/A LITTLE LOOK AROUND/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/DEMO · v0\.1/)).not.toBeInTheDocument();
+  // The one way to collapse it: no strip along the sidebar's edge.
   expect(screen.getAllByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveLength(1);
+  expect(document.querySelector(".sidebar-edge")).toBeNull();
+});
+
+it("keeps Settings and Help & resources as links with their words in the phone drawer, with no collapse button", () => {
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    matches: media === "(max-width: 767px)", media, addEventListener: () => undefined, removeEventListener: () => undefined,
+  }));
+  try {
+    mount();
+    const foot = screen.getByRole("navigation", { name: "Settings and help" });
+    expect(foot).toHaveClass("secondary-nav");
+    expect(within(foot).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & resources"]);
+    expect(within(foot).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/settings", "/help"]);
+    expect(foot.querySelector(".sidebar-tool")).toBeNull();
+    expect(screen.queryByRole("button", { name: /(Collapse|Expand) sidebar/ })).not.toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
@@ -91,7 +119,7 @@ it("hides tabs the role can't open, and the tab bar when one is left", () => {
   expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveAttribute("href", "/sales/time-tracking");
 });
 
-it("collapses and expands from the edge bar and remembers it", async () => {
+it("collapses and expands from its button, by mouse and keyboard, and remembers it", async () => {
   const user = userEvent.setup();
   window.localStorage.setItem("flowbase.sidebar.collapsed", "false");
   const view = mount();
@@ -102,11 +130,26 @@ it("collapses and expands from the edge bar and remembers it", async () => {
   expect(window.localStorage.getItem("flowbase.sidebar.collapsed")).toBe("true");
   view.unmount();
   mount();
-  const edge = screen.getByRole("button", { name: "Expand sidebar" });
+  // Collapsed, the button is named for what it does next, and the three keep their order.
+  const expand = screen.getByRole("button", { name: "Expand sidebar" });
+  expect(expand).toHaveAttribute("title", "Expand sidebar");
+  expect(screen.queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
+  expect([...document.querySelectorAll(".sidebar-tool")].map((tool) => tool.getAttribute("aria-label"))).toEqual(["Expand sidebar", "Settings", "Help"]);
   expect(document.querySelector("aside.sidebar")).toHaveClass("collapsed");
-  edge.focus();
+  expand.focus();
   await user.keyboard("{Enter}");
   expect(document.querySelector("aside.sidebar")).not.toHaveClass("collapsed");
+  // The same button keeps the focus, so Space collapses it again.
+  expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveFocus();
+  await user.keyboard(" ");
+  expect(document.querySelector("aside.sidebar")).toHaveClass("collapsed");
+});
+
+it("marks Settings as the page while a person's own settings are open", () => {
+  mount("/settings");
+  const foot = screen.getByRole("navigation", { name: "Settings and help" });
+  expect(within(foot).getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  expect(within(foot).getByRole("link", { name: "Help" })).not.toHaveAttribute("aria-current");
 });
 
 it("has no / key hint or DEMO badge in the header", () => {
