@@ -347,6 +347,8 @@
         "shared/changelog.json",
         "shared/home-dashboard.ts",
         "shared/dashboard-layout.ts",
+        "shared/dashboard-cards.ts",
+        "shared/dashboard-library.ts",
         "src/services/dashboard-layout.ts",
         "shared/action-bar-pin.ts",
         "src/services/action-bar-pin.ts",

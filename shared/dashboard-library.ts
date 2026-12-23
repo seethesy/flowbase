@@ -1,6 +1,6 @@
-import { z } from "zod";
 import { roleKeyOf, type Actor } from "./access";
 import { blockVisible } from "./block-visibility";
+import type { CardSketch, DashboardCard } from "./dashboard-cards";
 import { adminDashboardCards, libraryCardId } from "./dashboard-layout";
 import { cardTitle, type LayoutBlock, type LayoutDoc } from "./layout";
 import { navHiddenBy, navTabKey, type NavHidden } from "./nav-visibility";
@@ -20,34 +20,6 @@ import { canSeePayments, editsSchedule } from "./visibility";
 // page with cards here is added to `pages` or named in `notOffered` (a unit
 // test asks for one or the other).
 
-// The drawn preview on a card's tile.
-export const cardSketches = ["list", "table", "tiles", "chart", "calendar", "gallery", "note"] as const;
-export type CardSketch = (typeof cardSketches)[number];
-
-// A heading or page name. `id` is its nav wording key (nav.<id>), so it follows
-// the sidebar's wording; null for one an Admin named (plain text).
-const placeNameSchema = z.object({ id: z.string().nullable(), name: z.string() }).strict();
-export const dashboardCardSchema = z
-  .object({
-    // The id a Dashboard layout names it by.
-    id: z.string(),
-    pageKey: z.string(),
-    blockId: z.string(),
-    title: z.string(),
-    description: z.string(),
-    sketch: z.enum(cardSketches),
-    // The sidebar heading and page it comes from, and that page's address.
-    // `groupId` keeps one heading's cards together.
-    groupId: z.string(),
-    group: placeNameSchema,
-    page: placeNameSchema,
-    path: z.string(),
-  })
-  .strict();
-export type DashboardCard = z.infer<typeof dashboardCardSchema>;
-// GET /api/home/dashboard-cards.
-export const dashboardCardsSchema = z.array(dashboardCardSchema);
-
 type Allowed = Action | ((actor: Actor) => boolean);
 const allows = (allowed: Allowed | undefined, actor: Actor) =>
   !allowed || (typeof allowed === "function" ? allowed(actor) : can(actor, allowed));
@@ -55,7 +27,7 @@ const allows = (allowed: Allowed | undefined, actor: Actor) =>
 type Card = { block: string; title: string; description: string; sketch: CardSketch; allowed?: Allowed; path?: string };
 // Where a page sits: the tab it belongs to ("sales.leads"), the other tabs that
 // must be open too, its name when it isn't the tab itself, and who may open it.
-type Place = { tab: string; name: string; copyId?: string; path: string; needs?: string[]; allowed: Allowed };
+type Place = { tab: string; name: string; nameId?: string; path: string; needs?: string[]; allowed: Allowed };
 export type LibraryPage = { pageKey: string; places: Place[]; cards: Card[] };
 
 const headings: Record<string, string> = {
@@ -81,10 +53,10 @@ export const libraryPages: readonly LibraryPage[] = [
     card("needs-delegation", "Needs delegation", "list", "Tasks coming up with nobody on them.", { allowed: "tasks.triage" }),
     card("needs-approval", "Needs approval", "list", "Finished tasks waiting for your approval."),
   ]),
-  page("tasks.all", { tab: "dashboard.tasks", name: "All tasks", copyId: "all-tasks", path: "/tasks/all", allowed: "tasks.read" }, [
+  page("tasks.all", { tab: "dashboard.tasks", name: "All tasks", nameId: "all-tasks", path: "/tasks/all", allowed: "tasks.read" }, [
     card("list", "Task list", "table", "The full task table with its filters."),
   ]),
-  page("tasks.templates", { tab: "dashboard.tasks", name: "Templates", copyId: "templates", path: "/tasks/templates", allowed: "tasks.templates" }, [
+  page("tasks.templates", { tab: "dashboard.tasks", name: "Templates", nameId: "templates", path: "/tasks/templates", allowed: "tasks.templates" }, [
     card("templates", "Task templates", "list", "The task lists that can be added to an event."),
   ]),
 
@@ -94,7 +66,7 @@ export const libraryPages: readonly LibraryPage[] = [
   page("leads.inbox", { tab: "sales.leads", name: "Leads", path: "/leads", allowed: "leads.read" }, [
     card("lead-table", "Leads", "table", "New leads and those being pitched."),
   ]),
-  page("leads.dashboard", { tab: "sales.leads", name: "Lead dashboard", copyId: "lead-dashboard", path: "/leads/dashboard", allowed: "leads.read" }, [
+  page("leads.dashboard", { tab: "sales.leads", name: "Lead dashboard", nameId: "lead-dashboard", path: "/leads/dashboard", allowed: "leads.read" }, [
     card("totals", "Lead totals", "tiles", "How many leads came in and how many were booked."),
     card("by-source", "Leads by source", "chart", "Leads and bookings for each lead source."),
     card("by-channel", "Leads by channel", "table", "Leads and bookings for each channel."),
@@ -210,7 +182,7 @@ export const libraryPages: readonly LibraryPage[] = [
     card("reorder-bar", "Bar inventory to reorder", "table", "Bar stock at or below its reorder point."),
     card("reorder-kitchen", "Kitchen ingredients to reorder", "table", "Ingredients at or below their reorder point.", { allowed: "recipes.read" }),
   ]),
-  page("approvals.queue", { tab: "inventory.order", name: "Approvals", copyId: "approvals", path: "/inventory/order/approvals", allowed: (actor) => can(actor, "inventory.read") && can(actor, "approvals.read") }, [
+  page("approvals.queue", { tab: "inventory.order", name: "Approvals", nameId: "approvals", path: "/inventory/order/approvals", allowed: (actor) => can(actor, "inventory.read") && can(actor, "approvals.read") }, [
     card("queue", "Approvals", "list", "Requests waiting for a decision."),
   ]),
   page("vendors.list", { tab: "inventory.vendors", name: "Vendors", path: "/vendors", allowed: "vendors.read" }, [
@@ -371,7 +343,7 @@ export function libraryCards(actor: Actor, source: LibrarySource): DashboardCard
   for (const { pageKey, places, cards: builtins } of libraryPages) {
     const place = places.flatMap((each) => {
       const group = allows(each.allowed, actor) && (each.needs ?? []).every((tab) => openTab(tab, actor, source)) ? openTab(each.tab, actor, source) : null;
-      return group ? [{ groupId: group.id, group: group.name, page: { id: each.copyId ?? each.tab.split(".")[1], name: each.name }, path: each.path }] : [];
+      return group ? [{ groupId: group.id, group: group.name, page: { id: each.nameId ?? each.tab.split(".")[1], name: each.name }, path: each.path }] : [];
     })[0];
     if (!place) continue;
     const doc = source.layouts.get(pageKey);

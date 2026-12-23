@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { roles, type Actor, type Role } from "../../shared/access";
 import { cleanDashboardLayout, dashboardLayoutSchema, layoutCards, libraryCardId, removeCard, showCard } from "../../shared/dashboard-layout";
-import { dashboardCardsSchema, dashboardCatalog, libraryCards, libraryPages, notOffered, pagesNotOffered, type LibrarySource } from "../../shared/dashboard-library";
+import { dashboardCardsSchema } from "../../shared/dashboard-cards";
+import { dashboardCatalog, libraryCards, libraryPages, notOffered, pagesNotOffered, type LibrarySource } from "../../shared/dashboard-library";
 import manifestJson from "../../shared/generated/live-edit-keys.json";
 import { recordPages, type LayoutDoc, type StoredLayoutDoc } from "../../shared/layout";
 import { emptyNavHidden } from "../../shared/nav-visibility";
@@ -81,7 +82,7 @@ describe("the catalog of cards", () => {
         const tab = group.tabs.find((each) => each.copyId === tabId)!;
         expect(tab, `${pageKey} ${place.tab}`).toBeDefined();
         expect(matchNavigation(place.path.split("?")[0], group.name)?.tab.to, pageKey).toBe(tab.to);
-        if (!place.copyId) expect(place.name, pageKey).toBe(tab.name);
+        if (!place.nameId) expect(place.name, pageKey).toBe(tab.name);
         // Marketing › Analytics is listed only once it holds something.
         if (tabId === "analytics" && groupId === "marketing") continue;
         for (const role of roles) {

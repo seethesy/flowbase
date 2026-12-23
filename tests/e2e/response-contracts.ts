@@ -14,7 +14,7 @@ import { usageReportSchema } from "../../shared/app-usage-reports";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
-import { dashboardCardsSchema } from "../../shared/dashboard-library";
+import { dashboardCardsSchema } from "../../shared/dashboard-cards";
 import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";

@@ -1,5 +1,5 @@
 import { dashboardLayoutSchema, savedDashboardLayoutSchema, type DashboardLayout } from "../../shared/dashboard-layout";
-import { dashboardCardsSchema } from "../../shared/dashboard-library";
+import { dashboardCardsSchema } from "../../shared/dashboard-cards";
 import { request, requestOrNone } from "./core";
 
 // The signed-in person's own home Dashboard arrangement.

@@ -8,7 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { DashboardLayout } from "../../../shared/dashboard-layout";
-import { dashboardCardsSchema } from "../../../shared/dashboard-library";
+import { dashboardCardsSchema } from "../../../shared/dashboard-cards";
 import type { StoredLayoutDoc } from "../../../shared/layout";
 
 // Each person's own home Dashboard arrangement: saved, read back

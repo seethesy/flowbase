@@ -1,7 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { adminDashboardCards, cleanDashboardLayout, isLibraryCard, layoutCards, type DashboardLayout } from "../../../shared/dashboard-layout";
-import { dashboardCatalog, libraryCards, type DashboardCard, type LibrarySource } from "../../../shared/dashboard-library";
+import type { DashboardCard } from "../../../shared/dashboard-cards";
+import { dashboardCatalog, libraryCards, type LibrarySource } from "../../../shared/dashboard-library";
 import { DASHBOARD_PAGE_KEY } from "../../../shared/role-permissions";
 import type { DbLike } from "../../db/client";
 import { dashboardLayouts } from "../../db/schema";
