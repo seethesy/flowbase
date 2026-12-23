@@ -50,13 +50,11 @@ test("Admin Settings tabs keep their URL and show only their own cards", async (
   await page.getByRole("tab", { name: "Inventory" }).click();
   await page.reload();
   await expect(page.getByRole("tab", { name: "Inventory" })).toHaveAttribute("aria-selected", "true");
-  await expect(cards).toHaveText(["Categories and types", "Locations", "Per-guest ratio defaults", "Pull list buffer", "Drink packages"]);
+  await expect(cards).toHaveText(["Categories and types", "Locations", "Per-guest ratio defaults", "Pull list buffer"]);
   const categories = await page.getByRole("heading", { name: "Categories and types", exact: true }).boundingBox();
   const ratios = await page.getByRole("heading", { name: "Per-guest ratio defaults", exact: true }).boundingBox();
-  const drinks = await page.getByRole("heading", { name: "Drink packages", exact: true }).boundingBox();
   expect(ratios!.x).toBeGreaterThan(categories!.x + categories!.width);
   expect(Math.abs(ratios!.y - categories!.y)).toBeLessThan(5);
-  expect(drinks!.y).toBeGreaterThan(categories!.y);
   await page.getByRole("tab", { name: "Imports" }).click();
   await expect(cards).toHaveText(["Imports", "Recent imports"]);
   await expect(page.getByRole("heading", { name: "Heading", exact: true })).toHaveCount(0);
@@ -72,7 +70,7 @@ test("old Records links open Lists, or the tab holding the card they name", asyn
   await expect(page).toHaveURL(/#\/settings\?view=lists$/);
   await expect(page.getByRole("tab", { name: "Lists" })).toHaveAttribute("aria-selected", "true");
   await page.goto("/#/settings?view=records&card=drink-packages");
-  await expect(page).toHaveURL(/#\/settings\?view=inventory$/);
+  await expect(page).toHaveURL(/#\/kitchen\/packages$/);
   await expect(page.getByRole("heading", { name: "Drink packages", exact: true })).toBeVisible();
   // The Lists hint links to Locations on Inventory.
   await page.goto("/#/settings?view=lists");

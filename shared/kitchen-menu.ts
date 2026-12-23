@@ -28,7 +28,8 @@ export const kitchenLineInputSchema = z.object({
   plannedQuantity: z.number().finite().min(0).max(1_000_000).nullable().optional(),
   notes: text(1000).default(""),
 });
-export type KitchenLineInput = z.input<typeof kitchenLineInputSchema>;
+export const kitchenAddSchema = z.union([kitchenLineInputSchema, z.object({ packageId: id }).strict()]);
+export type KitchenLineInput = z.input<typeof kitchenAddSchema>;
 
 export const kitchenLineUpdateSchema = z
   .object({
@@ -47,6 +48,8 @@ export const kitchenTimesInputSchema = z.object({ leavesKitchenTime: time.nullab
 export type KitchenTimesInput = z.infer<typeof kitchenTimesInputSchema>;
 
 export const kitchenLineSchema = z.object({
+  // The event card shows insertion order across kitchen courses.
+  menuOrder: z.number().optional(),
   id,
   recipeId: id,
   // A recipe or a menu item; a menu item has no ingredients, so it adds

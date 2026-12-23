@@ -139,3 +139,21 @@ describe("structured proposal pricing", () => {
     expect(pricing.lines.find((one) => one.id === "catering:cocoa")?.notes).toBe("marshmallows, whipped cream, crushed peppermint");
   });
 });
+
+it("prices each food group once and keeps all dishes on its breakdown line", () => {
+  const pack = { id: crypto.randomUUID(), name: "Lunch", mode: "per_guest" as const, priceCents: 500,
+    menuItems: [{ recipeId: crypto.randomUUID(), name: "Rice" }, { recipeId: crypto.randomUUID(), name: "Beans" }] };
+  const flat = { ...pack, id: crypto.randomUUID(), name: "Extras", mode: "flat" as const, priceCents: 750 };
+  const quote = doc({ catering: { ...catering, packages: [pack, flat] } });
+  for (const guests of [80, 14, 0]) {
+    const total = 5000 * guests + 25000 + 750;
+    expect(cateringCents(quote.catering, guests)).toBe(total);
+    const rows = breakdownRows(quote, [], labels, guests);
+    expect(rows).toContainEqual({ label: "Lunch — Rice, Beans", cents: guests * 500, kind: "section" });
+    expect(rows.at(-1)?.cents).toBe(total);
+    expect(structuredPricing(quote, [], guests).lines).toContainEqual(expect.objectContaining({
+      name: "Lunch", notes: "Rice, Beans", quantity: guests, unitPriceCents: 500,
+    }));
+  }
+  expect(() => doc({ catering: { packages: [pack, pack] } })).toThrow();
+});

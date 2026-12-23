@@ -22,7 +22,7 @@ export const recordsTabs: readonly RecordsTab[] = [
   {
     view: "inventory",
     pageKey: "settings.inventory",
-    blocks: ["categories", "locations", "ratio-defaults", "pull-list-buffer", "drink-packages"],
+    blocks: ["categories", "locations", "ratio-defaults", "pull-list-buffer"],
     fieldCards: ["ratio-defaults", "pull-list-buffer"],
     tables: ["settings.categories", "settings.locations"],
   },
@@ -50,4 +50,4 @@ export function settingsView(view: string | null, card: string | null = null, ta
 }
 
 // The Settings link for one of Records' former cards.
-export const settingsCardLink = (card: string) => `/settings?view=${settingsView("records", card)}`;
+export const settingsCardLink = (card: string) => card === "drink-packages" ? "/kitchen/packages" : `/settings?view=${settingsView("records", card)}`;

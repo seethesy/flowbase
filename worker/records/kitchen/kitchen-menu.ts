@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   describeRegeneration,
@@ -17,12 +17,13 @@ import {
   type KitchenLineValue,
   type KitchenMenu,
 } from "../../../shared/kitchen-menu";
-import { mayEditKitchenMenu } from "../../../shared/policy";
+import { can, mayEditKitchenMenu } from "../../../shared/policy";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { convert, type Unit } from "../../../shared/units";
 import { writeAudit, writeAuditMany } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import {
+  foodPackages,
   kitchenMenuLines,
   kitchenMenus,
   events,
@@ -332,7 +333,8 @@ export async function kitchenMenusOf(db: DbLike, actor: Actor, menuEvents: MenuE
   const proposalVersions = await eventsProposalVersions(db, eventIds);
   const allRows = menuRows.length
     ? await db
-        .select({ line: kitchenMenuLines, recipe: recipes, addedBy: users.name })
+        .select({ line: kitchenMenuLines, recipe: recipes, addedBy: users.name,
+          menuOrder: sql<number>`row_number() over (partition by ${kitchenMenuLines.menuId} order by ${kitchenMenuLines.createdAt}, ${kitchenMenuLines.id})`.mapWith(Number) })
         .from(kitchenMenuLines)
         .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
         .leftJoin(users, eq(users.id, kitchenMenuLines.createdBy))
@@ -372,8 +374,9 @@ export async function kitchenMenusOf(db: DbLike, actor: Actor, menuEvents: MenuE
 
     const rows = rowsByMenu.get(menu.id) ?? [];
     const courses: KitchenMenu["courses"] = [];
-    for (const { line, recipe, addedBy } of rows) {
+    for (const { line, recipe, addedBy, menuOrder } of rows) {
       const entry: KitchenLine = {
+        menuOrder,
         id: line.id,
         recipeId: recipe.id,
         kind: recipe.kind as RecipeKind,
@@ -424,33 +427,41 @@ export async function addKitchenLine(db: Db, actor: Actor, eventId: string, inpu
   await db.transaction(async (tx) => {
     const [event] = await tx.select({ guests: events.guestCount, servings: events.servingsCount })
       .from(events).where(eq(events.id, eventId));
-    const [recipe] = await tx
-      .select({ id: recipes.id, name: recipes.name, category: recipes.category })
-      .from(recipes)
-      .where(and(eq(recipes.id, input.recipeId), eq(recipes.active, true), isNull(recipes.archivedAt)));
-    if (!recipe) throw new ApiError(400, "INVALID_REQUEST", "Choose a dish that exists.");
     const menu = await ensureMenu(tx, actor, eventId);
-    const [row] = await tx
-      .insert(kitchenMenuLines)
-      .values({
-        menuId: menu.id,
-        recipeId: recipe.id,
-        course: (input.course ?? "").trim() || recipe.category,
-        plannedQuantity: input.plannedQuantity === undefined
-          ? (event?.servings ?? event?.guests ?? null)
-          : input.plannedQuantity,
-        notes: input.notes ?? "",
-        createdBy: actor.userId,
-        updatedBy: actor.userId,
-      })
-      .returning();
-    await writeAudit(tx, actor, {
-      entityType: "kitchen_menu_line",
-      entityId: row.id,
-      action: "create",
-      before: null,
-      after: snapshot(row, recipe.name),
-    });
+    await tx.select({ id: kitchenMenus.id }).from(kitchenMenus).where(eq(kitchenMenus.id, menu.id)).for("update");
+    let ids: string[];
+    const single = "recipeId" in input ? input : null;
+    if ("packageId" in input) {
+      if (!can(actor, "events.write") && !can(actor, "settings.manage")) throw forbidden();
+      const [pack] = await tx.select().from(foodPackages)
+        .where(and(eq(foodPackages.id, input.packageId), isNull(foodPackages.archivedAt)));
+      if (!pack) throw notFound("Food package");
+      const existing = await tx.select({ id: kitchenMenuLines.recipeId }).from(kitchenMenuLines)
+        .where(and(eq(kitchenMenuLines.menuId, menu.id), isNull(kitchenMenuLines.archivedAt)));
+      const used = new Set(existing.map((row) => row.id));
+      ids = pack.menuItems.filter((id) => !used.has(id));
+      if (!ids.length) return;
+    } else ids = [input.recipeId];
+    const dishes = await tx.select({ id: recipes.id, name: recipes.name, category: recipes.category }).from(recipes)
+      .where(and(inArray(recipes.id, ids), eq(recipes.active, true), isNull(recipes.archivedAt)));
+    const byId = new Map(dishes.map((dish) => [dish.id, dish]));
+    const rows = await tx.insert(kitchenMenuLines).values(ids.map((recipeId, index) => {
+      const recipe = byId.get(recipeId);
+      if (!recipe) throw new ApiError(400, "INVALID_REQUEST", "Choose a dish that exists.");
+      return {
+        menuId: menu.id, recipeId,
+        course: single?.course?.trim() || recipe.category,
+        plannedQuantity: single?.plannedQuantity === undefined ? (event?.servings ?? event?.guests ?? null) : single.plannedQuantity,
+        notes: single?.notes ?? "",
+        // Postgres now() is constant in a transaction. Keep the package order.
+        createdAt: sql`statement_timestamp() + ${index} * interval '1 microsecond'`,
+        createdBy: actor.userId, updatedBy: actor.userId,
+      };
+    })).returning();
+    await writeAuditMany(tx, actor, rows.map((row) => ({
+      entityType: "kitchen_menu_line", entityId: row.id, action: "create", before: null,
+      after: snapshot(row, byId.get(row.recipeId)!.name),
+    })));
     await syncKitchenRequirements(tx, actor, eventId);
   });
   return getKitchenMenu(db, actor, eventId);

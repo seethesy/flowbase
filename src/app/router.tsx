@@ -149,6 +149,7 @@ const KitchenOverviewPage = lazy(() => import("../features/kitchen/kitchen-overv
 const KitchenEventMenuPage = lazy(() => import("../features/kitchen/kitchen-event-menu").then((module) => ({ default: module.KitchenEventMenuPage })));
 const KitchenEventMenuPrint = lazy(() => import("../features/kitchen/kitchen-event-menu").then((module) => ({ default: module.KitchenEventMenuPrint })));
 const MenusPage = lazy(() => import("../features/kitchen/kitchen-screen").then((module) => ({ default: module.MenusPage })));
+const PackagesPage = lazy(() => import("../features/kitchen/packages").then((module) => ({ default: module.PackagesPage })));
 const KitchenRecipePrint = lazy(() => import("../features/kitchen/recipe-books").then((module) => ({ default: module.KitchenRecipePrint })));
 import { Button, PageHeader } from "../components/shared";
 import { useAuth } from "./auth";
@@ -301,6 +302,7 @@ export const getRouter = () =>
         { path: "/kitchen/overview", element: <KitchenOverviewPage /> },
         { path: "/kitchen/events/:id", element: <KitchenEventMenuPage /> },
         { path: "/kitchen/menus", element: <MenusPage /> },
+        { path: "/kitchen/packages", element: <PackagesPage /> },
         { path: "/recipes/client", element: <ClientRecipeBook /> },
         { path: "/recipes/:id", element: <RecipeDetail /> },
         // Events › Overview: the calendar with its events table.

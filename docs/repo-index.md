@@ -43,20 +43,20 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### inventory
 
 - `src/features/inventory/`: approval-queue, associated-items-section, inventory-categories, inventory-detail, inventory-glance, inventory-histories, inventory-includes, inventory-item-classification, inventory-item-consumable, inventory-item-edit, inventory-item-form-parts, inventory-item-form, inventory-item-input, inventory-item-rental, inventory-item-service, inventory-labels, inventory-lists, inventory-order, inventory-planning, inventory-screen, inventory-sections, inventory-stock-forms, inventory, order-lists, purchasing, stock-counts, vendor-handles, vendors
-- `worker/routes/inventory/`: approvals, drink-packages, inventory, order-lists, vendors
-- `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
+- `worker/routes/inventory/`: approvals, drink-packages, food-packages, inventory, order-lists, vendors
+- `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, food-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
 - Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (21)
 
 ### kitchen
 
-- `src/features/kitchen/`: kitchen-event-menu, kitchen-overview, kitchen-screen, menu-cover, menu-item-detail, menu-item-form, recipe-books, recipe-detail, recipe-form, recipe-kind, recipe-list, recipe-sections
+- `src/features/kitchen/`: kitchen-event-menu, kitchen-overview, kitchen-screen, menu-cover, menu-item-detail, menu-item-form, packages, recipe-books, recipe-detail, recipe-form, recipe-kind, recipe-list, recipe-sections
 - `worker/routes/kitchen/`: kitchen, recipes
 - `worker/records/kitchen/`: import-recipes, kitchen-menu, kitchen-overview, menu-item-stock, recipe-book-pdf, recipes
 - Tables: `worker/db/schema/kitchen.ts`
-- Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/kitchen-overview.ts`, `shared/recipes.ts`
-- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (5), `tests/e2e/kitchen/` (9)
+- Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/food-packages.ts`, `shared/kitchen-overview.ts`, `shared/recipes.ts`
+- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (5), `tests/e2e/kitchen/` (10)
 
 ### leads
 
@@ -172,6 +172,7 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/sales` | `salesRoutes` | `worker/routes/sales/sales.ts` | sales |
 | `/api/pricing` | `pricingRoutes` | `worker/routes/sales/pricing.ts` | sales |
 | `/api/drink-packages` | `drinkPackageRoutes` | `worker/routes/inventory/drink-packages.ts` | inventory |
+| `/api/food-packages` | `foodPackageRoutes` | `worker/routes/inventory/food-packages.ts` | inventory |
 | `/api/operational-reports` | `operationalReportRoutes` | `worker/routes/home/operational-reports.ts` | home |
 | `/api/home` | `homeRoutes` | `worker/routes/home/home.ts` | home |
 | `/api/area-notes` | `areaNoteRoutes` | `worker/routes/home/area-notes.ts` | home |
@@ -247,6 +248,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/kitchen/overview` | `KitchenOverviewPage` | `src/features/kitchen/kitchen-overview.tsx` | kitchen |
 | `/kitchen/events/:id` | `KitchenEventMenuPage` | `src/features/kitchen/kitchen-event-menu.tsx` | kitchen |
 | `/kitchen/menus` | `MenusPage` | `src/features/kitchen/kitchen-screen.tsx` | kitchen |
+| `/kitchen/packages` | `PackagesPage` | `src/features/kitchen/packages.tsx` | kitchen |
 | `/recipes/client` | `ClientRecipeBook` | `src/features/kitchen/recipe-books.tsx` | kitchen |
 | `/recipes/:id` | `RecipeDetail` | `src/features/kitchen/recipe-detail.tsx` | kitchen |
 | `/events/overview` | `CalendarPage` | `src/features/events/calendar.tsx` | events |

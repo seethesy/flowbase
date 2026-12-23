@@ -102,8 +102,6 @@ const blocks: LayoutBlock[] = [
   builtin("locations", 2, 0, 1, 1, { fold: open }),
   builtin("categories", 0, 1, 2, 1, { fold: open }),
   builtin("pull-list-buffer", 2, 1, 1, 1, { fold: open }),
-  // Placed (hidden), so it doesn't join Pull list buffer's column.
-  builtin("drink-packages", 0, 0, 1, 1, { hidden: true }),
 ];
 async function seedInventory(page: Page, extra: LayoutBlock[] = [], rows = [merged(), merged()]) {
   await page.setViewportSize({ width: 1440, height: 900 });

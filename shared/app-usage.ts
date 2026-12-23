@@ -33,7 +33,7 @@ export const usageScreens = [
   "/documents/overview", "/documents", "/documents/templates", "/documents/beos", "/documents/notes", "/documents/:id",
   "/inventory", "/inventory/order", "/inventory/orders/:id", "/inventory/order/approvals", "/inventory/bar",
   "/inventory/counts/:id", "/inventory/photos", "/inventory/:id",
-  "/kitchen/ingredients", "/kitchen/overview", "/kitchen/events/:id", "/kitchen/menus", "/kitchen/photos",
+  "/kitchen/ingredients", "/kitchen/overview", "/kitchen/events/:id", "/kitchen/menus", "/kitchen/packages", "/kitchen/photos",
   "/recipes", "/recipes/client", "/recipes/:id",
   "/events/overview", "/events/:id", "/events/:id/operations", "/events/:id/beo/:beoId", "/events/:id/beo/:beoId/edit",
   "/events/beos", "/beos", "/production",

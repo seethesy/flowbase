@@ -82,6 +82,7 @@ import { proposalRoutes } from "./routes/sales/proposals";
 import { salesRoutes } from "./routes/sales/sales";
 import { pricingRoutes } from "./routes/sales/pricing";
 import { drinkPackageRoutes } from "./routes/inventory/drink-packages";
+import { foodPackageRoutes } from "./routes/inventory/food-packages";
 import { operationalReportRoutes } from "./routes/home/operational-reports";
 import { homeRoutes } from "./routes/home/home";
 import { areaNoteRoutes } from "./routes/home/area-notes";
@@ -436,8 +437,9 @@ export function createApp(options: Options = {}) {
   app.route("/api/proposals", proposalRoutes(options));
   app.route("/api/sales", salesRoutes(options));
   app.route("/api/pricing", pricingRoutes(options));
-  // Settings › Records › Drink packages.
+  // Kitchen › Packages.
   app.route("/api/drink-packages", drinkPackageRoutes(options));
+  app.route("/api/food-packages", foodPackageRoutes(options));
   app.route("/api/operational-reports", operationalReportRoutes(options));
   app.route("/api/home", homeRoutes(options));
   app.route("/api/area-notes", areaNoteRoutes(options));

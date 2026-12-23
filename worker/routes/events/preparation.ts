@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { kitchenLineInputSchema, kitchenLineUpdateSchema, kitchenTimesInputSchema } from "../../../shared/kitchen-menu";
+import { kitchenAddSchema, kitchenLineUpdateSchema, kitchenTimesInputSchema } from "../../../shared/kitchen-menu";
 import { regenerateInputSchema, refreshableOutputSchema, refreshOutputInputSchema } from "../../../shared/planning";
 import {
   pullPullersInputSchema,
@@ -204,7 +204,7 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
   });
   routes.post("/:id/kitchen-menu/lines", read, async (c) => {
     const id = idParam(c, "Event");
-    const input = await parseBody(c, kitchenLineInputSchema);
+    const input = await parseBody(c, kitchenAddSchema);
     return c.json(await record(c, (db, actor) => addKitchenLine(db, actor, id, input)), 201);
   });
   routes.patch("/:id/kitchen-menu/lines/:lineId", read, async (c) => {

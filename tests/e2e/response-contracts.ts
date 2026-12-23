@@ -1,3 +1,4 @@
+import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
@@ -361,6 +362,7 @@ export function responseSchema(
   // Sales › Pricing's price list: the list, otherwise one price.
   if (resource === "pricing") return !id && method === "GET" ? priceItemSchema.array() : priceItemSchema;
   if (resource === "drink-packages") return !id && method === "GET" ? drinkPackageSchema.array() : drinkPackageSchema;
+  if (resource === "food-packages") return !id && method === "GET" ? foodPackageSchema.array() : foodPackageSchema;
   // Vendor directory: the list, otherwise the vendor with its items.
   if (resource === "vendors") {
     if (action === "history") return historyEntrySchema.array();

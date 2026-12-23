@@ -1284,6 +1284,7 @@
     "event-preparation.kitchen-print-sheet.service-style": [
       "style"
     ],
+    "event-preparation.menu.add-package": [],
     "event-preparation.pull-add-row.add": [],
     "event-preparation.pull-add-row.item.placeholder": [],
     "event-preparation.pull-add-row.notes.placeholder": [],
@@ -2764,6 +2765,26 @@
     "kitchen-screen.uploaded-files.empty.title": [],
     "kitchen-screen.uploaded-files.no-recipe-books.title": [],
     "kitchen-screen.uploaded-files.title": [],
+    "kitchen.packages.archive": [],
+    "kitchen.packages.archived": [],
+    "kitchen.packages.denied": [],
+    "kitchen.packages.description": [],
+    "kitchen.packages.flat": [],
+    "kitchen.packages.food": [],
+    "kitchen.packages.invalid": [],
+    "kitchen.packages.items": [],
+    "kitchen.packages.name": [],
+    "kitchen.packages.new": [],
+    "kitchen.packages.none": [],
+    "kitchen.packages.per-guest": [],
+    "kitchen.packages.price": [],
+    "kitchen.packages.pricing": [],
+    "kitchen.packages.restore": [],
+    "kitchen.packages.save": [],
+    "kitchen.packages.saved": [],
+    "kitchen.packages.search": [],
+    "kitchen.packages.title": [],
+    "kitchen.packages.warning": [],
     "layout.custom-card.editing-example": [],
     "layout.custom-card.no-data": [],
     "layout.custom-card.no-fields": [],
@@ -3242,6 +3263,7 @@
     "nav.order-list": [],
     "nav.orders": [],
     "nav.overview": [],
+    "nav.packages": [],
     "nav.page-not-found": [],
     "nav.partners": [],
     "nav.past-events": [],
@@ -5418,6 +5440,17 @@
     "structured-editor.fields.starts": [],
     "structured-editor.fields.synced": [],
     "structured-editor.fields.time": [],
+    "structured-editor.food.flat": [],
+    "structured-editor.food.package": [],
+    "structured-editor.food.packages-total": [
+      "total"
+    ],
+    "structured-editor.food.times": [
+      "guests"
+    ],
+    "structured-editor.food.undo": [
+      "name"
+    ],
     "structured-editor.head.new": [],
     "structured-editor.head.preview": [],
     "structured-editor.head.save": [],
@@ -6622,6 +6655,13 @@
       ],
       "fieldCards": []
     },
+    "kitchen.packages": {
+      "blocks": [
+        "drink-packages",
+        "food-packages"
+      ],
+      "fieldCards": []
+    },
     "kitchen.photos": {
       "blocks": [
         "filters",
@@ -6990,7 +7030,6 @@
     "settings.inventory": {
       "blocks": [
         "categories",
-        "drink-packages",
         "locations",
         "pull-list-buffer",
         "ratio-defaults"
@@ -7280,6 +7319,7 @@
     "kitchen.ingredients",
     "kitchen.menus",
     "kitchen.overview",
+    "kitchen.packages",
     "kitchen.photos",
     "kitchen.recipes",
     "leads",

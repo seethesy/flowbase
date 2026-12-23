@@ -54,7 +54,7 @@ const cook = as("cook");
 const sectionName = "synthetic bar shelf";
 // The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
-const tables = sql`truncate table marketing_orders, event_card_choices, event_drinks, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table marketing_orders, event_card_choices, event_drinks, food_packages, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 let clientId = "";
@@ -302,4 +302,35 @@ it("deployment replaces only Event layouts, and subsequent saves survive", async
   await migrate(db, { migrationsFolder: "drizzle" });
   expect((await db.select().from(schema.uiLayout).where(eq(schema.uiLayout.pageKey, "events.detail")))).toHaveLength(1);
   await db.delete(schema.uiLayout).where(inArray(schema.uiLayout.pageKey, keys));
+});
+
+it("keeps ordered food packages, restricts access and audits changes", async () => {
+  const path = "/api/food-packages";
+  const dishes = await db.insert(schema.recipes).values(["Soup", "Rice", "Pear"].map((name) => ({ name: "Synthetic " + name, category: "Lunch" }))).returning();
+  try {
+    const menuItems = dishes.reverse().map((dish) => dish.id);
+    const input = { name: "Synthetic lunch", clientDescription: "Three courses", mode: "per_guest", priceCents: 2350, menuItems };
+    type Pack = import("../../../shared/food-packages").FoodPackage;
+    const created = await admin.send<Pack>("POST", path, input, 201);
+    const url = path + "/" + created.id;
+    expect(await sue.send("GET", path)).toEqual([created]);
+    expect(created.menuItems.map((dish) => dish.recipeId)).toEqual(menuItems);
+    expect(created).toMatchObject({ mode: "per_guest", priceCents: 2350, clientDescription: "Three courses" });
+    for (const invalid of [{ name: " " }, { menuItems: [] }, { menuItems: menuItems.concat(menuItems) }])
+      expect((await admin.call("POST", path, { ...input, ...invalid })).status).toBe(400);
+    expect((await admin.call("POST", path, { ...input, name: " synthetic LUNCH " })).status).toBe(409);
+    expect((await cook.call("GET", path)).status).toBe(403);
+    expect((await sue.call("POST", path, input)).status).toBe(403);
+    expect((await sue.call("PUT", url, input)).status).toBe(403);
+    const flat = await admin.send<Pack>("PUT", url, { ...input, mode: "flat", priceCents: 40000 });
+    expect(flat).toMatchObject({ mode: "flat", priceCents: 40000, menuItems: created.menuItems });
+    await admin.send("POST", url + "/archive", {});
+    expect(await sue.send("GET", path)).toEqual([]);
+    await admin.send("POST", url + "/restore", {});
+    expect(await sue.send("GET", path)).toMatchObject([{ id: flat.id, archived: false }]);
+    const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, flat.id));
+    expect(audit.map((row) => row.action).sort()).toEqual(["archive", "create", "restore", "update"]);
+  } finally {
+    await db.delete(schema.recipes).where(inArray(schema.recipes.id, dishes.map((dish) => dish.id)));
+  }
 });
