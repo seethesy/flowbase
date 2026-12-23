@@ -72,7 +72,7 @@ export function venueFact({ venue, address, empty = notSet }: {
 
 // The contact a client is reached through: the record's point of contact, else
 // the client's first.
-const clientContact = (client: Client | undefined, pocContactId?: string | null): ContactDetails | undefined =>
+export const clientContact = (client: Client | undefined, pocContactId?: string | null): ContactDetails | undefined =>
   client?.contacts.find((each) => each.id === pocContactId) ?? client?.contacts[0];
 
 export type RecordFact = "event" | "client" | "date" | "venue" | "guests";

@@ -90,7 +90,7 @@ test("a second salesperson is added from the Add chip, at once and without a Sav
   await expect(field.getByRole("link")).toHaveText([seller.name]);
   await choose(field.getByRole("combobox", { name: "Add salesperson" }), { label: manager.name });
   await expect(field.getByRole("link")).toHaveText([seller.name, manager.name]);
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
   await page.reload();
   await expect(field.getByRole("link")).toHaveText([seller.name, manager.name]);
   await field.getByRole("button", { name: `Remove ${manager.name}` }).click();

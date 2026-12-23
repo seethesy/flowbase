@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes } from "react";
+import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { email } from "../../../shared/schema-primitives";
 import { T } from "../../app/copy";
@@ -250,7 +250,11 @@ export function usePageEdit<R extends { id: string }, D>({
 // The header's Edit, or Cancel and Save changes while editing, with the leave
 // guard. A page puts it in RecordHeaderActions' `edit`, inside its own
 // <LayoutItem id="<page key>.edit" name="Edit">, only when `edit.canEdit`.
-export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> & { ready?: boolean } }) {
+// `save` is the page's own wording of its Save button.
+export function PageEditActions({ edit, save = <T id="shared.record-edit.save-changes">Save changes</T> }: {
+  edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> & { ready?: boolean };
+  save?: ReactNode;
+}) {
   if (!edit.editing)
     return (
       <Button disabled={edit.ready === false} onClick={edit.start}>
@@ -265,7 +269,7 @@ export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editi
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
       <Button disabled={edit.saving} onClick={() => void edit.submit()}>
-        <T id="shared.record-edit.save-changes">Save changes</T>
+        {save}
       </Button>
     </span>
   );
@@ -274,6 +278,32 @@ export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editi
 // After the page name in the header's eyebrow while editing ("Client · Editing").
 export function EditingMark({ edit }: { edit: Pick<PageEdit<unknown>, "editing"> }) {
   return edit.editing ? <T id="shared.record-edit.editing">{" · Editing"}</T> : null;
+}
+
+// "Notes, Menu and Staffing", with a comma before the last where it has an
+// "and" of its own ("Timeline, and Content and Files").
+export function listNames(names: readonly string[]): string {
+  if (names.length < 2) return names[0] ?? "";
+  const last = names[names.length - 1];
+  return `${names.slice(0, -1).join(", ")}${last.includes(" and ") ? "," : ""} and ${last}`;
+}
+
+// The line under the header of a lead's, an event's and an Operations page while
+// it is in Edit. `cards` are the page's cards that save by themselves.
+export function EditingNote({ cards }: { cards: readonly string[] }) {
+  const names = listNames(cards);
+  return (
+    <div className="page-edit-note" role="note">
+      <Pencil size={14} aria-hidden />
+      <p>
+        <strong><T id="shared.page-edit-note.title">Editing.</T></strong>{" "}
+        <T id="shared.page-edit-note.body">Every boxed field can be changed, and nothing is saved until Save Changes.</T>
+        {cards.length > 0 && <>{" "}{cards.length === 1
+          ? <T id="shared.page-edit-note.one-card" values={{ card: names }}>{"{card} saves on its own, as always."}</T>
+          : <T id="shared.page-edit-note.cards" values={{ cards: names }}>{"{cards} save on their own, as always."}</T>}</>}
+      </p>
+    </div>
+  );
 }
 
 // The page title as an input, for a record whose name is a stored field.

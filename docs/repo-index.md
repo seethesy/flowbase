@@ -30,7 +30,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-activity.ts`, `shared/event-hub.ts`, `shared/event-tabs.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (36), `tests/db/events/` (22), `tests/e2e/events/` (40)
+- Tests: `tests/events/` (37), `tests/db/events/` (22), `tests/e2e/events/` (40)
 
 ### home
 
@@ -60,12 +60,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### leads
 
-- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
+- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
 - `worker/routes/leads/`: ingest, leads
 - `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads, shared-details
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (14), `tests/db/leads/` (10), `tests/e2e/leads/` (19)
+- Tests: `tests/leads/` (15), `tests/db/leads/` (10), `tests/e2e/leads/` (20)
 
 ### sales
 
@@ -106,14 +106,14 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 App-wide code every area uses. Changes here run the full Playwright suite.
 
-- `src/features/common/`: attachments, communications, email-draft, list-fields, media-viewer, record-facts, signed-links, suggestion-list, upload-error
+- `src/features/common/`: attachments, communications, email-draft, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (99), `tests/worker/` (66), `tests/e2e/core/` (38)
+- Tests: `tests/core/` (101), `tests/worker/` (66), `tests/e2e/core/` (38)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 

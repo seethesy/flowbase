@@ -1,15 +1,19 @@
 import { eq } from "drizzle-orm";
 import { test, expect, type Page } from "../auth-fixture";
-import { lead } from "../fixtures";
-import { browserDb, seedLeads } from "../database";
+import { fallGala, juniper, lead } from "../fixtures";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import { glanceTile, openEventHistory, openLeadPage } from "../event-page";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { newNote, notesCard, noteText, typeNote } from "../notes-card";
 import { choose } from "../dropdown";
 import { answerDialog } from "../dialog";
 import { setTime } from "../time-input";
-import { block, cancelRecord, editRecord, saveRecord } from "../record-page";
+import { block, cancelRecord, editRecord, expectFullWidthBoxes, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
 // Working on a lead from its own page: the header's Edit turns the title, the
-// At a glance fields and Details into inputs, Cancel discards, Lost keeps its reason, and a possible duplicate merges in.
+// At a glance fields and Details into boxes, Cancel discards, Lost keeps its reason, and a possible duplicate merges in.
 const pageKey = "leads.detail";
 const card = (page: Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
@@ -17,6 +21,12 @@ const title = (page: Page) => page.getByRole("textbox", { name: "Event Name", ex
 const tile = (page: Page, key: string) => page.locator(`[data-glance="${key}"]`);
 // At a glance's fields, while the page is in Edit.
 const glanceInputs = (page: Page) => block(page, "at-a-glance");
+// A name with no client record, typed in the client box's search.
+async function typeClientName(page: Page, name: string) {
+  await glanceInputs(page).getByRole("combobox", { name: "Client Record or Name" }).click();
+  await page.getByRole("searchbox", { name: "Search options" }).fill(name);
+  await page.getByRole("option", { name: `Use “${name}”`, exact: true }).click();
+}
 const leadStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
 
 test("the page's Edit changes the title, At a glance and Details, and keeps them after a reload", async ({ page }) => {
@@ -26,13 +36,13 @@ test("the page's Edit changes the title, At a glance and Details, and keeps them
   await editRecord(page, pageKey);
   await title(page).fill("Ortiz anniversary");
   const glance = glanceInputs(page);
-  await glance.getByRole("textbox", { name: "Client Name" }).fill("Maya O. Ortiz");
+  await typeClientName(page, "Maya O. Ortiz");
   await glance.getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
   await glance.getByLabel("Date", { exact: true }).fill("2026-12-12");
-  await setTime(glance, "Start Time", "18:30");
-  await glance.getByRole("textbox", { name: "Address" }).fill("7 Synthetic Lane, Arlington, VA");
+  await setTime(glance, "Start time", "18:30");
+  await glance.getByRole("combobox", { name: "Address" }).fill("7 Synthetic Lane, Arlington, VA");
   await choose(glance.getByRole("combobox", { name: "Source" }), { label: "Referral" });
-  await glance.getByRole("textbox", { name: "Source Link" }).fill("https://example.com/inquiry/7");
+  await glance.getByRole("textbox", { name: "Link to the Inquiry" }).fill("https://example.com/inquiry/7");
   const details = card(page, "Details");
   await details.getByRole("spinbutton", { name: "Guests" }).fill("75");
   // Any text.
@@ -57,7 +67,7 @@ test("Cancel on the lead page asks, then discards the changes", async ({ page })
   await seedLeads([seeded]);
   await page.goto(`/#/leads/${seeded.id}`);
   await editRecord(page, pageKey);
-  await glanceInputs(page).getByRole("textbox", { name: "Client Name" }).fill("Someone else");
+  await typeClientName(page, "Someone else");
   await title(page).fill("Another party");
   await cancelRecord(page, pageKey);
   await answerDialog(page, "Discard");
@@ -66,6 +76,77 @@ test("Cancel on the lead page asks, then discards the changes", async ({ page })
   await page.reload();
   await expect(page.getByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeVisible();
   await expect(tile(page, "name")).toContainText("Maya Ortiz");
+});
+
+test("Edit boxes four fields of At a glance and Details, and the other two say where they are changed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const seeded = lead({ name: "Maya Ortiz", source: "Bark", eventName: "Ortiz wedding" });
+  await seedLeads([seeded]);
+  await page.goto(`/#/leads/${seeded.id}`);
+  const header = page.locator(`[data-page-header="${pageKey}"]`);
+  await expect(header.getByRole("button", { name: "Email", exact: true })).toBeVisible();
+  await editRecord(page, pageKey);
+  await expect(header.locator("[data-header-action]").getByRole("button")).toHaveText(["Cancel", "Save Changes"]);
+  const boxes = (field: string) => tile(page, field).locator(".edit-box__label");
+  await expect(boxes("name")).toHaveText(["Client Record or Name", "Phone", "Email"]);
+  await expect(boxes("eventDate")).toHaveText(["Date", "Start", "End"]);
+  await expect(boxes("location")).toHaveText(["Venue Record or Name", "Address"]);
+  await expect(boxes("source")).toHaveText(["Source", "Link to the Inquiry"]);
+  await expect(card(page, "Details").locator(".info-item--editing")).toHaveCount(5);
+  await expect(boxes("activeProposal")).toHaveCount(0);
+  await expect(tile(page, "activeProposal")).toContainText("Set in the Proposals card");
+  await expect(boxes("salespeople")).toHaveCount(0);
+  await expect(tile(page, "salespeople")).toContainText("Saves on its own");
+  await expect(page.locator(".page-edit-note")).toHaveText(
+    /^Editing\. Every boxed field can be changed, and nothing is saved until Save Changes\. Notes, the Communication Log and Proposals save on their own, as always\.$/);
+});
+
+test("a note added while the lead is in Edit saves by itself and keeps what is typed", async ({ page }) => {
+  const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
+  await seedLeads([seeded]);
+  await page.goto(`/#/leads/${seeded.id}`);
+  await editRecord(page, pageKey);
+  await card(page, "Details").getByRole("spinbutton", { name: "Guests" }).fill("75");
+  await newNote(page, notesCard(page), "First call");
+  await typeNote(page, notesCard(page), "First call", "Wants a tent");
+  await expect(card(page, "Details").getByRole("spinbutton", { name: "Guests" })).toHaveValue("75");
+  await saveRecord(page, pageKey);
+  await page.reload();
+  await expect(card(page, "Details")).toContainText("75");
+  await expect(noteText(notesCard(page), "First call")).toHaveText("Wants a tent");
+});
+
+test("a date and guest count changed on a lead reach its event", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await openLeadPage(page, fallGala().id);
+  await editRecord(page, pageKey);
+  await glanceInputs(page).getByLabel("Date", { exact: true }).fill("2026-11-21");
+  await card(page, "Details").getByRole("spinbutton", { name: "Guests" }).fill("140");
+  await saveRecord(page, pageKey);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(glanceTile(page, "date")).toContainText("Nov 21, 2026");
+  await openEventHistory(page);
+  await expect(page.getByRole("dialog", { name: "History" })).toContainText("Guests from 120 to 140");
+});
+
+test("in Edit the lead page doesn't crowd at 1280×800 with the page editor open, and fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const seeded = lead({ name: "Maya Ortiz", source: "Bark", eventName: "Ortiz wedding" });
+  await seedLeads([seeded]);
+  await page.goto(`/#/leads/${seeded.id}`);
+  await editRecord(page, pageKey);
+  await startEditing(page);
+  await expect(glanceInputs(page).getByLabel("Date", { exact: true })).toBeVisible();
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  for (const id of ["at-a-glance", "details"]) await expectNoCrowding(block(page, id));
+  await cancelEditing(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await editRecord(page, pageKey);
+  await expectFullWidthBoxes(page);
+  const details = card(page, "Details").locator(".info-grid");
+  const widths = await details.evaluate((grid) => [...grid.children].map((item) => item.getBoundingClientRect().width - grid.getBoundingClientRect().width));
+  for (const short of widths) expect(short).toBeGreaterThanOrEqual(-1);
 });
 
 test("a saved edit stays as the status moves, and Lost keeps its reason in History", async ({ page }) => {

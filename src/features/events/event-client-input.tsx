@@ -6,28 +6,38 @@ import { useResource } from "../../app/useResource";
 import { ErrorText } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { clientsApi } from "../../services/core";
+import { typedOption, useTypedName } from "../common/typed-name";
 import { QuickClient } from "./quick-client";
 
 // The client and point of contact in the event page's Edit mode,
 // as the New event form picks them: the Client box searches clients
 // and their contacts on the server as you type, the chosen client stays
 // selectable, and the Point of contact lists that client's contacts.
-// The event page shows each in its own box (`only`); the proposal
-// page shows both together.
+// A lead's and an event's page show each in its own box (`only`); the proposal
+// page shows both together. With `typed` the box also takes the name of someone
+// with no client record, which the record's lead keeps.
 export function EventClientInput({
   clientId,
   pocContactId,
   onChange,
   only,
+  label = "Client",
+  adds = true,
+  typed,
 }: {
   clientId: string;
   pocContactId: string | null;
   onChange: (change: { clientId: string; pocContactId: string | null }) => void;
   only?: "client" | "contact";
+  // The Client box's name.
+  label?: string;
+  // Whether New client is beside the box.
+  adds?: boolean;
+  typed?: { name: string; onType: (name: string) => void };
 }) {
   const searchPlaceholder = useCopy("events.new-event.client.placeholder", "Search clients or contacts");
-  const [search, setSearch] = useState("");
-  const term = useDebounced(search.trim());
+  const names = useTypedName();
+  const term = useDebounced(names.text.trim());
   const clients = useResource(
     ["clients", "search", term],
     async () => (await clientsApi.list({ search: term || undefined })).rows,
@@ -41,18 +51,23 @@ export function EventClientInput({
   const chosen = listed ?? (fetched.data?.id === clientId ? fetched.data : picked?.id === clientId ? picked : undefined);
   const options = [...(chosen && !listed ? [chosen] : []), ...(clients.data ?? [])];
   const clientBox = (
-    <Dropdown aria-label="Client" variant="field" searchable value={clientId} placeholder={searchPlaceholder}
-      onQueryChange={setSearch}
+    <Dropdown aria-label={label} variant="field" searchable value={clientId} placeholder={searchPlaceholder}
+      onQueryChange={names.search}
       options={[
-        { value: "", label: <T id="events.event-detail.no-client">No client</T>, text: "No client" },
+        typed && !clientId && typed.name.trim()
+          ? { value: "", label: typed.name, text: typed.name }
+          : { value: "", label: <T id="events.event-detail.no-client">No client</T>, text: "No client" },
         ...options.map((client) => ({
           value: client.id,
           label: client.name,
           // A contact's name finds their client.
           text: [client.name, ...client.contacts.map((contact) => contact.name)].join(" · "),
         })),
+        ...(typed ? typedOption(names.text, [...options.map((client) => client.name), typed.name]) : []),
       ]}
       onValueChange={(value) => {
+        const name = names.typedIn(value);
+        if (typed && name !== null) return typed.onType(name);
         setPicked(options.find((client) => client.id === value) ?? null);
         onChange({ clientId: value, pocContactId: null });
       }} />
@@ -68,7 +83,7 @@ export function EventClientInput({
     <span className="info-item-inputs client-inputs">
       {clientBox}
       {only !== "client" && contactBox}
-      <QuickClient onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />
+      {adds && <QuickClient onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />}
       <ErrorText message={clients.error ?? ""} />
     </span>
   );

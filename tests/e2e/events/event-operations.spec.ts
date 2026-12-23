@@ -2,9 +2,10 @@ import { test, expect, databaseTest, mockBrowserAuth, type Page } from "../auth-
 import { browserDb, insertNote, seedRecords } from "../database";
 import { editEvent, eventBasics, glanceTile, operationsHeader, saveEvent } from "../event-page";
 import { fallGala, juniper } from "../fixtures";
-import { openPanel, startEditing } from "../live-edit";
+import { cancelEditing, openPanel, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { newNote, notesCard, noteText, space, typeNote } from "../notes-card";
+import { expectFullWidthBoxes } from "../record-page";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
@@ -77,11 +78,36 @@ test("Edit changes the date here and on the event page", async ({ page }) => {
   await open(page);
   const header = operationsHeader(page);
   await editEvent(page, header);
-  await eventBasics(page, header).getByLabel("Date", { exact: true }).fill("2026-11-21");
+  await eventBasics(page).getByLabel("Date", { exact: true }).fill("2026-11-21");
   await saveEvent(page, header);
   await expect(glanceTile(page, "date")).toContainText("Nov 21, 2026");
   await page.goto(eventPath);
   await expect(glanceTile(page, "date")).toContainText("Nov 21, 2026");
+});
+
+test("in Edit the page has the event page's boxes and names its own cards that save by themselves", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const header = operationsHeader(page);
+  await editEvent(page, header);
+  await expect(header.locator("[data-header-action]").getByRole("button")).toHaveText(["Cancel", "Save Changes"]);
+  await expect(header.getByRole("link", { name: "Open Event" })).toHaveCount(0);
+  const boxes = (field: string) => glanceTile(page, field).locator(".edit-box__label");
+  await expect(boxes("client")).toHaveText(["Client Record or Name", "Point of Contact", "Phone", "Email"]);
+  await expect(boxes("date")).toHaveText(["Date", "Start", "End"]);
+  await expect(boxes("venue")).toHaveText(["Venue Record or Name", "Address"]);
+  for (const field of ["lead", "proposal", "beo"]) await expect(boxes(field)).toHaveCount(0);
+  await expect(page.locator(".page-edit-note")).toHaveText(
+    /^Editing\. Every boxed field can be changed, and nothing is saved until Save Changes\. Notes, the Communication Log, Tasks, Timeline, and Content and Files save on their own, as always\.$/);
+  await startEditing(page);
+  await expect(eventBasics(page).getByLabel("Date", { exact: true })).toBeVisible();
+  await expectNoCrowding(header);
+  await expectNoCrowding(eventBasics(page));
+  await cancelEditing(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await editEvent(page, header);
+  await expectFullWidthBoxes(page);
 });
 
 test("a layout saved with cards the page doesn't have opens at the page's default", async ({ page }) => {

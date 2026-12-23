@@ -24,7 +24,7 @@ import { defineImportModule } from "./imports";
 import { leadSnapshot } from "../leads/lead-audit";
 import { createLead } from "../leads/leads";
 import { changeLeadStatusTx, lockLead } from "../leads/lead-status";
-import { writeProposalDetailsToEvent } from "../leads/lead-event";
+import { writeLeadToEvent } from "../leads/lead-event";
 import { linkEventToMatchingClient, linkMatchingClient, type ClientTarget } from "../leads/client-link";
 import { phoneDigits } from "../core/sync";
 import { firstNoteDiffers, writeFirstNote } from "../notes/record-notes";
@@ -216,8 +216,8 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
     await writeAudit(tx, actor, { entityType: "lead", entityId: id, action: "update", before, after: await leadSnapshot(tx, id) });
     await emitDomainEvent(tx, { name: "lead.updated", entityId: id, data: { channel: "import", source } });
     // The lead's event takes what the row changed (its name, date, time,
-    // guests, location and type), as a change made through the proposal does.
-    await writeProposalDetailsToEvent(tx, actor, id, prior);
+    // guests, location and type), as an edit of the lead does.
+    await writeLeadToEvent(tx, actor, id, prior);
     const [event] = prior.eventId ? await tx.select({ status: events.status }).from(events).where(eq(events.id, prior.eventId)) : [];
     return event?.status === "canceled" ? prior : null;
   }
@@ -239,7 +239,7 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
 // changed on its lead (`before`, from updateRecord), so it isn't restored with
 // the details it had when it was canceled. One still Canceled is left as it is.
 async function catchUpEvent(tx: DbLike, actor: Actor, before: LeadRow | null) {
-  if (before) await writeProposalDetailsToEvent(tx, actor, before.id, before);
+  if (before) await writeLeadToEvent(tx, actor, before.id, before);
 }
 
 export const eventsImporter = defineImportModule<EventImportRow>({

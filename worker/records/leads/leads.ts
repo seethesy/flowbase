@@ -46,6 +46,8 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { leadNotLost } from "../sales/proposal-lead";
 import { emitDomainEvent } from "../../jobs/queue";
 import { openableEvents } from "../events/events";
+import { updateShownContact, visibleClients } from "../sales/clients";
+import { STALE_CODE } from "../../../shared/schema-primitives";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
 import { businessToday } from "../../../shared/time";
 import { changeLeadStatusTx, mayOverrideLeadStatus, type LeadEventCreated } from "./lead-status";
@@ -85,22 +87,20 @@ function requireLeadAccess(actor: Actor): Scope {
 }
 
 // Each lead's event (Canceled ones too), by lead id.
-type LinkedEvent = LeadEvent & { foodServiceStyle: string };
-async function eventsOfLeads(db: DbLike, actor: Actor, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LinkedEvent>> {
+async function eventsOfLeads(db: DbLike, actor: Actor, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LeadEvent>> {
   const ids = rows.flatMap((row) => (row.eventId ? [row.eventId] : []));
   if (!ids.length) return new Map();
   const opens = await openableEvents(db, actor, ids);
   const found = await db
-    .select({ id: events.id, name: events.title, status: events.status, startsAt: events.startsAt, leadId: events.leadId, foodServiceStyle: events.foodServiceStyle })
+    .select({ id: events.id, name: events.title, status: events.status, startsAt: events.startsAt, leadId: events.leadId })
     .from(events)
     .where(inArray(events.id, ids));
   return new Map(found.flatMap((event) => event.leadId
-    ? [[event.leadId, { id: event.id, name: event.name, status: event.status, canceled: event.status === "canceled", startsAt: event.startsAt.toISOString(), opens: opens.has(event.id), foodServiceStyle: event.foodServiceStyle }] as const]
+    ? [[event.leadId, { id: event.id, name: event.name, status: event.status, canceled: event.status === "canceled", startsAt: event.startsAt.toISOString(), opens: opens.has(event.id) }] as const]
     : []));
 }
 
-function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], linked: LinkedEvent | null = null, notes: Lead["notes"] = null): Lead {
-  const event: LeadEvent | null = linked && { id: linked.id, name: linked.name, status: linked.status, canceled: linked.canceled, startsAt: linked.startsAt, opens: linked.opens };
+function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], event: LeadEvent | null = null, notes: Lead["notes"] = null): Lead {
   const live = event && !event.canceled ? event : null;
   return serializeFields<Lead>(actor, "lead", {
     id: row.id,
@@ -120,7 +120,7 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
     eventName: row.eventName,
     eventTime: row.startTime,
     eventEndTime: row.endTime,
-    foodServiceStyle: linked?.foodServiceStyle ?? row.foodServiceStyle,
+    foodServiceStyle: row.foodServiceStyle,
     company: row.company,
     venueId: row.venueId,
     pocContactId: row.pocContactId,
@@ -764,11 +764,23 @@ export async function assignLead(
   return getLead(db, actor, row.id);
 }
 
+// A save is refused when a field it changes no longer holds the value the person
+// started from; a change to another field since is no reason to.
+function requireUnchanged(row: LeadRow, was: NonNullable<LeadUpdateInput["was"]>) {
+  const { startTime, endTime, ...rest } = row;
+  // An end time shows only with a start.
+  const now: Record<string, unknown> = { ...rest, eventTime: startTime, eventEndTime: startTime && endTime };
+  const plain = (value: unknown) => (typeof value === "string" ? value.trim() || null : value ?? null);
+  if (Object.entries(was).some(([key, value]) => key in now && plain(now[key]) !== plain(value)))
+    throw new ApiError(409, STALE_CODE, "This lead changed since you opened it. Load the current version and make your changes again.");
+}
+
 export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput) {
   const recordId = (await findVisibleLead(db, actor, id)).id;
-  const { throughProposal, ...fields } = input;
+  const { clientContact, was, ...fields } = input;
   await db.transaction(async (tx) => {
     const row = await lockVisibleLead(tx, actor, recordId);
+    if (was) requireUnchanged(row, was);
     // The budget is a financial; whoever can't see it can't set it.
     if (input.budget !== undefined &&
       !canSeeField(actor, "financials", { assignedSalespersonId: row.assignedSalespersonId,
@@ -785,7 +797,7 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     const client: { clientId?: string | null; pocContactId?: string | null } = {};
     if (clientId !== undefined && clientId !== row.clientId) {
       if (clientId) {
-        const [found] = await tx.select({ id: clients.id }).from(clients).where(and(eq(clients.id, clientId), isNull(clients.archivedAt)));
+        const [found] = await tx.select({ id: clients.id }).from(clients).where(and(eq(clients.id, clientId), isNull(clients.archivedAt), visibleClients(actor)));
         if (!found) throw new ApiError(400, "INVALID_REQUEST", "Choose an existing client.");
       }
       client.clientId = clientId;
@@ -815,12 +827,11 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     }).where(eq(leads.id, recordId));
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, { name: "lead.updated", entityId: recordId });
-    // The lead's event has the same name and service style, saved together.
-    const { writeProposalDetailsToEvent, writeLeadDetailsToEvent } = await import("./lead-event");
-    await writeLeadDetailsToEvent(tx, actor, recordId, row, fields.foodServiceStyle);
-    // An edit made through the proposal reaches the lead's event, in the same
-    // save: if the event can't take it, the lead isn't changed either.
-    if (throughProposal) await writeProposalDetailsToEvent(tx, actor, recordId, row);
+    if (clientContact) await updateShownContact(tx, actor, { clientId: row.clientId, pocContactId: row.pocContactId, ...client }, clientContact);
+    // The lead's event takes what the two share, in the same save: if it can't,
+    // the lead isn't changed either.
+    const { writeLeadToEvent } = await import("./lead-event");
+    await writeLeadToEvent(tx, actor, recordId, row);
   });
   return getLead(db, actor, recordId);
 }

@@ -47,8 +47,7 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
   arrivalTime: event?.arrivalTime ?? null,
   // Edited in the Notes card, as rich text.
   paymentMethod: event?.paymentMethod ?? null,
-  // The salespeople, edited in the event page's Edit (the first
-  // is the lead salesperson). A new event leaves them out unless chosen, so
+  // The salespeople (the first is the lead salesperson). A new event leaves them out unless chosen, so
   // the API takes the client's salesperson.
   ...(event ? { salespeopleIds: event.salespeople?.map((person) => person.id) ?? (event.assignedSalespersonId ? [event.assignedSalespersonId] : []) } : {}),
   status: event?.status ?? "preparation",
@@ -289,13 +288,12 @@ export function EventForm({ onClose, onSaved, initial }: {
   );
 }
 
-// The "Show on Marketing › Events" switch, on New event and in the
-// event page's Edit. The flag lists the event on that tab and adds its Poster
+// The "Show on Marketing › Events" switch on New event. The flag lists the event on that tab and adds its Poster
 // and Influencers cards; nothing else about the event changes.
-export function MarketingSwitch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+function MarketingSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="internal-switch" data-checked={checked || undefined}>
-      <RoundCheck role="switch" aria-label="Show on Marketing › Events" checked={checked} disabled={disabled}
+      <RoundCheck role="switch" aria-label="Show on Marketing › Events" checked={checked}
         onChange={(event) => onChange(event.target.checked)} />
       <span className="internal-switch__text">
         <strong><T id="events.marketing-switch.label">Show on Marketing › Events</T></strong>

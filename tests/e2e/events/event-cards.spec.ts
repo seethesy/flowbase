@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
@@ -6,7 +7,6 @@ import { choose, optionTexts } from "../dropdown";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { edit, editBlock } from "../settings/page-grid-helpers";
-import { editEvent, eventHeader, saveEvent } from "../event-page";
 
 // The event's Cards menu shows or hides each card on that event, for
 // everyone; Company settings › Records › Event cards sets the defaults.
@@ -105,7 +105,7 @@ async function tagInfluencer(eventId: string, name: string, handle: string) {
   });
 }
 
-test("no Influencers card on a non-marketing event until Marketing is switched on", async ({ page }) => {
+test("an Influencers card shows on a marketing event, and on no other", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Notes")).toBeVisible();
@@ -116,9 +116,8 @@ test("no Influencers card on a non-marketing event until Marketing is switched o
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Influencers", exact: true })).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("Escape");
 
-  await editEvent(page);
-  await eventHeader(page).getByRole("switch", { name: "Show on Marketing › Events" }).check();
-  await saveEvent(page);
+  await browserDb((db) => db.update(s.events).set({ marketing: true }).where(eq(s.events.id, fallGala().id)));
+  await page.reload();
   await expect(heading(page, "Influencers")).toBeVisible();
   await expect(influencersCard(page)).toContainText("No influencers tagged");
   // The empty card is one short line.

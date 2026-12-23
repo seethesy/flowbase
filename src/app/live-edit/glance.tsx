@@ -9,24 +9,34 @@ import "./glance.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { fieldAvailable } from "../../../shared/field-availability";
 
-export function AtAGlance({ source, row, values = {}, sublines = {}, labels = {} }: {
+// While the page is in Edit: the boxes that take a field's place under its label
+// (one an Admin took off the strip still gets its boxes, after the others), and,
+// under a field that is changed somewhere else, where.
+export type GlanceEditing = { boxes: Record<string, ReactNode>; hints?: Record<string, ReactNode> };
+
+export function AtAGlance({ source, row, values = {}, sublines = {}, labels = {}, editing }: {
   source: SourceKey; row: Record<string, unknown>;
   values?: Record<string, ReactNode>; sublines?: Record<string, ReactNode>;
   // A page's own name for a tile, where the record page calls the field
   // something else (the Staff page's Phone is the Mobile field).
   labels?: Record<string, ReactNode>;
+  editing?: GlanceEditing | null;
 }) {
   const layout = usePageLayoutContext();
   const { actor } = usePermissions();
   // A value of null means the record has no such fact (a consumable has no
   // rental price): its tile is left out and the others share the row.
-  const fields = glanceFields(source, layout?.doc?.glance)
+  const chosen = glanceFields(source, layout?.doc?.glance);
+  const boxes = editing?.boxes ?? {};
+  const fields = [...chosen, ...Object.keys(boxes).filter((field) => !chosen.includes(field))]
     .filter((field) => actor && canReadField(actor, source, field) && values[field] !== null);
-  return <GlanceTiles tiles={fields.map((field) => ({
+  return <GlanceTiles editing={Boolean(editing)} tiles={fields.map((field) => ({
     key: field,
     label: labels[field] ?? <FieldLabel source={source} field={field} />,
     value: values[field] ?? <FieldValue source={source} field={field} row={row} />,
     subline: sublines[field],
+    boxes: boxes[field],
+    hint: editing?.hints?.[field],
   }))} />;
 }
 
@@ -49,16 +59,19 @@ export function UnlessInGlance({ source, field, children }: { source: SourceKey;
 // The tiles themselves, also for a page with no record source (the BEO page,
 // the invoice and order list pages), which shows a
 // fixed set. A record with fewer facts shows fewer tiles, which share the row.
-export type GlanceTile = { key: string; label: ReactNode; value: ReactNode; subline?: ReactNode };
-export function GlanceTiles({ tiles }: { tiles: readonly GlanceTile[] }) {
-  return <section className="at-a-glance" aria-label="At a glance">
+export type GlanceTile = { key: string; label: ReactNode; value: ReactNode; subline?: ReactNode; boxes?: ReactNode; hint?: ReactNode };
+export function GlanceTiles({ tiles, editing = false }: { tiles: readonly GlanceTile[]; editing?: boolean }) {
+  return <section className="at-a-glance" aria-label="At a glance" data-editing={editing || undefined}>
     <h2 className="sr-only"><T id="glance.title">At a glance</T></h2>
     <div className="glance-tiles">
       {tiles.map((tile) => <div className="glance-tile" key={tile.key} data-glance={tile.key}>
         {/* the shared label and value looks; a status is its bubble. */}
         <small className="field-label">{tile.label}</small>
-        <strong className="field-value">{tile.value}</strong>
-        {tile.subline && <span>{tile.subline}</span>}
+        {tile.boxes ? <div className="glance-boxes">{tile.boxes}</div> : <>
+          <strong className="field-value">{tile.value}</strong>
+          {tile.subline && <span>{tile.subline}</span>}
+          {tile.hint && <span className="glance-hint">{tile.hint}</span>}
+        </>}
       </div>)}
     </div>
   </section>;

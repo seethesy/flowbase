@@ -32,6 +32,18 @@ export const liveEditRenames: LiveEditRenames = {
     "settings.views.tab.history": "nav.history",
     "settings.views.tab.navigation": "nav.navigation",
     "settings.views.tab.app-analytics": "nav.app-analytics",
+    // A lead's, an event's and an Operations page have the same Client, Date and Venue boxes in Edit.
+    "events.event-detail.date": "record-boxes.date",
+    "events.event-detail.start": "record-boxes.start",
+    "events.event-detail.end": "record-boxes.end",
+    "events.event-detail.address": "record-boxes.address",
+    "events.event-detail.no-venue-use-address": "record-boxes.no-venue",
+    "events.event-edit.point-of-contact": "record-boxes.point-of-contact",
+    "lead-detail.glance-edit.phone": "record-boxes.phone",
+    "lead-detail.glance-edit.email": "record-boxes.email",
+    "lead-detail.glance-edit.source": "lead-detail.source-boxes.source",
+    "lead-detail.glance-edit.source-link": "lead-detail.source-boxes.link",
+    "lead-detail.lead-detail.editing": "shared.record-edit.editing",
     // The event's, the lead's and the Notes tabs' notes share the Notes card.
     "lead-detail.notes.title": "notes.card.title",
     "notes.list.new": "notes.card.new",
@@ -189,6 +201,20 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
+      "events.event-detail.client",
+      "events.event-detail.venue",
+      "events.event-detail.required",
+      "lead-detail.glance-edit.address",
+      "lead-detail.glance-edit.client-record",
+      "lead-detail.glance-edit.date",
+      "lead-detail.glance-edit.end-time",
+      "lead-detail.glance-edit.name",
+      "lead-detail.glance-edit.no-venue",
+      "lead-detail.glance-edit.salespeople",
+      "lead-detail.glance-edit.start-time",
+      "lead-detail.glance-edit.title",
+      "lead-detail.glance-edit.venue",
       // A lead that has an event opens it; the Lead chip in At a glance is the way to the lead page.
       "events.event-status.open-lead",
       // A lead and its event share one Communication Log, with no mark for where an entry was logged.

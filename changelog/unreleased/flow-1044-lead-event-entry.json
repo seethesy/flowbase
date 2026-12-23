@@ -1,3 +1,6 @@
 [
-  { "kind": "Improved", "text": "Opening a lead that has an event now opens the event page, from every list, search and link; the Lead chip in the event's At a glance opens the lead page.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-1044"] }
+  { "kind": "Improved", "text": "Opening a lead that has an event now opens the event page, from every list, search and link; the Lead chip in the event's At a glance opens the lead page.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-1044"] },
+  { "kind": "Improved", "text": "Edit on a lead, an event and its Operations page now turns the page's own fields into boxes where they stand, and a line names the cards that save on their own.", "area": "Events", "keys": ["FLOW-1054"] },
+  { "kind": "Improved", "text": "A lead and its event now share their client, date, times, venue, address, guests, event type and service style: change one and the other follows, both or neither.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-1054"] },
+  { "kind": "Improved", "text": "With a client record, changing Phone or Email on a lead or event page changes that client; without one it changes the lead.", "area": "Events", "keys": ["FLOW-1054"] }
 ]

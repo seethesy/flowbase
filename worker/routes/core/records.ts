@@ -16,6 +16,7 @@ import {
   clientCreateSchema,
   clientInputSchema,
   eventInputSchema,
+  eventUpdateSchema,
   eventPeriodSchema,
   eventStatusSchema,
   eventTransitionSchema,
@@ -259,7 +260,7 @@ export function recordRoutes(options: {
   });
   routes.put("/events/:id", requirePermission("events.write"), async (c) => {
     const id = idParam(c, "Event");
-    const input = await parseBody(c, withVersion(eventInputSchema));
+    const input = await parseBody(c, withVersion(eventUpdateSchema));
     return c.json(
       await record(c, async (db, actor) => {
         const event = await updateEvent(db, actor, id, input);

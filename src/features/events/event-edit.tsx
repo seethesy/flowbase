@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { actorFor } from "../../../shared/access";
-import { isInternalEventType, type FlowEvent } from "../../../shared/core-records";
-import { fieldAvailable } from "../../../shared/field-availability";
+import { isInternalEventType, type ClientContactChange, type FlowEvent, type LeadContactChange } from "../../../shared/core-records";
+import type { LeadAccess } from "../../../shared/event-hub";
 import { can as roleCan, eventScope } from "../../../shared/policy";
 import type { ListKey } from "../../../shared/settings";
 import { T, useCopy } from "../../app/copy";
@@ -14,73 +14,120 @@ import { discardChanges } from "../../components/shared/dialog";
 import { focusInvalidTime, TimeInput } from "../../components/shared/time-input";
 import { isStale } from "../../components/stale-reload";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { allPages, eventsApi, venuesApi } from "../../services/core";
+import { eventsApi } from "../../services/core";
 import { eventStaffApi } from "../../services/event-staff";
 import { staffApi } from "../../services/staff";
 import { ListSelect, ListSuggestions } from "../common/list-fields";
-import { AddressInput } from "./address-input";
-import { EventClientInput } from "./event-client-input";
-import { countOf, draftOf, EventTypePicker, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
+import { countOf, draftOf, EventTypePicker, isInternalDraft, withEventType, type EventDraft } from "./event-form";
 import { SalespeoplePicker } from "./event-salesperson";
 import { confirmClientEvent, confirmInternalSwitch } from "./record-confirm";
 
 type Leads = { productionLeadId: string | null; assistantLeadIds: string[] };
 const leadsOf = (event: FlowEvent): Leads => ({ productionLeadId: event.productionLeadId, assistantLeadIds: event.assistantLeadIds });
 
+// The event as typed, with who inquired (kept on its lead, and shown while there
+// is no client record) and what was typed over the client's phone and email.
+export type EventEditDraft = EventDraft & {
+  lead: { name: string; phone: string; email: string };
+  contact: ClientContactChange | null;
+};
+export const editDraftOf = (event: FlowEvent): EventEditDraft => ({
+  ...draftOf(event),
+  // An event with no date yet has a stand-in one, which nobody typed.
+  ...(event.dateTbd && { date: "" }),
+  lead: { name: event.lead?.contactName ?? "", phone: event.lead?.phone ?? "", email: event.lead?.email ?? "" },
+  contact: null,
+});
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// The values kept as they were follow the event when a card of the page saves
+// it; what was typed stays.
+export const rebased = <D extends object>(draft: D, from: D, to: D): D =>
+  Object.fromEntries(Object.entries({ ...to, ...draft }).map(([key, value]) =>
+    [key, same(value, from[key as keyof D]) ? to[key as keyof D] : value])) as D;
+
+// Who inquired, as the save sends it: only what was typed, each with the value
+// it had when Edit began.
+export function leadContactOf(base: EventEditDraft["lead"], draft: EventEditDraft["lead"]): LeadContactChange | undefined {
+  const typed = (["name", "phone", "email"] as const).filter((key) => draft[key] !== base[key]);
+  if (!typed.length) return undefined;
+  return { ...Object.fromEntries(typed.map((key) => [key, draft[key]])), was: Object.fromEntries(typed.map((key) => [key, base[key]])) };
+}
+
 // The Edit of the event page and of its Operations page: one draft of the event,
-// edited in the page's header and in the field boxes of the "This record" cards
-// an Admin added, and saved together. Every other value the event has goes back as it was, so a save
-// clears nothing the page doesn't show.
-export function useEventEdit({ id, event, onChange, onSaved }: {
+// edited in the title, in At a glance and in the field boxes of the "This record"
+// cards an Admin added, and saved together, with the event's lead where the two
+// share the field and with the client's phone and email. Every other value the
+// event has goes back as it was, so a save clears nothing the page doesn't show.
+export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   id: string;
   event: FlowEvent | undefined;
+  // What this person may do with the event's lead; none for an event without one.
+  leadAccess: LeadAccess | undefined;
   // The event as the API has it now: after the event's own save, or read again
   // when someone else changed it.
   onChange: (event: FlowEvent) => void;
   // Everything saved.
-  onSaved: () => void;
+  onSaved: (event: FlowEvent) => void;
 }) {
   const { actor, can } = usePermissions();
-  // Null when not editing.
-  const [draft, setDraft] = useState<EventDraft | null>(null);
-  const [version, setVersion] = useState<string>();
+  // Null when not editing; then the event Edit started from, as the page's own
+  // cards have left it since.
+  const [draft, setDraft] = useState<EventEditDraft | null>(null);
+  const [base, setBase] = useState<FlowEvent | null>(null);
   // Production Lead and Assistants save through the production-leads route (its
   // own permission and checks).
   const [leads, setLeads] = useState<Leads | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
-  const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
   const editing = draft !== null;
-  const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true, enabled: editing });
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: editing && can("events.production_leads") });
+  const open = (from: FlowEvent | null) => {
+    setBase(from);
+    setDraft(from && editDraftOf(from));
+    setLeads(from && leadsOf(from));
+  };
   // A draft belongs to one event: opening another leaves Edit mode.
   const [draftFor, setDraftFor] = useState(id);
   if (draftFor !== id) {
     setDraftFor(id);
-    setDraft(null);
-    setLeads(null);
+    open(null);
     setError("");
   }
-  const idle = { editing: false as const, draft: null, dirty: false, saving, error, internal: Boolean(event?.internal), start: () => {}, cancel: async () => {}, save: async () => {}, version: () => {}, header: null, titleInput: null, editor: null, incomplete: false };
+  const idle = {
+    editing: false as const, draft: null, change: () => {}, dirty: false, saving, error, internal: Boolean(event?.internal), locked: false, typed: false,
+    start: () => {}, cancel: async () => {}, save: async () => {}, seen: () => {}, titleInput: null, editor: null,
+  };
   if (!event) return idle;
 
   const start = () => {
     setError("");
-    setVersion(event.updatedAt);
-    setDraft(draftOf(event));
-    setLeads(leadsOf(event));
+    open(event);
   };
-  if (!draft) return { ...idle, start };
+  if (!draft || !base || !leads) return { ...idle, start };
+
+  // A card of the page saved the event: the save that ends Edit starts from there.
+  const seen = (saved: FlowEvent) => {
+    setBase(saved);
+    setDraft((current) => current && rebased(current, editDraftOf(base), editDraftOf(saved)));
+    setLeads((current) => current && rebased(current, leadsOf(base), leadsOf(saved)));
+  };
 
   // The chosen event type shows the page as it will save.
   const internal = isInternalDraft(draft);
-  const leadsChanged = leads !== null && JSON.stringify(leads) !== JSON.stringify(leadsOf(event));
-  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(event)) || leadsChanged;
-  const incomplete = !draft.title.trim() || !draft.date || !draft.startTime;
-  const set = <K extends keyof EventDraft>(key: K, value: EventDraft[K]) =>
+  // The event's lead has the same name, client, date, venue, guests, type and
+  // service style: they change only for someone who may change the lead too.
+  const locked = leadAccess === "refused";
+  // A typed name, phone and email are the lead's own.
+  const typed = leadAccess === "change";
+  const leadsChanged = !same(leads, leadsOf(base));
+  const dirty = !same(draft, editDraftOf(base)) || leadsChanged;
+  // An event with no date yet keeps none until its date is given; a time needs one.
+  const undated = base.dateTbd && draft.startTime === base.startTime && (draft.endTime || null) === base.endTime;
+  const incomplete = !draft.title.trim() || !(draft.date || undated) || !draft.startTime;
+  const set = <K extends keyof EventEditDraft>(key: K, value: EventEditDraft[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
-  const change = (values: Partial<EventDraft>) => setDraft((current) => (current ? { ...current, ...values } : current));
+  const change = (values: Partial<EventEditDraft>) => setDraft((current) => (current ? { ...current, ...values } : current));
 
   // Event type is the one way to make the event internal or not. Choosing
   // Internal for a client event names what it will archive first (when there
@@ -89,18 +136,48 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
   const setEventType = async (eventType: string) => {
     const toInternal = isInternalEventType(eventType);
     try {
-      if (toInternal && !internal && !event.internal && !(await confirmInternalSwitch(event.id))) return;
-      if (!toInternal && internal && event.internal && !(await confirmClientEvent())) return;
+      if (toInternal && !internal && !base.internal && !(await confirmInternalSwitch(event.id))) return;
+      if (!toInternal && internal && base.internal && !(await confirmClientEvent())) return;
     } catch (cause) {
       return setError((cause as Error).message);
     }
-    setDraft((current) => (current ? withEventType(current, eventType) : current));
+    setDraft((current) => (current ? { ...withEventType(current, eventType), contact: null } : current));
   };
   const cancel = async () => {
     if (dirty && !(await discardChanges())) return;
-    setDraft(null);
-    setLeads(null);
+    open(null);
     setError("");
+  };
+  const write = (updatedAt: string) => {
+    const { lead, contact, ...values } = draft;
+    return eventsApi.update(event.id, {
+      ...values,
+      date: draft.date || base.date,
+      clientId: internal ? null : draft.clientId || null,
+      pocContactId: internal ? null : draft.pocContactId ?? null,
+      guestCount: countOf(draft.guestCount),
+      servingsCount: countOf(draft.servingsCount),
+      // Left out, the areas follow a newly picked venue (the API copies its).
+      areas: undefined,
+      // The Financials card saves it on its own.
+      paymentMethod: undefined,
+      ...(contact && !internal && draft.clientId && { clientContact: contact }),
+      ...(typed && !internal && !draft.clientId && { leadContact: leadContactOf(editDraftOf(base).lead, lead) }),
+      updatedAt,
+    });
+  };
+  // A card that saved something else about the event may have given it a new
+  // version: with every value still the one Edit started from, the save goes
+  // again on that version.
+  const writeOnCurrent = async () => {
+    try {
+      return await write(base.updatedAt);
+    } catch (cause) {
+      if (!isStale(cause)) throw cause;
+      const current = await eventsApi.get(event.id);
+      if (current.updatedAt === base.updatedAt || !same(editDraftOf(current), editDraftOf(base))) throw cause;
+      return write(current.updatedAt);
+    }
   };
   const save = async () => {
     if (focusInvalidTime()) return;
@@ -108,18 +185,7 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
     setError("");
     setSaving(true);
     try {
-      const saved = await eventsApi.update(event.id, {
-        ...draft,
-        clientId: internal ? null : draft.clientId || null,
-        pocContactId: internal ? null : draft.pocContactId ?? null,
-        guestCount: countOf(draft.guestCount),
-        servingsCount: countOf(draft.servingsCount),
-        // Left out, the areas follow a newly picked venue (the API copies its).
-        areas: undefined,
-        // The Financials card saves it on its own.
-        paymentMethod: undefined,
-        updatedAt: version ?? event.updatedAt,
-      });
+      const saved = await writeOnCurrent();
       onChange(saved);
       if (leadsChanged && can("events.production_leads")) {
         try {
@@ -130,22 +196,20 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
           });
         } catch (cause) {
           // The event's own fields saved; stay in Edit with the leads' error.
-          setVersion(saved.updatedAt);
-          setDraft(draftOf(saved));
+          setBase(saved);
+          setDraft(editDraftOf(saved));
           throw cause;
         }
       }
-      setDraft(null);
-      setLeads(null);
-      onSaved();
+      open(null);
+      onSaved(saved);
     } catch (cause) {
       if (isStale(cause)) {
         // Start again from the current version.
         try {
           const current = await eventsApi.get(event.id);
           onChange(current);
-          setDraft(draftOf(current));
-          setVersion(current.updatedAt);
+          open(current);
           setError("This event changed since you opened it, so your changes weren't saved. The page now shows the current version: make your changes again and save.");
         } catch (reload) {
           setError((reload as Error).message);
@@ -166,56 +230,24 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
   const listInput = (key: "serviceType" | "foodServiceStyle", label: string, list: ListKey) => (
     <ListSelect label={label} list={list} value={draft[key] ?? ""} onChange={(value) => set(key, value)} />
   );
-  const field = (label: ReactNode, row: number, input: ReactNode) => (
-    <div className="event-header-field" data-row={row}><span className="field-label">{label}</span>{input}</div>
-  );
-  // What the page itself edits, a grid across the header: Date, Start and End;
-  // Venue and Address; Client and Point of contact (narrower screens let them
-  // flow). Each time is one compact group with its own ×.
-  const header = (
-    <>
-      <div className="event-header-fields" role="group" aria-label="Event basics">
-        {field(<T id="events.event-detail.date">Date</T>, 1, <input aria-label="Date" type="date" required value={draft.date} onChange={(event) => set("date", event.target.value)} />)}
-        {field(<T id="events.event-detail.start">Start</T>, 1, timeInput("startTime", "Start time", true))}
-        {field(<T id="events.event-detail.end">End</T>, 1, timeInput("endTime", "End time", true))}
-        {fieldAvailable("events", "venue") && field(<T id="events.event-detail.venue">Venue</T>, 2, (
-          <Dropdown aria-label="Venue" variant="field" searchable value={draft.venueId ?? ""} placeholder={searchVenues}
-            options={[{ value: "", label: <T id="events.event-detail.no-venue-use-address">No venue (use an address)</T>, text: "No venue" },
-              ...(venues.data ?? []).map((venue) => ({ value: venue.id, label: venue.name, text: venue.name }))]}
-            onValueChange={(value) => set("venueId", value || null)} />
-        ))}
-        {fieldAvailable("events", "address") && field(<T id="events.event-detail.address">Address</T>, 2, <AddressInput aria-label="Address" value={draft.address ?? ""} onChange={(value) => set("address", value)} />)}
-        {/* An internal event has no client and no point of contact. */}
-        {!internal && fieldAvailable("events", "client") && <>
-          {field(<T id="events.event-detail.client">Client</T>, 3, <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null} onChange={change} />)}
-          {field(<T id="events.event-edit.point-of-contact">Point of contact</T>, 3, <EventClientInput only="contact" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null} onChange={change} />)}
-        </>}
-      </div>
-      <div className="event-header-switches">
-        {/* Lists the event on Marketing › Events and shows its Poster card. */}
-        <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />
-      </div>
-    </>
-  );
-  // The title's own box; its missing-value line is under the header's fields.
-  const titleInput = (
+  const titleInput = locked ? null : (
     <input className="record-title-input" aria-label="Event name" value={draft.title} maxLength={200} required
       aria-invalid={Boolean(error && !draft.title.trim()) || undefined} onChange={(event) => set("title", event.target.value)} />
   );
   // Only managers whose scope is every event pick the salespeople, the first
   // being the lead salesperson; for anyone else the API keeps them.
   const picksSalespeople = Boolean(actor && eventScope(actor) === "all");
-  const picksLeads = leads !== null && can("events.production_leads");
-  // The field boxes of an Admin's "This record" cards. A field the header edits
-  // stays read-only in its box.
+  const picksLeads = can("events.production_leads");
+  // The field boxes of an Admin's "This record" cards. A field the title or
+  // At a glance edits stays read-only in its box.
   const editor = recordFieldEditor({
     source: "events",
     inputs: {
       title: null, status: null, date: null, startsAt: null, endsAt: null, venue: null, address: null, client: null, eventNotes: null, documents: null, paymentMethod: null,
-      eventType: <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />,
+      eventType: locked ? null : <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />,
       serviceType: listInput("serviceType", "Service type", "service_type"),
-      foodServiceStyle: listInput("foodServiceStyle", "Food service style", "food_service_style"),
-      guestCount: countInput("guestCount", "Guests"),
+      foodServiceStyle: locked ? null : listInput("foodServiceStyle", "Food service style", "food_service_style"),
+      guestCount: locked ? null : countInput("guestCount", "Guests"),
       servingsCount: countInput("servingsCount", "Servings"),
       arrivalTime: timeInput("arrivalTime", "Arrival at venue"),
       dressCode: <>
@@ -243,25 +275,42 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
     },
     errors: {},
   });
-  return { editing: true as const, draft, dirty, saving, error, internal, start, cancel, save, version: setVersion, header, titleInput, editor, incomplete: Boolean(error && incomplete) };
+  return { editing: true as const, draft, change, dirty, saving, error, internal, locked, typed, start, cancel, save, seen, titleInput, editor };
 }
 
 export type EventEdit = ReturnType<typeof useEventEdit>;
 
-// The header's Edit, or Cancel and Save changes while editing.
+// The header's Edit, or Cancel and Save Changes while editing.
 export function EventEditButtons({ edit }: { edit: EventEdit }) {
   return edit.editing ? (
     <span className="page-actions">
       <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
-      <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save changes</T></Button>
+      <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save Changes</T></Button>
     </span>
   ) : (
     <Button onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
   );
 }
 
-// The fields under the name while editing, and what is missing among them.
-export function EventEditFields({ edit }: { edit: EventEdit }) {
-  const requiredText = useCopy("events.event-detail.required", "Required.");
-  return <>{edit.header}{edit.incomplete && <p className="error-message" role="alert">{requiredText}</p>}</>;
+// The page's cards that save by themselves, as the line above it in Edit names
+// them; `shown` are the blocks this person has on the page.
+export function useOwnSavingCards(page: "event" | "operations", shown: readonly string[]): string[] {
+  const notes = useCopy("notes.card.title", "Notes");
+  const names: Record<typeof page, Record<string, string>> = {
+    event: {
+      "event-notes": notes,
+      "kitchen-menu": useCopy("event-preparation.event-kitchen-menu-section.kitchen-menu", "Menu"),
+      staff: useCopy("event-staffing.title", "Staffing"),
+      "pull-list": useCopy("event-pull-list.title", "Pull List"),
+      financials: useCopy("event-financials.event-financials-section.financials", "Financials"),
+    },
+    operations: {
+      "event-notes": notes,
+      "communication-log": `the ${useCopy("communications.communication-log.communication-log", "Communication Log")}`,
+      tasks: useCopy("task-lists.event-tasks-section.tasks", "Tasks"),
+      timeline: useCopy("event-timeline.event-timeline-section.timeline", "Timeline"),
+      files: useCopy("events.content.title", "Content and Files"),
+    },
+  };
+  return Object.entries(names[page]).flatMap(([id, name]) => (shown.includes(id) ? [name] : []));
 }

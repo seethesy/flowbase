@@ -140,4 +140,8 @@ button.warning-triangle { cursor: pointer; }
    two columns, with Client Notes across the card under them. */
 .lead-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; }
 .lead-details-grid > .info-item--wide { grid-row: 3; }
+@media (max-width: 640px) {
+  .panel[data-editing] .lead-details-grid { grid-template: none; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
+  .panel[data-editing] .lead-details-grid > .info-item--wide { grid-row: auto; }
+}
 .lead-client-notes { font-weight: 400; white-space: pre-wrap; }

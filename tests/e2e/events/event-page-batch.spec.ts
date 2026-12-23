@@ -50,7 +50,7 @@ test("the Event layout removes old tools, edits from the page's one Edit, and ha
   for (const removed of ["event-details", "lead", "client", "venue", "proposal", "production", "payments", "drinks", "rental-pull-list", "bar-pull-list", "misc-pull-list", "lead-contact", "planning", "timeline", "communication-log", "booking", "beo", "equipment-holds", "rental-requests", "consumable-needs", "tasks", "trucks", "closeout", "files", "history"])
     await expect(page.locator(`[data-block-id="${removed}"]`)).toHaveCount(0);
   await expect(page.locator(".record-page-heading").getByRole("button", { name: /Print/ })).toHaveCount(0);
-  // No card has its own Edit; the address is in the form under the name.
+  // No card has its own Edit; the address is a box in At a glance.
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
   await editEvent(page);
   await expect(eventBasics(page).getByRole("combobox", { name: "Address" })).toBeVisible();
