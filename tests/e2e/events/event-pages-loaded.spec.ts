@@ -79,7 +79,7 @@ test("Operations and Open Event switch between the loaded pages with no request 
   expect(await loadingSeen(page)).toEqual([]);
 
   // Away to a list and back.
-  await page.getByRole("link", { name: "← All events" }).click();
+  await page.getByRole("link", { name: "← Events" }).click();
   await expect(page).toHaveURL(/#\/events\/overview/);
   await watched.quiet(/./);
   await page.evaluate(() => { (window as unknown as { loadingSeen: string[] }).loadingSeen.length = 0; });
