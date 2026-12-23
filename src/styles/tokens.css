@@ -467,24 +467,33 @@
 /* Dark mode: the person's Appearance in Settings sets
    data-theme="dark" on <html> (public/theme.js before the first paint,
    src/app/appearance.ts after). Every colour token has its Dark value here;
-   tokens not listed (paper, the colour picker's spectrum, the sidebar and
-   other chrome that is already dark, chart colours) keep their value. Text
-   and status colours are at least 4.5:1 on the page, on cards and on their
-   own fills (tests/core/dark-contrast.test.ts). Screen only, so anything
-   printed stays light. */
+   tokens not listed (paper, the colour picker's spectrum, chrome that is
+   already dark, chart colours) keep their value. The page, cards, tables and
+   text are a neutral graphite and the sidebar a deep green that stands apart
+   from them; record links and skill chips are grey, so green marks only the
+   main button, the sidebar and what is selected. Text and status colours are
+   at least 4.5:1 on the page, on cards, on the sidebar and on their own
+   fills (tests/core/dark-contrast.test.ts). Screen only, so anything printed
+   stays light. */
 @media screen {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --primary: #327459;
-    --primary-hover: #20543f;
-    --background: #111814;
-    --surface: #18211c;
-    --text: #e2eae5;
-    --muted: #a3b3a9;
-    --sidebar: #0b100d;
-    --border: #2e3b34;
-    --border-dark: #5d6d64;
-    --soft: #1f2c25;
+    --primary: #2f7d5d;
+    --primary-hover: #256349;
+    --background: #101214;
+    --surface: #1a1d20;
+    --text: #e6e9ec;
+    --muted: #a4adb6;
+    --sidebar: #113127;
+    --sidebar-text: #c6d8ce;
+    --sidebar-text-soft: #b5cbbf;
+    --sidebar-text-strong: #f1f6f3;
+    --sidebar-hover: #1a4435;
+    --sidebar-divider: #2a5746;
+    --sidebar-label: #a3c2b3;
+    --border: #30363c;
+    --border-dark: #5f6871;
+    --soft: #24292e;
     --success: #6fd39a;
     --warning: #f2b35e;
     --error: #ff9aa6;
@@ -493,13 +502,13 @@
     --primary-text-strong: #a3dfbf;
     --danger-fill: #a91e34;
     --warning-fill: #92400e;
-    --record-bubble-bg: #222824;
-    --record-bubble-bg-hover: #233027;
-    --record-bubble-border: #324438;
-    --record-bubble-fg: #98d4b5;
-    --skill-chip-bg: #222824;
-    --skill-chip-border: #334b3c;
-    --skill-chip-fg: #98d4b5;
+    --record-bubble-bg: #262b31;
+    --record-bubble-bg-hover: #2d343b;
+    --record-bubble-border: #414a54;
+    --record-bubble-fg: #dbe2ea;
+    --skill-chip-bg: #262b31;
+    --skill-chip-border: #414a54;
+    --skill-chip-fg: #dbe2ea;
     --skill-chip-add-border: #3f4541;
     --skill-chip-archived-bg: #262827;
     --skill-chip-archived-fg: #b8c0bc;
@@ -509,9 +518,9 @@
     --lead-source-knot-bg: #2e2427;
     --lead-source-knot-border: #583442;
     --lead-source-knot-fg: #fca8bd;
-    --lead-source-plain-bg: #262827;
-    --lead-source-plain-border: #383c3a;
-    --lead-source-plain-fg: #b9c8c0;
+    --lead-source-plain-bg: #262a2e;
+    --lead-source-plain-border: #3a4047;
+    --lead-source-plain-fg: #c3cad1;
     --doc-locked: #b8c0bc;
     --doc-field: #79d0c6;
     --doc-priced: #a8c4fd;
@@ -551,12 +560,12 @@
     --progress-done-fg: #9ed3ac;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 14px rgb(0 0 0 / 28%);
     --shadow-button: 0 1px 2px rgb(0 0 0 / 40%);
-    --title-rule: #2f4a3a;
-    --table-head-bg: #1d2822;
-    --field-label: #9aaaa0;
-    --field-value: #e2eae5;
-    --table-divider: #27332c;
-    --table-row-hover: #1d2722;
+    --title-rule: #343b42;
+    --table-head-bg: #20252a;
+    --field-label: #9ba5ae;
+    --field-value: #e6e9ec;
+    --table-divider: #282d32;
+    --table-row-hover: #1f2428;
     --tone-error-bg: #392525;
     --tone-info-bg: #212c3b;
     --tone-neutral-bg: #242729;
@@ -573,7 +582,7 @@
     --drawer-shadow: rgb(0 0 0 / 33%);
     --dropdown-shadow: rgb(0 0 0 / 28%);
     --empty-icon: #b1c4ae;
-    --empty-icon-bg: #1f2b24;
+    --empty-icon-bg: #22272c;
     --created-glow: #1d4630;
     --added-bg: #1f7047;
     --error-message-bg: #2c2323;
@@ -588,30 +597,30 @@
     --loading-track: rgb(115 181 151 / 29%);
     --placeholder-fill: #27312b;
     --media-tile-bg: #252726;
-    --menu-item-hover: #222d27;
+    --menu-item-hover: #252a2f;
     --menu-shadow: rgb(0 0 0 / 40%);
     --overlay-shadow: rgb(0 0 0 / 60%);
-    --panel-divider: #353732;
+    --panel-divider: #30363c;
     --pick-hover-bg: #242822;
     --placeholder-bg: #222c27;
-    --placeholder-text: #b5c2b8;
+    --placeholder-text: #aab3bc;
     --popover-shadow: rgb(0 0 0 / 42%);
     --popover-shadow-soft: rgb(0 0 0 / 36%);
     --primary-soft: rgb(115 181 151 / 13%);
     --primary-soft-strong: rgb(115 181 151 / 19%);
     --ring: #6b9bff;
-    --row-selected-bg: #242d27;
+    --row-selected-bg: #262c33;
     --row-selected-hover-bg: #233229;
     --save-bar-shadow: rgb(0 0 0 / 25%);
-    --surface-2: #1c2520;
-    --surface-muted: #1f2924;
+    --surface-2: #1f2326;
+    --surface-muted: #22262a;
     --switch-track: #4a5750;
     --table-edit-trigger-hover-bg: #232622;
-    --table-head-text: #b3c2b7;
+    --table-head-text: #b4bdc6;
     --warning-bg: #2e250d;
     --warning-panel-bg: #272418;
     --warning-panel-border: #453902;
-    --header-glass: rgb(24 33 28 / 80%);
+    --header-glass: rgb(26 29 32 / 82%);
     --editor: #5b54e8;
     --editor-soft: #24234a;
     --editor-text: #b3afff;
@@ -660,7 +669,7 @@
     --announcement-bg: #372b0b;
     --announcement-border: #4b3b06;
     --announcement-bubble-bg: #2b2510;
-    --app-footer-fg: #b0c4b3;
+    --app-footer-fg: #a4adb6;
     --company-avatar-bg: #272a22;
     --company-avatar-fg: #a9c8a0;
     --content-album-cover-bg: #262928;

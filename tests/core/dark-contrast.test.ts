@@ -24,7 +24,26 @@ const ratio = (text: string, on: string) => contrastRatio(hex(text)!, hex(on)!);
 
 const pageTexts = ["--text", "--muted", "--field-label", "--field-value", "--table-head-text", "--primary-text",
   "--primary-text-strong", "--editor-text", "--success", "--warning", "--error", "--info"];
-const pages = ["--background", "--surface", "--soft", "--surface-2", "--table-head-bg", "--table-row-hover"];
+const pages = ["--background", "--surface", "--soft", "--surface-2", "--surface-muted", "--table-head-bg", "--table-row-hover",
+  "--menu-item-hover", "--row-selected-bg"];
+
+// Dark's page is neutral graphite and its sidebar a deep green; record links
+// and skill chips are grey, and only the main button and the sidebar are green.
+const palette: Record<string, string> = {
+  "--background": "#101214", "--surface": "#1a1d20", "--surface-2": "#1f2326", "--surface-muted": "#22262a", "--soft": "#24292e",
+  "--sidebar": "#113127", "--sidebar-text": "#c6d8ce", "--sidebar-text-soft": "#b5cbbf", "--sidebar-text-strong": "#f1f6f3",
+  "--sidebar-hover": "#1a4435", "--sidebar-divider": "#2a5746", "--sidebar-label": "#a3c2b3",
+  "--border": "#30363c", "--border-dark": "#5f6871", "--text": "#e6e9ec", "--muted": "#a4adb6",
+  "--field-label": "#9ba5ae", "--field-value": "#e6e9ec",
+  "--primary": "#2f7d5d", "--primary-hover": "#256349", "--primary-text": "#7ccfa3",
+  "--record-bubble-bg": "#262b31", "--record-bubble-bg-hover": "#2d343b", "--record-bubble-border": "#414a54", "--record-bubble-fg": "#dbe2ea",
+  "--skill-chip-bg": "#262b31", "--skill-chip-border": "#414a54", "--skill-chip-fg": "#dbe2ea",
+  "--table-head-bg": "#20252a", "--table-head-text": "#b4bdc6", "--table-divider": "#282d32", "--table-row-hover": "#1f2428",
+  "--title-rule": "#343b42", "--header-glass": "rgb(26 29 32 / 82%)", "--menu-item-hover": "#252a2f", "--row-selected-bg": "#262c33",
+  "--panel-divider": "#30363c",
+  "--lead-source-plain-bg": "#262a2e", "--lead-source-plain-border": "#3a4047", "--lead-source-plain-fg": "#c3cad1",
+  "--placeholder-text": "#aab3bc", "--empty-icon-bg": "#22272c", "--app-footer-fg": "#a4adb6",
+};
 
 describe("Dark palette", () => {
   it("is screen only, so printing is on paper, and paper takes the light values", () => {
@@ -72,7 +91,44 @@ describe("Dark palette", () => {
     expect(low).toEqual([]);
   });
 
-  it("keeps the brand green the same fill in both modes", () => {
-    expect(hex("--primary")).toBe(hex("--primary", light));
+  it("has the graphite page and the deep green sidebar, each token at its chosen value", () => {
+    const darkOnly = values(darkCss);
+    for (const [name, value] of Object.entries(palette)) expect(darkOnly.get(name), name).toBe(value);
+  });
+
+  it("keeps the sidebar's words and icons readable on it, and on a link under the pointer", () => {
+    const pairs = [["--sidebar-text", "--sidebar"], ["--sidebar-text-soft", "--sidebar"], ["--sidebar-text-strong", "--sidebar"],
+      ["--sidebar-label", "--sidebar"], ["--sidebar-placeholder", "--sidebar"], ["--sidebar-accent", "--sidebar"], ["--on-fill", "--sidebar"],
+      ["--sidebar-text", "--sidebar-hover"], ["--on-fill", "--sidebar-hover"]];
+    const low = pairs.filter(([text, on]) => ratio(text, on) < MIN_CONTRAST).map(([text, on]) => `${text} on ${on}: ${ratio(text, on).toFixed(2)}`);
+    expect(low).toEqual([]);
+  });
+
+  it("keeps placeholder and footer words readable on the page and on cards", () => {
+    const pairs = [["--placeholder-text", "--surface"], ["--placeholder-text", "--background"], ["--app-footer-fg", "--background"],
+      ["--empty-icon", "--empty-icon-bg"]];
+    const low = pairs.filter(([text, on]) => ratio(text, on) < MIN_CONTRAST).map(([text, on]) => `${text} on ${on}: ${ratio(text, on).toFixed(2)}`);
+    expect(low).toEqual([]);
+  });
+
+  it("sets the sidebar apart from the page: a green, not the page's grey", () => {
+    const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex("--sidebar")!.slice(at, at + 2), 16));
+    expect(g).toBeGreaterThan(r * 2);
+    expect(g).toBeGreaterThan(b);
+    expect(hex("--sidebar")).not.toBe(hex("--background"));
+    // Record links and skill chips carry no green: their words are a neutral grey.
+    for (const name of ["--record-bubble-fg", "--skill-chip-fg"]) {
+      const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(hex(name)!.slice(at, at + 2), 16));
+      expect(Math.max(red, green, blue) - Math.min(red, green, blue), name).toBeLessThan(20);
+      expect(green, name).toBeLessThanOrEqual(blue);
+    }
+  });
+
+  it("leaves the status colours as they are", () => {
+    const darkOnly = values(darkCss);
+    expect(darkOnly.get("--status-preparation-bg")).toBe("#3f2623");
+    expect(darkOnly.get("--status-preparation-fg")).toBe("#f5b3aa");
+    expect(darkOnly.get("--status-pending-bg")).toBe("#372b0b");
+    expect(darkOnly.get("--status-finished-fg")).toBe("#9cd2b9");
   });
 });

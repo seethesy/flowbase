@@ -35,7 +35,7 @@ test("a new person starts in Light; Dark switches at once and follows them to an
 
   await card.getByRole("radio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#111814");
+  await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#101214");
   await expect(card.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
 
   // Another browser: nothing remembered there, so it opens in Dark once signed in.
@@ -156,6 +156,73 @@ test("text on Dashboard, Leads and an event page meets AA contrast in Dark", asy
     await page.waitForLoadState("networkidle");
     expect(await lowContrast(page), path).toEqual([]);
   }
+});
+
+// Dark's page is neutral graphite and its sidebar a deep green. Green marks
+// the sidebar and the main button only, so record links are grey; each status
+// has its own colours.
+test("an event page in Dark has a deep green sidebar apart from a graphite page, grey record links and its status colours", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await choose(page, "Dark");
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.locator("#main-content h1").first()).toBeVisible();
+
+  const sidebar = await style(page.locator("aside.sidebar"), "backgroundColor");
+  const background = await style(page.locator("body"), "backgroundColor");
+  expect(sidebar).toBe("#113127");
+  expect(background).toBe("#101214");
+  // Green, and clearly not the page's shade.
+  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(sidebar.slice(at, at + 2), 16));
+  expect(green).toBeGreaterThan(red * 2);
+  expect(green).toBeGreaterThan(blue);
+  expect(contrastRatio(sidebar, background)).toBeGreaterThan(1.25);
+  expect(await style(page.locator(".primary-nav a").first(), "color")).toBe("#c6d8ce");
+
+  // A record link: grey words on a grey bubble with a grey edge.
+  const link = page.locator('#main-content .record-bubble[data-record-kind="client"]').first();
+  await expect(link).toBeVisible();
+  expect(await style(link, "color")).toBe("#dbe2ea");
+  expect(await style(link, "backgroundColor")).toBe("#262b31");
+  expect(await link.evaluate((element) => getComputedStyle(element).borderTopColor).then(toHex)).toBe("#414a54");
+
+  // The status pill and the main button keep their colours.
+  const pill = page.locator("#main-content .status-pill--preparation").first();
+  await expect(pill).toBeVisible();
+  expect(await style(pill, "backgroundColor")).toBe("#3f2623");
+  expect(await style(pill, "color")).toBe("#f5b3aa");
+  expect(await style(page.locator("#main-content .btn-primary").first(), "backgroundColor")).toBe("#2f7d5d");
+
+  // Cards and the page's text are graphite, with nothing of the old green cast.
+  expect(await style(page.locator("#main-content .panel").first(), "backgroundColor")).toBe("#1a1d20");
+  expect(await style(page.locator("#main-content h1").first(), "color")).toBe("#e6e9ec");
+
+  await startEditing(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const heading = page.locator("#main-content .record-page-heading").first();
+  await expect(heading).toBeVisible();
+  await expectNoCrowding(heading);
+});
+
+test("Light looks as it did: the pale green page, white cards, the dark sidebar and green record links", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.locator("#main-content h1").first()).toBeVisible();
+  expect(await theme(page)).toBeNull();
+  expect(await style(page.locator("body"), "backgroundColor")).toBe("#f7faf6");
+  expect(await style(page.locator("aside.sidebar"), "backgroundColor")).toBe("#202c27");
+  expect(await style(page.locator(".primary-nav a").first(), "color")).toBe("#bfcac3");
+  expect(await style(page.locator("#main-content .panel").first(), "backgroundColor")).toBe("#ffffff");
+  expect(await style(page.locator("#main-content h1").first(), "color")).toBe("#202c27");
+  const link = page.locator('#main-content .record-bubble[data-record-kind="client"]').first();
+  await expect(link).toBeVisible();
+  expect(await style(link, "backgroundColor")).toBe("#eef6f0");
+  expect(await style(page.locator("#main-content .btn-primary").first(), "backgroundColor")).toBe("#327459");
+  const pill = page.locator("#main-content .status-pill--preparation").first();
+  expect(await style(pill, "backgroundColor")).toBe("#f3d9d5");
+  expect(await style(pill, "color")).toBe("#8c3a31");
 });
 
 test("Settings fits at 1280×800 in Dark with the editor open", async ({ page }) => {

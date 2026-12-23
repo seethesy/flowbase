@@ -9,8 +9,8 @@ import { contrastRatio, MIN_CONTRAST, readableText } from "./contrast";
 // Dark twin of each colour and globals.css swaps them in when Dark is on.
 
 // Dark's card and text colours (--surface and --text in tokens.css).
-export const DARK_SURFACE = "#18211c";
-export const DARK_TEXT = "#e2eae5";
+export const DARK_SURFACE = "#1a1d20";
+export const DARK_TEXT = "#e6e9ec";
 
 type Hsl = { h: number; s: number; l: number };
 
