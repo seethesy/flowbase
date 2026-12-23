@@ -11,6 +11,7 @@ import { confirmDialog } from "../../components/shared/dialog";
 import { usePhone } from "../../components/shared/use-phone";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { notesApi } from "../../services/notes";
+import { CardPlace, ExpandButton, ExpandingBody, useCardExpansion } from "./expanded-card";
 import { mayLeaveNote, NoteText, NoteTitle, renameIn } from "./note-doc";
 import { NoteSpaceSwitch, PersonalBadge, useDeletedNote } from "./note-spaces";
 import { useKeyboardInset } from "./keyboard-inset";
@@ -20,7 +21,8 @@ import "./notes.css";
 // The Notes card: a place's notes in two spaces, Company and My notes, several
 // titled notes in each, one open at a time. It takes the place and nothing
 // else; who may add and change what is the API's answer. On a phone the card
-// lists the notes, and one opens over the whole screen.
+// lists the notes, and one opens over the whole screen. Expand shows the same
+// card as a large panel over the page.
 
 // Notes shown by title before the rest go into the More menu.
 const TITLES_SHOWN = 5;
@@ -41,6 +43,7 @@ export function NotesCard({ place }: { place: NotePlace }) {
   const [error, setError] = useState("");
   const flush = useRef<Flush | null>(null);
   const deleted = useDeletedNote(listed.reload);
+  const expansion = useCardExpansion(`notes-card.${place.kind}.${place.key}.expanded`);
   // A change made here shows at once; the list loads again behind it.
   const relist = (change: (notes: NoteDocSummary[]) => NoteDocSummary[]) => {
     queryClient.setQueryData<PlaceNotes>(listKey, (now) => {
@@ -104,13 +107,19 @@ export function NotesCard({ place }: { place: NotePlace }) {
   const note = open && (
     <CardNote key={open.id} id={open.id} isNew={made === open.id} flush={flush} onChanged={listed.reload} onDelete={() => void remove(open)} />
   );
+  const title = <T id="notes.card.title">Notes</T>;
+  const addButton = mayAdd && listed.data && (
+    <Button variant="outline" disabled={busy} onClick={() => void add()}>{newNote}</Button>
+  );
   return (<>
-    <Section title={<T id="notes.card.title">Notes</T>} action={mayAdd && listed.data && (
-      <LayoutItem id="notes.card.new" name="New note">
-        <Button variant="outline" disabled={busy} onClick={() => void add()}>{newNote}</Button>
-      </LayoutItem>
-    )}>
-      <LayoutItem id="notes.card.body" name="Notes body"><div className="notes-card">
+    <Section title={title} action={<>
+      {addButton && <LayoutItem id="notes.card.new" name="New note">{addButton}</LayoutItem>}
+      <LayoutItem id="notes.card.expand" name="Expand notes"><ExpandButton expansion={expansion} /></LayoutItem>
+    </>}>
+      <LayoutItem id="notes.card.body" name="Notes body"><CardPlace expansion={expansion} /></LayoutItem>
+    </Section>
+    <ExpandingBody expansion={expansion} title={title} actions={addButton} over={deleted.toast}>
+      <div className="notes-card">
         <ErrorText message={listed.error || error} />
         {!listed.data && !listed.error && <LoadingSkeleton compact />}
         {listed.data && <NoteSpaceSwitch notes={listed.data} space={space} onChange={(next) => void leaving(() => setSpace(next))} />}
@@ -127,12 +136,11 @@ export function NotesCard({ place }: { place: NotePlace }) {
             <div className="notes-card__note" role="tabpanel" aria-label={open.title}>{note}</div>
           </div>
         ))}
-      </div></LayoutItem>
-    </Section>
+      </div>
+    </ExpandingBody>
     {phone && sheet && open && (
       <NoteSheet personal={space === "personal"} onClose={() => void leaving(() => setSheet(false))}>{note}</NoteSheet>
     )}
-    {deleted.toast}
   </>);
 }
 

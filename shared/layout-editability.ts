@@ -322,6 +322,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staff.detail", "no-source", ["staff-positions"]),
   // The proposal title and bio card, edited in Edit mode or sent for approval.
   ...parts("staff.detail", "form", ["staff-proposal"]),
+  // The tasks the person finished, from the task records.
+  ...parts("staff.detail", "report", ["completed-tasks"]),
   // The person's usual week and Unavailable entries.
   ...parts("staff.detail", "form", ["staff-availability"]),
   // The person's skills, edited with the card's own Edit.

@@ -52,6 +52,7 @@ const expected: Record<Action, string> = {
   "tasks.delegate": "111F1FF1",
   "tasks.triage": "11101000",
   "tasks.templates": "11101000",
+  "tasks.completed.read": "10100000",
   "home.kitchen": "10001100",
   "operations.read": "11000000",
   "reports.operations.read": "11100000",

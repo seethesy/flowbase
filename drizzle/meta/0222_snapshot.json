@@ -1,6 +1,6 @@
 {
-  "id": "e8b684ce-8d96-47a2-bca9-fc0e0d8c93c1",
-  "prevId": "10f14966-df52-428d-851a-3e82abf96f9f",
+  "id": "22c688c3-00d3-4cd7-9edf-d2075d356f95",
+  "prevId": "e8b684ce-8d96-47a2-bca9-fc0e0d8c93c1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -354,24 +354,24 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "role_permissions_role_roles_key_fk": {
           "name": "role_permissions_role_roles_key_fk",
           "tableFrom": "role_permissions",
+          "tableTo": "roles",
           "columnsFrom": [
             "role"
           ],
-          "tableTo": "roles",
           "columnsTo": [
             "key"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -380,7 +380,7 @@
       "checkConstraints": {
         "role_permissions_area_check": {
           "name": "role_permissions_area_check",
-          "value": "\"role_permissions\".\"area\" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs')"
+          "value": "\"role_permissions\".\"area\" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs', 'completed_tasks')"
         },
         "role_permissions_level_check": {
           "name": "role_permissions_level_check",

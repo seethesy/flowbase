@@ -31,6 +31,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "beo-page-event": eventPaperwork,
   calendar: ["events", "leads", "tasks", "staff", "clients"],
   clients: ["clients"],
+  // Finished tasks on a staff page, with the record each belongs to.
+  "completed-tasks": ["tasks", "staff", "events", "leads", "clients"],
   "collector-health": ["leads", "communications", "settings"],
   communications: ["communications"],
   "cost-history": ["inventory", "vendors"],
