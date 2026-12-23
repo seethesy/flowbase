@@ -89,7 +89,7 @@ async function seedGlancePages() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await browserDb(async (db) => {
     await db.insert(s.beos).values({ id: beoId, eventId: fallGala().id });
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "p_creation" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(s.invoices).values({
       id: invoiceId, eventId: fallGala().id, number: "INV-1713", amountTotal: 742500, balanceDue: 742500, method: "zelle", documentId: invoiceId,
       content: { lines: [{ id: "food", section: "Catering quote", description: "Garden salad", amountCents: 742500 }], adjustments: [], paymentText: "Pay Example Catering" },

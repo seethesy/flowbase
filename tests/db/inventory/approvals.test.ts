@@ -552,6 +552,24 @@ describe("queues", () => {
     expect(first).toMatchObject({ canDecide: true, canWithdraw: false });
   });
 
+  it("leaves proposals out of the queue and the Dashboard's count, and keeps order lists and profile changes", async () => {
+    const pending = (subjectType: string, summary: string) => ({
+      subjectType, subjectId: crypto.randomUUID(), summary, approverRole: "admin" as const, requesterId: people.sam,
+    });
+    const rows = await db.insert(schema.approvalRequests).values([
+      pending("proposal_version", "Sample gala proposal v1"),
+      pending("order_list", "Sample order list"),
+      pending("staff_proposal_bio", "Sample profile change"),
+    ]).returning({ id: schema.approvalRequests.id, subjectType: schema.approvalRequests.subjectType });
+    const queue = await admin.send<ApprovalRequest[]>("GET", "/api/approvals?queue=true");
+    expect(queue.map((row) => row.subjectType).sort()).toEqual(["order_list", "staff_proposal_bio"]);
+    expect((await admin.send<{ approvalsWaiting: number | null }>("GET", "/api/home/dashboard")).approvalsWaiting).toBe(2);
+    // Nobody can decide one, by its id either.
+    const proposal = rows.find((row) => row.subjectType === "proposal_version")!;
+    expect((await admin.call("POST", `/api/approvals/${proposal.id}/approve`, {})).status).toBe(404);
+    expect((await sam.send<ApprovalRequest[]>("GET", "/api/approvals?mine=true")).map((row) => row.subjectType)).not.toContain("proposal_version");
+  });
+
   it("finds a subject's requests and pages through them", async () => {
     const item = await chairs();
     const requests = [];

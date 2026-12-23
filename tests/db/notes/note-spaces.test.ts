@@ -10,6 +10,8 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { PurgeResult } from "../../../shared/deletions";
+import type { ProposalDetail } from "../../../shared/proposals";
+import { defaultMatrix, type Level } from "../../../shared/role-permissions";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import type { Lead } from "../../../shared/leads";
 import { noteFromText, type NoteDoc, type NotePlace, type NoteSpace, type PlaceNotes } from "../../../shared/notes";
@@ -36,9 +38,10 @@ const people = {
   seller: { id: "c9340000-0000-4000-8000-000000000004", role: "salesperson", name: "Sam Seller" },
 } as const;
 const publish = vi.fn(async () => {});
-const as = (who: keyof typeof people) => {
+// loadPolicy: the stored role permissions apply, as in the deployed Worker.
+const as = (who: keyof typeof people, options: { loadPolicy?: boolean; isolateCaches?: boolean } = {}) => {
   const actor: Actor = { userId: people[who].id, role: people[who].role as Role, employmentType: "full_time" };
-  const app = createApp({ withDb, publishChanged: publish, resolveActor: async () => actor });
+  const app = createApp({ withDb, publishChanged: publish, resolveActor: async () => actor, ...options });
   const call = (method: string, path: string, body?: unknown) =>
     app.request(path, {
       method,
@@ -52,7 +55,7 @@ const as = (who: keyof typeof people) => {
   return { id: people[who].id, call, send };
 };
 type Person = ReturnType<typeof as>;
-const [admin, manager, marketer, seller] = (["admin", "manager", "marketer", "seller"] as const).map(as);
+const [admin, manager, marketer, seller] = (["admin", "manager", "marketer", "seller"] as const).map((who) => as(who));
 
 const body = (value: string) => noteFromText(value);
 const newEvent = (over: Record<string, unknown> = {}) =>
@@ -292,6 +295,73 @@ describe("a lead's notes", () => {
     await db.insert(schema.leadSalespeople).values({ leadId: lead.id, userId: seller.id });
     await db.update(schema.leads).set({ assignedSalespersonId: seller.id }).where(eq(schema.leads.id, lead.id));
     expect((await seller.send<NoteDoc>("GET", `/api/notes/${note.id}`)).canEdit).toBe(true);
+  });
+});
+
+describe("a proposal's notes", () => {
+  const newProposal = async () => {
+    const lead = await newLead();
+    const proposal = await admin.send<ProposalDetail>("POST", "/api/proposals", { leadId: lead.id, title: "Synthetic dinner" }, 201);
+    return { lead, proposal, place: { kind: "proposal", key: proposal.id } as const };
+  };
+
+  it("reads as the proposal does: its Company notes for whoever opens it, a personal one for its author alone", async () => {
+    const { lead, proposal, place } = await newProposal();
+    const shared = await save(manager, await add(manager, place, "company", "Menu call"), "Swap the soup");
+    const mine = await save(manager, await add(manager, place, "personal", "Budget worry"), "They may cancel");
+    const [version] = await manager.send<VersionEntry[]>("GET", `/api/notes/${mine.id}/history`);
+    const seen = await list(admin, place);
+    expect([titles(seen.company), titles(seen.personal), seen.canAdd]).toEqual([["Menu call"], [], true]);
+    expect((await admin.send<NoteDoc>("GET", `/api/notes/${shared.id}`))).toMatchObject({ content: body("Swap the soup"), canEdit: true, place });
+    for (const [method, path, input] of everyRoute(mine, version.id))
+      expect((await admin.call(method, path, input)).status, `${method} ${path}`).toBe(404);
+    expect(JSON.stringify(await db.select().from(schema.auditLog))).not.toContain("They may cancel");
+    // Marketing opens no proposal; a salesperson only their own.
+    for (const other of [marketer, seller]) {
+      expect((await other.call("GET", `/api/notes/places/proposal/${proposal.id}`)).status).toBeGreaterThanOrEqual(403);
+      expect((await other.call("GET", `/api/notes/${shared.id}`)).status).toBe(404);
+    }
+    // They are the proposal's own: its lead's card has none, and neither pins.
+    const onLead = await list(admin, { kind: "lead", key: lead.id });
+    expect([onLead.company.count, onLead.personal.count]).toEqual([0, 0]);
+    expect((await manager.call("POST", `/api/notes/${shared.id}/pin`)).status).toBe(400);
+    expect(titles((await list(admin, { kind: "page", key: "documents" })).company)).toEqual([]);
+  });
+
+  it("lets whoever reads the proposal but may not edit it read its Company notes, change none and keep their own", async () => {
+    const { place } = await newProposal();
+    const note = await add(manager, place, "company", "Menu call");
+    // Another file may have emptied the table: a level nobody stored is added.
+    const setLevel = (level: Level) => db.insert(schema.rolePermissions).values({ role: "sales_manager", area: "proposals", level })
+      .onConflictDoUpdate({ target: [schema.rolePermissions.role, schema.rolePermissions.area], set: { level } });
+    await setLevel("read");
+    try {
+      const reader = as("manager", { loadPolicy: true, isolateCaches: false });
+      const seen = await list(reader, place);
+      expect([titles(seen.company), seen.canAdd, seen.company.notes[0].canEdit]).toEqual([["Menu call"], false, false]);
+      expect((await reader.call("POST", "/api/notes", { title: "Mine now", space: "company", place })).status).toBe(403);
+      expect((await reader.call("PUT", `/api/notes/${note.id}`, { content: body("Mine now"), updatedAt: note.updatedAt })).status).toBe(403);
+      expect((await reader.call("PATCH", `/api/notes/${note.id}`, { title: "Mine now" })).status).toBe(403);
+      expect((await reader.call("POST", `/api/notes/${note.id}/archive`)).status).toBe(403);
+      expect((await add(reader, place, "personal", "Reminder")).canEdit).toBe(true);
+    } finally {
+      await setLevel(defaultMatrix.sales_manager.proposals);
+    }
+  });
+
+  it("goes with the proposal when it is deleted, comes back with it, and is deleted with it for good", async () => {
+    const { proposal, place } = await newProposal();
+    const shared = await add(manager, place, "company", "Menu call");
+    const mine = await add(manager, place, "personal", "Budget worry");
+    await admin.send("DELETE", `/api/proposals/${proposal.id}`);
+    expect((await manager.call("GET", `/api/notes/places/proposal/${proposal.id}`)).status).toBe(404);
+    expect((await manager.call("GET", `/api/notes/${shared.id}`)).status).toBe(404);
+    await admin.send("POST", "/api/deletions/proposal/restore", { ids: [proposal.id] });
+    const back = await list(manager, place);
+    expect([back.company.notes[0].id, back.personal.notes[0].id]).toEqual([shared.id, mine.id]);
+    await admin.send("DELETE", `/api/proposals/${proposal.id}`);
+    await admin.send("POST", "/api/deletions/proposal/purge", { ids: [proposal.id] });
+    expect(await db.select().from(schema.notesDocs)).toEqual([]);
   });
 });
 

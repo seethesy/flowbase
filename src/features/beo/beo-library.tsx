@@ -12,7 +12,7 @@ export function BeoLibrary() {
   return (
     <>
       <PageHeader pageKey="beos.library" title={<T id="beo-library.title">BEOs</T>}
-        subtitle={<T id="beo-library.subtitle">Every BEO, with its status and owner.</T>}>
+        subtitle={<T id="beo-library.subtitle">Every BEO, with its date and owner.</T>}>
         {/* The same actions as /beos. */}
         <LayoutItem id="beo-list.import-beo" name="Import BEO"><ImportBeoButton /></LayoutItem>
         <LayoutItem id="beo-list.new-beo" name="New BEO"><NewBeoButton /></LayoutItem>

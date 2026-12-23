@@ -38,7 +38,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a glance, page-wide Edit, card edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
+| Record pages (Option A layout, At a glance, page-wide Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
 | Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
@@ -224,10 +224,11 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   joined card has a "New" chip in its name tag until the layout is next
   saved. One the code dropped isn't returned by `GET /api/layout` and its
   cell stays empty.
-  On the Marketing pages and Staffing › Schedule a built-in listed under
-  removed blocks in `shared/live-edit-renames.ts` closes up instead (`closeUp` in
-  `shared/page-grid.ts`): a row, column or stack row only it held goes, the
-  columns left share 100% again, and the other cards keep their places.
+  On the Marketing pages, Staffing › Schedule, the BEO page and the proposal
+  page a built-in listed under removed blocks in `shared/live-edit-renames.ts`
+  closes up instead (`closeUp` in `shared/page-grid.ts`): a row, column or stack
+  row only it held goes, a stack left with one line joins its row, the columns
+  left share 100% again, and the other cards keep their places.
 - **A page with no blocks in code** (an empty state such as "Nothing here
   yet") shows that content in view mode while its saved layout shows no
   block, as it does with nothing saved.
@@ -336,10 +337,11 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `glance`), and the code default is `glanceDefaults[source]`. A field the
   viewer can't read, or one the record doesn't have (the page passes `null`,
   as for a consumable's rental price), leaves its tile out and the rest share
-  the row. The invoice and order list pages have no field source: their
-  tiles are `GlanceTiles`, a fixed list in code. On a phone (640px and
-  narrower) the tiles are a label/value list, one fact per line,
-  each label above its value under 360px (`glance.css`).
+  the row. The BEO, invoice and order list pages have no field source: their
+  tiles are `GlanceTiles`, a fixed list in code. On the BEO and proposal pages
+  each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
+  label/value list, one fact per line, each label above its value under 360px
+  (`glance.css`).
 
 ### Who sees an element
 
@@ -560,12 +562,6 @@ Applies to page blocks and to boxes in cards.
   column) each input takes its own line; a partner's handle rows do the same
   (platform and Remove on one line, the handle on the next). The event page
   keeps its own draft state for the same behaviour.
-- **Card edit** (only the proposal page's facts, `useRecordEdit` and
-  `CardEditActions` in `src/components/shared/record-edit.tsx`): a card's own
-  **Edit** in its heading turns only that card into a form with **Cancel** and
-  **Save**; Save sends one request with the loaded `updatedAt`, a stale save
-  reloads and says so, Cancel asks before dropping changes, and leaving the
-  page with unsaved changes asks first (`UnsavedLeaveGuard`).
 
 ## Tables
 
@@ -742,7 +738,10 @@ record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
 action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
 Save while editing), **Documents** (the event's Documents menu, on events,
-proposals, BEOs and invoices only) and **More**. A page passes them to
+proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
+no Edit in the header: what they edit is the document, so **Edit** is in the
+Document card's title bar, before Open PDF and Print (`DocumentCard` in
+`src/features/sales/document-page.tsx`). A page passes them to
 `<RecordHeaderActions main edit documents more moreExtra />` inside its
 `PageHeader`. `more` is a list of items (`{ id, label, text, kind, onSelect,
 disabled, hint }`; `cond && { … }` leaves one out), and More lists them in a
@@ -1255,7 +1254,7 @@ Each page grid registers its `PageTools` (nested grids too).
   a list row (a proposal row) wraps its pills, amount and actions onto a
   second line; a wide table scrolls inside its card (`.table-scroll`).
 - **Field labels and values**: every field label (field boxes,
-  At a glance tiles, card edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
+  At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,
   uppercase, 0.6 px letter-spacing, `--field-label` (#7a877f); its value is
   14 px, weight 500, `--field-value` (#202c27), 4 px below. Page defaults'

@@ -11,23 +11,24 @@ const withBoxes = (cardKey: string, boxes: unknown[]): LayoutDoc =>
   layoutDocSchema.parse({ ...emptyLayout(), fieldBoxes: { [cardKey]: { boxes } } });
 
 describe("record pages", () => {
-  it("has a field card for every record page, proposals included", () => {
-    expect(recordPages["proposals.detail"]).toEqual({ source: "proposals", fieldCards: ["proposal-facts"] });
+  it("has a field card for every record page but the proposal's, which shows its document", () => {
+    expect(recordPages["proposals.detail"]).toEqual({ source: "proposals", fieldCards: [] });
     for (const [pageKey, page] of Object.entries(recordPages)) {
-      expect(page.fieldCards.length, pageKey).toBeGreaterThan(0);
+      if (pageKey !== "proposals.detail") expect(page.fieldCards.length, pageKey).toBeGreaterThan(0);
       expect(fieldRegistry[page.source], pageKey).toBeDefined();
     }
   });
 
-  it("accepts proposal boxes with or without the required field and rejects other cards and unknown fields", () => {
-    const ok = withBoxes("proposal-facts", [box("b1", "title", 0), box("b2", "stage", 2)]);
-    expect(layoutProblems("proposals.detail", ok)).toEqual([]);
-    const missingTitle = withBoxes("proposal-facts", [box("b2", "stage", 0)]);
+  it("accepts boxes with or without the required field and rejects other cards and unknown fields", () => {
+    const ok = withBoxes("client-facts", [box("b1", "name", 0), box("b2", "kind", 2)]);
+    expect(layoutProblems("clients.detail", ok)).toEqual([]);
+    const missingName = withBoxes("client-facts", [box("b2", "kind", 0)]);
     // A required field's box can be hidden too.
-    expect(layoutProblems("proposals.detail", missingTitle)).toEqual([]);
-    const unknownField = withBoxes("proposal-facts", [box("b1", "title", 0), box("b2", "nope", 2)]);
-    expect(layoutProblems("proposals.detail", unknownField).some((p) => p.message.includes("Unknown field"))).toBe(true);
-    expect(layoutProblems("proposals.detail", withBoxes("client-facts", [box("b1", "name", 0)])).length).toBeGreaterThan(0);
+    expect(layoutProblems("clients.detail", missingName)).toEqual([]);
+    const unknownField = withBoxes("client-facts", [box("b1", "name", 0), box("b2", "nope", 2)]);
+    expect(layoutProblems("clients.detail", unknownField).some((p) => p.message.includes("Unknown field"))).toBe(true);
+    expect(layoutProblems("clients.detail", withBoxes("venue-facts", [box("b1", "name", 0)])).length).toBeGreaterThan(0);
+    expect(layoutProblems("proposals.detail", withBoxes("proposal-facts", [box("b1", "title", 0)])).length).toBeGreaterThan(0);
   });
 });
 

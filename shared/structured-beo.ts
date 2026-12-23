@@ -1,20 +1,17 @@
 import { z } from "zod";
-import type { PublishedTemplate } from "./document-template";
-import { beoSections, type BeoSection } from "./beo";
+import { richText, type PublishedTemplate } from "./document-template";
+import type { BeoSection } from "./beo";
 import {
   beoPartsSchema,
   beoProposalParts,
   structuredContextSchema,
   structuredDocumentSchema,
   type BeoProposalPart,
-  type BeoTimelineRow,
   type DrinkPackageCopy,
   type RentalLine,
   type StructuredDocument,
 } from "./structured-document";
 import { id } from "./schema-primitives";
-import { formatBusinessDate, formatBusinessTime } from "./time";
-import { timelineWhoLabel, type TimelineWho } from "./event-timeline";
 
 // A BEO on the structured model. It is built from the event and the
 // proposal's current structured version with the default BEO template: Menu
@@ -215,41 +212,42 @@ export function proposalChanges(built: StructuredDocument, latest: StructuredDoc
 export type BeoSectionChange = { key: string; label: string; section: BeoSection; from: string; to: string };
 const clip = (value: string) => (value.length > 1000 ? `${value.slice(0, 999)}…` : value);
 
-// The parts of a saved BEO that differ from what it was before, as the
-// change log's rows (beo_changes): one row per part.
+// The parts of a saved BEO's own document that differ from what they were
+// before, as the change log's rows (beo_changes): one row per part. What the BEO
+// takes from its event, its timeline too, is logged as the event changes.
 export function beoSectionChanges(before: StructuredDocument, after: StructuredDocument): BeoSectionChange[] {
   const parts = (doc: StructuredDocument) => doc.beo ?? beoPartsSchema.parse({});
   const kitchen = (doc: StructuredDocument) => Object.entries(parts(doc).kitchenNotes).filter(([, note]) => note.trim()).map(([group, note]) => `${group}: ${note.trim()}`).join("; ");
-  const compare: [string, string, BeoSection, (doc: StructuredDocument) => string][] = [
+  const lineNotes = (doc: StructuredDocument) => beoLines(doc).flatMap((line) => { const note = parts(doc).lineNotes[line.key]?.trim(); return note ? [`${line.name}: ${note}`] : []; }).join("; ");
+  const compare: [string, string, BeoSection, (doc: StructuredDocument) => string, ((doc: StructuredDocument) => string)?][] = [
     ["structured.menu", "Menu", "food_setup", menuText],
+    ["structured.line-notes", "Notes on lines", "food_setup", lineNotes],
     ["structured.kitchen-notes", "Kitchen notes", "food_setup", kitchen],
     ["structured.drinks", "Drinks", "food_setup", drinksText],
     ["structured.staff", "Staff", "staff", staffText],
     ["structured.setup", "Setup / decor", "equipment", setupText],
-    ["structured.timeline", "Timeline", "timeline", (doc) => parts(doc).timeline.map((row) => join([row.time, row.what, row.who])).join("; ")],
     ["structured.components", "Components", "summary", (doc) => parts(doc).components],
-    ["structured.custom", "Custom sections", "notes", (doc) => doc.customSections.map((section) => section.title).join("; ")],
-    ["structured.photos", "Photos", "layout", (doc) => doc.photos.map((photo) => photo.caption || "Photo").join("; ")],
+    ["structured.custom", "Custom sections", "notes", (doc) => doc.customSections.map((section) => [section.title, richText(section.content).trim()].filter(Boolean).join(": ")).join("; ")],
+    // A photo put in another's place reads the same, but is a change.
+    ["structured.photos", "Photos", "layout", (doc) => doc.photos.map((photo) => photo.caption || "Photo").join("; "), (doc) => doc.photos.map((photo) => photo.attachmentId).join()],
   ];
-  return compare.flatMap(([key, label, section, text]) => {
+  return compare.flatMap(([key, label, section, text, identity = text]) => {
     const from = text(before);
     const to = text(after);
-    return from === to ? [] : [{ key, label, section, from: clip(from), to: clip(to) }];
+    return from === to && identity(before) === identity(after) ? [] : [{ key, label, section, from: clip(from), to: clip(to) }];
   });
 }
-
-// The renderer's printout marks these headings as changed since approval.
-export const changedBeoParts = (fieldKeys: readonly string[]) => new Set(fieldKeys.filter((key) => key.startsWith("structured.")).map((key) => key.slice("structured.".length)));
 
 // --- API shapes --------------------------------------------------------------------
 
 // GET /api/events/:id/beo/structured: the editor's data, as the proposal editor's
-// context, with the BEO's state.
+// context.
 export const structuredBeoSchema = z.object({
   beoId: id,
+  // Names what the BEO itself held when this was read; Save sends it back, so
+  // nobody saves over a newer BEO.
+  revision: z.string(),
   context: structuredContextSchema,
-  status: z.enum(["working_on", "pending_approval", "approved"]),
-  approvedAt: z.string().nullable(),
   // A newer structured version of the proposal than the one it was built from.
   // Who saved that version and when, for the notice.
   proposalChanged: z.object({
@@ -258,10 +256,6 @@ export const structuredBeoSchema = z.object({
     savedBy: z.string(),
     savedAt: z.string(),
   }).nullable(),
-  // Changes since the last approval, marked.
-  changedSinceApproval: z.array(z.object({ key: z.string(), label: z.string(), section: z.enum(beoSections), from: z.string(), to: z.string(), changedAt: z.string(), changedBy: z.string() })),
-  // The last saved PDF (Documents), a short-lived link.
-  savedPdf: z.object({ attachmentId: id, fileName: z.string(), url: z.string().nullable(), versionNumber: z.number().int() }).nullable(),
   canEdit: z.boolean(),
   // The BEO note of each recipe on the BEO's lines, by recipe id,
   // for a line with no note ("Use recipe note").
@@ -269,26 +263,6 @@ export const structuredBeoSchema = z.object({
 });
 export type StructuredBeo = z.infer<typeof structuredBeoSchema>;
 
-// POST …/beo/structured/save: start (signed upload URL for the PDF), then
-// complete with the document once the PDF is stored.
-export const structuredBeoSaveStartSchema = z.object({ fileName: z.string().trim().min(1).max(200), size: z.number().int().positive().max(50_000_000) }).strict();
-export const structuredBeoSaveTicketSchema = z.object({ attachmentId: id, url: z.string(), headers: z.record(z.string(), z.string()) });
-export const structuredBeoSaveCompleteSchema = z.object({ attachmentId: id, document: structuredDocumentSchema }).strict();
-
-// The BEO's timeline is the event's timeline, edited in
-// the BEO editor's Timeline section. Its rows, in date and start order: the
-// time (with the date for a day other than the event's), what happens, and who
-// with the notes.
-type TimelineDayLike = {
-  date: string;
-  isEventDay: boolean;
-  entries: { id: string; startTime: string; activity: string; who: TimelineWho | null; notes: string }[];
-};
-export function beoTimelineRows(days: TimelineDayLike[]): BeoTimelineRow[] {
-  return days.flatMap((day) => day.entries.map((entry) => ({
-    id: entry.id,
-    time: day.isEventDay ? formatBusinessTime(entry.startTime) : `${formatBusinessDate(day.date)}, ${formatBusinessTime(entry.startTime)}`,
-    what: entry.activity,
-    who: [timelineWhoLabel(entry.who), entry.notes].filter(Boolean).join(" · "),
-  })));
-}
+// POST …/beo/structured/save: the document, with the revision it was opened at.
+export const structuredBeoSaveSchema = z.object({ revision: z.string().max(100), document: structuredDocumentSchema }).strict();
+export type StructuredBeoSave = z.infer<typeof structuredBeoSaveSchema>;

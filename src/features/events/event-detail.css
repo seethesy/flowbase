@@ -71,8 +71,6 @@
 :where(.page-grid[data-page-layout="events.detail"]) .field-value { font-size: 14px; }
 .event-facts { row-gap: 16px; }
 
-/* An empty value. */
-.not-set { color: var(--muted); font-weight: 400; }
 .event-header-readonly { min-height: 36px; display: inline-flex; align-items: center; }
 
 /* Under a Canceled event's status: why, and the way to its lead. */

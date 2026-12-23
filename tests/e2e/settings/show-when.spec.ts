@@ -39,6 +39,8 @@ test("Payments set to Status is at or after Confirmed: hidden at Pending, shown 
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
+  // Its lead moves to Closed, which asks about the missing payment first.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(viewBlock(page, KEY, "payments")).toBeVisible();
   // Still shown once the event is Finished.

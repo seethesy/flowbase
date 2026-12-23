@@ -21,9 +21,12 @@ const excluded = (column: string) => sql.raw(`excluded."${column}"`);
 // Everyone sees only their own notifications.
 
 type NotificationRow = typeof notifications.$inferSelect;
+// The type a stored notification counts as: "Proposal approved" is retired and
+// reads as an approval's decision.
+export const liveType = (type: NotificationRow["type"]): Notification["type"] => (type === "proposal_approved" ? "approval_decided" : type);
 const toNotification = (row: NotificationRow): Notification => ({
   id: row.id,
-  type: row.type,
+  type: liveType(row.type),
   title: row.title,
   body: row.body,
   link: row.link,

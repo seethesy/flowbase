@@ -5,7 +5,7 @@ import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, text, u
 import { type StoredLayoutDoc } from "../../../shared/layout";
 import { listKeys, storedSettingKeys } from "../../../shared/settings";
 import { importStatuses } from "../../../shared/imports";
-import { notificationTypes } from "../../../shared/notifications";
+import { storedNotificationTypes } from "../../../shared/notifications";
 import { deletableEntities } from "../../../shared/deletions";
 import { areaNoteKeys } from "../../../shared/area-notes";
 import { fieldRecordTypes } from "../../../shared/field-availability";
@@ -211,7 +211,7 @@ export const notifications = pgTable(
   {
     ...baseColumns(),
     userId: uuid("user_id").notNull(),
-    type: text("type", { enum: notificationTypes }).notNull(),
+    type: text("type", { enum: storedNotificationTypes }).notNull(),
     title: text("title").notNull(),
     body: text("body").notNull().default(""),
     link: text("link"),
@@ -225,7 +225,7 @@ export const notifications = pgTable(
       table.userId,
     ),
     index("notifications_user_created_idx").on(table.userId, table.createdAt),
-    oneOf("notifications_type_check", table.type, notificationTypes),
+    oneOf("notifications_type_check", table.type, storedNotificationTypes),
   ],
 ).enableRLS();
 // Email and SMS choices per user and notification type. No row means off.
@@ -234,7 +234,7 @@ export const notificationPreferences = pgTable(
   {
     ...baseColumns(),
     userId: uuid("user_id").notNull(),
-    type: text("type", { enum: notificationTypes }).notNull(),
+    type: text("type", { enum: storedNotificationTypes }).notNull(),
     email: boolean("email").notNull(),
     sms: boolean("sms").notNull().default(false),
   },
@@ -243,7 +243,7 @@ export const notificationPreferences = pgTable(
       table.userId,
       table.type,
     ),
-    oneOf("notification_preferences_type_check", table.type, notificationTypes),
+    oneOf("notification_preferences_type_check", table.type, storedNotificationTypes),
   ],
 ).enableRLS();
 // Stub SMS delivery log. A provider can later replace the recorder while keeping

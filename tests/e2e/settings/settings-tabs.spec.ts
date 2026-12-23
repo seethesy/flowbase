@@ -218,25 +218,6 @@ test("Company profile, Defaults, SMS and My notifications each save on their own
   await expect(page.getByLabel("Monthly SMS cap")).toHaveValue("321");
 });
 
-// BEO key fields is a checklist of field names; it saves the same
-// keys as the old one-key-per-line box.
-test("BEO key fields is a checklist that saves the field keys", async ({ page }) => {
-  await page.goto("/#/company-settings/company?tab=defaults");
-  const fields = page.getByRole("group", { name: "BEO key fields" });
-  for (const name of ["Date and time", "Location", "Guest count", "Menu"])
-    await expect(fields.getByRole("checkbox", { name, exact: true })).toBeChecked();
-  await expect(fields.getByRole("checkbox", { name: "Dress code", exact: true })).not.toBeChecked();
-  await fields.getByRole("checkbox", { name: "Dress code", exact: true }).check();
-  await fields.getByRole("checkbox", { name: "Menu", exact: true }).uncheck();
-  const saved = page.waitForRequest((r) => r.url().endsWith("/api/settings/defaults") && r.method() === "PUT");
-  await page.getByRole("button", { name: "Save defaults" }).click();
-  expect((await saved).postDataJSON().beoKeyFields).toEqual(["date_time", "location", "guest_count", "dress_code"]);
-  await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
-  await page.reload();
-  await expect(fields.getByRole("checkbox", { name: "Dress code", exact: true })).toBeChecked();
-  await expect(fields.getByRole("checkbox", { name: "Menu", exact: true })).not.toBeChecked();
-});
-
 // Leaving a sub-tab with unsaved changes asks first; Keep editing
 // stays with the draft, Discard opens the other sub-tab without saving.
 test("leaving a Company sub-tab with unsaved changes asks first", async ({ page }) => {

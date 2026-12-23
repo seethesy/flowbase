@@ -2,19 +2,17 @@ import type { ReactNode } from "react";
 import type { Actor } from "../../../shared/access";
 import type { Lead, LeadStatus } from "../../../shared/leads";
 import { mayOverrideLeadStatus } from "../../../shared/policy";
-import type { PaymentMethod } from "../../../shared/payments";
 import { T } from "../../app/copy";
 import { showToast } from "../../components/shared/toast";
 import { leadsApi } from "../../services/leads";
 import { usageStep } from "../../app/usage";
 import { confirmLost } from "../events/record-confirm";
-import { useUnsentCheck } from "../events/unsent-check";
+import { useLeadMove, type LeadMoveAnswers } from "./lead-move";
 
-// A person changing a lead's status, the same way wherever it is picked:
-// Lost asks to confirm with an optional reason; Closing asks for an optional
-// payment method; P Sent and Closed ask first when no proposal is sent or no
-// payment recorded. A change that makes the lead's event (the first move to
-// Closing or Closed) says "Event created", with Open going to the event.
+// A person changing a lead's status, the same way wherever it is picked, with
+// the questions lead-move.tsx asks. A change that makes the lead's event (the
+// first move to Closing or Closed) says "Event created", with Open going to
+// the event.
 // Several leads moved at once (a list's selection) ask only Lost's question,
 // once for them all, and say how many events were made.
 
@@ -59,28 +57,17 @@ export function useLeadStatusChange({ onSaved, onError }: {
   // backed out of Lost's question. onSaved isn't called: reload once.
   changeMany: (leads: readonly ManyLead[], status: LeadStatus, options?: { override?: (lead: ManyLead) => boolean }) => Promise<Lead[] | null>;
   // The question a change is waiting on; render it once on the screen.
-  alert: ReactNode;
+  dialog: ReactNode;
 } {
-  const unsent = useUnsentCheck();
+  const moves = useLeadMove(onError);
   const change = async (lead: Pick<Lead, "id" | "name"> & Partial<Pick<Lead, "firstRespondedAt">>, status: LeadStatus, options: { override?: boolean } = {}) => {
     onError("");
-    const save = async (extras: { reason?: string; paymentMethod?: PaymentMethod | null }) => {
-      try {
-        const saved = await leadsApi.setStatus(lead.id, { status, ...extras, ...(options.override && { override: true }) });
-        if (saved.eventCreated) showToast(eventCreatedToast(saved.eventCreated));
-        noteFirstResponse(lead, saved);
-        onSaved(saved);
-      } catch (cause) {
-        onError((cause as Error).message);
-      }
-    };
-    if (status === "lost") {
-      const reason = await confirmLost({ name: lead.name || "Unnamed lead" });
-      if (reason === null) return;
-      await save({ reason });
-      return;
-    }
-    await unsent.check(lead.id, status, ({ paymentMethod }) => void save({ paymentMethod }));
+    await moves.move(lead, status, async (answers: LeadMoveAnswers) => {
+      const saved = await leadsApi.setStatus(lead.id, { status, ...answers, ...(options.override && { override: true }) });
+      if (saved.eventCreated) showToast(eventCreatedToast(saved.eventCreated));
+      noteFirstResponse(lead, saved);
+      onSaved(saved);
+    });
   };
   const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean } = {}) => {
     onError("");
@@ -97,5 +84,5 @@ export function useLeadStatusChange({ onSaved, onError }: {
     if (failed) onError((failed.reason as Error).message);
     return saved;
   };
-  return { change, changeMany, alert: unsent.alert };
+  return { change, changeMany, dialog: moves.dialog };
 }

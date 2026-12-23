@@ -30,16 +30,20 @@ test("a new client reaches the lead's proposal and the event's BEO, and the BEO'
   // The event's BEO card is on its Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await page.getByRole("link", { name: "Open BEO", exact: true }).click();
-  await page.locator('[data-page-header="beo.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
-  const summary = page.locator('.beo-section[data-section="summary"]');
-  await expect(summary).toContainText("Maple Studio");
+  await page.locator('[data-block-id="document"]').getByRole("link", { name: "Edit", exact: true }).click();
+  const summary = page.getByRole("region", { name: "Event summary", exact: true });
+  await expect(summary.getByRole("combobox", { name: "Client" })).toHaveText("Maple Studio");
 
-  // The guest count edited in the BEO editor is the record's.
-  await page.getByRole("button", { name: "Edit summary times, setup details and notes" }).click();
-  await page.getByLabel("Guests").fill("150");
-  await page.locator(".beo-edit").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(summary).toContainText("150");
-  const guests = await browserDb(async (db) =>
+  // The guest count edited in the BEO editor is the event's, saved as it is left.
+  const count = summary.getByLabel("# of Guests");
+  await expect(count).toBeEnabled();
+  await count.fill("150");
+  await count.blur();
+  const guests = () => browserDb(async (db) =>
     (await db.select({ guestCount: s.events.guestCount }).from(s.events).where(eq(s.events.id, fallGala().id)))[0].guestCount);
-  expect(guests).toBe(150);
+  await expect.poll(guests).toBe(150);
+  // And the event's is the BEO's.
+  await browserDb((db) => db.update(s.events).set({ guestCount: 160 }).where(eq(s.events.id, fallGala().id)));
+  await page.reload();
+  await expect(summary.getByLabel("# of Guests")).toHaveValue("160");
 });

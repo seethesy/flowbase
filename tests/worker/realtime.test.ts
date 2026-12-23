@@ -84,6 +84,7 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   app.delete("/api/proposals/:id/edit-lock", (c) => c.json({ ok: true }));
   app.post("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
   app.delete("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
+  app.post("/api/offline-beos", (c) => c.json({ ok: true }));
   app.post("/api/imports/dry-run", (c) => c.json({ ok: true }));
   app.post("/api/unmapped-things", (c) => c.json({ ok: true }));
   return app;
@@ -190,6 +191,8 @@ it("sends no ping for tracker sessions, previews, editor locks and no-op writes"
     ["/api/proposals/1/edit-lock", "DELETE"],
     ["/api/events/1/beo/structured/edit-lock", "POST"],
     ["/api/events/1/beo/structured/edit-lock", "DELETE"],
+    // Asking for the BEOs kept on a device only reads.
+    ["/api/offline-beos", "POST"],
     ["/api/imports/dry-run", "POST"],
   ]) {
     const response = await app.request(path, { method });
@@ -211,11 +214,10 @@ it("covers role, status and permission changes with the areas sessions re-check"
   expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003/status")).toEqual(
     expect.arrayContaining(["leads", "clients", "events"]),
   );
-  // Moving or signing a proposal moves its lead, which can make the lead's event.
-  const proposal = "/api/proposals/36000000-0000-4000-8000-000000000003";
-  for (const path of [`${proposal}/stage`, `${proposal}/import-stage`, `${proposal}/contracts`])
-    expect(routeAreas(path), path).toEqual(expect.arrayContaining(["proposals", "leads", "events", "clients", "tasks", "sales"]));
-  expect(routeAreas(proposal)).toEqual(["proposals", "leads", "events", "sales"]);
+  // A lead's move records on its proposal when it was sent and its contract.
+  for (const path of ["/api/leads/36000000-0000-4000-8000-000000000003/status", "/api/events/36000000-0000-4000-8000-000000000003/status"])
+    expect(routeAreas(path), path).toEqual(expect.arrayContaining(["proposals", "leads", "events", "tasks", "sales"]));
+  expect(routeAreas("/api/proposals/36000000-0000-4000-8000-000000000003")).toEqual(["proposals", "leads", "events", "sales"]);
 });
 
 // Every router mounted in worker/app.ts: a write either names the areas it
@@ -229,6 +231,7 @@ const MOUNTS_WITHOUT_AREAS: Record<string, "reads only" | "pings nobody"> = {
   "/api/home": "pings nobody",
   "/api/messages": "pings nobody",
   "/api/notifications": "pings nobody",
+  "/api/offline-beos": "pings nobody",
   "/api/transcribe": "pings nobody",
 };
 function unmapped(app: ReturnType<typeof createApp>) {

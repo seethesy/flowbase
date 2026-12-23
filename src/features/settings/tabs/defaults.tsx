@@ -8,7 +8,6 @@ import { LabelT, T, useCopy } from "../../../app/copy";
 import { businessDefaultsSchema, timeIntervalChoices, type BusinessDefaults } from "../../../../shared/settings";
 import { ratioBasisLabels, ratioBasisSchema } from "../../../../shared/inventory";
 import { notificationCatalog, notificationTypes } from "../../../../shared/notifications";
-import { beoFieldChoices } from "../../../../shared/beo";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
 import { staffApi } from "../../../services/staff";
 import { cardFields, cardChanged, draftOf, mergeCard, valuesOf, type DefaultsCard, type DefaultsDraft, type NumberKey } from "../defaults-draft";
@@ -87,10 +86,6 @@ export function DefaultsCard() {
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true });
   const { draft, set, save, submit, dirty } = useCardDraft("defaults");
   const number = (key: NumberKey) => ({ value: draft[key], onChange: (value: string) => set(key, value) });
-  // Every BEO field by name, and any saved key no field has any more
-  // (kept as it is, so a save keeps the same keys).
-  const keyChoices = [...beoFieldChoices,
-    ...draft.beoKeyFields.filter((key) => !beoFieldChoices.some((choice) => choice.key === key)).map((key) => ({ key, label: key }))];
   return (
     <Section title={<T id="settings.default-settings.defaults">Defaults</T>} collapsible>
       <form className="settings-form" noValidate onSubmit={(e) => submit(e, "Defaults saved.")}>
@@ -140,9 +135,6 @@ export function DefaultsCard() {
           <SettingsFieldBox id="production-escalation"><NumberField {...number("productionEscalationHours")} min={1}
             label={<T id="settings.default-settings.production-escalation-hours">Production escalation hours</T>}
             hint={<T id="settings.default-settings.production-escalation-hours-hint">Hours before an unaddressed production alert reaches the Sales Manager.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="beo-approval-warning"><NumberField {...number("beoApprovalDays")}
-            label={<T id="settings.default-settings.beo-approval-warning-days">BEO approval warning days</T>}
-            hint={<T id="settings.default-settings.beo-approval-warning-days-hint">Days before an event that a BEO not yet approved raises a production alert.</T>} /></SettingsFieldBox>
           <SettingsFieldBox id="balance-warning"><NumberField {...number("balanceWarningDays")}
             label={<T id="settings.default-settings.balance-warning-days">Balance warning days</T>}
             hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises an urgent alert.</T>} /></SettingsFieldBox>
@@ -167,23 +159,6 @@ export function DefaultsCard() {
             onChange={(e) => set("paymentTerms", e.target.value)}
           />
         </FormField></SettingsFieldBox>
-        <SettingsFieldBox id="beo-key-fields"><fieldset className="settings-urgent beo-key-fields">
-          <legend><T id="settings.default-settings.beo-key-fields">BEO key fields</T></legend>
-          <p className="settings-hint"><T id="settings.default-settings.beo-key-fields-hint">A change to a checked field sends an approved BEO back for approval.</T></p>
-          {keyChoices.map((choice) => (
-            <label key={choice.key}>
-              <RoundCheck
-                checked={draft.beoKeyFields.includes(choice.key)}
-                onChange={(e) =>
-                  set("beoKeyFields", e.target.checked
-                    ? keyChoices.map((each) => each.key).filter((key) => key === choice.key || draft.beoKeyFields.includes(key))
-                    : draft.beoKeyFields.filter((key) => key !== choice.key))
-                }
-              />
-              <LabelT id="settings.default-settings.beo-field" value={choice.key}>{choice.label}</LabelT>
-            </label>
-          ))}
-        </fieldset></SettingsFieldBox>
         <SettingsFieldBox id="cleanup-template"><FormField label={<T id="settings.default-settings.beo-cleanup-checklist-template">BEO cleanup checklist template</T>} hint={<T id="settings.default-settings.one-section-per-line-items">One section per line, items separated by semicolons (Kitchen: wipe counters; empty fridge). Copied into each new BEO.</T>}>
           <textarea
             rows={5}

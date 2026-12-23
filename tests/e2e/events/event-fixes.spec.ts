@@ -74,7 +74,7 @@ test("Production Lead and Assistants change in Event details and show on the BEO
   await expect(details).toContainText(staffer.name);
   // The BEO reads the same data.
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
-  await expect(page.locator('[data-block-id="beo-facts"]')).toContainText(kitchenLead.name);
+  await expect(page.locator('[data-block-id="document"] svg.document-preview-page').getByText(kitchenLead.name).first()).toBeVisible();
 });
 
 databaseTest("a Salesperson sees their salesperson read-only in Edit", async ({ page }) => {
@@ -150,44 +150,41 @@ test("the Admin adds the Archive column to Events › Overview; a row's Archive 
   await expect.poll(async () => (await eventRow()).archivedAt).toBeNull();
 });
 
-test("Lost from the lead page asks first; no reason is needed, and a typed one is kept", async ({ page }) => {
+test("Lost from the lead page asks why first, and keeps the reason", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const maya = lead({ name: "Maya Ortiz", status: "pitching" });
-  const noah = lead({ name: "Noah Kim", status: "pitching" });
-  await seedLeads([maya, noah]);
+  await seedLeads([maya]);
   const leadRow = async (id: string) => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, id))))[0];
-  // Cancel keeps the status; an empty reason saves Lost.
+  // Cancel keeps the status, and so does an empty reason.
   await page.goto(`/#/leads/${maya.id}`);
   const status = page.locator("#main-content").getByRole("combobox", { name: "Lead status" });
   await choose(status, { label: "Lost" });
   const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
-  await expect(ask.getByRole("textbox", { name: "Reason (optional)" })).toBeVisible();
+  await expect(ask.getByRole("textbox", { name: "Why was it lost?" })).toBeVisible();
   await expectNoCrowding(ask);
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);
   expect((await leadRow(maya.id)).status).toBe("pitching");
   await choose(status, { label: "Lost" });
+  await expect(ask.getByRole("button", { name: "Mark lost", exact: true })).toBeDisabled();
+  expect((await leadRow(maya.id)).status).toBe("pitching");
+  await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Chose a smaller venue");
   await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "lost");
-  await expect.poll(async () => (await leadRow(maya.id)).status).toBe("lost");
-  // A typed reason is kept.
-  await page.goto(`/#/leads/${noah.id}`);
-  await choose(page.locator("#main-content").getByRole("combobox", { name: "Lead status" }), { label: "Lost" });
-  const second = page.getByRole("alertdialog", { name: "Mark Noah Kim as Lost?" });
-  await second.getByRole("textbox", { name: "Reason (optional)" }).fill("Chose a smaller venue");
-  await second.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect.poll(async () => {
-    const saved = await leadRow(noah.id);
+    const saved = await leadRow(maya.id);
     return [saved.status, saved.lostReason];
   }).toEqual(["lost", "Chose a smaller venue"]);
 });
 
-test("Lost from the lead inbox asks first, with no reason", async ({ page }) => {
+test("Lost from the lead inbox asks why first", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await page.goto("/#/leads");
   await choose(page.getByRole("combobox", { name: "Status for Maya Ortiz" }), { label: "Lost" });
-  await page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" }).getByRole("button", { name: "Mark lost", exact: true }).click();
+  const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
+  await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked elsewhere");
+  await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].status).toBe("lost");
 });
 

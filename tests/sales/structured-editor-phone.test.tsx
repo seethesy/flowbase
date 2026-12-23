@@ -5,11 +5,15 @@ import { DetailDrawer } from "../../src/components/shared";
 import { PhoneRow, SheetActions } from "../../src/features/sales/structured-editor/editor-chrome";
 import { blankCustomSection, proposalChips } from "../../src/features/sales/structured-editor/structured-editor";
 import { beoChips } from "../../src/features/beo/structured-beo-editor";
+import { beoEditorSections } from "../../shared/beo-document";
+import { structuredDocumentSchema } from "../../shared/structured-document";
 
 // The structured proposal and BEO editors on a phone. The
 // section chips follow the template's order; a row's sheet rises from the
 // bottom with a grip and its buttons; a row has "⋯" only while it can be
 // edited. Synthetic names only.
+
+const ID = "00000000-0000-4000-8000-000000000001";
 
 describe("the phone's section chips", () => {
   it("are Details, Team, Catering, Drinks, Staffing, Rentals, then each custom section by its name", () => {
@@ -29,7 +33,8 @@ describe("the phone's section chips", () => {
 describe("the BEO's section chips on a phone", () => {
   it("are Summary, Menu, Drinks, Staff, Setup, Timeline, Photos, then each custom section by its name", () => {
     const parking = { ...blankCustomSection(), id: "parking", title: "Synthetic parking note" };
-    const chips = beoChips(baseBeoContent().blocks, [parking]);
+    const document = structuredDocumentSchema.parse({ documentType: "beo", templateId: ID, templateVersionId: ID, templateVersion: 1, beo: {} });
+    const chips = beoChips(beoEditorSections(baseBeoContent().blocks, document), [parking]);
     expect(chips.map((chip) => chip.id)).toEqual([
       "beo-summary", "beo-menu", "beo-drinks", "beo-staff", "beo-setup", "beo-timeline", "beo-photos", "custom-parking",
     ]);

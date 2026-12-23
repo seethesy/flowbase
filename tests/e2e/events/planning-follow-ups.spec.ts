@@ -26,6 +26,8 @@ test("moving the event to Confirmed runs the preparation steps and creates a BEO
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
+  // Its lead moves to Closed, which asks about the missing payment first.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await browserDb(async (db) => {
     const registry = createJobRegistry();

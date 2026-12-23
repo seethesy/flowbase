@@ -8,6 +8,7 @@ import { EmptyState, ErrorText, LoadingSkeleton, PageHeader, TableScroll, Record
 import { attachmentsApi } from "../../services/attachments";
 import { leadsFinancialsApi } from "../../services/leads-financials";
 import { formatCents, scheduleKindLabels } from "../../../shared/payments";
+import { proposalPath } from "../../../shared/proposals";
 import { formatBusinessDate } from "../../../shared/time";
 
 // An empty list says where its rows come from.
@@ -17,10 +18,11 @@ const fromProposals = <EmptyState title={<T id="leads.financials.empty">Signed p
 export function ContractsPage() {
   const contracts = useResource(["contracts", "all"], leadsFinancialsApi.contracts);
   const [fileError, setFileError] = useState("");
-  const openFile = async (eventId: string, attachmentId: string) => {
+  const openFile = async ({ leadId, eventId, attachmentId }: { leadId: string; eventId: string; attachmentId: string | null }) => {
     const tab = window.open("", "_blank");
     try {
-      const file = (await attachmentsApi.list("event", eventId)).find((item) => item.id === attachmentId);
+      const of = async (kind: "lead" | "event", id: string) => (await attachmentsApi.list(kind, id)).find((item) => item.id === attachmentId);
+      const file = (await of("lead", leadId)) ?? (await of("event", eventId));
       if (!file?.urls.original) throw new Error("Contract file is unavailable.");
       if (tab) { tab.opener = null; tab.location.href = file.urls.original; }
       else window.open(file.urls.original, "_blank", "noopener,noreferrer");
@@ -32,11 +34,13 @@ export function ContractsPage() {
       <ErrorText message={contracts.error ?? fileError} />
       {!contracts.data ? <LoadingSkeleton /> : <div className="table-card"><TableScroll><table>
         <thead><tr><th><T id="leads.contracts.event">Event</T></th><th><T id="leads.contracts.client">Client</T></th>
+          <th><T id="leads.contracts.proposal">Proposal</T></th>
           <th><T id="leads.contracts.signed">Signed</T></th><th><T id="leads.contracts.file">Contract file</T></th>
           <th><T id="leads.contracts.addendums">Open addendums</T></th></tr></thead>
         <tbody>{contracts.data.map((row) => <tr key={row.id}>
           <td><RecordBubble kind="event" id={row.eventId}>{row.eventTitle}</RecordBubble></td><td>{row.clientName ?? "—"}</td>
-          <td>{formatBusinessDate(row.signedAt)}</td><td>{row.attachmentId ? <button type="button" onClick={() => void openFile(row.eventId, row.attachmentId!)}><T id="leads.contracts.open-file">Open file</T></button> : "—"}</td>
+          <td><RecordBubble kind="proposal" id={row.proposalId} to={proposalPath(row.proposalId)}>{row.proposalTitle}</RecordBubble></td>
+          <td>{formatBusinessDate(row.signedAt)}</td><td>{row.attachmentId ? <button type="button" onClick={() => void openFile(row)}><T id="leads.contracts.open-file">Open file</T></button> : "—"}</td>
           {/* record-link-ok: a count, not a name */}
           <td><Link to={`/events/${row.eventId}`}>{row.openAddendums}</Link></td>
         </tr>)}</tbody>

@@ -123,10 +123,9 @@ it("has no Convert step and no separate events for a lead", async () => {
   expect((await app.request(`/api/leads/${id}/events`, post({}), env)).status).toBe(404);
 });
 
-it("takes Lost without a reason, and refuses other statuses before touching the database", async () => {
-  // No reason is required to mark a lead lost.
+it("refuses Lost without a reason, and other statuses, before touching the database", async () => {
   for (const body of [{ status: "lost" }, { status: "lost", reason: "   " }])
-    expect(leadStatusChangeSchema.safeParse(body)).toMatchObject({ success: true, data: { status: "lost", reason: "" } });
+    expect(leadStatusChangeSchema.safeParse(body).success).toBe(false);
   const { mock, withDb } = mockDb();
   const app = createApp({ withDb, resolveActor: async () => actor("admin") });
   // Statuses outside the shared pipeline are refused.

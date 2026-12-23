@@ -87,6 +87,26 @@ it("reminds each assigned person to open the BEO offline once the day before", a
   expect(jobs[0].idempotencyKey).toContain(`${eventId}:2026-11-14:${lead}`);
 });
 
+it("raises BEO missing for an event close to its date that has none, and nothing about a BEO it has", async () => {
+  const alerts = async () => (await db.select().from(s.jobs).where(eq(s.jobs.type, "event:production.alert_raised")))
+    .map((job) => (job.payload as { title: string }).title).filter((title) => title.includes("BEO"));
+  // Four days before it, there is still time.
+  await scanProductionAlerts(db, new Date("2026-11-10T16:00:00.000Z"));
+  expect(await alerts()).toEqual([]);
+  await scanProductionAlerts(db, now);
+  await scanProductionAlerts(db, now);
+  expect(await alerts()).toEqual(["BEO missing: Autumn event"]);
+
+  await db.delete(s.jobs);
+  const [beo] = await db.insert(s.beos).values({ eventId }).returning();
+  await scanProductionAlerts(db, now);
+  expect(await alerts()).toEqual([]);
+  // A deleted BEO is no BEO.
+  await db.update(s.beos).set({ archivedAt: now }).where(eq(s.beos.id, beo.id));
+  await scanProductionAlerts(db, now);
+  expect(await alerts()).toEqual(["BEO missing: Autumn event"]);
+});
+
 it("records a readiness answer and reopens it when the source changes", async () => {
   const actor = { userId: lead, role: "staff" as const };
   const [pull] = await db.insert(s.pullLists).values({ eventId }).returning();

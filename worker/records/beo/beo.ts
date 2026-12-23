@@ -1,20 +1,16 @@
-import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   beoFields,
   beoSectionSchema,
   diffBeoFields,
   snapshotOfFields,
-  touchesKeyField,
   type BeoChange,
   type BeoContact,
   type BeoContent,
-  type BeoNotesInput,
+  type BeoFieldChange,
   type BeoView,
-  type OfflineBeos,
-  OFFLINE_BEO_DAYS,
 } from "../../../shared/beo";
-import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/event-staff";
 import { timelineWhoLabel, type EventTimeline } from "../../../shared/event-timeline";
 import type { FlowEvent } from "../../../shared/core-records";
@@ -25,9 +21,8 @@ import {
   beoChanges,
   beos,
   clientContacts,
-  eventShifts,
+  deletions,
   events,
-  eventStaffSlots,
   proposals,
   proposalVersions,
   truckAssignments,
@@ -37,24 +32,22 @@ import {
   venues,
 } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
-import { emitDomainEvent } from "../../jobs/queue";
 import { can, projectBeo } from "../../policy";
-import { closeForDeletedSubject, decideApproval, registerApprovalSubject, requestApproval } from "../inventory/approvals";
 import { writeAudit } from "../../audit/log";
 import { businessDefaults, loadParts, noParts, partsContent, seedParts, type BeoParts } from "./beo-parts";
 import { groupBy, indexBy } from "../core/paging";
 import { rostersOf } from "../events/event-staff";
 import { timelinesOf } from "../events/event-timeline";
-import { eventChangedEffects, eventSnapshot, findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../events/events";
+import { findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../events/events";
 import { kitchenMenusOf } from "../kitchen/kitchen-menu";
 import { pullListsOf } from "../events/pull-list";
 import { beoDrinksOf } from "../events/drinks";
-import type { Bindings } from "../../bindings";
-import { structuredBeoPdfs } from "./beo-structured";
+import { requestBeoPdf, setBeoPdfArchived } from "./beo-documents";
 
-// The banquet event order (144, 148). The content is assembled live from
-// the event's records; the beos row keeps the approval state and a snapshot of the
-// field values, and syncBeo compares the two to log changes made after approval.
+// The banquet event order (144, 148): one per event, always current. The
+// content is assembled live from the event's records; the beos row keeps the
+// BEO's own parts and a snapshot of the field values, and syncBeo compares the
+// two to log every change.
 
 type BeoRow = typeof beos.$inferSelect;
 
@@ -330,15 +323,11 @@ function byLocation<L extends { sectionName: string | null }>(lines: L[]) {
   return groups;
 }
 
-// The key fields from business settings.
-async function keyFieldSetting(tx: DbLike) {
-  return (await businessDefaults(tx)).beoKeyFields;
-}
-
-// Compares the BEO's fields with the snapshot from the last check and records what
-// changed. Called inside the transaction of anything that edits the BEO's own
-// text, and after any other write under /api/events/<id> (worker/beo-sync.ts), so
-// a missed check is caught by the next one. Does nothing when the event has no BEO.
+// Compares the BEO's fields with the snapshot from the last check, records what
+// changed (field, old, new, who, when) and has the saved PDF made again. Called
+// inside the transaction of anything that edits the BEO's own text, and after any
+// other write under /api/events/<id> (worker/beo-sync.ts), so a missed check is
+// caught by the next one. Does nothing when the event has no BEO.
 // The answer's `changed` says whether it recorded a change.
 export async function syncBeo(tx: DbLike, actor: Actor, eventId: string) {
   const beo = await findBeo(tx, eventId, true);
@@ -346,46 +335,45 @@ export async function syncBeo(tx: DbLike, actor: Actor, eventId: string) {
   const fields = beoFields(await assembleBeo(tx, actor, eventId, beo));
   const changes = diffBeoFields(beo.snapshot, fields);
   if (!changes.length) return { ...beo, changed: false };
-  const wasApproved = beo.status === "approved";
-  // Key fields send an approved BEO back to "working on".
-  const returned = wasApproved && touchesKeyField(changes, await keyFieldSetting(tx));
   await tx
     .update(beos)
     .set({
       snapshot: snapshotOfFields(fields),
-      status: returned ? "working_on" : beo.status,
       updatedBy: actor.userId,
     })
     .where(eq(beos.id, beo.id));
-  // Once approved, every edit is logged (field, old, new, who, when) and stays
-  // marked until the next approval.
-  if (beo.approvedAt)
-    await tx.insert(beoChanges).values(
-      changes.map((change) => ({
-        beoId: beo.id,
-        eventId,
-        fieldKey: change.key,
-        fieldLabel: change.label,
-        section: change.section,
-        oldValue: change.from,
-        newValue: change.to,
-        changedBy: actor.userId,
-        createdBy: actor.userId,
-        updatedBy: actor.userId,
-      })),
-    );
-  if (wasApproved)
-    await emitDomainEvent(tx, {
-      name: "beo.changed_after_approval",
-      entityId: eventId,
-      data: {
-        beoId: beo.id,
-        actorId: actor.userId,
-        fields: changes.map((change) => change.label),
-        returnedToWorkingOn: returned,
-      },
-    });
-  return { ...beo, status: returned ? ("working_on" as const) : beo.status, changed: true };
+  await logBeoChanges(tx, actor, beo, changes);
+  await requestBeoPdf(tx, beo.id);
+  return { ...beo, changed: true };
+}
+
+// The change log's rows for one edit, one per field or part that changed.
+export async function logBeoChanges(tx: DbLike, actor: Actor, beo: Pick<BeoRow, "id" | "eventId">, changes: readonly BeoFieldChange[]) {
+  if (!changes.length) return;
+  await tx.insert(beoChanges).values(
+    changes.map((change) => ({
+      beoId: beo.id,
+      eventId: beo.eventId,
+      fieldKey: change.key,
+      fieldLabel: change.label,
+      section: change.section,
+      oldValue: change.from,
+      newValue: change.to,
+      changedBy: actor.userId,
+      createdBy: actor.userId,
+      updatedBy: actor.userId,
+    })),
+  );
+}
+
+// The BEO's fields as they are now become the ones later edits are compared
+// with, with nothing logged: how a BEO starts.
+export async function startBeoLog(tx: DbLike, actor: Actor, eventId: string) {
+  const beo = await findBeo(tx, eventId, true);
+  if (!beo) return;
+  const fields = beoFields(await assembleBeo(tx, actor, eventId, beo));
+  await tx.update(beos).set({ snapshot: snapshotOfFields(fields) }).where(eq(beos.id, beo.id));
+  await requestBeoPdf(tx, beo.id);
 }
 
 async function personNames(tx: DbLike, ids: (string | null)[]) {
@@ -397,16 +385,18 @@ async function personNames(tx: DbLike, ids: (string | null)[]) {
 }
 
 // The BEO as this reader may see it. 404 unless they can open the event.
-export async function getBeo(db: DbLike, actor: Actor, eventId: string, env: Partial<Bindings> = {}): Promise<BeoView> {
+export async function getBeo(db: DbLike, actor: Actor, eventId: string): Promise<BeoView> {
   await findVisibleEvent(db, actor, eventId);
-  return (await beoViews(db, actor, [eventId], env)).get(eventId)!;
+  return (await beoViews(db, actor, [eventId], null)).get(eventId)!;
 }
 
-const CHANGES_SHOWN = 100;
+// How many of each BEO's changes a copy kept on a device carries; the BEO's own
+// page has them all.
+const OFFLINE_CHANGES = 100;
 
 // The BEOs of events the caller has already checked the actor may open, each as
 // this reader may see it, by event id, in a fixed number of queries.
-async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Partial<Bindings>): Promise<Map<string, BeoView>> {
+export async function beoViews(db: DbLike, actor: Actor, eventIds: string[], changesEach: number | null = OFFLINE_CHANGES): Promise<Map<string, BeoView>> {
   if (!eventIds.length) return new Map();
   const beoRows = await db.select().from(beos).where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
   const beoByEvent = indexBy(beoRows, (beo) => beo.eventId);
@@ -421,14 +411,12 @@ async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Parti
     .where(and(inArray(beoChanges.beoId, beoRows.map((beo) => beo.id)), isNull(beoChanges.archivedAt)))
     .as("ranked");
   const changeRows = beoRows.length
-    ? await db.select().from(ranked).where(lte(ranked.rank, CHANGES_SHOWN)).orderBy(desc(ranked.createdAt), desc(ranked.id))
+    ? await db.select().from(ranked).where(changesEach === null ? undefined : lte(ranked.rank, changesEach)).orderBy(desc(ranked.createdAt), desc(ranked.id))
     : [];
   const changesByBeo = groupBy(changeRows, (row) => row.beoId);
-  const [names, keyFields, sources, pdfs] = await Promise.all([
-    personNames(db, [...beoRows.map((beo) => beo.approvedBy), ...changeRows.map((row) => row.changedBy)]),
-    keyFieldSetting(db),
+  const [names, sources] = await Promise.all([
+    personNames(db, changeRows.map((row) => row.changedBy)),
     beoSources(db, actor, beoRows),
-    structuredBeoPdfs(db, env, beoRows),
   ]);
   const person = (id: string | null) => (id ? { id, name: names.get(id) ?? "" } : null);
   const canEdit = can(actor, "events.write");
@@ -445,34 +433,16 @@ async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Parti
       to: row.newValue,
       changedBy: person(row.changedBy),
       changedAt: row.createdAt.toISOString(),
-      marked: row.marked,
     }));
-    const marked = new Map<string, BeoChange>();
-    for (const change of changes) if (change.marked && !marked.has(change.fieldKey)) marked.set(change.fieldKey, change);
     return [eventId, {
       eventId,
       exists: Boolean(beo),
       id: beo?.id ?? null,
-      status: beo?.status ?? null,
-      approvedAt: beo?.approvedAt?.toISOString() ?? null,
-      approvedBy: person(beo?.approvedBy ?? null),
       content: projectBeo(actor, content),
-      changedFields: [...marked.values()].map((change) => ({
-        key: change.fieldKey,
-        label: change.fieldLabel,
-        section: change.section,
-      })),
       changes,
-      keyFields,
       canEdit,
-      canApprove: can(actor, "beos.approve"),
-      canRequestApproval: canEdit && beo?.status === "working_on",
       canCheckOff: Boolean(beo),
       source: (beo && sources.get(beo.id)) ?? null,
-      // Built from a structured proposal: it opens in the structured
-      // editor; Print and offline reading use its saved PDF.
-      structured: Boolean(beo?.document),
-      savedPdf: pdfs.get(eventId) ?? null,
     }];
   }));
 }
@@ -499,8 +469,7 @@ async function beoSources(db: DbLike, actor: Actor, rows: BeoRow[]): Promise<Map
   }));
 }
 
-// Generates the BEO. It starts as "working on". Asking again answers
-// the BEO that is already there.
+// Generates the BEO. Asking again answers the BEO that is already there.
 export async function createBeo(db: Db, actor: Actor, eventId: string): Promise<BeoView> {
   if (!can(actor, "events.write")) throw forbidden();
   await db.transaction(async (tx) => {
@@ -511,27 +480,25 @@ export async function createBeo(db: Db, actor: Actor, eventId: string): Promise<
 }
 
 // Used by the planning job and the explicit BEO action. A retry preserves the
-// existing draft, its edits and approval history. `userId` owns the draft;
-// null when no person stands behind it (the system booked an event that has
-// no salesperson), and the draft is then nobody's.
+// existing BEO, its edits and its log. `userId` owns the new BEO; null when no
+// person stands behind it (the system booked an event that has no salesperson),
+// and it is then nobody's.
 export async function ensureBeoDraft(tx: DbLike, userId: string | null, eventId: string) {
   if (await findBeo(tx, eventId, true)) return false;
   // Assembly only reads, as an Admin; the id is used for nothing.
   const actor: Actor = { userId: userId ?? "00000000-0000-0000-0000-000000000000", role: "admin" };
   const [row] = await tx.insert(beos)
-    .values({ eventId, status: "working_on", snapshot: {}, createdBy: userId, updatedBy: userId })
+    .values({ eventId, snapshot: {}, createdBy: userId, updatedBy: userId })
     .returning();
   const event = await getEvent(asDb(tx), actor, eventId);
   await seedParts(tx, { userId }, row, event.areas.map((area) => area.name));
-  const fields = beoFields(await assembleBeo(tx, actor, eventId, row));
-  await tx.update(beos).set({ snapshot: snapshotOfFields(fields) }).where(eq(beos.id, row.id));
+  await startBeoLog(tx, actor, eventId);
   return true;
 }
 
-// Delete from the BEOs tab: archives the BEO. An approved BEO is
-// never deleted (deletions.ts skips it). A pending approval request is closed as
-// withdrawn, so the BEO comes back as a draft on Undo. Only one live BEO per
-// event: once Generate BEO has made a new one, the old one can't be restored.
+// Delete from the BEOs tab archives the BEO with its saved PDF. Only one live
+// BEO per event: while the event has another, the old one can be restored only
+// by swapping the two (restoreBeoInstead).
 export async function beoDeleteName(db: DbLike, actor: Actor, id: string) {
   const [row] = await db.select({ eventId: beos.eventId }).from(beos).where(eq(beos.id, id));
   if (!row) throw notFound("Banquet event order");
@@ -539,215 +506,75 @@ export async function beoDeleteName(db: DbLike, actor: Actor, id: string) {
   return `BEO: ${event.title}`;
 }
 
-export async function beoDeleteBlocked(db: DbLike, _actor: Actor, id: string) {
-  const [row] = await db.select({ status: beos.status }).from(beos).where(eq(beos.id, id));
-  return row?.status === "approved" ? "has an approved BEO" : null;
-}
-
 export async function setBeoArchived(db: Db, actor: Actor, id: string, archived: boolean) {
   if (!can(actor, "events.write")) throw forbidden();
   return db.transaction(async (tx) => {
-    const [row] = await tx.select().from(beos).where(eq(beos.id, id)).for("update");
-    if (!row || Boolean(row.archivedAt) === archived) throw notFound("Banquet event order");
-    await lockVisibleEvent(tx, actor, row.eventId);
-    if (archived) {
-      if (row.status === "approved")
-        throw new ApiError(409, "BEO_APPROVED", "An approved banquet event order can't be deleted.");
-      if (row.status === "pending_approval" && row.approvalId) await closeForDeletedSubject(tx, actor, row.approvalId);
-    } else if (await findBeo(tx, row.eventId)) {
-      throw new ApiError(409, "BEO_REPLACED", "This event already has a new banquet event order.");
+    const row = await lockBeo(tx, actor, id, !archived);
+    if (!archived) {
+      const current = await findBeo(tx, row.eventId, true);
+      if (current)
+        throw new ApiError(409, "BEO_EXISTS", "This event already has a BEO. Swap them to restore this one: the current one moves to Deleted records.", {
+          current: { id: current.id, name: await beoDeleteName(tx, actor, current.id) },
+        });
     }
-    const [updated] = await tx
-      .update(beos)
-      .set({ archivedAt: archived ? new Date() : null, updatedBy: actor.userId })
-      .where(eq(beos.id, id))
-      .returning();
-    await writeAudit(tx, actor, {
-      entityType: "beo",
-      entityId: id,
-      action: archived ? "archive" : "restore",
-      before: { status: row.status, archivedAt: row.archivedAt?.toISOString() ?? null },
-      after: { status: updated.status, archivedAt: updated.archivedAt?.toISOString() ?? null },
-    });
+    await archiveBeoRow(tx, actor, row, archived);
+    // What changed on the event while it was deleted is logged as it returns.
+    if (!archived) await syncBeo(tx, actor, row.eventId);
     return { id };
   });
 }
 
-// The parts of the BEO that no other record owns yet.
-export async function updateBeoNotes(
-  db: Db,
-  actor: Actor,
-  eventId: string,
-  input: BeoNotesInput,
-): Promise<BeoView> {
+// The BEO, and its event locked first, so two restores, imports or creations for
+// one event run one after the other.
+async function lockBeo(tx: DbLike, actor: Actor, id: string, archived: boolean) {
+  const [found] = await tx.select({ eventId: beos.eventId }).from(beos).where(eq(beos.id, id));
+  if (!found) throw notFound("Banquet event order");
+  await lockVisibleEvent(tx, actor, found.eventId);
+  const [row] = await tx.select().from(beos).where(eq(beos.id, id)).for("update");
+  if (!row || Boolean(row.archivedAt) !== archived) throw notFound("Banquet event order");
+  return row;
+}
+
+async function archiveBeoRow(tx: DbLike, actor: Actor, row: BeoRow, archived: boolean) {
+  const archivedAt = archived ? new Date() : null;
+  await tx.update(beos).set({ archivedAt, updatedBy: actor.userId }).where(eq(beos.id, row.id));
+  await setBeoPdfArchived(tx, row, archivedAt);
+  if (!archived) await requestBeoPdf(tx, row.id);
+  await writeAudit(tx, actor, {
+    entityType: "beo",
+    entityId: row.id,
+    action: archived ? "archive" : "restore",
+    before: { archivedAt: row.archivedAt?.toISOString() ?? null },
+    after: { archivedAt: archivedAt?.toISOString() ?? null },
+  });
+}
+
+// Moves the event's current BEO to Deleted records, inside the transaction that
+// puts another in its place. The caller holds the event's lock.
+export async function moveBeoToDeleted(tx: DbLike, actor: Actor, row: BeoRow) {
+  const name = await beoDeleteName(tx, actor, row.id);
+  await archiveBeoRow(tx, actor, row, true);
+  await tx.insert(deletions).values({
+    entityType: "beo",
+    entityId: row.id,
+    name,
+    deletedBy: actor.userId,
+    createdBy: actor.userId,
+    updatedBy: actor.userId,
+  });
+  return { id: row.id, name };
+}
+
+// Restores a deleted BEO in place of the event's current one, which moves to
+// Deleted records, in one step.
+export async function restoreBeoInstead(db: Db, actor: Actor, id: string) {
   if (!can(actor, "events.write")) throw forbidden();
-  await db.transaction(async (tx) => {
-    const event = await lockVisibleEvent(tx, actor, eventId);
-    const beo = await findBeo(tx, eventId, true);
-    if (!beo) throw notFound("Banquet event order");
-    // The guest count belongs to the Events record; the BEO reads it
-    // from there, so the edit writes the record (audit-logged, planning marked
-    // stale) and the BEO sync below logs it after approval as before.
-    if (input.guestCount !== undefined && input.guestCount !== event.guestCount) {
-      const before = await eventSnapshot(tx, eventId);
-      await tx.update(events).set({ guestCount: input.guestCount, updatedBy: actor.userId }).where(eq(events.id, eventId));
-      await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
-      await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
-      await eventChangedEffects(tx, actor, eventId, "Guest count changed");
-    }
-    await tx
-      .update(beos)
-      .set({
-        ...(input.setupDetails !== undefined && { setupDetails: input.setupDetails }),
-        ...(input.transportationNotes !== undefined && { transportationNotes: input.transportationNotes }),
-        ...(input.additionalNotes !== undefined && { additionalNotes: input.additionalNotes }),
-        ...(input.components !== undefined && { components: input.components }),
-        ...(input.setupStart !== undefined && { setupStart: input.setupStart }),
-        ...(input.setupEnd !== undefined && { setupEnd: input.setupEnd }),
-        ...(input.breakdownStart !== undefined && { breakdownStart: input.breakdownStart }),
-        ...(input.breakdownEnd !== undefined && { breakdownEnd: input.breakdownEnd }),
-        updatedBy: actor.userId,
-      })
-      .where(eq(beos.id, beo.id));
-    await syncBeo(tx, actor, eventId);
+  return db.transaction(async (tx) => {
+    const row = await lockBeo(tx, actor, id, true);
+    const current = await findBeo(tx, row.eventId, true);
+    if (current) await moveBeoToDeleted(tx, actor, current);
+    await archiveBeoRow(tx, actor, row, false);
+    await syncBeo(tx, actor, row.eventId);
+    return { id };
   });
-  return getBeo(db, actor, eventId);
-}
-
-// --- Approval --------------------------------------------------------
-
-// The Sales Manager approves; Admin can too (engine: approver role plus Admin).
-registerApprovalSubject("beo", {
-  approverRole: "sales_manager",
-  onApproved: async (tx, actor, request) => {
-    const [beo] = await tx.select().from(beos).where(eq(beos.id, request.subjectId)).for("update");
-    if (!beo) return;
-    const assembled = await assembleBeo(tx, actor, beo.eventId, beo);
-    const fields = beoFields(assembled);
-    // A permanent file is readable by everyone who may open this event. Use
-    // the least-privileged BEO projection so its bytes reveal no contact data.
-    const documentContent = projectBeo(actor, assembled, { seesContacts: false });
-    const now = new Date();
-    await tx
-      .update(beos)
-      .set({
-        status: "approved",
-        approvalId: request.id,
-        approvedAt: now,
-        approvedBy: actor.userId,
-        snapshot: snapshotOfFields(fields),
-        updatedBy: actor.userId,
-      })
-      .where(eq(beos.id, beo.id));
-    // A new approval clears the "changed since approval" marks.
-    await tx
-      .update(beoChanges)
-      .set({ marked: false, updatedBy: actor.userId })
-      .where(and(eq(beoChanges.beoId, beo.id), eq(beoChanges.marked, true)));
-    await emitDomainEvent(tx, {
-      name: "beo.approved",
-      entityId: beo.eventId,
-      idempotencyKey: `beo.approved:${request.id}`,
-      data: { beoId: beo.id, approvedBy: actor.userId, approvalId: request.id, content: documentContent },
-    });
-  },
-  onRejected: async (tx, actor, request) => {
-    await tx
-      .update(beos)
-      .set({ status: "working_on", updatedBy: actor.userId })
-      .where(and(eq(beos.id, request.subjectId), eq(beos.status, "pending_approval")));
-  },
-  onWithdrawn: async (tx, actor, request) => {
-    await tx
-      .update(beos)
-      .set({ status: "working_on", updatedBy: actor.userId })
-      .where(and(eq(beos.id, request.subjectId), eq(beos.status, "pending_approval")));
-  },
-});
-
-async function openRequest(tx: DbLike, actor: Actor, eventId: string, notifyApprovers: boolean) {
-  const event = await findVisibleEvent(tx, actor, eventId);
-  const beo = await findBeo(tx, eventId, true);
-  if (!beo) throw notFound("Banquet event order");
-  if (beo.status === "approved")
-    throw new ApiError(409, "BEO_APPROVED", "This banquet event order is already approved.");
-  const approvalId = await requestApproval(tx, actor, {
-    subjectType: "beo",
-    subjectId: beo.id,
-    summary: `Approve the banquet event order: ${event.title}`,
-    link: `/events/${eventId}`,
-    notifyApprovers,
-  });
-  await tx
-    .update(beos)
-    .set({ status: "pending_approval", approvalId, updatedBy: actor.userId })
-    .where(eq(beos.id, beo.id));
-  return { beo, approvalId };
-}
-
-// Asks the Sales Manager to approve; the request shows in their approvals queue.
-export async function requestBeoApproval(db: Db, actor: Actor, eventId: string): Promise<BeoView> {
-  if (!can(actor, "events.write")) throw forbidden();
-  await db.transaction(async (tx) => {
-    await lockVisibleEvent(tx, actor, eventId);
-    const beo = await findBeo(tx, eventId, true);
-    if (beo?.status === "pending_approval")
-      throw new ApiError(409, "BEO_PENDING", "This banquet event order is already waiting for approval.");
-    await openRequest(tx, actor, eventId, true);
-  });
-  return getBeo(db, actor, eventId);
-}
-
-// Approves the BEO now: through the open request, or one made and decided here by
-// the approver themselves. Emits beo.approved.
-export async function approveBeo(db: Db, actor: Actor, eventId: string): Promise<BeoView> {
-  if (!can(actor, "beos.approve")) throw forbidden();
-  await db.transaction(async (tx) => {
-    await lockVisibleEvent(tx, actor, eventId);
-    const beo = await findBeo(tx, eventId, true);
-    if (!beo) throw notFound("Banquet event order");
-    if (beo.status === "approved")
-      throw new ApiError(409, "BEO_APPROVED", "This banquet event order is already approved.");
-    const approvalId =
-      beo.status === "pending_approval" && beo.approvalId
-        ? beo.approvalId
-        : (await openRequest(tx, actor, eventId, false)).approvalId;
-    await decideApproval(tx, actor, approvalId, "approve", "");
-  });
-  return getBeo(db, actor, eventId);
-}
-
-// The approved BEOs of the events the actor is assigned to (production or assistant
-// lead, or a staff slot) that start today or in the next `days` days, New York time.
-// Each BEO is projected for the actor's role, like getBeo.
-export async function offlineBeos(
-  db: Db,
-  actor: Actor,
-  days = OFFLINE_BEO_DAYS,
-  now = new Date(),
-  env: Partial<Bindings> = {},
-): Promise<OfflineBeos> {
-  const today = utcToBusinessTime(now).date;
-  const rows = await db
-    .select({ id: events.id })
-    .from(events)
-    .innerJoin(beos, and(eq(beos.eventId, events.id), isNull(beos.archivedAt), eq(beos.status, "approved")))
-    .where(
-      and(
-        isNull(events.archivedAt),
-        gte(events.startsAt, businessTimeToUtc(today, "00:00")),
-        lt(events.startsAt, businessTimeToUtc(addLocalDays(today, days + 1), "00:00")),
-        or(
-          eq(events.productionLeadId, actor.userId),
-          sql`${events.assistantLeadIds} @> ${JSON.stringify([actor.userId])}::jsonb`,
-          sql`exists (select 1 from ${eventStaffSlots} join ${eventShifts} on ${eventShifts.id} = ${eventStaffSlots.shiftId} where ${eventShifts.eventId} = ${events.id} and ${eventStaffSlots.assigneeId} = ${actor.userId} and ${eventStaffSlots.archivedAt} is null and ${eventShifts.archivedAt} is null)`,
-        ),
-      ),
-    )
-    .orderBy(asc(events.startsAt));
-  // An event the actor's role doesn't let them open is left out.
-  const eventById = await getEvents(db, actor, rows.map((row) => row.id));
-  const list = rows.flatMap(({ id }) => eventById.get(id) ?? []);
-  const beoByEvent = await beoViews(db, actor, list.map((event) => event.id), env);
-  return { days, syncedAt: now.toISOString(), beos: list.map((event) => ({ event, beo: beoByEvent.get(event.id)! })) };
 }

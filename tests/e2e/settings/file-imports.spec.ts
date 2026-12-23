@@ -72,7 +72,7 @@ test("ten proposal files land on their events, after one match is changed", asyn
   await expect(row("Luana_ Holiday Party 12.5.docx + Luana_ Holiday Party 12.5.pdf").getByRole("combobox", { name: /^Event for/ })).toContainText("Luana: Holiday Party");
   await expect(row("Acme Gala 11.13.docx + Acme Gala 11.13.pdf").getByRole("combobox", { name: /^Event for/ })).toContainText("Nov 13, 2027");
   await expect(row("Acme Gala 11.14.docx").getByRole("combobox", { name: /^Event for/ })).toContainText("Nov 14, 2026");
-  await expect(row("Sample Garden Lunch 6.12.docx").getByRole("combobox", { name: /^Stage for/ })).toContainText("From the event: Closed");
+  await expect(row("Sample Garden Lunch 6.12.docx").locator(".status-pill")).toHaveText("Closed");
   const mystery = row("Mystery.pdf");
   // An unmatched file defaults to Create new lead, and can't be read for a date.
   await expect(mystery.getByRole("combobox", { name: "Event for Mystery.pdf" })).toContainText("Create new lead");
@@ -92,15 +92,15 @@ test("ten proposal files land on their events, after one match is changed", asyn
   await expect(summary.getByRole("row", { name: /Mystery\.pdf/ })).toContainText("Skipped");
   await expect(summary.getByRole("row", { name: /Testwood Reunion 5\.8\.docx/ })).toContainText("Version added");
 
-  // One proposal per lead, at the lead's status; this year's Acme gala got none.
-  const stages = async (record: SeedEvent) =>
-    (await browserDb((db) => db.select({ stage: s.proposals.stage, title: s.proposals.title }).from(s.proposals).where(eq(s.proposals.leadId, seededLeadId(record)))));
-  expect(await stages(luana)).toEqual([{ stage: "p_sent", title: "Luana: Holiday Party" }]);
-  expect(await stages(acmeNextYear)).toEqual([{ stage: "negotiation", title: "Acme Gala" }]);
-  expect(await stages(garden)).toEqual([{ stage: "closed", title: "Sample Garden Lunch" }]);
-  expect(await stages(testwood)).toEqual([{ stage: "inquiry", title: "Acme Gala" }]);
-  expect(await stages(brightside)).toEqual([{ stage: "p_creation", title: "Brightside Retreat" }]);
-  expect(await stages(acmeThisYear)).toEqual([]);
+  // One proposal per lead; this year's Acme gala got none.
+  const titles = async (record: SeedEvent) =>
+    (await browserDb((db) => db.select({ title: s.proposals.title }).from(s.proposals).where(eq(s.proposals.leadId, seededLeadId(record))))).map((row) => row.title);
+  expect(await titles(luana)).toEqual(["Luana: Holiday Party"]);
+  expect(await titles(acmeNextYear)).toEqual(["Acme Gala"]);
+  expect(await titles(garden)).toEqual(["Sample Garden Lunch"]);
+  expect(await titles(testwood)).toEqual(["Acme Gala"]);
+  expect(await titles(brightside)).toEqual(["Brightside Retreat"]);
+  expect(await titles(acmeThisYear)).toEqual([]);
   // The leads themselves are left as they were.
   const [luanaNow] = await browserDb((db) => db.select({ status: s.leads.status }).from(s.leads).where(eq(s.leads.id, luana.id)));
   expect(luanaNow.status).toBe("p_sent");

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { proposalLineKinds, type ProposalLine } from "./proposal-mapping";
+import { proposalLineKinds } from "./proposal-mapping";
 
-// A proposal's priced line items, edited on the proposal page. Prices
+// A proposal's priced line items. Prices
 // are typed by hand (no Sales › Pricing lookup); totals are always calculated:
 // line total = quantity × unit price, subtotal = the sum of line totals.
 // Optional percentage rows (tax, service fee, gratuity) are
@@ -46,7 +46,6 @@ export const proposalGenerateSchema = z.object({
   percentRows: z.array(percentRowSchema).max(10).default([]),
   confirmReplace: z.boolean().default(false),
 }).strict();
-export type ProposalGenerateInput = z.input<typeof proposalGenerateSchema>;
 
 // A line's total in cents: quantity (none counts as 1) × unit price, rounded to
 // the cent. A missing price is $0.
@@ -87,18 +86,6 @@ export function parsePercent(text: string): number | null | undefined {
   return value <= 100 ? value : undefined;
 }
 
-// The mapped lines of a reviewed version, as priced lines with no
-// price yet, for a proposal that has none of its own.
-export const pricedFromMapping = (lines: readonly ProposalLine[]): PricedLine[] =>
-  lines.map((line) => ({
-    id: line.id,
-    kind: line.kind,
-    section: line.section,
-    name: line.name,
-    notes: line.notes,
-    quantity: line.quantity,
-    unitPriceCents: null,
-  }));
 
 // "$1,234.50" from cents.
 export const formatCents = (cents: number) =>

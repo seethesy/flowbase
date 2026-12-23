@@ -384,14 +384,11 @@ describe("triage and status", () => {
     expect(names(await sam.get<Lead[]>("/api/leads")).sort()).toEqual(["One", "Two"]);
   });
 
-  it("marks a lead lost with or without a reason and treats lost as final", async () => {
-    // No reason is required.
-    const quiet = await admin.post<Lead>(`/api/leads/${await seed()}/status`, {
-      status: "lost",
-    });
-    expect(quiet.status).toBe("lost");
-    expect(quiet.lostReason || "").toBe("");
+  it("marks a lead lost only with a reason and treats lost as final", async () => {
     const id = await seed();
+    const quiet = await admin.call("POST", `/api/leads/${id}/status`, { status: "lost", reason: " " });
+    expect(quiet.status).toBe(400);
+    expect((await quiet.json()).error.message).toBe("Enter why it was lost.");
     const lost = await admin.post<Lead>(`/api/leads/${id}/status`, {
       status: "lost",
       reason: "Booked another caterer",
@@ -548,9 +545,9 @@ describe("the lead record", () => {
     for (const status of ["negotiation", "closing"])
       await admin.post<Lead>(`/api/leads/${booked}/status`, { status });
     for (const status of ["closing", "lost"])
-      await admin.post<Lead>(`/api/leads/${gone}/status`, { status });
+      await admin.post<Lead>(`/api/leads/${gone}/status`, { status, ...(status === "lost" && { reason: "Booked elsewhere" }) });
     await admin.post<Lead>(`/api/leads/${open}/status`, { status: "negotiation" });
-    // Two live proposals count, a Lost one and an archived one don't.
+    // Two live proposals count, an archived one and a Lost lead's don't.
     const priced = async (leadId: string, totalCents: number, extra: Partial<typeof proposals.$inferInsert> = {}) => {
       const [proposal] = await db.insert(proposals).values({ leadId, title: `Proposal ${totalCents}`, active: false, ...extra }).returning();
       const [version] = await db.insert(schema.proposalVersions).values({
@@ -562,7 +559,7 @@ describe("the lead record", () => {
     };
     await priced(booked, 250_000);
     await priced(booked, 100_000);
-    await priced(booked, 999_999, { stage: "lost" });
+    await priced(gone, 999_999);
     await priced(booked, 888_888, { archivedAt: new Date() });
     const rows = await admin.get<Lead[]>("/api/leads?heading=sales&status=negotiation,closing,lost");
     const row = (id: string) => rows.find((lead) => lead.id === id)!;
@@ -571,6 +568,7 @@ describe("the lead record", () => {
     expect(row(open).event).toBeNull();
     expect(row(open).proposalTotalCents).toBeNull();
     expect(row(gone).event).toMatchObject({ status: "canceled", canceled: true });
+    expect(row(gone).proposalTotalCents ?? 0).toBe(0);
     // Sorting by the total puts a lead with no proposal first.
     const sorted = await admin.get<Lead[]>("/api/leads?heading=sales&status=negotiation,closing&sort=proposalTotal&direction=asc");
     expect(sorted.map((lead) => lead.id)).toEqual([open, booked]);

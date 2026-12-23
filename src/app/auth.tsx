@@ -21,10 +21,9 @@ import { roleInfoSchema, setRoles, storedRoles } from "../../shared/access";
 import { fieldAvailability, normalizeFieldAvailability, setFieldAvailability } from "../../shared/field-availability";
 import { authClient, authFetch, configureAuthRequest } from "../services/auth";
 import { Button } from "../components/shared";
-import { queryClient } from "./queryClient";
+import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
-import { cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
-import { syncOfflineBeos } from "../offline/sync";
+import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { entranceReady } from "./entrance";
 
 // Loads the roles and permissions matrix so `can` in the browser
@@ -77,7 +76,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // Cached data belongs to the signed-in user: drop it whenever
   // the user changes, including sign-out and an expired session.
-  useEffect(() => () => queryClient.clear(), [user?.id]);
+  useEffect(() => clearLoaded, [user?.id]);
   // It also depends on what they may see: when an Admin changes
   // their role or employment type, empty every screen and load it again.
   const shownUser = useRef<User | null>(null);
@@ -90,7 +89,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       previous.id === user.id &&
       previous.role !== user.role
     )
-      void queryClient.resetQueries();
+      reloadAll();
   }, [user]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -153,10 +152,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
             setLoading(false);
             setError("");
             restoreRoute();
-            // Save this person's upcoming BEOs for reading offline,
-            // each time Flowbase opens online. A failed sync leaves the last copy.
+            // The BEOs kept on this device are brought up to date each time
+            // Flowbase opens online. A failed update leaves the last copy.
             void rememberProfile(profile);
-            void syncOfflineBeos(profile.id).catch(() => undefined);
+            void anyCachedBeo()
+              .then((any) => (any ? import("../offline/sync").then((sync) => sync.syncOfflineBeos(profile.id)) : undefined))
+              .catch(() => undefined);
           }
         };
         const url = new URL(window.location.href);
@@ -234,7 +235,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             void refreshPolicy().then((changed) => {
               if (changed && active && current === revision) {
                 setUser((shown) => (shown ? { ...shown } : shown));
-                void queryClient.resetQueries();
+                reloadAll();
               }
             });
           if (!recheck.profile) return;
@@ -258,7 +259,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         const onPolicyChanged = () => {
           if (!active) return;
           setUser((shown) => (shown ? { ...shown } : shown));
-          void queryClient.resetQueries();
+          reloadAll();
         };
         window.addEventListener("flowbase:policy-changed", onPolicyChanged);
         unsubscribe = () => {

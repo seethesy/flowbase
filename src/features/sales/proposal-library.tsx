@@ -7,12 +7,13 @@ import { EmptyState, FilterBar, PageHeader, SearchInput, ErrorText, rowOpenProps
 import { useFilterSet } from "../../components/filter-row";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { T, useCopy } from "../../app/copy";
+import { LabelT, T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { proposalsApi } from "../../services/proposals";
 import { proposalPath, type ProposalLibraryFile } from "../../../shared/proposals";
+import { pipelineOptions } from "../../../shared/pipeline";
 import { NewProposalButton } from "./new-proposal";
-import { GenerateBeoButton } from "../beo/generate-from-proposal";
+import { GenerateBeoButton, useGenerateBeo } from "../beo/generate-from-proposal";
 import { DeleteProposalButton } from "./delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "./active-proposal";
 import "./proposal-library.css";
@@ -42,7 +43,6 @@ const uploadedOn = (row: ProposalLibraryFile) => (row.uploadedAt ? formatBusines
 function Labels({ row }: { row: ProposalLibraryFile }) {
   return <span className="proposal-file-labels">
     {row.active && <ActiveProposalBadge />}
-    {row.approved && <span className="badge success"><T id="proposals.library.approved">Approved</T></span>}
     {row.final && <span className="badge proposal-file-final"><T id="proposals.library.final">Final</T></span>}
     {/* a generated draft that isn't ready to send. */}
     {row.unfinished && <span className="badge proposal-file-unfinished"><T id="proposals.library.unfinished">Unfinished</T></span>}
@@ -58,15 +58,18 @@ function FileTypes({ row }: { row: ProposalLibraryFile }) {
   </span>;
 }
 
-// At Closing or Closed. An unreviewed version opens on its event, where
-// the review is.
-function GenerateBeo({ row }: { row: ProposalLibraryFile }) {
+// For an event with no BEO yet. A version that needs its review first opens on
+// the proposal's page, where the review is.
+function GenerateBeo({ row, onChanged }: { row: ProposalLibraryFile; onChanged: () => void }) {
   const navigate = useNavigate();
-  // Nothing to generate from before a version is uploaded.
-  // Nor before the lead has its event (from Closing on).
-  if (!row.versionId || !row.event) return null;
-  return <GenerateBeoButton proposal={{ id: row.proposalId, eventId: row.event.id, stage: row.stage }}
-    onNeedsReview={() => navigate(proposalPath(row.proposalId))} />;
+  const [error, setError] = useState("");
+  const { busy, generate } = useGenerateBeo({ onNeedsReview: () => navigate(proposalPath(row.proposalId)), onChanged, setError });
+  const event = row.event;
+  if (!row.mayGenerateBeo || !event) return null;
+  return <>
+    <GenerateBeoButton busy={busy} onClick={() => void generate({ id: row.proposalId, eventId: event.id })} />
+    <ErrorText message={error} />
+  </>;
 }
 
 // A row action for the Admin and the record's salesperson.
@@ -95,13 +98,16 @@ export function ProposalLibrary() {
   const [view, setView] = useState<View>(() => readView(actor?.userId));
   const [search, setSearch] = useState("");
   const [uploaded, setUploaded] = useState("");
-  const filters = useFilterSet({ search: [search, setSearch, ""], uploaded: [uploaded, setUploaded, ""] });
+  // The status of the proposal's lead: a proposal has none of its own.
+  const [status, setStatus] = useState("");
+  const filters = useFilterSet({ search: [search, setSearch, ""], status: [status, setStatus, ""], uploaded: [uploaded, setUploaded, ""] });
   const choose = (next: View) => { setView(next); writeView(actor?.userId, next); };
   if (files.error) return <ErrorText message={files.error} />;
   const all = files.data ?? [];
   const term = search.trim().toLowerCase();
   const rows = all.filter((row) =>
     (!term || `${row.title} ${row.docx?.fileName ?? ""} ${row.pdf?.fileName ?? ""}`.toLowerCase().includes(term)) &&
+    (!status || row.lead.status === status) &&
     (!uploaded || (row.uploadedAt !== null && Date.parse(row.uploadedAt) >= Date.now() - Number(uploaded) * 86_400_000)));
   return <>
     <PageHeader pageKey="proposals.library" title={<T id="proposals.library.title">Proposals</T>}
@@ -117,6 +123,9 @@ export function ProposalLibrary() {
       <FilterItem id="proposals.library.search.placeholder" name="Search box" keys={["search"]}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="proposals.library.search.placeholder" />
       </FilterItem>
+      <FilterItem id="proposal-library.status" name="Lead status" keys={["status"]}><Dropdown aria-label="Lead status" value={status} onValueChange={setStatus}
+        options={[{ value: "", label: <T id="proposals.library.all-statuses">All statuses</T>, text: "All statuses" },
+          ...pipelineOptions().map(({ value, label }) => ({ value, label: <LabelT id="labels.pipeline-status" value={value}>{label}</LabelT>, text: label }))]} /></FilterItem>
       <FilterItem id="proposal-library.uploaded" name="Uploaded" keys={["uploaded"]}><Dropdown aria-label="Uploaded" value={uploaded} onValueChange={setUploaded}>
         <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
       </Dropdown></FilterItem>
@@ -153,7 +162,7 @@ export function ProposalLibrary() {
             <td><EventName row={row} /></td>
             <td><span className="proposal-file-actions">
               <MakeActiveButton proposal={{ id: row.proposalId, title: row.title, active: row.active }} onChanged={() => files.reload()} />
-              <GenerateBeo row={row} /><DeleteProposal row={row} onDeleted={() => files.reload()} />
+              <GenerateBeo row={row} onChanged={() => files.reload()} /><DeleteProposal row={row} onDeleted={() => files.reload()} />
             </span></td>
           </tr>)}</tbody>
         </table></div>
@@ -166,7 +175,7 @@ export function ProposalLibrary() {
           <span className="proposal-file-date">{uploadedOn(row)}</span>
           <EventName row={row} />
           <MakeActiveButton proposal={{ id: row.proposalId, title: row.title, active: row.active }} onChanged={() => files.reload()} />
-          <GenerateBeo row={row} />
+          <GenerateBeo row={row} onChanged={() => files.reload()} />
           <DeleteProposal row={row} onDeleted={() => files.reload()} />
         </li>)}</ul>}
     </Block>

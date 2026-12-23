@@ -1,16 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { eventFieldsOf, mayGenerateBeoFrom, proposalDate, proposalTime } from "../../shared/beo-from-proposal";
+import { eventFieldsOf, proposalDate, proposalTime } from "../../shared/beo-from-proposal";
 import { proposalMappingSchema } from "../../shared/proposal-mapping";
 
-// Which stages offer Generate BEO, and reading the mapping's event fields.
+// Reading the mapping's event fields.
 describe("Generate BEO from a proposal", () => {
-  it("is offered at Closing and Closed only", () => {
-    expect(mayGenerateBeoFrom("closing")).toBe(true);
-    expect(mayGenerateBeoFrom("closed")).toBe(true);
-    for (const stage of ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "lost"] as const)
-      expect(mayGenerateBeoFrom(stage)).toBe(false);
-  });
-
   it("reads the proposal's dates and times", () => {
     expect(proposalDate("5/8/2027")).toBe("2027-05-08");
     expect(proposalDate("May 8th, 2027")).toBe("2027-05-08");

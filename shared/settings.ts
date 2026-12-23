@@ -216,11 +216,10 @@ export const businessDefaultsSchema = z.object({
     quantity: days.default(14), data_gap: days.default(14),
   }).default({ responsibility: 14, schedule: 14, resource: 14, quantity: 14, data_gap: 14 }),
   productionEscalationHours: z.number().int().min(1).max(720).default(24),
-  beoApprovalDays: days.default(3),
   balanceWarningDays: days.default(3),
   // Notification types (shared/notifications.ts keys) sent by SMS as
   // well as in the app and by email.
-  urgentNotificationTypes: keyList.default(["staff_assigned", "collector_failure", "beo_changed", "production_urgent"]),
+  urgentNotificationTypes: keyList.default(["staff_assigned", "collector_failure", "production_urgent"]),
   // SMS messages the app may send in a calendar month; 0 sends none.
   monthlySmsCap: z.number().int().min(0).max(100_000).default(1000),
   hideCompletedTasksAfterDays: z.number().int().min(0).max(90).default(7),
@@ -241,8 +240,6 @@ export const businessDefaultsSchema = z.object({
   timeIntervalMinutes: z.number().int()
     .refine((value) => (timeIntervalChoices as readonly number[]).includes(value), "Pick 5, 10, 15, 30 or 60 minutes.")
     .default(15),
-  // BEO fields whose change sends an approved BEO back for approval.
-  beoKeyFields: keyList.default(["date_time", "location", "guest_count", "menu"]),
   // Events with at least this many guests get a run-of-show section on their BEO
   // unless it is turned on or off by hand.
   runOfShowGuestThreshold: z.number().int().min(1).max(10_000).default(150),

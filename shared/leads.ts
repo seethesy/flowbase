@@ -1,5 +1,6 @@
 import { roleKeySchema } from "./access.ts";
 import { z } from "zod";
+import { statusRecords } from "./contracts.ts";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
@@ -278,15 +279,8 @@ export type LeadDuplicate = z.infer<typeof leadDuplicateSchema>;
 
 export const leadMergeSchema = z.object({ keepLeadId: id });
 
-// A BEO of a lead's event. version counts approvals: an
-// approved BEO is at the number of times it was approved; one being worked on
-// after N approvals is version N + 1.
-export const leadBeoSchema = z.object({
-  id,
-  eventId: id,
-  version: z.number().int().min(1),
-  status: z.enum(["working_on", "pending_approval", "approved"]),
-});
+// The BEO of a lead's event.
+export const leadBeoSchema = z.object({ id, eventId: id });
 export type LeadBeo = z.infer<typeof leadBeoSchema>;
 
 // GET /api/leads/owners: who the Salesperson picker offers. Any
@@ -339,7 +333,7 @@ export const leadSchema = z.object({
   // The lead's event while it is not Canceled, for screens that show its start.
   latestEvent: z.object({ id, title: z.string(), startsAt: timestamp }).nullable().optional(),
   latestProposal: z.object({ id, leadId: id, eventId: id.nullable(), title: z.string() }).nullable().optional(),
-  // The latest BEO of the lead's events, for the Leads table link.
+  // The BEO of the lead's event, for the Leads table link.
   latestBeo: leadBeoSchema.nullable().optional(),
   // List rows only: the total of the lead's proposals' current versions
   // (proposals not Lost or archived), in cents; null with no such proposal, or
@@ -384,7 +378,8 @@ export const leadSchema = z.object({
 });
 export type Lead = z.infer<typeof leadSchema>;
 
-// A reason is optional, for leads as for events.
+// Lost asks why; a reason is optional with any other status.
+export const lostReasonRequired = "Enter why it was lost.";
 export const leadStatusChangeSchema = z.object({
   status: leadStatusSchema,
   reason: text(1000).default(""),
@@ -393,6 +388,10 @@ export const leadStatusChangeSchema = z.object({
   // The lead's own page: any status from any status, for Admin or one of the
   // lead's salespeople. Without it the list rules apply (leadStatusTransitions).
   override: z.boolean().optional(),
+  ...statusRecords,
+}).superRefine((value, ctx) => {
+  if (value.status === "lost" && !value.reason)
+    ctx.addIssue({ code: "custom", path: ["reason"], message: lostReasonRequired });
 });
 export type LeadStatusChange = z.input<typeof leadStatusChangeSchema>;
 // One row of a lead's status history.

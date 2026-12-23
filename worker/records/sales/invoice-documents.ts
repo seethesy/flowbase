@@ -3,7 +3,7 @@ import { attachments, invoices, type AttachmentVariant } from "../../db/schema";
 import type { Bindings } from "../../bindings";
 import type { JobRegistry } from "../../jobs/queue";
 import { buildInvoiceModel } from "../../../shared/invoice-model";
-import { renderPdf } from "../../../shared/doc-pdf";
+import { renderPdf, type FontLoader } from "../../../shared/doc-pdf";
 import { invoiceStatement, presentInvoice, receivedForInvoice } from "./invoices";
 
 const fonts = {
@@ -12,6 +12,7 @@ const fonts = {
   bold: () => import("@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff"),
   boldItalic: () => import("@fontsource/playfair-display/files/playfair-display-latin-700-italic.woff"),
 };
+export const pdfFonts: FontLoader = async (_family, style) => new Uint8Array((await fonts[style]()).default);
 
 // Each snapshot of an invoice has its own object, so a render of older data
 // can never overwrite the file of a newer one.
@@ -36,7 +37,7 @@ export function registerInvoiceDocuments(registry: JobRegistry) {
     const [row] = await db.select().from(invoices).where(eq(invoices.id, id));
     if (!row) return;
     const model = buildInvoiceModel(presentInvoice(row, await receivedForInvoice(db, row.eventId)), await invoiceStatement(db, row.eventId));
-    const { bytes } = await renderPdf(model, async (_family, style) => new Uint8Array((await fonts[style]()).default), row.number);
+    const { bytes } = await renderPdf(model, pdfFonts, row.number);
     const key = invoicePdfKey(id, row.updatedAt);
     await env.FILES.put(key, Uint8Array.from(bytes).buffer, { httpMetadata: { contentType: "application/pdf" } });
     const variants: AttachmentVariant[] = [{ name: "original", key, contentType: "application/pdf", size: bytes.length }];

@@ -19,7 +19,7 @@ const gala = { proposal: "f0000000-0000-4000-8000-000000000518" };
 async function seed() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(s.proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     for (const [name, priceCents] of [["Synthetic chafing dish", 2_000], ["Synthetic heat lamp", 3_500]] as const) {
       const [item] = await insertItems(db, { kind: "rental", subtype: "equipment", name, item: name, category: "Equipment" });
       await db.insert(s.inventoryRentalDetails).values({ itemId: item.id, priceCents });

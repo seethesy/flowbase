@@ -145,7 +145,6 @@
     "beo-areas.beo-area-list.save-area": [],
     "beo-areas.beo-cleanup.add-section": [],
     "beo-areas.beo-cleanup.cancel": [],
-    "beo-areas.beo-cleanup.cleanup-and-breakdown-checklist": [],
     "beo-areas.beo-cleanup.edit-checklist": [],
     "beo-areas.beo-cleanup.items-for-section-one-per": [
       "value"
@@ -177,68 +176,30 @@
     "beo-list.new-beo.title": [],
     "beo-list.table.beos": [],
     "beo-list.table.none": [],
-    "beo-list.table.version": [
-      "version"
+    "beo-page.delete.body": [
+      "event"
     ],
-    "beo-page.change-log.after-approval": [],
-    "beo-page.details.generated-from": [],
-    "beo-page.details.last-approved": [],
-    "beo-page.details.notes": [],
-    "beo-page.details.production-lead": [],
-    "beo-page.details.status": [],
-    "beo-page.details.title": [],
-    "beo-page.document.loading": [],
-    "beo-page.glance.active-only": [],
-    "beo-page.glance.active-proposal": [
-      "proposal"
-    ],
-    "beo-page.glance.changes-since-approval": [
-      "count"
-    ],
+    "beo-page.delete.confirm": [],
+    "beo-page.delete.title": [],
+    "beo-page.document.edit": [],
     "beo-page.glance.client": [],
+    "beo-page.glance.date": [],
     "beo-page.glance.event": [],
-    "beo-page.glance.from-proposal": [
-      "proposal"
-    ],
     "beo-page.glance.guests": [],
     "beo-page.glance.no-proposal": [],
-    "beo-page.glance.not-active": [],
-    "beo-page.glance.not-built-from": [],
-    "beo-page.glance.not-saved": [],
-    "beo-page.glance.open-active": [],
     "beo-page.glance.proposal": [],
-    "beo-page.glance.saved": [
-      "date"
+    "beo-page.glance.venue": [],
+    "beo-page.more.delete": [],
+    "beo-page.offline.available": [
+      "when"
     ],
-    "beo-page.glance.status": [],
-    "beo-page.glance.version": [],
-    "beo-page.glance.version-active": [
-      "version"
-    ],
-    "beo-page.glance.version-number": [
-      "number"
-    ],
-    "beo-page.glance.version-only": [
-      "version"
-    ],
-    "beo-page.glance.was-at-approval": [
-      "count"
-    ],
-    "beo-page.header.edit": [],
-    "beo-page.more.download-pdf": [],
-    "beo-page.more.download-word": [],
+    "beo-page.offline.make": [],
+    "beo-page.offline.remove": [],
+    "beo-page.offline.saving": [],
+    "beo-page.offline.update": [],
     "beo-page.title": [
       "event"
     ],
-    "beo-page.versions.approved": [],
-    "beo-page.versions.none": [],
-    "beo-page.versions.title": [],
-    "beo-page.versions.version": [
-      "number"
-    ],
-    "beo-print.structured.no-pdf": [],
-    "beo-print.structured.open-pdf": [],
-    "beo-schedule.beo-schedule.activity": [],
     "beo-schedule.beo-schedule.add-cue": [],
     "beo-schedule.beo-schedule.automatic-turns-it-on-at": [
       "threshold"
@@ -247,31 +208,26 @@
     "beo-schedule.beo-schedule.cue": [],
     "beo-schedule.beo-schedule.cue.placeholder": [],
     "beo-schedule.beo-schedule.edit-run-of-show": [],
-    "beo-schedule.beo-schedule.end": [],
-    "beo-schedule.beo-schedule.event-day": [],
     "beo-schedule.beo-schedule.no-cues-yet": [],
-    "beo-schedule.beo-schedule.none-assigned": [],
     "beo-schedule.beo-schedule.notes": [],
     "beo-schedule.beo-schedule.notes.placeholder": [],
-    "beo-schedule.beo-schedule.nothing-scheduled": [],
+    "beo-schedule.beo-schedule.off": [],
     "beo-schedule.beo-schedule.owner": [],
     "beo-schedule.beo-schedule.owner.placeholder": [],
     "beo-schedule.beo-schedule.run-of-show": [],
     "beo-schedule.beo-schedule.save-run-of-show": [],
-    "beo-schedule.beo-schedule.start": [],
-    "beo-schedule.beo-schedule.team": [],
     "beo-schedule.beo-schedule.time": [],
-    "beo-schedule.beo-schedule.where": [],
-    "beo-schedule.beo-schedule.who": [],
-    "beo.download.browser-pdf-note": [],
     "beo.generate-from-proposal.button": [],
+    "beo.generate-from-proposal.working": [],
     "beo.import.all-recognized": [],
     "beo.import.button": [],
     "beo.import.cancel": [],
     "beo.import.close": [],
     "beo.import.confirm": [],
     "beo.import.contacts": [],
+    "beo.import.contacts-go-to-notes": [],
     "beo.import.create-event": [],
+    "beo.import.deleted-records": [],
     "beo.import.description": [],
     "beo.import.drinks": [],
     "beo.import.duration": [],
@@ -292,6 +248,10 @@
     "beo.import.other": [],
     "beo.import.prep": [],
     "beo.import.read": [],
+    "beo.import.replace": [],
+    "beo.import.replaced": [],
+    "beo.import.replaced-moved": [],
+    "beo.import.replaces": [],
     "beo.import.review-description": [
       "file"
     ],
@@ -628,32 +588,20 @@
     "dashboard.home.warnings": [],
     "dashboard.home.working-staff": [],
     "document-page.change-log.empty": [],
+    "document-page.change-log.show-more": [],
     "document-page.change-log.someone": [],
     "document-page.change-log.title": [],
-    "document-page.client.events-more": [
-      "count"
-    ],
-    "document-page.client.events.one": [
-      "count"
-    ],
-    "document-page.client.events.other": [
-      "count"
-    ],
-    "document-page.client.no-contact": [],
-    "document-page.client.none": [],
-    "document-page.client.organization": [],
-    "document-page.client.person": [],
-    "document-page.client.title": [],
     "document-page.document.open-pdf": [],
+    "document-page.document.opening": [],
     "document-page.document.pages": [
       "pages"
     ],
+    "document-page.document.preparing-print": [],
+    "document-page.document.print": [],
     "document-page.document.title": [],
-    "document-page.event.date": [],
-    "document-page.event.event": [],
-    "document-page.event.guests": [],
-    "document-page.event.title": [],
-    "document-page.event.venue": [],
+    "document-page.document.try-again": [],
+    "document-page.facts.no-event": [],
+    "document-page.facts.not-set": [],
     "documents.delete-confirm.delete": [],
     "documents.delete-confirm.title": [],
     "documents.download-menu.download": [],
@@ -786,51 +734,16 @@
     "event-activity.failed-preparation-steps.retry": [],
     "event-beo.event-beo-page.back-to-beo": [],
     "event-beo.event-beo-page.back-to-event": [],
-    "event-beo.event-beo-section.additional-notes": [],
-    "event-beo.event-beo-section.address": [],
     "event-beo.event-beo-section.allergens": [],
-    "event-beo.event-beo-section.approve": [],
-    "event-beo.event-beo-section.approved": [
-      "when"
-    ],
-    "event-beo.event-beo-section.arrived": [],
     "event-beo.event-beo-section.assistants": [
       "join"
     ],
-    "event-beo.event-beo-section.banquet-event-order": [],
-    "event-beo.event-beo-section.beo-title": [
-      "title"
-    ],
-    "event-beo.event-beo-section.breakdown": [],
-    "event-beo.event-beo-section.breakdown-from": [],
-    "event-beo.event-beo-section.breakdown-to": [],
-    "event-beo.event-beo-section.by": [
-      "name"
-    ],
-    "event-beo.event-beo-section.cancel": [],
-    "event-beo.event-beo-section.changes-after-approval": [],
-    "event-beo.event-beo-section.client-name": [],
-    "event-beo.event-beo-section.components": [],
-    "event-beo.event-beo-section.components-field": [],
-    "event-beo.event-beo-section.components.placeholder": [],
-    "event-beo.event-beo-section.crew-arrives": [],
-    "event-beo.event-beo-section.date": [],
     "event-beo.event-beo-section.dietary": [],
-    "event-beo.event-beo-section.dress-code": [],
-    "event-beo.event-beo-section.edit-summary-setup-and-notes": [],
     "event-beo.event-beo-section.empty": [],
-    "event-beo.event-beo-section.event-time": [],
-    "event-beo.event-beo-section.event-type": [],
     "event-beo.event-beo-section.food-leaves-the-kitchen-at": [
       "leavesKitchenTime"
     ],
-    "event-beo.event-beo-section.from-proposal": [
-      "title",
-      "version"
-    ],
     "event-beo.event-beo-section.generate-beo": [],
-    "event-beo.event-beo-section.guests": [],
-    "event-beo.event-beo-section.guests-field": [],
     "event-beo.event-beo-section.item": [],
     "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
@@ -838,14 +751,10 @@
     ],
     "event-beo.event-beo-section.no-dishes-yet": [],
     "event-beo.event-beo-section.no-drinks-yet": [],
-    "event-beo.event-beo-section.no-photos-yet": [],
     "event-beo.event-beo-section.no-pull-list-yet": [],
-    "event-beo.event-beo-section.no-setup-details-yet": [],
-    "event-beo.event-beo-section.none": [],
     "event-beo.event-beo-section.open": [
       "openSlots"
     ],
-    "event-beo.event-beo-section.open-beo-page": [],
     "event-beo.event-beo-section.other-drinks": [],
     "event-beo.event-beo-section.parking": [
       "parkingNotes"
@@ -854,21 +763,7 @@
     "event-beo.event-beo-section.print": [],
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
-    "event-beo.event-beo-section.request-approval": [],
-    "event-beo.event-beo-section.save": [],
-    "event-beo.event-beo-section.servings": [],
-    "event-beo.event-beo-section.set-up": [],
-    "event-beo.event-beo-section.set-up-from": [],
-    "event-beo.event-beo-section.set-up-to": [],
-    "event-beo.event-beo-section.setup-details": [],
-    "event-beo.event-beo-section.someone": [],
-    "event-beo.event-beo-section.this-is-a-preview-generate": [],
-    "event-beo.event-beo-section.transportation-label": [],
-    "event-beo.event-beo-section.transportation-notes": [],
     "event-beo.event-beo-section.unload": [],
-    "event-beo.event-beo-tile.approved": [
-      "when"
-    ],
     "event-beo.event-beo-tile.beo": [],
     "event-beo.event-beo-tile.guests": [
       "count"
@@ -878,18 +773,7 @@
     "event-beo.event-beo-tile.version": [
       "version"
     ],
-    "event-beo.marks.changed-since-approval": [],
-    "event-beo.offline-status.available-offline-last-synced": [
-      "when"
-    ],
     "event-beo.open.open": [],
-    "event-beo.structured.built-from": [
-      "title",
-      "version"
-    ],
-    "event-beo.structured.no-pdf": [],
-    "event-beo.structured.open-editor": [],
-    "event-beo.structured.saved-pdf": [],
     "event-beo.tbd.tbd": [],
     "event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed": [],
     "event-closeout.event-closeout-section.by": [
@@ -1361,48 +1245,18 @@
     "event-proposals.proposal-drawer.card-on-file": [],
     "event-proposals.proposal-drawer.client-signed-date": [],
     "event-proposals.proposal-drawer.client-signer": [],
-    "event-proposals.proposal-drawer.created-in": [
-      "proposalStageLabels"
-    ],
-    "event-proposals.proposal-drawer.current": [],
     "event-proposals.proposal-drawer.i-confirm-the-pdf-shows": [],
-    "event-proposals.proposal-drawer.lost": [
-      "lostReason"
-    ],
-    "event-proposals.proposal-drawer.mark-lost": [],
-    "event-proposals.proposal-drawer.marking-this-proposal-lost-is": [],
-    "event-proposals.proposal-drawer.no-versions-uploaded-yet": [],
     "event-proposals.proposal-drawer.none-yet": [],
-    "event-proposals.proposal-drawer.notes": [],
-    "event-proposals.proposal-drawer.proposal-details": [],
-    "event-proposals.proposal-drawer.record-addendum-sent": [],
     "event-proposals.proposal-drawer.record-booking": [],
     "event-proposals.proposal-drawer.record-signed-contract": [],
-    "event-proposals.proposal-drawer.salesperson": [],
     "event-proposals.proposal-drawer.salesperson-signer": [],
-    "event-proposals.proposal-drawer.save-addendum": [],
-    "event-proposals.proposal-drawer.sent-by": [
-      "sentMethod",
-      "stamp"
-    ],
-    "event-proposals.proposal-drawer.sent-date": [],
     "event-proposals.proposal-drawer.signed-contract-pdf-optional": [],
-    "event-proposals.proposal-drawer.someone": [],
-    "event-proposals.proposal-drawer.version-2": [],
-    "event-proposals.proposal-drawer.version-3": [
-      "number"
-    ],
-    "event-proposals.proposal-drawer.versions": [],
-    "event-proposals.proposal-drawer.why-was-it-lost": [],
     "event-proposals.proposal-form.cancel": [],
     "event-proposals.proposal-form.files": [],
     "event-proposals.proposal-form.files-hint": [],
-    "event-proposals.proposal-form.notes": [],
+    "event-proposals.proposal-form.hint": [],
     "event-proposals.proposal-form.save-proposal": [],
-    "event-proposals.proposal-form.the-proposal-itself-is-written": [],
     "event-proposals.proposal-form.title": [],
-    "event-proposals.proposal-row.approved": [],
-    "event-proposals.proposal-row.awaiting-approval": [],
     "event-proposals.proposal-row.new-from-template": [],
     "event-proposals.proposal-row.no-version-yet": [],
     "event-proposals.proposal-row.unfinished": [],
@@ -1522,13 +1376,13 @@
     "events.confirm-internal.title": [],
     "events.confirm-lost.cancel": [],
     "events.confirm-lost.mark-lost": [],
-    "events.confirm-lost.reason": [],
     "events.confirm-lost.title": [
       "name"
     ],
     "events.confirm-lost.title-many": [
       "count"
     ],
+    "events.confirm-lost.why": [],
     "events.docs.active-proposal": [],
     "events.docs.beo": [],
     "events.docs.contract": [],
@@ -1715,7 +1569,6 @@
     "events.unsent-alert.already-sent": [],
     "events.unsent-alert.dismiss": [],
     "events.unsent-alert.payment": [],
-    "events.unsent-alert.proposal": [],
     "events.unsent-alert.send": [],
     "fields.value.no": [],
     "fields.value.overdue": [],
@@ -2022,9 +1875,9 @@
     "imports.files.column-existing": [],
     "imports.files.column-file": [],
     "imports.files.column-goes-on": [],
+    "imports.files.column-lead-status": [],
     "imports.files.column-outcome": [],
     "imports.files.column-review": [],
-    "imports.files.column-stage": [],
     "imports.files.column-title": [],
     "imports.files.confirm-beos": [],
     "imports.files.confirm-proposals": [],
@@ -2707,7 +2560,6 @@
     "kitchen-event-menu.back": [],
     "kitchen-event-menu.drinks.amount": [],
     "kitchen-event-menu.drinks.drink": [],
-    "kitchen-event-menu.drinks.none": [],
     "kitchen-event-menu.drinks.title": [],
     "kitchen-event-menu.glance.food-ready-by": [],
     "kitchen-event-menu.glance.sales-manager": [],
@@ -2720,7 +2572,6 @@
       "group"
     ],
     "kitchen-event-menu.menu.kitchen-note-menu": [],
-    "kitchen-event-menu.menu.no-dishes": [],
     "kitchen-event-menu.menu.notes": [],
     "kitchen-event-menu.menu.open-recipe": [],
     "kitchen-event-menu.menu.recipe": [],
@@ -2943,11 +2794,21 @@
     "lead-entry.new-lead-form.source": [],
     "lead-entry.new-lead-form.source-missing": [],
     "lead-inbox.summary-line.unassigned": [],
+    "lead-move.contract.proposal": [
+      "title"
+    ],
+    "lead-move.no-version.body": [],
+    "lead-move.no-version.move": [],
+    "lead-move.no-version.title": [],
+    "lead-move.sent.proposal": [
+      "title"
+    ],
     "leads.contracts.addendums": [],
     "leads.contracts.client": [],
     "leads.contracts.event": [],
     "leads.contracts.file": [],
     "leads.contracts.open-file": [],
+    "leads.contracts.proposal": [],
     "leads.contracts.signed": [],
     "leads.contracts.title": [],
     "leads.financials.empty": [],
@@ -2956,9 +2817,7 @@
     "leads.inbox.all-sources": [],
     "leads.inbox.assign-selected": [],
     "leads.inbox.assign-selected-to": [],
-    "leads.inbox.beo-version": [
-      "version"
-    ],
+    "leads.inbox.beo": [],
     "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
     "leads.inbox.deselect-all": [],
@@ -3334,6 +3193,7 @@
     "notes.doc.placed-on": [
       "page"
     ],
+    "notes.doc.proposal": [],
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
@@ -3660,6 +3520,8 @@
     "photos.upload.title": [],
     "photos.upload.type-photo": [],
     "photos.upload.upload": [],
+    "print.pdf-actions.tab-body": [],
+    "print.pdf-actions.tab-title": [],
     "production.event-production-section.complete": [
       "percent"
     ],
@@ -3719,7 +3581,6 @@
     "proposal-editor.page.back": [],
     "proposal-editor.page.loading-title": [],
     "proposal-editor.page.no-access": [],
-    "proposal-editor.page.pdf-only": [],
     "proposal-editor.page.subtitle": [
       "number"
     ],
@@ -3730,91 +3591,46 @@
       "number"
     ],
     "proposal-editor.word.read-only": [],
-    "proposal-more.approve": [],
-    "proposal-more.awaiting-approval": [],
-    "proposal-more.request-approval": [],
-    "proposal-more.review.description": [],
-    "proposal-more.review.title": [],
-    "proposal-more.why.addendum": [],
-    "proposal-more.why.approved": [],
-    "proposal-more.why.generate-beo": [],
-    "proposal-more.why.no-version": [],
-    "proposal-more.why.pending": [],
-    "proposal-page.back": [],
-    "proposal-page.change-log.status": [],
-    "proposal-page.details.active": [],
-    "proposal-page.details.active-no": [],
-    "proposal-page.details.active-yes": [],
-    "proposal-page.details.sent": [],
-    "proposal-page.details.sent-on": [
+    "proposal-history.change-log": [],
+    "proposal-history.changed-in": [
+      "number"
+    ],
+    "proposal-history.close": [],
+    "proposal-history.created-in": [
+      "status"
+    ],
+    "proposal-history.current": [],
+    "proposal-history.no-versions": [],
+    "proposal-history.open": [],
+    "proposal-history.sent": [
       "date",
       "method"
     ],
-    "proposal-page.details.signed-contract": [],
-    "proposal-page.details.signed-on": [
-      "date",
-      "signer"
+    "proposal-history.someone": [],
+    "proposal-history.status": [],
+    "proposal-history.title": [
+      "title"
     ],
-    "proposal-page.event.client": [],
-    "proposal-page.event.date-and-times": [],
-    "proposal-page.event.guests": [],
-    "proposal-page.event.location": [],
-    "proposal-page.event.name": [],
-    "proposal-page.event.synced": [],
-    "proposal-page.event.title": [],
-    "proposal-page.event.type": [],
-    "proposal-page.event.venue": [],
-    "proposal-page.glance.active": [],
-    "proposal-page.glance.addendum-sent": [
-      "date"
+    "proposal-history.version": [
+      "number"
     ],
+    "proposal-history.versions": [],
+    "proposal-more.review.heading": [],
+    "proposal-more.review.hint": [],
+    "proposal-page.back": [],
+    "proposal-page.document.edit": [],
+    "proposal-page.document.no-version": [],
+    "proposal-page.glance.beo-from-closing": [],
+    "proposal-page.glance.beo-none": [],
     "proposal-page.glance.built-from": [
       "version"
-    ],
-    "proposal-page.glance.guests": [
-      "count"
-    ],
-    "proposal-page.glance.no-beo": [],
-    "proposal-page.glance.since": [
-      "date"
     ],
     "proposal-page.glance.version": [
       "number"
     ],
-    "proposal-page.header.edit": [],
-    "proposal-page.header.print": [],
-    "proposal-page.lines.actions": [],
-    "proposal-page.lines.add": [],
-    "proposal-page.lines.grand-total": [],
-    "proposal-page.lines.kind": [],
-    "proposal-page.lines.name": [],
-    "proposal-page.lines.name.placeholder": [],
-    "proposal-page.lines.no-price": [],
-    "proposal-page.lines.none": [],
-    "proposal-page.lines.notes": [],
-    "proposal-page.lines.quantity": [],
-    "proposal-page.lines.section": [],
-    "proposal-page.lines.subtotal": [],
-    "proposal-page.lines.title": [],
-    "proposal-page.lines.total": [],
-    "proposal-page.lines.unit-price": [],
-    "proposal-page.lines.unpriced": [
-      "count"
-    ],
-    "proposal-page.no-pdf-yet": [],
     "proposal-page.pdf.loading-proposal": [],
-    "proposal-page.percent.add": [],
-    "proposal-page.percent.name.placeholder": [],
-    "proposal-page.replace.body": [],
-    "proposal-page.replace.confirm": [],
-    "proposal-page.replace.title": [],
-    "proposal-page.toolbar.cancel": [],
-    "proposal-page.toolbar.download": [],
-    "proposal-page.toolbar.edit": [],
     "proposal-page.toolbar.new-from-template": [],
-    "proposal-page.toolbar.save": [],
     "proposal-page.toolbar.upload-new-version": [],
-    "proposal-page.versions.upload": [],
     "proposal-review.list-section.add-line": [
       "title"
     ],
@@ -3840,12 +3656,11 @@
     "proposal-review.proposal-review.remove": [],
     "proposal-review.proposal-review.remove-line": [],
     "proposal-review.proposal-review.review-and-map": [],
+    "proposal-review.proposal-review.save-review": [],
     "proposal-review.proposal-review.section-for-example-mains.placeholder": [],
     "proposal-review.proposal-review.staffing": [],
-    "proposal-review.proposal-review.submit-for-approval": [],
     "proposal-review.source-select.view-source": [],
     "proposal-status.cancel": [],
-    "proposal-status.lost.title": [],
     "proposal-status.sent.date": [],
     "proposal-status.sent.method": [],
     "proposal-status.sent.save": [],
@@ -3859,9 +3674,8 @@
     "proposals.delete.button": [],
     "proposals.delete.confirm": [],
     "proposals.delete.title": [],
-    "proposals.download.browser-pdf-note": [],
     "proposals.library.actions": [],
-    "proposals.library.approved": [],
+    "proposals.library.all-statuses": [],
     "proposals.library.docx": [],
     "proposals.library.event": [],
     "proposals.library.every-proposal": [],
@@ -3887,7 +3701,6 @@
     "proposals.new-proposal.event-missing": [],
     "proposals.new-proposal.files": [],
     "proposals.new-proposal.files-hint": [],
-    "proposals.new-proposal.notes": [],
     "proposals.new-proposal.proposal-title": [],
     "proposals.new-proposal.save": [],
     "proposals.new-proposal.title": [],
@@ -4267,14 +4080,14 @@
     "sales.sales-reports.events": [],
     "sales.sales-reports.export-csv": [],
     "sales.sales-reports.from": [],
+    "sales.sales-reports.lead-status": [],
     "sales.sales-reports.month": [],
     "sales.sales-reports.pipeline-booked-events-and-win": [],
-    "sales.sales-reports.pipeline-by-proposal-stage": [],
+    "sales.sales-reports.pipeline-by-lead-status": [],
     "sales.sales-reports.sales-reports": [],
     "sales.sales-reports.sales-tracker": [],
     "sales.sales-reports.salesperson": [],
     "sales.sales-reports.source": [],
-    "sales.sales-reports.stage": [],
     "sales.sales-reports.to": [],
     "sales.sales-reports.total": [],
     "sales.sales-reports.win-rate": [],
@@ -4604,11 +4417,7 @@
     "settings.default-settings.all-admins": [],
     "settings.default-settings.balance-warning-days": [],
     "settings.default-settings.balance-warning-days-hint": [],
-    "settings.default-settings.beo-approval-warning-days": [],
-    "settings.default-settings.beo-approval-warning-days-hint": [],
     "settings.default-settings.beo-cleanup-checklist-template": [],
-    "settings.default-settings.beo-key-fields": [],
-    "settings.default-settings.beo-key-fields-hint": [],
     "settings.default-settings.category.placeholder": [],
     "settings.default-settings.choose-task-managers": [],
     "settings.default-settings.choose-task-managers-hint": [],
@@ -4935,6 +4744,9 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
+    "shared.restore-beo.body": [],
+    "shared.restore-beo.confirm": [],
+    "shared.restore-beo.title": [],
     "shared.row-delete.confirm": [],
     "shared.row-delete.label": [
       "name"
@@ -5219,7 +5031,9 @@
     "stock-counts.count-summary.nothing-counted": [],
     "stock-counts.start-count.start-stock-count": [],
     "stock-counts.start-count.which-locations": [],
-    "structured-beo.approval.title": [],
+    "structured-beo.chip.cleanup": [],
+    "structured-beo.chip.notes": [],
+    "structured-beo.chip.pull-lists": [],
     "structured-beo.chip.setup": [],
     "structured-beo.chip.summary": [],
     "structured-beo.drinks.add-line": [],
@@ -5228,23 +5042,20 @@
       "version"
     ],
     "structured-beo.head.crumb": [],
-    "structured-beo.head.not-saved": [],
     "structured-beo.head.preview": [],
     "structured-beo.head.read-only": [],
-    "structured-beo.head.request-approval": [],
-    "structured-beo.head.save": [],
+    "structured-beo.head.save-beo": [],
     "structured-beo.head.saved": [],
     "structured-beo.head.saving": [],
-    "structured-beo.head.unsaved": [],
-    "structured-beo.head.version": [
-      "number"
-    ],
     "structured-beo.key.custom": [],
     "structured-beo.key.field": [],
     "structured-beo.key.locked": [],
     "structured-beo.key.overridden": [],
     "structured-beo.key.photos": [],
     "structured-beo.key.proposal": [],
+    "structured-beo.leave.body": [],
+    "structured-beo.leave.confirm": [],
+    "structured-beo.leave.title": [],
     "structured-beo.lock.held": [
       "name",
       "since"
@@ -5263,19 +5074,23 @@
     "structured-beo.menu.kitchen-note-menu": [],
     "structured-beo.menu.none": [],
     "structured-beo.menu.other": [],
+    "structured-beo.not-printing.hint": [],
+    "structured-beo.not-printing.label": [],
+    "structured-beo.not-printing.names": [
+      "names"
+    ],
     "structured-beo.note.add": [],
     "structured-beo.note.edit": [
       "name"
     ],
     "structured-beo.note.use-recipe": [],
+    "structured-beo.part.from-event": [],
     "structured-beo.part.from-proposal": [],
     "structured-beo.part.overridden": [],
     "structured-beo.part.override": [],
     "structured-beo.part.use-proposal": [],
     "structured-beo.phone.custom-items": [],
-    "structured-beo.phone.draft": [],
     "structured-beo.phone.label": [],
-    "structured-beo.phone.save": [],
     "structured-beo.phone.staff-end": [
       "count",
       "hours"
@@ -5302,16 +5117,22 @@
     "structured-beo.review.title": [
       "version"
     ],
+    "structured-beo.section.cleanup": [],
     "structured-beo.section.custom": [],
     "structured-beo.section.drinks": [],
+    "structured-beo.section.layout": [],
     "structured-beo.section.menu": [],
+    "structured-beo.section.notes": [],
     "structured-beo.section.photos": [],
+    "structured-beo.section.pull-lists": [],
+    "structured-beo.section.run-of-show": [],
     "structured-beo.section.setup": [],
     "structured-beo.section.staff": [],
     "structured-beo.section.summary": [],
     "structured-beo.section.timeline": [],
     "structured-beo.setup.add": [],
     "structured-beo.setup.details": [],
+    "structured-beo.setup.instructions": [],
     "structured-beo.setup.item": [],
     "structured-beo.setup.qty": [],
     "structured-beo.sheet.from-proposal": [
@@ -5331,9 +5152,19 @@
     "structured-beo.staff.count": [],
     "structured-beo.staff.hours": [],
     "structured-beo.staff.position": [],
+    "structured-beo.summary.breakdown": [],
     "structured-beo.summary.components": [],
+    "structured-beo.summary.contacts": [],
+    "structured-beo.summary.crew-arrives": [],
+    "structured-beo.summary.dress-code": [],
     "structured-beo.summary.from-event": [],
+    "structured-beo.summary.no-contacts": [],
+    "structured-beo.summary.salesperson": [],
+    "structured-beo.summary.service": [],
+    "structured-beo.summary.servings": [],
+    "structured-beo.summary.set-up": [],
     "structured-beo.summary.transportation": [],
+    "structured-beo.summary.transportation-notes": [],
     "structured-beo.tag.custom": [],
     "structured-beo.tag.field": [],
     "structured-beo.tag.locked": [],
@@ -5344,7 +5175,13 @@
     "structured-beo.timeline.from-proposal": [],
     "structured-beo.timeline.none": [],
     "structured-beo.timeline.time": [],
+    "structured-beo.timeline.until": [
+      "time"
+    ],
     "structured-beo.timeline.what": [],
+    "structured-beo.timeline.where": [
+      "place"
+    ],
     "structured-beo.timeline.who": [],
     "structured-editor.breakdown.add-discount": [],
     "structured-editor.breakdown.add-fee": [],
@@ -5433,6 +5270,7 @@
     "structured-editor.food.undo": [
       "name"
     ],
+    "structured-editor.head.imported": [],
     "structured-editor.head.new": [],
     "structured-editor.head.preview": [],
     "structured-editor.head.save": [],
@@ -5449,6 +5287,34 @@
     "structured-editor.key.priced": [],
     "structured-editor.locked.hint": [],
     "structured-editor.page.subtitle-new": [],
+    "structured-editor.pdf.check": [],
+    "structured-editor.pdf.dismiss": [],
+    "structured-editor.pdf.hide": [],
+    "structured-editor.pdf.imported": [
+      "file"
+    ],
+    "structured-editor.pdf.nothing-read": [
+      "file"
+    ],
+    "structured-editor.pdf.original": [],
+    "structured-editor.pdf.placed.one": [
+      "count"
+    ],
+    "structured-editor.pdf.placed.other": [
+      "count"
+    ],
+    "structured-editor.pdf.section": [],
+    "structured-editor.pdf.total-differs": [
+      "pdf",
+      "total"
+    ],
+    "structured-editor.pdf.unplaced.one": [
+      "count"
+    ],
+    "structured-editor.pdf.unplaced.other": [
+      "count"
+    ],
+    "structured-editor.pdf.view": [],
     "structured-editor.phone.add-custom": [],
     "structured-editor.phone.add-dish": [],
     "structured-editor.phone.add-drinks": [],
@@ -5877,6 +5743,7 @@
     "templates.settings.adjustments": [],
     "templates.settings.aliases": [],
     "templates.settings.as-printed": [],
+    "templates.settings.beo-empty-note": [],
     "templates.settings.beo-header-note": [],
     "templates.settings.fields": [],
     "templates.settings.heading": [],
@@ -6167,13 +6034,9 @@
     "invoices.table.",
     "kitchen-overview.table.",
     "kitchen-screen.event-menus.",
-    "labels.approval-status.",
     "labels.bar-container.",
     "labels.beo-import-summary.",
-    "labels.beo-list-status.",
     "labels.beo-list-when.",
-    "labels.beo-part.",
-    "labels.beo-status.",
     "labels.calendar-layer.",
     "labels.client-kind.",
     "labels.communication-kind.",
@@ -6205,7 +6068,6 @@
     "labels.payment-method.",
     "labels.pipeline-status.",
     "labels.production-type.",
-    "labels.proposal-stage.",
     "labels.pull-list.",
     "labels.pull-status.",
     "labels.pull-suggestion.",
@@ -6259,7 +6121,6 @@
     "settings.categories.",
     "settings.company.",
     "settings.connections.",
-    "settings.default-settings.beo-field.",
     "settings.default-settings.readiness-kind.",
     "settings.deleted-records.",
     "settings.events.",
@@ -6291,12 +6152,8 @@
     "beo.detail": {
       "blocks": [
         "at-a-glance",
-        "beo-facts",
         "change-log",
-        "client",
-        "document",
-        "event",
-        "versions"
+        "document"
       ],
       "fieldCards": []
     },
@@ -6389,25 +6246,6 @@
       "blocks": [
         "history",
         "status-history"
-      ],
-      "fieldCards": []
-    },
-    "events.beo": {
-      "blocks": [
-        "changes",
-        "drinks",
-        "edit-notes",
-        "equipment",
-        "food-setup",
-        "header",
-        "layout",
-        "notes",
-        "photos",
-        "setup-cleanup",
-        "staff",
-        "status",
-        "summary",
-        "timeline"
       ],
       "fieldCards": []
     },
@@ -6800,16 +6638,10 @@
     "proposals.detail": {
       "blocks": [
         "at-a-glance",
-        "change-log",
-        "client",
         "document",
-        "event",
-        "proposal-facts",
-        "versions"
+        "notes"
       ],
-      "fieldCards": [
-        "proposal-facts"
-      ]
+      "fieldCards": []
     },
     "proposals.editor": {
       "blocks": [

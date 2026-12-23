@@ -566,6 +566,18 @@ describe("a new built-in joins a saved layout at the bottom of the right column"
       expect(closeUp(kept, gone).blocks).toEqual([builtin("a", 0, 0), builtin("old", 0, 0, 1, 1, { hidden: true })]);
     });
 
+    it("puts a stack's only line left into its row, the cells beside it keeping their places", () => {
+      const lines = (...cols: number[][]) => cols.map((each) => newLine(each, 200));
+      const doc = rowsDoc([row([4000, 6000], 300, { stacks: [{ x: 0, w: 1, rows: lines([5000, 5000], [10000]) }, { x: 1, w: 1, rows: lines([10000], [10000]) }] })], [
+        builtin("a", 0, 0, 1, 1, { at: 0, sub: 0 }), builtin("b", 1, 0, 1, 1, { at: 0, sub: 0 }), builtin("notes", 0, 0, 1, 1, { at: 0, sub: 1 }),
+        builtin("c", 0, 0, 1, 1, { at: 1, sub: 0 }), builtin("d", 0, 0, 1, 1, { at: 1, sub: 1 }),
+      ]);
+      const closed = closeUp(doc, gone);
+      expect(closed.grid.rows).toEqual([row([2000, 2000, 6000], 300, { stacks: [{ x: 2, w: 1, rows: lines([10000], [10000]) }] })]);
+      expect(closed.blocks).toEqual([builtin("a", 0, 0), builtin("b", 1, 0), builtin("c", 0, 0, 1, 1, { at: 2, sub: 0 }), builtin("d", 0, 0, 1, 1, { at: 2, sub: 1 })]);
+      expect(gridProblems(closed)).toEqual([]);
+    });
+
     it("returns a layout without them as it is", () => {
       const doc = grid([10000], [300], [builtin("a", 0, 0)]);
       expect(closeUp(doc, gone)).toBe(doc);

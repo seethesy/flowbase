@@ -86,8 +86,8 @@ test("a failed first-version upload shows the storage message and a retry makes 
   expect(rows[0].leadId).toBe(leadIdOf(fallGala().id));
 });
 
-// No line under the title: Event and Title in the Required box, Notes then
-// First version optional, with the file note behind First version's ⓘ.
+// No line under the title: Event and Title in the Required box, First
+// version optional, with the file note behind First version's ⓘ.
 test("New proposal has Event and Title in the Required box, Create proposal, and no line under the title", async ({ page }) => {
   await page.goto("/#/proposals");
   await page.getByRole("button", { name: "New proposal" }).click();
@@ -96,7 +96,7 @@ test("New proposal has Event and Title in the Required box, Create proposal, and
   await expect(drawer.getByText("Build the proposal in the proposal editor", { exact: false })).toHaveCount(0);
   await expect(drawer.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create proposal"]);
   await expect(drawer.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Event\s*Required$/, /^Title\s*Required$/]);
-  await expect(drawer.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Notes", "First version"]);
+  await expect(drawer.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["First version"]);
   const note = "A Word (.docx) file, a PDF, or one of each.";
   await expect(drawer.getByText(note)).toBeHidden();
   const tip = drawer.getByRole("button", { name: "About First version" });

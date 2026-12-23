@@ -1,21 +1,18 @@
-import { choose, optionTexts } from "../dropdown";
-import { test, expect } from "../auth-fixture";
+import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { leadIdOf, seedRecords } from "../database";
+import { browserDb, leadIdOf, seedRecords } from "../database";
+import { proposals } from "../../../worker/db/schema";
+import { seedUsers } from "../../../worker/db/seed";
 import { DOCX_TYPE, docxExportHint } from "../../../shared/proposals";
 
-// Proposals on the lead page's Proposal card, as the seeded Admin on the real
-// Worker and database: create one, move its manual stages, refuse a file that
-// isn't a .docx or PDF before anything is sent, and lose it without losing the event.
+// Proposals on the lead page's Proposal card, on the real Worker and database:
+// create one (it has no status of its own, for anyone), refuse a file that isn't
+// a .docx or PDF before anything is sent, and see its lead's status on the lead only.
 
-test("tracks proposal stages independently of the event", async ({
-  page,
-}) => {
+test("makes a proposal with no status of its own, and refuses a file it can't read", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await expect(
-    page.getByRole("heading", { name: "Proposal", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proposal", exact: true })).toBeVisible();
   await expect(page.getByText("No proposal yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "New proposal" }).click();
@@ -26,25 +23,8 @@ test("tracks proposal stages independently of the event", async ({
 
   // A new proposal opens on its own page.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
-  const drawer = page.locator("#main-content");
-  await expect(drawer.getByRole("heading", { name: "Gala dinner", level: 1 })).toBeVisible();
-  // Stage history is part of the Change log; Status is the header's bubble.
-  const history = drawer.getByRole("list", { name: "Change log" });
-  await expect(history).toContainText("Created in P Creation");
-
-  // Inquiry and Pitching are never offered; P Sent and Closed open their forms.
-  const stage = page.getByRole("combobox", { name: "Proposal status" });
-  const stages = await optionTexts(stage);
-  for (const name of ["Inquiry", "Pitching"]) expect(stages).not.toContain(name);
-  await choose(stage, { label: "Negotiation" });
-  await expect(history).toContainText("P Creation → Negotiation");
-  // Closing asks only for an optional payment method.
-  await choose(stage, { label: "Closing" });
-  const confirm = page.getByRole("alertdialog");
-  await expect(confirm).toContainText("Move to Closing?");
-  await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
-  await confirm.getByRole("button", { name: "Confirm" }).click();
-  await expect(history).toContainText("Negotiation → Closing");
+  const main = page.locator("#main-content");
+  await expect(main.getByRole("heading", { name: "Gala dinner", level: 1 })).toBeVisible();
 
   // A file that is neither a .docx nor a PDF is refused with the
   // export hint; nothing uploads (a PDF alone is a version now).
@@ -53,37 +33,48 @@ test("tracks proposal stages independently of the event", async ({
     if (/\/api\/proposals\/[^/]+\/versions/.test(request.url()))
       versionRequests += 1;
   });
-  await drawer.getByLabel("Upload version (.docx or PDF)").setInputFiles({
+  await main.getByLabel("Upload version (.docx or PDF)").setInputFiles({
     name: "Gala dinner.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Gala dinner"),
   });
-  await expect(drawer.getByRole("alert")).toHaveText(docxExportHint);
+  await expect(main.getByRole("alert")).toHaveText(docxExportHint);
   expect(versionRequests).toBe(0);
-  await expect(drawer.getByText("No versions uploaded yet.")).toBeVisible();
-
-  // Lost needs a reason and leaves the event in its existing stage.
-  await choose(stage, { label: "Lost" });
-  const lost = page.getByRole("dialog", { name: "Mark this proposal Lost?" });
-  await lost.getByRole("button", { name: "Mark lost" }).click();
-  await expect(lost.getByRole("alert")).toHaveText(
-    "Enter why the proposal was lost.",
-  );
-  await lost.getByLabel("Why was it lost? *").fill("Booked another caterer");
-  await lost.getByRole("button", { name: "Mark lost" }).click();
-  await expect(drawer.getByText("Lost: Booked another caterer")).toBeVisible();
-  await expect(history).toContainText("Closing → Lost");
-  await expect(stage).toHaveCount(0);
-  await page.goto(`/#/events/${fallGala().id}`);
-
-  const row = page.getByRole("listitem", { name: "Gala dinner" });
-  await expect(row).toContainText("Lost");
-  await expect(row).toContainText("No version yet");
-  // A lost proposal never moves the event: a Confirmed one stays there.
-  await expect(
-    page.locator(".record-heading").getByRole("combobox", { name: "Event status" }),
-  ).toHaveAttribute("data-value", "preparation");
+  await expect(main.getByText("No version yet.")).toBeVisible();
 });
+
+for (const role of ["admin", "sales_manager", "salesperson"] as const)
+  databaseTest(`shows a ${role.replace("_", " ")} no proposal status, on any screen`, async ({ page }) => {
+    const user = seedUsers.find((each) => each.role === role)!;
+    const proposalId = "f0000000-0000-4000-8000-000000001025";
+    await mockBrowserAuth(page, { userId: user.id });
+    await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: user.id }] });
+    const leadId = leadIdOf(fallGala().id);
+    await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId, clientId: juniper().id, title: "Gala proposal", active: true, assignedSalespersonId: user.id }));
+    // A status, not the mark of the Active proposal.
+    const status = ".status-pill:not(.proposal-active)";
+    // The proposal's own page: neither its header nor its glance.
+    await page.goto(`/#/proposals/${proposalId}`);
+    await expect(page.locator("#main-content").getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
+    for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles"])
+      await expect(page.locator(`${part} ${status}`)).toHaveCount(0);
+    // The lead's and the event's proposal cards.
+    await page.goto(`/#/leads/${leadId}`);
+    const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Proposal", exact: true }) });
+    await expect(card).toContainText("Gala proposal");
+    await expect(card.locator(status)).toHaveCount(0);
+    await page.goto(`/#/events/${fallGala().id}`);
+    const row = page.getByRole("listitem", { name: "Gala proposal" });
+    await expect(row).toBeVisible();
+    await expect(row.locator(status)).toHaveCount(0);
+    // Sales › Proposals: no status on a row; the filter is the lead's.
+    await page.goto("/#/proposals");
+    const files = page.getByRole("table", { name: "Proposal files" });
+    await expect(files.getByRole("row", { name: /Gala proposal/ })).toBeVisible();
+    await expect(files.locator(status)).toHaveCount(0);
+    await expect(page.getByRole("combobox", { name: "Lead status" })).toBeVisible();
+  });
 
 // A new version that can't reach storage shows the storage message
 // on the proposal's page, and its pending version is cancelled. E2E has no file
@@ -114,5 +105,5 @@ test("a version upload that can't reach storage shows the storage message", asyn
   });
   await expect(drawer.getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");
   expect(calls).toEqual(["start", "cancel"]);
-  await expect(drawer.getByText("No versions uploaded yet.")).toBeVisible();
+  await expect(drawer.getByText("No version yet.")).toBeVisible();
 });

@@ -3,7 +3,7 @@ import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time
 import { useRef, useState, lazy, Suspense } from "react";
 import { Camera, Plus, Trash2, Upload } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
-import { ANNOTATED_GROUP, areaPhotoGroups, type BeoArea, type BeoAreaKind, type BeoView } from "../../../shared/beo";
+import { ANNOTATED_GROUP, areaPhotoGroups, type BeoArea, type BeoAreaKind, type BeoContent, type BeoView } from "../../../shared/beo";
 import type { Attachment } from "../../../shared/attachments";
 import { useResource } from "../../app/useResource";
 import { CardPlaceholder, Button, ErrorText } from "../../components/shared";
@@ -13,8 +13,8 @@ import { eventsApi } from "../../services/core";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, useCopy } from "../../app/copy";
 
-// Setup areas and layout areas of the BEO: notes and photos
-// for each area of the venue. Photos are attachments on the area (beo_area), so
+// Setup areas and layout areas in the BEO editor: notes and photos for each
+// area of the venue, saved as they are changed. Photos are attachments on the area (beo_area), so
 // they use the same resizing, signed links and storage as every other file.
 
 // Excalidraw loads only when someone annotates a layout.
@@ -33,12 +33,14 @@ function AreaPhotos({
   groups,
   canEdit,
   canAddActual = false,
+  onChanged,
 }: {
   areaId: string;
   groups: Group[];
   canEdit: boolean;
   // Whoever can open the event adds "actual" setup photos on the day.
   canAddActual?: boolean;
+  onChanged: () => void;
 }) {
   const files = useResource(["attachments", "beo_area", areaId], () => attachmentsApi.list("beo_area", areaId), {
     expiresAt: expiryOf,
@@ -52,6 +54,7 @@ function AreaPhotos({
       for (const file of picked ?? [])
         await uploadAttachment(file, { recordType: "beo_area", recordId: areaId, group });
       files.reload();
+      onChanged();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -62,6 +65,7 @@ function AreaPhotos({
     try {
       await attachmentsApi.archive(file.id);
       files.reload();
+      onChanged();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -182,18 +186,22 @@ function CopyLayout({ event, onChange }: { event: FlowEvent; onChange: (view: Be
 export function BeoAreaList({
   kind,
   event,
-  data,
   areas,
+  canEdit,
+  canAddActual,
   onChange,
+  onPhotos,
 }: {
   kind: BeoAreaKind;
   event: FlowEvent;
-  data: BeoView;
   areas: BeoArea[];
+  canEdit: boolean;
+  // Whoever can open the event adds "actual" setup photos on the day.
+  canAddActual: boolean;
   onChange: (view: BeoView) => void;
+  onPhotos: () => void;
 }) {
   const eGInsideTentPlaceholder = useCopy("beo-areas.beo-area-list.e-g-inside-tent.placeholder", "e.g. Inside Tent");
-  const canEdit = data.exists && data.canEdit;
   const [adding, setAdding] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string; notes: string } | null>(null);
   const [annotating, setAnnotating] = useState<BeoArea | null>(null);
@@ -242,7 +250,7 @@ export function BeoAreaList({
               {area.notes ? <p>{area.notes}</p> : <p className="muted"><T id="beo-areas.beo-area-list.no-notes">No notes.</T></p>}
             </>
           )}
-          <AreaPhotos areaId={area.id} groups={photoGroups(kind)} canEdit={canEdit} canAddActual={data.canCheckOff && kind === "setup"} />
+          <AreaPhotos areaId={area.id} groups={photoGroups(kind)} canEdit={canEdit} canAddActual={canAddActual && kind === "setup"} onChanged={onPhotos} />
           {canEdit && editing?.id !== area.id && (
             <div className="beo-area-actions">
               <Button variant="outline" onClick={() => setEditing({ id: area.id, name: area.name, notes: area.notes })}>
@@ -308,14 +316,18 @@ type DraftSection = { section: string; items: string };
 
 export function BeoCleanup({
   eventId,
-  data,
+  sections,
+  canEdit,
+  canCheckOff,
   onChange,
 }: {
   eventId: string;
-  data: BeoView;
+  sections: BeoContent["setupCleanup"]["cleanup"];
+  canEdit: boolean;
+  // Anyone who can open the event checks items off during breakdown.
+  canCheckOff: boolean;
   onChange: (view: BeoView) => void;
 }) {
-  const sections = data.content.setupCleanup.cleanup;
   const [draft, setDraft] = useState<DraftSection[] | null>(null);
   const [error, setError] = useState("");
   const run = async (action: () => Promise<BeoView>) => {
@@ -331,7 +343,6 @@ export function BeoCleanup({
   const when = formatBusinessDateTime;
   return (
     <div className="beo-cleanup" data-testid="beo-cleanup">
-      <h4><T id="beo-areas.beo-cleanup.cleanup-and-breakdown-checklist">Cleanup and breakdown checklist</T></h4>
       {sections.length === 0 && <p className="muted"><T id="beo-areas.beo-cleanup.no-checklist-yet">No checklist yet.</T></p>}
       {!draft &&
         sections.map((section) => (
@@ -343,7 +354,7 @@ export function BeoCleanup({
                   <label className="beo-check">
                     <RoundCheck
                       checked={item.checkedAt !== null}
-                      disabled={!data.canCheckOff}
+                      disabled={!canCheckOff}
                       onChange={(e) => void run(() => beoApi.checkItem(eventId, item.id, e.target.checked))}
                     />
                     <span>{item.label}</span>
@@ -359,7 +370,7 @@ export function BeoCleanup({
           </fieldset>
         ))}
       <ErrorText message={error} />
-      {data.exists && data.canEdit && (
+      {canEdit && (
         <div className="beo-edit">
           {draft ? (
             <form

@@ -7,7 +7,7 @@
 .rich-view h4 { margin: 4px 0; }
 .rich-view-table td { border: 1px solid var(--border); padding: 2px 6px; }
 .rich-field { display: flex; flex-direction: column; gap: var(--space-1); }
-.rich-field-tools { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.rich-field-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rich-field-content { min-height: 72px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
 .doc-card .rich-field-content { min-height: 48px; font-size: 0.8125rem; }
 .rich-field-content:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -38,6 +38,7 @@
 .structured-custom { border: 1px solid var(--border); border-radius: 7px; padding: var(--space-2) 10px; display: flex; flex-direction: column; gap: 6px; }
 .structured-custom-head { display: flex; gap: 6px; align-items: center; }
 .structured-custom-head input { flex: 1 1 auto; font-weight: 600; }
+.structured-custom-head > .doc-chip { flex: none; }
 .structured-custom-lines { display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .structured-custom-lines > .btn { align-self: flex-start; margin-top: var(--space-1); }
 .structured-custom-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px 90px auto; gap: 6px; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border); }
@@ -130,8 +131,7 @@
 .structured-preview--phone .structured-preview-bar .btn { min-height: 44px; }
 .structured-preview--phone .structured-preview-bar .btn-icon { width: 44px; }
 .structured-preview-title { flex: 1 1 auto; min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
-/* The actions (Download; on a BEO also Request approval, Saved PDF, Approve)
-   beside the title, or on a row of their own under it when they don't fit. */
+/* The actions (Download) beside the title, or on a row of their own under it when they don't fit. */
 .structured-preview-actions { display: inline-flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); max-width: 100%; margin-left: auto; }
 .structured-preview-actions .download-menu > summary { min-height: 44px; }
 .structured-preview-actions .download-menu-items { left: auto; right: 0; }
@@ -146,6 +146,8 @@
   .structured-field dt, .structured-field dd { font-size: 0.875rem; }
   .structured-field dd > input { width: 100%; }
   .structured-field .time-input > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+  /* A from/to pair of times wraps its Clear button under the time. */
+  .structured-field .info-item-inputs > .time-input { flex: 0 1 auto; flex-wrap: wrap; }
   /* Schedule: the time and the buttons on one line, what happens under them. */
   .structured-schedule-row { grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: var(--space-1) var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--border); }
   .structured-schedule-row > input:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }

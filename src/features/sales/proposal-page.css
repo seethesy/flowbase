@@ -1,46 +1,19 @@
-/* The proposal page and its Edit fields. */
-.proposal-page-event { margin: -8px 0 12px; color: var(--muted); }
-.proposal-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 0 12px;
-}
-.proposal-toolbar__start,
-.proposal-toolbar__end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.proposal-pdf { display: grid; gap: 8px; height: 100%; min-height: 0; }
+/* A document's PDF pages. The box is as high before they come as after, so nothing
+   under it moves. */
+.proposal-pdf { position: relative; }
 .proposal-pdf-pages {
   display: grid;
+  align-content: start;
   gap: 12px;
   width: 100%;
-  max-height: calc(100vh - 220px);
-  min-height: 320px;
+  height: max(320px, calc(100vh - 220px));
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--pdf-backdrop);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+/* What stands in the box while no page does: the loading indicator, or why there
+   are none. */
+.proposal-pdf-instead { position: absolute; inset: 1px 1px auto; padding: 24px 16px; border-radius: 7px 7px 0 0; background: var(--paper); color: var(--text); }
 .proposal-pdf-page { display: block; max-width: 100%; background: var(--paper); box-shadow: 0 1px 3px var(--pdf-page-shadow); }
-.proposal-edit-fields { display: grid; gap: 20px; }
-.proposal-lines-scroll { overflow-x: auto; }
-.proposal-lines-table { width: 100%; border-collapse: collapse; }
-.proposal-lines-table th,
-.proposal-lines-table td { padding: 4px 6px; text-align: left; vertical-align: top; }
-.proposal-lines-table .numeric { text-align: right; white-space: nowrap; }
-.proposal-lines-table input { width: 100%; min-width: 72px; }
-.proposal-lines-table td.numeric input { max-width: 110px; text-align: right; }
-.proposal-line-actions { display: flex; gap: 2px; }
-.proposal-line--unpriced td { background: var(--proposal-unpriced-bg); }
-.proposal-line-flag { display: block; color: var(--warning); }
-.proposal-totals { display: grid; justify-content: end; gap: 4px; margin: 12px 0 0; }
-.proposal-totals div { display: flex; gap: 24px; justify-content: space-between; }
-.proposal-totals dd { margin: 0; font-variant-numeric: tabular-nums; }
-.proposal-totals__grand dd { font-weight: 600; }
-.closing-confirm__method { display: grid; gap: 4px; }
-.proposal-lines-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.proposal-percent-row dt { display: flex; align-items: center; gap: 6px; }
-.proposal-percent-row dt input { width: 220px; }
-.proposal-percent-row dt input.proposal-percent-input { width: 72px; text-align: right; }

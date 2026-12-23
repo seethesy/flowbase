@@ -129,7 +129,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("messages.page", "mixed", ["conversations"]),
   // The Dashboard's Waiting for your approval count.
   ...parts("dashboard.home", "report", ["approvals"]),
-  // The structured BEO editor. (The BEOs tab on Events and Documents
+  // The BEO editor. (The BEOs tab on Events and Documents
   // holds the BEO table, blockParts.)
   ...parts("beo.structured", "beo", ["head", "notices", "sections"]),
   ...parts("calendar.page", "planning", ["calendar"]),
@@ -152,7 +152,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.invoice", "no-source", ["payments"]),
   ...parts("sales.invoice", "history", ["history"]),
   ...parts("events.activity", "history", ["history", "status-history"]),
-  ...parts("events.beo", "beo", ["changes", "drinks", "edit-notes", "equipment", "food-setup", "header", "layout", "notes", "photos", "setup-cleanup", "staff", "status", "summary", "timeline"]),
   ...parts("events.closeout", "form", ["finish"]),
   ...parts("events.closeout", "planning", ["pull-list"]),
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
@@ -247,17 +246,13 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("help.guides", "mixed", ["guides"]),
   ...parts("help.guide-editor", "form", ["guide"]),
   ...parts("production.overview", "planning", ["days", "readiness"]),
-  // The proposal page (its facts card is a field card), laid out
-  // as Option A.
+  // The proposal page.
   ...parts("proposals.detail", "form", ["document"]),
-  ...parts("proposals.detail", "files", ["versions"]),
-  ...parts("proposals.detail", "history", ["change-log"]),
-  ...parts("proposals.detail", "record", ["at-a-glance", "event", "client"]),
+  ...parts("proposals.detail", "record", ["at-a-glance", "notes"]),
   // The BEO page, in the Proposal page's layout.
   ...parts("beo.detail", "form", ["document"]),
-  ...parts("beo.detail", "files", ["versions"]),
   ...parts("beo.detail", "history", ["change-log"]),
-  ...parts("beo.detail", "record", ["at-a-glance", "event", "client", "beo-facts"]),
+  ...parts("beo.detail", "record", ["at-a-glance"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
   // Company settings › Templates, the template list and the builder.

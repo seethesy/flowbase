@@ -6,7 +6,7 @@ import { T } from "../../app/copy";
 // Production), each with its own line under it and actions.
 const subtitles = {
   overview: <T id="events-screen.calendar.pending-confirmed-finished-by-date">Pending, Confirmed and Finished events, by date.</T>,
-  beos: <T id="events-screen.beos.every-events-beo">{"Every event's BEO. Each approved version is also saved as a PDF in Documents."}</T>,
+  beos: <T id="events-screen.beos.every-events-beo">{"Every event's BEO. Each one is also saved as a PDF in Documents."}</T>,
   production: <T id="events-screen.production.upcoming-work-across-events">Upcoming work across events: tasks, pulls, kitchen prep, shortages, staffing and trucks.</T>,
 };
 

@@ -13,13 +13,14 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { markPlanningStale } from "../events/planning-stale";
 import { addPricingTable, fillDocxTemplate, isPricingPlaceholder } from "./proposal-draft-docx";
 import { draftValuesFor, findProposalTemplate } from "./proposal-drafts";
-import { findVisibleProposal, getProposal, mayUpload, uploadRefusal } from "./proposals";
+import { refuseLostLead } from "./proposal-lead";
+import { findVisibleProposal, getProposal } from "./proposals";
 
-// Save on the proposal page's Edit fields. The proposal template is
-// filled with the record's details (placeholders) and a pricing table
-// of the priced lines and their totals, and stored as a new version (.docx; the
-// PDF is made in the browser). Earlier versions are kept. A current version that was uploaded or written in the document editor is
-// replaced only once the person confirmed the warning.
+// A new version from priced lines. The proposal template is filled with the
+// record's details (placeholders) and a pricing table of the priced lines and
+// their totals, and stored as a new version (.docx; the PDF is made in the
+// browser). Earlier versions are kept. A current version that was uploaded or
+// written in the document editor is replaced only with confirmReplace.
 
 export const TEMPLATE_REQUIRED = "Upload a proposal template in Documents › Templates first.";
 
@@ -34,7 +35,7 @@ export async function generateProposalVersion(
   input: z.output<typeof proposalGenerateSchema>,
 ): Promise<ProposalDetail> {
   const proposal = await findVisibleProposal(db, actor, id);
-  if (!mayUpload(proposal.stage)) throw uploadRefusal(proposal.stage);
+  await refuseLostLead(db, proposal.leadId);
   if (new Set(input.lines.map((line) => line.id)).size !== input.lines.length
     || new Set(input.percentRows.map((row) => row.id)).size !== input.percentRows.length)
     throw new ApiError(400, "VALIDATION_ERROR", "Each line needs its own id.");
@@ -66,7 +67,7 @@ export async function generateProposalVersion(
   await db.transaction(async (tx) => {
     const [current] = await tx.select().from(proposals).where(eq(proposals.id, id)).for("update");
     if (!current) throw new ApiError(404, "NOT_FOUND", "Proposal not found.");
-    if (!mayUpload(current.stage)) throw uploadRefusal(current.stage);
+    await refuseLostLead(tx, current.leadId);
     if (current.currentVersionId !== proposal.currentVersionId)
       throw new ApiError(409, "VERSION_CHANGED", "A new version was added meanwhile. Reload the proposal and save again.");
     const [{ last }] = await tx

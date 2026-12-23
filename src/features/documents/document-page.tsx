@@ -1,5 +1,5 @@
 import { confirmDeleteDocument } from "./confirm-delete";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Download, FileText, Upload } from "lucide-react";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader } from "../../components/shared";
@@ -15,8 +15,10 @@ import { proposalPath } from "../../../shared/proposals";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { fetchFile } from "./export/download";
 import { docxToPdf } from "./export/html-pdf";
-import { ProposalPdfView, type ProposalPdf } from "../sales/proposal-pdf-view";
+import { useMadePdf } from "./export/made-pdf";
+import { ProposalPdfView } from "../sales/proposal-pdf-view";
 import { sizeText } from "./documents";
+import { recentPdfs } from "./recent-pdfs";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { formatBusinessDate } from "../../../shared/time";
 import "../sales/proposal-page.css";
@@ -120,28 +122,13 @@ const isDocx = (version: Document["versions"][number]) =>
   version.contentType === DOCX_TYPE || /\.docx$/i.test(version.fileName);
 
 function DocumentPreview({ document, version }: { document: Document; version: Document["versions"][number] }) {
-  const [pdf, setPdf] = useState<ProposalPdf | null>(null);
-  const [error, setError] = useState("");
-  const pdfLike = version.contentType === "application/pdf" || isDocx(version);
+  const stored = version.contentType === "application/pdf";
+  const pdfLike = stored || isDocx(version);
   // The signed link changes on every reload; the version's file doesn't.
-  const url = useRef(version.url);
-  url.current = version.url;
-  useEffect(() => {
-    if (!pdfLike || !url.current) return;
-    let live = true;
-    let objectUrl = "";
-    (async () => {
-      const file = await fetchFile(url.current!);
-      const blob = version.contentType === "application/pdf" ? file : await docxToPdf(file);
-      objectUrl = URL.createObjectURL(blob);
-      if (live) setPdf({ blob, url: objectUrl, fileName: version.fileName });
-      else URL.revokeObjectURL(objectUrl);
-    })().catch(() => { if (live) setError("This file couldn't be shown. Download it instead."); });
-    return () => {
-      live = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [pdfLike, version.id, version.contentType, version.fileName]);
+  const pdf = useMadePdf(pdfLike && version.url ? version.id : undefined, async (signal) => {
+    const file = await fetchFile(version.url!, signal);
+    return stored ? file : docxToPdf(file, { signal });
+  }, stored ? undefined : recentPdfs);
   if (version.contentType.startsWith("image/") && version.url)
     return <img className="document-page-image" src={version.url} alt={document.name} />;
   if (!pdfLike || !version.url)
@@ -151,6 +138,6 @@ function DocumentPreview({ document, version }: { document: Document; version: D
         <a href={version.downloadUrl}><Download size={14} aria-hidden /><T id="documents.page.download">Download</T></a>
       </Button>}
     </div>;
-  return <ProposalPdfView pdf={pdf} error={error} loading={!pdf && !error} label="Document PDF"
+  return <ProposalPdfView pdf={pdf} label="Document PDF"
     loadingLabel={<T id="documents.page.loading">Loading document…</T>} />;
 }

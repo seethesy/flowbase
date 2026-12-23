@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { test, expect, type Page } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
-import { beos, events, listValues, uiLayout } from "../../../worker/db/schema";
+import { events, listValues, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 import { openPanel, saveAndExit, selectElement, startEditing } from "../live-edit";
 
@@ -137,23 +137,4 @@ test("Closeout's Close out event, moved above Final notes and enlarged, still cl
   const posted = page.waitForResponse((response) => response.url().includes("/closeout") && response.request().method() === "POST");
   await close.getByRole("button", { name: "Close out event" }).click();
   expect((await posted).ok()).toBe(true);
-});
-
-test("a BEO section heading deleted on the BEO tab is gone there and comes back from the Deleted panel", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  const doc: LayoutDoc = { ...emptyLayout(), rows: { "summary.parts": { items: { "event-beo.summary.heading": { deleted: { ...deleted, name: "Event summary heading" } } } } } };
-  await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.beo", layout: doc }));
-  // The BEO lives on its own page (the ops page shows a tile).
-  const [beo] = await browserDb((db) => db.insert(beos).values({ eventId: fallGala().id }).returning());
-  await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}/edit`);
-  const summary = page.locator('[data-page-layout="events.beo"] [data-block-id="summary"]').first();
-  await expect(summary.locator('.beo-section[data-section]')).toBeVisible();
-  await expect(summary.locator(".beo-section > h3, .beo-section h3")).toHaveCount(0);
-
-  await startEditing(page);
-  const tray = await openPanel(page, "Deleted");
-  await tray.getByRole("button", { name: /^Restore / }).first().click();
-  await saveAndExit(page);
-  await expect(summary.locator(".beo-section h3").first()).toBeVisible();
 });

@@ -13,6 +13,9 @@ const scanner: Actor = { userId: "00000000-0000-4000-8000-000000000000", role: "
 // Events per batch of set-based queries.
 export const SCAN_BATCH_SIZE = 25;
 
+// How many days before its date an event with no BEO raises an alert.
+const BEO_MISSING_DAYS = 3;
+
 type Emission = { key: string; name: string; entityId: string; data: Record<string, unknown> };
 
 // Called by cron and by the production.scan job. Job keys include the source
@@ -56,7 +59,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
   const tomorrow = batch.filter((event) => utcToBusinessTime(event.startsAt).date === addLocalDays(today, 1)).map((event) => event.id);
   const [lists, beoRows, scheduledRows, paidRows, slotRows, assignmentRows] = await Promise.all([
     getProductionLists(db, scanner, ids, now),
-    db.select({ eventId: beos.eventId, status: beos.status }).from(beos).where(and(inArray(beos.eventId, ids), isNull(beos.archivedAt))),
+    db.select({ eventId: beos.eventId }).from(beos).where(and(inArray(beos.eventId, ids), isNull(beos.archivedAt))),
     db.select({ eventId: paymentScheduleItems.eventId, amount: paymentScheduleItems.amountCents }).from(paymentScheduleItems)
       .where(and(inArray(paymentScheduleItems.eventId, ids), isNull(paymentScheduleItems.archivedAt))),
     db.select({ eventId: payments.eventId, amount: payments.amountCents }).from(payments)
@@ -97,10 +100,9 @@ async function scanBatch(db: DbLike, now: Date, today: string,
         entityId: event.id, data: { recipientIds: initial, ...alertData(item.title, event.title, event.id) } });
       if (overdue) escalations.push({ event, initialKey, urgent, title: item.title, signature, firstAt: new Date(item.due) });
     }
-    const beo = beoRows.find((row) => row.eventId === event.id);
-    if (eventDate <= addLocalDays(today, defaults.beoApprovalDays) && beo?.status !== "approved")
-      emissions.push({ key: `production:beo:${event.id}:${eventDate}:${beo?.status ?? "missing"}`, name: "production.alert_raised", entityId: event.id,
-        data: { recipientIds: initial, title: `BEO needs approval: ${event.title}`, body: "Approve the BEO before the event.", link: `/events/${event.id}` } });
+    if (eventDate <= addLocalDays(today, BEO_MISSING_DAYS) && !beoRows.some((row) => row.eventId === event.id))
+      emissions.push({ key: `production:beo:${event.id}:${eventDate}:missing`, name: "production.alert_raised", entityId: event.id,
+        data: { recipientIds: initial, title: `BEO missing: ${event.title}`, body: "Create the BEO before the event.", link: `/events/${event.id}` } });
     if (eventDate <= addLocalDays(today, defaults.balanceWarningDays)) {
       const scheduled = scheduledRows.filter((row) => row.eventId === event.id);
       const paid = paidRows.filter((row) => row.eventId === event.id);
@@ -116,7 +118,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
       for (const userId of staff)
         emissions.push({ key: `offline:${event.id}:${eventDate}:${userId}`, name: "event.offline_reminder", entityId: event.id,
           data: { recipientIds: [userId], title: `Open ${event.title} in Flowbase today`,
-            body: "Open Flowbase before the event so your BEO is available offline.", link: `/events/${event.id}` } });
+            body: "On its BEO, choose Make available offline to read it without a signal.", link: `/events/${event.id}` } });
     }
   }
   const escalationKey = (row: typeof escalations[number]) => `production:${row.event.id}:${row.signature}:escalated`;

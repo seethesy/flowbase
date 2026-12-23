@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { FilePlus2, FileText } from "lucide-react";
+import { FilePlus2 } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { proposalPath, proposalUploadRefusal, uploadableProposalStages, type ProposalVersion } from "../../../../shared/proposals";
+import { lostLeadRefusal, proposalPath, takesNewVersions, type ProposalVersion } from "../../../../shared/proposals";
 import { useResource } from "../../../app/useResource";
 import { usePermissions } from "../../../app/permissions";
 import { T } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader } from "../../../components/shared";
+import { Button, ErrorText, LoadingSkeleton, PageHeader } from "../../../components/shared";
 import { usePhone } from "../../../components/shared/use-phone";
 import { proposalsApi } from "../../../services/proposals";
 import { readDocx } from "../../documents/export/docx-reader";
@@ -18,7 +18,8 @@ import { StructuredEditor } from "../structured-editor/structured-editor";
 import "./proposal-editor.css";
 
 // `/proposals/:id/edit`. New from template, or a version made in the
-// structured editor, opens the structured editor. A Word version (an
+// structured editor, opens the structured editor; so does an imported PDF,
+// read into it (structured-editor/pdf-import.tsx). A Word version (an
 // upload or a draft) opens read-only in the document view,
 // with New from template for whoever may upload a version. A proposal
 // with no version opens the structured editor from the default template.
@@ -30,12 +31,17 @@ export function ProposalEditorPage() {
   // On a phone the structured editor's own header names the
   // proposal, and the top bar's back arrow leads back to it.
   const phone = usePhone();
-  const detail = useResource(["proposal", id], () => proposalsApi.get(id));
+  const detail = useResource(["proposal", id], () => proposalsApi.get(id), {
+    // The files' links expire; they are renewed before they do.
+    expiresAt: (data) => data.urlsExpireAt,
+  });
   const version = detail.data?.versions.find((one) => one.current);
   // A proposal with no version yet starts from the default template,
   // filled from the event, as New from template does.
   const fresh = params.get("new") === "template" || (Boolean(detail.data) && !version);
-  if (fresh || version?.structured)
+  // An imported version with no Word file: its PDF is read into the editor.
+  const pdf = !fresh && version && !version.structured && !version.docx ? version : undefined;
+  if (fresh || version?.structured || pdf)
     return (
       <>
         {!phone && (
@@ -54,17 +60,17 @@ export function ProposalEditorPage() {
         <PageGrid pageKey="proposals.editor">
           <Block id="document" name="Document" h={30}>
             {detail.error ? <ErrorText message={detail.error} />
-              : !detail.data ? <LoadingSkeleton />
+              : !detail.data || detail.renewing ? <LoadingSkeleton />
               : !can("proposals.write") ? <p role="alert"><T id="proposal-editor.page.no-access">You can't edit proposals.</T></p>
-              : !(uploadableProposalStages as readonly string[]).includes(detail.data.stage) ? <p role="alert">{proposalUploadRefusal(detail.data.stage)}</p>
-              : <StructuredEditor key={`${fresh}-${version?.id ?? "none"}`} proposalId={id} fresh={fresh} userId={actor?.userId ?? "anonymous"} />}
+              : !takesNewVersions(detail.data.leadStatus) ? <p role="alert">{lostLeadRefusal}</p>
+              : <StructuredEditor key={`${fresh}-${version?.id ?? "none"}`} proposalId={id} fresh={fresh} pdf={pdf} userId={actor?.userId ?? "anonymous"} />}
           </Block>
         </PageGrid>
       </>
     );
   // A Word version, uploaded or generated, opens
   // read-only. Proposals are edited in the structured editor: New from template.
-  const mayStart = can("proposals.write") && !!detail.data && (uploadableProposalStages as readonly string[]).includes(detail.data.stage);
+  const mayStart = can("proposals.write") && !!detail.data && takesNewVersions(detail.data.leadStatus);
   return (
     <>
       <PageHeader pageKey="proposals.editor"
@@ -79,9 +85,7 @@ export function ProposalEditorPage() {
       <PageGrid pageKey="proposals.editor">
         <Block id="document" name="Document" h={30}>
           {detail.error ? <ErrorText message={detail.error} />
-            : !detail.data || !version ? <LoadingSkeleton />
-            // A PDF-only version has no Word file to show here.
-            : !version.docx ? <EmptyState icon={FileText} title={<T id="proposal-editor.page.pdf-only">This version is a PDF. Upload a Word (.docx) version to edit it here.</T>} />
+            : !version?.docx || detail.renewing ? <LoadingSkeleton />
             : <WordVersionView key={version.id} proposalId={id} docx={version.docx} mayStart={mayStart} />}
         </Block>
       </PageGrid>
@@ -97,9 +101,12 @@ function WordVersionView({ proposalId, docx, mayStart }: { proposalId: string; d
   const header = useEditor({ extensions: headerExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Header") });
   const footer = useEditor({ extensions: headerExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Footer") });
 
+  // The link is renewed while the file stays the same, which is read once.
+  const url = useRef(docx.url);
+  url.current = docx.url;
   useEffect(() => {
     let live = true;
-    fetchFile(docx.url)
+    fetchFile(url.current)
       .then(readDocx)
       .then(({ model }) => {
         if (!live) return;
@@ -110,7 +117,7 @@ function WordVersionView({ proposalId, docx, mayStart }: { proposalId: string; d
       })
       .catch((cause) => { if (live) setError((cause as Error).message); });
     return () => { live = false; };
-  }, [docx.url, body, header, footer]);
+  }, [body, header, footer]);
 
   return (
     <div className="doc-editor">

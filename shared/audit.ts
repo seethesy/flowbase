@@ -74,7 +74,7 @@ export type AuditEntity =
   | "document_template"
   // Company settings › Templates › Email templates: created, edited, deleted.
   | "email_template"
-  // Proposals and their stage changes and versions.
+  // Proposals and their versions.
   | "proposal"
   | "contract"
   | "addendum"

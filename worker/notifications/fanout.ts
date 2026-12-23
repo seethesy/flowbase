@@ -4,6 +4,7 @@ import {
   notificationCatalog,
   notificationTypes,
   notifyPayloadSchema,
+  type Notification,
   type NotificationType,
 } from "../../shared/notifications";
 import { utcToBusinessTime } from "../../shared/time";
@@ -12,7 +13,6 @@ import type { Db, DbLike } from "../db/client";
 import {
   events,
   eventShifts,
-  eventStaffSlots,
   leads,
   notificationPreferences,
   notifications,
@@ -32,6 +32,7 @@ import {
   notificationEmail,
   type EmailProvider,
 } from "./email";
+import { liveType } from "../records/home/notifications";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -45,7 +46,7 @@ import { routeSms } from "./sms";
 export const EMAIL_JOB = "notification.email";
 
 // Types that go by SMS only to the recipients the subscriber marks eligible.
-const smsGated = new Set<NotificationType>(["staff_assigned", "beo_changed"]);
+const smsGated = new Set<NotificationType>(["staff_assigned"]);
 
 export type Recipient = {
   userId: string;
@@ -67,7 +68,7 @@ const ids = (value: unknown): string[] =>
 const payloadOf = (job: JobRow) => (job.payload ?? {}) as Record<string, unknown>;
 
 // Email is opt-in except system health, which defaults on.
-async function emailOn(db: DbLike, userIds: string[], type: NotificationType) {
+async function emailOn(db: DbLike, userIds: string[], type: Notification["type"]) {
   if (!userIds.length) return new Set<string>();
   const rows = await db
     .select({ userId: notificationPreferences.userId, email: notificationPreferences.email })
@@ -361,37 +362,6 @@ const staffUnassigned: Subscriber = async (job, db) => {
   }];
 };
 
-// beo.changed_after_approval (227): the people assigned to the event's
-// roster and the active Admins, except whoever made the change. In-app and email always; SMS too when the event
-// is within 48 hours, through the urgent-types and consent rules of routeSms.
-const beoChanged: Subscriber = async (job, db) => {
-  const payload = payloadOf(job);
-  const eventId = payload.entityId;
-  if (typeof eventId !== "string") return [];
-  const [event] = await db.select({ title: events.title, startsAt: events.startsAt }).from(events)
-    .where(eq(events.id, eventId));
-  if (!event) return [];
-  const slots = await db.select({ userId: eventStaffSlots.assigneeId })
-    .from(eventStaffSlots).innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
-    .where(and(eq(eventShifts.eventId, eventId), isNull(eventStaffSlots.archivedAt),
-      isNull(eventShifts.archivedAt)));
-  const untilEvent = event.startsAt.getTime() - job.createdAt.getTime();
-  const changed = Array.isArray(payload.fields)
-    ? payload.fields.filter((f): f is string => typeof f === "string").slice(0, 6) : [];
-  const body = [
-    changed.length ? `Changed: ${changed.join(", ")}.` : "",
-    payload.returnedToWorkingOn === true ? "The BEO is back for approval." : "",
-    "Review the BEO.",
-  ].filter(Boolean).join(" ");
-  const admins = await db.select({ id: users.id }).from(users)
-    .where(and(eq(users.role, "admin"), eq(users.status, "active"), isNull(users.archivedAt)));
-  return [...new Set([...slots.map((slot) => slot.userId), ...admins.map((admin) => admin.id)]
-    .filter((id): id is string => !!id && id !== payload.actorId))]
-    .map((userId) => ({ userId, title: `BEO changed: ${event.title}`, body,
-      link: `/events/${eventId}`,
-      smsEligible: untilEvent >= 0 && untilEvent <= 48 * 3_600_000 }));
-};
-
 // Every other type: the producing module names the recipients and the message
 // (notifyPayloadSchema). A malformed payload fails the job so it shows up for an
 // admin instead of being dropped.
@@ -414,7 +384,6 @@ const subscribers: Partial<Record<NotificationType, Subscriber>> = {
   lead_assigned: leadAssigned,
   staff_assigned: staffAssigned,
   staff_unassigned: staffUnassigned,
-  beo_changed: beoChanged,
 };
 
 export type NotificationOptions = {
@@ -449,7 +418,7 @@ export async function sendNotificationEmail(
   if (!row || row.notification.emailedAt || row.notification.archivedAt) return;
   if (row.status !== "active" || row.archivedAt) return;
   if (row.notification.type === "system_health" && row.role !== "admin") return;
-  const on = await emailOn(db, [row.notification.userId], row.notification.type);
+  const on = await emailOn(db, [row.notification.userId], liveType(row.notification.type));
   if (!on.size && payloadOf(job).force !== true) {
     log("notification_email_skipped", { notificationId, reason: "turned_off" });
     return;

@@ -13,6 +13,7 @@ import {
   type KitchenOverview,
   type KitchenOverviewRow,
 } from "../../../shared/kitchen-overview";
+import { hasContent } from "../../../shared/beo-document";
 import { mayEditKitchenMenu } from "../../../shared/policy";
 import { beoLineKey, drinkLineKeys } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
@@ -128,8 +129,9 @@ export async function getKitchenEventMenus(db: DbLike, actor: Actor, now = new D
 }
 
 // The notes the kitchen sheet shows under its dishes, drinks and
-// groups: the event's BEO made in the BEO editor (only its notes, so a role
-// that can't read BEOs sees nothing else of it), else each recipe's BEO note.
+// groups: the notes on the BEO's own lines when a proposal gave it its menu
+// (only its notes, so a role that can't read BEOs sees nothing else of it), else
+// each recipe's BEO note.
 type SheetNotes = {
   dish: (recipeId: string) => string;
   drink: (packageId: string, line: KitchenDrinkLine) => string;
@@ -139,7 +141,7 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
   const [beo] = await db.select({ document: beos.document }).from(beos).where(and(eq(beos.eventId, eventId), isNull(beos.archivedAt)));
   const parsed = beo?.document ? structuredDocumentSchema.safeParse(beo.document) : null;
   const doc: StructuredDocument | null = parsed?.success && parsed.data.beo ? parsed.data : null;
-  if (!doc?.beo) {
+  if (!doc?.beo || (doc.beo.fromEvent && !doc.beo.builtFrom)) {
     const ids = [...new Set(recipeIds)];
     const rows = ids.length ? await db.select({ id: recipes.id, beoNote: recipes.beoNote }).from(recipes).where(inArray(recipes.id, ids)) : [];
     const byRecipe = new Map(rows.map((row) => [row.id, row.beoNote.trim()]));
@@ -164,7 +166,7 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
       return at < 0 ? "" : note(keys[at]);
     },
     groups: Object.entries(kitchenNotes)
-      .filter(([, text]) => text.trim())
+      .filter(([, text]) => hasContent(text))
       .sort(([a], [b]) => rank(a) - rank(b))
       .map(([group, text]) => ({
         group,

@@ -838,8 +838,9 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
 // as absent blocks do in view mode (viewGrid), so they leave no gap in view or
 // edit mode and the next Save keeps it closed. A row, column or stack row only
 // they held goes; the columns left in a line share 100% again; every other
-// block keeps its cell and its order. A hidden or deleted block's restore hint
-// moves with its row, or to the next row left when its row goes.
+// block keeps its cell and its order. A stack left with one line is no stack any
+// more: the line's cells take its place in the row. A hidden or deleted block's
+// restore hint moves with its row, or to the next row left when its row goes.
 export function closeUp(doc: LayoutDoc, ids: ReadonlySet<string>): LayoutDoc {
   const closing = (block: LayoutBlock) => block.kind === "builtin" && ids.has(block.id);
   if (!doc.blocks.some(closing)) return doc;
@@ -861,7 +862,42 @@ export function closeUp(doc: LayoutDoc, ids: ReadonlySet<string>): LayoutDoc {
   const blocks = doc.blocks
     .filter((block) => !closing(block))
     .map((block) => placed.get(block.id) ?? { ...block, y: Math.min(rowAt[block.y] ?? last, last) });
-  return { ...doc, grid: { rows: rows.length ? rows : [newRow()] }, blocks };
+  return { ...doc, ...withoutLoneLines(rows.length ? rows : [newRow()], blocks) };
+}
+
+// Puts the only line of a stack into the stack's row, its columns sharing the
+// width the stack had.
+function withoutLoneLines(rows: GridRow[], blocks: LayoutBlock[]): Pick<LayoutDoc, "grid" | "blocks"> {
+  let placed = blocks;
+  const spanned = new Set(rows.flatMap((row, y) => (row.downs ?? []).flatMap((down) => Array.from({ length: down.h }, (_, k) => y + k))));
+  const next = rows.map((given, y) => {
+    let row = given;
+    for (const lone of given.stacks.filter((stack) => stack.rows.length === 1).reverse()) {
+      const [line] = lone.rows;
+      const cols = apportion(line.cols, sum(row.cols.slice(lone.x, lone.x + lone.w)));
+      // A row that a merged-down cell spans stays whole.
+      if (spanned.has(y) || cols.some((share) => share < MIN_SHARE)) continue;
+      const by = cols.length - lone.w;
+      const after = <S extends { x: number }>(span: S): S => (span.x > lone.x ? { ...span, x: span.x + by } : span);
+      row = {
+        height: Math.max(row.height, line.height),
+        cols: [...row.cols.slice(0, lone.x), ...cols, ...row.cols.slice(lone.x + lone.w)],
+        merges: [...row.merges.filter((merge) => merge.x !== lone.x).map(after), ...line.merges.map((merge) => ({ ...merge, x: merge.x + lone.x }))],
+        stacks: row.stacks.filter((stack) => stack.x !== lone.x).map(after),
+      };
+      placed = placed.map((block) => {
+        if (block.y !== y) return block;
+        if (block.at === undefined) return after(block);
+        if (block.at !== lone.x) return { ...block, at: after({ x: block.at }).x };
+        const cell = { ...block, x: block.x + lone.x };
+        delete cell.at;
+        delete cell.sub;
+        return cell;
+      });
+    }
+    return row;
+  });
+  return { grid: { rows: next }, blocks: placed };
 }
 
 // A line's minimum height on screen: its px.

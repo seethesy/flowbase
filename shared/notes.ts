@@ -5,8 +5,8 @@ import { isRichTextEmpty } from "./rich-text-plain";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
 
-// Notes docs: one notes system. A note belongs to one place: a page, an event
-// or a lead. It is in one of two spaces, chosen when it is made and never
+// Notes docs: one notes system. A note belongs to one place: a page, an event,
+// a lead or a proposal. It is in one of two spaces, chosen when it is made and never
 // changed after.
 //
 // - Company: everyone who can see the place reads it. On a page (a Note placed
@@ -32,6 +32,7 @@ export const notePlaceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("page"), key: z.enum(noteHeadings) }).strict(),
   z.object({ kind: z.literal("event"), key: id }).strict(),
   z.object({ kind: z.literal("lead"), key: id }).strict(),
+  z.object({ kind: z.literal("proposal"), key: id }).strict(),
 ]);
 export type NotePlace = z.infer<typeof notePlaceSchema>;
 export type NoteRecordKind = Exclude<NotePlace["kind"], "page">;
@@ -69,7 +70,7 @@ export const noteDocSummarySchema = z.object({
   space: z.enum(noteSpaces),
   // The place it belongs to. Key: the record's id, or a personal note's
   // heading; null for the pages' Company notes, which every Notes tab lists.
-  place: z.object({ kind: z.enum(["page", "event", "lead"]), key: z.string().nullable() }),
+  place: z.object({ kind: z.enum(["page", "event", "lead", "proposal"]), key: z.string().nullable() }),
   pinned: z.boolean(),
   // Who may edit a Company note on a page; null on any other note.
   editRoles: noteEditRolesSchema,

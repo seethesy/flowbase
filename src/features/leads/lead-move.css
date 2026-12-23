@@ -1,0 +1,3 @@
+/* The questions a lead's status change asks (lead-move.tsx). */
+.lead-move-method { display: grid; gap: 4px; }
+.lead-move-form { display: grid; gap: 12px; }

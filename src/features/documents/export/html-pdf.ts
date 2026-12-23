@@ -1,56 +1,32 @@
-import { toCanvas } from "html-to-image";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { withDocxPages } from "./docx-pages";
+import { startImagePdf } from "./image-pdf-writer";
+import { countersAfter, pictureAddress, pictureOf, shownSize } from "./page-picture";
+import { aborted, inSteps, turn } from "./steps";
 
-// PDFs made in the browser, at no cost and with no server: the page is
-// laid out by the browser, each page is drawn to an image (html-to-image) and the
-// images are put on US Letter pages (pdf-lib). Text in these PDFs is an image, and
-// a complex Word layout can differ slightly from Word (the screen says so).
-// Nothing is sent anywhere: the only requests are the files already on the page.
+// PDFs made in the browser, at no cost and with no server: the page is laid out by
+// the browser, each page is drawn as a picture and the pictures are put on US
+// Letter pages. Text in these PDFs is a picture, and a complex Word layout can
+// differ slightly from Word (the screen says so). Nothing is sent anywhere.
+//
+// The app stays usable meanwhile: the work is cut into short steps with a turn for
+// everything else between them, each page is drawn a band at a time, and the file
+// is compressed in a worker.
 
 const LETTER = { width: 612, height: 792 };
 const PIXEL_RATIO = 2;
+// How much of a page is drawn in one go, in CSS pixels.
+const BAND = 128;
+// How long a page's pictures may take to be ready to draw.
+const READY = 3_000;
 // What may hold a page break between it and what comes before it.
-const BREAKABLE = "h1, h2, h3, h4, p, li, tr, img, section, .beo-print-area, .print-section";
-
-// Off-screen, laid out at a fixed width, never visible.
-export async function withOffscreenHost<T>(width: number, run: (host: HTMLElement) => Promise<T>): Promise<T> {
-  const host = document.createElement("div");
-  host.setAttribute("aria-hidden", "true");
-  // Paper in every mode: the light colours, whatever the person's appearance.
-  host.className = "theme-light";
-  Object.assign(host.style, { position: "fixed", left: "-20000px", top: "0", width: `${width}px`, background: "#fff", pointerEvents: "none" });
-  document.body.appendChild(host);
-  try {
-    return await run(host);
-  } finally {
-    host.remove();
-  }
-}
-
-// Waits until every image inside has loaded (or failed) and nothing is still loading.
-export async function settled(root: HTMLElement, timeoutMs = 15_000) {
-  const started = Date.now();
-  let stableSince = 0;
-  for (;;) {
-    const busy =
-      Array.from(root.querySelectorAll("img")).some((img) => !img.complete) ||
-      root.querySelector('[role="status"], .loading-skeleton, [aria-busy="true"]') !== null;
-    if (!busy) {
-      stableSince ||= Date.now();
-      if (Date.now() - stableSince >= 400) return;
-    } else stableSince = 0;
-    if (Date.now() - started > timeoutMs) return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-}
+const BREAKABLE = "h1, h2, h3, h4, p, li, tr, img, section";
 
 const top = (el: Element, root: Element) => el.getBoundingClientRect().top - root.getBoundingClientRect().top;
 
-// Where to cut a tall element into pages of `pageHeight` CSS pixels (the first
-// page `firstHeight`, when its header takes room the others don't): at a forced
+// Where to cut a tall element into pages of `pageHeight` CSS pixels: at a forced
 // break (break-before: page), else at the last place a new block starts on the
 // page, so a line, row or picture isn't cut in half.
-export function pageSlices(root: HTMLElement, pageHeight: number, firstHeight = pageHeight): [number, number][] {
+export function pageSlices(root: HTMLElement, pageHeight: number): [number, number][] {
   const total = Math.ceil(root.scrollHeight || root.getBoundingClientRect().height);
   const starts: number[] = [];
   const forced: number[] = [];
@@ -66,15 +42,14 @@ export function pageSlices(root: HTMLElement, pageHeight: number, firstHeight = 
   const slices: [number, number][] = [];
   let start = 0;
   while (start < total) {
-    const height = slices.length ? pageHeight : firstHeight;
-    const limit = start + height;
+    const limit = start + pageHeight;
     const hard = forced.find((at) => at > start && at <= limit);
     let end: number;
     if (hard !== undefined) end = hard;
     else if (limit >= total) end = total;
     else {
       // The last block start on this page, if the page is at least a third full.
-      const soft = starts.filter((at) => at > start + height / 3 && at <= limit).pop();
+      const soft = starts.filter((at) => at > start + pageHeight / 3 && at <= limit).pop();
       end = soft ?? limit;
     }
     slices.push([start, end]);
@@ -83,96 +58,125 @@ export function pageSlices(root: HTMLElement, pageHeight: number, firstHeight = 
   return slices.length ? slices : [[0, Math.max(total, 1)]];
 }
 
-// One region of an element as PNG bytes.
-async function capture(el: HTMLElement, from = 0, height = el.scrollHeight) {
-  const width = el.scrollWidth || el.getBoundingClientRect().width;
-  const canvas = await toCanvas(el, {
-    pixelRatio: PIXEL_RATIO,
-    backgroundColor: "#ffffff",
-    // Fonts come from the page itself; html-to-image would otherwise fetch them.
-    skipFonts: true,
-    width,
-    height: Math.max(1, height),
-    style: { transform: `translateY(${-from}px)`, transformOrigin: "top left", margin: "0" },
-  });
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((made) => (made ? resolve(made) : reject(new Error("The page could not be drawn."))), "image/png"),
-  );
-  return { bytes: new Uint8Array(await blob.arrayBuffer()), width, height };
+function* bytesOf(base64: string): Generator<void, Uint8Array<ArrayBuffer>> {
+  const text = atob(base64);
+  const bytes = new Uint8Array(text.length);
+  yield;
+  for (let at = 0; at < text.length; at += 1) {
+    bytes[at] = text.charCodeAt(at);
+    if (at % 65_536 === 65_535) yield;
+  }
+  return bytes;
 }
 
-export type PagedSource = {
-  // The part cut into pages.
-  body: HTMLElement;
-  // Repeated at the top and bottom of every page, as in the print view.
-  header?: HTMLElement | null;
-  footer?: HTMLElement | null;
-  // The header on page 1 only; pages 2+ use its room for the body.
-  headerOnce?: boolean;
-  // Page margin in points.
-  margin?: number;
-  pageNumbers?: boolean;
-};
+const dataUrl = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("The picture could not be read."));
+    reader.readAsDataURL(blob);
+  });
 
-export async function pagedPdf(sources: PagedSource[]): Promise<Blob> {
-  const pdf = await PDFDocument.create();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
-  for (const source of sources) {
-    const margin = source.margin ?? 36;
-    const cssWidth = source.body.scrollWidth || source.body.getBoundingClientRect().width || 1;
-    // Points per CSS pixel: the body fills the width between the margins.
-    const scale = (LETTER.width - 2 * margin) / cssWidth;
-    const header = source.header ? await capture(source.header) : null;
-    const footer = source.footer ? await capture(source.footer) : null;
-    const [headerImage, footerImage] = await Promise.all([header && pdf.embedPng(header.bytes), footer && pdf.embedPng(footer.bytes)]);
-    const headerRoom = (header?.height ?? 0) * scale;
-    const reserved = (footer?.height ?? 0) * scale + (source.pageNumbers ? 14 : 0);
-    const heightCss = (room: number) => Math.max(100, (LETTER.height - 2 * margin - reserved - room) / scale);
-    const firstHeightCss = heightCss(headerRoom);
-    const slices = pageSlices(source.body, source.headerOnce ? heightCss(0) : firstHeightCss, firstHeightCss);
-    for (const [index, [from, to]] of slices.entries()) {
-      const page = pdf.addPage([LETTER.width, LETTER.height]);
-      let y = LETTER.height - margin;
-      if (headerImage && header && (index === 0 || !source.headerOnce)) {
-        y -= header.height * scale;
-        page.drawImage(headerImage, { x: margin, y, width: header.width * scale, height: header.height * scale });
-      }
-      const shot = await capture(source.body, from, to - from);
-      const image = await pdf.embedPng(shot.bytes);
-      y -= shot.height * scale;
-      page.drawImage(image, { x: margin, y, width: shot.width * scale, height: shot.height * scale });
-      let bottom = margin;
-      if (source.pageNumbers) {
-        const label = `Page ${index + 1} of ${slices.length}`;
-        page.drawText(label, { x: LETTER.width - margin - font.widthOfTextAtSize(label, 8), y: bottom, size: 8, font, color: rgb(0.4, 0.4, 0.4) });
-        bottom += 14;
-      }
-      if (footerImage && footer)
-        page.drawImage(footerImage, { x: margin, y: bottom, width: footer.width * scale, height: footer.height * scale });
-    }
+// A photo as sharp as the page needs it and no more: a camera's picture shown in a
+// corner would otherwise be decoded whole for every page it is drawn on.
+async function smallerPicture(img: HTMLImageElement, signal?: AbortSignal): Promise<string | null> {
+  const shown = shownSize(img);
+  const width = Math.ceil(shown.width * PIXEL_RATIO);
+  const height = Math.ceil(shown.height * PIXEL_RATIO);
+  const [, base64] = /^data:[^,]*;base64,(.*)$/s.exec(img.src) ?? [];
+  if (!base64 || !width || !height || img.naturalWidth * img.naturalHeight <= width * height * 1.5) return null;
+  const bytes = await inSteps(bytesOf(base64), { signal });
+  // Neither blocks: the picture is decoded, resized and packed off this thread.
+  const bitmap = await createImageBitmap(new Blob([bytes]), { resizeWidth: width, resizeHeight: height, resizeQuality: "high" });
+  signal?.throwIfAborted();
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, { width, height });
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  // A JPEG has nothing to see through; anything else may.
+  const type = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : "image/png";
+  const packed = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.92));
+  return packed && dataUrl(packed);
+}
+
+// A picture of part of a page, ready to be drawn.
+async function loadPicture(address: string, signal?: AbortSignal) {
+  const image = new Image();
+  const loaded = new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error("The page could not be drawn."));
+  });
+  image.src = address;
+  await Promise.race([loaded, aborted(signal)]);
+  // Some browsers call it loaded before the pictures inside it are; none may keep
+  // the page waiting.
+  let timer = 0;
+  await Promise.race([
+    image.decode().catch(() => undefined),
+    new Promise((resolve) => { timer = window.setTimeout(resolve, READY); }),
+    aborted(signal),
+  ]).finally(() => clearTimeout(timer));
+  return image;
+}
+
+type Pdf = ReturnType<typeof startImagePdf>;
+
+// One page of the PDF: `image` drawn from the top, `scale` points to a CSS pixel.
+async function drawPage(pdf: Pdf, image: HTMLImageElement, width: number, height: number, scale: number, signal?: AbortSignal) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(width * PIXEL_RATIO);
+  // Read back after every band, so it is drawn where it can be read.
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("The page could not be drawn.");
+  const rows = Math.floor(height * PIXEL_RATIO);
+  pdf.startPage({ pixels: { width: canvas.width, height: rows }, paper: LETTER, drawn: { width: width * scale, height: height * scale } });
+  for (let from = 0; from < rows; from += BAND * PIXEL_RATIO) {
+    await turn(signal);
+    // Setting the height clears the canvas too.
+    canvas.height = Math.min(BAND * PIXEL_RATIO, rows - from);
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, -from, canvas.width, rows);
+    pdf.addBand(context.getImageData(0, 0, canvas.width, canvas.height).data);
   }
-  const bytes = await pdf.save();
-  return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  await pdf.endPage();
 }
 
 // A Word file as a PDF: docx-preview lays the document out as pages in the
 // browser (its own pages, headers and footers), which are drawn onto Letter pages.
-export async function docxToPdf(file: Blob): Promise<Blob> {
-  const { renderAsync } = await import("docx-preview");
-  return withOffscreenHost(816, async (host) => {
-    await renderAsync(file, host, host, {
-      inWrapper: false,
-      breakPages: true,
-      renderHeaders: true,
-      renderFooters: true,
-      useBase64URL: true,
-      experimental: true,
-    });
-    await settled(host);
-    const pages = Array.from(host.querySelectorAll<HTMLElement>("section.docx"));
-    if (!pages.length) throw new Error("The Word document could not be laid out as pages.");
-    // A docx page is already a whole page with its margins; long ones (no stored
-    // page breaks) are cut at the page height.
-    return pagedPdf(pages.map((body) => ({ body, margin: 0 })));
+// Rejects with the signal's reason once it is aborted, and stops working.
+export async function docxToPdf(file: Blob, { signal }: { signal?: AbortSignal } = {}): Promise<Blob> {
+  return withDocxPages(file, signal, async ({ pages, counters: starting }) => {
+    const pictures = new Map<Element, string>();
+    for (const img of pages.flatMap((page) => [...page.querySelectorAll("img")])) {
+      await turn(signal);
+      // One that can't be made smaller is drawn as it is.
+      const smaller = await smallerPicture(img, signal).catch(() => null);
+      signal?.throwIfAborted();
+      if (smaller) pictures.set(img, smaller);
+    }
+    const pdf = startImagePdf(signal);
+    let counters: ReadonlyMap<string, number> = starting;
+    try {
+      for (const page of pages) {
+        await turn(signal);
+        const width = page.scrollWidth || page.getBoundingClientRect().width || 1;
+        // Points to a CSS pixel: the page fills the paper's width.
+        const scale = LETTER.width / width;
+        // A docx page is already a whole page with its margins; long ones (no
+        // stored page breaks) are cut at the page height.
+        const slices = pageSlices(page, Math.max(100, LETTER.height / scale));
+        const picture = await inSteps(pictureOf(page, counters, pictures), { signal });
+        counters = countersAfter(picture);
+        for (const [from, to] of slices) {
+          await turn(signal);
+          const image = await loadPicture(pictureAddress(picture, from, to), signal);
+          await drawPage(pdf, image, width, to - from, scale, signal);
+        }
+      }
+      return await pdf.file();
+    } finally {
+      pdf.close();
+    }
   });
 }

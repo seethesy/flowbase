@@ -5,7 +5,8 @@ import { businessDefaultsSchema } from "../../../shared/settings";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
 import { approvalRequests, clients, eventShifts, eventStaffSlots, events, leads, settings, taskAssignees, tasks, users, venues } from "../../db/schema";
-import { approvalScope, can, leadScope } from "../../policy";
+import { can, leadScope } from "../../policy";
+import { waitingFor } from "../inventory/approvals";
 import { inEventsHeading, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { leadWarnings } from "../leads/lead-warnings";
@@ -116,11 +117,9 @@ export async function dashboardStaff(db: DbLike, actor: Actor, now = new Date())
 }
 
 export async function dashboardApprovals(db: DbLike, actor: Actor) {
-  // The "Waiting for your approval" card counts the pending requests
-  // this person decides: their role's, or every one for Admin (the queue's rule).
-  const approvalsWaiting = can(actor, "approvals.read") ? (await db.select({ n: count() }).from(approvalRequests)
-    .where(and(eq(approvalRequests.status, "pending"),
-      approvalScope(actor) === "all" ? undefined : eq(approvalRequests.approverRole, actor.role))))[0]?.n ?? 0 : null;
+  // The "Waiting for your approval" card counts what the approvals queue lists.
+  const approvalsWaiting = can(actor, "approvals.read")
+    ? (await db.select({ n: count() }).from(approvalRequests).where(waitingFor(actor)))[0]?.n ?? 0 : null;
 
   return { approvalsWaiting };
 }

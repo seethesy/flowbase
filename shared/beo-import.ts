@@ -256,7 +256,8 @@ export function eventFromSummary(draft: Pick<BeoImportDraft, "summary" | "schedu
 const lines = (title: string, values: string[]) => (values.length ? [`${title}\n${values.join("\n")}`] : []);
 // The BEO notes the import writes: the summary, contacts, menu, drinks, staff,
 // schedule notes, prep, further sections and anything unrecognized, each
-// under its heading.
+// under its heading. Everyone who opens the BEO reads its notes, so a contact is
+// a name and a role there; the phone and email stay in the imported file.
 export function importedNotes(draft: BeoImportDraft) {
   const summary = beoImportSummaryKeys
     .filter((key) => draft.summary[key])
@@ -264,7 +265,7 @@ export function importedNotes(draft: BeoImportDraft) {
     .concat(draft.durations.map((line) => `Duration: ${line}`));
   return [
     ...lines("Event summary", summary),
-    ...lines("Contacts", draft.contacts.map(contactLine)),
+    ...lines("Contacts", draft.contacts.map((contact) => contactLine({ ...contact, phone: "", email: "" }))),
     ...lines("Menu", draft.menu),
     ...lines("Drinks", draft.drinks),
     ...lines("Staff", draft.staff),
@@ -299,11 +300,15 @@ export const beoImportInputSchema = z
     setupDetails: text(20_000).default(""),
     additionalNotes: text(20_000).default(""),
     fileName: text(200).min(1),
+    // The event already has a BEO: it moves to Deleted records and the
+    // imported one takes its place. Without this the import is refused.
+    replace: z.boolean().default(false),
   })
   .strict()
   .refine((input) => Boolean(input.eventId) !== Boolean(input.newEvent), "Choose an event, or create one from the file.");
 export type BeoImportInput = z.input<typeof beoImportInputSchema>;
-export const beoImportResultSchema = z.object({ eventId: id, beoId: id, created: z.boolean() });
+// `replaced` is the BEO that moved to Deleted records, if there was one.
+export const beoImportResultSchema = z.object({ eventId: id, beoId: id, replaced: z.object({ id, name: z.string() }).nullable() });
 export type BeoImportResult = z.infer<typeof beoImportResultSchema>;
 
 // Word files and PDFs (text PDFs only).

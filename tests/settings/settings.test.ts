@@ -55,9 +55,8 @@ it("fills defaults and bounds every business default", () => {
     paymentReminderDays: 3,
     readinessStartDays: { responsibility: 14, schedule: 14, resource: 14, quantity: 14, data_gap: 14 },
     productionEscalationHours: 24,
-    beoApprovalDays: 3,
     balanceWarningDays: 3,
-    urgentNotificationTypes: ["staff_assigned", "collector_failure", "beo_changed", "production_urgent"],
+    urgentNotificationTypes: ["staff_assigned", "collector_failure", "production_urgent"],
     monthlySmsCap: 1000,
     hideCompletedTasksAfterDays: 7,
     freeTierLimits: { workerRequests: 100_000, dbQueries: 100_000,
@@ -65,7 +64,6 @@ it("fills defaults and bounds every business default", () => {
       githubMinutes: 2_000 },
     idleCutoffMinutes: 5,
     timeIntervalMinutes: 15,
-    beoKeyFields: ["date_time", "location", "guest_count", "menu"],
     runOfShowGuestThreshold: 150,
     cleanupTemplate: defaultCleanupTemplate,
     // Cards new events hide until shown.

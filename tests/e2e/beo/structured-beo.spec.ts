@@ -6,9 +6,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { choose } from "../dropdown";
-import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
-import { PDFDocument } from "pdf-lib";
+import { drawnHeadings, drawnLines } from "./printed-sections";
 import * as s from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { buildBeoDocument } from "../../../shared/structured-beo";
@@ -50,7 +48,7 @@ const muleDrinks: StructuredDocument["drinks"] = [{
   priceCents: 0, packageId: null, custom: true, pricing: null, barHours: 0,
 }];
 
-async function seed({ approved = false, lines = false, withRecipes = false } = {}) {
+async function seed({ lines = false, withRecipes = false } = {}) {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 55, endTime: "22:00" }] });
   await browserDb(async (db) => {
     await ensureBaseTemplates(db);
@@ -64,13 +62,13 @@ async function seed({ approved = false, lines = false, withRecipes = false } = {
       values: { guestCount: guests }, catering: { perGuestCents: 4_500, menuItems: menu(dishes), customItems: [] },
       schedule: [{ id: "row1", time: "6pm", description: "Doors open" }],
     });
-    await db.insert(s.proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closing" });
+    await db.insert(s.proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     const completedAt = new Date("2026-11-01T12:00:00Z");
     await db.insert(s.proposalVersions).values([
       { id: ids.v1, proposalId: ids.proposal, number: 1, status: "ready", pdf: file, completedAt, document: version("45", 8), templateVersionId: proposalTemplate.id },
       { id: ids.v2, proposalId: ids.proposal, number: 2, status: "ready", pdf: file, completedAt, document: version("55", 9), templateVersionId: proposalTemplate.id },
     ]);
-    await db.update(s.proposals).set({ currentVersionId: approved ? ids.v1 : ids.v2 }).where(eq(s.proposals.id, ids.proposal));
+    await db.update(s.proposals).set({ currentVersionId: ids.v2 }).where(eq(s.proposals.id, ids.proposal));
     const built = buildBeoDocument({
       template: beoTemplate,
       version: { proposalId: ids.proposal, versionId: ids.v1, versionNumber: 1, document: version("45", 8) },
@@ -90,7 +88,6 @@ async function seed({ approved = false, lines = false, withRecipes = false } = {
     };
     await db.insert(s.beos).values({
       id: ids.beo, eventId: fallGala().id, snapshot: {}, document, sourceProposalId: ids.proposal, sourceVersionId: ids.v1,
-      ...(approved && { status: "approved" as const, approvedAt: new Date("2026-11-02T12:00:00Z") }),
     });
   });
 }
@@ -103,6 +100,7 @@ async function storage(page: Page) {
 // The BEO page's Edit (the BEO editor) lands on /edit.
 const beoPage = () => `/#/events/${fallGala().id}/beo/${ids.beo}/edit`;
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const saveButton = (page: Page) => page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true });
 
 test("a newer proposal version shows Proposal changed; Review changes lists it and keeps the timeline and custom sections", async ({ page }) => {
   await seed();
@@ -123,12 +121,11 @@ test("a newer proposal version shows Proposal changed; Review changes lists it a
   await expect(section(page, "Menu")).toContainText("Synthetic dish 9");
   await expect(page.getByLabel("Title of custom section 1")).toHaveValue("Synthetic parking note");
 
-  await expect(page.getByText("Draft · unsaved changes", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Save as new version" }).click();
-  // Saved: the PDF is in Documents and the BEO is built from v2.
+  await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
+  await saveButton(page).click();
+  // Saved: the BEO is built from v2.
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Built from Proposal v2").first()).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "BEO and version" })).toContainText("Version 1");
   const [row] = await browserDb((db) => db.select({ sourceVersionId: s.beos.sourceVersionId }).from(s.beos).where(eq(s.beos.id, ids.beo)));
   expect(row.sourceVersionId).toBe(ids.v2);
 });
@@ -140,8 +137,11 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await page.goto(beoPage());
   const toolbar = page.locator(".structured-editor-head");
   await expect(toolbar.getByRole("button", { name: "Preview" })).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: "Request approval" })).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: "Save as new version" })).toBeVisible();
+  await expect(saveButton(page)).toBeVisible();
+  // A BEO has no version, status or approval to set.
+  await expect(page.getByRole("navigation", { name: "BEO", exact: true })).toHaveText("BEO › Fall gala");
+  await expect(toolbar.locator(".badge")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /approv|new version/i })).toHaveCount(0);
   // The proposal editor's order and words; The event's
   // sections in the BEO template builder's words.
   await expect(page.getByRole("list", { name: "Colour key" }).getByRole("listitem"))
@@ -201,15 +201,39 @@ test("a timeline row added in the BEO is on the event's timeline, the BEO's Sche
     .from(s.eventTimelineEntries).where(eq(s.eventTimelineEntries.eventId, fallGala().id)))).map((one) => `${one.activity}/${one.notes}`).sort())
     .toEqual(["Dinner service/Synthetic captain", "Doors open/", "Synthetic sparkler send-off/Synthetic floor lead"]);
 
-  // Saved: the printed BEO (the saved document's Schedule) has the row.
-  await page.getByRole("button", { name: "Save as new version" }).click();
-  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
-  const [row] = await browserDb((db) => db.select({ document: s.beos.document }).from(s.beos).where(eq(s.beos.id, ids.beo)));
-  expect(row.document?.beo?.timeline.map((one) => `${one.time} ${one.what} ${one.who}`)).toEqual([
-    "6:00 PM Doors open ", "7:00 PM Dinner service Synthetic captain", "9:15 PM Synthetic sparkler send-off Synthetic floor lead",
-  ]);
+  // The timeline is the event's: it is saved with nothing left to save here,
+  // and the printed BEO has the row.
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible();
+  await expect(saveButton(page)).toBeDisabled();
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByText("Synthetic sparkler send-off").first()).toBeVisible();
+});
+// Staff has nothing in it, so the BEO is without it until it has a line.
+test("a staff line added to an empty Staff prints it between the sections either side of it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  const beo = `/#/events/${fallGala().id}/beo/${ids.beo}`;
+  const documentCard = page.locator('[data-block-id="document"]');
+  await page.goto(beo);
+  expect(await drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "MENU", "TIMELINE"]);
+
+  await page.goto(beoPage());
+  const staff = section(page, "Staff");
+  const mark = staff.getByText("Not printing", { exact: true });
+  await expect(mark).toBeVisible();
+  await staff.getByRole("button", { name: "Override Staff" }).click();
+  await expect(mark).toBeVisible();
+  await staff.getByRole("button", { name: "Add staff line" }).click();
+  await staff.getByLabel("Position 1").fill("Synthetic server");
+  await expect(mark).toHaveCount(0);
+  await saveButton(page).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+  await page.goto(beo);
+  await expect.poll(() => drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "MENU", "STAFF", "TIMELINE"]);
+  expect((await drawnLines(documentCard)).join(" ")).toContain("Synthetic server");
 });
 
 test("a second person opening the editor sees it read-only with Take over", async ({ page }) => {
@@ -224,49 +248,12 @@ test("a second person opening the editor sees it read-only with Take over", asyn
   await expect(page.getByText(/is editing this BEO \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
   await expect(page.getByText("Read-only", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Components")).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Save as new version" })).toBeDisabled();
+  await expect(saveButton(page)).toBeDisabled();
 
   await page.getByRole("button", { name: "Take over" }).click();
   await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take over" }).click();
   await expect(page.getByText(/is editing this BEO/)).toHaveCount(0);
   await expect(page.getByLabel("Components")).toBeEnabled();
-});
-
-test("a Components edit after approval is listed under Changed since approval", async ({ page }) => {
-  await seed({ approved: true });
-  await storage(page);
-  await page.goto(beoPage());
-  await page.getByLabel("Components").fill("Synthetic food and drinks");
-  await page.getByRole("button", { name: "Save as new version" }).click();
-  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
-  const panel = page.getByRole("region", { name: "Changed since approval" });
-  await expect(panel).toBeVisible({ timeout: 30_000 });
-});
-
-// A structured BEO's Print fetches its saved PDF (a signed
-// storage link, another origin) and prints it from a blob: URL in a hidden
-// frame over the BEO page; no new tab or window.
-test("Print on a structured BEO's page prints its saved PDF in place", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Printing is the same on every viewport.");
-  await seed();
-  await browserDb((db) => db.insert(s.attachments).values({
-    documentId: fallGala().id, recordType: "event", recordId: fallGala().id, group: "generated", fileName: "BEO-synthetic.pdf",
-    displayName: "BEO - Fall gala", docType: "beo", versionNumber: 1, protected: true, status: "ready" as const,
-    variants: [{ name: "original" as const, key: `beo/${fallGala().id}/v1/beo.pdf`, contentType: "application/pdf", size: 10 }],
-  }));
-  const doc = await PDFDocument.create();
-  doc.addPage([612, 792]);
-  const pdf = Buffer.from(await doc.save());
-  await page.route(/\.storage\.supabase\.co\/.*beo\.pdf/, (route) =>
-    route.fulfill({ body: pdf, contentType: "application/pdf", headers: { "Access-Control-Allow-Origin": "*" } }));
-  await stubPdfFramePrint(page);
-  const opened = watchNewPages(page);
-  await page.goto(`/#/events/${fallGala().id}/beo/${ids.beo}`);
-  // The header's More › Print.
-  await choose(page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print" });
-  await expectPdfPrinted(page);
-  await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${ids.beo}$`));
-  expect(opened).toEqual([]);
 });
 
 // An optional note under every line, the BEO's own; each menu
@@ -302,7 +289,7 @@ test("a note on a dish of a Menu that follows the proposal shows in italics unde
   await expect(menu.getByRole("button", { name: "Override Menu" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("listitem").filter({ hasText: "Menu" })).not.toContainText("Overridden");
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await saveButton(page).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect((await storedBeo()).beo).toMatchObject({ overridden: [], lineNotes: { "menu:m1": "Synthetic plating: on slate\nmicrogreens last" } });
   await page.reload();
@@ -331,7 +318,7 @@ test("a custom item, a drink in a package, a staff line and a setup line each ta
   await expect(section(page, "Setup & decor")).toContainText("Synthetic: press the night before");
   // A setup line keeps its Details beside the note.
   await expect(section(page, "Setup & decor")).toContainText("Ivory");
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await saveButton(page).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect((await storedBeo()).beo?.lineNotes).toEqual({
     "custom:cocoa": "Synthetic: refill at 9pm",
@@ -358,7 +345,7 @@ test("each menu group's kitchen note is under its dishes, and there is no Kitche
   await below(appetizers.getByText("Synthetic dish 4"), kitchenNote);
   await below(kitchenNote, menu.getByRole("heading", { name: "Entrées" }));
   await kitchenNote.fill("Synthetic: pass on trays");
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await saveButton(page).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect((await storedBeo()).beo?.kitchenNotes).toMatchObject({ Appetizers: "Synthetic: pass on trays" });
 });
@@ -425,7 +412,7 @@ test("a dish with no note whose recipe has one offers Use recipe note, which cop
   await menu.getByRole("button", { name: "Add note to Synthetic dish 2", exact: true }).click();
   await expect(menu.getByRole("button", { name: "Use recipe note" })).toHaveCount(0);
   await menu.getByRole("textbox", { name: "Note for Synthetic dish 2" }).press("Escape");
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await saveButton(page).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect((await storedBeo()).beo?.lineNotes).toMatchObject({ "menu:m0": "Synthetic: sear hard" });
   // The recipe's own note is unchanged.
@@ -495,7 +482,7 @@ test("moving and removing an overridden dish works as before and takes its note 
   await expect(menu.locator(".structured-beo-line").nth(2)).toContainText("Synthetic: plate on slate");
   await menu.getByRole("button", { name: "Remove Synthetic dish 3" }).click();
   await expect.poll(names).toEqual(["Synthetic dish 1", "Synthetic dish 2", "Synthetic dish 4", "Synthetic dish 5", "Synthetic dish 6", "Synthetic dish 7", "Synthetic dish 8"]);
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await saveButton(page).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   const stored = await storedBeo();
   expect(stored.catering.menuItems.map((item) => item.id)).toEqual(["m0", "m1", "m3", "m4", "m5", "m6", "m7"]);
@@ -574,24 +561,21 @@ test("each BEO card has a kind bar and a state chip at its top right, and no col
   await expect(section(page, "Staff").locator(".doc-card-aside .doc-chip").first()).toHaveText("Overridden");
 });
 
-test("the header is one block: title, Built from and status, then the actions and the save state; Approve is the one filled button", async ({ page }) => {
+test("the header is one block: title and Built from, then the actions and the save state; Save is the one filled button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
   await page.goto(beoPage());
   const head = page.locator(".structured-editor-head");
-  const title = head.getByRole("navigation", { name: "BEO and version" });
+  const title = head.getByRole("navigation", { name: "BEO", exact: true });
   await expect(title).toContainText("BEO");
   await sameRow(title, head.getByText("Built from Proposal v1", { exact: true }));
-  await sameRow(title, head.locator(".badge"));
   const preview = head.getByRole("button", { name: "Preview" });
   expect((await boxOf(preview)).y).toBeGreaterThan(middle(await boxOf(title)));
-  for (const control of [head.getByLabel("Download Fall gala BEO"), head.getByRole("button", { name: "Request approval" }),
-    head.getByRole("button", { name: "Save as new version" }), head.getByRole("button", { name: "Approve" }), head.getByText("No unsaved changes", { exact: true })])
+  for (const control of [head.getByLabel("Download Fall gala BEO"), saveButton(page), head.getByText("No unsaved changes", { exact: true })])
     await sameRow(preview, control);
-  // Approve is the one filled button.
   await expect(head.locator(".btn-primary")).toHaveCount(1);
-  await expect(head.locator(".btn-primary")).toHaveAccessibleName("Approve");
+  await expect(head.locator(".btn-primary")).toHaveAccessibleName("Save");
   // No card around the editor or inside its header.
   await expect(page.getByText("Banquet event order", { exact: true })).toHaveCount(0);
   const boxed = await head.evaluate((element) => {
@@ -713,9 +697,8 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   // Drinks under their package; Staff with "count · hours" on the right.
   await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks drinks" }).getByRole("listitem")).toHaveText(["Synthetic lemonade", "Synthetic iced tea"].map((name) => new RegExp(name)));
   await expect(section(page, "Staff").getByRole("listitem")).toContainText("3 · 5 h");
-  await expect(phoneBar(page)).toContainText("Draft");
   await expect(phoneBar(page)).toContainText("No unsaved changes");
-  await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save version"]);
+  await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save"]);
 
   // No sideways scroll, and every control at least 44 px.
   expect(await sideways(page)).toBe(0);
@@ -733,7 +716,7 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   await expectNoCrowding(phoneBar(page));
 });
 
-test("on a phone a drink's note typed in its sheet shows in italics after Done and prints in the preview after Save version", async ({ page }) => {
+test("on a phone a drink's note typed in its sheet shows in italics after Done and prints in the preview after Save", async ({ page }) => {
   await openPhone(page, { lines: true });
   const drinks = section(page, "Drinks");
   await drinks.getByRole("button", { name: "More for Synthetic lemonade" }).click();
@@ -747,13 +730,12 @@ test("on a phone a drink's note typed in its sheet shows in italics after Done a
   await expect(drinks.getByText("Synthetic: no ice")).toHaveCSS("font-style", "italic");
   await expect(phoneBar(page)).toContainText("Unsaved changes");
 
-  await phoneBar(page).getByRole("button", { name: "Save version" }).click();
+  await phoneBar(page).getByRole("button", { name: "Save", exact: true }).click();
   await expect(phoneBar(page)).toContainText("No unsaved changes", { timeout: 30_000 });
   expect((await storedBeo()).beo?.lineNotes).toEqual({ "drink:drinks-synthetic:custom:0": "Synthetic: no ice" });
   // The preview takes the whole screen; the note prints in italics under its drink.
   await phoneBar(page).getByRole("button", { name: "Preview" }).click();
   await expect(page.getByRole("button", { name: "Back to editor" })).toBeVisible();
-  await expect(page.locator(".structured-preview--phone").getByRole("button", { name: "Request approval" })).toBeVisible();
   const note = previewText(page, "Synthetic: no ice");
   await expect(note.first()).toBeVisible();
   await expect(note.first()).toHaveAttribute("font-style", "italic");
@@ -834,7 +816,7 @@ test("at 1280×800 the BEO editor keeps its desktop layout, with no phone chips 
   await storage(page);
   await page.goto(beoPage());
   const toolbar = page.locator(".structured-editor-head");
-  await expect(toolbar.getByRole("button", { name: "Save as new version" })).toBeVisible();
+  await expect(saveButton(page)).toBeVisible();
   await expect(page.getByRole("list", { name: "Colour key" })).toBeVisible();
   await expect(page.locator(".page-heading").getByRole("heading", { name: "Fall gala" })).toBeVisible();
   await expect(page.locator(".doc-phone-chips, .doc-phone-bar, .doc-phone-head, .doc-phone-row")).toHaveCount(0);

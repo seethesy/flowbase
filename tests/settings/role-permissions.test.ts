@@ -63,6 +63,14 @@ describe("the seeded matrix", () => {
     expect(matrix.staff.tasks).toBe(defaultMatrix.staff.tasks);
     expect(matrix.admin.leads).toBe("write");
   });
+
+  it("offers BEOs no Write level, and reads one saved before as Read", () => {
+    expect(levelsFor(areas.find((area) => area.key === "beos")!)).toEqual(["none", "read", "own"]);
+    const matrix = completeMatrix({ sales_manager: { beos: "write" }, staff: { beos: "none" } });
+    expect(matrix.sales_manager.beos).toBe("read");
+    expect(matrix.staff.beos).toBe("none");
+    expect(matrixProblem(matrix)).toBeNull();
+  });
 });
 
 describe("a changed matrix", () => {

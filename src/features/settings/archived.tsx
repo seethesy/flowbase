@@ -13,6 +13,7 @@ import { usePageLayoutContext } from "../../app/live-edit/layout-state";
 import { deletableEntities, deletableLabels, type ClearResult, type DeletedRecord } from "../../../shared/deletions";
 import { utcToBusinessTime } from "../../../shared/time";
 import { deletionsApi } from "../../services/deletions";
+import { restoreRecords } from "../../app/live-edit/restore";
 import { rolesApi } from "../../services/roles";
 import { setRoles } from "../../../shared/access";
 import { SaveMessages } from "./tabs/common";
@@ -27,9 +28,10 @@ const skippedText = (skipped: { name: string; reason: string }[]) =>
   skipped.map((row) => `${row.name || "Untitled"}: ${row.reason}`).join("; ");
 
 // Company settings › History › Deleted records: records deleted from a
-// table, newest first. The Admin restores one once its Undo toast has gone,
-// deletes one permanently, or clears them all (oldest first; a record still
-// used by a live record is kept and listed with the reason).
+// table, newest first. The Admin restores one once its Undo toast has gone (a
+// BEO whose event has another one asks to swap the two), deletes one
+// permanently, or clears them all (oldest first; a record still used by a live
+// record is kept and listed with the reason).
 export function DeletedRecordsCard() {
   const { can } = usePermissions();
   const editing = usePageLayoutContext()?.editing;
@@ -55,7 +57,7 @@ export function DeletedRecordsCard() {
   const restore = async (row: DeletedRecord) => {
     setBusy(row.id); setError(""); setNotice("");
     try {
-      await deletionsApi.restore(row.entityType, [row.entityId]);
+      if (!(await restoreRecords(row.entityType, [row.entityId]))) return;
       setNotice(`${row.name || "Record"} restored.`);
       deleted.reload();
     } catch (cause) { setError((cause as Error).message); }

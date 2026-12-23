@@ -749,7 +749,7 @@ export const layoutTables: Record<string, LayoutTable> = {
   "time-tracking.by-date": { title: "By date", source: null, locked: [], code: [] },
   "settings.analytics.automation": { title: "Automation candidates", source: null, locked: [], code: [] },
   "settings.analytics.workflows": { title: "Workflows", source: null, locked: [], code: [] },
-  // Version, Guests, Last edited by and Saved PDF are added in Columns.
+  // Guests, Last edited by and Saved PDF are added in Columns.
   "beo-list.table": { title: "BEOs", source: null, locked: [], code: [], codePicker: true },
   // Marketing › Influencers, its Social leads view and the
   // influencer page's Events table. Email, Phone, Total revenue and Added on
@@ -816,7 +816,7 @@ export function splitSharedTable<D extends Pick<LayoutDoc, "tables">>(doc: D, pa
 export const controlColumns = new Set(["actions"]);
 
 // Record pages: the page's record source ("This record" for cards) and its
-// field-box cards.
+// field-box cards (the proposal page has none).
 export const recordPages: Record<string, { source: SourceKey; fieldCards: string[] }> = {
   "events.detail": { source: "events", fieldCards: ["event-facts"] },
   "events.operations": { source: "events", fieldCards: ["event-facts"] },
@@ -825,7 +825,7 @@ export const recordPages: Record<string, { source: SourceKey; fieldCards: string
   "vendors.detail": { source: "vendors", fieldCards: ["vendor-facts"] },
   "staff.detail": { source: "staff", fieldCards: ["staff-facts"] },
   "inventory.detail": { source: "inventory", fieldCards: ["item-facts"] },
-  "proposals.detail": { source: "proposals", fieldCards: ["proposal-facts"] },
+  "proposals.detail": { source: "proposals", fieldCards: [] },
 };
 
 // Settings form grids have field boxes but no record source or generic record
@@ -897,7 +897,7 @@ export const builtinCards: Record<string, CardConfig> = {
     filters: [],
     sort: { field: "updatedAt", dir: "desc" },
     limit: 10,
-    display: { type: "table", columns: [{ key: "title" }, { key: "stage" }, { key: "currentVersion" }, { key: "updatedAt" }] },
+    display: { type: "table", columns: [{ key: "title" }, { key: "currentVersion" }, { key: "updatedAt" }] },
   },
 
   "clients.detail/events": {
@@ -935,7 +935,28 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   tasks: ["priority"],
   // The lead's fields: on the Leads source, no longer on an event.
   events: leadOwnedEventFields,
+  // A proposal's notes are its Notes card's, and its status is its lead's.
+  proposals: ["approvalStatus", "notes", "stage"],
+  "settings-fields": ["beo-approval-warning", "beo-key-fields"],
 };
+
+// Fields another one took the place of, with the same values: a saved card's
+// filters, sort and columns read the new one.
+const replacedFields: Partial<Record<SourceKey, Record<string, string>>> = {
+  proposals: { stage: "leadStatus" },
+};
+function withReplacedFields<C extends CardParts>(card: C, replaced: Record<string, string> | undefined): C {
+  if (!replaced) return card;
+  const now = (field: string) => replaced[field] ?? field;
+  return {
+    ...card,
+    filters: card.filters.map((filter) => ({ ...filter, field: now(filter.field) })),
+    sort: card.sort && { ...card.sort, field: now(card.sort.field) },
+    display: card.display.type === "table"
+      ? { ...card.display, columns: card.display.columns.map((column) => ({ ...column, key: now(column.key) })) }
+      : card.display,
+  };
+}
 
 type Gone = readonly string[];
 const withoutFieldBoxes = <B extends { kind?: string; field?: string }>(boxes: B[], gone: Gone): B[] =>
@@ -975,8 +996,10 @@ export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glanc
   const blocks = doc.blocks.map((each) => {
     const block = recordGone.length ? withoutConditions(each, recordGone) : each;
     if (block.kind === "card") {
-      const gone = goneIn(listSource(block.card));
-      return gone.length || recordGone.length ? { ...block, card: withoutFields(block.card, gone, recordGone) } : block;
+      const source = listSource(block.card);
+      const gone = goneIn(source);
+      const card = withReplacedFields(block.card, source ? replacedFields[source] : undefined);
+      return gone.length || recordGone.length ? { ...block, card: withoutFields(card, gone, recordGone) } : block;
     }
     if (block.kind === "builtin" && block.data) {
       const base = builtinCards[builtinCardKey(pageKey, block.id)];
@@ -988,10 +1011,12 @@ export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glanc
   const glanceGone = goneIn(recordSource ?? glancePages[pageKey] ?? null);
   const glance = doc.glance && glanceGone.length ? doc.glance.filter((field) => !glanceGone.includes(field)) : doc.glance;
   const next = { ...doc, blocks, glance };
-  // The record's field cards.
-  if (doc.fieldBoxes && recordGone.length)
-    next.fieldBoxes = Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, card]) =>
-      [key, { ...card, boxes: withoutFieldBoxes(card.boxes, recordGone).map((box) => withoutConditions(box, recordGone)) }]));
+  // The record's field cards, and those of a Settings tab.
+  if (doc.fieldBoxes)
+    next.fieldBoxes = Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, card]) => {
+      const gone = recordSource ? recordGone : settingsFieldCards[pageKey]?.includes(key) ? goneIn("settings-fields") : [];
+      return [key, gone.length ? { ...card, boxes: withoutFieldBoxes(card.boxes, gone).map((box) => withoutConditions(box, gone)) } : card];
+    }));
   // A table's columns and added filters; a column the table draws in code stays.
   const tableGone = (key: string): { gone: Gone; code: readonly string[] } => {
     const target = layoutTables[tableOfKey(pageKey, key) ?? ""];

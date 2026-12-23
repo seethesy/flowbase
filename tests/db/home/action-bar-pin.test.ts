@@ -71,7 +71,7 @@ beforeEach(async () => {
   await db.insert(schema.leads).values({ id: ids.closedLead, name: "Gale Example", eventName: "Example harbor gala", status: "closed", assignedSalespersonId: people.sue.id });
   await db.insert(schema.events).values({ id: ids.gala, leadId: ids.closedLead, title: "Example harbor gala", startsAt: new Date("2026-12-31T23:00:00Z"), status: "preparation", assignedSalespersonId: people.sue.id, productionLeadId: people.sam.id });
   await db.update(schema.leads).set({ eventId: ids.gala }).where(eq(schema.leads.id, ids.closedLead));
-  await db.insert(schema.beos).values({ id: ids.beo, eventId: ids.gala, status: "pending_approval" });
+  await db.insert(schema.beos).values({ id: ids.beo, eventId: ids.gala });
   await db.insert(schema.pullLists).values({ eventId: ids.gala });
   await db.insert(schema.kitchenMenus).values({ eventId: ids.gala });
   await db.insert(schema.proposals).values({ id: ids.proposal, leadId: ids.closedLead, title: "Example quote", active: true, sentAt: new Date("2026-12-01T15:00:00Z") });
@@ -123,7 +123,7 @@ it("pinning the lead or its event gives the same rows, with each page's address 
   expect(byEvent).toMatchObject({ name: "Example harbor gala", leadId: ids.closedLead, eventId: ids.gala, proposalIds: [ids.proposal] });
   expect(row(byEvent, "proposal")).toMatchObject({ to: `/proposals/${ids.proposal}`, version: 2, sent: true });
   expect(row(byEvent, "event")).toMatchObject({ to: `/events/${ids.gala}`, status: "preparation" });
-  expect(row(byEvent, "beo")).toMatchObject({ to: `/events/${ids.gala}/beo/${ids.beo}`, status: "pending_approval" });
+  expect(row(byEvent, "beo")).toMatchObject({ to: `/events/${ids.gala}/beo/${ids.beo}`, status: null });
   expect(row(byEvent, "tasks")).toMatchObject({ to: `/events/${ids.gala}/operations?tab=tasks`, open: 2 });
   expect(row(byEvent, "pull_lists")).toMatchObject({ to: `/events/${ids.gala}?tab=pull-list` });
   expect(row(byEvent, "kitchen_menu")).toMatchObject({ to: `/kitchen/events/${ids.gala}` });

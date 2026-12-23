@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";
 import { dbTestWorkers } from "./tests/db/test-database";
@@ -9,6 +10,15 @@ const workers = dbTestWorkers(process.env, availableParallelism());
 process.env.DB_TEST_WORKERS = String(workers);
 
 export default defineConfig({
+  // A PDF font loads as bytes, as in the Worker (the Data rule in
+  // wrangler.jsonc); Vite alone would answer its address.
+  plugins: [{
+    name: "font-bytes",
+    enforce: "pre",
+    load: async (id) => id.endsWith(".woff")
+      ? `export default Uint8Array.from(atob("${(await readFile(id)).toString("base64")}"), (char) => char.charCodeAt(0)).buffer;`
+      : undefined,
+  }],
   test: {
     environment: "node",
     include: ["tests/db/**/*.test.ts"],

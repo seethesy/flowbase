@@ -1,22 +1,28 @@
 import { expect, test, type Page } from "../auth-fixture";
+import { eq } from "drizzle-orm";
 import * as s from "../../../worker/db/schema";
 import { timelineKinds } from "../../../shared/event-timeline";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
+import { startEditing } from "../live-edit";
 import { mockAttachmentsApi } from "../mock-api";
+import { expectNoCrowding } from "../no-crowding";
+import { setTime } from "../time-input";
 
-// Browser coverage for the BEO's schedule, setup photos, cleanup checklist, layout
-// images and the calendar's detail mode.
+// The BEO editor on a BEO that was imported or made from its event: the same
+// editor as a BEO built from a proposal, with everything the BEO holds in it.
 // The data is seeded in the database; uploads go to the mocked storage.
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
 
-// The ops page shows a BEO tile; the BEO itself is on its own page.
 async function seedBeo(): Promise<string> {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   return browserDb(async (db) => {
     const [beo] = await db
       .insert(s.beos)
-      .values({ eventId: gala().id, status: "approved", approvedAt: new Date(), runOfShowMode: "on" })
+      .values({
+        eventId: gala().id, runOfShowMode: "on", components: "food, drinks", setupDetails: "Synthetic: linens on all tables", transportationNotes: "Synthetic: load Friday",
+        additionalNotes: "Synthetic: bring extra ice", setupStart: "15:00", setupEnd: "17:00",
+      })
       .returning();
     await db.insert(s.eventTimelineEntries).values({
       eventId: gala().id,
@@ -24,6 +30,7 @@ async function seedBeo(): Promise<string> {
       startsAt: new Date("2026-09-17T21:30:00.000Z"),
       endsAt: new Date("2026-09-17T22:00:00.000Z"),
       activity: "Guests arrive",
+      notes: "Synthetic greeters at the gate",
     });
     await db.insert(s.beoRunOfShow).values([
       { beoId: beo.id, eventId: gala().id, time: "18:00", cue: "Doors open", owner: "Jamie", sortOrder: 0 },
@@ -53,24 +60,110 @@ const png = (page: Page) =>
     return canvas.toDataURL("image/png").split(",")[1];
   });
 
-test("the schedule and run-of-show tables list their rows in order", async ({ page }) => {
+const editorOf = (beoId: string) => `/#/events/${gala().id}/beo/${beoId}/edit`;
+const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const saveButton = (page: Page) => page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true });
+
+test("a BEO that no proposal gave opens in the same editor with everything it holds, and leaving it saves nothing", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   const beoId = await seedBeo();
-  // The BEO's sections are on its editor page.
-  await page.goto(`/#/events/${gala().id}/beo/${beoId}/edit`);
-  const schedule = page.getByRole("table", { name: "Schedule for Sep 17, 2026" });
-  await expect(schedule.getByRole("row").nth(1)).toContainText("Guests arrive");
+  const saves: string[] = [];
+  page.on("request", (request) => { if (request.method() !== "GET" && !request.url().endsWith("/edit-lock") && request.url().includes("/api/events/")) saves.push(request.url()); });
+  await page.goto(editorOf(beoId));
+  // The proposal editor's toolbar, colour key and Sections rail.
+  await expect(page.locator(".structured-editor-head").getByRole("button", { name: "Preview" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Colour key" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText([
+    "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Inventory pull lists",
+    "Photos", "Custom sections", "Additional notes",
+  ]);
+  // No version, status or approval.
+  await expect(page.locator(".structured-editor-head .badge")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /approv|new version/i })).toHaveCount(0);
+
+  const summary = section(page, "Event summary");
+  await expect(summary.getByLabel("Set up from hour")).toHaveValue("3");
+  await expect(summary.getByLabel("Components")).toHaveValue("food, drinks");
+  await expect(summary.getByLabel("Transportation notes")).toHaveValue("Synthetic: load Friday");
+  await expect(section(page, "Setup & decor").getByLabel("Setup details")).toHaveValue("Synthetic: linens on all tables");
+  await expect(section(page, "Setup & decor")).toContainText("Cocktail hour");
+  await expect(section(page, "Layout")).toContainText("Ballroom");
+  await expect(section(page, "Additional notes").getByRole("textbox")).toHaveValue("Synthetic: bring extra ice");
+  await expect(section(page, "Cleanup checklist")).toContainText("Strip linens");
+  const timeline = section(page, "Timeline");
+  await expect(timeline.getByLabel("What happens in timeline row 1")).toHaveValue("Guests arrive");
+  await expect(timeline.getByLabel("Who or notes for timeline row 1")).toHaveValue("Synthetic greeters at the gate");
+  await expect(timeline).toContainText("until 6:00 PM");
   const run = page.getByRole("table", { name: "Run of show" });
   await expect(run.getByRole("row")).toHaveCount(3);
   await expect(run.getByRole("row").nth(1)).toContainText("Doors open");
   await expect(run.getByRole("row").nth(2)).toContainText("Toasts");
+
+  await expect(saveButton(page)).toBeDisabled();
+  await page.locator(".back-link").click();
+  await expect(page).toHaveURL(new RegExp(`/events/${gala().id}/beo/${beoId}$`));
+  expect(saves).toEqual([]);
+  const [row] = await browserDb((db) => db.select({ document: s.beos.document }).from(s.beos).where(eq(s.beos.id, beoId)));
+  expect(row.document).toBeNull();
+});
+
+test("the BEO's own times and notes are saved with Save, a custom section beside them, and leaving first asks", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const beoId = await seedBeo();
+  await page.goto(editorOf(beoId));
+  const notes = section(page, "Additional notes").getByRole("textbox");
+  await expect(notes).toBeEnabled();
+  await notes.fill("Synthetic: bring dry ice");
+  await setTime(section(page, "Event summary"), "Breakdown from", "23:00");
+  await page.getByRole("button", { name: "Custom section", exact: true }).click();
+  await page.getByLabel("Title of custom section 1").fill("Synthetic parking");
+  await page.locator(".back-link").click();
+  const leave = page.getByRole("dialog", { name: "Leave without saving?" });
+  await leave.getByRole("button", { name: "Cancel" }).click();
+  await expect(leave).toBeHidden();
+  await saveButton(page).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(section(page, "Additional notes").getByRole("textbox")).toHaveValue("Synthetic: bring dry ice");
+  await expect(section(page, "Event summary").getByLabel("Breakdown from hour")).toHaveValue("11");
+  await expect(page.getByLabel("Title of custom section 1")).toHaveValue("Synthetic parking");
+  // One BEO, with a log entry for each change.
+  const rows = await browserDb((db) => db.select({ id: s.beos.id, notes: s.beos.additionalNotes, breakdown: s.beos.breakdownStart }).from(s.beos));
+  expect(rows).toEqual([{ id: beoId, notes: "Synthetic: bring dry ice", breakdown: "23:00" }]);
+  const log = await browserDb((db) => db.select({ to: s.beoChanges.newValue }).from(s.beoChanges).where(eq(s.beoChanges.beoId, beoId)));
+  expect(log.map((one) => one.to)).toContain("Synthetic: bring dry ice");
+});
+
+test("a second person sees who is editing this BEO and can take over", async ({ page }) => {
+  const beoId = await seedBeo();
+  await browserDb((db) => db.insert(s.beoEditLocks).values({
+    beoId, userId: "c0000000-0000-4000-8000-000000000401", startedAt: new Date(Date.now() - 60_000), heartbeatAt: new Date(),
+  }));
+  await page.goto(editorOf(beoId));
+  await expect(page.getByText(/is editing this BEO \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
+  await expect(section(page, "Additional notes").getByRole("textbox")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Edit run of show" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Take over" }).click();
+  await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take over" }).click();
+  await expect(section(page, "Additional notes").getByRole("textbox")).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Edit run of show" })).toBeVisible();
+});
+
+test("the editor's cards on this BEO are not crowded at 1280×800 with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(editorOf(await seedBeo()));
+  await expect(section(page, "Additional notes").getByRole("textbox")).toBeEnabled();
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".structured-editor-head"));
+  for (const name of ["Event summary", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Additional notes"])
+    await expectNoCrowding(section(page, name));
 });
 
 test("on a phone, setup photos can be added and the cleanup checklist checked off", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const beoId = await seedBeo();
   const bucket = await mockAttachmentsApi(page);
-  // The BEO's sections are on its editor page.
-  await page.goto(`/#/events/${gala().id}/beo/${beoId}/edit`);
+  await page.goto(editorOf(beoId));
   const area = page.getByTestId("beo-setup-area").filter({ hasText: "Cocktail hour" });
   await area.getByLabel("Add to Actual photos (taken on the day)").setInputFiles({
     name: "setup.png",
@@ -79,6 +172,11 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
   });
   await expect(area.getByRole("img", { name: /setup\.png/ })).toBeVisible();
   expect(bucket.starts()).toBe(1);
+
+  // The phone layout: section chips on top, Preview and Save in the bar.
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("button"))
+    .toHaveText(["Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of show", "Layout", "Pull lists", "Photos", "Notes"]);
+  await expect(page.getByRole("region", { name: "Bottom bar" }).getByRole("button")).toHaveText(["Preview", "Save"]);
 
   const item = page.getByRole("checkbox", { name: "Strip linens" });
   await item.click();
@@ -94,8 +192,7 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
 test("a layout image can be uploaded and is shown, and Annotate opens the drawing tool", async ({ page }) => {
   const beoId = await seedBeo();
   await mockAttachmentsApi(page);
-  // The BEO's sections are on its editor page.
-  await page.goto(`/#/events/${gala().id}/beo/${beoId}/edit`);
+  await page.goto(editorOf(beoId));
   const area = page.getByTestId("beo-layout-area").filter({ hasText: "Ballroom" });
   await area.getByLabel("Add to Floor plan, aerial photo or sketch").setInputFiles({
     name: "ballroom.png",

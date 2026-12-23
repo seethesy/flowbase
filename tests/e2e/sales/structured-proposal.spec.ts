@@ -21,7 +21,7 @@ const gala = { proposal: "f0000000-0000-4000-8000-000000000517" };
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
 }
 
@@ -206,7 +206,7 @@ async function seedHouseProposal() {
         customItems: [{ id: "c1", name: "Synthetic Cocoa Bar", priceCents: 25_000, details: "Synthetic marshmallows and peppermint" }],
       },
     });
-    await db.insert(proposals).values({ id: house.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: house.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(proposalVersions).values({
       id: house.version, proposalId: house.proposal, number: 1, status: "ready", completedAt: new Date("2026-11-01T12:00:00Z"),
       pdf: { key: "proposal/synthetic/proposal.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 },

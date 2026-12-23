@@ -22,9 +22,9 @@ export function BalanceDuePill({ event }: { event: FlowEvent }) {
 // The status beside an event's name, on the event page and its Operations
 // page. Admin and the event's salesperson pick any of the four statuses, on an
 // internal event too; everyone else sees the pill. Pending and Confirmed move
-// the event's lead with them, and Canceled asks first, as the lead moves to
-// Lost (event-status-change.tsx). A Canceled event with a lead says why, with
-// Open lead.
+// the event's lead with them and ask what the lead's own status change asks,
+// and Canceled asks first, as the lead moves to Lost (event-status-change.tsx).
+// A Canceled event with a lead says why, with Open lead.
 export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(e.internal), onSaved }: {
   event: FlowEvent;
   canChangeStatus: boolean;
@@ -34,7 +34,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
 }) {
   const [error, setError] = useState("");
   const { can } = usePermissions();
-  const change = useEventStatusChange({ onSaved, onError: setError });
+  const moves = useEventStatusChange({ onSaved, onError: setError });
   const canceledWithLead = e.status === "canceled" && !e.internal && Boolean(e.leadId);
   return (
     <div className="record-summary"><div>
@@ -44,7 +44,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
             label="Event status"
             value={e.status}
             options={eventStatuses}
-            onChange={(value) => void change(e, eventStatusSchema.parse(value))}
+            onChange={(value) => void moves.change(e, eventStatusSchema.parse(value))}
           />
         ) : (
           <StatusPill status={e.status} />
@@ -60,6 +60,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
         </p>
       )}
       <ErrorText message={error} />
+      {moves.dialog}
     </div></div>
   );
 }

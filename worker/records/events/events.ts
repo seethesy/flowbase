@@ -19,6 +19,7 @@ import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import type { z } from "zod";
 import type { Version } from "../../../shared/schema-primitives";
+import type { StatusRecordsInput } from "../../../shared/contracts";
 import type { PaymentMethod } from "../../../shared/payments";
 import { actorFor, type Actor } from "../../../shared/access";
 import { canSeePayments, serializeFields } from "../../../shared/visibility";
@@ -808,6 +809,8 @@ async function changeStatus(
     actor: Actor | null;
     // The event's lead made the change: the lead isn't moved back.
     fromLead?: boolean;
+    // Recorded with the lead's move to Closed.
+    records?: StatusRecordsInput;
   },
 ) {
   const from = current.status;
@@ -867,7 +870,7 @@ async function changeStatus(
   // same save (followEventStatus says when the lead is left as it is).
   if (current.leadId && !change.fromLead && (to === "pending" || to === "preparation")) {
     const { followEventStatus } = await import("../leads/lead-event");
-    await followEventStatus(tx, current.leadId, to, { reason, manual, actor });
+    await followEventStatus(tx, current.leadId, to, { reason, manual, actor, records: change.records });
   }
   // An event reaching Finished without a client gets its lead's client, or
   // one made from its lead's contact.
@@ -947,7 +950,7 @@ export async function overrideEventStatus(
   db: Db,
   actor: Actor,
   id: string,
-  input: { status: EventStatus; reason: string; paymentMethod?: PaymentMethod | null },
+  input: { status: EventStatus; reason: string; paymentMethod?: PaymentMethod | null } & StatusRecordsInput,
 ): Promise<FlowEvent> {
   await findVisibleEvent(db, actor, id);
   await db.transaction(async (tx) => {
@@ -966,6 +969,7 @@ export async function overrideEventStatus(
       reason: input.reason,
       manual: true,
       actor,
+      records: { sent: input.sent, contract: input.contract },
     });
     if (input.status === "pending" && input.paymentMethod) await savePaymentMethod(tx, actor, id, input.paymentMethod);
   });

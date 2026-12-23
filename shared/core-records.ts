@@ -1,5 +1,6 @@
 import { linkedInventoryLineSchema } from "./linked-inventory.ts";
 import { z } from "zod";
+import { statusRecords } from "./contracts.ts";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
@@ -362,6 +363,8 @@ export const eventTransitionSchema = z.object({
   // A move to Pending may name the payment method; saved on the
   // event when given (ignored for other statuses).
   paymentMethod: paymentMethodSchema.nullable().optional(),
+  // A move to Confirmed closes the event's lead.
+  ...statusRecords,
 });
 export type EventTransitionInput = z.input<typeof eventTransitionSchema>;
 export const eventStatusChangeSchema = z.object({

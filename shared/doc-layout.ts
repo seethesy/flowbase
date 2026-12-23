@@ -1,4 +1,4 @@
-import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "./doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, plainText, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "./doc-model";
 
 // Page layout of a structured document. The model is laid out once
 // into pages of positioned text, boxes, lines and pictures; the PDF draws those
@@ -531,6 +531,12 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
       const label = of ? `Page ${page.number} of ${flow.pages.length}` : String(page.number);
       const labelWidth = metrics.width(label, faceOf("body"), size);
       page.items.push({ kind: "text", x: of ? LETTER.width - settings.margins.right - labelWidth : settings.margins.left, y: LETTER.height - settings.margins.bottom, text: label, face: faceOf("body"), size, color: of ? "8a8f98" : settings.color ?? "000000", width: labelWidth });
+      // The footer's text on the same line, at the other side.
+      const note = plainText(model.footer);
+      if (note) {
+        const noteWidth = metrics.width(note, faceOf("body"), size);
+        page.items.push({ kind: "text", x: of ? settings.margins.left : LETTER.width - settings.margins.right - noteWidth, y: LETTER.height - settings.margins.bottom, text: note, face: faceOf("body"), size, color: settings.color ?? "000000", width: noteWidth });
+      }
     }
   }
   return { pages: flow.pages, fonts: { body: settings.font, heading: settings.headingFont ?? settings.font, fallback: FALLBACK_FONT } };

@@ -1,18 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { roles, type Actor, type EmploymentType } from "../../shared/access";
 import {
-  beoFieldChoices,
   beoFields,
-  beoPartSections,
-  beoParts,
   beoSections,
   isDrinkCourse,
   staffLine,
   timeRange,
-  defaultBeoKeyFields,
   diffBeoFields,
   snapshotOfFields,
-  touchesKeyField,
   type BeoContent,
 } from "../../shared/beo";
 import { projectBeo } from "../../shared/policy";
@@ -136,19 +131,6 @@ describe("change tracking", () => {
     expect(text).not.toContain("@");
   });
 
-  it("offers every BEO field, by its name, in the BEO key fields checklist", () => {
-    expect(beoFieldChoices).toEqual(beoFields(content).map(({ key, label }) => ({ key, label })));
-  });
-
-  it("treats date, location, guest count and menu as the key fields by default", () => {
-    const guests = diffBeoFields(
-      snapshotOfFields(beoFields(content)),
-      beoFields({ ...content, summary: { ...content.summary, guestCount: 90 } }),
-    );
-    expect(touchesKeyField(guests, defaultBeoKeyFields)).toBe(true);
-    const dress = [{ key: "dress_code" }];
-    expect(touchesKeyField(dress, defaultBeoKeyFields)).toBe(false);
-  });
 });
 
 describe("projectBeo", () => {
@@ -183,12 +165,6 @@ describe("projectBeo", () => {
 
 // The team's sample BEO layout.
 describe("BEO layout", () => {
-  it("orders the parts as the sample BEO and maps each to the sections it marks", () => {
-    expect(beoParts).toEqual(["header", "summary", "menu", "drinks", "staff", "schedule", "layout", "setup_decor", "pull_lists", "photos", "notes"]);
-    expect(beoPartSections.summary).toEqual(["event", "summary"]);
-    expect(beoPartSections.pull_lists).toEqual(["equipment"]);
-  });
-
   it("prints drink courses under Drinks", () => {
     for (const course of ["Drinks", "Bar", "Cocktail hour drinks", "Mocktails", "Beer & wine"]) expect(isDrinkCourse(course), course).toBe(true);
     for (const course of ["Dinner - Buffet", "Dessert", "Cocktail Hour Apps"]) expect(isDrinkCourse(course), course).toBe(false);

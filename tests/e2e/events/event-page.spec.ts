@@ -140,12 +140,13 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   const proposalId = "f0000000-0000-4000-8000-000000000899";
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation", active: true });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true });
   });
   await page.goto(`/#/events/${fallGala().id}`);
   const proposals = card(page, "Proposals");
   await expect(proposals).toContainText("Gala proposal");
-  await expect(proposals.locator(".status-pill").filter({ hasText: "Negotiation" })).toBeVisible();
+  // A proposal has no status of its own.
+  await expect(proposals.locator(".proposal-row .status-pill:not(.proposal-active)")).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
   await proposals.getByRole("link", { name: "Open proposal" }).click();
@@ -183,7 +184,8 @@ test("picking Confirmed on a Pending event moves it, and its lead to Closed", as
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closing");
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
-  // Nothing is asked: the event's statuses need no proposal or payment check.
+  // Its lead moves to Closed, which asks about the missing payment first.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");

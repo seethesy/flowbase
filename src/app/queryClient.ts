@@ -18,6 +18,22 @@ export const queryClient = new QueryClient({
   },
 });
 
+// Loaded data belongs to the person signed in, and so does what a screen keeps
+// besides the cache (the last proposals' PDFs): it gives its way to drop that here.
+const keepers = new Set<() => void>();
+export const alsoClear = (drop: () => void) => { keepers.add(drop); };
+const clearKept = () => { for (const drop of keepers) drop(); };
+// Someone signed out, or someone else signed in.
+export function clearLoaded() {
+  clearKept();
+  queryClient.clear();
+}
+// What the person may see changed: every open screen loads again.
+export function reloadAll() {
+  clearKept();
+  void queryClient.resetQueries();
+}
+
 // How long a reference list (clients and venues for pickers, inventory
 // sections) is reused before it is fetched again. A save marks the areas it
 // changed stale (see `send` in services/core.ts), so this only bounds how long

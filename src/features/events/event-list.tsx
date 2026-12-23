@@ -111,7 +111,7 @@ export function EventTable({
     await saveEventFields(event.id, change);
     onSaved?.();
   };
-  const changeStatus = useEventStatusChange({ onSaved: () => onSaved?.(), onError: setStatusError, listed });
+  const statusChange = useEventStatusChange({ onSaved: () => onSaved?.(), onError: setStatusError, listed });
   if (error) return <ErrorText message={error} />;
   // The same status menu as the event page, for whoever may change it by hand
   // (Admin or the event's salesperson); everyone else sees the pill. First in
@@ -124,7 +124,7 @@ export function EventTable({
       const event = row.original;
       return withBalanceDue(event, actor && mayOverrideStatus(actor, event)
         ? <StatusSelect label={`Status for ${event.title}`} value={event.status} options={eventStatuses}
-          onChange={(value) => void changeStatus(event, eventStatusSchema.parse(value))} />
+          onChange={(value) => void statusChange.change(event, eventStatusSchema.parse(value))} />
         : <StatusPill status={event.status} />);
     },
     meta: { opensRecord: true },
@@ -239,6 +239,7 @@ export function EventTable({
   return (
     <>
     {statusError && <p role="alert" className="table-edit-error">{statusError}</p>}
+    {statusChange.dialog}
     <DataTable copyKey="events.event-table"
       data={events}
       columns={columns}

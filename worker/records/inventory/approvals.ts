@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, or, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, notInArray, or, type SQL } from "drizzle-orm";
 import { roleKeysBasedOn, type Actor, type Role } from "../../../shared/access";
 import {
   proposedChangeSchema,
@@ -16,8 +16,8 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { approvalScope, mayDecideApproval } from "../../policy";
 import { indexBy, keyset, type Page, type PageRequest } from "../core/paging";
 
-// Approval workflow engine. Rental Master changes, finalized
-// proposals, order lists and BEOs all get approved here (design principle 4):
+// Approval workflow engine. Rental Master changes and order lists
+// all get approved here (design principle 4):
 // each module registers its subject type once and then creates requests with
 // requestApproval in the same transaction as its own change.
 //
@@ -75,12 +75,29 @@ function subjectOf(type: string) {
   return subject;
 }
 
+// Records that need no approval: their stored requests are history, shown and
+// decided nowhere.
+const needsApproval = notInArray(approvalRequests.subjectType, ["proposal_version", "beo"]);
+
 // Requests the actor made, requests their role approves, and everything for Admin.
 export function visibleApprovals(actor: Actor): SQL | undefined {
-  if (approvalScope(actor) === "all") return undefined;
-  return or(
-    eq(approvalRequests.requesterId, actor.userId),
-    eq(approvalRequests.approverRole, actor.role),
+  if (approvalScope(actor) === "all") return needsApproval;
+  return and(
+    needsApproval,
+    or(
+      eq(approvalRequests.requesterId, actor.userId),
+      eq(approvalRequests.approverRole, actor.role),
+    ),
+  );
+}
+
+// The requests waiting for this person's decision: their role's, or every one
+// for Admin. The approvals queue and the Dashboard's count are both this.
+export function waitingFor(actor: Actor): SQL | undefined {
+  return and(
+    needsApproval,
+    eq(approvalRequests.status, "pending"),
+    approvalScope(actor) === "all" ? undefined : eq(approvalRequests.approverRole, actor.role),
   );
 }
 
@@ -114,9 +131,6 @@ export type NewApprovalRequest = {
   // The subject's page in the app, for the queue and the notifications.
   link?: string | null;
   proposedChange?: ProposedChange | null;
-  // False when the requester approves it themselves in the same breath (a BEO
-  // approved by the Sales Manager), so nobody is asked about a decided request.
-  notifyApprovers?: boolean;
 };
 
 // Creates a pending request inside the caller's transaction and tells the
@@ -175,7 +189,6 @@ export async function requestApproval(
     .select({ name: users.name })
     .from(users)
     .where(eq(users.id, actor.userId));
-  if (input.notifyApprovers !== false)
   await emitDomainEvent(tx, {
     name: "approval.requested",
     entityId: row.id,
@@ -445,14 +458,7 @@ export async function listApprovalsPage(
     .where(
       and(
         visibleApprovals(actor),
-        filter.queue
-          ? and(
-              eq(approvalRequests.status, "pending"),
-              approvalScope(actor) === "all"
-                ? undefined
-                : eq(approvalRequests.approverRole, actor.role),
-            )
-          : undefined,
+        filter.queue ? waitingFor(actor) : undefined,
         filter.mine ? eq(approvalRequests.requesterId, actor.userId) : undefined,
         filter.status ? eq(approvalRequests.status, filter.status) : undefined,
         filter.subjectType

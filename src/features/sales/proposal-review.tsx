@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ProposalVersion } from "../../../shared/proposals";
 import { proposalLineKinds, suggestCatalog, type ProposalLine, type ProposalMapping } from "../../../shared/proposal-mapping";
 import { Button, FormField, LoadingSkeleton, ErrorText } from "../../components/shared";
+import { Dialog } from "../../components/shared/dialog";
 import { queryClient } from "../../app/queryClient";
 import { proposalsApi } from "../../services/proposals";
 import { parseProposalDocx, type ProposalBlock } from "./proposal-docx";
@@ -26,7 +27,19 @@ const newLine = (guestCount: number | null): ProposalLine => ({
   quantity: guestCount, sourceBlockId: null, catalogId: null, notTracked: false,
 });
 
-export function ProposalReview({ id, version, canWrite, guestCount, onSubmitted }: { id: string; version: ProposalVersion; canWrite: boolean; guestCount: number | null; onSubmitted?: () => void }) {
+// The review of a version read from a file, before its BEO is made.
+export function ProposalReviewDialog({ proposalId, version, canWrite, onClose, onSaved }: {
+  proposalId: string; version: ProposalVersion; canWrite: boolean; onClose: () => void; onSaved: () => void;
+}) {
+  return (
+    <Dialog open size="lg" onClose={onClose} title={<T id="proposal-more.review.heading">Review the current version</T>}
+      description={<T id="proposal-more.review.hint">Check the values read from the file. The BEO is made from them.</T>}>
+      <ProposalReview key={version.id} id={proposalId} version={version} canWrite={canWrite} guestCount={null} onSaved={onSaved} />
+    </Dialog>
+  );
+}
+
+function ProposalReview({ id, version, canWrite, guestCount, onSaved }: { id: string; version: ProposalVersion; canWrite: boolean; guestCount: number | null; onSaved: () => void }) {
   // A version with a Word file is read from it; a PDF-only version
   // through the shared PDF layout reader.
   const source = version.docx ? { url: version.docx.url, parse: parseProposalDocx } : version.pdf ? { url: version.pdf.url, parse: parseProposalPdf } : null;
@@ -61,18 +74,17 @@ export function ProposalReview({ id, version, canWrite, guestCount, onSubmitted 
   const unextracted = blocks.filter((block) => !pointed.has(block.id));
   return <ProposalReviewFields blocks={blocks} draft={draft} onChange={setDraft} catalog={catalog} canWrite={canWrite} guestCount={guestCount}>
     <ErrorText message={error} />
-    {canWrite && <Button disabled={saving} data-usage="proposal.submit" onClick={async () => {
+    {canWrite && <Button disabled={saving} onClick={async () => {
       setSaving(true); setError("");
       try {
         const saved = await proposalsApi.saveMapping(id, { ...draft, unextractedBlockIds: unextracted.map((block) => block.id) });
         setDraft(saved);
         queryClient.setQueryData(["proposal-mapping", id, version.number], saved);
-        await proposalsApi.submit(id);
-        onSubmitted?.();
+        onSaved();
       }
       catch (cause) { setError((cause as Error).message); }
       finally { setSaving(false); }
-    }}><T id="proposal-review.proposal-review.submit-for-approval">Submit for approval</T></Button>}
+    }}><T id="proposal-review.proposal-review.save-review">Save review</T></Button>}
   </ProposalReviewFields>;
 }
 
@@ -89,7 +101,7 @@ export function pointedBlocks(draft: ProposalMapping) {
 }
 
 // The document beside the values read from it, each value editable and pointing
-// at its source block. The review screen saves it for approval; the bulk
+// at its source block. The review dialog saves it for the BEO; the bulk
 // proposal import shows it per file and saves it with the import.
 export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalog, canWrite, guestCount, children }: {
   blocks: ProposalBlock[];

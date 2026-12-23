@@ -1,7 +1,5 @@
 /* The event's proposals on the event hub. */
-.proposal-list,
-.proposal-versions,
-.proposal-history {
+.proposal-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -25,27 +23,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.proposal-row-title small,
-.proposal-versions small,
-.proposal-history small {
+.proposal-row-title small {
   color: var(--muted);
-}
-.proposal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  margin: 12px 0;
-}
-.proposal-versions li,
-.proposal-history li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  align-items: baseline;
-}
-.proposal-lost {
-  margin: 12px 0;
 }
 .event-proposal-plan { margin-top: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
 .proposal-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

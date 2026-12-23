@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "An event has one BEO that is always current: no status, no approval and no versions. Importing a BEO replaces the one the event has, after asking.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-990", "FLOW-994"] },
+  { "kind": "New", "text": "Make available offline on a BEO saves it, its PDF and its photos on your device, so you can read it with no signal.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-994"] },
+  { "kind": "Improved", "text": "Every BEO, imported and older ones included, opens in the same editor as a proposal, with all of its content in place.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-995"] }
+]

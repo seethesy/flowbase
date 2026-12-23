@@ -183,11 +183,10 @@ describe("a client with the event", () => {
     expect(JSON.stringify(audit)).toContain("No client was created with the event");
   });
 
-  it("moves a proposal on a lead with no client to Closing", async () => {
+  it("moves a lead with a proposal and no client to Closing", async () => {
     const id = await seed(intake(), people.sam);
     const proposal = await sam<{ id: string }>("POST", "/api/proposals", { leadId: id, title: "Dinner" }, 201);
-    await sam("POST", `/api/proposals/${proposal.id}/stage`, { stage: "negotiation" });
-    const moved = await sam<{ stage: string }>("POST", `/api/proposals/${proposal.id}/stage`, { stage: "closing" });
-    expect(moved.stage).toBe("closing");
+    await sam("POST", `/api/leads/${id}/status`, { status: "closing" });
+    expect(await sam("GET", `/api/proposals/${proposal.id}`)).toMatchObject({ leadStatus: "closing" });
   });
 });

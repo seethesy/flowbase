@@ -33,7 +33,7 @@ beforeEach(async () => {
       startsAt: new Date(`2026-${i === 2 ? "12" : "11"}-${String(12 + i).padStart(2, "0")}T23:00:00Z`),
       status: i === 2 ? "preparation" : "finished", assignedSalespersonId: owner });
     await db.insert(s.proposals).values({ id: ids.proposals[i], leadId: await leadOfEvent(db, ids.events[i]), clientId: ids.client,
-      title: `Proposal ${i + 1}`, stage: i === 2 ? "p_creation" : "closed", assignedSalespersonId: owner });
+      title: `Proposal ${i + 1}`, assignedSalespersonId: owner });
     await db.insert(s.proposalVersions).values({ id: ids.versions[i], proposalId: ids.proposals[i], number: 1,
       status: "ready", completedAt: new Date(), docx: { key: `test-${i}`, fileName: `test-${i}.docx`, contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 } });
     await db.update(s.proposals).set({ currentVersionId: ids.versions[i] }).where(eq(s.proposals.id, ids.proposals[i]));
@@ -51,10 +51,10 @@ beforeEach(async () => {
 afterAll(async () => { await db.execute(sql`truncate table sales_views`); await client.end(); });
 
 describe("sales dataset", () => {
-  it("updates the proposal stage and scopes a salesperson's rows", async () => {
+  it("shows a proposal at its lead's status and scopes a salesperson's rows", async () => {
     const before = salesDataSchema.parse(await (await call(admin.id, "admin", "/api/sales")).json());
     expect(before.rows.find((row) => row.id === ids.proposals[0])?.stage).toBe("closed");
-    await db.update(s.proposals).set({ stage: "negotiation" }).where(eq(s.proposals.id, ids.proposals[0]));
+    await db.update(s.leads).set({ status: "negotiation" }).where(eq(s.leads.eventId, ids.events[0]));
     const after = salesDataSchema.parse(await (await call(admin.id, "admin", "/api/sales")).json());
     expect(after.rows.find((row) => row.id === ids.proposals[0])?.stage).toBe("negotiation");
     const own = salesDataSchema.parse(await (await call(salespeople[0].id, "salesperson", "/api/sales")).json());
@@ -69,7 +69,7 @@ describe("sales dataset", () => {
     expect(result.lifetimeBookedCents).toBe(600_000);
     expect(result.events.every((event) => event.proposals[0].versions[0].number === 1)).toBe(true);
   });
-  it("aggregates stage, booked month and win rate within the owner's scope", async () => {
+  it("aggregates lead status, booked month and win rate within the owner's scope", async () => {
     const all = salesReportSchema.parse(await (await call(admin.id, "admin", "/api/sales/reports?from=2026-11-01&to=2026-12-31")).json());
     expect(all.pipeline.reduce((sum, row) => sum + row.count, 0)).toBe(3);
     expect(all.bookedByMonth.map((row) => [row.month, row.totalCents])).toEqual([["2026-11", 300_000], ["2026-12", 300_000]]);
@@ -77,10 +77,11 @@ describe("sales dataset", () => {
     const own = salesReportSchema.parse(await (await call(salespeople[0].id, "salesperson", "/api/sales/reports")).json());
     expect(own.pipeline.reduce((sum, row) => sum + row.count, 0)).toBe(2);
     expect(own.bookedByMonth).toEqual([{ month: "2026-11", count: 2, totalCents: 300_000 }]);
-    await db.update(s.proposals).set({ stage: "lost" }).where(eq(s.proposals.id, ids.proposals[1]));
+    await db.update(s.leads).set({ status: "lost" }).where(eq(s.leads.eventId, ids.events[1]));
     const decided = salesReportSchema.parse(await (await call(admin.id, "admin", "/api/sales/reports?from=2026-11-01&to=2026-12-31")).json());
     expect(decided.winBySource.find((row) => row.source === "Referral")?.rate).toBe(1);
     expect(decided.winBySource.find((row) => row.source === "Bark")?.rate).toBe(0);
+    expect(decided.pipeline.map((row) => [row.status, row.count])).toEqual([["closed", 2], ["lost", 1]]);
   });
   it("stores saved views per user", async () => {
     const response = await call(salespeople[0].id, "salesperson", "/api/sales/views", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Mine", filter: { kind: "proposal" } }) });

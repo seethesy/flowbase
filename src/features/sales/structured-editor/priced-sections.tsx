@@ -29,7 +29,7 @@ import { Dropdown } from "../../../components/ui/Dropdown";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { proposalsApi } from "../../../services/proposals";
 import { ListSuggestions } from "../../common/list-fields";
-import { breakdownLabels } from "../../documents/render/proposal-model";
+import { breakdownLabels } from "../../../../shared/proposal-model";
 import { Chip, PhoneAdd, PhoneRow, PhoneRowsHead, PhoneTotal, RowSheet, SheetActions, SheetField, useReorder } from "./editor-chrome";
 import { RecipeKindPill } from "../../kitchen/recipe-kind";
 

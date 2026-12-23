@@ -1,4 +1,5 @@
-import { pdfLayoutBlocks, type PdfPageLayout, type PdfRule, type PdfTextRun } from "../../../shared/pdf-layout";
+import { pdfLayoutBlocks, pdfLayoutSteps, type PdfLayoutBlock, type PdfPageLayout, type PdfRule, type PdfTextRun } from "../../../shared/pdf-layout";
+import { inSteps } from "../documents/export/steps";
 import type { ProposalBlock } from "./proposal-docx";
 
 // Read a PDF in the browser into the blocks a .docx gives
@@ -86,4 +87,10 @@ export async function readProposalPdf(file: Blob, pdfjs?: Pdfjs): Promise<{ bloc
     blocks: pdfLayoutBlocks(pages),
     envelope: pages.some((page) => page.runs.some((run) => /docusign envelope id/i.test(run.text))),
   };
+}
+
+// Every line of the PDF, page furniture included (each different line once),
+// for the proposal editor (structured-editor/proposal-from-pdf.ts).
+export async function readProposalPdfLines(file: Blob, pdfjs?: Pdfjs): Promise<PdfLayoutBlock[]> {
+  return inSteps(pdfLayoutSteps(await pdfPageLayouts(new Uint8Array(await file.arrayBuffer()), pdfjs), { keepRepeated: true }));
 }

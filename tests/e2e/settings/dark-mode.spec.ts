@@ -84,7 +84,7 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const proposal = "f0000000-0000-4000-8000-000000000816";
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   const preview = async (dark: boolean) => {

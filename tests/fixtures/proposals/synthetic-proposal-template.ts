@@ -29,6 +29,32 @@ const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/mai
 export const TEMPLATE_PRICE = "$4,250.00";
 export const TEMPLATE_MENU_LINE = "Herb-crusted sample chicken";
 
+const STYLES = [["Title", "Title"], ["Heading1", "heading 1"], ["Heading2", "heading 2"]].map(([id, name]) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/></w:style>`).join("");
+
+// The Word file around a body: a logo in the header, a footer, a bulleted (1) and a
+// numbered (2) list.
+function packaged(body: string, decimal = '<w:numFmt w:val="decimal"/>') {
+  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}</w:body></w:document>`;
+  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${p(image("rIdLogo", 1905000, 952500) + run(" Sample Catering Co.", "<w:b/>"))}</w:hdr>`;
+  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${p(run("sample-catering.example · 555-0100"), '<w:jc w:val="center"/>')}</w:ftr>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}>${STYLES}</w:styles>`;
+  const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${NS}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0">${decimal}</w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>`;
+  const rel = (id: string, type: string, target: string) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`;
+  const rels = (inner: string) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${inner}</Relationships>`;
+  return zipSync({
+    "[Content_Types].xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
+    "_rels/.rels": strToU8(rels(rel("rId1", "officeDocument", "word/document.xml"))),
+    "word/document.xml": strToU8(document),
+    "word/_rels/document.xml.rels": strToU8(rels(rel("rIdHeader", "header", "header1.xml") + rel("rIdFooter", "footer", "footer1.xml") + rel("rIdStyles", "styles", "styles.xml") + rel("rIdNumbering", "numbering", "numbering.xml"))),
+    "word/header1.xml": strToU8(header),
+    "word/_rels/header1.xml.rels": strToU8(rels(rel("rIdLogo", "image", "media/logo.png"))),
+    "word/footer1.xml": strToU8(footer),
+    "word/styles.xml": strToU8(styles),
+    "word/numbering.xml": strToU8(numbering),
+    "word/media/logo.png": LOGO_PNG,
+  });
+}
+
 export function syntheticProposalTemplate(options: { withTextBox?: boolean } = {}) {
   const body = [
     p(run("Proposal for Sample Harbor Gala"), '<w:pStyle w:val="Title"/><w:jc w:val="center"/>'),
@@ -62,23 +88,36 @@ export function syntheticProposalTemplate(options: { withTextBox?: boolean } = {
       : []),
   ].join("");
   const sectPr = `<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/>${options.withTextBox ? '<w:cols w:num="2"/>' : ""}</w:sectPr>`;
-  const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}${sectPr}</w:body></w:document>`;
-  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${p(image("rIdLogo", 1905000, 952500) + run(" Sample Catering Co.", "<w:b/>"))}</w:hdr>`;
-  const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${p(run("sample-catering.example · 555-0100"), '<w:jc w:val="center"/>')}</w:ftr>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}>${[["Title", "Title"], ["Heading1", "heading 1"], ["Heading2", "heading 2"]].map(([id, name]) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/></w:style>`).join("")}</w:styles>`;
-  const numbering = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering ${NS}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>`;
-  const rel = (id: string, type: string, target: string) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`;
-  const rels = (inner: string) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${inner}</Relationships>`;
-  return zipSync({
-    "[Content_Types].xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`),
-    "_rels/.rels": strToU8(rels(rel("rId1", "officeDocument", "word/document.xml"))),
-    "word/document.xml": strToU8(document),
-    "word/_rels/document.xml.rels": strToU8(rels(rel("rIdHeader", "header", "header1.xml") + rel("rIdFooter", "footer", "footer1.xml") + rel("rIdStyles", "styles", "styles.xml") + rel("rIdNumbering", "numbering", "numbering.xml"))),
-    "word/header1.xml": strToU8(header),
-    "word/_rels/header1.xml.rels": strToU8(rels(rel("rIdLogo", "image", "media/logo.png"))),
-    "word/footer1.xml": strToU8(footer),
-    "word/styles.xml": strToU8(styles),
-    "word/numbering.xml": strToU8(numbering),
-    "word/media/logo.png": LOGO_PNG,
-  });
+  return packaged(body + sectPr);
+}
+
+export const LONG_PROPOSAL_PAGES = 3;
+export const LONG_PROPOSAL_LAST_LINE = "Signed for the sample client";
+const DISHES = ["Mock crostini", "Sample chicken", "Invented salad", "Test potatoes", "Berry tart", "Example bread"];
+
+// Three full Letter pages written the way Word writes a much edited file: every
+// line in many short runs, prices at a right tab stop with a dotted leader, a list
+// numbered on from page to page, a table on each page.
+export function syntheticLongProposal() {
+  const lines = (page: number) => Array.from({ length: 22 }, (_, line) => {
+    const dish = DISHES[(page + line) % DISHES.length];
+    const words = `${dish} for the sample table, served by the invented team`.split(" ");
+    return p(
+      words.map((word, index) => run(`${word}${index < words.length - 1 ? " " : ""}`, `<w:sz w:val="${line % 2 ? 20 : 22}"/>${index === 0 ? "<w:b/>" : ""}${index === 3 ? "<w:i/>" : ""}`)).join("")
+        + "<w:r><w:tab/></w:r>" + run(`$${page}${String(line).padStart(2, "0")}.00`),
+      '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="9000"/></w:tabs>',
+    );
+  }).join("");
+  const page = (number: number) => [
+    p(run(`Sample proposal, part ${number}`), '<w:pStyle w:val="Heading1"/>'),
+    lines(number),
+    list(`Confirm part ${number}`, 2),
+    list(`Return part ${number}`, 2),
+    tbl(DISHES.slice(0, 4).map((dish, row) => cell(dish) + cell(String(10 * number + row)) + cell(`$${number}${row}0.00`))),
+  ].join("");
+  const next = p('<w:r><w:br w:type="page"/></w:r>');
+  return packaged(
+    `${[1, 2, 3].map(page).join(next)}${p(run(LONG_PROPOSAL_LAST_LINE))}<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>`,
+    '<w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/>',
+  );
 }

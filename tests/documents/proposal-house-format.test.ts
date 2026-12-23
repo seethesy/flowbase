@@ -7,7 +7,7 @@ import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { layoutDocument, layoutText } from "../../shared/doc-layout";
 import { prepare, renderPdf } from "../../shared/doc-pdf";
-import { buildProposalModel, money, type RenderInput } from "../../src/features/documents/render/proposal-model";
+import { buildProposalModel, money, type RenderInput } from "../../shared/proposal-model";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 import { LOGO_PNG } from "../fixtures/proposals/synthetic-proposal-template";
 

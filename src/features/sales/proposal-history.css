@@ -1,0 +1,6 @@
+/* A proposal's History: its versions, then its change log. */
+.proposal-history { display: grid; gap: 12px; }
+.proposal-history h3 { margin: 0; }
+.proposal-history-versions { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.proposal-history-versions li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; overflow-wrap: anywhere; }
+.proposal-history-versions small { flex-basis: 100%; color: var(--muted); }

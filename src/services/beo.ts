@@ -4,7 +4,6 @@ import {
   type BeoView,
   type BeoAreaInput,
   type BeoAreaUpdate,
-  type BeoNotesInput,
   type CleanupInput,
   type LayoutCopyInput,
   type RunOfShowInput,
@@ -12,7 +11,7 @@ import {
 import { beoListRowSchema, type BeoListQuery } from "../../shared/beo-list";
 import { beoImportResultSchema, type BeoImportInput } from "../../shared/beo-import";
 import { cachedBeo, isNetworkError } from "../offline/db";
-import { structuredBeoSaveTicketSchema, structuredBeoSchema } from "../../shared/structured-beo";
+import { structuredBeoSchema, type StructuredBeoSave } from "../../shared/structured-beo";
 import type { StructuredDocument } from "../../shared/structured-document";
 import { proposalEditLockSchema } from "../../shared/proposals";
 import { z } from "zod";
@@ -36,7 +35,7 @@ const savedView = saved<BeoView>((result) => result.id);
 export const beoApi = {
   // The BEOs tab: every BEO the viewer may open.
   list: (filter: Partial<BeoListQuery> = {}) =>
-    request(beoListRowSchema.array(), `/api/beos${query({ when: filter.when, status: filter.status, owner: filter.owner })}`),
+    request(beoListRowSchema.array(), `/api/beos${query({ when: filter.when, owner: filter.owner })}`),
   // With no signal, the copy kept for offline use: read-only, whatever
   // the person could do online.
   get: async (eventId: string) => {
@@ -45,29 +44,31 @@ export const beoApi = {
     } catch (error) {
       const cached = isNetworkError(error) ? await cachedBeo(eventId) : undefined;
       if (!cached) throw error;
-      return { ...cached.beo, canEdit: false, canApprove: false, canRequestApproval: false, canCheckOff: false };
+      return { ...cached.beo, canEdit: false, canCheckOff: false };
     }
   },
   generate: (eventId: string) => view(beo(eventId), "POST"),
-  // A BEO built from a structured proposal: the editor's data,
-  // Review changes (nothing written), and Save (the PDF's upload, then the document).
-  structured: (eventId: string) => request(structuredBeoSchema, beo(eventId, "/structured")),
+  // The BEO's document for its page and editor, Review changes (a newer
+  // proposal version; nothing written), and Save.
+  structured: async (eventId: string) => {
+    try {
+      return await request(structuredBeoSchema, beo(eventId, "/structured"));
+    } catch (error) {
+      const document = isNetworkError(error) ? (await cachedBeo(eventId))?.document : undefined;
+      if (!document) throw error;
+      return { ...document, canEdit: false };
+    }
+  },
   resync: (eventId: string, document: StructuredDocument) =>
     request(z.object({ document: structuredDocumentSchema }), beo(eventId, "/structured/resync"), "POST", { document }),
-  saveStart: (eventId: string, file: { fileName: string; size: number }) =>
-    request(structuredBeoSaveTicketSchema, beo(eventId, "/structured/save"), "POST", file),
-  saveComplete: (eventId: string, attachmentId: string, document: StructuredDocument) =>
-    request(structuredBeoSchema, beo(eventId, "/structured/save/complete"), "POST", { attachmentId, document })
-      .then(saved((result) => result.beoId)),
+  saveStructured: (eventId: string, input: StructuredBeoSave) =>
+    request(structuredBeoSchema, beo(eventId, "/structured/save"), "POST", input).then(saved((result) => result.beoId)),
   // The BEO editor's lock, one editor at a time.
   editLock: (eventId: string, takeOver = false) =>
     request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "POST", { takeOver }),
   releaseEditLock: (eventId: string) => request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "DELETE"),
   // Import BEO: the reviewed values of a Word or PDF BEO.
   importFile: (input: BeoImportInput) => request(beoImportResultSchema, "/api/beos/import", "POST", input),
-  saveNotes: (eventId: string, input: BeoNotesInput) => view(beo(eventId), "PATCH", input).then(savedView),
-  requestApproval: (eventId: string) => view(beo(eventId, "/request-approval"), "POST"),
-  approve: (eventId: string) => view(beo(eventId, "/approve"), "POST"),
   // Run of show.
   saveRunOfShow: (eventId: string, input: RunOfShowInput) => view(beo(eventId, "/run-of-show"), "PUT", input).then(savedView),
   // Setup and layout areas (147).

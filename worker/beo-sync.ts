@@ -5,8 +5,8 @@ import { syncBeo } from "./records/beo/beo";
 
 // After any successful write under /api/events/<id> (the event itself,
 // its kitchen menu, roster, timeline or pull list), compares the event's BEO with
-// its last snapshot, so every edit made after approval is logged and told to the
-// staff. The BEO's own routes check themselves. A failed check is logged and
+// its last snapshot, so every edit is logged on the BEO and its PDF made again.
+// The BEO's own routes check themselves. A failed check is logged and
 // never fails the edit that was already saved: the next check compares against
 // the same snapshot, so nothing is lost. Events without a BEO cost one query.
 //

@@ -4,10 +4,10 @@ import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
-import { proposals, paymentScheduleItems, payments, proposalMappings, proposalVersionMappings, proposalVersions } from "../../../worker/db/schema";
+import { leads, proposals, paymentScheduleItems, payments, proposalMappings, proposalVersionMappings, proposalVersions } from "../../../worker/db/schema";
 import { eq } from "drizzle-orm";
 
-test("sales tracker filters, saved views, export and live proposal stages", async ({ page }) => {
+test("sales tracker filters, saved views, export and the lead's live status", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const proposalId = "f0000000-0000-4000-8000-000000000001";
   await browserDb(async (db) => { await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }); });
@@ -34,13 +34,15 @@ test("sales tracker filters, saved views, export and live proposal stages", asyn
   // The proposal's own page.
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
   const drawer = page.locator("#main-content");
-  await choose(page.getByRole("combobox", { name: "Proposal status" }), { label: "Negotiation" });
-  await expect(drawer.getByRole("list", { name: "Change log" })).toContainText("P Creation → Negotiation");
+  await expect(drawer.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
+  // A proposal's row shows its lead's status.
+  await browserDb((db) => db.update(leads).set({ status: "negotiation" }).where(eq(leads.id, leadIdOf(fallGala().id))));
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("table").getByText("Negotiation")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("row", { name: /Gala proposal/ })).toContainText("Negotiation");
 });
 
-test("the client page has no Proposal tracker, and Sales reports list the Closed proposals of finished and upcoming events", async ({ page }) => {
+test("the client page has no Proposal tracker, and Sales reports list by lead status the proposals of finished and upcoming events", async ({ page }) => {
   const events = [
     { ...fallGala(), status: "finished" as const },
     { ...fallGala(), id: "e0000000-0000-4000-8000-000000000002", title: "Winter gala", date: "2026-12-14", status: "finished" as const },
@@ -52,7 +54,7 @@ test("the client page has no Proposal tracker, and Sales reports list the Closed
       const proposalId = `f0000000-0000-4000-8000-00000000000${index + 1}`;
       const versionId = `a0000000-0000-4000-8000-00000000000${index + 1}`;
       const totalCents = (index + 1) * 100_000;
-      await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(event.id), clientId: juniper().id, title: `${event.title} proposal`, stage: "closed" });
+      await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(event.id), clientId: juniper().id, title: `${event.title} proposal` });
       await db.insert(proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready", completedAt: new Date(), docx: { key: `test-${index}`, fileName: "test.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 } });
       await db.update(proposals).set({ currentVersionId: versionId }).where(eq(proposals.id, proposalId));
       const data = { versionId, totalCents, fields: {}, lines: [], staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [] };

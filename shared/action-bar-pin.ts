@@ -22,7 +22,7 @@ export const pinRowSchema = z.object({
   // The app path the row opens; null when the row is greyed.
   to: z.string().nullable(),
   missing: z.enum(pinMissingReasons).nullable(),
-  // The lead's or event's status, or the BEO's.
+  // The lead's or event's status.
   status: z.string().nullable(),
   // The proposal's current version number and whether it was sent.
   version: z.number().int().nullable(),

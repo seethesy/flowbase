@@ -45,21 +45,23 @@ export const latestLeadNoteSql: SQL = sql`(select ${notesDocs.content}::text fro
 
 // The note a record's form, intake and importer write: one per record, made
 // with the first text they bring and marked by its source.
+// Proposals have no such writer.
 const firstNote = {
   event: { title: "Event notes", at: (eventId: string) => ({ eventId }) },
   lead: { title: "Lead notes", at: (leadId: string) => ({ leadId }) },
-} satisfies Record<NoteRecordKind, unknown>;
-const firstNoteSource = (kind: NoteRecordKind, recordId: string) => `${kind}:${recordId}`;
+} satisfies Partial<Record<NoteRecordKind, unknown>>;
+type FirstNoteKind = keyof typeof firstNote;
+const firstNoteSource = (kind: FirstNoteKind, recordId: string) => `${kind}:${recordId}`;
 
 // Whether writeFirstNote would change anything. Blank text never does, and
 // neither does any text once someone has deleted the note.
-export async function firstNoteDiffers(db: DbLike, kind: NoteRecordKind, recordId: string, content: JSONContent | null): Promise<boolean> {
+export async function firstNoteDiffers(db: DbLike, kind: FirstNoteKind, recordId: string, content: JSONContent | null): Promise<boolean> {
   if (isRichTextEmpty(content)) return false;
   const [note] = await db.select().from(notesDocs).where(eq(notesDocs.source, firstNoteSource(kind, recordId)));
   return !note || (!note.archivedAt && !sameRichText(note.content, content));
 }
 
-export async function writeFirstNote(tx: DbLike, by: NoteAuthor, kind: NoteRecordKind, recordId: string, content: JSONContent | null | undefined) {
+export async function writeFirstNote(tx: DbLike, by: NoteAuthor, kind: FirstNoteKind, recordId: string, content: JSONContent | null | undefined) {
   if (!content || isRichTextEmpty(content)) return;
   const source = firstNoteSource(kind, recordId);
   const userId = by?.userId ?? null;

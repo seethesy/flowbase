@@ -19,9 +19,8 @@ export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
   // Skills in place of Status, which the header already shows.
   staff: ["role", "positions", "skills", "mobile", "email", "drives"],
   tasks: ["status", "dueAt", "assignees", "eventTitle", "overseer"],
-  // The proposal page. Its Status shows once, as
-  // the header's bubble.
-  proposals: ["event", "client", "total", "currentVersion", "beo"],
+  // The proposal page, the same first five as the BEO page.
+  proposals: ["event", "client", "date", "venue", "guests", "beo"],
 };
 // Record pages with an At a glance whose record has a field source but no
 // "This record" cards (recordPages in shared/layout.ts): the source the

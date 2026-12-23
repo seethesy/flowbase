@@ -10,7 +10,7 @@ import { syncLeadEvent } from "../leads/lead-event";
 import { hasEventAt } from "../../../shared/leads";
 
 // "Create new lead" in the bulk proposal import: the lead a past proposal file
-// is for, from what the file says, at the proposal's stage, with its client
+// is for, from what the file says, in the status chosen for it, with its client
 // linked (one contact matches its email or phone) or made from it. Audited as
 // any new lead and client are. The proposal and its version are added
 // afterwards through the usual proposal routes.

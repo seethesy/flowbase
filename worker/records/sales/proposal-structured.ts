@@ -25,9 +25,9 @@ import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateC
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
 import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../events/drinks";
-import { drinksRecordOfLead, proposalLead } from "./proposal-lead";
+import { drinksRecordOfLead, proposalLead, refuseLostLead } from "./proposal-lead";
 import { livePackageRows } from "../inventory/drink-packages";
-import { findVisibleProposal, mayUpload, uploadRefusal } from "./proposals";
+import { findVisibleProposal } from "./proposals";
 
 // The structured editor's data. A proposal whose current version was
 // made in the structured editor opens with that version's document and its
@@ -101,8 +101,7 @@ export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<B
 // the person's own); the default proposal template when none is given.
 export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string, templateId?: string): Promise<StructuredContext> {
   const { proposal, base } = await context(db, actor, id);
-  // Whoever may upload a version at this stage.
-  if (!mayUpload(proposal.stage)) throw uploadRefusal(proposal.stage);
+  await refuseLostLead(db, proposal.leadId);
   const template = templateId ? await choosablePublishedTemplate(db, actor, templateId) : await defaultPublishedTemplate(db, "proposal");
   const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
   const last = await lastStructured(db, id);

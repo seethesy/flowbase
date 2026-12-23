@@ -23,6 +23,10 @@ export type ResourceOptions<T = unknown> = {
   // past it is shown again. Nothing runs while the page is hidden or after the
   // screen unmounts.
   expiresAt?: (data: T) => string | null | undefined;
+  // A copy already known to be out of date when the screen opens isn't shown: the
+  // screen loads as if there were none. Without it such a copy shows until the
+  // answer replaces it.
+  skipOutdated?: boolean;
 };
 
 // Renew expiring data this long before it expires, so a link is never handed
@@ -97,6 +101,22 @@ export function useResource<T>(
     },
     queryClient,
   );
+  // The copy there was when the screen opened: whether it was out of date, and
+  // whether it had expired.
+  const opened = useRef<{ hash: string; outdated: number | null; expired: number | null }>({ hash: "", outdated: null, expired: null });
+  if (opened.current.hash !== hash) {
+    const state = options.skipOutdated || expiresAt ? queryClient.getQueryState(key) : undefined;
+    const at = expiresAt && state?.data !== undefined && state.data !== nothing ? expiresAt(state.data as T) : null;
+    opened.current = {
+      hash,
+      outdated: options.skipOutdated && state?.isInvalidated ? state.dataUpdatedAt : null,
+      expired: state && at && Date.parse(at) <= Date.now() ? state.dataUpdatedAt : null,
+    };
+  }
+  // Only its first renewal is waited for, so what a screen opened with it stays.
+  if (!query.isFetching || query.dataUpdatedAt !== opened.current.expired) opened.current.expired = null;
+  // When the load fails, the copy there is shows after all.
+  const skipped = !query.isError && query.dataUpdatedAt === opened.current.outdated;
   useRenewal(expiresAt ? hash : null, query.dataUpdatedAt, options.enabled !== false, () => renewIn(query.data), (loadedAt) => {
     // Another screen on the same data renewed it already, or is renewing it.
     const state = queryClient.getQueryState(key);
@@ -106,12 +126,12 @@ export function useResource<T>(
   });
   const unwrap = (stored: unknown) =>
     stored === nothing ? undefined : (stored as T | undefined);
-  const data = isRefused(query.error) ? undefined : unwrap(query.data);
+  const data = isRefused(query.error) || skipped ? undefined : unwrap(query.data);
   const shownChange = shownRefresh(hash, query.isPlaceholderData);
   // `loading` is only the first load (nothing to show yet); loading
   // again with data on screen (a reload, a kept previous result) is
   // `refreshing`, so a screen keeps what it shows instead of a spinner.
-  const shown = query.data !== undefined;
+  const shown = query.data !== undefined && !skipped;
   // The failed load's HTTP status and request reference, so a record
   // page can tell "you can't open this" (403) from other errors.
   // A failed background refetch keeps the data and shows nothing.
@@ -127,6 +147,8 @@ export function useResource<T>(
     loading:
       !shown && (query.isFetching || (query.isPending && options.enabled !== false)),
     refreshing: shown && query.isFetching && shownChange,
+    // The data there when the screen opened has expired, and new data is on its way.
+    renewing: opened.current.expired !== null,
     reload: () => {
       noteRefetch(hash, "asked");
       void query.refetch();

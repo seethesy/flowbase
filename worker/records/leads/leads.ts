@@ -7,7 +7,6 @@ import {
   ilike,
   inArray,
   isNull,
-  ne,
   or,
   sql,
   type SQL,
@@ -42,8 +41,9 @@ import {
 import { clientEventType, isInternalEventType } from "../../../shared/core-records";
 import { listHistoryPage, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { approvalRequests, beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, proposalVersions, users, venues } from "../../db/schema";
+import { beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, proposalVersions, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
+import { leadNotLost } from "../sales/proposal-lead";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
 import { businessToday } from "../../../shared/time";
@@ -451,7 +451,7 @@ export async function listLeads(
     channel: sql`lower(${leads.channel})`,
     assignedSalespersonId: sql`coalesce(${leads.assignedSalespersonId}::text, '')`,
     latestProposal: sql`coalesce((select lower(p.title) from proposals p where p.lead_id = ${leads.id} and p.archived_at is null order by p.created_at desc, p.id desc limit 1), '')`,
-    latestBeo: sql`coalesce((select b.status from beos b where b.event_id = ${leads.eventId} and b.archived_at is null order by b.updated_at desc, b.id desc limit 1), '')`,
+    latestBeo: sql`case when exists (select 1 from beos b where b.event_id = ${leads.eventId} and b.archived_at is null) then 1 else 0 end`,
     guestCount: sql`coalesce(${leads.guestCount}, 0)`,
     eventType: sql`lower(coalesce(${leads.eventType}, ''))`,
     location: sql`lower(coalesce(${leads.location}, ''))`,
@@ -466,7 +466,7 @@ export async function listLeads(
     latestEvent: sql`lower(coalesce((select e.title from events e where e.id = ${leads.eventId}), ''))`,
     event: sql`lower(coalesce((select e.title from events e where e.id = ${leads.eventId}), ''))`,
     proposalTotal: sql`coalesce((select sum((v.pricing ->> 'totalCents')::bigint) from proposals p join proposal_versions v on v.id = p.current_version_id
-      where p.lead_id = ${leads.id} and p.archived_at is null and p.stage <> 'lost'), -1)`,
+      where p.lead_id = ${leads.id} and p.archived_at is null and ${leads.status} <> 'lost'), -1)`,
   };
   const sortColumn = filter.sort ? sortColumns[filter.sort] : undefined;
   if (filter.sort && !sortColumn) throw new ApiError(400, "INVALID_REQUEST", "Unknown sort column.");
@@ -560,15 +560,15 @@ export async function listLeads(
 }
 
 // Each lead's proposal total: its proposals' current versions added up,
-// leaving out Lost and archived proposals; a version with no pricing adds 0. A
-// lead with no such proposal has no entry.
+// archived ones left out; a version with no pricing adds 0. A Lost lead, or one
+// with no proposal, has no entry.
 async function proposalTotalsOfLeads(db: DbLike, ids: string[]): Promise<Map<string, number>> {
   if (!ids.length) return new Map();
   const rows = await db
     .select({ leadId: proposals.leadId, cents: sql<number>`coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)::float8` })
     .from(proposals)
     .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-    .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
+    .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt), leadNotLost))
     .groupBy(proposals.leadId);
   return new Map(rows.map((row) => [row.leadId, Number(row.cents)]));
 }
@@ -819,55 +819,28 @@ export async function dismissLeadWarning(db: Db, actor: Actor, id: string, kind:
   return getLead(db, actor, recordId);
 }
 
-// The BEOs of the lead's event, newest first (the "BEO: v3 (Approved)" links).
+// The BEO of the lead's event, if it has one.
 // The lead must be visible.
 export async function listLeadBeos(db: Db, actor: Actor, id: string): Promise<LeadBeo[]> {
   const row = await findVisibleLead(db, actor, id);
-  const rows = await beoRowsForEvents(db, row.eventId ? [row.eventId] : []);
-  return withVersions(db, rows);
+  return beosForEvents(db, row.eventId ? [row.eventId] : []);
 }
 
-type BeoRow = { id: string; eventId: string; status: LeadBeo["status"] };
-async function beoRowsForEvents(db: DbLike, eventIds: string[]): Promise<BeoRow[]> {
+async function beosForEvents(db: DbLike, eventIds: string[]): Promise<LeadBeo[]> {
   if (!eventIds.length) return [];
   return db
-    .select({ id: beos.id, eventId: beos.eventId, status: beos.status })
+    .select({ id: beos.id, eventId: beos.eventId })
     .from(beos)
-    .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)))
-    .orderBy(desc(beos.updatedAt), desc(beos.id));
+    .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
 }
-async function withVersions(db: DbLike, rows: BeoRow[]): Promise<LeadBeo[]> {
-  if (!rows.length) return [];
-  const approved = await db
-    .select({ subjectId: approvalRequests.subjectId, count: sql<number>`count(*)::int` })
-    .from(approvalRequests)
-    .where(
-      and(
-        eq(approvalRequests.subjectType, "beo"),
-        eq(approvalRequests.status, "approved"),
-        inArray(approvalRequests.subjectId, rows.map((row) => row.id)),
-      ),
-    )
-    .groupBy(approvalRequests.subjectId);
-  const counts = new Map(approved.map((row) => [row.subjectId, Number(row.count)]));
-  return rows.map((row) => {
-    const times = counts.get(row.id) ?? 0;
-    return { id: row.id, eventId: row.eventId, status: row.status, version: Math.max(1, row.status === "approved" ? times : times + 1) };
-  });
-}
-// Each lead's latest BEO (its event's), by lead id.
+// Each lead's BEO (its event's), by lead id.
 async function latestBeosForLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LeadBeo>> {
   const leadOf = new Map(rows.flatMap((row) => (row.eventId ? [[row.eventId, row.id] as const] : [])));
-  const beoRows = await beoRowsForEvents(db, [...leadOf.keys()]);
-  const latest = new Map<string, BeoRow>();
-  for (const row of beoRows) if (!latest.has(row.eventId)) latest.set(row.eventId, row);
-  const versioned = await withVersions(db, [...latest.values()]);
-  const byId = new Map(versioned.map((beo) => [beo.id, beo]));
-  return new Map([...latest].map(([eventId, row]) => [leadOf.get(eventId)!, byId.get(row.id)!]));
+  return new Map((await beosForEvents(db, [...leadOf.keys()])).map((beo) => [leadOf.get(beo.eventId)!, beo]));
 }
 
 // Status moves. From the Leads and Sales tables the list rules apply
-// (leadStatusTransitions): Lost with a reason, Closed only from Closing. From
+// (leadStatusTransitions), Closed only from Closing. From
 // the lead's own page (`override`), Admin or one of the lead's salespeople may
 // set any status. The change is the lead's own (history, audit and
 // lead.status_changed); the first move on from Inquiry stamps the
@@ -900,6 +873,7 @@ export async function changeLeadStatus(
       manual: true,
       actor,
       paymentMethod: change.paymentMethod,
+      records: { sent: change.sent, contract: change.contract },
     });
     return result.eventCreated;
   });

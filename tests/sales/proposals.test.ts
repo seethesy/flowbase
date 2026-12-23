@@ -3,41 +3,29 @@ import {
   checkProposalFiles,
   docxExportHint,
   DOCX_TYPE,
-  manualProposalTargets,
+  lostLeadRefusal,
   PDF_TYPE,
-  proposalStageChangeSchema,
-  proposalStages,
   proposalUploadSchema,
+  takesNewVersions,
 } from "../../shared/proposals";
+import { eventTransitionSchema } from "../../shared/core-records";
+import { leadStatusChangeSchema } from "../../shared/leads";
+import { pipelineStatuses } from "../../shared/pipeline";
 
-// Proposal stage rules and version file rules.
+// What a proposal takes from its lead's status, and version file rules.
 
-describe("stage transitions", () => {
-  it("offers open pipeline stages and Lost, but locks terminal stages", () => {
-    expect(manualProposalTargets("inquiry")).toContain("p_creation");
-    expect(manualProposalTargets("inquiry")).not.toContain("pitching");
-    expect(manualProposalTargets("p_sent")).toEqual(["p_creation", "negotiation", "closing", "lost"]);
-    expect(manualProposalTargets("closed")).toEqual([]);
-    expect(manualProposalTargets("lost")).toEqual([]);
+describe("a proposal's lead's status", () => {
+  it("lets a proposal take new versions until its lead is Lost", () => {
+    expect(pipelineStatuses.filter((status) => !takesNewVersions(status))).toEqual(["lost"]);
+    expect(lostLeadRefusal).toBe("This proposal's lead is Lost, so it takes no new versions.");
   });
 
-  it("never offers Closed as a manual target", () => {
-    for (const from of proposalStages)
-      expect(manualProposalTargets(from)).not.toContain("closed");
-    expect(proposalStageChangeSchema.safeParse({ stage: "closed" }).success).toBe(true);
-  });
-
-  it("requires a reason for Lost", () => {
-    const missing = proposalStageChangeSchema.safeParse({ stage: "lost" });
-    expect(missing.success).toBe(false);
-    expect(missing.error?.issues[0].message).toBe("Enter why the proposal was lost.");
-    expect(
-      proposalStageChangeSchema.safeParse({ stage: "lost", reason: "Budget" })
-        .success,
-    ).toBe(true);
-    expect(
-      proposalStageChangeSchema.safeParse({ stage: "p_creation" }).success,
-    ).toBe(true);
+  it("needs a reason for Lost, and takes what P Sent and Closed record with the move", () => {
+    expect(leadStatusChangeSchema.safeParse({ status: "lost" }).error?.issues[0].message).toBe("Enter why it was lost.");
+    const sent = { sentAt: "2026-11-02T17:00:00.000Z", method: "email" };
+    expect(leadStatusChangeSchema.parse({ status: "p_sent", sent }).sent).toEqual(sent);
+    expect(leadStatusChangeSchema.parse({ status: "p_sent" }).sent).toBeUndefined();
+    expect(eventTransitionSchema.safeParse({ status: "preparation", contract: { clientSigner: "" } }).success).toBe(false);
   });
 });
 

@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { eventStatusLabels, type EventStatus } from "../../../shared/core-records";
 import { eventStatusForLead, hasEventAt, leadStatusLabels, type LeadStatus } from "../../../shared/leads";
+import type { StatusRecordsInput } from "../../../shared/contracts";
 import type { PaymentMethod } from "../../../shared/payments";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -20,6 +21,7 @@ import { requestEventRecompute } from "../inventory/allocations";
 import { holdSentProposalRentals } from "../inventory/reservations";
 import { applyMappingToEvent } from "../sales/proposal-mapping";
 import { applyDocumentToEvent } from "../sales/proposals";
+import { decidingFirst } from "../sales/proposal-lead";
 import { writeEventSalespeople } from "../sales/salespeople";
 import { ensureLeadClient } from "./client-link";
 import { leadTitle, type LeadRow } from "./lead-columns";
@@ -43,16 +45,15 @@ import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-stat
 export async function syncLeadEvent(
   tx: DbLike,
   leadId: string,
-  change: { to: LeadStatus; actor: Actor | null; by?: Actor | null; paymentMethod?: PaymentMethod | null },
+  change: { to: LeadStatus; actor: Actor | null; paymentMethod?: PaymentMethod | null },
 ): Promise<LeadEventCreated | null> {
   const [lead] = await tx.select().from(leads).where(eq(leads.id, leadId));
   if (!lead) return null;
   const { to, actor } = change;
-  const doer = actor ?? change.by ?? null;
   const paymentMethod = to === "closing" ? change.paymentMethod : null;
   if (!lead.eventId) {
     if (!hasEventAt(to)) return null;
-    const created = await makeEvent(tx, lead, eventStatusForLead(to), actor, doer);
+    const created = await makeEvent(tx, lead, eventStatusForLead(to), actor);
     if (paymentMethod) await savePaymentMethod(tx, actor, created.id, paymentMethod);
     return created;
   }
@@ -68,7 +69,7 @@ export async function syncLeadEvent(
     });
   // Back from Canceled: the BEO it never had is made now.
   if (event.status === "canceled" && want !== "canceled") {
-    await makeBeoOnce(tx, lead, event.id, doer);
+    await makeBeoOnce(tx, lead, event.id, actor);
     await syncEventHolds(tx, event.id, { reevaluateAll: true });
     await requestEventRecompute(tx, event.id);
   }
@@ -77,14 +78,14 @@ export async function syncLeadEvent(
 }
 
 // A linked event moved to Pending or Confirmed: its lead moves to Closing or
-// Closed with it. A lead at any other status stays where it is: its event was
-// brought back after it was canceled. A person's change moves the lead's
-// proposals too, as a change on the lead does.
+// Closed with it, recording on its Active proposal what the same move of the
+// lead would. A lead at any other status stays where it is: its event was
+// brought back after it was canceled.
 export async function followEventStatus(
   tx: DbLike,
   leadId: string,
   to: "pending" | "preparation",
-  change: { reason: string; manual: boolean; actor: Actor | null },
+  change: { reason: string; manual: boolean; actor: Actor | null; records?: StatusRecordsInput },
 ) {
   const lead = await lockLead(tx, leadId);
   if (!hasEventAt(lead.status)) return;
@@ -96,22 +97,23 @@ export async function followEventStatus(
     manual: change.manual,
     actor: change.actor,
     fromEvent: true,
+    records: change.records,
   });
 }
 
-// The proposal the lead's BEO is built from: its signed (Closed) proposal, else
-// its Active one, else its newest. A lost proposal is never the source.
+// The proposal the lead's BEO is built from: its signed proposal, else its
+// Active one, else its newest.
 async function beoProposal(tx: DbLike, leadId: string) {
   const [row] = await tx
     .select({ id: proposals.id, title: proposals.title, currentVersionId: proposals.currentVersionId, createdBy: proposals.createdBy })
     .from(proposals)
-    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
-    .orderBy(sql`(${proposals.stage} = 'closed') desc`, desc(proposals.active), desc(proposals.createdAt))
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
+    .orderBy(...decidingFirst)
     .limit(1);
   return row ?? null;
 }
 
-async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: Actor | null, doer: Actor | null): Promise<LeadEventCreated> {
+async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: Actor | null): Promise<LeadEventCreated> {
   const name = leadTitle(lead.eventName, lead.name);
   // The matched client, else one made from the lead's contact.
   const clientId = await ensureLeadClient(tx, actor, lead.id);
@@ -158,8 +160,8 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
   await emitDomainEvent(tx, { name: "event.created", entityId: event.id });
   await emitDomainEvent(tx, { name: "lead.event_created", entityId: lead.id, data: { eventId: event.id, status } });
 
-  await makeBeoOnce(tx, lead, event.id, doer);
-  await holdSentRentals(tx, lead, event.id, doer);
+  await makeBeoOnce(tx, lead, event.id, actor);
+  await holdSentRentals(tx, lead, event.id, actor);
   await syncEventHolds(tx, event.id, { reevaluateAll: true });
   await requestEventRecompute(tx, event.id);
   // The preparation steps run the first time the event is Confirmed.
@@ -169,8 +171,8 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
 
 type SourceProposal = NonNullable<Awaited<ReturnType<typeof beoProposal>>>;
 
-// Who the steps made with the event act as: the person who moved the lead, or
-// whose action moved it; else the lead's salesperson, whoever added the lead,
+// Who the steps made with the event act as: the person who moved the lead,
+// else the lead's salesperson, whoever added the lead,
 // or whoever made the proposal.
 function stepOwner(lead: LeadRow, doer: Actor | null, proposalBy: string | null): Actor | null {
   const ownerId = doer?.userId ?? lead.assignedSalespersonId ?? lead.createdBy ?? proposalBy;
@@ -180,7 +182,7 @@ function stepOwner(lead: LeadRow, doer: Actor | null, proposalBy: string | null)
 // What the proposal held for the event (drinks, linked inventory, staffing)
 // is written to it, and the BEO is made: once, for an event that never had a
 // BEO (a deleted one counts). These steps act as the person who moved the
-// lead, or whose action moved it; else as the lead's salesperson, whoever
+// lead, else as the lead's salesperson, whoever
 // added the lead, or whoever made the proposal. With nobody at all, the BEO is
 // still made, as a draft of the event that nobody owns.
 async function makeBeoOnce(tx: DbLike, lead: LeadRow, eventId: string, doer: Actor | null) {
@@ -215,7 +217,7 @@ async function applyProposal(tx: DbLike, owner: Actor, eventId: string, proposal
 // The rentals the lead's sent proposal holds, held on its new event: sending
 // holds rentals only on an event that exists, so a proposal sent before the
 // lead had one has held nothing yet. Of the lead's sent proposals, the one the
-// BEO would be built from (signed, else Active, else newest; never a lost one)
+// BEO would be built from (signed, else Active, else newest)
 // holds what its newest sent version's confirmed mapping holds, as sending it
 // would have.
 async function holdSentRentals(tx: DbLike, lead: LeadRow, eventId: string, doer: Actor | null) {
@@ -223,8 +225,8 @@ async function holdSentRentals(tx: DbLike, lead: LeadRow, eventId: string, doer:
     .select({ proposalId: proposals.id, versionId: proposalVersions.id, createdBy: proposals.createdBy })
     .from(proposalVersions)
     .innerJoin(proposals, eq(proposals.id, proposalVersions.proposalId))
-    .where(and(eq(proposals.leadId, lead.id), isNull(proposals.archivedAt), ne(proposals.stage, "lost"), isNotNull(proposalVersions.sentAt)))
-    .orderBy(sql`(${proposals.stage} = 'closed') desc`, desc(proposals.active), desc(proposals.createdAt), desc(proposalVersions.number))
+    .where(and(eq(proposals.leadId, lead.id), isNull(proposals.archivedAt), isNotNull(proposalVersions.sentAt)))
+    .orderBy(...decidingFirst, desc(proposalVersions.number))
     .limit(1);
   if (!sent) return;
   const owner = stepOwner(lead, doer, sent.createdBy);

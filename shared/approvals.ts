@@ -3,7 +3,7 @@ import { roleKeySchema } from "./access";
 import { id, text, timestamp } from "./schema-primitives";
 
 // Approval workflow engine: one approval mechanism (design principle 4)
-// for rental Master changes, finalized proposals, order lists and BEO approval.
+// for rental Master changes and order lists.
 // Each of those modules registers its subject type with the engine
 // (worker/records/inventory/approvals.ts) and creates requests through it; there are no
 // approval tables per module.
@@ -75,8 +75,8 @@ export const approvalRequestSchema = z.object({
   summary: z.string(),
   // Where the subject is in the app; null when there is no page for it.
   link: z.string().nullable(),
-  // Null when the request approves the subject as a whole (a proposal version,
-  // an order list, a BEO) rather than a change to it.
+  // Null when the request approves the subject as a whole (an order list)
+  // rather than a change to it.
   proposedChange: proposedChangeSchema.nullable(),
   requester: person.nullable(),
   // The role that approves it; Admin can act on any request.

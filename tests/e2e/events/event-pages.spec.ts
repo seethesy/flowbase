@@ -49,7 +49,7 @@ test("an event's Operations opens on Notes with no lead cards; no Event details 
   await expect(page.getByRole("heading", { name: "Lead contact", exact: true })).toHaveCount(0);
   // No Event details card and no inline BEO; a BEO tile instead.
   expect(ids).not.toContain("event-details");
-  await expect(page.locator(".beo-section")).toHaveCount(0);
+  await expect(page.locator(".structured-editor, .document-preview-page")).toHaveCount(0);
   await expect(opsCard(page, "beo")).toContainText("BEO");
   // The header: title, status, then Documents and More › Open event; no Edit
   // and no Archive.

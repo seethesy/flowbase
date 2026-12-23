@@ -1,10 +1,11 @@
 // Fetching a stored file (a signed storage link, as today) and saving a
 // made file under its download name.
-export async function fetchFile(url: string): Promise<Blob> {
+export async function fetchFile(url: string, signal?: AbortSignal): Promise<Blob> {
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, { signal });
   } catch {
+    signal?.throwIfAborted();
     throw new Error("The file could not be downloaded. Check your connection and try again.");
   }
   if (!response.ok) throw new Error("The file could not be downloaded. Reopen the page and try again.");

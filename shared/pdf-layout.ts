@@ -6,7 +6,8 @@
 // and the horizontal rules each page draws. No OCR: a page with no text layer
 // gives no blocks.
 
-export type PdfLayoutBlock = { id: string; kind: "heading" | "paragraph" | "table"; text: string; rows?: string[][] };
+// `repeated` marks page furniture (keepRepeated below).
+export type PdfLayoutBlock = { id: string; kind: "heading" | "paragraph" | "table"; text: string; rows?: string[][]; repeated?: boolean };
 export type PdfTextRun = { text: string; x: number; y: number; width: number; size: number };
 // A horizontal rule (a drawn line or a box edge): its height on the page and x extent.
 export type PdfRule = { y: number; x1: number; x2: number };
@@ -187,24 +188,58 @@ function blocksOf(lines: Line[], rules: PdfRule[], body: number, out: Omit<PdfLa
   flush();
 }
 
-export function pdfLayoutBlocks(pages: PdfPageLayout[]): PdfLayoutBlock[] {
-  const lines = pages.map(pageLines);
+// The blocks of every page, a page at a time: each `yield` is a place where a
+// caller may let the browser answer (inSteps in documents/export/steps.ts). Page
+// furniture is left out; with `keepRepeated` each different repeated line is
+// kept once, marked, at the top or the bottom of its page.
+export function* pdfLayoutSteps(pages: PdfPageLayout[], { keepRepeated = false } = {}): Generator<void, PdfLayoutBlock[]> {
+  const lines: Line[][] = [];
+  for (const page of pages) {
+    lines.push(pageLines(page));
+    yield;
+  }
   const repeated = furniture(lines);
+  const isFurniture = (line: Line) => repeated.has(line.key) || envelope.test(line.segments[0].text);
+  const kept = new Set<string>();
   const blocks: Omit<PdfLayoutBlock, "id">[] = [];
-  pages.forEach((page, index) => {
-    const content = lines[index].filter((line) => !repeated.has(line.key) && !envelope.test(line.segments[0].text));
-    if (!content.length) return;
-    const body = median(content.flatMap((line) => line.segments.map(() => line.size)));
-    const rules = page.rules ?? [];
-    const split = twoColumns(content, page.width);
-    // A block never spans pages: each page's rows and paragraphs end with it.
-    if (!split) return blocksOf(content, rules, body, blocks);
-    blocksOf(content.slice(0, split.start), rules, body, blocks);
-    const band = content.slice(split.start, split.end + 1);
-    const [left, right] = splitColumns(band, split.gutter);
-    blocksOf(left, rules, body, blocks);
-    blocksOf(right, rules, body, blocks);
-    blocksOf(content.slice(split.end + 1), rules, body, blocks);
-  });
+  const keep = (found: Line[]) => {
+    for (const line of found) {
+      const text = line.segments.map((segment) => segment.text).join(" ");
+      if (!keepRepeated || kept.has(text)) continue;
+      kept.add(text);
+      blocks.push({ kind: "paragraph", text, repeated: true });
+    }
+  };
+  for (const [index, page] of pages.entries()) {
+    const content = lines[index].filter((line) => !isFurniture(line));
+    const around = lines[index].filter(isFurniture);
+    keep(around.filter((line) => line.y >= page.height / 2));
+    pageBlocks(content, page, blocks);
+    keep(around.filter((line) => line.y < page.height / 2));
+    yield;
+  }
   return blocks.map((block, index) => ({ id: `block-${index}`, ...block }));
+}
+
+function pageBlocks(content: Line[], page: PdfPageLayout, blocks: Omit<PdfLayoutBlock, "id">[]) {
+  if (!content.length) return;
+  const body = median(content.flatMap((line) => line.segments.map(() => line.size)));
+  const rules = page.rules ?? [];
+  const split = twoColumns(content, page.width);
+  // A block never spans pages: each page's rows and paragraphs end with it.
+  if (!split) return blocksOf(content, rules, body, blocks);
+  blocksOf(content.slice(0, split.start), rules, body, blocks);
+  const band = content.slice(split.start, split.end + 1);
+  const [left, right] = splitColumns(band, split.gutter);
+  blocksOf(left, rules, body, blocks);
+  blocksOf(right, rules, body, blocks);
+  blocksOf(content.slice(split.end + 1), rules, body, blocks);
+}
+
+export function pdfLayoutBlocks(pages: PdfPageLayout[]): PdfLayoutBlock[] {
+  const steps = pdfLayoutSteps(pages);
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
 }
