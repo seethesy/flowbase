@@ -49,6 +49,7 @@ import { legacyProposalRedirect } from "../../../shared/proposals";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
 import { when } from "./event-list";
 import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
+import { GuestRestrictionsCard, type RestrictionsDraft } from "./guest-restrictions-card";
 import { PosterCard } from "./poster-card";
 import { EventStatusBand } from "./event-status";
 import { EventLeadCard } from "./event-lead";
@@ -173,7 +174,7 @@ const openByDefault: ReadonlySet<HubSection> = new Set(["client", "proposal", "p
 // The API decides which sections the user may see; a section whose module doesn't
 // exist yet is never listed.
 // The event page's code-default columns, for its grid and its placeholder.
-const eventColumns = { columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance", "financials"], weights: [2, 1] };
+const eventColumns = { columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "guest-restrictions", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance", "financials"], weights: [2, 1] };
 // The cards the page's placeholder draws while the event loads, placed by
 // the page's saved layout: the ones most events show.
 const eventPlaceholderCards: RecordPlaceholderCard[] = [
@@ -184,6 +185,7 @@ const eventPlaceholderCards: RecordPlaceholderCard[] = [
   { id: "payments", name: "Payments", h: 2 },
   { id: "lead", name: "Lead", h: 4 },
   { id: "client", name: "Client", h: 2 },
+  { id: "guest-restrictions", name: "Guest restrictions", h: 2 },
   { id: "event-notes", name: "Event notes", h: 2 },
   { id: "venue", name: "Venue", h: 2 },
   { id: "staff", name: "Staff", h: 2 },
@@ -215,6 +217,8 @@ export function EventDetail() {
   // Null when not editing.
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [draftVersion, setDraftVersion] = useState<string>();
+  // The Guest restrictions card's own edit.
+  const [restrictionsDraft, setRestrictionsDraft] = useState<RestrictionsDraft | null>(null);
   const [areas, setAreas] = useState<string | undefined>(undefined);
   // Production Lead and Assistants are edited in Event details and
   // saved through the production-leads route (its own permission and checks).
@@ -551,6 +555,15 @@ export function EventDetail() {
           </Section>
           </FieldCard></RecordEditing>
     ) },
+    { id: "guest-restrictions", name: "Guest restrictions", h: 3, open: true, render: () => (
+      <GuestRestrictionsCard event={e} canEdit={canEdit && can("events.write")} draft={restrictionsDraft} onDraft={setRestrictionsDraft}
+        onSaved={(saved) => {
+          setEvent(saved);
+          // A save from Edit after this starts from the new version.
+          if (draft) setDraftVersion(saved.updatedAt);
+        }}
+        onStale={hub.reload} />
+    ) },
     // Its notes save by themselves, apart from the page's Edit.
     { id: "event-notes", name: "Notes", h: 2, open: true, render: () => <NotesCard place={{ kind: "event", key: e.id }} /> },
   ];
@@ -735,7 +748,7 @@ export function EventDetail() {
         columns={eventColumns}
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
         // The hub's sections, as block ids (key manifest).
-        blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "financials", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
+        blockIds={["at-a-glance", "lead", "venue", "event-details", "guest-restrictions", "event-notes", "client", "proposal", "payments", "financials", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
         hiddenHere={hiddenHere}
         onVisibleIds={setVisibleIds}
       >

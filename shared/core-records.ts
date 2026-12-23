@@ -3,6 +3,7 @@ import { z } from "zod";
 import { statusRecords } from "./contracts.ts";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
+import { guestRestrictionsSchema } from "./guest-restrictions.ts";
 import { sopContentSchema } from "./sops.ts";
 import { pipelineStatusSchema } from "./pipeline.ts";
 
@@ -252,8 +253,9 @@ export const eventInputSchema = z.object({
   // When staff arrive at the venue on the event date.
   arrivalTime: localTime.nullable().default(null),
   // On create, the text of the event's first Company note (TipTap JSON).
-  // Ignored on update: notes are changed through /api/notes. Transportation and
-  // Guest allergies are not fields: their text lives in the notes.
+  // Ignored on update: notes are changed through /api/notes. Transportation
+  // is not a field: its text lives in the notes. Guest restrictions have their
+  // own route (guestRestrictions on the event).
   eventNotes: sopContentSchema.nullable().optional(),
   // How the client means to pay (optional). Omitted keeps it.
   paymentMethod: paymentMethodSchema.nullable().optional(),
@@ -332,6 +334,9 @@ export const eventSchema = z.object({
   // of the event's files), if one was uploaded.
   marketing: z.boolean().optional(),
   posterAttachmentId: id.nullable().optional(),
+  // The guests' allergies and dietary needs, edited on their own card
+  // (PUT /api/events/<id>/guest-restrictions).
+  guestRestrictions: guestRestrictionsSchema.optional(),
   bookedAt: timestamp.nullable(),
   planningStaleAt: timestamp.nullable(),
   // The event's lead (null for an event made without one), on the event's

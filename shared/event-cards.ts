@@ -29,6 +29,7 @@ export const eventCards: readonly EventCard[] = [
   // the card, so the Cards menu lists it only there.
   { id: "lead", name: "Lead", group: "Lead" },
   { id: "event-notes", name: "Notes", group: "Event" },
+  { id: "guest-restrictions", name: "Guest restrictions", group: "Event" },
   { id: "venue", name: "Venue", group: "Event" },
   // The poster card. With no choice it follows the event: shown on
   // a marketing event, hidden on the others (hiddenCardsOf).

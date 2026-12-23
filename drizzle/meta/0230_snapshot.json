@@ -1,6 +1,6 @@
 {
-  "id": "669feb70-88b4-49cb-8ad5-bb611f396499",
-  "prevId": "4e38e92a-6e28-4588-848b-74ed305b1c96",
+  "id": "6bf072ea-44d8-4d7f-9860-1dd4bbfbbfe5",
+  "prevId": "669feb70-88b4-49cb-8ad5-bb611f396499",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11029,6 +11029,45 @@
           "primaryKey": false,
           "notNull": false
         },
+        "guest_allergies": {
+          "name": "guest_allergies",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "guest_dietary": {
+          "name": "guest_dietary",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "restrictions_detail": {
+          "name": "restrictions_detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "no_restrictions_at": {
+          "name": "no_restrictions_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "no_restrictions_by": {
+          "name": "no_restrictions_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "restrictions_saved_at": {
+          "name": "restrictions_saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "staffing_phases": {
           "name": "staffing_phases",
           "type": "jsonb",
@@ -11527,6 +11566,10 @@
         "events_status_check": {
           "name": "events_status_check",
           "value": "\"events\".\"status\" in ('pending', 'preparation', 'finished', 'canceled')"
+        },
+        "events_no_restrictions_check": {
+          "name": "events_no_restrictions_check",
+          "value": "\"events\".\"no_restrictions_at\" is null or (\"events\".\"guest_allergies\" = '[]'::jsonb and \"events\".\"guest_dietary\" = '[]'::jsonb)"
         },
         "events_payment_method_check": {
           "name": "events_payment_method_check",

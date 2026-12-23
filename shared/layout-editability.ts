@@ -157,7 +157,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
   ...parts("events.detail", "record", ["client", "event-notes", "venue", "at-a-glance", "lead"]),
   ...parts("events.detail", "planning", ["drinks", "production", "rental-pull-list", "bar-pull-list", "misc-pull-list", "staff"]),
-  ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "financials", "canva-designs", "poster", "influencers"]),
+  ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "financials", "canva-designs", "poster", "influencers", "guest-restrictions"]),
   ...parts("events.operations", "beo", ["beo"]),
   ...parts("events.operations", "record", ["event-notes", "closeout"]),
   // The Staffing tile counts the event's slots.
@@ -192,8 +192,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("inventory.photos", "controls", ["filters"]),
   ...parts("inventory.photos", "photos", ["gallery"]),
   // An event's kitchen menu page.
-  ...parts("kitchen.event-menu", "record", ["allergies", "at-a-glance"]),
-  ...parts("kitchen.event-menu", "no-source", ["menu", "drinks"]),
+  ...parts("kitchen.event-menu", "record", ["event-notes"]),
+  ...parts("kitchen.event-menu", "no-source", ["guest-restrictions", "menu", "drinks"]),
   ...parts("kitchen.menus", "no-source", ["menus"]),
   ...parts("kitchen.photos", "controls", ["filters"]),
   ...parts("kitchen.photos", "photos", ["gallery"]),

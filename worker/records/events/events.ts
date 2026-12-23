@@ -44,6 +44,7 @@ import {
   mayOverrideStatus,
 } from "../../../shared/event-lifecycle";
 import type { EventHub, HubSection } from "../../../shared/event-hub";
+import type { GuestRestrictions, guestRestrictionsInputSchema } from "../../../shared/guest-restrictions";
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import {
   addLocalDays,
@@ -72,6 +73,7 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { can, clientScope, eventScope } from "../../policy";
 import type { productionLeadsInputSchema } from "../../../shared/event-staff";
 import { setArchived } from "../settings/archive";
+import { assertListLabels } from "../settings/settings";
 import { requestEventRecompute } from "../inventory/allocations";
 import { syncEventHolds } from "./holds";
 import {
@@ -139,6 +141,22 @@ export function instants(input: {
   return { startsAt, endsAt: businessInstant(endDate, input.endTime) };
 }
 
+// An event's guest restrictions, as every screen and the BEO read them.
+const restrictionsOf = (row: EventRow, confirmedBy = ""): GuestRestrictions => ({
+  allergies: row.guestAllergies,
+  dietary: row.guestDietary,
+  detail: row.restrictionsDetail,
+  noneReported: row.noRestrictionsAt ? { by: confirmedBy, at: row.noRestrictionsAt.toISOString() } : null,
+  updatedAt: row.restrictionsSavedAt?.toISOString() ?? null,
+});
+
+// The same for one event, with who confirmed that there are none.
+export async function guestRestrictionsOf(db: DbLike, row: EventRow): Promise<GuestRestrictions> {
+  if (!row.noRestrictionsAt || !row.noRestrictionsBy) return restrictionsOf(row);
+  const [person] = await db.select({ name: users.name }).from(users).where(eq(users.id, row.noRestrictionsBy));
+  return restrictionsOf(row, person?.name);
+}
+
 async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
@@ -154,7 +172,8 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   const venueIds = [
     ...new Set(rows.map((row) => row.venueId).filter((id): id is string => !!id)),
   ];
-  const [clientNames, venueNames, areas, salespeople, notes] = await Promise.all([
+  const confirmerIds = [...new Set(rows.flatMap((row) => (row.noRestrictionsAt && row.noRestrictionsBy ? [row.noRestrictionsBy] : [])))];
+  const [clientNames, venueNames, areas, salespeople, notes, confirmers] = await Promise.all([
     clientIds.length ? db
       .select({ id: clients.id, name: clients.name })
       .from(clients)
@@ -174,7 +193,12 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
     salespeopleOf(db, ids),
     // Its Company notes, as the lists and the read-only screens show them.
     eventNotesText(db, ids),
+    // Who confirmed that the client reported no guest restrictions.
+    confirmerIds.length
+      ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, confirmerIds))
+      : Promise.resolve([]),
   ]);
+  const confirmerById = indexBy(confirmers, (user) => user.id);
   const clientById = indexBy(clientNames, (client) => client.id);
   const venueById = indexBy(venueNames, (venue) => venue.id);
   const areasByEvent = groupBy(areas, (area) => area.eventId);
@@ -216,6 +240,7 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       internal: row.internal,
       marketing: row.marketing,
       posterAttachmentId: row.posterAttachmentId,
+      guestRestrictions: restrictionsOf(row, row.noRestrictionsBy ? confirmerById.get(row.noRestrictionsBy)?.name : undefined),
       bookedAt: row.bookedAt?.toISOString() ?? null,
       planningStaleAt: row.planningStaleAt?.toISOString() ?? null,
       dateTbd: row.dateTbd,
@@ -378,7 +403,13 @@ export async function eventSnapshot(db: DbLike, id: string) {
   const snapshot: Record<string, unknown> = {
     ...event,
     areas: event.areas.map((area) => area.name),
+    // One History line per part of the guest restrictions.
+    guestAllergies: event.guestRestrictions?.allergies ?? [],
+    guestDietary: event.guestRestrictions?.dietary ?? [],
+    guestDetail: event.guestRestrictions?.detail ?? "",
+    noRestrictionsReported: Boolean(event.guestRestrictions?.noneReported),
   };
+  delete snapshot.guestRestrictions;
   delete snapshot.startsAt;
   delete snapshot.endsAt;
   delete snapshot.eventNotes;
@@ -749,6 +780,40 @@ export async function setEventPoster(db: Db, actor: Actor, id: string, attachmen
     if (current.posterAttachmentId === attachmentId) return;
     const before = await eventSnapshot(tx, id);
     await tx.update(events).set({ posterAttachmentId: attachmentId, updatedBy: actor.userId }).where(eq(events.id, id));
+    await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: id });
+  });
+  return getEvent(db, actor, id);
+}
+
+// The Guest restrictions card's save. Newly picked tags must be active values of
+// their Settings list; a tag the event already has stays when it is archived.
+// Any tag clears "none reported"; confirming it again keeps who confirmed first.
+export async function setGuestRestrictions(
+  db: Db,
+  actor: Actor,
+  id: string,
+  input: z.output<typeof guestRestrictionsInputSchema>,
+): Promise<FlowEvent> {
+  await db.transaction(async (tx) => {
+    const current = await lockVisibleEvent(tx, actor, id);
+    if ((current.restrictionsSavedAt?.getTime() ?? null) !== (input.loadedAt ? Date.parse(input.loadedAt) : null))
+      throw new ApiError(409, "STALE", "These guest restrictions changed since you opened them. Load the current version and make your changes again.");
+    await assertListLabels(tx, "allergen", input.allergies, current.guestAllergies);
+    await assertListLabels(tx, "dietary_tag", input.dietary, current.guestDietary);
+    const now = new Date();
+    const confirmed = !input.noneReported ? { noRestrictionsAt: null, noRestrictionsBy: null }
+      : current.noRestrictionsAt ? {}
+      : { noRestrictionsAt: now, noRestrictionsBy: actor.userId };
+    const before = await eventSnapshot(tx, id);
+    await tx.update(events).set({
+      guestAllergies: input.allergies,
+      guestDietary: input.dietary,
+      restrictionsDetail: input.detail,
+      ...confirmed,
+      restrictionsSavedAt: now,
+      updatedBy: actor.userId,
+    }).where(eq(events.id, id));
     await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
     await emitDomainEvent(tx, { name: "event.updated", entityId: id });
   });

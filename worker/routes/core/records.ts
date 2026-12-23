@@ -1,6 +1,7 @@
 import { internalArchiveCounts } from "../../records/events/internal-events";
 import { Hono } from "hono";
 import { eventCardChoiceInputSchema } from "../../../shared/event-cards";
+import { guestRestrictionsInputSchema } from "../../../shared/guest-restrictions";
 import { posterInputSchema } from "../../../shared/marketing-events";
 import { getEventCards, setEventCards } from "../../records/events/event-cards";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
@@ -50,6 +51,7 @@ import {
   overrideEventStatus,
   setEventArchived,
   setEventPoster,
+  setGuestRestrictions,
   updateEvent,
 } from "../../records/events/events";
 import {
@@ -214,6 +216,12 @@ export function recordRoutes(options: {
     const id = idParam(c, "Event");
     const { attachmentId } = await parseBody(c, posterInputSchema);
     return c.json(await record(c, (db, actor) => setEventPoster(db, actor, id, attachmentId)));
+  });
+  // The guests' allergies and dietary needs (the Guest restrictions card).
+  routes.put("/events/:id/guest-restrictions", requirePermission("events.write"), async (c) => {
+    const id = idParam(c, "Event");
+    const input = await parseBody(c, guestRestrictionsInputSchema);
+    return c.json(await record(c, (db, actor) => setGuestRestrictions(db, actor, id, input)));
   });
   // The Event Details "Docs" card.
   routes.get("/events/:id/docs", requirePermission("events.read"), async (c) => {

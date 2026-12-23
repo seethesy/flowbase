@@ -25,6 +25,7 @@ import {
   type EventTransitionInput,
   type VenueInput,
 } from "../../shared/core-records";
+import type { GuestRestrictionsInput } from "../../shared/guest-restrictions";
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
 import { historyEntrySchema } from "../../shared/audit";
 import { CALENDAR_FEED_PATH, calendarFeedSchema, calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
@@ -279,6 +280,8 @@ export const eventsApi = {
   // Which of the event's files is its poster (null clears it).
   setPoster: (id: string, attachmentId: string | null) =>
     request(eventSchema, at("events", id, "poster"), "PUT", { attachmentId }),
+  setGuestRestrictions: (id: string, input: GuestRestrictionsInput) =>
+    request(eventSchema, at("events", id, "guest-restrictions"), "PUT", input),
   statusHistory: (id: string, cursor?: string) =>
     requestPage(
       eventStatusChangeSchema,

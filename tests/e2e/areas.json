@@ -135,6 +135,10 @@
         "shared/event-staff.ts",
         "shared/event-timeline.ts",
         "shared/google-calendar.ts",
+        "shared/guest-restrictions.ts",
+        "shared/restriction-icons.ts",
+        "src/features/common/guest-restrictions.tsx",
+        "src/features/common/guest-restrictions.css",
         "shared/places.ts",
         "shared/linked-inventory.ts",
         "shared/planning.ts",
@@ -155,6 +159,10 @@
         "worker/records/beo/**",
         "worker/routes/beo/**",
         "src/services/beo.ts",
+        "shared/guest-restrictions.ts",
+        "shared/restriction-icons.ts",
+        "src/features/common/guest-restrictions.tsx",
+        "src/features/common/guest-restrictions.css",
         "shared/beo-list.ts",
         "shared/beo.ts",
         "shared/structured-beo.ts"
@@ -197,6 +205,10 @@
         "shared/kitchen-menu.ts",
         "shared/food-packages.ts",
         "shared/kitchen-overview.ts",
+        "shared/guest-restrictions.ts",
+        "shared/restriction-icons.ts",
+        "src/features/common/guest-restrictions.tsx",
+        "src/features/common/guest-restrictions.css",
         "shared/recipes.ts"
       ],
       "specs": [

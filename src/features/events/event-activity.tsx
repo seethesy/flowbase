@@ -43,6 +43,11 @@ const fieldLabels: Record<string, string> = {
   timeNote: "Time note",
   // No longer fields; kept so older entries keep their labels.
   guestRestrictions: "Guest allergies & dietary restrictions",
+  // The Guest restrictions card.
+  guestAllergies: "Guest allergies",
+  guestDietary: "Guest dietary needs",
+  guestDetail: "Detail for the kitchen",
+  noRestrictionsReported: "No guest restrictions reported",
   arrivalTime: "Arrival at venue",
   transportationNotes: "Transportation notes",
   internalNotes: "Internal notes",

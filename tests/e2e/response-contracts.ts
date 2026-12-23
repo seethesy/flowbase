@@ -373,8 +373,8 @@ export function responseSchema(
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // The poster answers with the event.
-    if (resource === "events" && action === "poster") return eventSchema;
+    // The poster and the guest restrictions answer with the event.
+    if (resource === "events" && (action === "poster" || action === "guest-restrictions")) return eventSchema;
     // The Event Details "Docs" card.
     if (resource === "events" && action === "docs") {
       // The Documents menu's "Not created yet" answers with the one document's link.
