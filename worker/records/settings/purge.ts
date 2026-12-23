@@ -8,8 +8,9 @@ import { ApiError } from "../../hono";
 // task, a client's events, a recipe on a menu) is refused with the reason.
 //
 // This is the one place records are hard-deleted; archived list values and
-// skills are too, in their own modules (ADR-04's soft delete otherwise holds). The database's own foreign keys are the safety net: no key cascades,
-// so a reference this map doesn't own makes the delete fail and the record is
+// skills are too, in their own modules (ADR-04's soft delete otherwise holds).
+// The database's own foreign keys are the safety net: no key cascades, so a
+// reference this map doesn't own makes the delete fail and the record is
 // skipped, never orphaned. The audit log and the deletions row are kept.
 
 type Link = { table: string; column: string };
