@@ -201,6 +201,8 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Company settings › Lists' picker names each list on its chip.
+      "settings.list-settings.skills",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",

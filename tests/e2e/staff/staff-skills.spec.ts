@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
+import { chooseList } from "../lists";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { editRecord, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
@@ -107,7 +108,7 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
 test("archiving Grill on Company settings › Lists › Skills keeps it greyed on people and takes it out of the picker", async ({ page }) => {
   await giveSkill(kitchenStaff.id, "Grill");
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Skills" });
+  await chooseList(page, "Skills");
   const kitchen = page.getByRole("region", { name: "Kitchen" });
   await expect(kitchen.getByText("Grill")).toBeVisible();
   await page.getByRole("button", { name: "Archive Grill", exact: true }).click();

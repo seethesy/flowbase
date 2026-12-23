@@ -150,8 +150,8 @@ it("saves the company profile and defaults and audits every change", async () =>
   await setListValueArchived(db, admin, value.id, true);
   const history = await settingsHistory(db);
   expect(history.map((entry) => [entry.subject, entry.action])).toEqual([
-    ["Dress code presets: Soups", "archive"],
-    ["Dress code presets: Soups", "create"],
+    ["Dress Code Presets: Soups", "archive"],
+    ["Dress Code Presets: Soups", "create"],
     ["Defaults", "create"],
     ["Company profile", "create"],
   ]);
