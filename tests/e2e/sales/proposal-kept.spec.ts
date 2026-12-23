@@ -98,11 +98,9 @@ async function watchLoading(page: Page) {
 
 test("a proposal opened again shows at once, its Word file not drawn a second time", async ({ page }) => {
   test.setTimeout(120_000);
-  // Connected, so the 30-second fallback refresh doesn't land on the way back:
-  // it marks the proposal out of date, and its page then waits for the new copy.
-  await fakeRealtime(page);
   const word = Buffer.from(syntheticProposalTemplate());
-  // Connected, or the app would load everything again every 30 seconds.
+  // Connected, or the app would load everything again every 30 seconds, and the
+  // page would wait for the new copy of the proposal on the way back.
   const live = await fakeRealtime(page);
   const { loads, workers } = await seed(page, { bytes: word, type: DOCX_TYPE });
   await open(page, "A", 2);
