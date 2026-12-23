@@ -123,6 +123,10 @@ type BlockProps = {
   // False: the block never folds, so it has no fold arrow (a page's
   // only table, a row of buttons).
   fold?: false;
+  // The card starts with no title; the editor's Show header turns it on. Only
+  // on a grid with `columns`, which draws its cards in their blocks before
+  // anything is saved.
+  titleHidden?: boolean;
   children: ReactNode;
 };
 
@@ -284,6 +288,7 @@ export function PageGrid({
     name: element.props.name,
     w: element.props.w ?? GRID_COLUMNS,
     h: element.props.h ?? 8,
+    ...(element.props.titleHidden && { titleHidden: true }),
   }));
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));
   const unfoldedKey = elements.filter((element) => element.props.fold === false).map((element) => element.props.id).join(",");

@@ -224,8 +224,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   joined card has a "New" chip in its name tag until the layout is next
   saved. One the code dropped isn't returned by `GET /api/layout` and its
   cell stays empty.
-  On the Marketing pages, Staffing › Schedule, the BEO page and the proposal
-  page a built-in listed under removed blocks in `shared/live-edit-renames.ts`
+  On the Marketing pages, Staffing › Schedule, the BEO page, the proposal
+  page and Settings a built-in listed under removed blocks in `shared/live-edit-renames.ts`
   closes up instead (`closeUp` in `shared/page-grid.ts`): a row, column or stack
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.
@@ -236,6 +236,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the Admin added in a full-width row of its own, in reading order and as tall as
   it was. Its field boxes and chosen At a glance fields go with the old cards.
   The page takes its columns and each `Block`'s `h` from the same entry.
+  A card that opens its page (`leadingBlocks` in the same file: Settings' General)
+  joins a layout saved without it in a row of its own at the top
+  (`withLeadingBlock`), not at the foot.
 - **A page with no blocks in code** (an empty state such as "Nothing here
   yet") shows that content in view mode while its saved layout shows no
   block, as it does with nothing saved.
@@ -431,7 +434,9 @@ Applies to page blocks and to boxes in cards.
   draws (staged and saved with the page like any wording) and **Show header**
   saves `style.titleHidden`, which hides that heading on the page and in the
   editor (no longer a Deleted panel entry). A card with no heading shows no
-  Title. A built-in card's block heading (`BlockHeading`, key
+  Title. A `<Block titleHidden>` (Settings' General) starts with its header off:
+  the code default carries `style.titleHidden`, so its page needs `columns`,
+  which draws the grid before anything is saved. A built-in card's block heading (`BlockHeading`, key
   `layout.block-heading.<page>.<block>`) shows only where the Admin renamed it.
 - **Which record** (`shared/record-picker.ts`): a Fields
   organizer over a main list of records (`source.type: "list"`, boxes; not

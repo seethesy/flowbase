@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { codeColumnsGrid, codeRow, gridProblems, SHARE_TOTAL } from "../../shared/page-grid";
+import { emptyLayout } from "../../shared/layout";
+import { codeColumnsGrid, codeRow, gridProblems, SHARE_TOTAL, withCodeBlocks } from "../../shared/page-grid";
 
 // The Company settings › Records tab's code default, in two columns.
 const builtins = [
@@ -80,4 +81,17 @@ describe("codeColumnsGrid with rows above", () => {
     expect(place.lists).toMatchObject({ y: 1, at: 0, sub: 0 });
     expect(place.imports).toMatchObject({ y: 2 });
   });
+});
+
+// A card whose title starts off (Settings' General) carries it in the default
+// and when it joins a saved layout, and only there.
+it("starts a card's title off when the code says so", () => {
+  const cards = [{ id: "general", h: 8, titleHidden: true }, { id: "email-settings", h: 14 }];
+  const doc = { ...emptyLayout(), ...codeColumnsGrid(cards, { above: ["general"], columns: [["email-settings"]] }) };
+  expect(doc.blocks.map((block) => [block.id, block.style])).toEqual([["general", { titleHidden: true }], ["email-settings", undefined]]);
+  const joined = withCodeBlocks({ ...doc, blocks: doc.blocks.slice(1) }, cards);
+  expect(joined.blocks.at(-1)).toMatchObject({ id: "general", style: { titleHidden: true } });
+  // Turned on by the Admin, it stays on.
+  const shown = { ...doc, blocks: doc.blocks.map((block) => ({ ...block, style: undefined })) };
+  expect(withCodeBlocks(shown, cards)).toEqual(shown);
 });

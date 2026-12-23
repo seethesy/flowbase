@@ -197,10 +197,9 @@ function unguarded(app: ReturnType<typeof createApp>) {
       continue;
     if (
       // The Google OAuth callback is Google's browser redirect: it trusts only
-      // the signed state (tests/db/events/google-calendar.test.ts). A calendar
-      // feed trusts only the secret token in its address
-      // (tests/db/events/calendar-feed.test.ts).
-      ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/:file"].includes(route.path) ||
+      // the signed state (tests/db/events/google-calendar.test.ts). An old
+      // calendar feed address only answers 410 (tests/worker/calendar-gone.test.ts).
+      ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/*"].includes(route.path) ||
       /^\/api\/(dev|ingest)\//.test(route.path)
     )
       continue;
