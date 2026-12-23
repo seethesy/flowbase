@@ -15,7 +15,7 @@ import { useArchivedMarks, useListLabels } from "../common/list-fields";
 import "./recipe-books.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
 
 function ClientDish({ dish }: { dish: ClientRecipe }) {
@@ -81,10 +81,10 @@ export function ClientRecipeBook() {
     <PageGrid pageKey="recipes.client-book">
     <Block id="dishes" name="Dishes" h={30}>
     <FilterBar state={filters} views={false}>
-      <LayoutItem id="recipe-books.category" name="Category"><Dropdown aria-label="Category" value={category} onChange={(e) => { setCategory(e.target.value); setSelected([]); }}>
+      <FilterItem id="recipe-books.category" name="Category" keys={["category"]}><Dropdown aria-label="Category" value={category} onChange={(e) => { setCategory(e.target.value); setSelected([]); }}>
         <option value="">All categories</option>
         {categories.map((value) => <option key={value} value={value}>{markCategory(value)}</option>)}
-      </Dropdown></LayoutItem>
+      </Dropdown></FilterItem>
       <span className="result-count"><T id="recipe-books.client-recipe-book.dishes" values={{ dishesCount: dishes.length }}>{"{dishesCount} dishes"}</T></span>
     </FilterBar>
     {resource.error ? <ErrorText message={resource.error} /> : resource.loading ? <LoadingSkeleton /> : <>

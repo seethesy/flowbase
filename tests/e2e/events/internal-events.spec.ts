@@ -177,7 +177,7 @@ test("Edit: another Event type on an internal event asks to make it a client eve
   expect(await eventRow(training().id)).toMatchObject({ eventType: "Wedding", clientId: juniper().id });
 });
 
-test("the calendar and its table tag internal events, and Internal events hidden leaves them out", async ({ page }) => {
+test("the calendar and its table always show internal events, tagged, whatever an older link says", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), training()] });
   await page.goto("/#/events/overview?date=2026-09-17");
   const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
@@ -187,12 +187,12 @@ test("the calendar and its table tag internal events, and Internal events hidden
   await expect(row).toContainText("Internal");
   await expect(row).toContainText("Confirmed");
 
-  await choose(page.getByTestId("calendar-internal"), "Internal events hidden");
-  await expect(day).not.toContainText("Server training");
-  await expect(table.getByRole("row", { name: /Server training/ })).toHaveCount(0);
+  // A link from when the bar had Staff, Venue and Internal events filters.
+  await page.goto(`/#/events/overview?date=2026-09-17&status=confirmed,pending&staff=me&venue=${juniper().id}&internal=hidden`);
+  await expect(day).toContainText("Server training");
   await expect(day).toContainText("Fall gala");
-  await page.reload();
-  await expect(table.getByRole("row", { name: /Server training/ })).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /Server training/ })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Fall gala/ })).toBeVisible();
 });
 
 test("an internal event stays off Leads and Pipeline", async ({ page }) => {

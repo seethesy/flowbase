@@ -57,7 +57,7 @@ import {
   useRequiredFields,
 } from "../../components/shared";
 import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance, UnlessInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -208,19 +208,25 @@ export function VendorList() {
       <PageGrid pageKey="vendors.list">
         <Block id="list" name="List" h={24}>
           <FilterBar table="vendors.vendor-list" state={filters}>
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder={searchVendorsPlaceholder} copyId="vendors.vendor-list.search-vendors.placeholder"
-            />
-            <MultiFilter label="Type" options={optionsOf(vendorTypeLabels, vendorTypeSchema.options)} value={types} onChange={setTypes} />
-            <label className="checkbox-filter">
-              <RoundCheck
-                checked={archived}
-                onChange={(e) => setArchived(e.target.checked)}
+            <FilterItem id="search" name="Search">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={searchVendorsPlaceholder} copyId="vendors.vendor-list.search-vendors.placeholder"
               />
-              <T id="vendors.vendor-list.show-archived">Show archived</T>
-            </label>
+            </FilterItem>
+            <FilterItem id="types" name="Type">
+              <MultiFilter label="Type" options={optionsOf(vendorTypeLabels, vendorTypeSchema.options)} value={types} onChange={setTypes} />
+            </FilterItem>
+            <FilterItem id="archived" name="Show archived">
+              <label className="checkbox-filter">
+                <RoundCheck
+                  checked={archived}
+                  onChange={(e) => setArchived(e.target.checked)}
+                />
+                <T id="vendors.vendor-list.show-archived">Show archived</T>
+              </label>
+            </FilterItem>
             <span className="result-count">
               {vendors.hasMore ? <T id="vendors.vendor-list.vendors-2" values={{ dataCount: data.length }}>{"{dataCount}+ vendors"}</T> : <T id="vendors.vendor-list.vendors-3" values={{ dataCount: data.length }}>{"{dataCount} vendors"}</T>}
             </span>

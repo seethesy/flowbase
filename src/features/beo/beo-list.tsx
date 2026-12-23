@@ -23,7 +23,7 @@ import { calendarWhenParts, weekday } from "../events/calendar-entries";
 import { EventsHeading } from "../events/events-heading";
 import { NewBeoButton } from "./new-beo";
 import { ImportBeoButton } from "./import-beo";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
 // One BEO list for /beos, Events › BEOs and Documents › BEOs:
@@ -133,7 +133,7 @@ export function BeoList() {
   return (
     <>
       <FilterBar state={filters} actionsOf="beo-list.table">
-        <LayoutItem id="beo-list.when" name="When"><Dropdown
+        <FilterItem id="beo-list.when" name="When" keys={["when"]}><Dropdown
           variant="filter"
           aria-label="When"
           value={when}
@@ -143,8 +143,8 @@ export function BeoList() {
             text: beoListWhenLabels[value],
           }))}
           onValueChange={(next) => setWhen(next as BeoListWhen)}
-        /></LayoutItem>
-        <LayoutItem id="beo-list.status" name="Status"><MultiFilter
+        /></FilterItem>
+        <FilterItem id="beo-list.status" name="Status" keys={["status"]}><MultiFilter
           label="Status"
           value={status}
           options={beoListStatuses.map((value) => ({
@@ -153,13 +153,13 @@ export function BeoList() {
             text: beoListStatusLabels[value],
           }))}
           onChange={(next) => setStatus(next as BeoListStatus[])}
-        /></LayoutItem>
-        <LayoutItem id="beo-list.owner" name="Owner"><MultiFilter
+        /></FilterItem>
+        <FilterItem id="beo-list.owner" name="Owner" keys={["owner"]}><MultiFilter
           label="Owner"
           value={owner}
           options={owners.map(([id, name]) => ({ value: id, label: name }))}
           onChange={setOwner}
-        /></LayoutItem>
+        /></FilterItem>
       </FilterBar>
       <ErrorText message={beos.error} />
       {!beos.error && (

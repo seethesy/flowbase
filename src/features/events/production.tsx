@@ -17,7 +17,7 @@ import { weekday } from "./calendar-entries";
 import { EventsHeading } from "./events-heading";
 import "./production.css";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 
 // A due time as "Dec 8, 2026, 6:00 PM"; items group by their New York date.
 const when = (instant: string) => formatBusinessDateTime(instant);
@@ -85,12 +85,13 @@ export function ProductionOverviewPage() {
   const [eventId, setEventId] = useState<string[]>([]);
   const [team, setTeam] = useState<string[]>([]);
   const [type, setType] = useState<string[]>([]);
+  const [showDone, setShowDone] = useState(false);
+  const done = useFilterSet({ showDone: [showDone, setShowDone, false] });
   const filters = useFilterSet({
     days: [days, setDays, 7], team: [team, setTeam, []], type: [type, setType, []], eventId: [eventId, setEventId, []],
   });
   const [error, setError] = useState("");
   // Done work is hidden until Show done.
-  const [showDone, setShowDone] = useState(false);
   const overview = useResource(["production-overview", days], () => productionApi.overview(days));
   const today = utcToBusinessTime(new Date()).date;
   const items = overview.data?.days.flatMap((day) => day.items) ?? [];
@@ -146,22 +147,22 @@ export function ProductionOverviewPage() {
     <ReadinessQuestions questions={readiness} events={events.map(([id, title]) => ({ id, title }))} onChanged={() => overview.reload()} />
     </Block>
     <Block id="days" name="Days" h={30}>
-    <FilterBar state={filters} actionsOf="production.days">
-      <LayoutItem id="production.days" name="Days"><Dropdown variant="filter" aria-label="Days" value={String(days)}
+    <FilterBar state={{ ...filters, also: done }} actionsOf="production.days">
+      <FilterItem id="production.days" name="Days" keys={["days"]}><Dropdown variant="filter" aria-label="Days" value={String(days)}
         options={productionWindows.map((value) => ({ value: String(value),
           label: <T id="production.overview.next-days" values={{ days: value }}>{"Next {days} days"}</T>, text: `Next ${value} days` }))}
-        onValueChange={(next) => setDays(Number(next) as ProductionWindow)} /></LayoutItem>
-      <LayoutItem id="production.team" name="Team"><MultiFilter label="Team" value={team}
-        options={teams.map((value) => ({ value, label: teamLabel(value), text: teamLabel(value) }))} onChange={setTeam} /></LayoutItem>
-      <LayoutItem id="production.type" name="Type"><MultiFilter label="Type" value={type}
+        onValueChange={(next) => setDays(Number(next) as ProductionWindow)} /></FilterItem>
+      <FilterItem id="production.team" name="Team" keys={["team"]}><MultiFilter label="Team" value={team}
+        options={teams.map((value) => ({ value, label: teamLabel(value), text: teamLabel(value) }))} onChange={setTeam} /></FilterItem>
+      <FilterItem id="production.type" name="Type" keys={["type"]}><MultiFilter label="Type" value={type}
         options={workTypes.map((value) => ({ value, label: <LabelT id="labels.production-type" value={value}>{typeLabels[value]}</LabelT>, text: typeLabels[value] }))}
-        onChange={setType} /></LayoutItem>
-      <LayoutItem id="production.event" name="Event"><MultiFilter label="Event" value={eventId}
-        options={events.map(([id, title]) => ({ value: id, label: title }))} onChange={setEventId} /></LayoutItem>
-      {doneCount > 0 && <LayoutItem id="production.show-done" name="Show done"><Button variant="ghost" aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>
+        onChange={setType} /></FilterItem>
+      <FilterItem id="production.event" name="Event" keys={["eventId"]}><MultiFilter label="Event" value={eventId}
+        options={events.map(([id, title]) => ({ value: id, label: title }))} onChange={setEventId} /></FilterItem>
+      {doneCount > 0 && <FilterItem id="production.show-done" name="Show done" keys={["showDone"]}><Button variant="ghost" aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>
         {showDone ? <T id="production.overview.hide-done" values={{ count: doneCount }}>{"Hide done ({count})"}</T>
           : <T id="production.overview.show-done" values={{ count: doneCount }}>{"Show done ({count})"}</T>}
-      </Button></LayoutItem>}
+      </Button></FilterItem>}
     </FilterBar>
     {overview.data && !shownDays.length && <p className="muted"><T id="production.production-overview-page.no-matching-work">No matching work.</T></p>}
     {shownDays.map((day) => <section key={day.date} className="production-day" aria-label={weekday(day.date)}>

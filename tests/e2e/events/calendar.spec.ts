@@ -477,7 +477,7 @@ databaseTest("a salesperson opens with their role's default view", async ({ page
   await browserDb((db) =>
     db.insert(s.calendarViews).values({
       role: "salesperson",
-      filter: { status: [], type: [], owner: [], staff: [], venue: [], layers: ["shifts"] },
+      filter: { status: [], type: [], owner: [], layers: ["shifts"] },
     }),
   );
   await mockBrowserAuth(page, { userId: salesperson.id });

@@ -103,7 +103,7 @@ function Section({ id, title, preview, colors = [], open, onToggle, children }: 
   const panel = useId();
   return (
     <section className={`layout-style-section${open ? " is-open" : ""}`}>
-      <button type="button" className="layout-style-section-head" aria-expanded={open} aria-controls={panel} onClick={() => onToggle(id)}>
+      <button type="button" className="layout-style-section-head" data-holds={id === "card" ? "background border spacing" : undefined} aria-expanded={open} aria-controls={panel} onClick={() => onToggle(id)}>
         <span className="layout-style-section-title">{title}</span>
         <span className="layout-style-section-preview" data-section-preview={id}>
           {colors.filter(Boolean).map((color, index) => (
@@ -270,8 +270,8 @@ export function StylePanel({
           open={open === "card"}
           onToggle={toggle}
         >
-          <ColorField key={`background-${version}`} label={label("Background color", "background")} value={style?.background} onChange={(value) => set("background", value)} />
-          <fieldset className="layout-style-choice">
+          <ColorField control="background" key={`background-${version}`} label={label("Background color", "background")} value={style?.background} onChange={(value) => set("background", value)} />
+          <fieldset className="layout-style-choice" data-control="border">
             <legend>{label("Border", "border")}</legend>
             <button type="button" aria-pressed={borderNone} onClick={() => set("border", borderNone ? undefined : "none")}>
               No border

@@ -13,7 +13,7 @@ import { useResource } from "../../app/useResource";
 import { Button, DataTable, FilterBar, FormDrawer, FormField, ErrorText } from "../../components/shared";
 import { orderListsApi } from "../../services/order-lists";
 import { weekday } from "../events/calendar-entries";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 
 // The order lists table, shown on the Order tab: every order
 // list with its status, dates, events, lines and vendors, and how a list moves
@@ -105,7 +105,7 @@ export function OrderListsTable() {
             <h2><T id="purchasing.page.order-lists">Order lists</T></h2>
           </div>
           <FilterBar state={filters} actionsOf="purchasing.table">
-            <LayoutItem id="purchasing.status" name="Status"><MultiFilter
+            <FilterItem id="purchasing.status" name="Status" keys={["status"]}><MultiFilter
               label="Status"
               value={status}
               options={orderListStatuses.map((value) => ({
@@ -114,7 +114,7 @@ export function OrderListsTable() {
                 text: statusLabels[value],
               }))}
               onChange={(next) => setStatus(next as OrderListStatus[])}
-            /></LayoutItem>
+            /></FilterItem>
           </FilterBar>
           <p className="inventory-flow">
             <T id="purchasing.page.how-an-order-list-moves">How an order list moves:</T>

@@ -15,7 +15,7 @@ import { queryClient } from "../../../app/queryClient";
 import { InvoiceStatus } from "./invoice-status";
 import { LabelT, Plural, T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { LayoutItem } from "../../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../../app/live-edit/layout-row";
 import { TrailBackLink } from "../../../app/navigation-trail";
 import { RecordHeaderActions } from "../../../components/shared/record-header";
 import { EventDocsMenu } from "../../events/event-docs";
@@ -52,11 +52,13 @@ export function InvoicesPage() {
     {!allowed ? <p><T id="invoices.no-permission">Payments permission is required.</T></p> : <>
       {/* the pill filter bar every list uses. */}
       <FilterBar state={filters} actionsOf="invoices.table" views={false}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="invoices.search" />
-        <LayoutItem id="invoices.status-filter" name="Status"><Dropdown variant="filter" aria-label={statusLabel} value={status} className={status !== "all" ? "is-filtering" : undefined}
+        <FilterItem id="invoices.search" name="Search box" keys={["search"]}>
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="invoices.search" />
+        </FilterItem>
+        <FilterItem id="invoices.status-filter" name="Status" keys={["status"]}><Dropdown variant="filter" aria-label={statusLabel} value={status} className={status !== "all" ? "is-filtering" : undefined}
           options={[{ value: "all", label: <T id="invoices.all-statuses">All statuses</T> },
             ...invoiceStatuses.map((value) => ({ value, label: value === "pending" ? <T id="invoices.status.pending">Pending</T> : value === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.paid">Paid</T> }))]}
-          onValueChange={setStatus} /></LayoutItem>
+          onValueChange={setStatus} /></FilterItem>
       </FilterBar>
       {/* a small notice above the table, not text on its title. */}
       <p role="note" className="invoice-send-notice"><Info size={14} aria-hidden="true" /><T id="invoices.send-unavailable">Sending is unavailable until email and Square invoice delivery are connected.</T></p>

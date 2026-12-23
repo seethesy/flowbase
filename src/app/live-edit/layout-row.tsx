@@ -16,12 +16,22 @@ import { blockPartKind } from "../../../shared/layout-editability";
 // to some roles, or deletes it to Deleted items. Hiding or deleting hides the
 // control only: permissions and the action itself are unchanged.
 //
-// An item's id is its <LayoutItem id>, else the first wording key (<T id> or a
+// An item's id is its <LayoutItem id> or <FilterItem id>, else the first wording key (<T id> or a
 // copyId) inside it, so the ids follow the wording key rules. A
 // child with neither stays where the code puts it and can't be moved; the
 // guard test (tests/settings/layout-row-coverage.test.ts) keeps new ones out.
 
 export function LayoutItem({ children }: { id: string; name?: string; children: ReactNode }) {
+  return <>{children}</>;
+}
+
+
+// A filter in a filter bar, so the Admin can move, hide and delete it: `id` is
+// saved with the layout and `name` shows in the editor's list. `keys` are the
+// values it sets in the bar's FilterState (its id when left out): a filter off
+// the bar goes back to its default there.
+export type FilterItemProps = { id: string; name: string; keys?: readonly string[]; children: ReactNode };
+export function FilterItem({ children }: FilterItemProps) {
   return <>{children}</>;
 }
 
@@ -52,7 +62,7 @@ export function rowItemOf(node: ReactNode, depth = 0, stop?: (node: ReactNode) =
   if (stop?.(node)) return null;
   const element = node as ReactElement<{ id?: unknown; name?: unknown; copyId?: unknown; children?: ReactNode }>;
   const { props } = element;
-  if (element.type === LayoutItem && typeof props.id === "string")
+  if ((element.type === LayoutItem || (element.type as unknown) === FilterItem) && typeof props.id === "string")
     return { id: props.id, name: typeof props.name === "string" ? props.name : textOf(props.children) || UNNAMED_ITEM };
   if (element.type === T && typeof props.id === "string") return { id: props.id, name: textOf(props.children) || UNNAMED_ITEM };
   if (typeof props.copyId === "string") {
@@ -79,7 +89,8 @@ export function arrangedRow(saved: string[] | undefined, ids: string[]): string[
   return [...kept, ...ids.filter((id) => !kept.includes(id))];
 }
 
-const flatten = (children: ReactNode): ReactNode[] =>
+// A row's children, those of a fragment as children of their own.
+export const flatten = (children: ReactNode): ReactNode[] =>
   Children.toArray(children).flatMap((child) =>
     isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment ? flatten(child.props.children) : [child]);
 

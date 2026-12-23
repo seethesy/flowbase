@@ -4,7 +4,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
-import { halfWidthAndMove, gridRow } from "./page-grid-helpers";
+import { addColumn, halfWidthAndMove } from "./page-grid-helpers";
 import { startEditing, saveAndExit } from "../live-edit";
 
 const sections = [
@@ -55,7 +55,7 @@ for (const [path, pageKey] of [["inventory/photos", "inventory.photos"], ["kitch
     // column in Filters' row makes it half width.
     const label = (await page.locator(`[data-grid-key="page:${pageKey}"][data-block-id="filters"]`).getAttribute("aria-label")) ?? "";
     const rowNumber = /, row (\d+)/.exec(label)?.[1] ?? "1";
-    await (await gridRow(page, rowNumber)).getByRole("button", { name: `Add a column to row ${rowNumber}`, exact: true }).click();
+    await addColumn(page, rowNumber);
     await saveAndExit(page);
     await page.reload();
     const filters = page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="filters"]`);

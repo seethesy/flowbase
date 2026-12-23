@@ -108,7 +108,6 @@
     "tests/e2e/settings/fields.spec.ts": 5.4,
     "tests/e2e/settings/file-imports.spec.ts": 7.9,
     "tests/e2e/settings/folded-card-rows.spec.ts": 3.9,
-    "tests/e2e/settings/free-placement.spec.ts": 17.5,
     "tests/e2e/settings/imports.spec.ts": 5,
     "tests/e2e/settings/layout-builtin-cards.spec.ts": 21.5,
     "tests/e2e/settings/layout-coverage.spec.ts": 26.6,

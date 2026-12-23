@@ -47,8 +47,7 @@ describe("registry consumers", () => {
 
 it("shares grid movement without turning a pointer drag into a keyboard pickup", () => {
   const frame = { startMove: vi.fn(), pickUp: vi.fn() } as unknown as ItemFrame;
-  const restack = vi.fn();
-  const actions = gridActions({ name: "Note", frame, locked: false, free: true, onLock: vi.fn(), onRestack: restack });
+  const actions = gridActions({ name: "Note", frame, locked: false, onLock: vi.fn() });
   render(<MiniToolbar kind="note" context="page" name="Note" actions={actions} />);
   const move = screen.getByRole("button", { name: "Move Note" });
   fireEvent.pointerDown(move);
@@ -57,6 +56,6 @@ it("shares grid movement without turning a pointer drag into a keyboard pickup",
   expect(frame.pickUp).not.toHaveBeenCalled();
   fireEvent.click(move, { detail: 0 });
   expect(frame.pickUp).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole("button", { name: "Bring Note forward" }));
-  expect(restack).toHaveBeenCalledWith("forward");
+  // Every piece sits in its own cell, so there is no depth to change.
+  expect(screen.queryByRole("button", { name: /forward|back/i })).toBeNull();
 });

@@ -6,7 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../../../worker/db/schema";
 import type { Actor } from "../../../shared/access";
 import { emptyLayout, layoutProblems, type LayoutDoc } from "../../../shared/layout";
-import { getLayout, resetLayout, saveLayout } from "../../../worker/records/settings/layout";
+import { getLayout, listLayouts, resetLayout, saveLayout } from "../../../worker/records/settings/layout";
 import { layoutAsRead } from "../../../worker/records/settings/layout-read";
 
 // Page layouts: the ui_layout migration, upsert, reset and audit.
@@ -75,4 +75,30 @@ it("an event page layout saved with a lead's field reads without it and saves ag
   expect(layoutProblems("events.detail", read)).toEqual([]);
   const again = await saveLayout(db, admin, "events.detail", read);
   expect(again?.layout.glance).toEqual(["status", "date"]);
+});
+
+it("saves over a stored layout without tables or field boxes, and logs what was deleted and restored", async () => {
+  const deleted = { at: "2026-11-23T20:00:00.000Z", by: "Admin", name: "Card" };
+  const block = (id: string, y: number) => ({ kind: "builtin" as const, id, x: 0, y, w: 1, h: 1 });
+  const line = (height: number) => ({ height, cols: [10000], merges: [], stacks: [] });
+  // As a migration that copied only the grid and the blocks left it.
+  const stored = {
+    version: 8,
+    grid: { rows: [line(40), line(300), line(120)] },
+    blocks: [block("email-settings", 1), { ...block("sounds", 2), deleted }],
+  } as unknown as LayoutDoc;
+  await db.insert(schema.uiLayout).values({ pageKey: "settings.notifications", layout: stored });
+  const read = (await getLayout(db, "settings.notifications"))!.layout;
+  expect(read).toMatchObject({ tables: {}, fieldBoxes: {} });
+  expect((await listLayouts(db))[0].layout).toEqual(read);
+  // The empty first row removed, one card deleted and the other restored.
+  const edited: LayoutDoc = {
+    ...read,
+    grid: { rows: read.grid.rows.slice(1) },
+    blocks: [{ ...block("email-settings", 0), deleted }, block("sounds", 1)],
+  };
+  await saveLayout(db, admin, "settings.notifications", edited);
+  expect((await getLayout(db, "settings.notifications"))?.layout).toEqual(edited);
+  const [audit] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "ui_layout"));
+  expect(audit.changes.lifecycle.after).toEqual([{ key: "block/email-settings", action: "delete" }, { key: "block/sounds", action: "restore" }]);
 });

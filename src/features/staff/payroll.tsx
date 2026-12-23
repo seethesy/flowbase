@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { useEffect, useRef, useState } from "react";
 import { DateFilter, useFilterSet } from "../../components/filter-row";
 import { Link } from "react-router-dom";
@@ -152,8 +153,12 @@ export function PayrollPage() {
           <Section title={<T id="payroll.payroll-page.pay">Pay</T>}>
             {/* the hours' dates sit in the Pay table's filter row. */}
             <FilterBar state={filters} actionsOf="payroll.pay">
-              <DateFilter label={<T id="payroll.payroll-page.from">Hours from</T>} value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
-              <DateFilter label={<T id="payroll.payroll-page.to">to</T>} value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
+              <FilterItem id="payroll.payroll-page.from" name="Hours from" keys={["from"]}>
+                <DateFilter label={<T id="payroll.payroll-page.from">Hours from</T>} value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+              </FilterItem>
+              <FilterItem id="payroll.payroll-page.to" name="Hours to" keys={["to"]}>
+                <DateFilter label={<T id="payroll.payroll-page.to">to</T>} value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
+              </FilterItem>
             </FilterBar>
             {payroll.error ? (
               <ErrorText message={payroll.error} />

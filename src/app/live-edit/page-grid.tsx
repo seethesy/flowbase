@@ -20,7 +20,7 @@ import {
 } from "react";
 import { cardOrganizerKind, organizerTitleBase } from "../../../shared/organizers";
 import { builtinCard, cardTitle, GRID_COLUMNS, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
-import { blockShown, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
+import { blockShown, emptyRows, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
 import { liftOffsets, lineKey, type LineBox, type PlacedBox } from "../../../shared/fold-placement";
 import { fillStyle, GridLayout } from "./grid-layout";
 import { blockFillDefault, useRecordColumns } from "./record-columns";
@@ -70,8 +70,8 @@ import type { OrganizerKind } from "../../../shared/organizers";
 // blocks sit on the page grid (version 5): each row has
 // its own columns, shares of the content width, and its own minimum height in
 // px, so rows adding up to more than the screen make the page
-// scroll. Each block fills its whole cell, merged area or stack row,
-// empty cells keeping their space. In edit mode an Admin edits that
+// scroll. Each block fills its whole cell, merged area or stack row, an
+// empty cell beside one keeping its space. In edit mode an Admin edits that
 // grid. The edit chrome's wording isn't wrapped in <T>.
 
 // Set inside a page grid's cell: a PageGrid there (an event tab's grid). Its
@@ -353,8 +353,9 @@ export function PageGrid({
 
 // View mode: no guides, labels or controls. A block the code didn't
 // render this time (another tab, a permission) or that this role can't see is
-// absent: a column, row or stack row holding only absent blocks collapses, the
-// others keep their shares and heights; tracks authored empty keep their space.
+// absent: a column, row or stack row holding only absent blocks collapses, and
+// so does a row that holds no block at all; the others keep their shares and
+// heights, and an empty cell beside a card keeps its space.
 // Each row is its height in px at least and
 // grows to fit its cards; every card fills its cell, so a row that
 // grows stretches each card in it, except a record page's card in
@@ -387,7 +388,7 @@ function GridView({
     authored.filter((block) => blockVisible(pageKey, block, role) && (block.kind !== "builtin" || content.has(block.id))),
     hiddenHere,
   );
-  const view = viewGrid(doc.grid, shown, present);
+  const view = viewGrid(doc.grid, shown, present, emptyRows(doc.grid, doc.blocks));
   const frame = useGridFrame();
   // A record page's cards in columns keep their own height (its own
   // grid's; a grid inside a card keeps the usual fill).
@@ -531,7 +532,7 @@ function measureLifts(
   const boxes: PlacedBox[] = [];
   for (const element of root.querySelectorAll<HTMLElement>(":scope > .grid-row > [data-block-id], :scope > .grid-row > .grid-stack > .grid-subrow > [data-block-id]")) {
     const item = byId.get(element.dataset.blockId ?? "");
-    if (!item || item.free) continue;
+    if (!item) continue;
     const rect = element.getBoundingClientRect();
     const lift = current.get(item.id) ?? 0;
     const isFolded = folded.has(item.id);

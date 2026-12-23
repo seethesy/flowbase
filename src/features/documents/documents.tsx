@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { InvoiceStatus } from "../sales/invoices/invoice-status";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { useEffect, useState } from "react";
@@ -189,12 +190,20 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   const uploaders = [...new Map(all.filter((row) => latest(row)?.uploadedBy)
     .map((row) => [latest(row).uploadedBy!, { value: latest(row).uploadedBy!, label: latest(row).uploaderName ?? "Unknown" }])).values()];
   const filterRow = <FilterBar table="documents.library" state={filters}>
-      <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="documents.library.search.placeholder" />
-      <MultiFilter label="Linked to" options={linkTypes} value={linked} onChange={setLinked} />
-      <MultiFilter label="Uploaded by" options={uploaders} value={uploader} onChange={setUploader} />
-      <Dropdown aria-label="Updated" value={updated} onValueChange={setUpdated}>
-        <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
-      </Dropdown>
+      <FilterItem id="search" name="Search">
+        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="documents.library.search.placeholder" />
+      </FilterItem>
+      <FilterItem id="linked" name="Linked to">
+        <MultiFilter label="Linked to" options={linkTypes} value={linked} onChange={setLinked} />
+      </FilterItem>
+      <FilterItem id="uploader" name="Uploaded by">
+        <MultiFilter label="Uploaded by" options={uploaders} value={uploader} onChange={setUploader} />
+      </FilterItem>
+      <FilterItem id="updated" name="Updated">
+        <Dropdown aria-label="Updated" value={updated} onValueChange={setUpdated}>
+          <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
+        </Dropdown>
+      </FilterItem>
     </FilterBar>;
   const table = <>
     <ErrorText message={files.error} />

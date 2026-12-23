@@ -85,7 +85,7 @@ a `Block`: with a saved layout only blocks render.
 - Field boxes: wrap the record's facts in a `FieldCard` and list its key under
   `recordPages`. `useShownFields` tells the record's Edit form which optional
   fields to show.
-- Row items: give a `PageHeader` child, `Section` action or `FilterBar` child
+- Row items: give a `PageHeader` child or `Section` action
   a wording key or wrap it in `<LayoutItem id="<area>.<thing>" name="…">`
   (`tests/settings/layout-row-coverage.test.ts` fails otherwise). A record
   page's header buttons go through `RecordHeaderActions` (Page headers, below),
@@ -93,7 +93,16 @@ a `Block`: with a saved layout only blocks render.
 - Filters: put a table's `FilterBar` inside the `<Block>` that holds the
   table, with `state` (what Clear resets and a saved view keeps) and
   `actionsOf` the table's `tableKey` when it has no layout `table` key
-  (`tests/e2e/settings/filter-row.spec.ts` sweeps the pages).
+  (`tests/e2e/settings/filter-row.spec.ts` sweeps the pages). Wrap every
+  filter in the bar, the search box too, in `<FilterItem id name keys>`: `id`
+  is saved with the layout (kebab-case in a bar with a `table`), `name` shows
+  in the editor's list, and `keys` are the values it sets in `state` (its id
+  when left out), which go back to their defaults when the filter is off the
+  bar. A control that isn't a filter (a view toggle) is a `<LayoutItem>`; a
+  result count needs neither. A bar with nothing to Clear passes
+  `clear={false}` with its `state`; `state.also` holds filters that Clear and
+  saved views leave alone (the Calendar's layers). The same coverage test
+  fails on a filter the editor can't list.
 
 ## Rules
 
@@ -105,7 +114,12 @@ a `Block`: with a saved layout only blocks render.
   against its background (and a button's words against its fill) must reach
   4.5:1, checked on the client and the server.
 - Limits: 40 blocks and 12 custom cards per page (deleted items don't count),
-  a page grid of 1 to 12 columns and 1 to 40 rows, at most 100 rows in a card.
+  a grid of 1 to 12 columns and 1 to 40 rows, at most 100 rows in a card. The
+  editor gives a row of a page's own grid **3 columns at most**
+  (`MAX_PAGE_COLUMNS`): Add Column is off on a full row and says so, and a row
+  added beside a wider one gets three. A row saved with more keeps its
+  columns, and takes another only once it has fewer than three. A grid inside a
+  card or an organizer has no such limit.
 - A card never renders blank (`cardProblem`): with no source on this
   page it says "This card's source isn't available on this page."; with rows
   but no field the viewer can be shown, "None of this card's fields can be
@@ -173,12 +187,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   rows that still line up (`fixDowns`, run after every edit). **Unmerge down**
   gives the rows back. A merged-down cell can't be split into a stack.
 - **An element's place**: `y` (its row), `x`/`w` (its columns) and in a stack
-  `at` (the stack's column) and `sub` (its sub-row). One snapped element per
+  `at` (the stack's column) and `sub` (its sub-row). One element per
   cell, merged area or stack cell; empty cells stay. Hidden and deleted
   elements keep their last place only as a restore hint.
 - **Operations** (`shared/page-grid-edit.ts`, each a new document or a refusal
-  with its reason): move (onto a taken cell: swap), merge and unmerge within a
-  row, add or remove a row, column or stack row (removing a track that holds
+  with its reason): move (onto a taken cell: swap), merge a block of cells
+  across columns and rows and split it back, add or remove a row, column or stack row (removing a track that holds
   an element is refused), set a height or column share, drag a divider, split
   into a stack or unstack, add into an empty cell, a new row at the bottom or
   a new row between two rows, restore to the last place or a picked cell,
@@ -190,8 +204,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   element that was there moves down into it, while the dropped one takes the
   cell; between two rows, a new row opens there. Content from the Add panel
   follows the same rules inside a new Card, so content dropped on an empty
-  cell becomes a Card in that cell. With snap off, a drop places the element
-  free in the cell.
+  cell becomes a Card in that cell.
   Column math changes only the two columns beside a divider; an exact share
   rescales the others, rounded by largest remainder. A **locked** element
   (`locked: true`) can't be moved, swapped away, merged over, stacked or
@@ -204,7 +217,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   lowest row with two or more cells or merged areas (a new sub-row of that
   column's stack; an empty cell takes it; a cell holding one element becomes
   a stack with the new one under it). With no such row, or when that column
-  is merged across rows or holds free elements, it takes a new full-width row
+  is merged across rows, it takes a new full-width row
   at the bottom. Several join in code order; nothing already placed moves or
   changes size. At the row limit (40 rows, or 40 sub-rows in that stack) it
   joins hidden. A removed or hidden built-in stays as it is. In the editor a
@@ -247,7 +260,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the band only fills empty space under the content.
 - **Absent elements** (a role that can't see it, another tab, a condition): a
   row, column or stack row holding only absent elements collapses;
-  otherwise the cell stays empty so neighbours stay put. "Hide on phone"
+  otherwise the cell stays empty so neighbours stay put. A row of the page
+  that holds nothing at all takes no space either (`emptyRows` in
+  `shared/page-grid.ts`); only edit mode draws it. "Hide on phone"
   (`hidePhone`) drops an element below 900 px and leaves its cell empty.
 - **Every organizer folds**: on a page grid a block's outermost
   card (a `Section`, a custom organizer) always has the fold arrow; a block
@@ -330,8 +345,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 
 - **Roles** (`visibleTo`): a block or box can be limited to roles,
   Admin included; a card also hides from a role that can't read its source
-  area. Edit mode shows everything, dimmed with a "Hidden" badge listing the
-  roles.
+  area. Edit mode shows everything. A block the person editing wouldn't see on
+  the page, or that no role sees, is dimmed with a "Hidden" badge listing the
+  roles; one hidden only from other roles keeps its color and has a label
+  above it naming them ("Hidden from Part Time Staff", or "Hidden from 3
+  roles" past two), which opens its Visibility tab (`roleMark` in
+  `viewer-role.ts`).
 - **Show only when…** (`shared/show-when.ts`): a block or box may carry
   `showWhen: [{ field, op, value }]` (AND, at most 10) on the page record's
   fields. Operators by kind: pipeline status (is, is not, is at or after, is
@@ -346,15 +365,14 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   are all hidden; `onVisibleIds` reports which code blocks the viewer could
   see. Edit mode shows a "Hidden on this event" badge.
 
-### Free placement inside a cell
+### One piece to a cell
 
-An element with `free: { x, y, w, h, z }` sits freely **inside its cell**
-(never across cells), in basis points of the cell's width and height, `z` its
-stacking order. A cell holds one snapped element **or** any number of free
-ones, which may overlap; a free place stays inside its cell and is at least 5%
-each way. Free elements keep their % place at every width and scroll inside
-when content doesn't fit; Fill doesn't apply. Applies to page blocks and boxes
-in cards.
+Every element fills or sits in its own cell; there is no depth and no free
+placement. An older document may still have elements with a place of their own
+inside a cell (`free`): reading it (`asLatest`, `snapPieces`) puts each in its
+cell, and where a cell held several it becomes a stack with a row for each,
+back to front, so none is lost or covers another. Saving stores the result.
+Applies to page blocks and to boxes in cards.
 
 ## Cards, organizers and boxes
 
@@ -596,10 +614,16 @@ in cards.
   `tables[key].pageSize`; a person's own choice wins. API-paged lists fetch the
   next page as needed ("1–25 of 100+"); Export CSV still writes every matching
   row. A record page's own tables show every row (`allRows`).
-- **Filters**: a layout-aware table's filter bar can add a filter on
-  any `filterable` field the Admin can read, rename it, hide or show a built-in
-  one (`<FilterItem id name>`), remove an added one and reorder them, saved in
-  `tableFilters[tableKey]`. An added filter's control follows the field type
+- **Filters**: every filter bar lists its built-in filters
+  (`<FilterItem id name keys>`) in its inspector: each can be hidden, shown,
+  reordered and deleted, and **Add filter…** puts a deleted one back where it
+  was (a field of the same name isn't listed beside it). A filter off the bar stops filtering: its values go back to their
+  defaults, whatever the address or a saved view says (`useFiltersOff`). A
+  built-in the saved setup doesn't list shows where the code has it. A
+  layout-aware table's bar can also add a filter on any `filterable` field the
+  Admin can read, rename it and remove it. Saved in `tableFilters[tableKey]`,
+  or in the bar's row (`rows["<block>.filters"]`) for a bar without a `table`.
+  An added filter's control follows the field type
   (`filterControl`). Filters combine with AND; a field the viewer can't read
   doesn't filter for them (`rowMatches`). Paged lists send `tableWhere=<json>`
   (`tableWhereSql` for plain columns, the rest in memory per page).
@@ -880,7 +904,8 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Edit chrome is indigo (`#4f46e5`).
 - Every edit applies at once and is one undo step (`edit-history.ts`, wording,
   layout and navigation alike, until Save or Cancel; typing into one field
-  within a second is one step). Undo and Redo leave the canvas where it is,
+  within a second is one step, and a grid action is always its own, however
+  quickly the next follows). Undo and Redo leave the canvas where it is,
   scrolling only to bring the selected element back on screen (
   `stepInPlace`). The editor's messages (a refused edit, a row's new height)
   go to a screen-reader-only live region; the page toolbar under
@@ -911,7 +936,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   keeps it clear of the docked panel (`scroll-padding-left`).
 - **Opens fresh**: every session starts with the panel docked on
   the left at 360 px on its Inspector tab, nothing selected, zoom Fit width,
-  grid lines and snap on. Editor layout is session state only (`EditorPrefs`),
+  grid lines on. Editor layout is session state only (`EditorPrefs`),
   never stored.
 - **Zoom**: the page is laid out at the width it has outside the
   editor and scaled (`usePageZoom`): **Fit width** (default, never above 100%;
@@ -956,18 +981,22 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Fields and Table: Shows, Fields, filters, sort, Row limit, preview and one
   "+ Add"; for Card and Note: its content; a text's words; a
   Note's title and edit roles; a button's link; a table's Header, Columns,
-  Filters and Rows), **Layout** (Snap to grid / Free, width and row height, Fill the whole
+  Filters and Rows), **Layout** (width and row height, Fill the whole
   space, Show on phones, Locked, spacing, an organizer's inner grid, and
   Starts: Open / Collapsed), **Style** (above) and
   **Visibility** (roles, "Not a security setting", Show only when…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
 - **Select several**: Shift-click adds or removes a block on the same
   grid, Ctrl/Cmd+A selects every block of the grid, Esc clears. Group actions:
-  Align and Distribute (free elements), Same width / height as the first
-  picked, Lock, Hide (built-ins only), Delete, Style (differing options show
+  Lock, Hide (built-ins only), Delete, Style (differing options show
   "(Mixed)" and a change sets that option on all; a preset keeps each element's
   own spacing) and Visibility. Each is one undo step; locked blocks are skipped
   and counted.
+- **Select cells**: press an empty cell, then Shift-click another, or drag from
+  an empty part of a cell to another: every cell of the block between them is
+  selected (`areaCells`; a merged cell counts whole, a stack with all its
+  cells), on the page and in the Grid tab's map alike. A drag that starts on a
+  card, or on its Move handle, moves the card. Esc clears.
 - **Card folding**: `fold: { allowed, start, stamp? }` on
   a block sets how it starts (`allowed` is always saved true and no longer
   stops a card folding); a person's remembered choice counts only while its
@@ -981,28 +1010,57 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   10 px, Shift 50). Each value is one click from an exact entry; these size
   labels are 11 px. Empty cells show "+".
 - **Active row**: the row under the pointer or holding the selection
-  is tinted and its **quick actions** bar offers + Row above, + Row below,
-  + Column, Equal columns, Fit content, Duplicate row and Delete row. The bar
+  is tinted and its **quick actions** bar (`row-actions.tsx`) offers **Add
+  Row** (Above, Below), **Add Column** (Left, Right), **Delete Column**, Equal
+  Columns, Fit Content, Duplicate Row and Delete Row, after Merge Down (or
+  Unmerge Down) when a cell of the row is picked or selected. Add Row and Add
+  Column open under the pointer, or with Enter or ↓ on them. Add Column goes
+  beside the picked cell's column (for a merged cell or a stack, all the
+  columns it covers); with no cell picked, Left is the row's start and Right
+  its end. Delete Column removes the picked cell's column, refused while an
+  element sits only in it, as Delete Row is for a row; with no cell picked or
+  one column left it is off and says why. The bar
   sits flush on the row's top edge at its right end and is part of the row's
   hover area, so moving the pointer up from the row into the bar keeps it
   open (on the row's lower edge it stays closed); it draws over the column
   labels under it, whose exact values are also in the Grid tab; its text is
   13 px.
-- **Grid tab** (`grid-map.tsx`): **Grid actions** on top, then the
-  **Layout map**. Actions: **Show grid lines** and **Snap to grid** (Alt while
-  dragging flips it; dropping with snap off makes the element Free there);
-  the picked cells' Merge, Split merged cell, Merge down / Unmerge down and
-  Unstack; the active row's exact height and column %, "+ Column", remove a
-  column, "Split a cell ▾", its stack rows, Remove row and its quick actions
-  (without a second "+ Column"); one-line hints say what Merge down
+- **Grid tab** (`grid-map.tsx`): the grid of whatever is selected, under its
+  name (`gridFor`): a selected organizer's own grid ("Grid: Event details"),
+  the grid a selected field box or cell sits on, and with nothing selected the
+  page's own ("Grid: Page grid"). **Grid actions** on top, then the
+  **Layout map**. Actions: **Show grid lines**;
+  the selected cells' Merge Cells (any block of cells that lines up, across
+  rows and columns: `mergeArea`; off with its reason otherwise), Split Merged
+  Cell (back into every cell it was made of), Merge Down / Unmerge Down
+  and Unstack; the active row's exact height and column %, remove a column,
+  "Split a cell ▾", its stack rows (each with Add Column), Remove row and the
+  same quick actions as its bar; one-line hints say what Merge Down
   and Split a cell do;
   "+ Add row" (180 px). The map draws the grid small, row by row (0.14 of the
   row heights, at least 26 px), each cell showing its element's title. A click
   selects the element on the page (a selection on the page shows in the map),
-  Shift-click adds one; on empty cells a click picks the cell and Shift-click
-  picks the run in its row. Dragging an element onto a cell or between rows
-  moves it by the drop rules, one undo step. The active row is the
-  selection's or picked cell's, else the row last clicked in the map.
+  Shift-click adds one; on empty cells a click picks the cell, and Shift-click
+  or a drag from it picks the block of cells between. Dragging an element onto
+  a cell or between rows moves it by the drop rules, one undo step. The active
+  row is the selection's or picked cell's, else the row last clicked in the map.
+- **Quick Actions** (`edit-actions.tsx`): a round button at the bottom centre
+  of the page, where the action bar sits outside edit mode, drawn with its
+  buttons. Open, it has **Grid**, **Add Content**, **Styling**, **Delete
+  Selected** and **Close**, icons only: the name shows on hover, on keyboard
+  focus and to screen readers. The first three open a second bar above. Grid:
+  Add Row Above / Below, Add Column Left / Right, Delete Row, Delete Column,
+  Merge Cells and Split Cell (a merged cell back into its cells, else a cell
+  into a stack of two), on the Grid tab's grid and the selected cells
+  (`gridSteps`); with no cell selected a row goes at the top or bottom and a
+  column on the first row with room. Add Content: the Add tab's pieces, into the
+  selected cell, else the first empty one of the grid the Add tab adds to.
+  Styling: Background, Border, Spacing and Alignment open that control of the
+  selection in the Inspector (`controlTabs`; only a table's column has an
+  alignment of its own). Delete Selected asks first, as every Delete does. The
+  selection's inspector tells it what applies (`InspectorPortal`'s `removal`
+  and tabs); what can't is dimmed, with the reason under its name. The page has
+  room under it, so its last row scrolls clear.
 - **Whole page**: the top bar's center has **Fit content** (every
   row as tall as its tallest content, measured on the canvas; a merged-down
   cell counts across its span) and **Equal columns** (every row splits its
@@ -1033,10 +1091,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   per-type drawings.
 - **Move**: drag the element or its toolbar's Move (a taken cell swaps); Space
   picks up (Enter too, for an element with nothing inside; Enter otherwise
-  steps in), arrow keys move, Enter drops, Esc cancels. A free element drags
-  inside its cell, resizes from eight handles (5% minimum), lines up on pink
-  guides within 4 px (Alt turns that off), nudges with the arrow keys (0.5%,
-  Shift 5%) and has Bring forward / Send back.
+  steps in), arrow keys move, Enter drops, Esc cancels.
 
 ### The editor panel's Add and Deleted tabs
 
@@ -1044,7 +1099,7 @@ Each page grid registers its `PageTools` (nested grids too).
 
 - **Add**: search; All / Organizers / Content; organizers Card, Note, Fields
   and Table; content Heading, Text, Button, List and Divider. Drag an
-  organizer or Divider onto an empty cell, a cell of free elements or between
+  organizer or Divider onto a cell or between
   two rows (a new 180 px row), or click it and pick a cell or "New row at
   bottom"; an empty cell's "+" offers the same. Content goes into the selected
   or dropped-on organizer; dropped on the page it comes in a new Card ("Card
@@ -1297,21 +1352,24 @@ Each page grid registers its `PageTools` (nested grids too).
 ## Tests
 
 - Model and helpers: `tests/settings/page-grid.test.ts`, `card-grid.test.ts`,
-  `free-placement.test.ts`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
+  `snapped-pieces.test.ts`, `merge-area.test.ts` (selecting and merging a block
+  of cells), `grid-for-selection.test.ts`, `cell-drag.test.tsx`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
   `organizers.test.ts` (version 7 conversion, titles, wrapping),
   `grid-drop-merge-down.test.ts` (drop rules, merge down, Equal columns and
   Fit content), `page-defaults.test.ts` (resolution order, own looks, saved
   Advanced text),
   `multi-select.test.ts`, `show-when.test.ts`, `layout.test.ts`,
   `layout-deletion.test.ts`, `layout-editability.test.ts`, `table-filters.test.ts`,
+  `filter-bar-editing.test.tsx`,
   `navigation-layout.test.ts`, `edit-history.test.ts`.
-- Controls and looks: `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
+- Controls and looks: `row-actions.test.tsx`, `edit-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
   `layout-blocks.test.ts`, `spacing-presets.test.tsx`, `layout-spacing.test.tsx`,
   `card-builder.test.tsx`, `record-edit-boxes.test.tsx`.
 - Playwright (`tests/e2e/settings/`): `editor-shell.spec.ts`,
   `page-grid-render.spec.ts`, `page-grid-editor.spec.ts`,
-  `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `free-placement.spec.ts`,
+  `row-actions.spec.ts`, `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `page-columns.spec.ts`,
+  `grid-selection.spec.ts`, `edit-actions.spec.ts`,
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
   `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid

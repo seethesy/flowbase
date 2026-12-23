@@ -1,11 +1,12 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { usePermissions } from "../../app/permissions";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { T, useCopy } from "../../app/copy";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorText, FilterBar, PageHeader, Tabs } from "../../components/shared";
+import { useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
 import { eventStatuses, pastEventStatuses, type EventPeriod, type EventStatus } from "../../../shared/core-records";
@@ -43,6 +44,8 @@ function PeriodEvents({ period }: { period: EventPeriod }) {
 export function PastEventsPage() {
   const [params, setParams] = useSearchParams();
   const period: EventPeriod = params.get("view") === "lost" ? "lost" : "past";
+  const show = (next: string) => setParams(next === "lost" ? { view: "lost" } : {});
+  const filters = useFilterSet({ view: [period, show, "past"] });
   const showLabel = useCopy("sales.past-events.show", "Show");
   return (
     <>
@@ -52,13 +55,13 @@ export function PastEventsPage() {
           : <T id="sales.lost-events.subtitle">Events dated before today that never reached Closed or were marked Lost, newest first.</T>} />
       <PageGrid pageKey="sales.past-events">
         <Block id="table" name="Past events table" h={24}>
-          <FilterBar actionsOf="events.event-table" views={false}>
-            <LayoutItem id="sales.past-events.show-filter" name="Show"><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
+          <FilterBar state={filters} clear={false} actionsOf="events.event-table" views={false}>
+            <FilterItem id="sales.past-events.show-filter" name="Show" keys={["view"]}><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
               options={[
                 { value: "past", label: <T id="sales.past-events-views.past">Past</T> },
                 { value: "lost", label: <T id="sales.past-events-views.lost">Lost</T> },
               ]}
-              onValueChange={(next) => setParams(next === "lost" ? { view: "lost" } : {})} /></LayoutItem>
+              onValueChange={show} /></FilterItem>
           </FilterBar>
           <PeriodEvents key={period} period={period} />
         </Block>

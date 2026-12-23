@@ -25,11 +25,16 @@ export function DeleteLayoutButton({ name, onDelete, permanent = false, label, w
     <button type="button" className={permanent ? "layout-delete layout-delete--permanent" : label ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={label ?? `${permanent ? "Delete forever" : "Delete"} ${name}`} onClick={() => setOpen(true)}>
       {permanent ? "Delete forever" : label ? <><Trash2 size={14} /> {label}</> : <Trash2 size={14} />}
     </button>
-    <ConfirmationDialog confirmLabel="Confirm" cancelLabel="Cancel" description="Changes apply when you save the layout." open={open} onClose={() => setOpen(false)} title={`${permanent ? "Delete forever" : "Delete"} ${name}?`}
-      onConfirm={() => { onDelete(); setOpen(false); }}>
+    <DeleteLayoutDialog open={open} name={name} permanent={permanent} warning={warning} onClose={() => setOpen(false)} onDelete={onDelete} />
+  </>;
+}
+export function DeleteLayoutDialog({ open, name, onDelete, onClose, permanent = false, warning }: { open: boolean; name: string; onDelete: () => void; onClose: () => void; permanent?: boolean; warning?: string }) {
+  return (
+    <ConfirmationDialog confirmLabel="Confirm" cancelLabel="Cancel" description="Changes apply when you save the layout." open={open} onClose={onClose} title={`${permanent ? "Delete forever" : "Delete"} ${name}?`}
+      onConfirm={() => { onDelete(); onClose(); }}>
       {permanent ? "This can't be undone. Built-in items return only through Reset this page to the original." : `${warning ? `${warning} ` : ""}Delete ${name} from this layout? You can restore it from the Deleted panel.`}
     </ConfirmationDialog>
-  </>;
+  );
 }
 const ElementChrome = lazy(() => import("./element-chrome").then((module) => ({ default: module.HeaderChrome })));
 // A heading's name in the breadcrumb: "Proposals header" reads "Proposals title".

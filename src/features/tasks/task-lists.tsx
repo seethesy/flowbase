@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { ClipboardList } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -92,7 +93,11 @@ export function TaskList() {
   const changeList = (field: "type" | "status" | "overseerId" | "eventId", values: string[]) =>
     setFilter({ ...filter, [field]: values.join(",") || undefined });
   // What Clear resets; the saved views are the server's.
-  const filters: FilterState = { value: filter, empty: {}, apply: (value) => setFilter(filterFrom(new URLSearchParams(value as Record<string, string>))) };
+  const filters: FilterState = {
+    value: filter,
+    empty: {},
+    apply: (value) => setFilter(filterFrom(new URLSearchParams(Object.entries(value).filter((entry): entry is [string, string] => Boolean(entry[1]))))),
+  };
   // The same Saved views menu as Leads, still kept on the server.
   const savedViews = (
     <SavedViewsMenu views={views.data ?? []} current={matchingView?.id}
@@ -143,48 +148,64 @@ export function TaskList() {
       {/* the filters sit in the task table; its server-kept saved
           views are on the right of the filter row. */}
       <FilterBar table="tasks.all.table" state={filters} views={false} actions={savedViews}>
-        <Dropdown
-          aria-label="Whose tasks"
-          value={filter.mine ?? ""}
-          onChange={(e) => change("mine", e.target.value)}
-        >
-          <option value="">Everyone's</option>
-          <option value="true">Mine</option>
-        </Dropdown>
-        <MultiFilter label="Type" value={taskFilterValues(filter.type)} onChange={(values) => changeList("type", values)}
-          options={taskTypes.map((option) => ({ value: option, label: taskTypeLabels[option] }))} />
-        <MultiFilter label="Assignee"
-          value={[...(filter.unassigned ? ["none"] : []), ...taskFilterValues(filter.assigneeId)]}
-          onChange={(values) => setFilter({
-            ...filter,
-            assigneeId: values.filter((value) => value !== "none").join(",") || undefined,
-            unassigned: values.includes("none") ? "true" : undefined,
-          })}
-          options={[{ value: "none", label: "Unassigned" }, ...staff.map((member) => ({ value: member.id, label: member.name }))]} />
-        <MultiFilter label={managerFilterLabel} value={taskFilterValues(filter.overseerId)} onChange={(values) => changeList("overseerId", values)}
-          options={staff.map((member) => ({ value: member.id, label: member.name }))} />
-        <MultiFilter label="Event" value={taskFilterValues(filter.eventId)} onChange={(values) => changeList("eventId", values)}
-          options={events.map((option: FlowEvent) => ({ value: option.id, label: `${option.title} (${formatBusinessDate(option.date)})` }))} />
-        <Dropdown
-          aria-label="Due"
-          value={filter.due ?? ""}
-          onChange={(e) => change("due", e.target.value)}
-        >
-          <option value="">Any due date</option>
-          {taskDueBuckets.map((option) => (
-            <option key={option} value={option}>
-              {taskDueBucketLabels[option]}
-            </option>
-          ))}
-        </Dropdown>
+        <FilterItem id="mine" name="Whose tasks">
+          <Dropdown
+            aria-label="Whose tasks"
+            value={filter.mine ?? ""}
+            onChange={(e) => change("mine", e.target.value)}
+          >
+            <option value="">Everyone's</option>
+            <option value="true">Mine</option>
+          </Dropdown>
+        </FilterItem>
+        <FilterItem id="type" name="Type">
+          <MultiFilter label="Type" value={taskFilterValues(filter.type)} onChange={(values) => changeList("type", values)}
+            options={taskTypes.map((option) => ({ value: option, label: taskTypeLabels[option] }))} />
+        </FilterItem>
+        <FilterItem id="assignee" name="Assignee" keys={["assigneeId", "unassigned"]}>
+          <MultiFilter label="Assignee"
+            value={[...(filter.unassigned ? ["none"] : []), ...taskFilterValues(filter.assigneeId)]}
+            onChange={(values) => setFilter({
+              ...filter,
+              assigneeId: values.filter((value) => value !== "none").join(",") || undefined,
+              unassigned: values.includes("none") ? "true" : undefined,
+            })}
+            options={[{ value: "none", label: "Unassigned" }, ...staff.map((member) => ({ value: member.id, label: member.name }))]} />
+        </FilterItem>
+        <FilterItem id="manager" name="Manager" keys={["overseerId"]}>
+          <MultiFilter label={managerFilterLabel} value={taskFilterValues(filter.overseerId)} onChange={(values) => changeList("overseerId", values)}
+            options={staff.map((member) => ({ value: member.id, label: member.name }))} />
+        </FilterItem>
+        <FilterItem id="event" name="Event" keys={["eventId"]}>
+          <MultiFilter label="Event" value={taskFilterValues(filter.eventId)} onChange={(values) => changeList("eventId", values)}
+            options={events.map((option: FlowEvent) => ({ value: option.id, label: `${option.title} (${formatBusinessDate(option.date)})` }))} />
+        </FilterItem>
+        <FilterItem id="due" name="Due">
+          <Dropdown
+            aria-label="Due"
+            value={filter.due ?? ""}
+            onChange={(e) => change("due", e.target.value)}
+          >
+            <option value="">Any due date</option>
+            {taskDueBuckets.map((option) => (
+              <option key={option} value={option}>
+                {taskDueBucketLabels[option]}
+              </option>
+            ))}
+          </Dropdown>
+        </FilterItem>
         {/* None chosen: the open tasks, and the done ones with Include done. */}
-        <MultiFilter label="Status" value={taskFilterValues(filter.status)} onChange={(values) => changeList("status", values)}
-          options={taskStatuses.map((option) => ({ value: option, label: taskStatusLabels[option] }))} />
+        <FilterItem id="status" name="Status">
+          <MultiFilter label="Status" value={taskFilterValues(filter.status)} onChange={(values) => changeList("status", values)}
+            options={taskStatuses.map((option) => ({ value: option, label: taskStatusLabels[option] }))} />
+        </FilterItem>
         {!filter.status && (
-          <label className="checkbox-filter">
-            <RoundCheck checked={Boolean(filter.includeDone)} onChange={(e) => change("includeDone", e.target.checked ? "true" : "")} />
-            <T id="task-lists.task-list.include-done">Include done</T>
-          </label>
+          <FilterItem id="include-done" name="Include done" keys={["includeDone"]}>
+            <label className="checkbox-filter">
+              <RoundCheck checked={Boolean(filter.includeDone)} onChange={(e) => change("includeDone", e.target.checked ? "true" : "")} />
+              <T id="task-lists.task-list.include-done">Include done</T>
+            </label>
+          </FilterItem>
         )}
       </FilterBar>
       {list.error ? (

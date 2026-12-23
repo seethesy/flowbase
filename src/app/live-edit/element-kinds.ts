@@ -1,7 +1,7 @@
 import { builtinCards, recordPages, type LayoutBlock, type LayoutBox } from "../../../shared/layout";
 import { blockParts } from "../../../shared/layout-editability";
 import { cardOrganizerKind, type OrganizerKind } from "../../../shared/organizers";
-import type { SelectionKind } from "./editor-context";
+import type { SelectionKind, StyleControl } from "./editor-context";
 import type { TextKind } from "../../../shared/text-style";
 
 // One description per element, independent of the saved layout format. The
@@ -23,12 +23,12 @@ const full: InspectorTabId[] = ["content", "layout", "style", "visibility"];
 // An organizer with an inner grid edits it in its own Grid tab.
 const organizer: InspectorTabId[] = ["content", "layout", "grid", "style", "visibility"];
 const inline: InspectorTabId[] = ["content", "style", "visibility"];
-const gridActions = ["edit", "move", "lock", "hide", "forward", "back", "delete"];
+const gridActions = ["edit", "move", "lock", "hide", "delete"];
 const surface = ["fill", "text", "border", "corners", "spacing", "accent"];
 const cardStyles = [...surface, "shadow", "presets", "titleSize"];
 const boxStyles = [...surface, "shadow", "presets"];
 const page = { tabs: full, actions: gridActions, style: "card" as const, styles: cardStyles };
-const box = { tabs: full, actions: ["edit", "move", "lock", "forward", "back", "delete"], style: "box" as const, styles: boxStyles };
+const box = { tabs: full, actions: ["edit", "move", "lock", "delete"], style: "box" as const, styles: boxStyles };
 const entry = (name: string, style: StyleKind, tabs: readonly InspectorTabId[], actions: readonly string[], text?: TextKind): ElementDescription =>
   ({ name, style, tabs, actions, styles: style === "card" ? cardStyles : style === "box" ? boxStyles : style === "button" ? [...surface.filter((option) => option !== "accent"), "buttonShape", "buttonSize", "buttonColors"] : surface, text });
 // S, M and L on the mini toolbar of every text.
@@ -47,7 +47,7 @@ export const elementKinds = {
   glance: { ...entry("At a glance", "card", ["content", "layout", "visibility"], gridActions), styles: [] },
   "table-card": entry("Table", "card", full, gridActions),
   box: entry("Box", "box", full, gridActions),
-  field: entry("Field box", "box", full, ["move", "lock", "hide", "forward", "back", "delete"]),
+  field: entry("Field box", "box", full, ["move", "lock", "hide", "delete"]),
   heading: { ...entry("Heading", "inline", inline, sized(["words", "style", "delete"]), "heading"), page: { ...page, actions: sized(gridActions) }, box: { ...box, actions: sized(box.actions) } },
   text: { ...entry("Text", "inline", ["content", "visibility"], sized(["words", "delete"]), "body"), page: { ...page, actions: sized(gridActions) }, box: { ...box, actions: sized(box.actions) } },
   subheading: entry("Subheading", "inline", ["content", "visibility"], sized(["words", "delete"]), "subheading"),
@@ -70,6 +70,18 @@ export type ElementContext = "page" | "box";
 export function describeElement(kind: ElementKind, context?: ElementContext): ElementDescription {
   const description: ElementDescription = elementKinds[kind];
   return { ...description, ...(context && description[context]) };
+}
+// The tab each look control of an element is in, by the tabs it draws. A card or
+// box on a grid has its spacing in the Layout tab (`spacingIn`); a table column
+// has its alignment in Content, and nothing else has one of its own.
+export function controlTabs(kind: ElementKind, context: ElementContext | undefined, drawn: readonly InspectorTabId[], spacingIn: InspectorTabId = "style"): Partial<Record<StyleControl, InspectorTabId>> {
+  const { styles } = describeElement(kind, context);
+  return {
+    ...(drawn.includes("style") && styles.includes("fill") && { background: "style" }),
+    ...(drawn.includes("style") && styles.includes("border") && { border: "style" }),
+    ...(drawn.includes(spacingIn) && styles.includes("spacing") && { spacing: spacingIn }),
+    ...(kind === "column" && drawn.includes("content") && { align: "content" }),
+  };
 }
 // A wording key ("proposals.library.search.placeholder") is never a
 // name the Admin reads: an element labelled with one is named by its kind.

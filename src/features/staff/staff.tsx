@@ -243,11 +243,13 @@ export function StaffDirectory() {
       <Block id="list" name="List" h={24}>
       {/* the Admin adds, hides and reorders these filters in live edit. */}
       <FilterBar table="staff.staff-directory" state={filters}>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={searchNameOrEmailPlaceholder} copyId="staff.staff-directory.search-name-or-email.placeholder"
-        />
+        <FilterItem id="search" name="Search">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={searchNameOrEmailPlaceholder} copyId="staff.staff-directory.search-name-or-email.placeholder"
+          />
+        </FilterItem>
         <FilterItem id="position" name="Position">
         <MultiFilter label="Position" options={positions.map((option) => ({ value: option, label: option }))} value={position} onChange={setPosition} />
         </FilterItem>
@@ -262,16 +264,18 @@ export function StaffDirectory() {
         <FilterItem id="drives" name="Drives">
         <MultiFilter label="Drives" options={yesNoFilterOptions} value={drives} onChange={setDrives} />
         </FilterItem>
-        <FilterItem id="has-car" name="Has a car">
+        <FilterItem id="has-car" name="Has a car" keys={["hasCar"]}>
         <MultiFilter label="Has a car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
         </FilterItem>
-        <label className="checkbox-filter">
-          <RoundCheck
-            checked={inactive}
-            onChange={(e) => setInactive(e.target.checked)}
-          />
-          <T id="staff.staff-directory.show-inactive">Show inactive</T>
-        </label>
+        <FilterItem id="show-inactive" name="Show inactive" keys={["inactive"]}>
+          <label className="checkbox-filter">
+            <RoundCheck
+              checked={inactive}
+              onChange={(e) => setInactive(e.target.checked)}
+            />
+            <T id="staff.staff-directory.show-inactive">Show inactive</T>
+          </label>
+        </FilterItem>
         <span className="result-count"><T id="staff.staff-directory.staff-2" values={{ dataCount: data.length }}>{"{dataCount} staff"}</T></span>
       </FilterBar>
 

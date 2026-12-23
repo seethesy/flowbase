@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -8,10 +8,9 @@ import {
   blockShown,
   coveredSpans,
   downAt,
-  getLine,
   gridTemplate,
   inStack,
-  sameLine,
+  MAX_GRID_COLUMNS,
   sameSlot,
   slotAt,
   slotKey,
@@ -25,8 +24,13 @@ import {
 import {
   addColumn,
   addRow,
+  areaCells,
+  cellAt,
+  cellsRun,
   dropBlock,
-  mergeCells,
+  isMerged,
+  mergeArea,
+  mergeAreaProblem,
   mergeDown,
   mergeDownProblem,
   occupants,
@@ -35,14 +39,15 @@ import {
   setColumnShare,
   setLineHeight,
   splitIntoStack,
+  splitMerged,
   unmergeDown,
-  unmergeRegion,
   unstack,
   type DropTarget,
 } from "../../../shared/page-grid-edit";
 import { useEditor, type GridHandle } from "./editor-context";
-import { cellCrumb, contentHeight, pct, rowActions, rowElement } from "./grid-canvas";
+import { cellCount, cellCrumb, contentHeight, pct, rowElement } from "./grid-canvas";
 import { Choice } from "./inspector-controls";
+import { RowActionButtons, rowActions, rowFull } from "./row-actions";
 
 // The Grid tab, for the page's grid in the editor panel and for an
 // organizer's inner grid in its inspector. One actions section on top (add a
@@ -52,7 +57,9 @@ import { Choice } from "./inspector-controls";
 // element's title. In the map a click selects an element on the page (and a
 // selection on the page shows in the map), Shift-click adds one, and dragging
 // one onto a cell, or between rows, moves it by the page's drop rules,
-// one undo step each. The active row is the selection's (or the
+// one undo step each. A drag from an empty cell to another selects the cells
+// of the block between them, as Shift-clicking the far one does, and Merge
+// Cells makes them one. The active row is the selection's (or the
 // picked cell's), else the row last clicked in the map. Edit chrome: its
 // wording isn't wrapped in <T>.
 
@@ -64,7 +71,7 @@ const mapRowPx = (line: GridLine) => Math.max(MAP_ROW_MIN, Math.round(line.heigh
 const gapNames: Record<BoxGap, string> = { compact: "Compact", fit: "Fit", spacious: "Spacious" };
 
 // `heading`: what the panel is the grid of, in words ("Inside this card");
-// else the grid's own label.
+// else the name of the organizer it belongs to, or the grid's own label.
 export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandle; gap?: { value: BoxGap; onChange: (gap: BoxGap) => void }; prefs?: boolean; heading?: string }) {
   const editor = useEditor();
   // The row last clicked in the map, and the cell held then: a row clicked
@@ -72,15 +79,19 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
   const [mapRow, setMapRow] = useState<{ y: number; held: string }>({ y: 0, held: "" });
   const doc = grid.doc;
   const rows = doc.grid.rows;
-  const picked = editor?.pick?.gridKey === grid.key ? editor.pick.slot : null;
+  const pick = editor?.pick?.gridKey === grid.key ? editor.pick : null;
+  const cells = pick ? areaCells(doc.grid, pick.slot, pick.to) : [];
+  const anchor = pick ? cellAt(doc.grid, pick.slot) : undefined;
   const selected = editor?.selection?.gridKey === grid.key ? editor.selection.slot : undefined;
-  const cell = picked ?? selected ?? null;
+  // The picked cells of the first one's row act together in the row's controls.
+  const cell = (anchor && cellsRun(cells, anchor)) ?? selected ?? null;
   const held = cell ? JSON.stringify(cell) : "";
   const y = Math.min(cell && mapRow.held !== held ? cell.y : mapRow.y, rows.length - 1);
   const row = rows[y];
   const run = (result: GridResult<GridDoc>) => grid.run(result);
   const rowCell = cell && cell.y === y && !inStack(cell) ? cell : null;
-  const merge = cell ? getLine(doc.grid, cell)?.merges.find((m) => m.x === cell.x && m.w === cell.w) : undefined;
+  const noMerge = mergeAreaProblem(doc, cells, grid.names);
+  const merged = cell && cells.length < 2 && isMerged(doc.grid, cell) ? cell : null;
   const down = rowCell ? downAt(doc.grid, rowCell) : undefined;
   const stack = cell && inStack(cell) ? row?.stacks.find((each) => each.x === cell.at) : undefined;
   const where = cell
@@ -89,31 +100,28 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
   return (
     <div className="editor-grid-panel">
       <section className="editor-grid-actions" aria-label="Grid actions">
-        <p className="editor-grid-of">{heading ?? `Grid: ${grid.label}`}</p>
+        <p className="editor-grid-of">{heading ?? `Grid: ${grid.title ?? grid.label}`}</p>
         {prefs && editor && (
           <div className="editor-grid-prefs">
             <label className="editor-switch">
               <RoundCheck role="switch" checked={editor.prefs.gridLines} onChange={(event) => editor.setPrefs({ gridLines: event.target.checked })} />
               <span>Show grid lines</span>
             </label>
-            <label className="editor-switch">
-              <RoundCheck role="switch" checked={editor.prefs.snap} onChange={(event) => editor.setPrefs({ snap: event.target.checked })} />
-              <span>Snap to grid</span>
-            </label>
           </div>
         )}
         <div className="editor-pick" role="group" aria-label="Picked cells">
-          <span>{cell ? `Picked: ${where}` : "Click a cell in the map (Shift-click another in its row to merge them)."}</span>
+          <span>{cells.length > 1 ? cellCount(cells.length) : cell ? `Picked: ${where}` : "No cell selected."}</span>
+          <span>Drag across the map or the page to select a block of cells.</span>
           <div className="editor-grid-buttons">
-            <Button variant="outline" disabled={!picked || picked.w < 2 || Boolean(merge)} onClick={() => picked && run(mergeCells(doc, picked, grid.names))}>
-              Merge
+            <Button variant="outline" disabled={Boolean(noMerge)} title={noMerge} onClick={() => run(mergeArea(doc, cells, grid.names))}>
+              Merge Cells
             </Button>
-            <Button variant="outline" disabled={!merge} onClick={() => cell && run(unmergeRegion(doc, cell, grid.names))}>
-              Split merged cell
+            <Button variant="outline" disabled={!merged} title={merged ? undefined : "Pick a merged cell first."} onClick={() => merged && run(splitMerged(doc, merged, grid.names))}>
+              Split Merged Cell
             </Button>
             {down ? (
               <Button variant="outline" onClick={() => rowCell && run(unmergeDown(doc, rowCell, grid.names))}>
-                Unmerge down
+                Unmerge Down
               </Button>
             ) : (
               <Button
@@ -122,7 +130,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
                 title={rowCell ? mergeDownProblem(doc, rowCell, grid.names) : "Pick a cell first."}
                 onClick={() => rowCell && run(mergeDown(doc, rowCell, grid.names))}
               >
-                Merge down
+                Merge Down
               </Button>
             )}
             {stack ? (
@@ -131,9 +139,10 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
               </Button>
             ) : null}
           </div>
+          {cells.length > 1 && noMerge && <span>{noMerge}</span>}
         </div>
         {/* the two actions named in jargon, each in one line. */}
-        <p className="muted layout-inspector-hint editor-grid-hint">Merge down: the picked cell takes in the cell below it.</p>
+        <p className="muted layout-inspector-hint editor-grid-hint">Merge Down: the picked cell takes in the cell below it.</p>
         {row && (
           <div className="editor-grid-active" role="group" aria-label={`Row ${y + 1}`}>
             <LineControls grid={grid} refAt={{ y }} line={row} title={`Row ${y + 1}`} />
@@ -147,7 +156,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
                 </div>
               ))}
             {stack && (
-              <Button variant="outline" onClick={() => run(addRow(doc, { y, at: stack.x }, stack.rows.length))}>
+              <Button variant="outline" onClick={() => run(addRow(doc, { y, at: stack.x }, stack.rows.length, undefined, grid.maxColumns))}>
                 + Stack row
               </Button>
             )}
@@ -160,16 +169,16 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
             <p className="muted layout-inspector-hint editor-grid-hint">Split a cell: one cell of this row becomes two, one above the other.</p>
             {/* the canvas bar's quick actions, for this row (Merge down is under Picked cells). */}
             <div className="editor-grid-row-quick" role="group" aria-label={`Row ${y + 1} quick actions`}>
-              {/* + Column is the row's own button above, once. */}
-              {rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y))).filter((action) => action.label !== "+ Column").map((action) => (
-                <Button key={action.label} variant="ghost" disabled={Boolean(action.disabled)} title={action.disabled} onClick={() => run(action.run())}>
-                  {action.label}
-                </Button>
-              ))}
+              <RowActionButtons
+                panel
+                actions={rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y)), cell ?? undefined, grid.maxColumns).filter((action) => !["Merge Down", "Unmerge Down"].includes(action.label))}
+                onRun={run}
+              />
             </div>
+            {grid.maxColumns < MAX_GRID_COLUMNS && <p className="muted layout-inspector-hint editor-grid-hint">{`A row here holds ${grid.maxColumns} columns at most.`}</p>}
           </div>
         )}
-        <Button variant="outline" onClick={() => run(addRow(doc, {}, rows.length))}>
+        <Button variant="outline" onClick={() => run(addRow(doc, {}, rows.length, undefined, grid.maxColumns))}>
           + Add row
         </Button>
         {gap && <Choice label="Gap" value={gap.value} options={boxGapOptions} names={gapNames} onChange={(value) => value && gap.onChange(value)} />}
@@ -181,7 +190,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
   );
 }
 
-// A row's (or a stack row's) height and columns, exactly; + Column.
+// A row's (or a stack row's) height and columns, exactly.
 function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: LineRef; line: GridLine; title: string }) {
   const name = refAt.sub !== undefined ? `Stack row ${refAt.sub + 1} in row ${refAt.y + 1}` : `Row ${refAt.y + 1}`;
   // A column is a % (basis points); a row's height is px.
@@ -207,6 +216,7 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
       onBlur={(event) => apply(event.currentTarget.value, current, change, px)}
     />
   );
+  const full = rowFull(line.cols.length, grid.maxColumns);
   return (
     <div className="editor-line" role="group" aria-label={name}>
       <span className="editor-line-title">{title}</span>
@@ -228,9 +238,13 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
           </span>
         ))}
       </span>
-      <Button variant="outline" aria-label={`Add a column to ${name.toLowerCase()}`} onClick={() => grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
-        + Column
-      </Button>
+      {/* A row's own columns are added with its quick actions below. */}
+      {refAt.sub !== undefined && (
+        <Button variant="outline" aria-label={`Add Column to ${name.toLowerCase()}`} aria-disabled={full ? true : undefined} title={full} onClick={() => !full && grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
+          <Plus size={13} aria-hidden="true" />
+          Add Column
+        </Button>
+      )}
     </div>
   );
 }
@@ -267,15 +281,26 @@ function SplitMenu({ grid, y }: { grid: GridHandle; y: number }) {
 // ---- The layout map ------------------------------------------------------------------
 
 type MapDrag = { id: string; x: number; y: number; moving: boolean; target: DropTarget | null };
+// A drag across cells, from an empty one.
+type MapSweep = { from: Slot; x: number; y: number; on: boolean; to?: Slot };
 
 function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: number; onRow: (y: number) => void }) {
   const editor = useEditor();
   const root = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<MapDrag | null>(null);
+  const [sweep, setSweep] = useState<MapSweep | null>(null);
+  // The click that ends a drag isn't a click on the cell it ends on.
   const dragged = useRef(false);
+  const noteDragged = () => {
+    dragged.current = true;
+    window.setTimeout(() => (dragged.current = false), 0);
+  };
   const doc = grid.doc;
   const selectedKeys = new Set([...(editor?.group ?? []).map((each) => each.key), ...(editor?.selection ? [editor.selection.key] : [])]);
-  const picked = editor?.pick?.gridKey === grid.key ? editor.pick.slot : null;
+  const pick = editor?.pick?.gridKey === grid.key ? editor.pick : null;
+  const pickedKeys = new Set((pick ? areaCells(doc.grid, pick.slot, pick.to) : []).map(slotKey));
+  // Cells, not an element, are what is selected in this grid.
+  const cellsHeld = Boolean(pick) && (!editor?.selection || editor.selection.kind === "cell" || editor.selection.key === grid.ownerKey);
   const preview = drag?.moving && drag.target ? dropBlock(doc, drag.id, drag.target, grid.names) : null;
 
   // Where the pointer is over the map: a cell, or the space between rows.
@@ -301,7 +326,7 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
     };
     const up = () => {
       if (drag.moving) {
-        dragged.current = true;
+        noteDragged();
         const item = doc.blocks.find((block) => block.id === drag.id);
         const target = drag.target;
         const still = target && "x" in target && item && sameSlot(slotOf(item), target as Slot);
@@ -320,6 +345,38 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
     };
   });
   useEffect(() => {
+    if (!sweep) return;
+    const move = (event: PointerEvent) => {
+      if (!sweep.on && Math.hypot(event.clientX - sweep.x, event.clientY - sweep.y) < 5) return;
+      const target = targetAt(event.clientX, event.clientY);
+      const to = target && "x" in target ? (target as Slot) : sweep.to;
+      if (to && !(sweep.to && sameSlot(sweep.to, to))) grid.pickCells?.(sweep.from, to);
+      setSweep({ ...sweep, on: true, to });
+    };
+    const end = () => {
+      if (sweep.on) noteDragged();
+      setSweep(null);
+    };
+    // Esc stops the drag and clears what it picked.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !sweep.on) return;
+      event.stopPropagation();
+      setSweep(null);
+      editor?.setPick(null);
+      if (editor?.selection?.kind === "cell") editor.select(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  });
+  useEffect(() => {
     if (preview && drag?.target) editor?.announce(preview.ok ? preview.outcome.message : preview.reason, !preview.ok);
     // The message follows the target.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -332,18 +389,10 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
       return;
     }
     onRow(slot.y);
-    if (id) {
-      grid.select?.(id, shift);
-      return;
-    }
-    // An empty cell is picked (Merge, Merge down); Shift-click another in its line picks the run between.
-    if (shift && picked && sameLine(picked, slot)) {
-      const x = Math.min(picked.x, slot.x);
-      editor?.setPick({ gridKey: grid.key, slot: { ...slot, x, w: Math.max(picked.x + picked.w, slot.x + slot.w) - x } });
-    } else {
-      editor?.select(null);
-      editor?.setPick({ gridKey: grid.key, slot });
-    }
+    // Shift-click picks the cells of the block from the picked one to this one.
+    if (shift && pick && (cellsHeld || !id)) grid.pickCells?.(pick.slot, slot);
+    else if (id) grid.select?.(id, shift);
+    else grid.pickCells?.(slot);
   };
   const cellView = (slot: Slot, style: CSSProperties): ReactNode => {
     const here = occupants(doc, slot).filter(blockShown);
@@ -353,7 +402,7 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
       ? `${title}${here.length > 1 ? ` and ${here.length - 1} more` : ""}`
       : `Empty cell, row ${slot.y + 1}, ${cellCrumb(slot).toLowerCase()}`;
     const selected = here.some((item) => selectedKeys.has(grid.itemKey?.(item.id) ?? item.id));
-    const pickedHere = Boolean(picked && sameSlot(picked, slot)) || Boolean(picked && sameLine(picked, slot) && slot.x >= picked.x && slot.x + slot.w <= picked.x + picked.w);
+    const pickedHere = pickedKeys.has(slotKey(slot));
     const target = isTarget(slot) ? (preview?.ok ? "ok" : "refused") : undefined;
     return (
       <button
@@ -362,13 +411,18 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
         className={`grid-map-cell${first ? " is-filled" : ""}`}
         style={style}
         aria-label={label}
-        aria-pressed={first ? selected : pickedHere}
+        aria-pressed={selected || pickedHere}
         data-map-slot={JSON.stringify(slot)}
         data-drop-target={target}
         data-carried={drag?.moving && first && drag.id === first.id ? "true" : undefined}
         title={label}
         onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
-          if (!first || event.button !== 0 || first.locked) return;
+          if (event.button !== 0) return;
+          if (!first) {
+            if (!event.shiftKey) setSweep({ from: slot, x: event.clientX, y: event.clientY, on: false });
+            return;
+          }
+          if (first.locked) return;
           setDrag({ id: first.id, x: event.clientX, y: event.clientY, moving: false, target: null });
         }}
         onClick={(event) => onCellClick(slot, first?.id, event.shiftKey)}
@@ -416,8 +470,8 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
   );
   return (
     <section className="editor-grid-map" aria-label="Layout map">
-      <p className="muted editor-hint">Click to select, Shift-click to add, drag onto a cell or between rows to move.</p>
-      <div ref={root} className={`grid-map${drag?.moving ? " is-moving" : ""}`} role="group" aria-label={`Layout map of ${grid.label}`}>
+      <p className="muted editor-hint">Click to select, Shift-click to add. Drag a filled cell to move it, or from an empty one to select cells.</p>
+      <div ref={root} className={`grid-map${drag?.moving ? " is-moving" : ""}${sweep?.on ? " is-sweeping" : ""}`} role="group" aria-label={`Layout map of ${grid.label}`}>
         {doc.grid.rows.map((row, y) => (
           <div key={`row-${y}`} className="grid-map-band">
             {gapView(y)}

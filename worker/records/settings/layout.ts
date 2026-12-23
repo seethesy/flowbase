@@ -5,7 +5,7 @@ import { eq, notInArray, sql } from "drizzle-orm";
 import { NAV_LAYOUT_KEY } from "../../../shared/navigation-layout";
 import { PALETTE_KEY } from "../../../shared/layout-palette";
 import type { Actor } from "../../../shared/access";
-import type { LayoutDoc, SavedLayout, StoredLayoutDoc } from "../../../shared/layout";
+import type { LayoutDoc, SavedLayout } from "../../../shared/layout";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { uiLayout } from "../../db/schema";
@@ -13,7 +13,9 @@ import { syncLayoutNotes } from "../notes/notes-docs";
 
 // Saved page layouts: one row per page, shared by everyone. No row
 // means the page's code default. Save and reset are audit-logged. A row saved
-// as version 1 to 5 reads as version 6; its next Save stores version 6.
+// as an older version, or without its tables or field boxes, reads as the
+// current shape (asLatest); its next Save stores that shape. Read a stored
+// layout through asLatest, never raw.
 
 type Row = typeof uiLayout.$inferSelect;
 const saved = (row: Row): NonNullable<SavedLayout> => ({
@@ -29,13 +31,14 @@ export async function getLayout(db: DbLike, pageKey: string): Promise<SavedLayou
 }
 
 // Every saved page layout (orphan report).
-export async function listLayouts(db: DbLike): Promise<{ pageKey: string; layout: StoredLayoutDoc }[]> {
+export async function listLayouts(db: DbLike): Promise<{ pageKey: string; layout: LayoutDoc }[]> {
   // The navigation arrangement and the saved colors
   // share the table but aren't page layouts.
-  return db
+  const rows = await db
     .select({ pageKey: uiLayout.pageKey, layout: uiLayout.layout })
     .from(uiLayout)
     .where(notInArray(uiLayout.pageKey, [NAV_LAYOUT_KEY, PALETTE_KEY]));
+  return rows.map((row) => ({ pageKey: row.pageKey, layout: asLatest(row.layout) }));
 }
 
 export async function saveLayout(db: Db, actor: Actor, pageKey: string, layout: LayoutDoc): Promise<SavedLayout> {
@@ -54,7 +57,7 @@ export async function saveLayout(db: Db, actor: Actor, pageKey: string, layout: 
       entityId: row.id,
       action: before ? "update" : "create",
       before: before ? { pageKey, layout: before.layout } : null,
-      after: { pageKey, layout, lifecycle: layoutLifecycleChanges(before?.layout ?? emptyLayout(), layout) },
+      after: { pageKey, layout, lifecycle: layoutLifecycleChanges(before ? asLatest(before.layout) : emptyLayout(), layout) },
     });
     // The page's Notes keep their notes docs in step.
     await syncLayoutNotes(tx, actor, pageKey, layout);

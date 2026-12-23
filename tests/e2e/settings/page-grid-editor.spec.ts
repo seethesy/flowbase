@@ -36,7 +36,7 @@ import { editorBar, select } from "../live-edit";
 // its own columns' percentages with dividers that change only that row; at its
 // left "Row N · <px>"; the Grid panel sets exact heights and columns, adds rows
 // and columns, splits a cell into a stack and merges within a row; Show grid
-// lines and Snap to grid last for the edit session; elements move by
+// lines lasts for the edit session; elements move by
 // drag or keyboard. Every edit applies at once (Undo takes it back).
 // The active row is highlighted and has quick actions.
 // The seeds are version 5 (rows as % of the screen); PUT stores them as px at
@@ -147,12 +147,11 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   await edit(page);
   // Read Client's row once the event's cards have loaded.
   await expect(editBlock(page, key, "client")).toBeVisible();
-  // Selecting a card points the Grid panel at the page's grid (the page also
+  // With nothing selected the Grid panel is on the page's grid (the page also
   // has card grids).
   const clientFrame = editBlock(page, key, "client");
   const rowNumber = Number(/row (\d+)/.exec((await clientFrame.getAttribute("aria-label")) ?? "")?.[1]);
-  await clientFrame.focus();
-  const panel = await openGridPanel(page);
+  const panel = await gridRow(page, rowNumber);
   await expect(panel.getByText("Grid: Page grid", { exact: true })).toBeVisible();
   await choose(panel.getByRole("combobox", { name: `Split a cell of row ${rowNumber} into a stack` }), { label: "Column 2" });
   await expect(editorBar(page).getByRole("status")).toContainText(`Split row ${rowNumber}, column 2 into a stack of 2 rows`);
@@ -171,12 +170,11 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
 });
 
-test("Show grid lines off hides the guides but keeps the selection outline; both toggles last for the session", async ({ page }) => {
+test("Show grid lines off hides the guides but keeps the selection outline, for the session", async ({ page }) => {
   await seed(page, rowsDoc([row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]));
   await edit(page);
   const panel = await openGridPanel(page);
   await panel.getByRole("switch", { name: "Show grid lines" }).uncheck();
-  await panel.getByRole("switch", { name: "Snap to grid" }).uncheck();
   await expect(page.locator(".layout-line-guides")).toHaveCount(0);
   await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
   const list = editBlock(page, KEY, "gallery");
@@ -187,7 +185,6 @@ test("Show grid lines off hides the guides but keeps the selection outline; both
   await edit(page);
   const again = await openGridPanel(page);
   await expect(again.getByRole("switch", { name: "Show grid lines" })).toBeChecked();
-  await expect(again.getByRole("switch", { name: "Snap to grid" })).toBeChecked();
   await expect(page.locator(".layout-line-guides").first()).toBeAttached();
 });
 
@@ -222,8 +219,10 @@ test("a cell's + adds a Card there; a refused edit says why without a preview st
   await page.getByRole("menu", { name: "Add to row 1, column 2" }).getByRole("menuitem", { name: "Card" }).click();
   // Content sits in a Card, so the cell's + offers organizers.
   await expect(editGrid(page, KEY).locator('[data-block-id^="card"]')).toHaveAttribute("aria-label", /row 1, column 2/);
-  // No Apply step anywhere; a refused removal says why.
+  // No Apply step anywhere; a refused removal says why. The new Card is
+  // selected, so its own grid shows until the page's empty space is clicked.
   const panel = await openGridPanel(page);
+  await expect(panel.getByText("Grid: Card", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Remove row 1" }).click();
   await expect(editorBar(page).getByRole("status")).toContainText("A grid keeps at least one row.");
   await expect(page.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0);
@@ -298,18 +297,19 @@ test("the active row's quick actions add a row, even its columns and refuse to d
   await edit(page);
   await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
   const bar = page.getByRole("toolbar", { name: "Row 1 actions" });
-  await bar.getByRole("button", { name: "Equal columns" }).click();
+  await bar.getByRole("button", { name: "Equal Columns" }).click();
   await expect(colLabels(page, 1)).toHaveText(["50%", "50%"]);
-  await bar.getByRole("button", { name: "+ Row below" }).click();
+  await bar.getByRole("button", { name: "Add Row" }).hover();
+  await bar.getByRole("menuitem", { name: "Below" }).click();
   await expect(editorBar(page).getByRole("status")).toContainText("180 px tall");
   await expect(editGrid(page, KEY).locator(".layout-line-guides:not(.is-sub)")).toHaveCount(3);
   // The new row is empty, with row 1's columns.
   await expect(colLabels(page, 2)).toHaveText(["50%", "50%"]);
-  await bar.getByRole("button", { name: "Delete row" }).click();
+  await bar.getByRole("button", { name: "Delete Row" }).click();
   await expect(editorBar(page).getByRole("status")).toContainText("Move Photo filters out of row 1 first.");
   // The same actions are in the Grid panel.
   const panel = await gridRow(page, 2);
-  await expect(panel.getByRole("group", { name: "Row 2 quick actions" }).getByRole("button", { name: "Fit content" })).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Row 2 quick actions" }).getByRole("button", { name: "Fit Content" })).toBeVisible();
   await save(page);
   const layout = await stored();
   expect(layout.grid.rows.map((r) => [r.height, r.cols])).toEqual([[225, [5000, 5000]], [180, [5000, 5000]], [225, [10000]]]);
