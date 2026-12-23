@@ -7,12 +7,11 @@ import {
   type EventCardState,
 } from "../../../shared/event-cards";
 import type { DbLike, Db } from "../../db/client";
-import { eventCardChoices, eventInfluencers, events, proposals, proposalVersions, eventDrinks } from "../../db/schema";
+import { eventCardChoices, eventInfluencers, events } from "../../db/schema";
 import { can } from "../../policy";
 import { businessDefaults } from "../beo/beo-parts";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
-import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
-import { indexBy } from "../core/paging";
+import { eventTabStates } from "./event-tab-changes";
 
 // Each event's own choice to show or hide its cards (the Cards
 // dropdown). Not in the event's History, so no audit row.
@@ -40,23 +39,7 @@ export async function hiddenCardsOfEvents(db: DbLike, eventIds: string[]): Promi
   const without = (...cards: (keyof EventCardChoices)[]) =>
     eventIds.filter((id) => cards.some((card) => choicesByEvent.get(id)![card] === undefined));
 
-  // The event override always wins; otherwise Drinks follows the active proposal.
-  const drinksIds = without("drinks");
-  if (drinksIds.length) {
-    const [actives, drinkRows] = await Promise.all([
-      db.select({ eventId: eventOfProposalSql, document: proposalVersions.document }).from(proposals)
-        .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-        .where(and(proposalsOfEvents(drinksIds), eq(proposals.active, true), isNull(proposals.archivedAt))),
-      db.select({ eventId: eventDrinks.eventId, value: eventDrinks.value }).from(eventDrinks).where(inArray(eventDrinks.eventId, drinksIds)),
-    ]);
-    const activeByEvent = indexBy(actives, (row) => row.eventId);
-    const drinksByEvent = indexBy(drinkRows, (row) => row.eventId);
-    for (const id of drinksIds) {
-      const active = activeByEvent.get(id);
-      const drinks = drinksByEvent.get(id);
-      choicesByEvent.get(id)!.drinks = Boolean(active && (active.document ? active.document.drinks.length : drinks?.value.packages.length || drinks?.value.custom?.length));
-    }
-  }
+  // The event override always wins.
   // With no choice, Poster shows on a marketing event only.
   // Influencers on a marketing event or one with someone tagged.
   const marketingIds = without("poster", "influencers");
@@ -79,10 +62,13 @@ export async function hiddenCardsOfEvents(db: DbLike, eventIds: string[]): Promi
 
 export async function getEventCards(db: Db, actor: Actor, eventId: string): Promise<EventCardState> {
   await findVisibleEvent(db, actor, eventId);
-  const [choices, hidden] = await Promise.all([eventCardChoicesOf(db, eventId), hiddenCardsOf(db, eventId)]);
+  const [choices, hidden, tabs] = await Promise.all([
+    eventCardChoicesOf(db, eventId), hiddenCardsOf(db, eventId), eventTabStates(db, actor, eventId),
+  ]);
   return {
     choices,
     hidden,
+    tabs,
     canEdit: can(actor, "events.write"),
   };
 }

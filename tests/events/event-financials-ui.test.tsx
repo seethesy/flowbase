@@ -3,13 +3,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "../../src/app/queryClient";
-import { EventFinancialsSection } from "../../src/features/events/event-financials";
+import { EventProfit } from "../../src/features/events/event-financials";
 import type { FlowEvent } from "../../shared/core-records";
 import type { CostLine, EventFinancials } from "../../shared/event-financials";
 import { fallbackSettings } from "../../shared/settings";
 import { TestAuth } from "../auth-provider";
 
-// The Financials card against an API that keeps what it is sent.
+// Revenue, Cost and Profit on the Financials card, against an API that keeps what it is sent.
 const eventId = "e0000000-0000-4000-8000-000000000881";
 const event = { id: eventId, title: "Synthetic gala", status: "finished" } as FlowEvent;
 let card: EventFinancials;
@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 const mount = () => render(
-  <TestAuth><QueryClientProvider client={queryClient}><MemoryRouter><EventFinancialsSection event={event} /></MemoryRouter></QueryClientProvider></TestAuth>,
+  <TestAuth><QueryClientProvider client={queryClient}><MemoryRouter><EventProfit event={event} /></MemoryRouter></QueryClientProvider></TestAuth>,
 );
 const type = (box: HTMLElement, text: string) => {
   fireEvent.change(box, { target: { value: text } });
@@ -49,7 +49,7 @@ const type = (box: HTMLElement, text: string) => {
 };
 const box = (name: string) => screen.getByTestId(`financials-${name}`);
 
-describe("the Financials card", () => {
+describe("revenue, cost and profit on the Financials card", () => {
   it("prefills the revenue from the invoice, keeps a typed one and follows the invoice again when cleared", async () => {
     mount();
     const revenue = await screen.findByRole("textbox", { name: "Revenue" });

@@ -6,7 +6,7 @@ import { LabelT, T } from "../../app/copy";
 import { LoadMore, usePagedList } from "../../app/paging";
 import { ErrorText, LoadingSkeleton, Section } from "../../components/shared";
 import { leadsApi } from "../../services/leads";
-import "../events/event-activity.css";
+import "./lead-history.css";
 
 // The lead page's History card: the lead's status changes (who or what moved
 // it, when and why) and its change history, newest first, for anyone who can
@@ -89,7 +89,7 @@ export function LeadHistorySection({ leadId, version }: {
       {statuses.error ? (
         <ErrorText message={statuses.error} />
       ) : (
-        <ul aria-label="Status history" className="event-activity-list">
+        <ul aria-label="Status history" className="lead-history-list">
           {statuses.data?.map((entry) => (
             <li key={entry.id}>
               <strong>
@@ -109,7 +109,7 @@ export function LeadHistorySection({ leadId, version }: {
       <LoadMore list={statuses} label={<T id="lead-detail.history.older-status-changes">Show older status changes</T>} />
       <h3><T id="lead-detail.history.changes">Changes</T></h3>
       {list.data.length ? (
-        <ul aria-label="Lead history" className="event-activity-list">
+        <ul aria-label="Lead history" className="lead-history-list">
           {list.data.map((entry) => {
             const changes = Object.entries(entry.changes);
             return (

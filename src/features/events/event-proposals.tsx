@@ -1,94 +1,11 @@
-import { SalespersonName } from "./event-salesperson";
-import { formatBusinessDateTime } from "../../../shared/time";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import type { FlowEvent } from "../../../shared/core-records";
-import { proposalPath, type Proposal } from "../../../shared/proposals";
+import type { Proposal } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/proposal-pricing";
-import { usePermissions } from "../../app/permissions";
-import { useResource } from "../../app/useResource";
-import {
-  Button,
-  LoadingSkeleton,
-  Section,
-  ErrorText,
-  RecordBubble,
-  rowOpenProps,
-} from "../../components/shared";
-import { proposalsApi } from "../../services/proposals";
-import { DeleteProposalButton } from "../sales/delete-proposal";
-import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
-import "./event-proposals.css";
 import { T } from "../../app/copy";
-
-// The event page's Proposals card: the proposals of the event's lead,
-// read-only. Each row opens the proposal's own page (/proposals/<id>). Proposals
-// are added, made active and deleted on the lead's page. The event's own signed contracts and
-// addendums are listed here too.
-
-const stamp = formatBusinessDateTime;
-
-export function EventProposalsSection({ event }: { event: FlowEvent }) {
-  // Proposals follow the lead's salesperson: a change of salesperson loads the
-  // rows again.
-  const list = useResource(["event-proposals", event.id, event.assignedSalespersonId ?? ""], () =>
-    proposalsApi.list(event.id),
-  );
-  const contracts = useResource(["event-contracts", event.id], () => proposalsApi.contracts(event.id));
-  const addendums = useResource(["event-addendums", event.id], () => proposalsApi.addendums(event.id));
-  const { can } = usePermissions();
-  const navigate = useNavigate();
-  if (list.error)
-    return (
-      <Section title={<T id="event-proposals.event-proposals-section.proposals">Proposals</T>}>
-        <ErrorText message={list.error} />
-      </Section>
-    );
-  if (!list.data) return <LoadingSkeleton />;
-  return (
-    <Section title={<T id="event-proposals.event-proposals-section.proposals">Proposals</T>}>
-      {list.data.length ? (
-        <ul className="proposal-list">
-          {list.data.map((proposal) => (
-            <ProposalRow key={proposal.id} proposal={proposal} readOnly onOpen={() => navigate(proposalPath(proposal.id))} />
-          ))}
-        </ul>
-      ) : (
-        <p className="muted"><T id="event-proposals.event-proposals-section.no-proposals-yet">No proposals yet.</T></p>
-      )}
-      {list.data.filter((proposal) => proposal.currentVersion).map((proposal) => (
-        <EventProposalPlan key={proposal.id} proposal={proposal} />
-      ))}
-      {contracts.data && contracts.data.length > 0 && <section><h3><T id="event-proposals.event-proposals-section.signed-contracts">Signed contracts</T></h3><ul>{contracts.data.map((contract) => <li key={contract.id}><T id="event-proposals.event-proposals-section.and" values={{ stamp: stamp(contract.signedAt), clientSigner: contract.clientSigner, salespersonSigner: contract.salespersonSigner }}>{"{stamp} · {clientSigner} and {salespersonSigner}"}</T></li>)}</ul></section>}
-      {addendums.data && addendums.data.length > 0 && <section aria-label="Addendums"><h3><T id="event-proposals.event-proposals-section.addendums">Addendums</T></h3><ul>{addendums.data.map((addendum) => <li key={addendum.id}>{addendum.signedAt ? <T id="event-proposals.event-proposals-section.signed" values={{ stamp: stamp(addendum.signedAt) }}>{"Signed {stamp}"}</T> : <T id="event-proposals.event-proposals-section.open-sent" values={{ stamp: stamp(addendum.sentAt) }}>{"Open · sent {stamp}"}</T>} · <RecordBubble kind="proposal" id={addendum.proposalId}><T id="event-proposals.event-proposals-section.proposal-version" values={{ proposalVersionId: addendum.proposalVersionId }}>{"Proposal version {proposalVersionId}"}</T></RecordBubble><T id="event-proposals.event-proposals-section.change-log-entries" values={{ count: addendum.changeIds.length }}>{" · {count} change log entries "}</T>{can("addendums.record") && !addendum.signedAt && <SignAddendum eventId={event.id} addendumId={addendum.id} onSigned={() => addendums.reload()} />}</li>)}</ul></section>}
-    </Section>
-  );
-}
-
-function SignAddendum({ eventId, addendumId, onSigned }: { eventId: string; addendumId: string; onSigned: () => void }) {
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [error, setError] = useState("");
-  return <form onSubmit={async (event) => {
-    event.preventDefault();
-    try { setError(""); await proposalsApi.signAddendum(eventId, addendumId, new Date(`${date}T12:00:00Z`).toISOString()); onSigned(); }
-    catch (cause) { setError((cause as Error).message); }
-  }}><input aria-label="Addendum signed date" type="date" required value={date} onChange={(event) => setDate(event.target.value)} /><Button type="submit"><T id="event-proposals.sign-addendum.record-signed">Record signed</T></Button>{error && <p role="alert">{error}</p>}</form>;
-}
-
-function EventProposalPlan({ proposal }: { proposal: Proposal }) {
-  const mapping = useResource(["proposal-mapping", proposal.id, proposal.currentVersion], () => proposalsApi.mapping(proposal.id));
-  if (!mapping.data) return null;
-  const plan = mapping.data;
-  return <section className="event-proposal-plan" aria-label={`${proposal.title} plan`}>
-    <h3><T id="event-proposals.event-proposal-plan.plan" values={{ title: proposal.title }}>{"{title} plan"}</T></h3>
-    <div className="proposal-plan-grid">
-      <div><strong><T id="event-proposals.event-proposal-plan.menu">Menu</T></strong><ul>{plan.lines.filter((line) => line.kind === "menu").map((line) => <li key={line.id}>{line.section && `${line.section}: `}{line.name}{line.quantity !== null && ` · ${line.quantity}`}{line.notes && ` · ${line.notes}`}</li>)}</ul></div>
-      <div><strong><T id="event-proposals.event-proposal-plan.rentals-decor-and-services">Rentals, decor and services</T></strong><ul>{plan.lines.filter((line) => ["rental", "decor", "service"].includes(line.kind)).map((line) => <li key={line.id}>{line.name}{line.quantity !== null && ` · ${line.quantity}`}</li>)}</ul></div>
-      <div><strong><T id="event-proposals.event-proposal-plan.staffing-slots">Staffing slots</T></strong><ul>{plan.staffing.map((line, index) => <li key={index}>{line.count} {line.position}</li>)}</ul></div>
-      <div><strong><T id="event-proposals.event-proposal-plan.payment-schedule">Payment schedule</T></strong><ul>{plan.paymentSchedule.map((line, index) => <li key={index}>{line.value}</li>)}</ul></div>
-    </div>
-  </section>;
-}
+import { rowOpenProps } from "../../components/shared";
+import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
+import { DeleteProposalButton } from "../sales/delete-proposal";
+import { SalespersonName } from "./event-salesperson";
+import "./event-proposals.css";
 
 // A proposal of a lead, wherever its lead's proposals are listed: its title and
 // salesperson, the Active chip or Make Active under them, its total and the
@@ -98,14 +15,11 @@ export function ProposalRow({
   onOpen,
   onDeleted,
   onActivated,
-  readOnly = false,
 }: {
   proposal: Proposal;
   onOpen: () => void;
   onDeleted?: () => void;
   onActivated?: () => void;
-  // Read only: no Make Active and no trash can.
-  readOnly?: boolean;
 }) {
   return (
     <li className="proposal-row proposal-row--openable" aria-label={proposal.title}
@@ -115,7 +29,7 @@ export function ProposalRow({
         <small><SalespersonName id={proposal.assignedSalesperson?.id ?? null} name={proposal.assignedSalesperson?.name} /></small>
         {proposal.active
           ? <span><ActiveProposalBadge /></span>
-          : !readOnly && <MakeActiveButton proposal={proposal} onChanged={() => onActivated?.()} />}
+          : <MakeActiveButton proposal={proposal} onChanged={() => onActivated?.()} />}
       </span>
       <span className="proposal-row-side">
         <span className="proposal-row-total">
@@ -124,7 +38,7 @@ export function ProposalRow({
             : <T id="event-proposals.proposal-row.budget" values={{ amount: formatCents(proposal.totalCents) }}>{"Budget: {amount}"}</T>}
         </span>
         {/* Shown only to whoever may delete it. */}
-        {!readOnly && <DeleteProposalButton icon proposal={proposal} onDeleted={() => onDeleted?.()} />}
+        <DeleteProposalButton icon proposal={proposal} onDeleted={() => onDeleted?.()} />
       </span>
     </li>
   );

@@ -222,7 +222,7 @@ export const proposalSchema = z.object({
   // The viewer may delete it (the Admin or the record's salesperson).
   canDelete: z.boolean().default(false),
   // The event's Active proposal (at most one per event), the one that
-  // drives its status, Event details link and BEO.
+  // drives its status, its event page's Proposal chip and its BEO.
   active: z.boolean().default(false),
   createdAt: timestamp,
   updatedAt: timestamp,

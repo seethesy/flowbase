@@ -8,12 +8,10 @@ import { eventsApi } from "../../services/core";
 const ALL = "__all__";
 
 // The "Cards" dropdown (opened from the page's More menu). Lists the cards this
-// viewer could see on the page (Event details is always shown and isn't
-// listed), by section; ticking or unticking one saves at once on the event, for
+// viewer could see on the page, by section; ticking or unticking one saves at once on the event, for
 // everyone who opens it. Only shown to users with events.write (the API refuses
 // others).
-// The menu sits in the page's More menu; its "Cards · 4 of 4" item
-// opens it (onClose: it closes again with its list).
+// It opens with its list and goes when the list closes (onClose).
 // `unavailable` cards are listed greyed with why: they can't show on
 // this event now (Canva designs with no design tagged), so they can't be
 // ticked and don't count.
@@ -68,7 +66,7 @@ export function EventCardsMenu({
         value={shown}
         openOnMount={onClose !== undefined}
         onOpenChange={onClose && ((open) => { if (!open) onClose(); })}
-        summary={<T id="events.event-cards-menu.summary" values={{ shown: shown.length, total: available.length }}>{"Cards · {shown} of {total}"}</T>}
+        summary={<T id="events.event-cards-menu.title">Cards</T>}
         options={[
           { value: ALL, label: allShown ? <T id="events.event-cards-menu.deselect-all">Deselect all</T> : <T id="events.event-cards-menu.select-all">Select all</T>, text: allShown ? "Deselect all" : "Select all" },
           ...cards.map((card) => unavailable.includes(card.id)

@@ -61,7 +61,7 @@ export function PaymentPage() {
             <th><T id="leads.payment.amount">Amount</T></th><th><T id="leads.payment.paid">Paid</T></th>
             <th><T id="leads.payment.balance">Balance</T></th></tr></thead>
           <tbody>{payments.data.map((row) => <tr key={`${row.type}:${row.id}`}>
-            <td><RecordBubble kind="event" id={row.eventId} to={`/events/${row.eventId}?tab=payments`}>{row.eventTitle}</RecordBubble></td><td>{row.clientName ?? "—"}</td>
+            <td><RecordBubble kind="event" id={row.eventId} to={`/events/${row.eventId}?tab=financials`}>{row.eventTitle}</RecordBubble></td><td>{row.clientName ?? "—"}</td>
             <td>{row.kind ? scheduleKindLabels[row.kind] : <T id="leads.payment.received">Received</T>}</td>
             <td>{row.dueDate ? formatBusinessDate(row.dueDate) : "—"}</td><td>{formatCents(row.amountCents)}</td>
             <td>{formatCents(row.paidCents)}</td><td>{formatCents(row.balanceCents)}</td>

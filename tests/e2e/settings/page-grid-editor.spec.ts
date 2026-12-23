@@ -142,15 +142,15 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const key = "events.detail";
   // The event's other cards join the right column of the lowest row
-  // of columns: the empty second row, so Client's cell stays a plain cell.
-  await seed(page, rowsDoc([row([6000, 4000], 4000), row([5000, 5000], 1000)], [builtin("event-details", 0, 0), builtin("client", 1, 0)]), `/#/events/${fallGala().id}`, key);
+  // of columns: the empty second row, so Staffing's cell stays a plain cell.
+  await seed(page, rowsDoc([row([6000, 4000], 4000), row([5000, 5000], 1000)], [builtin("kitchen-menu", 0, 0), builtin("staff", 1, 0)]), `/#/events/${fallGala().id}`, key);
   await edit(page);
-  // Read Client's row once the event's cards have loaded.
-  await expect(editBlock(page, key, "client")).toBeVisible();
+  // Read Staffing's row once the event's cards have loaded.
+  await expect(editBlock(page, key, "staff")).toBeVisible();
   // With nothing selected the Grid panel is on the page's grid (the page also
   // has card grids).
-  const clientFrame = editBlock(page, key, "client");
-  const rowNumber = Number(/row (\d+)/.exec((await clientFrame.getAttribute("aria-label")) ?? "")?.[1]);
+  const staffFrame = editBlock(page, key, "staff");
+  const rowNumber = Number(/row (\d+)/.exec((await staffFrame.getAttribute("aria-label")) ?? "")?.[1]);
   const panel = await gridRow(page, rowNumber);
   await expect(panel.getByText("Grid: Page grid", { exact: true })).toBeVisible();
   await choose(panel.getByRole("combobox", { name: `Split a cell of row ${rowNumber} into a stack` }), { label: "Column 2" });
@@ -161,13 +161,13 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   await expect(editBlock(page, key, "event-notes")).toHaveAttribute("aria-label", new RegExp(`^Notes, row ${rowNumber}, stack row 2, column 1`));
   await save(page);
   await expect(viewBlock(page, key, "event-notes")).toBeVisible();
-  const [details, client, notes] = await Promise.all(["event-details", "client", "event-notes"].map((id) => boxOf(viewBlock(page, key, id))));
-  expect(client.x).toBeGreaterThan(details.x + details.width);
-  expect(Math.abs(notes.x - client.x)).toBeLessThanOrEqual(1);
-  expect(notes.y).toBeGreaterThanOrEqual(client.y + client.height + GAP - 1);
+  const [menu, staffing, notes] = await Promise.all(["kitchen-menu", "staff", "event-notes"].map((id) => boxOf(viewBlock(page, key, id))));
+  expect(staffing.x).toBeGreaterThan(menu.x + menu.width);
+  expect(Math.abs(notes.x - staffing.x)).toBeLessThanOrEqual(1);
+  expect(notes.y).toBeGreaterThanOrEqual(staffing.y + staffing.height + GAP - 1);
   // The columns start level; each card is as tall as its own
   // content, not stretched to the other column's bottom.
-  expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(menu.y - staffing.y)).toBeLessThanOrEqual(1);
 });
 
 test("Show grid lines off hides the guides but keeps the selection outline, for the session", async ({ page }) => {

@@ -10,7 +10,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
 // Kitchen › Packages. Anyone who plans events
-// (events.write) reads the packages to pick them on an event's Drinks card;
+// (events.write) reads the packages to pick them on an event's Drinks tab;
 // only the Admin (settings.manage) changes them. Every change is audited.
 type PackageRow = typeof drinkPackages.$inferSelect;
 type PackageInput = z.output<typeof drinkPackageInputSchema>;
@@ -162,7 +162,7 @@ export async function setDrinkPackageArchived(db: Db, actor: Actor, id: string, 
   return findPackage(db, id);
 }
 
-// Live packages by id, for the Drinks card.
+// Live packages by id, for the Drinks tab.
 export async function packageRows(db: DbLike, ids: string[]): Promise<PackageRow[]> {
   if (!ids.length) return [];
   return db.select().from(drinkPackages).where(inArray(drinkPackages.id, ids));

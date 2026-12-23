@@ -30,7 +30,7 @@ vi.mock("../../shared/live-edit-renames", async (importOriginal) => {
     ...original,
     liveEditRenames: {
       copy: { "staff.staff-form.save-profile": "nav.staff-directory" },
-      blocks: { "events.detail/old-details": "event-details" },
+      blocks: { "events.detail/old-details": "kitchen-menu" },
       removed: { copy: [], blocks: [] },
     },
   };
@@ -93,7 +93,7 @@ it("reads a renamed block under its new id, leaving out a built-in the code drop
   const body = (await (await send("/api/layout/events.detail")).json()) as { layout: { blocks: { id: string }[] } };
   // "gone-section" is in no screen's code: its cell stays empty. The orphan
   // report still lists it from the saved row.
-  expect(body.layout.blocks.map((block) => block.id)).toEqual(["event-details"]);
+  expect(body.layout.blocks.map((block) => block.id)).toEqual(["kitchen-menu"]);
 });
 
 it("lists saved edits no screen matches, for the Admin only", async () => {
@@ -127,7 +127,7 @@ it("moves an orphaned row to a key a screen renders, keeping placeholders right"
 it("deletes or moves an orphaned block in the saved layout", async () => {
   expect((await send("/api/copy/orphans", "POST", { action: "delete", type: "block", pageKey: "events.detail", id: "gone-section" })).status).toBe(204);
   expect(vi.mocked(saveLayout).mock.calls[0][3].blocks.map((block) => block.id)).toEqual(["old-details"]);
-  expect((await send("/api/copy/orphans", "POST", { action: "move", type: "block", pageKey: "events.detail", id: "gone-section", to: "production" })).status).toBe(204);
-  expect(vi.mocked(saveLayout).mock.calls[1][3].blocks.map((block) => block.id)).toEqual(["old-details", "production"]);
+  expect((await send("/api/copy/orphans", "POST", { action: "move", type: "block", pageKey: "events.detail", id: "gone-section", to: "staff" })).status).toBe(204);
+  expect(vi.mocked(saveLayout).mock.calls[1][3].blocks.map((block) => block.id)).toEqual(["old-details", "staff"]);
   expect((await send("/api/copy/orphans", "POST", { action: "move", type: "block", pageKey: "events.detail", id: "gone-section", to: "nowhere" })).status).toBe(400);
 });

@@ -17,7 +17,6 @@ import { EventCloseoutSection } from "./event-closeout";
 import { EventBeoTile } from "../beo/event-beo";
 import { EventTimelineSection } from "./event-timeline";
 import { EventTasksSection } from "../tasks/task-lists";
-import { EventHistorySection } from "./event-activity";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordEditing } from "../../app/live-edit/record-editing";
 import { T } from "../../app/copy";
@@ -87,6 +86,8 @@ export function EventOperationsPage() {
   // the proposal's own page.
   const legacyProposal = legacyProposalRedirect(`?${params.toString()}`);
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
+  // History opens from the event page's More menu.
+  if (tab === "history" || tab === "activity") return <Navigate to={`/events/${id}?tab=history`} replace />;
   // An address that names a lead opens the lead's page.
   if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
   // A 403 is the no-access page; other errors keep the error line.
@@ -124,8 +125,6 @@ export function EventOperationsPage() {
     has("files") && { id: "files", name: "Files", section: "files", open: false, body: <Attachments key="files" recordType="event" recordId={e.id} title="Event files" /> },
     // Its clients.read gate stays: without it the block isn't rendered.
     has("details") && permissions.can("clients.read") && { id: "communication-log", name: "Communication Log", section: "communication_log", open: false, body: <CommunicationLog target={{ eventId: e.id }} salesperson={followUpPerson(e)} /> },
-    // A status change reloads the status history too.
-    has("history") && { id: "history", name: "History", section: "history", open: false, body: <EventHistorySection key={`history:${e.id}`} eventId={e.id} version={`${e.updatedAt}:${e.status}`} /> },
   ]);
   const inventory = has("inventory") ? inventoryBlocks : [];
   return (
@@ -147,7 +146,7 @@ export function EventOperationsPage() {
         pageKey="events.operations"
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
         // The hub's sections, as block ids (key manifest).
-        blockIds={["event-notes", "beo", "staffing", "tasks", "timeline", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout", "files", "communication-log", "history"]}
+        blockIds={["event-notes", "beo", "staffing", "tasks", "timeline", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout", "files", "communication-log"]}
         hiddenHere={new Set()}
       >
         {before.map((each) => (

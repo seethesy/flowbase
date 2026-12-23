@@ -4,6 +4,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
+import { glanceTile } from "../event-page";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { proposals } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -32,7 +33,7 @@ test("New proposal for a chosen event creates it and it shows on the event", asy
   const [row] = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Gala menu proposal")));
   expect(row.leadId).toBe(leadIdOf(fallGala().id));
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.getByText("Gala menu proposal")).toBeVisible();
+  await expect(glanceTile(page, "proposal").getByRole("link", { name: "Gala menu proposal" })).toBeVisible();
 });
 
 // A first version whose file can't reach storage shows the storage

@@ -9,6 +9,7 @@ import type { Db } from "../../db/client";
 import { attachments, canvaDesigns, events, eventTimelineEntries, kitchenMenuLines, kitchenMenus, venues } from "../../db/schema";
 import { visibleEvents } from "../events/events";
 import type { z } from "zod";
+import { tabKept } from "../events/event-tabs";
 
 // Marketing › Events: the events flagged "Show on Marketing ›
 // Events", each with its poster, its kitchen menu's dish count, its timeline
@@ -48,7 +49,7 @@ export async function listMarketingEvents(db: Db, actor: Actor, env: Partial<Bin
       .select({ eventId: kitchenMenus.eventId, dishes: count(kitchenMenuLines.id) })
       .from(kitchenMenus)
       .leftJoin(kitchenMenuLines, and(eq(kitchenMenuLines.menuId, kitchenMenus.id), isNull(kitchenMenuLines.archivedAt)))
-      .where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenus.archivedAt)))
+      .where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food")))
       .groupBy(kitchenMenus.eventId),
     db
       .select({ eventId: eventTimelineEntries.eventId, entries: count() })

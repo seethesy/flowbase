@@ -26,7 +26,7 @@ import "./event-planning.css";
 // What the event needs from the warehouse and the pantry: the
 // equipment it holds, the conflicts those holds are in, and the consumables it
 // requires with what is short and when to order. Bar quantities are the Drinks
-// card's, which replaced the Bar plan.
+// tab's on the Menu card.
 
 const number = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 4 });
 
@@ -90,7 +90,7 @@ function PlanningCard({
     return <Section title={cardTitles[card]}><LoadingSkeleton /></Section>;
   const rentalItems = (items.data ?? []).filter((item) => item.kind === "rental");
   const consumables = (items.data ?? []).filter((item) => item.kind === "consumable");
-  // Bar lines are shown and edited on the Drinks card.
+  // Bar lines are shown and edited on the Drinks tab.
   const otherNeeds = (needs.data ?? []).filter((need) => need.source !== "bar");
   const reloadAll = () => {
     holds.reload();

@@ -7,9 +7,12 @@ import {
   hasClockTime,
   matchPerson,
   NOTICE_QUIET_MS,
+  otherBookings,
   peopleToNotify,
   roleChanges,
   roleIsFor,
+  roleTimes,
+  roleTimeText,
   roleWindow,
   type ShiftDetail,
 } from "../../shared/schedule";
@@ -159,5 +162,28 @@ describe("a collapsed sheet row's summary", () => {
     const phases = ["3PM Setup", "6PM Service"];
     expect(collapsedRowSummary({ roles: [], phases, internal: false })).toMatchObject({ internal: false, phases });
     expect(collapsedRowSummary({ roles: [], phases, internal: true })).toMatchObject({ internal: true, phases: [] });
+  });
+});
+
+describe("a role's time as a start and an end", () => {
+  it("reads what was typed, and leaves an unreadable part empty", () => {
+    expect(roleTimes("5PM–11PM")).toEqual({ start: "17:00", end: "23:00" });
+    expect(roleTimes("6:30 to 9am")).toEqual({ start: "06:30", end: "09:00" });
+    expect(roleTimes("3PM–12AM")).toEqual({ start: "15:00", end: "00:00" });
+    expect(roleTimes("7AM")).toEqual({ start: "07:00", end: "" });
+    expect(roleTimes("float")).toEqual({ start: "", end: "" });
+  });
+  it("writes them the way the Schedule shows a time, and reads them back", () => {
+    expect(roleTimeText("17:00", "23:00")).toBe("5PM–11PM");
+    expect(roleTimeText("00:30", "12:00")).toBe("12:30AM–12PM");
+    expect(roleTimes(roleTimeText("00:30", "12:00"))).toEqual({ start: "00:30", end: "12:00" });
+  });
+});
+
+describe("a role's bookings elsewhere", () => {
+  it("leaves out the person's other roles on the same event", () => {
+    const booking = (eventId: string) => ({ eventId, eventTitle: "Gala", shiftKind: "event_day" as const, startsAt: "2026-11-14T22:00:00.000Z", endsAt: "2026-11-15T04:00:00.000Z" });
+    expect(otherBookings({ eventId: "a", conflicts: [booking("a"), booking("b")] })).toEqual([booking("b")]);
+    expect(otherBookings({ eventId: "a" })).toEqual([]);
   });
 });

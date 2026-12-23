@@ -66,11 +66,10 @@ test("Collapse folds the other cards and leaves the facts showing", async ({ pag
   await page.goto(eventPath);
   await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await all(page, "Expand").click();
   await all(page, "Collapse").click();
-  await expect(page.getByRole("button", { name: "Unfold Event details", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unfold Staffing", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Unfold Notes", exact: true })).toBeVisible();
-  await expect(glance(page).locator(".glance-tile small")).toHaveText(["Staff", "Readiness"]);
+  await expect(glance(page).locator(".glance-tile small")).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
   await expectPlain(glance(page));
 });
 
@@ -85,7 +84,7 @@ test("facts saved as starting collapsed open showing, and a page's card look doe
   const { layout } = (await putLayout(page, KEY, { ...doc, blocks })).body as { layout: object };
   expect((await putLayout(page, KEY, { ...layout, defaults: { preset: "outline", accent: "#a91e34", inside: "roomy" } })).status).toBe(200);
   await page.reload();
-  await expect(glance(page).locator(".glance-tile small")).toHaveText(["Staff", "Readiness"]);
+  await expect(glance(page).locator(".glance-tile small")).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
   await expectPlain(glance(page));
   await expect.poll(() => gapUnder(glance(page)).then((gap) => Math.abs(gap - GAP))).toBeLessThanOrEqual(1);
 });
@@ -103,8 +102,10 @@ test("in the editor the facts can be selected, moved, hidden and their fields ch
   await expectNoCrowding(page.locator(".record-page-heading"));
   await expectNoCrowding(page.locator(".glance-tiles"));
   await inspectorTab(page, "Content");
+  // It holds six fields, so one goes before another is added.
+  await inspector(page).getByRole("button", { name: "Remove lead", exact: true }).click();
   await inspector(page).getByRole("checkbox", { name: "Guests", exact: true }).check();
-  await expect(page.locator(".glance-tile small")).toHaveText(["Staff", "Readiness", "Guests"]);
+  await expect(page.locator(".glance-tile small")).toHaveText(["Client", "Date", "Venue", "Proposal", "BEO", "Guests"]);
   // It never folds, so it has no Starts setting.
   const layout = await inspectorTab(page, "Layout");
   await expect(layout.getByRole("group", { name: "Starts" })).toHaveCount(0);

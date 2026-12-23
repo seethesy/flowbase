@@ -26,7 +26,7 @@ import {
 } from "../../records/events/event-staff";
 import { setProductionLeads } from "../../records/events/events";
 import { eventRoleCreateSchema, eventStaffingNotesSchema, sheetRoleUpdateSchema } from "../../../shared/schedule";
-import { addEventRole, removeEventRole, setEventStaffingNotes, updateEventRole } from "../../records/staff/schedule";
+import { addEventRole, removeEventRole, restoreEventRole, setEventStaffingNotes, updateEventRole } from "../../records/staff/schedule";
 
 // Staff roster and Production Leads, mounted at /api/events. Every
 // roster call answers with the whole roster. Events the user can't see answer 404.
@@ -133,6 +133,11 @@ export function eventStaffRoutes(options: { withDb?: RunWithDb }) {
     const id = eventId(c);
     const roleId = idParam(c, "Role", "roleId");
     return c.json(await record(c, (db, actor) => removeEventRole(db, actor, id, roleId)));
+  });
+  routes.post("/:id/staffing/roles/:roleId/restore", requirePermission("events.write"), async (c) => {
+    const id = eventId(c);
+    const roleId = idParam(c, "Role", "roleId");
+    return c.json(await record(c, (db, actor) => restoreEventRole(db, actor, id, roleId)));
   });
   routes.put("/:id/staffing/notes", requirePermission("events.write"), async (c) => {
     const id = eventId(c);

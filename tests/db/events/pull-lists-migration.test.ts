@@ -9,8 +9,8 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 // Pull list groups become lists (Kitchen equipment and custom groups
 // to Rental, Decor and Supplies to Misc) and the single puller becomes a Rental
 // puller. Bar plan item lines become items just for the event on its
-// Drinks card; tier lines are dropped. Synthetic rows only.
-it("moves pull list groups to lists, the puller to Rental, and bar plan items to the Drinks card", async () => {
+// Drinks tab; tier lines are dropped. Synthetic rows only.
+it("moves pull list groups to lists, the puller to Rental, and bar plan items to the Drinks tab", async () => {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL must point to disposable CI Postgres.");
   const admin = postgres(url, { max: 1 });

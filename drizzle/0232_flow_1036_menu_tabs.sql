@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "card_tabs" jsonb DEFAULT '{}'::jsonb NOT NULL;

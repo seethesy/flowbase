@@ -31,7 +31,7 @@ import { uploadPhoto } from "../../../services/photos";
 import { proposalsApi, uploadProposalVersion } from "../../../services/proposals";
 import { useUploadError } from "../../common/upload-error";
 import { ListSelect } from "../../common/list-fields";
-import { EventClientInput } from "../../events/event-detail";
+import { EventClientInput } from "../../events/event-client-input";
 import { countOf, draftOf, type EventDraft } from "../../events/event-form";
 import { DownloadMenu } from "../../documents/export/download-menu";
 import { saveBlob } from "../../documents/export/download";

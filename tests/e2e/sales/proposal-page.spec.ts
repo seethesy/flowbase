@@ -5,6 +5,7 @@ import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { fallGala, juniper, lead as leadFixture } from "../fixtures";
+import { eventCard, glanceTile } from "../event-page";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { beos, events, leads, proposals, proposalVersions, rolePermissions, uiLayout, venues } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
@@ -26,10 +27,10 @@ const card = (page: Page, id: string) => page.locator(`#main-content [data-block
 const tile = (page: Page, key: string) => page.locator(`[data-glance="${key}"]`);
 const proposalPage = `/#/proposals/${gala.proposal}`;
 
-async function seedProposal() {
+async function seedProposal({ active = false } = {}) {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active });
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
     await db.update(proposals).set({ currentVersionId: gala.v1 }).where(eq(proposals.id, gala.proposal));
@@ -76,7 +77,7 @@ const loseLead = () =>
 test("a proposal opens on its own page with its pages drawn as a PDF; old links land there", async ({ page }) => {
   // Laying the .docx out and drawing its pages takes longer than a usual step.
   test.setTimeout(120_000);
-  await seedProposal();
+  await seedProposal({ active: true });
   await page.route(/\.storage\.supabase\.co\/.*proposal\/gala\/v1\/proposal\.docx/, (route) =>
     route.fulfill({ body: template, contentType: DOCX_TYPE, headers: cors }));
   // An old drawer link lands on the page.
@@ -94,16 +95,17 @@ test("a proposal opens on its own page with its pages drawn as a PDF; old links 
   await expect(documentCard.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /^blob:/);
   await expect(documentCard.getByTestId("document-pages")).toHaveText(/^Page 1 of \d+$/);
 
-  // The event's Proposals card opens the page.
+  // The event's At a glance opens the page.
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.getByRole("listitem", { name: "Gala proposal" }).getByRole("button", { name: "Gala proposal", exact: true }).click();
+  await glanceTile(page, "proposal").getByRole("link", { name: "Gala proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
 
   // More › Delete removes it and leaves the page.
   await choose(header(page).getByRole("combobox", { name: "More" }), { label: "Delete" });
   await page.getByRole("button", { name: "Delete proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
-  await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
+  await expect(glanceTile(page, "proposal")).toBeVisible();
+  await expect(glanceTile(page, "proposal")).not.toContainText("Gala proposal");
 });
 
 test("the proposal page has At a glance, Notes and the Document, one under another, and no status", async ({ page }) => {
@@ -405,12 +407,12 @@ test("moving a lead to Closing asks only for a payment method, shown on its even
   await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(status).toHaveAttribute("data-value", "closing");
-  // The payment method is in the Event details of the event the move made.
+  // The payment method is on the Financials card of the event the move made.
   await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
-  await expect(page.locator("section.panel", { has: page.getByRole("heading", { name: "Event details", exact: true }) }).first()).toContainText("Zelle");
+  await expect(eventCard(page, "financials").getByRole("combobox", { name: "Payment Method" })).toContainText("Zelle");
   // Recording a payment pre-selects it.
-  await page.getByRole("button", { name: "Record payment" }).first().click();
+  await page.getByRole("button", { name: "Record Payment" }).click();
   await expect(page.getByRole("dialog").getByLabel("Method")).toHaveAttribute("data-value", "zelle");
 });
 

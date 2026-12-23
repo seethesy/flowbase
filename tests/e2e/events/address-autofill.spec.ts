@@ -6,7 +6,7 @@ import { fallGala, juniper } from "../fixtures";
 import { setTime } from "../time-input";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
-import { editEvent, eventBasics, saveEvent } from "../event-page";
+import { editEvent, eventBasics, eventCard, saveEvent } from "../event-page";
 import { block, editRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
@@ -97,9 +97,9 @@ test("the event page's Edit Address box picks with the keyboard, and doesn't cro
   await saveEvent(page);
   const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, fallGala().id)));
   expect(row.address).toBe(picked);
-  // Agents workflow §4.3: with the page editor open too.
+  // With the page editor open too.
   await startEditing(page);
-  await expect(page.locator('[data-block-id="event-details"]').first()).toBeVisible();
+  await expect(eventCard(page, "at-a-glance")).toBeVisible();
 });
 
 test("the New Venue form suggests places", async ({ page }) => {

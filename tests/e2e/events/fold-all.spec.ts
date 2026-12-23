@@ -8,22 +8,22 @@ import { boxOf } from "../settings/page-grid-helpers";
 test.use({ openCards: false });
 
 const expand = (page: Page) => page.getByRole("button", { name: "Expand", exact: true });
+const titles = ["Notes", "Menu", "Staffing", "Pull List", "Financials"];
 const collapse = (page: Page) => page.getByRole("button", { name: "Collapse", exact: true });
 // Every event card has mounted and registered its fold before the control is
-// used; a card that mounts later starts folded and would keep it at Expand.
+// used.
 async function openEvent(page: Page) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  // Notes starts open, so it shows Fold.
-  await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Unfold Venue", exact: true })).toBeVisible();
+  // Every card starts open, so each shows Fold.
+  for (const title of titles) await expect(page.getByRole("button", { name: `Fold ${title}`, exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
 
 test("on an Event page it sits at the right end of the back arrow's row and switches its label", async ({ page }) => {
   await openEvent(page);
-  // Some event cards start folded, so it reads Expand.
-  const control = expand(page);
+  // Every event card starts open, so it reads Collapse.
+  const control = collapse(page);
   await expect(control).toBeVisible();
   await expect(control.locator("svg")).toHaveCount(1);
   const style = await control.evaluate((element) => {
@@ -54,32 +54,32 @@ test("on an Event page it sits at the right end of the back arrow's row and swit
   expect(Math.abs(shift)).toBeLessThanOrEqual(0.5);
 
   await control.click();
-  await expect(collapse(page)).toBeVisible();
-  for (const title of ["Notes", "Venue"])
-    await expect(page.getByRole("button", { name: `Fold ${title}`, exact: true })).toHaveAttribute("aria-expanded", "true");
-  await collapse(page).click();
   await expect(expand(page)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toHaveCount(0);
+  for (const title of titles)
+    await expect(page.getByRole("button", { name: `Unfold ${title}`, exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expand(page).click();
+  await expect(collapse(page)).toBeVisible();
+  for (const title of titles)
+    await expect(page.getByRole("button", { name: `Fold ${title}`, exact: true })).toHaveAttribute("aria-expanded", "true");
 });
 
 test("it is reachable and operable by keyboard with a visible focus ring", async ({ page }) => {
   await openEvent(page);
-  // The back row holds only "← All events" (Operations moved to the
-  // title row), then the control.
+  // The back row holds only "← All events", then the control.
   await page.locator("#main-content .page-top-row").getByRole("link", { name: "← All events", exact: true }).focus();
   await page.keyboard.press("Tab");
   const control = page.locator("#main-content button.fold-all");
   await expect(control).toBeFocused();
-  await expect(control).toHaveText("Expand");
+  await expect(control).toHaveText("Collapse");
   expect(await control.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe("none");
   await page.keyboard.press("Enter");
-  await expect(control).toHaveText("Collapse");
-  await expect(control).toBeFocused();
-  await expect(page.getByRole("button", { name: "Fold Venue", exact: true })).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press(" ");
   await expect(control).toHaveText("Expand");
   await expect(control).toBeFocused();
   await expect(page.getByRole("button", { name: "Unfold Notes", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press(" ");
+  await expect(control).toHaveText("Collapse");
+  await expect(control).toBeFocused();
+  await expect(page.getByRole("button", { name: "Fold Pull List", exact: true })).toHaveAttribute("aria-expanded", "true");
 });
 
 test("without a back arrow it is right-aligned on the top row; without folding cards it is absent", async ({ page }) => {

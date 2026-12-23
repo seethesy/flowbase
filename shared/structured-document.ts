@@ -366,7 +366,7 @@ export const structuredRentalsInputSchema = z.object({
 export const structuredRentalsSchema = z.object({ rentals: z.array(rentalLineSchema) });
 
 // POST /api/proposals/:id/structured/drinks: the Drinks section as
-// the event's Drinks card works it out for these drinks (nothing is written
+// the event's Drinks tab works it out for these drinks (nothing is written
 // until the version is saved).
 export const structuredDrinksInputSchema = z.object({ eventDrinks: eventDrinksInputSchema }).strict();
 export const structuredDrinksSchema = z.object({ drinks: z.array(drinkPackageLineSchema) });

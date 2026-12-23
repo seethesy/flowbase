@@ -23,7 +23,7 @@ import type { EventDrinksInput } from "../../shared/drinks";
 import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
-import { contractSchema, addendumSchema } from "../../shared/contracts";
+import { contractSchema } from "../../shared/contracts";
 
 // Proposals and their versions.
 export const proposalsApi = {
@@ -67,9 +67,6 @@ export const proposalsApi = {
   // The event's BEO from this proposal.
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
   contracts: (eventId: string) => request(contractSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/contracts`),
-  addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
-  signAddendum: (eventId: string, id: string, signedAt: string) =>
-    request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
   // The Create Proposal dialog: the templates to start from, and the proposals to
   // copy (the lead's own; with a search, other leads' too).
   templates: () => request(proposalTemplateChoiceSchema.array(), "/api/proposals/templates"),

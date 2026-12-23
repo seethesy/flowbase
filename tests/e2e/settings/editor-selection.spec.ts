@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "../auth-fixture";
 import type { Locator } from "@playwright/test";
-import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { browserDb } from "../database";
+import { vendors } from "../../../worker/db/schema";
 import { expectNoCrowding } from "../no-crowding";
 import { builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { inspector, startEditing } from "../live-edit";
@@ -15,9 +15,10 @@ import { inspector, startEditing } from "../live-edit";
 // toolbar sits above the element's top-left corner, raised over the bar where
 // they would meet.
 
-const KEY = "events.detail";
-// The Event page's own layout: Event details, a Fields organizer of field boxes.
-const details = (page: Page) => editBlock(page, KEY, "event-details");
+const KEY = "vendors.detail";
+const vendorId = "f0000000-0000-4000-8000-0000000000e5";
+// The vendor page's own layout: Ordering facts, a Fields organizer of field boxes.
+const details = (page: Page) => editBlock(page, KEY, "vendor-facts");
 const fields = (page: Page) => details(page).locator(".layout-card-box-frame");
 const selectedName = (page: Page) => inspector(page).locator(".editor-inspector-title");
 const isSelected = (locator: Locator) => expect(locator).toHaveAttribute("data-selected", "true");
@@ -32,11 +33,9 @@ async function clickField(page: Page, index: number) {
 
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  // The lead's cards load after the event's and go above Event details, moving
-  // it to another row; wait for them so the blocks stay put once editing.
-  await expect(page.getByRole("heading", { name: "Client", exact: true })).toBeVisible();
+  await browserDb((db) => db.insert(vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor" }));
+  await page.goto(`/#/vendors/${vendorId}`);
+  await expect(page.getByRole("heading", { name: "Ordering facts", exact: true })).toBeVisible();
   await startEditing(page);
   await details(page).scrollIntoViewIfNeeded();
   await expect(fields(page).nth(2)).toBeVisible();
@@ -57,7 +56,7 @@ async function seedBar(page: Page) {
 // For a record page's field card, one click on
 // a field selects the field (an organizer's elements still take two clicks,
 // tests/settings/editor-selection-step.test.tsx).
-test("one click on a field of Event details selects the field; then another field in one click", async ({ page }) => {
+test("one click on a field of Ordering facts selects the field; then another field in one click", async ({ page }) => {
   await seed(page);
   await clickField(page, 1);
   await isSelected(fields(page).nth(1));
@@ -102,7 +101,7 @@ test("a click on empty space between rows, or Esc, clears the selection and clos
 test("double-clicking a heading inside an unselected organizer still opens word editing", async ({ page }) => {
   await seed(page);
   await notSelected(details(page));
-  await details(page).getByRole("heading", { name: "Event details" }).dblclick();
+  await details(page).getByRole("heading", { name: "Ordering facts" }).dblclick();
   await expect(page.getByRole("dialog", { name: "Edit text" })).toBeVisible();
 });
 

@@ -39,7 +39,6 @@ const cardPages: Record<string, { path: () => string; name: string }> = {
   "vendors.detail/vendor-items": { path: () => `/#/vendors/${vendorId}`, name: "Items" },
   "venues.detail/event-history": { path: () => `/#/venues/${venueId}`, name: "Event history" },
   "events.operations/tasks": { path: () => `/#/events/${fallGala().id}/operations`, name: "Tasks" },
-  "events.detail/proposal": { path: () => `/#/events/${fallGala().id}`, name: "Proposals" },
   "clients.detail/events": { path: () => `/#/clients/${juniper().id}`, name: "Events" },
   // Documents › Overview's default card.
   "documents.overview/recent-documents": { path: () => "/#/documents/overview", name: "Recent documents" },

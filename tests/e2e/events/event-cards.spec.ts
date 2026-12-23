@@ -7,7 +7,6 @@ import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { edit, editBlock } from "../settings/page-grid-helpers";
 import { editEvent, eventHeader, saveEvent } from "../event-page";
-import { pullListKeys } from "../../../shared/pull-list";
 
 // The event's Cards menu shows or hides each card on that event, for
 // everyone; Company settings › Records › Event cards sets the defaults.
@@ -15,30 +14,32 @@ const KEY = "events.detail";
 const cardsMenu = (page: Page) => page.getByRole("combobox", { name: "Cards", exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const more = (page: Page) => page.getByRole("combobox", { name: "More", exact: true });
-// The Cards menu is in More; its "Cards · N of M" item opens it.
+// The Cards menu is in More; its Cards item opens it.
 async function openCards(page: Page) {
   await choose(more(page), "cards");
   await expect(cardsMenu(page)).toHaveAttribute("aria-expanded", "true");
 }
 
-test("hides the Kitchen menu on this event from the Cards menu, for good", async ({ page }) => {
+test("hides the Menu card on this event from the Cards menu, for good", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Menu").first()).toBeVisible();
-  // More lists the Cards menu with its count; the header has no Cards menu of its own.
+  // More opens the Cards menu; the header has no Cards menu of its own.
   await expect(cardsMenu(page)).toHaveCount(0);
-  expect(await optionTexts(more(page))).toContainEqual(expect.stringMatching(/^Cards · \d+ of \d+$/));
+  expect((await optionTexts(more(page)))[0]).toBe("Cards");
   await openCards(page);
   const before = (await cardsMenu(page).textContent()) ?? "";
   await choose(cardsMenu(page), { label: "Menu" });
   await expect(heading(page, "Menu")).toHaveCount(0);
   await expect(cardsMenu(page)).not.toHaveText(before);
-  // Event details is always shown and never listed.
-  expect(await optionTexts(cardsMenu(page))).not.toContain("Event details");
+  // At a glance is always shown and never listed; cards the page doesn't have aren't either.
+  const listed = await optionTexts(cardsMenu(page));
+  for (const gone of ["At a glance", "Event details", "Lead", "Client", "Venue", "Proposals", "Production", "Payments", "Drinks", "Rental Pull List"])
+    expect(listed).not.toContain(gone);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCardChoices))
     .map((row) => [row.cardId, row.shown]))).toEqual([["kitchen-menu", false]]);
   await page.reload();
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   await expect(heading(page, "Menu")).toHaveCount(0);
   // Not recorded in History.
   const audit = await browserDb((db) => db.select().from(s.auditLog));
@@ -51,7 +52,7 @@ databaseTest("shows the event's choice to everyone; a user without Events write 
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "kitchen-menu", shown: false }));
   await mockBrowserAuth(page, { userId: lead.id });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   await expect(heading(page, "Menu")).toHaveCount(0);
   await expect(cardsMenu(page)).toHaveCount(0);
   // The API's 403 for a user without Events write: tests/db/events/drinks-and-cards.test.ts.
@@ -62,17 +63,17 @@ test("Company settings › Records › Event cards sets which cards an event sho
   await page.goto("/#/company-settings/events");
   const settings = page.locator("section.panel", { has: heading(page, "Event cards") });
   await settings.scrollIntoViewIfNeeded();
-  // Defaults: everything on except Drinks, Bar Pull List and Misc Pull List.
-  await expect(settings.getByRole("checkbox", { name: "Drinks" })).not.toBeChecked();
-  await expect(settings.getByRole("checkbox", { name: "Bar Pull List" })).toBeChecked();
-  await expect(settings.getByRole("checkbox", { name: "Misc Pull List" })).toBeChecked();
-  await expect(settings.getByRole("checkbox", { name: "Rental Pull List" })).toBeChecked();
-  await settings.getByRole("checkbox", { name: "Menu" }).uncheck();
+  // Defaults: every card on. The Menu and Pull List cards' tabs aren't cards.
+  for (const name of ["Notes", "Menu", "Pull List", "Staffing", "Financials"])
+    await expect(settings.getByRole("checkbox", { name, exact: true })).toBeChecked();
+  for (const gone of ["Drinks", "Bar Pull List", "Misc Pull List", "Rental Pull List"])
+    await expect(settings.getByRole("checkbox", { name: gone, exact: true })).toHaveCount(0);
+  await settings.getByRole("checkbox", { name: "Menu", exact: true }).uncheck();
   await settings.getByRole("button", { name: "Save event cards" }).click();
   await expect(page.getByText("Event cards saved.")).toBeVisible();
 
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   await expect(heading(page, "Menu")).toHaveCount(0);
   // The event's own choice wins over the default.
   await openCards(page);
@@ -84,11 +85,11 @@ test("live edit shows a hidden card with a Hidden on this event badge", async ({
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "kitchen-menu", shown: false }));
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   await expect(heading(page, "Menu")).toHaveCount(0);
   await edit(page);
   await expect(editBlock(page, KEY, "kitchen-menu").getByText("Hidden on this event")).toBeVisible();
-  await expect(editBlock(page, KEY, "event-details").getByText("Hidden on this event")).toHaveCount(0);
+  await expect(editBlock(page, KEY, "event-notes").getByText("Hidden on this event")).toHaveCount(0);
 });
 
 // Influencers and Canva designs show only on events that use them.
@@ -107,7 +108,7 @@ async function tagInfluencer(eventId: string, name: string, handle: string) {
 test("no Influencers card on a non-marketing event until Marketing is switched on", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   // Nobody tagged and not a marketing event: no card, and no gap where it was.
   await expect(heading(page, "Influencers")).toHaveCount(0);
   // Cards still lists it, unticked.
@@ -139,21 +140,15 @@ test("a tagged non-marketing event shows the card; unticking it hides it for goo
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCardChoices))
     .map((row) => [row.cardId, row.shown]))).toEqual([["influencers", false]]);
   await page.reload();
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   await expect(heading(page, "Influencers")).toHaveCount(0);
 });
 
 test("Cards lists Canva designs under Marketing, greyed until a design is tagged", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   await expect(page.getByRole("list", { name: "Canva designs" })).toHaveCount(0);
-  // The count leaves it out: it can't show here now. The pull lists load
-  // after the page and add their cards to the count, so count once they're in.
-  const total = (text: string) => Number(/of (\d+)$/.exec(text)![1]);
-  const cardsTotal = async () => total((await optionTexts(more(page))).find((text) => text.startsWith("Cards · "))!);
-  await expect(page.locator("[data-pull-list]")).toHaveCount(pullListKeys.length);
-  const before = await cardsTotal();
   await openCards(page);
   const marketing = page.getByRole("listbox").last().getByRole("group", { name: "Marketing" });
   const canva = marketing.getByRole("option", { name: /^Canva designs/ });
@@ -170,8 +165,6 @@ test("Cards lists Canva designs under Marketing, greyed until a design is tagged
   }));
   await page.reload();
   await expect(page.getByRole("list", { name: "Canva designs" })).toBeVisible();
-  await expect(page.locator("[data-pull-list]")).toHaveCount(pullListKeys.length);
-  await expect.poll(cardsTotal).toBe(before + 1);
   await openCards(page);
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Canva designs", exact: true })).toHaveAttribute("aria-selected", "true");
 });
@@ -186,7 +179,7 @@ databaseTest("someone without Marketing read sees neither card, nor either in Ca
   });
   await mockBrowserAuth(page, { userId: salesManager().id });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(heading(page, "Event details")).toBeVisible();
+  await expect(heading(page, "Notes")).toBeVisible();
   // A marketing event: the Poster card is there, the two marketing cards aren't.
   await expect(heading(page, "Poster")).toBeVisible();
   await expect(heading(page, "Influencers")).toHaveCount(0);

@@ -2,10 +2,11 @@ import { setTime } from "../time-input";
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { browserDb, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
+import * as schema from "../../../worker/db/schema";
 import type { Page } from "@playwright/test";
-import { editEvent, eventBasics, saveEvent } from "../event-page";
+import { editEvent, eventBasics, glanceTile, saveEvent } from "../event-page";
 import { openSalespeople } from "../salespeople-picker";
 import { editRecord, recordHeader, saveRecord } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
@@ -212,19 +213,19 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(
     page.getByRole("heading", { name: "Fall gala", level: 1 }),
   ).toBeVisible();
-  // The venue's address is in the line under the name; areas live on Operations.
-  const details = page.locator('[data-block-id="event-details"]');
-  await expect(eventBasics(page)).toContainText("100 Garden Way, Arlington, VA");
+  // The venue and its address are in At a glance; the event has the venue's areas.
+  await expect(glanceTile(page, "venue")).toContainText("The Glasshouse");
+  await expect(glanceTile(page, "venue")).toContainText("100 Garden Way, Arlington, VA");
 
   // The page's one Edit edits the event in place, not in a drawer.
   await editEvent(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await eventBasics(page).getByRole("spinbutton", { name: "Guests" }).fill("120");
-  // Status changes in the dropdown beside the name, not in Edit mode.
-  await expect(details.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  await eventBasics(page).getByLabel("Date", { exact: true }).fill("2026-11-21");
+  // Status changes in the dropdown beside the name, not in Edit's form.
+  await expect(eventBasics(page).getByRole("combobox", { name: "Event status" })).toHaveCount(0);
   await saveEvent(page);
-  await expect(page.getByRole("spinbutton", { name: "Guests" })).toHaveCount(0);
-  await expect(eventBasics(page)).toContainText("120 guests");
+  await expect(eventBasics(page)).toHaveCount(0);
+  await expect(glanceTile(page, "date")).toContainText("Nov 21, 2026");
 
   // The status is a pill picker under the title. An event made here has no
   // lead: it starts at Confirmed and offers the same four statuses.
@@ -235,9 +236,9 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await page.getByRole("option", { name: "Finished", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "finished");
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
-  // The History card is on Operations.
-  // The areas are in the event page's Event details.
-  await expect(page.getByText("Inside Tent, Outside Tent", { exact: true })).toBeVisible();
+  const areas = await browserDb((db) => db.select().from(schema.eventAreas));
+  expect(areas.map((area) => area.name).sort()).toEqual(["Inside Tent", "Outside Tent"]);
+  // The status history is on Operations.
   await page.goto(`${page.url().split("?")[0]}/operations`);
   const history = page.getByRole("list", { name: "Status history" });
   await expect(history.getByText("Confirmed → Finished")).toBeVisible();

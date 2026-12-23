@@ -23,9 +23,9 @@ import { ensureEventInvoice } from "../sales/invoices";
 import { ensureLeadProposal } from "../sales/proposals";
 import { getEvent, lockVisibleEvent } from "./events";
 
-// The Event Details Documents buttons: this event's Active
+// An event's documents: its Active
 // proposal page, its latest signed contract in the document view, its payments
-// (the event page's Payments card) and its BEO. Every link is an app
+// (the event page's Financials card) and its BEO. Every link is an app
 // page, so opening never downloads. A type the viewer may not see is hidden.
 const none = (allowed: boolean, creatable = false): EventDocLink => ({ allowed, url: null, external: false, ...(creatable && { creatable }) });
 
@@ -104,7 +104,7 @@ export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promi
       .where(and(eq(paymentScheduleItems.eventId, eventId), isNull(paymentScheduleItems.archivedAt))).limit(1);
     const [received] = scheduled ? [] : await db.select({ id: payments.id }).from(payments)
       .where(and(eq(payments.eventId, eventId), isNull(payments.archivedAt))).limit(1);
-    if (scheduled || received) payment = { allowed: true, url: `/events/${eventId}?tab=payments`, external: false };
+    if (scheduled || received) payment = { allowed: true, url: `/events/${eventId}?tab=financials`, external: false };
   }
 
   const beo = await beoLink(db, actor, event);
@@ -133,12 +133,12 @@ async function beoLink(db: Db, actor: Actor, event: EventForDocs & { id: string 
     : none(true, mayCreate.beo(actor, event));
 }
 
-// The Documents menu's "Not created yet" row. Makes the event's
+// Create Proposal, Create BEO and Create Invoice. Makes the event's
 // Proposal, BEO or Invoice from its default template and the record's current
 // fields, unless one is there already, and answers the link to open. The event
 // row is locked first, so a double click, two menus or two people never make a
 // second one: the later call opens the one the first made. Each one made is
-// written to the event's History as made from the Documents menu.
+// written to the event's History.
 export async function ensureEventDoc(db: Db, actor: Actor, eventId: string, type: CreatableEventDocType): Promise<EventDocLink> {
   return db.transaction(async (tx) => {
     const event = await lockVisibleEvent(tx, actor, eventId);
@@ -153,7 +153,7 @@ export async function ensureEventDoc(db: Db, actor: Actor, eventId: string, type
         entityId: eventId,
         action: "update",
         before: { [type]: null },
-        after: { [type]: "Created from the Documents menu" },
+        after: { [type]: "Created" },
       });
     return { allowed: true, url, external: false };
   });

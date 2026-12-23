@@ -7,10 +7,11 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
+import type { HistoryEntry } from "../../../shared/audit";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 import type { EventTimeline } from "../../../shared/event-timeline";
-import type { EventPayments } from "../../../shared/payments";
+import { paymentHistory, type EventPayments } from "../../../shared/payments";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { countingDb } from "../counting-db";
 import { emitPaymentReminders, PAYMENT_REMINDER_BATCH } from "../../../worker/records/sales/payments";
@@ -391,6 +392,56 @@ describe("payment schedule and log", () => {
   });
 });
 
+describe("the event's payment method", () => {
+  const setMethod = (event: FlowEvent, paymentMethod: string | null, as = sam) =>
+    as.call("PUT", `/api/events/${event.id}/payment-method`, { paymentMethod });
+
+  it("saves on its own, changes nothing else, and is written to the event's History", async () => {
+    const event = await newEvent("Fall gala");
+    const response = await setMethod(event, "zelle");
+    expect(response.status).toBe(200);
+    const saved = (await response.json()) as FlowEvent;
+    expect(saved).toEqual({ ...event, paymentMethod: "zelle", updatedAt: saved.updatedAt, assignedSalespersonId: people.sam, salespeople: saved.salespeople });
+    // The version it answers with is the one the page's Edit saves from.
+    const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
+    expect(row.updatedAt.toISOString()).toBe(saved.updatedAt);
+    const entries = await sam.send<HistoryEntry[]>("GET", `/api/events/${event.id}/history`);
+    expect(entries[0].changes).toEqual({ paymentMethod: { before: null, after: "zelle" } });
+    // Picking the same one again writes nothing.
+    await setMethod(event, "zelle");
+    expect(await sam.send<HistoryEntry[]>("GET", `/api/events/${event.id}/history`)).toHaveLength(entries.length);
+    expect(((await (await setMethod(event, null)).json()) as FlowEvent).paymentMethod).toBeNull();
+  });
+
+  it("is left alone by a save of the event that doesn't name it", async () => {
+    const event = await newEvent("Fall gala");
+    const saved = (await (await setMethod(event, "wire")).json()) as FlowEvent;
+    const after = await sam.send<FlowEvent>("PUT", `/api/events/${event.id}`, {
+      title: "Autumn gala", date: saved.date, startTime: saved.startTime, endTime: saved.endTime, clientId: saved.client!.id, updatedAt: saved.updatedAt,
+    }, 200);
+    expect(after).toMatchObject({ title: "Autumn gala", paymentMethod: "wire" });
+  });
+
+  it("leaves each payment the method it was recorded with", async () => {
+    const event = await newEvent("Fall gala");
+    await setMethod(event, "zelle");
+    const paid = await sam.send<EventPayments>("POST", `/api/events/${event.id}/payments`, { method: "check", amountCents: 25_000, receivedOn: "2026-11-01" });
+    expect(paid.payments.map((payment) => payment.method)).toEqual(["check"]);
+    await setMethod(event, "cash");
+    expect((await paymentsOf(event)).payments.map((payment) => payment.method)).toEqual(["check"]);
+  });
+
+  it("is refused to someone who can't change events, for an internal event and for a method that isn't one", async () => {
+    const event = await newEvent("Fall gala");
+    expect([403, 404]).toContain((await setMethod(event, "zelle", pat)).status);
+    expect((await setMethod(event, "barter")).status).toBe(400);
+    await db.update(schema.events).set({ internal: true, clientId: null }).where(eq(schema.events.id, event.id));
+    expect((await setMethod(event, "zelle", admin)).status).toBe(400);
+    const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
+    expect(row.paymentMethod).toBeNull();
+  });
+});
+
 describe("payment reminders and overdue", () => {
   const today = () => utcToBusinessTime(new Date()).date;
 
@@ -406,12 +457,14 @@ describe("payment reminders and overdue", () => {
     expect(page.overdueCount).toBe(1);
     expect(page.overdueCents).toBe(150_000);
     expect(page.schedule[0].overdue).toBe(true);
+    expect(paymentHistory(page).rows).toMatchObject([{ type: "scheduled", date: addLocalDays(today(), -1), item: { overdue: true, remainingCents: 150_000 } }]);
     const cleared = await sam.send<EventPayments>("POST", base, {
       method: "ach",
       amountCents: 150_000,
       receivedOn: today(),
     });
     expect(cleared.overdueCount).toBe(0);
+    expect(paymentHistory(cleared).rows.map((row) => row.type)).toEqual(["received"]);
   });
 
   it("queues one reminder for the salesperson when a payment is due in 3 days", async () => {

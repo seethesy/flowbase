@@ -7,9 +7,7 @@ export const glanceFieldsSchema = z.array(z.string().min(1)).max(MAX_GLANCE_FIEL
   .refine((fields) => new Set(fields).size === fields.length, "Choose each field only once.");
 // Each record page's code default.
 export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
-  // The date, venue, guests and client are in the event page's
-  // header line, so its glance keeps only Staff and Readiness.
-  events: ["staff", "readiness"],
+  events: ["client", "date", "venue", "lead", "proposal", "beo"],
   leads: ["name", "eventDate", "location", "source", "activeProposal", "salespeople"],
   clients: ["kind", "assignedSalespersonId", "eventCount", "lastContactAt"],
   venues: ["jurisdiction", "eventsHeld", "nextEvent"],

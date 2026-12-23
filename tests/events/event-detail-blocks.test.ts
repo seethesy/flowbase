@@ -1,43 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { emptyLayout, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
-import { liveEditRenames, renameLayoutDoc } from "../../shared/live-edit-renames";
-import { blockShown, newRow, withCodeBlocks } from "../../shared/page-grid";
+import { liveEditRenames } from "../../shared/live-edit-renames";
+import { codeColumnsGrid } from "../../shared/page-grid";
+import { eventPage } from "../../shared/page-layout-defaults";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// The Event page's Details block is three blocks: Event details,
-// Notes and the Communication log. A layout saved before keeps Event details
-// where Details was; the other two join like any new card: a
-// one-column layout gets a row each at the bottom.
-const builtin = (id: string, y: number): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }) as LayoutBlock;
-const saved: LayoutDoc = {
-  ...emptyLayout(),
-  grid: { rows: [3000, 5000, 2000].map((height) => newRow([10000], height)) },
-  blocks: [builtin("lead-contact", 0), builtin("details", 1), builtin("client", 2)],
-};
-// The page's code blocks, in its order (event-detail.tsx).
-const code = ["lead-contact", "event-details", "event-notes", "communication-log", "client"].map((id) => ({ id, h: 12 }));
+// The event page's default: At a glance, two equal columns, the marketing cards
+// side by side, then the money across the page.
+describe("the Event page's cards", () => {
+  const grid = (ids = Object.keys(eventPage.heights)) => codeColumnsGrid(ids.map((id) => ({ id, h: 8 })), eventPage.columns);
+  const at = (id: string, blocks = grid().blocks) => blocks.find((block) => block.id === id);
 
-describe("the Event page's Details cards", () => {
-  it("renames the saved Details block to Event details", () => {
-    expect(liveEditRenames.blocks["events.detail/details"]).toBe("event-details");
+  it("places Notes and Menu left, Staffing and the pull list right, in columns of one width", () => {
+    const { grid: { rows } } = grid();
+    expect(rows[1].cols).toEqual([5000, 5000]);
+    expect(at("event-notes")).toMatchObject({ y: 1, at: 0, sub: 0 });
+    expect(at("kitchen-menu")).toMatchObject({ y: 1, at: 0, sub: 1 });
+    expect(at("staff")).toMatchObject({ y: 1, at: 1, sub: 0 });
   });
 
-  it("shows all three cards on a layout saved before, Event details where Details was", () => {
-    const merged = withCodeBlocks(renameLayoutDoc("events.detail", saved), code);
-    const at = (id: string) => merged.blocks.find((block) => block.id === id);
-    expect(at("details")).toBeUndefined();
-    expect(at("event-details")).toMatchObject({ x: 0, y: 1 });
-    for (const id of ["event-notes", "communication-log"]) expect(at(id) && blockShown(at(id)!)).toBe(true);
-    // Each its own row at the bottom, in code order; the saved cards keep their places.
-    const order = [...merged.blocks].sort((a, b) => a.y - b.y).map((block) => block.id);
-    expect(order).toEqual(["lead-contact", "event-details", "client", "event-notes", "communication-log"]);
-    expect(at("client")).toMatchObject({ x: 0, y: 2 });
+  it("shares the row between the columns and Financials among the marketing cards", () => {
+    const { grid: { rows }, blocks } = grid();
+    expect(rows[2].cols).toHaveLength(3);
+    expect(["poster", "canva-designs", "influencers"].map((id) => at(id, blocks))).toMatchObject([{ y: 2, x: 0 }, { y: 2, x: 1 }, { y: 2, x: 2 }]);
+    expect(at("financials", blocks)).toMatchObject({ y: 3, x: 0, w: 1 });
+    // One of them alone has the whole row, and none leaves no row.
+    expect(grid(["event-notes", "staff", "poster", "financials"]).grid.rows.map((row) => row.cols.length)).toEqual([2, 1, 1]);
+    expect(grid(["event-notes", "staff", "financials"]).grid.rows).toHaveLength(2);
   });
 
-  it("lists each card as its own block and no block named details", () => {
-    const blocks = (manifest.layout as Record<string, { blocks: string[] }>)["events.detail"].blocks;
-    expect(blocks).toEqual(expect.arrayContaining(["event-details", "event-notes"]));
-    expect(blocks).not.toContain("details");
+  it("retires the cards whose facts are At a glance's chips", () => {
+    for (const id of ["event-details", "proposal", "lead", "client", "venue", "production"]) {
+      expect(manifest.layout["events.detail"].blocks).not.toContain(id);
+      expect(liveEditRenames.removed.blocks).toContain(`events.detail/${id}`);
+    }
   });
 });
 
@@ -57,18 +52,15 @@ describe("the Event page's Inventory cards", () => {
   });
 });
 
-// The pull list is three cards; the Rental Pull List keeps the old
-// block's place. The Bar plan block is retired for the Drinks card.
-describe("the Event page's pull list and drinks cards", () => {
-  it("renames the saved Pull list block to the Rental Pull List and retires Bar plan", () => {
-    expect(liveEditRenames.blocks["events.detail/pull-list"]).toBe("rental-pull-list");
-    expect(liveEditRenames.removed.blocks).toContain("events.detail/bar-plan");
-  });
-
-  it("lists the three pull list cards and Drinks, and no Pull list or Bar plan block", () => {
+// The food and drinks are tabs of the Menu card, and the three pull lists tabs
+// of the Pull List card.
+describe("the Event page's cards with tabs", () => {
+  it("has one Menu and one Pull List card, and retires the cards their tabs replace", () => {
     const blocks = (manifest.layout as Record<string, { blocks: string[] }>)["events.detail"].blocks;
-    expect(blocks).toEqual(expect.arrayContaining(["rental-pull-list", "bar-pull-list", "misc-pull-list", "drinks"]));
-    expect(blocks).not.toContain("pull-list");
-    expect(blocks).not.toContain("bar-plan");
+    expect(blocks).toEqual(expect.arrayContaining(["kitchen-menu", "pull-list"]));
+    for (const id of ["drinks", "rental-pull-list", "bar-pull-list", "misc-pull-list", "bar-plan"]) {
+      expect(blocks).not.toContain(id);
+      expect(liveEditRenames.removed.blocks).toContain(`events.detail/${id}`);
+    }
   });
 });

@@ -534,7 +534,7 @@ export async function draftLeadProposals(db: Db, env: Partial<Bindings>, leadId:
 }
 
 // The same for the proposals of an event's lead, after a change on the event
-// that its proposals show (guest count, the Drinks card).
+// that its proposals show (guest count, the Drinks tab).
 export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, eventId: string) {
   const [event] = await db.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
   if (event?.leadId) await draftLeadProposals(db, env, event.leadId);
@@ -974,7 +974,7 @@ export async function markProposalSent(tx: DbLike, actor: Actor, id: string, inp
 }
 
 // A structured proposal document's Rentals and Drinks, written to the event as
-// its linked inventory items and its Drinks card. Called when a version is
+// its linked inventory items and its Drinks tab. Called when a version is
 // saved for a lead that has an event, and when a lead's event is made.
 export async function applyDocumentToEvent(tx: DbLike, actor: Actor, eventId: string, document: StructuredDocument) {
   await writeLinkedFromProposal(tx, actor, eventId, document.rentals.flatMap((line) =>

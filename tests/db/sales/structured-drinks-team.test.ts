@@ -131,7 +131,7 @@ describe("structured proposal Drinks", () => {
     const card = await send<EventDrinks>("GET", `/api/events/${event.id}/drinks`);
     expect(card.packages.map((pack) => pack.name)).toEqual(["Mocktail Duo", "Synthetic Rail Bar", "Holiday Signature Cocktails"]);
 
-    // Removed on the Drinks card: the editor shows two.
+    // Removed on the Drinks tab: the editor shows two.
     await send("PUT", `/api/events/${event.id}/drinks`, { ...card.value, packages: card.value.packages.filter((pack) => pack.packageId !== rail.id) });
     const reopened = await send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
     expect(reopened.document.drinks.map((pack) => pack.name)).toEqual(["Mocktail Duo", "Holiday Signature Cocktails"]);

@@ -231,7 +231,7 @@ test("the Notes card at 1280×800 is uncrowded, also with the page editor open",
   await cancelEditing(page);
 });
 
-test("Transportation and Guest allergies are no longer fields", async ({ page, isMobile }) => {
+test("neither Edit nor New event has Transportation, Guest allergies or internal notes boxes", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed(null);
   await page.goto(path);

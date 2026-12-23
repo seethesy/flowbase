@@ -65,7 +65,6 @@ export const liveEditRenames: LiveEditRenames = {
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
     "calendar.google.disconnect": "settings.google-calendar.disconnect",
     // The pull list cards' button is just Regenerate.
-    "event-preparation.event-pull-list-section.regenerate-pull-list": "event-preparation.event-pull-list-section.regenerate",
     // Time tracking's By event card is Time by event.
     "time-tracking.time-reports.effort-per-booking": "time-tracking.time-reports.time-by-event",
     // The Sales tracker and Invoices tables moved onto DataTable.
@@ -149,7 +148,6 @@ export const liveEditRenames: LiveEditRenames = {
     // Upload New Version moved into the proposal page's More menu.
     "proposal-page.toolbar.upload": "proposal-page.toolbar.upload-new-version",
     // An event or lead has several salespeople.
-    "events.event-detail.salesperson": "events.event-detail.salespeople",
     // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
     // Create client's placeholders became its fields' visible labels.
@@ -177,13 +175,8 @@ export const liveEditRenames: LiveEditRenames = {
     // The staffing sheet and week Grid card replaces All shifts.
     "staffing.schedule/all-shifts": "staffing",
     "documents.library/list": "documents-table",
-    // The Event page's Details block is Event details; Notes and the
-    // Communication log are blocks of their own beside it.
-    "events.detail/details": "event-details",
     // The Inventory block is four; Equipment holds keeps its place.
 
-    // The pull list is three cards; the Rental Pull List keeps its place.
-    "events.detail/pull-list": "rental-pull-list",
     // The SOP page's header facts are its At a glance.
     "sops.detail/sop-header-facts": "at-a-glance",
     // By channel has the full width; By status is a block of its own.
@@ -196,6 +189,79 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      "event-staffing.staff",
+      "event-payments.event-payments-section.due",
+      "event-payments.event-payments-section.item",
+      "event-payments.event-payments-section.no-payments-recorded",
+      "event-payments.event-payments-section.no-scheduled-payments",
+      "event-payments.event-payments-section.payments",
+      "event-payments.event-payments-section.payments-received",
+      "event-payments.event-payments-section.received",
+      "event-payments.event-payments-section.reference",
+      "event-payments.event-payments-section.schedule",
+      "event-payments.event-payments-section.status",
+      "event-preparation.event-pull-list-section.lines-added-hidden.one",
+      "event-preparation.event-pull-list-section.lines-added-hidden.other",
+      "event-preparation.event-pull-list-section.qty.placeholder",
+      "event-preparation.event-pull-list-section.regenerate",
+      "event-preparation.event-pull-list-section.regenerate-pull-list",
+      "event-preparation.event-pull-list-section.show-hidden-list",
+      "event-preparation.pull-add-row.item.placeholder",
+      "event-drinks.drinks",
+      "event-activity.event-history-section.changed",
+      "event-activity.event-history-section.flowbase",
+      "event-activity.event-history-section.history",
+      "event-activity.event-history-section.no",
+      "event-activity.event-history-section.no-changes-recorded-yet",
+      "event-activity.event-history-section.set-to",
+      "event-activity.event-history-section.show-older-changes",
+      "event-activity.event-history-section.someone",
+      "event-activity.event-history-section.yes",
+      "events.event-status-panel.automatic",
+      "events.event-status-panel.created-as",
+      "events.event-status-panel.show-older-changes",
+      "events.event-status-panel.status-history",
+      "event-proposals.event-proposal-plan.menu",
+      "event-proposals.event-proposal-plan.payment-schedule",
+      "event-proposals.event-proposal-plan.plan",
+      "event-proposals.event-proposal-plan.rentals-decor-and-services",
+      "event-proposals.event-proposal-plan.staffing-slots",
+      "event-proposals.event-proposals-section.addendums",
+      "event-proposals.event-proposals-section.and",
+      "event-proposals.event-proposals-section.change-log-entries",
+      "event-proposals.event-proposals-section.no-proposals-yet",
+      "event-proposals.event-proposals-section.open-sent",
+      "event-proposals.event-proposals-section.proposal-version",
+      "event-proposals.event-proposals-section.proposals",
+      "event-proposals.event-proposals-section.signed",
+      "event-proposals.event-proposals-section.signed-contracts",
+      "event-proposals.sign-addendum.record-signed",
+      "events.event-cards-menu.summary",
+      "events.event-detail.event-details",
+      "events.event-detail.guests",
+      "events.event-detail.guests-count.one",
+      "events.event-detail.guests-count.other",
+      "events.event-detail.no-date-yet",
+      "events.event-detail.no-venue",
+      "events.event-detail.organization",
+      "events.event-detail.person",
+      "events.event-detail.photos-and-videos",
+      "events.event-detail.point-of-contact",
+      "events.event-detail.salespeople",
+      "events.event-detail.salesperson",
+      "events.event-detail.time-note",
+      "events.lead-card.contact",
+      "events.lead-card.name",
+      "events.lead-card.open",
+      "events.lead-card.received",
+      "events.lead-card.source",
+      "events.lead-card.status",
+      "events.lead-card.title",
+      "glance.when",
+      "production.event-production-section.complete",
+      "production.event-production-section.no-assigned-production-items-yet",
+      "production.event-production-section.of-items",
+      "production.event-production-section.production-list",
       // The Communication Log's form is always open, with kind buttons; the follow-up line names its state.
       "communications.communication-log.cancel",
       "communications.communication-log.follow-up-done",
@@ -1712,6 +1778,20 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      "events.detail/payments",
+      "events.payments/received",
+      "events.payments/schedule",
+      "events.payments/suggestions",
+      "events.payments/summary",
+      "events.detail/bar-pull-list",
+      "events.detail/misc-pull-list",
+      "events.detail/rental-pull-list",
+      "events.detail/drinks",
+      "events.activity/history",
+      "events.activity/status-history",
+      "events.operations/history",
+      "events.detail/event-facts",
+      "events.operations/event-facts",
       // The BEO page is At a glance, the Document and the Change log.
       "beo.detail/beo-facts",
       "beo.detail/client",
@@ -1762,6 +1842,15 @@ export const liveEditRenames: LiveEditRenames = {
       "events.operations/lead-notes",
       "events.operations/lead-payload",
       "events.operations/lead-source",
+      // The event page's facts are its At a glance, whose chips open the client,
+      // the venue, the lead, the proposal and the BEO.
+      "events.detail/client",
+      "events.detail/details",
+      "events.detail/event-details",
+      "events.detail/lead",
+      "events.detail/production",
+      "events.detail/proposal",
+      "events.detail/venue",
       // These tools moved to Event operations.
       "events.detail/beo",
       "events.detail/booking",

@@ -15,9 +15,10 @@ const defaults = (text: string) =>
   [...text.matchAll(/<T id="([^"]+)">([^<{]+)<\/T>|useCopy\("([^"]+)",\s*"([^"]+)"\)/g)].map((match) => ({ id: match[1] ?? match[3], text: match[2] ?? match[4] }));
 const all = sources("src/features").flatMap((file) => defaults(readFileSync(file, "utf8")).map((entry) => ({ ...entry, file })));
 
-// Named like titles: New task's two tabs, Add One and Add Many, and the lead
-// page's own buttons and dialog (Create Proposal, a proposal row's trash can).
-const titled = new Set(["task-lists.new-task-drawer.add-one", "task-lists.new-task-drawer.add-many", "lead-detail.proposal.create", "proposals.delete.icon", "create-proposal.title", "create-proposal.save"]);
+// Named like titles: New task's two tabs, Add One and Add Many, the lead page's
+// own buttons and dialog (Create Proposal, a proposal row's trash can) and the
+// event page's Financials card.
+const titled = new Set(["task-lists.new-task-drawer.add-one", "task-lists.new-task-drawer.add-many", "lead-detail.proposal.create", "proposals.delete.icon", "create-proposal.title", "create-proposal.save", "event-financials.invoice.create", "event-staffing.add-day", "event-staffing.edit-day", "event-staffing.remove-day", "event-staffing.remove-day.confirm", "event-staffing.shift-form.edit-day", "event-staffing.shift-form.add-day"]);
 
 it("no action label has a capitalised second word", () => {
   const verbs = /^(New|Add|Upload|Open|Save|Create|Edit|Delete|Remove|Export|Import|Send|Mark|Already) [A-Z][a-z]/;

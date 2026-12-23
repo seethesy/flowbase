@@ -1,6 +1,6 @@
 {
-  "id": "c21938ed-cb59-4d0d-be48-380d2b54846a",
-  "prevId": "c490c5ae-95fa-49a6-ba90-cacbbb758160",
+  "id": "56bbb224-1fda-43e5-936a-1687656491f5",
+  "prevId": "6fcb38c7-dda4-4519-b690-484af3173e1d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11022,6 +11022,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "card_tabs": {
+          "name": "card_tabs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "marketing": {
           "name": "marketing",

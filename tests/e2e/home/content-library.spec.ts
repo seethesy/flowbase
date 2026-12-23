@@ -5,7 +5,6 @@ import { seedUsers } from "../../../worker/db/seed";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
-import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { eventAlbumId, type ContentAlbum, type ContentItem } from "../../../shared/content";
 
@@ -274,7 +273,7 @@ test("the lightbox plays a video and Download original saves the full-size file"
   await expect(tileOf(page, "Entrance").locator(".content-status")).toHaveText("Posted");
 });
 
-test("delete with Undo, and the event page links to the event's album", async ({ page }) => {
+test("delete with Undo", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await mockContent(page, sample());
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
@@ -284,34 +283,9 @@ test("delete with Undo, and the event page links to the event's album", async ({
   await expect(tiles(page)).toHaveCount(4);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(tiles(page)).toHaveCount(5);
-
-  // The event header's More › Photos and videos opens its album.
-  await page.goto(`/#/events/${fallGala().id}`);
-  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Photos and videos" });
-  await expect(page).toHaveURL(new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
 });
 
 const backLink = (page: Page) => page.locator(".back-link");
-
-test("an album opened from an event's page goes back to that event, also after viewing a photo", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), id: galaId, title: "Synthetic gala" }] });
-  await mockContent(page, sample());
-  await page.goto(`/#/events/${galaId}`);
-  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Photos and videos" });
-  await expect(tiles(page)).toHaveCount(5);
-  await expect(backLink(page)).toHaveText("← Synthetic gala");
-  // Filtering the album is still the same page, and a photo opens over it.
-  await statusFilter(page).getByRole("button", { name: "Posted" }).click();
-  await expect(tiles(page)).toHaveCount(1);
-  await expect(backLink(page)).toHaveText("← Synthetic gala");
-  await page.getByRole("button", { name: "Open Team photo" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await backLink(page).click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${galaId}$`));
-  await expect(page.getByRole("heading", { name: "Synthetic gala", level: 1 })).toBeVisible();
-});
 
 test("an album opened from Content, or from its own address, goes back to Content", async ({ page }) => {
   await mockContent(page, sample());

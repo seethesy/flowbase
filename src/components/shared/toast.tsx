@@ -6,12 +6,14 @@ import { playSound } from "../../app/sounds";
 import "./toast.css";
 
 // The app's one toast, at the bottom of the screen: bold first words, the
-// rest of the line, an optional link to a record's page, × to close it
+// rest of the line, an optional link to a record's page or an Undo, × to close it
 // and a bar that runs down while it shows. Only one shows at a time: a newer
 // one replaces it. It is a status line, so screen readers announce it. The
 // tables' Undo toast (table-selection-ui.tsx) is the one other toast.
 
 export const TOAST_MS = 4000;
+// Long enough to read what was removed and press Undo.
+export const UNDO_TOAST_MS = 10_000;
 
 export type ToastMessage = {
   // The bold first words, e.g. "Task added".
@@ -21,6 +23,8 @@ export type ToastMessage = {
   // A page: the toast's Open, or `open` as its words.
   href?: string;
   open?: ReactNode;
+  // Something was removed: Undo puts it back. The toast then stays longer.
+  undo?: () => void;
   // A green check before the words (something was just created or saved).
   check?: boolean;
 };
@@ -51,11 +55,12 @@ export const currentToast = () => shown;
 export function ToastHost() {
   const toast = useSyncExternalStore(subscribe, currentToast, currentToast);
   const key = toast?.key;
+  const lasts = toast?.undo ? UNDO_TOAST_MS : TOAST_MS;
   useEffect(() => {
     if (key === undefined) return;
-    const timer = window.setTimeout(() => { if (shown?.key === key) dismissToast(); }, TOAST_MS);
+    const timer = window.setTimeout(() => { if (shown?.key === key) dismissToast(); }, lasts);
     return () => window.clearTimeout(timer);
-  }, [key]);
+  }, [key, lasts]);
   if (!toast) return null;
   return (
     <div role="status" className="toast app-toast" key={toast.key}>
@@ -70,10 +75,15 @@ export function ToastHost() {
           {toast.open ?? <T id="shared.toast.open">Open</T>}
         </Link>
       )}
+      {toast.undo && (
+        <button type="button" className="app-toast__open" data-usage="undo" onClick={() => { dismissToast(); toast.undo?.(); }}>
+          <T id="shared.toast.undo">Undo</T>
+        </button>
+      )}
       <button type="button" aria-label="Dismiss" className="app-toast__close" onClick={dismissToast}>
         <X size={16} />
       </button>
-      <span className="app-toast__bar" aria-hidden="true" />
+      <span className="app-toast__bar" aria-hidden="true" style={{ animationDuration: `${lasts}ms` }} />
     </div>
   );
 }

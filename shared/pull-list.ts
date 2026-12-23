@@ -2,7 +2,7 @@ import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
 // The inventory pull list. Each event has three pull
-// lists, each its own card with its own pullers: Rental, Bar and Misc. The list
+// lists, each a tab of the Pull List card with its own pullers: Rental, Bar and Misc. The list
 // a line is on replaces the old groups (Kitchen equipment, Decor, Supplies,
 // custom groups), which are gone.
 export const pullListKeys = ["rental", "bar", "misc"] as const;
@@ -12,12 +12,6 @@ export const pullListLabels: Record<PullListKey, string> = {
   rental: "Rental Pull List",
   bar: "Bar Pull List",
   misc: "Misc Pull List",
-};
-// Each list's card on the event page (shared/event-cards.ts).
-export const pullListCards: Record<PullListKey, string> = {
-  rental: "rental-pull-list",
-  bar: "bar-pull-list",
-  misc: "misc-pull-list",
 };
 // What each list's add row offers: Rental and Misc pick from Master Inventory;
 // Bar from Bar Inventory and Master Inventory. A typed name works on any list.
@@ -169,12 +163,13 @@ export const pullListSchema = z.object({
   tbdCount: z.number().int(),
   generatedAt: timestamp.nullable(),
   // Rental, Bar and Misc, in that order, each with its pullers and
-  // lines. A list hidden on the event (its card) is still listed, with hidden.
+  // lines. A list whose tab is removed from the event is still listed, with
+  // hidden and without its lines.
   lists: z.array(
     z.object({
       list: pullListKeySchema,
       label: z.string(),
-      // Left off the event page, its printout and the BEO (the event's Cards setting).
+      // Left off the event page, its printout and the BEO (its tab is removed).
       hidden: z.boolean(),
       pullers: z.array(z.object({ id, name: z.string() })),
       lines: z.array(pullLineSchema),
@@ -263,17 +258,25 @@ export function searchPullLines<L extends { name: string; notes: string }>(lines
   return lines.filter((line) => line.name.toLowerCase().includes(needle) || line.notes.toLowerCase().includes(needle));
 }
 
-// The add row's item suggestions: names containing what was typed,
-// those starting with it first, then by name.
-export function pullItemSuggestions<I extends { name: string }>(items: I[], query: string, limit = 8): I[] {
+// The add row's Inventory items: all of them by name with nothing typed, else
+// those whose name or subtype contains what was typed, best matches first (the
+// name itself, a name that starts with it, a word that does, anywhere in the
+// name, then the subtype), each group by name.
+export function pullItemSuggestions<I extends { name: string; subtype?: string | null }>(items: readonly I[], query: string): I[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return [];
+  const rank = (item: I) => {
+    const name = item.name.toLowerCase();
+    if (!needle || name === needle) return 0;
+    if (name.startsWith(needle)) return 1;
+    if (name.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(needle))) return 2;
+    if (name.includes(needle)) return 3;
+    return item.subtype?.toLowerCase().includes(needle) ? 4 : -1;
+  };
   return items
-    .filter((item) => item.name.toLowerCase().includes(needle))
-    .sort((a, b) =>
-      Number(!a.name.toLowerCase().startsWith(needle)) - Number(!b.name.toLowerCase().startsWith(needle)) ||
-      a.name.localeCompare(b.name))
-    .slice(0, limit);
+    .map((item) => ({ item, rank: rank(item) }))
+    .filter((each) => each.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name))
+    .map((each) => each.item);
 }
 
 export const pullValueLabel = (value: PullLineValue) => value.name;

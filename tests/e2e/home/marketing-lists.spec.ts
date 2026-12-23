@@ -84,7 +84,7 @@ test("the Poster card shows on a flagged event, takes one of its files, and the 
   }));
   // The gala isn't flagged: no Poster card by default.
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.getByRole("heading", { name: "Event details" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Poster" })).toHaveCount(0);
 
   await page.goto(`/#/events/${movieNight().id}`);

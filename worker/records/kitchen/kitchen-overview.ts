@@ -30,6 +30,7 @@ const salesManagerText = (people: SalespersonRef[] | undefined) =>
 import { eventDrinksFor } from "../events/drinks";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { eventNotesText } from "../notes/record-notes";
+import { tabKept } from "../events/event-tabs";
 
 // Kitchen › Overview: one row per event the viewer may open that is Pending,
 // that is Confirmed or Finished and starts today through the next 14 days (New
@@ -56,7 +57,7 @@ export async function getKitchenOverview(db: DbLike, actor: Actor, now = new Dat
       leavesKitchenAt: kitchenMenus.leavesKitchenAt,
     })
     .from(events)
-    .leftJoin(kitchenMenus, and(eq(kitchenMenus.eventId, events.id), isNull(kitchenMenus.archivedAt)))
+    .leftJoin(kitchenMenus, and(eq(kitchenMenus.eventId, events.id), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food")))
     .where(
       and(
         isNull(events.archivedAt),
@@ -102,7 +103,7 @@ export async function getKitchenEventMenus(db: DbLike, actor: Actor, now = new D
       dishes: count(kitchenMenuLines.id),
     })
     .from(events)
-    .innerJoin(kitchenMenus, and(eq(kitchenMenus.eventId, events.id), isNull(kitchenMenus.archivedAt)))
+    .innerJoin(kitchenMenus, and(eq(kitchenMenus.eventId, events.id), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food")))
     .innerJoin(kitchenMenuLines, and(eq(kitchenMenuLines.menuId, kitchenMenus.id), isNull(kitchenMenuLines.archivedAt)))
     .where(
       and(
@@ -182,7 +183,7 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
   const [[menu], [venue], salespeople, eventNotes] = await Promise.all([
-    db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt))),
+    db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
     event.venueId ? db.select({ name: venues.name }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
     salespeopleOf(db, [eventId]),
     eventNotesText(db, [eventId]),
@@ -252,7 +253,7 @@ export async function updateKitchenLine(db: Db, actor: Actor, lineId: string, in
       .innerJoin(kitchenMenus, eq(kitchenMenus.id, kitchenMenuLines.menuId))
       .innerJoin(events, eq(events.id, kitchenMenus.eventId))
       .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
-      .where(and(eq(kitchenMenuLines.id, lineId), isNull(kitchenMenuLines.archivedAt), visibleEvents(actor)))
+      .where(and(eq(kitchenMenuLines.id, lineId), isNull(kitchenMenuLines.archivedAt), tabKept(kitchenMenus.eventId, "food"), visibleEvents(actor)))
       .for("update", { of: kitchenMenuLines });
     if (!line) throw notFound("Menu line");
     const before = (await assigneesOf(tx, [lineId])).get(lineId) ?? [];

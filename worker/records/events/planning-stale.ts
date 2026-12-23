@@ -5,8 +5,8 @@ import { eventPlanning, eventPlanningOutputs, events } from "../../db/schema";
 import { planningOutputSnapshot } from "./planning-output-snapshot";
 
 // Records which outputs a change to the event or its proposal made out of date.
-// Nobody is asked to review them any more; Regenerate on
-// the Menu and pull list cards redoes the lists.
+// Nobody is asked to review them: the Menu card's Regenerate and the Pull List
+// card's Generate redo the lists.
 export async function markPlanningStale(tx: DbLike, actor: Actor, eventId: string, cause: string) {
   const [planning] = await tx.select({ id: eventPlanning.id }).from(eventPlanning).where(eq(eventPlanning.eventId, eventId));
   if (!planning) return false;

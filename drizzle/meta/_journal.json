@@ -1625,6 +1625,34 @@
       "when": 1798009115967,
       "tag": "0231_flow_1030_shared_names",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798017463694,
+      "tag": "0232_flow_1036_menu_tabs",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798018641209,
+      "tag": "0233_flow_1036_menu_tab_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798018662644,
+      "tag": "0234_flow_1037_pull_list_tabs",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798019864374,
+      "tag": "0235_flow_1038_financials_card",
+      "breakpoints": true
     }
   ]
 }

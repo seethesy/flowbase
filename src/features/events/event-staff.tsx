@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
   shiftKindLabels,
@@ -11,36 +11,38 @@ import {
   type ShiftKind,
   type StaffSlot,
 } from "../../../shared/event-staff";
-import type { SheetRole } from "../../../shared/schedule";
+import type { AvailabilityData } from "../../../shared/availability";
+import { roleTimes, roleTimeText, type SchedulePerson, type SheetRole } from "../../../shared/schedule";
 import { editsSchedule } from "../../../shared/visibility";
 import { listOptions } from "../../../shared/settings";
 import { addLocalDays, formatBusinessWeekdayDate } from "../../../shared/time";
 import { LabelT, T, useCopy } from "../../app/copy";
+import { FloatingPopover } from "../../app/live-edit/floating-popover";
+import { optimistic } from "../../app/optimistic";
 import { usePermissions } from "../../app/permissions";
 import { queryClient } from "../../app/queryClient";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, FormDrawer, FormField, LoadingSkeleton, SaveOnBlur, Section } from "../../components/shared";
 import { confirmDialog } from "../../components/shared/dialog";
+import { showToast } from "../../components/shared/toast";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventStaffApi } from "../../services/event-staff";
 import { useBusinessSettings } from "../../services/settings";
 import { staffApi } from "../../services/staff";
-import { PersonOnRole, RoleLine, RoleNoteLine } from "../staff/staffing-sheet";
+import { BookedBadge, PersonOnRole, roleAfter, RoleNoteLine, UnavailableBadge, type RoleInput } from "../staff/staffing-sheet";
 import { PersonPicker } from "../staff/person-picker";
 import "../staff/schedule.css";
 import "./event-staff.css";
 
-// The event page's Staffing card, in the Schedule's look: Staff
-// (role, person, time) and Notes, the same roles and Notes as the event's row on
-// Staffing › Schedule. View shows record bubbles; the card's Edit turns them into
-// the Schedule's role rows and its growing Notes box, and every change saves on
-// its own. An event with more than one shift (a prep day) has one Staff block
-// per day, under its date. No phases, Production Leads (Event details has them),
-// department breakdown or double-booking warnings.
-// The card has no Edit of its own: the page's Edit shows the role
-// rows (each change still saves on its own), and the add row under the roles
-// (Role, Person, Notes, Add) works without Edit.
+// The event page's Staffing card: the same roles and notes as the event's row on
+// Staffing › Schedule. Whoever may edit the event changes every row where it is
+// (Position, Person, Shift, Note, a trash can with Undo), with no need for the
+// page's Edit: each change saves on its own and shows on the Schedule, with the
+// Schedule's warnings beside a person who can't work it or is already booked.
+// The row under a list adds a role; a day's heading edits or removes the day.
+// Everyone else reads the same rows as plain text. An event with more than one
+// shift (a prep day) has one list per day, under its date.
 
 // The roster's slot as the Schedule's role, so the card uses the sheet's parts.
 const asRole = (eventId: string, shift: EventShift, slot: StaffSlot): SheetRole => ({
@@ -53,31 +55,80 @@ const asRole = (eventId: string, shift: EventShift, slot: StaffSlot): SheetRole 
   time: slot.time,
   note: slot.note,
   date: shift.date,
+  conflicts: slot.conflicts,
 });
 
-export function EventStaffSection({ event, editing = false }: { event: FlowEvent; editing?: boolean }) {
-  const roster = useResource(["event-staff", event.id], () => eventStaffApi.roster(event.id));
+// A day's own hours, which a role with no time of its own works.
+const dayHours = (shift: EventShift) => roleTimeText(shift.startTime, shift.endTime);
+
+// `onEvent`: Staffing Notes are part of the event, so saving them gives the
+// event a new version, which the page's Edit carries on from.
+export function EventStaffSection({ event, onEvent }: { event: FlowEvent; onEvent?: (event: FlowEvent) => void }) {
+  const key = ["event-staff", event.id];
+  const roster = useResource(key, () => eventStaffApi.roster(event.id));
   const { actor } = usePermissions();
+  const settings = useBusinessSettings();
   const [error, setError] = useState("");
   const [shiftForm, setShiftForm] = useState<EventShift | "new" | null>(null);
+  const editable = roster.data?.canEdit ?? false;
+  const staff = useResource(["staff"], () => staffApi.list(), { enabled: editable, reference: true });
   const title = <T id="event-staffing.title">Staffing</T>;
   if (roster.error) return <Section title={title}><ErrorText message={roster.error} /></Section>;
   if (!roster.data) return <LoadingSkeleton />;
   const data = roster.data;
-  const editable = data.canEdit && editing;
   const roles = data.shifts.flatMap((shift) => shift.slots.map((slot) => asRole(event.id, shift, slot)));
   const filled = roles.filter((role) => role.name).length;
-  // Applies a change and shows the saved roster; the Schedule reloads its copy.
-  const change = async (run: () => Promise<EventRoster>) => {
+  const people: SchedulePerson[] = (staff.data ?? []).filter((member) => member.active)
+    .map(({ id, name, skills }) => ({ id, name, skills: skills.map((skill) => skill.id) }));
+  const positions = listOptions(settings.lists.staff_position).map((option) => ({ value: option.label, label: option.label, text: option.label }));
+  // Other screens that show this event's staff load it again.
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ["schedule"] });
+    void queryClient.invalidateQueries({ queryKey: ["event-roster", event.id] });
+  };
+  // Saves one change and shows the saved roster; `shown` is a role as the change
+  // leaves it, shown at once. Changes save one after another.
+  const change = async (run: () => Promise<EventRoster>, shown?: (role: StaffSlot) => StaffSlot | null) => {
     setError("");
     try {
-      roster.replace(await run());
-      void queryClient.invalidateQueries({ queryKey: ["schedule"] });
-      return true;
+      const saved = await optimistic({
+        queries: { queryKey: key, exact: true },
+        apply: (cached) => {
+          const current = cached as EventRoster;
+          return shown ? { ...current, shifts: current.shifts.map((shift) => ({ ...shift, slots: shift.slots.flatMap((slot) => shown(slot) ?? []) })) } : current;
+        },
+        save: run,
+        commit: (_, next) => next,
+        queue: `event-staffing:${event.id}`,
+      });
+      refresh();
+      return saved;
     } catch (cause) {
       setError((cause as Error).message);
-      return false;
+      return null;
     }
+  };
+  const saveRole = (role: SheetRole, input: RoleInput) => void change(
+    () => eventStaffApi.updateRole(event.id, role.id, input),
+    (slot) => {
+      if (slot.id !== role.id) return slot;
+      const next = roleAfter(role, input, people);
+      return { ...slot, position: next.position, time: next.time, note: next.note, personName: next.personName,
+        assignee: next.assigneeId ? { id: next.assigneeId, name: next.name } : null, conflicts: next.conflicts ?? [] };
+    },
+  );
+  const removeRole = async (role: SheetRole) => {
+    const removed = await change(() => eventStaffApi.removeRole(event.id, role.id), (slot) => (slot.id === role.id ? null : slot));
+    if (!removed) return;
+    showToast({
+      lead: <T id="event-staffing.removed">Role removed</T>,
+      text: role.name ? `${role.position} · ${role.name}` : role.position,
+      undo: () => void change(() => eventStaffApi.restoreRole(event.id, role.id)),
+    });
+  };
+  const saveNotes = async (notes: string) => {
+    const saved = await change(() => eventStaffApi.setNotes(event.id, notes));
+    if (saved?.eventUpdatedAt) onEvent?.({ ...event, updatedAt: saved.eventUpdatedAt });
   };
   // Two shifts on one day say which is which.
   const dayHeading = (shift: EventShift) =>
@@ -85,20 +136,27 @@ export function EventStaffSection({ event, editing = false }: { event: FlowEvent
       ? <><LabelT id="labels.shift-kind" value={shift.kind}>{shiftKindLabels[shift.kind]}</LabelT> · {formatBusinessWeekdayDate(shift.date)}</>
       : formatBusinessWeekdayDate(shift.date);
   const removeDay = async (shift: EventShift) => {
-    const ok = !shift.slots.length || await confirmDialog({
+    const ok = await confirmDialog({
       title: <T id="event-staffing.remove-day.title" values={{ day: formatBusinessWeekdayDate(shift.date) }}>{"Remove {day} and its roles?"}</T>,
-      confirmLabel: <T id="event-staffing.remove-day.confirm">Remove day</T>,
+      confirmLabel: <T id="event-staffing.remove-day.confirm">Remove Day</T>,
       tone: "danger",
     });
     if (ok) await change(() => eventStaffApi.archiveShift(event.id, shift.id));
   };
+  // An event with no day yet gets its event day from the first role, as on the
+  // Schedule.
+  const addRow = (shift?: EventShift) => (
+    <StaffAddRow date={shift?.date ?? event.date} day={shift && data.shifts.length > 1 ? formatBusinessWeekdayDate(shift.date) : null}
+      positions={positions} people={people} availability={data.availability ?? undefined}
+      onAdd={async (input) => Boolean(await change(() => eventStaffApi.addRole(event.id, { ...input, shiftId: shift?.id })))} />
+  );
   return (
     <Section
       title={title}
       action={
         <div className="page-actions event-staffing-actions">
           <span className="card-chip card-chip--good event-staffing-filled" data-testid="staffing-filled">
-            <T id="event-staffing.filled" values={{ filled, total: roles.length }}>{"{filled} of {total} filled"}</T>
+            <T id="event-staffing.filled" values={{ filled, total: roles.length }}>{"{filled} of {total} Filled"}</T>
           </span>
           {actor && editsSchedule(actor) && (
             <Link className="event-staffing-open" to={`/staffing/schedule?event=${encodeURIComponent(event.id)}`} data-usage="staffing.open">
@@ -108,49 +166,50 @@ export function EventStaffSection({ event, editing = false }: { event: FlowEvent
         </div>
       }
     >
-      <ErrorText message={error} />
-      {editable && (
-        <p className="event-staffing-hint muted"><T id="event-staffing.saves-on-its-own">Every change saves on its own.</T></p>
-      )}
+      <ErrorText message={error || staff.error} />
       <div className="event-staffing-frame"><div className="event-staffing" data-mode={editable ? "edit" : "view"}>
-        <section className="event-staffing-part event-staffing-staff" aria-label="Staff">
-          <p className="event-staffing-label"><T id="event-staffing.staff">Staff</T></p>
-          {data.shifts.length === 0 && !editable && (
-            <p className="muted"><T id="event-staffing.no-roles">No roles yet.</T></p>
-          )}
-          {data.shifts.map((shift) => (
-            <StaffDay
-              key={shift.id}
-              eventId={event.id}
-              shift={shift}
-              heading={data.shifts.length > 1 ? dayHeading(shift) : null}
-              editing={editable}
-              onChange={(run) => void change(run)}
-              onEditDay={() => setShiftForm(shift)}
-              onRemoveDay={() => void removeDay(shift)}
-            />
-          ))}
-          {editable && (
-            <button type="button" className="link-button event-staffing-add-day" onClick={() => setShiftForm("new")}>
-              <Plus size={12} /> <T id="event-staffing.add-day">Add day</T>
-            </button>
-          )}
-        </section>
-        <section className="event-staffing-part event-staffing-notes" aria-label="Notes">
-          <p className="event-staffing-label"><T id="event-staffing.notes">Notes</T></p>
+        {data.shifts.map((shift) => (
+          <StaffDay
+            key={shift.id}
+            shift={shift}
+            heading={editable || data.shifts.length > 1 ? dayHeading(shift) : null}
+            actions={editable && (
+              <span className="event-staffing-day-actions">
+                <button type="button" className="link-button" onClick={() => setShiftForm(shift)}><T id="event-staffing.edit-day">Edit Day</T></button>
+                <button type="button" className="link-button" onClick={() => void removeDay(shift)}><T id="event-staffing.remove-day">Remove Day</T></button>
+              </span>
+            )}
+          >
+            {editable ? (
+              <>
+                {shift.slots.length > 0 && <ul className="event-staffing-rows">
+                  <StaffHeads />
+                  {shift.slots.map((slot) => {
+                    const role = asRole(event.id, shift, slot);
+                    return <StaffRow key={role.id} role={role} shift={shift} positions={positions} people={people}
+                      availability={data.availability ?? undefined} onSave={(input) => saveRole(role, input)} onRemove={() => void removeRole(role)} />;
+                  })}
+                </ul>}
+                {addRow(shift)}
+              </>
+            ) : <StaffList roles={shift.slots.map((slot) => asRole(event.id, shift, slot))} />}
+          </StaffDay>
+        ))}
+        {!data.shifts.length && (editable ? addRow() : <p className="muted"><T id="event-staffing.no-roles">No roles yet.</T></p>)}
+        <section className="event-staffing-notes" aria-label="Staffing Notes">
+          <p className="event-staffing-label"><T id="event-staffing.notes">Staffing Notes</T></p>
           {editable
-            ? <NotesBox value={data.notes} onSave={(notes) => void change(() => eventStaffApi.setNotes(event.id, notes))} />
+            ? <NotesBox value={data.notes} onSave={(notes) => void saveNotes(notes)} />
             : <p className="event-staffing-notes-text">{data.notes || <span className="not-set"><T id="events.event-detail.not-set">Not set</T></span>}</p>}
         </section>
       </div></div>
-      {/* adds at once, without the page's Edit. An event with no
-          shift yet gets its event-day shift from the first role, as on the
-          Schedule; with several days the role goes on the event day. */}
-      {data.canEdit && (
-        <StaffAddRow date={event.date} onAdd={(input) => change(() => eventStaffApi.addRole(event.id, {
-          ...input,
-          shiftId: data.shifts.find((shift) => shift.kind === "event_day")?.id ?? data.shifts[0]?.id,
-        }))} />
+      {editable && (
+        <div className="event-staffing-foot">
+          <button type="button" className="link-button event-staffing-add-day" onClick={() => setShiftForm("new")}>
+            <Plus size={12} aria-hidden="true" /> <T id="event-staffing.add-day">Add Day</T>
+          </button>
+          <p className="event-staffing-hint muted"><T id="event-staffing.saves-on-its-own">Every change saves on its own and shows on Staffing › Schedule.</T></p>
+        </div>
       )}
       {shiftForm && (
         <ShiftForm
@@ -162,7 +221,7 @@ export function EventStaffSection({ event, editing = false }: { event: FlowEvent
               ? await eventStaffApi.addShift(event.id, input)
               : await eventStaffApi.updateShift(event.id, shiftForm.id, input);
             roster.replace(next);
-            void queryClient.invalidateQueries({ queryKey: ["schedule"] });
+            refresh();
             setShiftForm(null);
           }}
         />
@@ -172,18 +231,25 @@ export function EventStaffSection({ event, editing = false }: { event: FlowEvent
 }
 
 function NotesBox({ value, onSave }: { value: string; onSave: (notes: string) => void }) {
-  const placeholder = useCopy("staffing-sheet.notes.placeholder", "Notes");
-  return <SaveOnBlur multiline grow aria-label="Notes" value={value} placeholder={placeholder}
-    data-copy-id="staffing-sheet.notes.placeholder" onSave={onSave} />;
+  const placeholder = useCopy("event-staffing.notes.placeholder", "Notes for the staff on this event");
+  return <SaveOnBlur multiline grow aria-label="Staffing Notes" value={value} placeholder={placeholder}
+    data-copy-id="event-staffing.notes.placeholder" onSave={onSave} />;
 }
 
-// The add row under the roles, like the pull list's: Role (from the
-// Staff positions list), Person (optional; the person picker: a staff member's
-// exact name links them, anything else is kept as typed) and Notes (
-// the role's note, shown under it), then Add.
-function StaffAddRow({ date, onAdd }: { date: string; onAdd: (input: { position: string; person: string; note: string }) => Promise<boolean> }) {
-  const settings = useBusinessSettings();
-  const staff = useResource(["staff"], () => staffApi.list(), { reference: true });
+type Option = { value: string; label: string; text: string };
+
+// The add row under a day's roles: Role (from the Staff positions list), Person
+// (optional; a staff member's exact name links them, anything else is kept as
+// typed) and Notes (the role's note), then Add.
+function StaffAddRow({ date, day, positions, people, availability, onAdd }: {
+  date: string;
+  // The day it adds to, named when the event has several.
+  day: string | null;
+  positions: Option[];
+  people: SchedulePerson[];
+  availability?: AvailabilityData;
+  onAdd: (input: { position: string; person: string; note: string }) => Promise<boolean>;
+}) {
   const rolePlaceholder = useCopy("event-staffing.add-row.role", "Role");
   const personPlaceholder = useCopy("event-staffing.add-row.person", "Person (optional)");
   const notesPlaceholder = useCopy("event-staffing.add-row.notes", "Notes");
@@ -192,9 +258,6 @@ function StaffAddRow({ date, onAdd }: { date: string; onAdd: (input: { position:
   const [notes, setNotes] = useState("");
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState("");
-  const positions = listOptions(settings.lists.staff_position).map((option) => ({ value: option.label, label: option.label, text: option.label }));
-  const people = (staff.data ?? []).filter((member) => member.active)
-    .map(({ id, name, skills }) => ({ id, name, skills: skills.map((skill) => skill.id) }));
   const add = async () => {
     if (!position) return setProblem("Choose a role.");
     setProblem("");
@@ -209,11 +272,11 @@ function StaffAddRow({ date, onAdd }: { date: string; onAdd: (input: { position:
     }
   };
   return (
-    <form className="event-staffing-add" aria-label="Add a role" onSubmit={(event) => { event.preventDefault(); void add(); }}>
+    <form className="event-staffing-add" aria-label={day ? `Add a role on ${day}` : "Add a role"} onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <Dropdown searchable variant="field" aria-label="Role" value={position} placeholder={rolePlaceholder}
         options={positions} onValueChange={setPosition} />
       <PersonPicker className="event-staffing-add-person" label="Person (optional)" value={person} placeholder={personPlaceholder}
-        placeholderId="event-staffing.add-row.person" people={people} date={date} position={position}
+        placeholderId="event-staffing.add-row.person" people={people} availability={availability} date={date} position={position}
         onPick={(choice) => setPerson("assigneeId" in choice ? choice.name : choice.person)} />
       <input aria-label="Role notes" value={notes} maxLength={500} placeholder={notesPlaceholder}
         data-copy-id="event-staffing.add-row.notes" onChange={(event) => setNotes(event.target.value)} />
@@ -223,77 +286,115 @@ function StaffAddRow({ date, onAdd }: { date: string; onAdd: (input: { position:
   );
 }
 
-function AddRole({ label, shiftId, onAdd }: { label: string | null; shiftId?: string; onAdd: (position: string, shiftId?: string) => void }) {
-  const settings = useBusinessSettings();
-  const addRole = useCopy("staffing-sheet.role.add", "Add role");
-  const positions = listOptions(settings.lists.staff_position).map((option) => ({ value: option.label, label: option.label, text: option.label }));
+function StaffDay({ shift, heading, actions, children }: { shift: EventShift; heading: ReactNode; actions: ReactNode; children: ReactNode }) {
   return (
-    <div className="sheet-role-actions">
-      <Dropdown searchable variant="button" aria-label={label ? `${addRole} (${label})` : addRole} value="" placeholder={<><Plus size={16} aria-hidden="true" />{addRole}</>}
-        onValueChange={(position) => position && onAdd(position, shiftId)} options={positions} />
+    <div className="event-staffing-day" data-shift-id={shift.id} role="group" aria-label={heading ? `Staff on ${formatBusinessWeekdayDate(shift.date)}` : "Staff"}>
+      {heading && <div className="event-staffing-day-head"><h4>{heading}</h4>{actions}</div>}
+      {children}
     </div>
   );
 }
 
-function StaffDay({ eventId, shift, heading, editing, onChange, onEditDay, onRemoveDay }: {
-  eventId: string;
-  shift: EventShift;
-  heading: ReactNode;
-  editing: boolean;
-  onChange: (run: () => Promise<EventRoster>) => void;
-  onEditDay: () => void;
-  onRemoveDay: () => void;
-}) {
-  const settings = useBusinessSettings();
-  const staff = useResource(["staff"], () => staffApi.list(), { enabled: editing });
-  const positions = listOptions(settings.lists.staff_position).map((option) => ({ value: option.label, label: option.label }));
-  const roles = shift.slots.map((slot) => asRole(eventId, shift, slot));
-  const roleChars = Math.max(0, ...roles.map((role) => role.position.length));
-  const people = (staff.data ?? []).filter((member) => member.active)
-    .map(({ id, name, skills }) => ({ id, name, skills: skills.map((skill) => skill.id) }));
-  const dayLabel = formatBusinessWeekdayDate(shift.date);
+// The rows' column headings; on a narrow card each box says what it is instead.
+function StaffHeads() {
   return (
-    <div className="event-staffing-day" data-shift-id={shift.id} role="group" aria-label={heading ? `Staff on ${dayLabel}` : "Staff"}>
-      {(heading || editing) && (
-        <div className="event-staffing-day-head">
-          {heading && <h4>{heading}</h4>}
-          {editing && (
-            <span className="event-staffing-day-actions">
-              <button type="button" className="link-button" onClick={onEditDay}><T id="event-staffing.edit-day">Edit day</T></button>
-              <button type="button" className="link-button" onClick={onRemoveDay}><T id="event-staffing.remove-day">Remove day</T></button>
-            </span>
-          )}
-        </div>
+    <li className="event-staffing-heads" aria-hidden="true">
+      <span><T id="event-staffing.column.position">Position</T></span>
+      <span><T id="event-staffing.column.person">Person</T></span>
+      <span><T id="event-staffing.column.shift">Shift</T></span>
+      <span><T id="event-staffing.column.note">Note</T></span>
+    </li>
+  );
+}
+
+function StaffRow({ role, shift, positions, people, availability, onSave, onRemove }: {
+  role: SheetRole;
+  shift: EventShift;
+  positions: Option[];
+  people: SchedulePerson[];
+  availability?: AvailabilityData;
+  onSave: (input: RoleInput) => void;
+  onRemove: () => void;
+}) {
+  const assign = useCopy("event-staffing.assign", "Assign");
+  const notePlaceholder = useCopy("event-staffing.note.placeholder", "Note");
+  const removeLabel = useCopy("event-staffing.remove-role", "Remove {position}", { position: role.position });
+  return (
+    <li className="event-staffing-row" data-role-id={role.id}>
+      <Dropdown searchable variant="field" className="event-staffing-position" aria-label="Position" value={role.position}
+        onValueChange={(position) => position && position !== role.position && onSave({ position })}
+        options={[...(positions.some((option) => option.value === role.position) ? [] : [{ value: role.position, label: role.position, text: role.position }]), ...positions]} />
+      <span className="event-staffing-person">
+        <PersonPicker className={role.name ? undefined : "event-staffing-assign"} value={role.name} placeholder={assign} placeholderId="event-staffing.assign"
+          people={people} availability={availability} date={shift.date} time={role.time || dayHours(shift)} position={role.position} currentId={role.assigneeId}
+          onPick={(choice) => onSave("assigneeId" in choice ? { assigneeId: choice.assigneeId } : { person: choice.person })} />
+        {availability && <UnavailableBadge availability={availability} role={role} date={shift.date} />}
+        <BookedBadge role={role} />
+      </span>
+      <ShiftPicker time={role.time} hours={dayHours(shift)} onSave={(time) => onSave({ time })} />
+      <SaveOnBlur className="event-staffing-note" aria-label="Note" value={role.note} placeholder={notePlaceholder}
+        data-copy-id="event-staffing.note.placeholder" onSave={(note) => onSave({ note })} />
+      <Button variant="destructive-ghost" size="icon" className="event-staffing-remove" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+        <Trash2 size={14} aria-hidden="true" />
+      </Button>
+    </li>
+  );
+}
+
+// A role's shift: its own start and end, or the day's hours until it has them.
+// Both boxes empty gives it the day's hours again. Clicking elsewhere saves what
+// was entered, Escape leaves it as it was.
+function ShiftPicker({ time, hours, onSave }: { time: string; hours: string; onSave: (time: string) => void }) {
+  const [draft, setDraft] = useState<{ start: string; end: string } | null>(null);
+  const [problem, setProblem] = useState("");
+  const missing = useCopy("event-staffing.shift.both", "Enter a start and an end.");
+  const open = () => { setProblem(""); setDraft(roleTimes(time || hours)); };
+  const save = (leaving: boolean) => {
+    if (!draft) return;
+    if (Boolean(draft.start) !== Boolean(draft.end)) return leaving ? setDraft(null) : setProblem(missing);
+    const before = roleTimes(time || hours);
+    setDraft(null);
+    if (draft.start !== before.start || draft.end !== before.end) onSave(draft.start ? roleTimeText(draft.start, draft.end) : "");
+  };
+  return (
+    <span className="event-staffing-shift">
+      <button type="button" className="event-staffing-shift-trigger" aria-label={`Shift ${time || hours}`} aria-haspopup="dialog" aria-expanded={draft !== null}
+        title={time || undefined} data-own={time ? "" : undefined} onClick={() => (draft ? save(true) : open())}>
+        <span>{time || hours}</span>
+      </button>
+      {draft && (
+        <FloatingPopover className="event-staffing-shift-popover" label="Shift" onClose={() => save(true)}>
+          <form onSubmit={(event) => { event.preventDefault(); save(false); }}
+            onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setDraft(null); } }}>
+            <FormField label={<T id="event-staffing.shift.start">Start</T>}>
+              <TimeInput aria-label="Shift start" value={draft.start} onChange={(event) => setDraft({ ...draft, start: event.target.value })} />
+            </FormField>
+            <FormField label={<T id="event-staffing.shift.end">End</T>}>
+              <TimeInput aria-label="Shift end" value={draft.end} onChange={(event) => setDraft({ ...draft, end: event.target.value })} />
+            </FormField>
+            <ErrorText message={problem} />
+            <Button type="submit"><T id="event-staffing.shift.save">Save</T></Button>
+          </form>
+        </FloatingPopover>
       )}
-      {editing ? (
-        <>
-          <ErrorText message={staff.error} />
-          <ul className="sheet-roles">
-            {roles.map((role) => (
-              <RoleLine key={role.id} role={role} positions={positions} roleChars={roleChars} highlighted={false}
-                people={{ staff: people, date: shift.date }}
-                onSave={(input) => onChange(() => eventStaffApi.updateRole(eventId, role.id, input))}
-                onRemove={() => onChange(() => eventStaffApi.removeRole(eventId, role.id))} />
-            ))}
-          </ul>
-          <AddRole label={heading ? dayLabel : null} shiftId={shift.id}
-            onAdd={(position, shiftId) => onChange(() => eventStaffApi.addRole(eventId, { position, shiftId }))} />
-        </>
-      ) : roles.length ? (
-        <ul className="event-staffing-roles">
-          {roles.map((role) => (
-            <li key={role.id} className="event-staffing-role" data-role-id={role.id}>
-              <span className="event-staffing-position" title={role.position}>{role.position}</span>
-              <span className="event-staffing-person"><PersonOnRole role={role} /></span>
-              <span className="event-staffing-time" title={role.time || undefined}>{role.time}</span>
-              <RoleNoteLine note={role.note} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted"><T id="event-staffing.no-roles">No roles yet.</T></p>
-      )}
-    </div>
+    </span>
+  );
+}
+
+// The rows for whoever can't edit them: plain text, people as bubbles.
+function StaffList({ roles }: { roles: SheetRole[] }) {
+  if (!roles.length) return <p className="muted"><T id="event-staffing.no-roles">No roles yet.</T></p>;
+  return (
+    <ul className="event-staffing-roles">
+      {roles.map((role) => (
+        <li key={role.id} className="event-staffing-role" data-role-id={role.id}>
+          <span className="event-staffing-role-position" title={role.position}>{role.position}</span>
+          <span className="event-staffing-role-person"><PersonOnRole role={role} /></span>
+          <span className="event-staffing-role-time" title={role.time || undefined}>{role.time}</span>
+          <RoleNoteLine note={role.note} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -323,7 +424,7 @@ function ShiftForm({
   return (
     <FormDrawer
       onClose={onClose}
-      title={shift ? <T id="event-staffing.shift-form.edit-day">Edit day</T> : <T id="event-staffing.shift-form.add-day">Add day</T>}
+      title={shift ? <T id="event-staffing.shift-form.edit-day">Edit Day</T> : <T id="event-staffing.shift-form.add-day">Add Day</T>}
       description={<T id="event-staff.shift-form.times-are-new-york-time">Times are New York time. An end time before the start runs past midnight.</T>}
       onSubmit={async () => {
         if (!draft.date || !draft.startTime || !draft.endTime)

@@ -42,6 +42,7 @@ import { replaceRequirements, requestEventRecompute } from "../inventory/allocat
 import { scaleRecipeFor } from "./recipes";
 import type { RecipeKind } from "../../../shared/recipes";
 import { clearPlanningStale } from "../events/planning-stale";
+import { removedTabsOf, requireTab, tabKept } from "../events/event-tabs";
 
 // The kitchen menu: the dishes for one event, generated from the mapped
 // proposal and planned by the Kitchen Lead. Prep is handed out as kitchen tasks
@@ -92,12 +93,13 @@ export async function generatedKitchenLines(db: DbLike, eventId: string) {
 
 // Menu requirements are a single source-scoped set. Scaling uses the recipe's
 // purchase units, exactly as the recipe scaling screen does. A dish without a
-// yield stays on the kitchen menu but contributes no inventory requirement.
-async function syncKitchenRequirements(tx: DbLike, actor: Actor | null, eventId: string) {
+// yield stays on the kitchen menu but contributes no inventory requirement, and
+// an event whose Food tab is removed needs nothing.
+export async function syncKitchenRequirements(tx: DbLike, actor: Actor | null, eventId: string) {
   const rows = await tx.select({ recipeId: kitchenMenuLines.recipeId, quantity: kitchenMenuLines.plannedQuantity })
     .from(kitchenMenuLines)
     .innerJoin(kitchenMenus, eq(kitchenMenus.id, kitchenMenuLines.menuId))
-    .where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenuLines.archivedAt)));
+    .where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenuLines.archivedAt), tabKept(kitchenMenus.eventId, "food")));
   const purchase = new Map<string, { quantity: number; unit: Unit }>();
   for (const row of rows) {
     if (row.quantity === null || row.quantity === 0) continue;
@@ -191,7 +193,8 @@ const snapshot = (row: LineRow, name: string) => ({
 export type KitchenGenerationSummary = { added: number; changed: number; removed: number; kept: number };
 
 // Builds or rebuilds the menu inside the caller's transaction. Safe to repeat.
-// restoreRemoved brings back generated dishes someone removed.
+// restoreRemoved brings back generated dishes someone removed. An event whose Food
+// tab is removed is left as it is.
 export async function generateKitchenMenu(
   tx: DbLike,
   actor: Actor | null,
@@ -199,6 +202,7 @@ export async function generateKitchenMenu(
   discardEdits = false,
   restoreRemoved = false,
 ): Promise<KitchenGenerationSummary> {
+  if ((await removedTabsOf(tx, eventId)).has("food")) return { added: 0, changed: 0, removed: 0, kept: 0 };
   const menu = await ensureMenu(tx, actor, eventId);
   const generated = await generatedKitchenLines(tx, eventId);
   const plan = planRegeneration(
@@ -287,6 +291,7 @@ export async function regenerateKitchenMenu(
   if (!mayEditKitchenMenu(actor)) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await requireTab(tx, eventId, "food");
     await generateKitchenMenu(tx, actor, eventId, mode.discardEdits, mode.restoreRemoved);
     await clearPlanningStale(tx, eventId, "kitchen_menu");
   });
@@ -310,7 +315,8 @@ export async function kitchenMenusOf(db: DbLike, actor: Actor, menuEvents: MenuE
   const canEdit = mayEditKitchenMenu(actor);
   // The Kitchen Lead and managers hand out prep tasks.
   const canAssign = canEdit;
-  const menuRows = await db.select().from(kitchenMenus).where(inArray(kitchenMenus.eventId, eventIds));
+  // An event whose Food tab is removed has no menu.
+  const menuRows = await db.select().from(kitchenMenus).where(and(inArray(kitchenMenus.eventId, eventIds), tabKept(kitchenMenus.eventId, "food")));
 
   const taskRows = await db
     .select({ id: tasks.id, eventId: tasks.eventId, title: tasks.title, status: tasks.status })
@@ -425,6 +431,7 @@ export async function addKitchenLine(db: Db, actor: Actor, eventId: string, inpu
   if (!mayEditKitchenMenu(actor)) throw forbidden();
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await requireTab(tx, eventId, "food");
     const [event] = await tx.select({ guests: events.guestCount, servings: events.servingsCount })
       .from(events).where(eq(events.id, eventId));
     const menu = await ensureMenu(tx, actor, eventId);

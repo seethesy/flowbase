@@ -265,9 +265,7 @@ describe("decor kits", () => {
     ]);
     // Kit candles aren't also counted as Supplies.
     expect(await requirementsOf(event.id, "supply")).toHaveLength(0);
-    // The Misc Pull List is hidden by default; shown, the BEO lists
-    // the kit's candles with it.
-    await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { "misc-pull-list": true } });
+    // The BEO lists the kit's candles with the Misc Pull List.
     const beo = await admin.send<{ content: unknown }>("GET", `/api/events/${event.id}/beo`);
     expect(JSON.stringify(beo.content)).toContain("Glass hurricane");
     expect(JSON.stringify(beo.content)).toContain("Taper candle");

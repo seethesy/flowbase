@@ -35,10 +35,10 @@
    name or email breaks inside a word. Where the row is narrow (the live editor
    open) they take even columns over two rows. */
 @media (min-width: 641px) {
-  :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .at-a-glance { container-type: inline-size; }
-  :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
-  :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tile { overflow-wrap: break-word; }
+  :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .at-a-glance { container-type: inline-size; }
+  :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
+  :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tile { overflow-wrap: break-word; }
   @container (max-width: 860px) {
-    :is([data-page-layout="leads.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+    :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   }
 }

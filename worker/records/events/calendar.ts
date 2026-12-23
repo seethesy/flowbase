@@ -24,6 +24,7 @@ import { can } from "../../policy";
 import { visibleEvents } from "./events";
 import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
 import { involving, visibleTasks } from "../tasks/tasks";
+import { tabKept } from "./event-tabs";
 
 // Basic calendar: the events the viewer may open (salespeople their
 // own, staff the events they work, FT+ roles all: visibleEvents) that overlap the
@@ -249,6 +250,7 @@ async function getLayers(
         .where(
           and(
             isNull(kitchenMenus.archivedAt),
+            tabKept(kitchenMenus.eventId, "food"),
             isNull(events.archivedAt),
             visibleEvents(actor),
             inArray(events.status, [...calendarEventStatuses]),

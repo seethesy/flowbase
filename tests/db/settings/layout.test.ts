@@ -71,10 +71,29 @@ it("an event page layout saved with a lead's field reads without it and saves ag
   // As GET /api/layout/events.detail answers it.
   const read = layoutAsRead("events.detail", (await getLayout(db, "events.detail"))!.layout);
   expect(read.glance).toEqual(["status", "date"]);
-  expect(read.fieldBoxes["event-facts"].boxes.map((each) => each.field)).toEqual(["guestCount"]);
+  // The page has no field card, so the boxes saved for one go too.
+  expect(read.fieldBoxes).toEqual({});
   expect(layoutProblems("events.detail", read)).toEqual([]);
   const again = await saveLayout(db, admin, "events.detail", read);
   expect(again?.layout.glance).toEqual(["status", "date"]);
+});
+
+it("an event layout saved with cards the page doesn't have opens at the default, with no empty row", async () => {
+  const line = (height: number) => ({ height, cols: [10000], merges: [], stacks: [] });
+  const block = (id: string, y: number) => ({ kind: "builtin" as const, id, x: 0, y, w: 1, h: 1 });
+  const ids = ["at-a-glance", "event-details", "client", "drinks", "kitchen-menu", "production", "payments", "rental-pull-list"];
+  const stored: LayoutDoc = { ...emptyLayout(), grid: { rows: ids.map(() => line(200)) }, blocks: ids.map(block) };
+  await db.insert(schema.uiLayout).values({ pageKey: "events.detail", layout: stored });
+  const read = layoutAsRead("events.detail", (await getLayout(db, "events.detail"))!.layout);
+  expect(read.blocks.map((each) => each.kind === "builtin" && each.id)).toEqual([
+    "at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials",
+  ]);
+  // Every row has a card in it.
+  expect(read.grid.rows.map((_, y) => read.blocks.some((each) => each.y === y))).toEqual([true, true, true, true]);
+  expect(layoutProblems("events.detail", read)).toEqual([]);
+  // The saved row stays as it was until the page is saved.
+  expect((await getLayout(db, "events.detail"))!.layout.blocks).toHaveLength(ids.length);
+  expect((await saveLayout(db, admin, "events.detail", read))?.layout.blocks).toHaveLength(9);
 });
 
 it("saves over a stored layout without tables or field boxes, and logs what was deleted and restored", async () => {

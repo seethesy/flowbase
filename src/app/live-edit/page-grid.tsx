@@ -359,7 +359,7 @@ export function PageGrid({
 // Each row is its height in px at least and
 // grows to fit its cards; every card fills its cell, so a row that
 // grows stretches each card in it, except a record page's card in
-// a column, which keeps its own height (RecordColumns).
+// a column, which is sized as RecordColumns says.
 function GridView({
   pageKey,
   doc,
@@ -393,7 +393,8 @@ function GridView({
   // A record page's cards in columns keep their own height (its own
   // grid's; a grid inside a card keeps the usual fill).
   const inCard = useContext(GridNesting);
-  const recordColumns = useRecordColumns() && !inCard;
+  const columnSizing = useRecordColumns();
+  const recordColumns = inCard ? null : columnSizing;
   // A placeholder's cards carry their id as data-placeholder-block.
   const blockIdAttribute = useInPlaceholder() ? "data-placeholder-block" : "data-block-id";
   // The page's own defaults over the app's.
@@ -472,6 +473,7 @@ function GridView({
       rootProps={{ "data-page-layout": pageKey, "data-page-defaults": pageKey }}
       collapsed={collapsed}
       reservedHeight={reservedHeight}
+      levelStacks={recordColumns === "level"}
       renderItem={(block, place) => {
         const fillDefault = blockFillDefault(pageKey, recordColumns, view.grid, place.slot);
         // A folded card beside an open one shrinks to

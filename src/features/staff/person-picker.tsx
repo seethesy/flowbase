@@ -14,8 +14,8 @@ import "./person-picker.css";
 // under it (above it near the bottom of the screen) with a search box and the
 // people as bubbles: green Available, amber Part of the day (with their free
 // hours) and red Unavailable for the role's date and time (rules).
-// Without availability (the event page's Staffing card) everyone is one plain
-// group. A name nobody has is kept as typed ("Use "…" as typed"), as before.
+// Without availability (on the event page's Staffing card, for whoever may not
+// see other people's) everyone is one plain group. A name nobody has is kept as typed ("Use "…" as typed"), as before.
 
 // What a pick saves: a staff member, or the typed text ("" removes the person).
 export type PersonChoice = { assigneeId: string; name: string } | { person: string };

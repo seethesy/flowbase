@@ -100,8 +100,7 @@ export function EventTypePicker({ value, onChange, id }: { value: string; onChan
 
 // The New event form, on the shared add-form pieces: a Required box
 // (Title, Date, Start time) and an Optional group (Event type, Client,
-// Salespeople, End time, Venue, Address). Everything else (point of contact,
-// arrival, event details, areas) is set on the event page. The form has no
+// Salespeople, End time, Venue, Address). The form has no
 // status field: a new event starts Confirmed, an internal one too, and has
 // no lead.
 type Required = "title" | "date" | "startTime";
@@ -282,8 +281,8 @@ export function EventForm({ onClose, onSaved, initial }: {
             <AddressInput id="new-event-address" aria-label="Address" value={draft.address ?? ""} onChange={(value) => set("address", value)} />
           </AddField>
           <p className="new-event__note">{internal
-            ? <T id="events.new-event.starts-confirmed-internal">Status starts at Confirmed. Arrival time and the event details are set later on the event page.</T>
-            : <T id="events.new-event.starts-confirmed">Status starts at Confirmed. Point of contact, arrival time and the event details are set later on the event page.</T>}</p>
+            ? <T id="events.new-event.starts-confirmed-internal">Status starts at Confirmed.</T>
+            : <T id="events.new-event.starts-confirmed">Status starts at Confirmed. The point of contact is set later on the event page.</T>}</p>
         </OptionalGroup>
       </div>
     </FormDrawer>

@@ -28,7 +28,7 @@ import type { pageTextVariants } from "../../../shared/layout";
 export type MiniAction = {
   id: string;
   label: string;
-  // Its accessible name, e.g. "Hide Event details".
+  // Its accessible name, e.g. "Hide Client facts".
   name: string;
   icon?: ReactNode;
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -124,7 +124,7 @@ export type AddWhat =
   | { kind: "text"; variant: (typeof pageTextVariants)[number] };
 // An organizer's grid as the Add panel's destination.
 export type OrganizerTools = {
-  // "Fields of Event details"
+  // "Fields of Client facts"
   label: string;
   // The organizer's own selection key (its page block), so selecting the
   // organizer itself also makes it the destination.

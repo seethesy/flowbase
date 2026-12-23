@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, leadIdOf, seedRecords } from "../database";
+import { editEvent, eventBasics, glanceTile, openEventHistory, saveEvent } from "../event-page";
 import { block } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -9,9 +11,9 @@ import { baseInvoiceContent } from "../../../shared/document-template";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
-// The event page links the client, changes the status under the
-// title (the Status card is gone), shows its lead as one read-only card and
-// folds every card. These specs check the real fold defaults.
+// The event page: At a glance with the client, date, venue, lead, proposal and
+// BEO, the status under the title, the cards in their columns, and Financials.
+// These specs check the real fold defaults.
 test.use({ openCards: false });
 
 const card = (page: Page, title: string) =>
@@ -21,8 +23,7 @@ const eventStatus = (page: Page) => page.locator(".record-heading").getByRole("c
 test("the client's name opens the client's page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  // The glance no longer repeats the client; its card links to it.
-  await card(page, "Client").getByRole("link", { name: "Juniper & Co." }).click();
+  await glanceTile(page, "client").getByRole("link", { name: "Juniper & Co." }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   // The back link names the event; the breadcrumb says where the client lives.
@@ -31,60 +32,127 @@ test("the client's name opens the client's page", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   await page.goBack();
-  await card(page, "Client").getByRole("link", { name: "Juniper & Co." }).click();
+  await glanceTile(page, "client").getByRole("link", { name: "Juniper & Co." }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
 });
 
-// The date, time, address and guests are in one line under the
-// name; Event details no longer repeats them.
-test("the line under the event's name has its date, time, address and guests; Event details doesn't repeat them", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+const glanceLabels = (page: Page) => page.locator(".glance-tile small");
+const proposalId = "f0000000-0000-4000-8000-000000000899";
+const seedProposal = () => browserDb((db) => db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true }));
+
+test("At a glance shows Client, Date, Venue, Lead, Proposal and BEO in that order", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "23:00" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.locator(".back-link")).toHaveText("← All events");
-  await expect(page.locator(".record-heading-meta")).not.toContainText("6:00 PM");
-  const basics = page.locator(".record-heading").getByRole("list", { name: "Event basics" });
-  await expect(basics).toContainText("Nov 14, 2026");
-  await expect(basics).toContainText("6:00 PM");
-  await expect(basics).toContainText("100 Garden Way, Arlington, VA");
-  await expect(basics).toContainText("120 guests");
-  await expect(card(page, "Event details")).not.toContainText("Date & time");
-  await expect(card(page, "Event details")).not.toContainText("100 Garden Way");
+  await expect(glanceLabels(page)).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
+  const client = glanceTile(page, "client");
+  await expect(client.getByRole("link", { name: "202-555-0101" })).toHaveAttribute("href", /^tel:/);
+  await expect(client).toContainText("olivia@juniper.example");
+  await expect(glanceTile(page, "date")).toContainText("Nov 14, 2026");
+  await expect(glanceTile(page, "date")).toContainText("6:00 PM");
+  await expect(glanceTile(page, "date")).toContainText("11:00 PM");
+  await expect(glanceTile(page, "venue")).toContainText("100 Garden Way, Arlington, VA");
+  await expect(glanceTile(page, "proposal").getByRole("button", { name: "Create Proposal" })).toBeVisible();
+  await expect(glanceTile(page, "beo").getByRole("button", { name: "Create BEO" })).toBeVisible();
 });
 
-// A dot only between two parts on the same line. Each part's dot
-// sits just before it; a part that starts a line has its dot clipped away, so
-// nothing is drawn (or hit) there and the part lines up with the title.
-test("at 900 wide the line under the name wraps and no line of it starts with a dot", async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "23:00", address: "100 Garden Way, Synthetic Heights Office Park, Arlington, VA 22201" }] });
+test("the lead, proposal and BEO chips open the lead, the Active proposal and the BEO", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await seedProposal();
+  await browserDb(async (db) => {
+    // An older proposal that isn't the Active one.
+    await db.insert(s.proposals).values({ leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Older proposal", active: false });
+    await db.insert(s.beos).values({ eventId: fallGala().id });
+  });
+  const open = async (field: string) => {
+    await page.goto(`/#/events/${fallGala().id}`);
+    await glanceTile(page, field).locator("a.record-bubble").first().click();
+  };
+  await open("lead");
+  await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
+  await open("proposal");
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
+  await open("beo");
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]+$`));
+});
+
+test("Create BEO makes the event's BEO, and the chip takes the button's place", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  const basics = page.locator(".record-heading").getByRole("list", { name: "Event basics" });
-  await expect(basics).toContainText("120 guests");
-  const title = (await page.locator(".record-heading h1").first().boundingBox())!;
-  const parts = await basics.evaluate((list) => [...list.children].map((li, index, all) => {
-    const box = li.getBoundingClientRect();
-    const previous = index ? all[index - 1].getBoundingClientRect() : null;
-    // Where the part's dot is drawn: the start of the part, half a dot in.
-    const dot = { x: box.left + 12, y: box.top + box.height / 2 };
-    const hit = document.elementFromPoint(dot.x, dot.y);
-    const content = li.firstElementChild?.getBoundingClientRect() ?? box;
-    return {
-      text: li.textContent ?? "",
-      startsLine: !previous || box.top >= previous.bottom - 1,
-      dotShown: hit !== null && li.contains(hit),
-      contentLeft: content.left,
-    };
-  }));
-  // The line wrapped: at least two of its parts start a line.
-  expect(parts.filter((part) => part.startsLine).length, JSON.stringify(parts)).toBeGreaterThanOrEqual(2);
-  for (const part of parts) {
-    // No dot at the start of a line; one between parts on the same line.
-    expect(part.dotShown, part.text).toBe(!part.startsLine);
-    if (part.startsLine) expect(Math.abs(part.contentLeft - title.x), part.text).toBeLessThanOrEqual(2);
-  }
+  await glanceTile(page, "beo").getByRole("button", { name: "Create BEO" }).click();
+  await expect.poll(() => browserDb(async (db) => (await db.select().from(s.beos).where(eq(s.beos.eventId, fallGala().id))).length)).toBe(1);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(glanceTile(page, "beo").locator('.record-bubble[data-record-kind="beo"]')).toHaveText("BEO");
+  await expect(glanceTile(page, "beo").getByRole("button", { name: "Create BEO" })).toHaveCount(0);
 });
 
-test("the status changes in the dropdown under the title; the Status card is gone", async ({ page }) => {
+test("Create Proposal starts the lead's proposal from the event", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await glanceTile(page, "proposal").getByRole("button", { name: "Create Proposal" }).click();
+  const form = page.getByRole("dialog", { name: "Create Proposal" });
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Fall gala");
+  await form.getByRole("button", { name: "Create Proposal" }).click();
+  await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]+$/);
+  await expect.poll(() => browserDb(async (db) => (await db.select().from(s.proposals)).map((row) => row.leadId))).toEqual([leadIdOf(fallGala().id)]);
+});
+
+test("an internal event's At a glance shows Date, Venue and BEO", async ({ page }) => {
+  const training = { ...fallGala(), id: "e0000000-0000-4000-8000-000000000897", title: "Server training", client: null, pocContactId: null, internal: true };
+  await seedRecords({ clients: [juniper()], events: [training] });
+  await page.goto(`/#/events/${training.id}`);
+  await expect(page.getByRole("heading", { name: "Server training", level: 1 })).toBeVisible();
+  await expect(glanceLabels(page)).toHaveText(["Date", "Venue", "BEO"]);
+});
+
+const goneCards = ["Event details", "Lead", "Client", "Venue", "Proposals", "Production", "Payments", "Inquiry", "Contact", "Source"];
+
+test("the cards the page doesn't have aren't on it or in Cards", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await seedProposal();
+  await page.goto(`/#/events/${fallGala().id}`);
+  for (const title of ["Notes", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
+  for (const title of goneCards) await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
+  await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
+  const listed = await optionTexts(page.getByRole("combobox", { name: "Cards", exact: true }));
+  for (const title of goneCards) expect(listed).not.toContain(title);
+});
+
+test("the page's Edit has no servings, dress code or production lead, and saving keeps the ones the event has", async ({ page }) => {
+  const lead = seedUsers.find((user) => user.role === "kitchen_lead")!;
+  const kept = { servingsCount: 130, dressCode: "Black tie", productionLeadId: lead.id, serviceType: "Full Service", foodServiceStyle: "Plated" };
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), ...kept }] });
+  await browserDb((db) => db.update(s.events).set({ arrivesAt: new Date("2026-11-14T20:00:00.000Z") }).where(eq(s.events.id, fallGala().id)));
+  const stored = () => browserDb(async (db) => (await db.select().from(s.events).where(eq(s.events.id, fallGala().id)))[0]);
+  const before = await stored();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await editEvent(page);
+  await expect(eventBasics(page)).toBeVisible();
+  for (const label of ["Event type", "Service type", "Food service style", "Guests", "Servings", "Dress code", "Arrival at venue", "Salespeople", "Production Lead", "Assistants"])
+    await expect(page.locator("#main-content").getByLabel(label, { exact: true })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Event name" }).fill("Winter gala");
+  await saveEvent(page);
+  await expect(page.getByRole("heading", { name: "Winter gala", level: 1 })).toBeVisible();
+  const after = await stored();
+  expect(after.title).toBe("Winter gala");
+  for (const field of ["servingsCount", "dressCode", "productionLeadId", "serviceType", "foodServiceStyle", "arrivesAt", "guestCount", "eventType"] as const)
+    expect(after[field], field).toEqual(before[field]);
+  expect(after).toMatchObject({ servingsCount: 130, dressCode: "Black tie", productionLeadId: lead.id });
+});
+
+test("on a phone the cards stack At a glance, Notes, Menu, Staffing, Pull List, Financials with no sideways scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const ids = ["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "financials"];
+  for (const id of ids) await expect(block(page, id)).toBeVisible();
+  const tops = await page.evaluate((all) => all.map((id) => document.querySelector(`[data-block-id="${id}"]`)!.getBoundingClientRect().top), ids);
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  expect(new Set(tops).size).toBe(ids.length);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the status changes in the dropdown under the title, and History says so", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
@@ -100,10 +168,7 @@ test("the status changes in the dropdown under the title; the Status card is gon
   await expect(status).toHaveAttribute("data-value", "finished");
   await page.reload();
   await expect(status).toHaveAttribute("data-value", "finished");
-  // Event history remains reachable on Operations.
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
-  await expect(page.getByRole("list", { name: "Status history" }).getByText("Confirmed → Finished")).toBeVisible();
+  await expect((await openEventHistory(page)).getByText("changed Status from Confirmed to Finished")).toBeVisible();
 });
 
 databaseTest("a viewer who may not change the status sees the plain pill", async ({ page }) => {
@@ -117,44 +182,7 @@ databaseTest("a viewer who may not change the status sees the plain pill", async
   await expect(heading.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
 });
 
-// An event made from a lead shows that lead as one read-only card; the
-// lead's own cards are on the lead's page.
-test("an event made from a lead shows a Lead card with Open lead, and none of the lead's own cards", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const lead = card(page, "Lead");
-  await expect(lead.locator(".status-pill")).toHaveText("Closed");
-  for (const title of ["Inquiry", "Contact", "Source", "Lead contact", "Lead source", "Possible duplicates", "Source payload"])
-    await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
-  // The Operations page has no lead cards either.
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  for (const title of ["Lead", "Lead contact", "Lead source", "Lead notes"])
-    await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
-  await page.goto(`/#/events/${fallGala().id}`);
-  await card(page, "Lead").getByRole("link", { name: "Open lead" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
-});
-
-test("the lead's proposal shows read-only on the event, and its row opens it", async ({ page }) => {
-  const proposalId = "f0000000-0000-4000-8000-000000000899";
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true });
-  });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const proposals = card(page, "Proposals");
-  await expect(proposals).toContainText("Gala proposal");
-  // A proposal has no status of its own.
-  await expect(proposals.locator(".proposal-row .status-pill:not(.proposal-active)")).toHaveCount(0);
-  await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
-  await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
-  await expect(proposals.getByRole("link", { name: "Open proposal" })).toHaveCount(0);
-  await proposals.getByRole("button", { name: "Gala proposal" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
-});
-
-test("an event made without a lead has no Lead card and no Proposals card, and offers the same four statuses", async ({ page }) => {
+test("a client event made without a lead has no lead or proposal to open, and offers the same four statuses", async ({ page }) => {
   const supperClub = "e0000000-0000-4000-8000-000000000899";
   await seedRecords({ clients: [juniper()] });
   // As New event makes it: a Confirmed client event with no lead.
@@ -165,16 +193,10 @@ test("an event made without a lead has no Lead card and no Proposals card, and o
   await expect(page.getByRole("heading", { name: "Supper club", level: 1 })).toBeVisible();
   const status = eventStatus(page);
   await expect(status).toHaveAttribute("data-value", "preparation");
-  await expect(card(page, "Event details")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Lead", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toHaveCount(0);
+  await expect(card(page, "Notes")).toBeVisible();
+  for (const field of ["lead", "proposal"]) await expect(glanceTile(page, field)).toContainText("None");
+  await expect(glanceTile(page, "proposal").getByRole("button")).toHaveCount(0);
   expect(await optionTexts(status)).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
-  // Neither card is offered in the Cards menu.
-  await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
-  const cards = await optionTexts(page.getByRole("combobox", { name: "Cards", exact: true }));
-  expect(cards).toContain("Venue");
-  expect(cards).not.toContain("Lead");
-  expect(cards).not.toContain("Proposals");
 });
 
 test("picking Confirmed on a Pending event moves it, and its lead to Closed", async ({ page }) => {
@@ -182,14 +204,12 @@ test("picking Confirmed on a Pending event moves it, and its lead to Closed", as
   await page.goto(`/#/events/${fallGala().id}`);
   const status = eventStatus(page);
   await expect(status).toHaveAttribute("data-value", "pending");
-  await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closing");
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   // Its lead moves to Closed, which asks about the missing payment first.
   await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
   await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
@@ -214,7 +234,7 @@ test("a Canceled event with a lead says why, with Open lead, and its status can 
   await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
-test("an event page with a saved layout that placed the old Contact card still opens, without that card", async ({ page }) => {
+test("a layout saved with cards the page doesn't have opens at the page's default", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.uiLayout).values({
@@ -228,27 +248,28 @@ test("an event page with a saved layout that placed the old Contact card still o
   });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  await expect(card(page, "Event details")).toBeVisible();
-  await expect(card(page, "Client")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Lead contact", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Contact", exact: true })).toHaveCount(0);
+  await expect(glanceLabels(page)).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
+  for (const title of ["Notes", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
+  for (const title of [...goneCards, "Lead contact"]) await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
 });
 
-test("an event page with a Lead card doesn't crowd at 1280×800 with the page editor open", async ({ page }) => {
+test("the header and At a glance don't crowd at 1280×800, with the page editor open too", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(card(page, "Lead")).toBeVisible();
+  await expect(glanceTile(page, "proposal").getByRole("button", { name: "Create Proposal" })).toBeVisible();
   await expectNoCrowding(page.locator(".record-page-heading"));
-  await expectNoCrowding(block(page, "lead"));
+  await expectNoCrowding(block(page, "at-a-glance"));
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));
-  await expectNoCrowding(block(page, "lead"));
-  await expectNoCrowding(block(page, "proposal"));
+  await expectNoCrowding(block(page, "at-a-glance"));
+  await expectNoCrowding(block(page, "event-notes"));
   await cancelEditing(page);
 });
 
-// The Financials card: only on a Finished event, for whoever sees its payments.
+// The Financials card: payment method, invoice and payments on every client
+// event; revenue, costs and profit once it is Finished.
+const notFinished = "Revenue, cost and profit appear when the event is Finished.";
 const invoiceId = "e8810000-0000-4000-8000-000000000001";
 const seedInvoice = (amountTotal: number) => browserDb((db) => db.insert(s.invoices).values({
   id: invoiceId, eventId: fallGala().id, number: "INV-1114", amountTotal, balanceDue: amountTotal, method: "zelle", documentId: invoiceId,
@@ -268,16 +289,21 @@ const addCost = async (page: Page, category: string, amount: string, note = "") 
   await line.getByRole("textbox", { name: "Amount" }).press("Enter");
 };
 
-test("an event gets its Financials card once it is Finished, and its costs come off the invoice's total", async ({ page }) => {
+test("Financials shows revenue, costs and profit once the event is Finished, and its costs come off the invoice's total", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "preparation" }] });
   await seedInvoice(1_248_000);
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(card(page, "Payments")).toBeVisible();
-  await expect(card(page, "Financials")).toHaveCount(0);
-  await choose(eventStatus(page), { label: "Finished" });
   const financials = card(page, "Financials");
+  await expect(financials.getByRole("combobox", { name: "Payment Method" })).toBeVisible();
+  await expect(financials.getByTestId("financials-invoice")).toBeVisible();
+  await expect(financials).toContainText("Payment History");
+  await expect(financials).toContainText(notFinished);
+  await expect(financials.getByRole("textbox", { name: "Revenue" })).toHaveCount(0);
+  await expect(financials.getByRole("table", { name: "Costs" })).toHaveCount(0);
+  await choose(eventStatus(page), { label: "Finished" });
   await expect(financials.getByRole("textbox", { name: "Revenue" })).toHaveValue("$12,480.00");
   await expect(financials.getByTestId("financials-revenue")).toContainText("From the invoice");
+  await expect(financials).not.toContainText(notFinished);
 
   await addCost(page, "Food", "3120", "Produce");
   await addCost(page, "Staff", "2,890.00");
@@ -338,6 +364,9 @@ test("the Financials card doesn't crowd at 1280×800, with the page editor open 
   await seedInvoice(1_248_000);
   await page.goto(`/#/events/${fallGala().id}`);
   await addCost(page, "Food", "3120", "Produce");
+  await browserDb((db) => db.insert(s.paymentScheduleItems).values({ eventId: fallGala().id, kind: "deposit", label: "Deposit", amountCents: 50_000, dueDate: "2026-10-01" }));
+  await page.reload();
+  await expect(card(page, "Financials").getByRole("button", { name: "Edit Deposit", exact: true })).toBeVisible();
   await expectNoCrowding(block(page, "financials"));
   await startEditing(page);
   await expectNoCrowding(block(page, "financials"));
@@ -348,14 +377,16 @@ test("the Financials card doesn't crowd at 1280×800, with the page editor open 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-databaseTest("kitchen staff who work a Finished event see no Financials card and no balance", async ({ page }) => {
+databaseTest("kitchen staff who work a Finished event see its payment method, and no invoice, payments, profit or balance", async ({ page }) => {
   const kitchen = seedUsers.find((user) => user.role === "kitchen_staff")!.id;
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished", assistantLeadIds: [kitchen] }] });
   await seedInvoice(1_248_000);
   await mockBrowserAuth(page, { userId: kitchen });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(card(page, "Event details")).toBeVisible();
-  await expect(card(page, "Financials")).toHaveCount(0);
+  const financials = card(page, "Financials");
+  await expect(financials).toContainText("Payment Method");
+  await expect(financials.getByTestId("financials-invoice")).toHaveCount(0);
+  for (const gone of ["Payment History", "Revenue", "Profit", "INV-1114", "$12,480"]) await expect(financials).not.toContainText(gone);
   await expect(page.getByText("Balance due")).toHaveCount(0);
 });
 
@@ -386,11 +417,11 @@ test("a closed-out event with money owed says so until its final payment is reco
   await expectNoCrowding(page.locator(".record-page-heading"));
   await cancelEditing(page);
 
-  await page.getByRole("button", { name: "Record payment" }).first().click();
+  await card(page, "Financials").getByRole("button", { name: "Record Payment", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel("Method"), { label: "Check" });
   await dialog.getByLabel("Amount ($)").fill("3500");
-  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await dialog.getByRole("button", { name: "Record Payment" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".record-heading").getByText("Balance due")).toHaveCount(0);
   await expect(eventStatus(page)).toHaveAttribute("data-value", "finished");
@@ -399,17 +430,15 @@ test("a closed-out event with money owed says so until its final payment is reco
   await expect(listed).not.toContainText("Balance due");
 });
 
-test("Event details, Notes, Client and Proposals start open; the other cards start folded", async ({ page }) => {
+test("every card starts open, and each folds and unfolds with its arrow", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
+  for (const title of ["Notes", "Menu", "Staffing", "Pull List", "Financials"])
+    await expect(card(page, title).getByRole("button", { name: `Fold ${title}`, exact: true })).toHaveAttribute("aria-expanded", "true");
   // Notes starts open, so its empty box says what to do.
-  for (const title of ["Event details", "Notes", "Client", "Proposals", "Payments"])
-    await expect(card(page, title).getByRole("button", { name: `Fold ${title}` })).toHaveAttribute("aria-expanded", "true");
-  await expect(card(page, "Venue").getByRole("button", { name: "Unfold Venue" })).toHaveAttribute("aria-expanded", "false");
-  // Each folds and unfolds with its arrow.
+  await expect(card(page, "Notes").getByText("No company notes yet")).toBeVisible();
   await card(page, "Notes").getByRole("button", { name: "Fold Notes" }).click();
   await expect(card(page, "Notes").getByText("No company notes yet")).toBeHidden();
   await card(page, "Notes").getByRole("button", { name: "Unfold Notes" }).click();
-  await card(page, "Venue").getByRole("button", { name: "Unfold Venue" }).click();
-  await expect(card(page, "Venue").getByRole("button", { name: "Fold Venue" })).toHaveAttribute("aria-expanded", "true");
+  await expect(card(page, "Notes").getByText("No company notes yet")).toBeVisible();
 });

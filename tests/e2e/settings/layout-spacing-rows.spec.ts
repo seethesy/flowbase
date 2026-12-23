@@ -1,8 +1,9 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
-import { editEvent, saveEvent } from "../event-page";
+import { browserDb, seedRecords } from "../database";
+import { editRecord, saveRecord } from "../record-page";
+import { vendors } from "../../../worker/db/schema";
 import { editPage, saveAndExit, tool, blockTab, inspectorTab, selectElement, openPanel, styleSection } from "../live-edit";
 // The one deleted item, restored from the Deleted panel.
 async function restoreOnly(page: Page) {
@@ -13,6 +14,7 @@ async function restoreOnly(page: Page) {
 
 // Spacing in px, deletable required field boxes, and buttons, headings,
 // toggles and filters as layout items.
+const vendorId = "f0000000-0000-4000-8000-0000000000e6";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const edit = (page: Page) => editPage(page).click();
 const save = async (page: Page) => {
@@ -52,32 +54,31 @@ test("24px padding and a 16px left margin on a card, seen by everyone after relo
   await other.close();
 });
 
-// The Event details card is the event page's; its title is the
-// page header, so a box of the card stands in for an Event box.
-test("a field box deletes and restores, and the event still saves without it", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), eventType: "Gala" }] });
-  await page.goto(`/#/events/${fallGala().id}`);
+// A vendor's Ordering facts, a record page's own field card.
+test("a field box deletes and restores, and the record still saves without it", async ({ page }) => {
+  await browserDb((db) => db.insert(vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor", accountNumber: "SYN-204" }));
+  await page.goto(`/#/vendors/${vendorId}`);
   await edit(page);
-  await remove(page, "Event type");
+  await remove(page, "Account number");
   await save(page);
-  const card = page.locator('[data-field-card="event-facts"]');
+  const card = page.locator('[data-field-card="vendor-facts"]');
   await expect(card.locator('[data-box-id]')).not.toHaveCount(0);
-  await expect(card.getByText("Event type", { exact: true })).toHaveCount(0);
-  // Edit mode has no Event type input; saving keeps the value.
-  await editEvent(page);
-  await expect(card.getByRole("combobox", { name: "Event type", exact: true })).toHaveCount(0);
-  await page.getByLabel("Dress code").first().fill("Cocktail attire");
-  await saveEvent(page);
-  await expect(page.getByText("Cocktail attire", { exact: true })).toBeVisible();
+  await expect(card.getByText("Account number", { exact: true })).toHaveCount(0);
+  // Edit mode has no Account number input; saving keeps the value.
+  await editRecord(page, "vendors.detail");
+  await expect(card.getByRole("textbox", { name: "Account number", exact: true })).toHaveCount(0);
+  await card.getByRole("textbox", { name: "Notes", exact: true }).fill("Synthetic loading dock");
+  await saveRecord(page, "vendors.detail");
+  await expect(card.getByText("Synthetic loading dock", { exact: true })).toBeVisible();
   // Restore puts it back.
   await edit(page);
   await restoreOnly(page);
   await save(page);
-  await expect(card.getByText("Gala", { exact: true })).toBeVisible();
+  await expect(card.getByText("SYN-204", { exact: true })).toBeVisible();
 });
 
-// New event now sits in the fixed page header, whose buttons can't be
-// deleted (only the whole header hides), so it stays for everyone.
+// New event sits in the fixed page header, whose buttons can't be deleted
+// (only the whole header hides), so it stays for everyone.
 test("Events › Overview swaps the view switch, keeps the header's New event, then restores", async ({ page, browser }) => {
   await page.goto("/#/events/overview");
   await expect(page.getByRole("button", { name: "New event", exact: true })).toBeVisible();

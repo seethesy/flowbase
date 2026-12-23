@@ -34,30 +34,76 @@ export const builtin = (id: string, x: number, y: number, w = 1, h = 1, extra: P
 export const stacked = (id: string, y: number, at: number, sub: number, x = 0, w = 1, extra: Partial<LayoutBlock> = {}) =>
   builtin(id, x, y, w, 1, { at, sub, ...extra });
 
-// The event page saved in its two columns: At a glance across the
-// top, then a stack per column, as the code default draws them. `leave` are
-// cards the layout never placed; `hide` are placed but hidden (no cell, as
-// the editor's Hide leaves them).
-export const eventLeftColumn = ["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"];
-export const eventRightColumn = ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"];
-// `heights`: a card's sub-row height set by hand, in basis points of the
-// 900 px screen (the left column's default is 2000, the right's 1500).
+// The event page saved as the code default draws it: At a glance across the
+// top, a stack per column, then the marketing cards side by side and
+// Financials across the page. `leave` are cards the layout never placed;
+// `hide` are placed but hidden (no cell, as the editor's Hide leaves them).
+export const eventLeftColumn = ["event-notes", "kitchen-menu"];
+export const eventRightColumn = ["staff", "pull-list"];
+export const eventMarketingRow = ["poster", "canva-designs", "influencers"];
+// `heights`: a card's height set by hand, in basis points of the 900 px
+// screen (a column card's default is 2000, the others' 1500).
 export function eventColumnsDoc({ leave = [], hide = [], heights = {} }: { leave?: string[]; hide?: string[]; heights?: Record<string, number> } = {}): LayoutDocV5 {
-  const left = eventLeftColumn.filter((id) => !leave.includes(id) && !hide.includes(id));
-  const right = eventRightColumn.filter((id) => !leave.includes(id) && !hide.includes(id));
+  const placed = (id: string) => !leave.includes(id) && !hide.includes(id);
+  const left = eventLeftColumn.filter(placed);
+  const right = eventRightColumn.filter(placed);
+  const marketing = eventMarketingRow.filter(placed);
+  const cols = marketing.map((_, index) => (index < marketing.length - 1 ? Math.floor(10000 / marketing.length) : 10000 - Math.floor(10000 / marketing.length) * (marketing.length - 1)));
+  const financialsRow = marketing.length ? 3 : 2;
   const blocks = [
     builtin("at-a-glance", 0, 0),
     ...left.map((id, sub) => stacked(id, 1, 0, sub)),
     ...right.map((id, sub) => stacked(id, 1, 1, sub)),
+    ...marketing.map((id, x) => builtin(id, x, 2)),
+    ...(placed("financials") ? [builtin("financials", 0, financialsRow)] : []),
     ...hide.map((id) => builtin(id, 0, 0, 1, 1, { hidden: true })),
   ];
   return rowsDoc([
     row([10000], 1000),
-    row([6667, 3333], 9000, { stacks: [
+    row([5000, 5000], 4000, { stacks: [
       { x: 0, w: 1, rows: left.map((id) => stackRow([10000], heights[id] ?? 2000)) },
-      { x: 1, w: 1, rows: right.map((id) => stackRow([10000], heights[id] ?? 1500)) },
+      { x: 1, w: 1, rows: right.map((id) => stackRow([10000], heights[id] ?? 2000)) },
     ] }),
+    ...(marketing.length ? [row(cols, 1500)] : []),
+    ...(placed("financials") ? [row([10000], heights.financials ?? 1500)] : []),
   ], blocks);
+}
+
+// A Card of the page's own record, laid out as boxes: one row per field, in
+// the order given. On a record page, Edit turns the boxes into inputs. Box ids
+// are "field-1", "field-2", ...
+export const recordCard = (id: string, title: string, fields: string[], y: number, h = 1) =>
+  ({
+    kind: "card", id, x: 0, y, w: 1, h,
+    card: {
+      title, source: { type: "record" }, limit: 1, filters: [],
+      display: {
+        type: "boxes",
+        grid: { rows: fields.map(() => row([10000], 600)) },
+        boxes: fields.map((field, index) => ({ id: `field-${index + 1}`, kind: "field", field, x: 0, y: index, w: 1, h: 1 })),
+      },
+    },
+  }) as unknown as LayoutBlock;
+// The event page's default with one such card ("card-1") in a row of its own
+// under At a glance.
+export function eventWithRecordCard(title: string, fields: string[]): LayoutDocV5 {
+  const doc = eventColumnsDoc();
+  const [glance, ...rest] = doc.grid.rows;
+  return {
+    ...doc,
+    grid: { rows: [glance, row([10000], 3000), ...rest] },
+    blocks: [...doc.blocks.map((block) => (block.y > 0 ? { ...block, y: block.y + 1 } : block)), recordCard("card-1", title, fields, 1)],
+  };
+}
+
+// Opens an event whose page has such a card, and returns the card.
+export async function openEventWithRecordCard(page: Page, eventId: string, title: string, fields: string[]) {
+  await page.goto(`/#/events/${eventId}`);
+  expect((await putLayout(page, "events.detail", eventWithRecordCard(title, fields))).status).toBe(200);
+  await page.reload();
+  const card = page.locator('[data-card-id="card-1"]').first();
+  await expect(card).toBeVisible();
+  return card;
 }
 
 // PUT /api/layout/:pageKey as the signed-in browser user.

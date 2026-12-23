@@ -5,17 +5,17 @@ import { PageHeader } from "../../src/app/live-edit/page-header";
 import { Button } from "../../src/components/shared";
 import { moreItemsInOrder, RecordHeaderActions, type MoreItem } from "../../src/components/shared/record-header";
 
-// The record page header rule: main action, Edit, Documents, More; More lists
-// navigation, tools, Cards, then the destructive action last.
+// The record page header rule: main action, Edit, the other page's link,
+// Documents, More; More lists navigation, Cards, tools, then the destructive action last.
 const item = (id: string, kind?: MoreItem["kind"]): MoreItem => ({ id, kind, label: id, text: id, onSelect: vi.fn() });
 
 describe("the record header's More order", () => {
-  it("lists navigation, tools, Cards, then Archive or Delete last, keeping the page's order within each", () => {
+  it("lists navigation, Cards, tools, then Archive or Delete last, keeping the page's order within each", () => {
     const order = moreItemsInOrder([
       item("archive", "destructive"), item("cards", "cards"), item("email"), false, item("operations", "navigate"),
       null, item("print"), item("photos", "navigate"),
     ]).map((each) => each.id);
-    expect(order).toEqual(["operations", "photos", "email", "print", "cards", "archive"]);
+    expect(order).toEqual(["operations", "photos", "cards", "email", "print", "archive"]);
   });
 
   it("keeps Restore in Archive's place, after Cards", () => {
@@ -32,14 +32,15 @@ function header(props: Parameters<typeof RecordHeaderActions>[0]) {
 const actions = () => [...document.querySelectorAll("[data-header-action]")].map((node) => node.getAttribute("data-header-action"));
 
 describe("the record header's buttons", () => {
-  it("shows the main action, Edit, Documents and More in that order, each a layout item", () => {
+  it("shows the main action, Edit, the other page, Documents and More in that order, each a layout item", () => {
     header({
       more: [item("archive", "destructive")],
       documents: <Button variant="outline">Documents</Button>,
+      page: <Button variant="outline"><T id="test.record-header.operations">Operations</T></Button>,
       edit: <Button variant="outline"><T id="shared.record-edit.edit">Edit</T></Button>,
       main: <Button><T id="test.record-header.mark-paid">Mark paid</T></Button>,
     });
-    expect(actions()).toEqual(["test.record-header.mark-paid", "shared.record-edit.edit", "events.docs.menu", "record-header.more"]);
+    expect(actions()).toEqual(["test.record-header.mark-paid", "shared.record-edit.edit", "test.record-header.operations", "events.docs.menu", "record-header.more"]);
     // The status sits beside the title and isn't a button of the row.
     expect(document.querySelector(".record-title-line .status-pill")?.textContent).toBe("Active");
   });

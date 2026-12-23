@@ -5,8 +5,8 @@
 // <FilterItem>, a copyId, or the first <T id> inside it; a child with none of
 // those can't be edited, so this scan reports it.
 //
-// Containers: <PageHeader> children (with a <RecordHeaderActions>'s `main`
-// and `edit`), <Section action={…}>, and any component
+// Containers: <PageHeader> children (with a <RecordHeaderActions>'s `main`,
+// `edit` and `page`), <Section action={…}>, and any component
 // that passes its own `children` into a PageHeader (EventsHeading and the like).
 //
 // Every filter in a <FilterBar> must be a <FilterItem>, so the Admin can hide
@@ -24,7 +24,7 @@ const ID_COMPONENTS = new Set(["RecordEditActions"]);
 // Documents and More their ids; the buttons a page passes in these props are
 // checked like PageHeader children.
 const HEADER_RULE = "RecordHeaderActions";
-const HEADER_RULE_PROPS = ["main", "edit"];
+const HEADER_RULE_PROPS = ["main", "edit", "page"];
 // Props LayoutRow also searches for a <T id> (rowItemOf in layout-row.tsx).
 const LABEL_PROPS = ["label", "placeholder", "summary", "title"];
 // Tags that only show words, and the controls a filter is made of.

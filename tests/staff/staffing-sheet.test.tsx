@@ -116,6 +116,26 @@ describe("collapsed rows", () => {
   });
 });
 
+describe("someone already booked at that time", () => {
+  it("says so beside their name, with the other event's name", async () => {
+    const busy = { ...gala, roles: gala.roles.map((each, i) => i ? each : { ...each, conflicts: [{
+      eventId: lunch.id, eventTitle: lunch.title, shiftKind: "event_day" as const, startsAt: "2026-11-14T21:00:00.000Z", endsAt: "2026-11-14T23:00:00.000Z",
+    }] }) };
+    sheet.events = [busy, lunch];
+    try {
+      const { queryClient } = await import("../../src/app/queryClient");
+      queryClient.clear();
+      render(<TestAuth><MemoryRouter><StaffingSheet /></MemoryRouter></TestAuth>);
+      const badge = await screen.findByText(`already booked: ${lunch.title}`);
+      expect(badge).toHaveAttribute("title", `${lunch.title}, 4:00 PM–6:00 PM`);
+      expect(badge.closest("[data-role-id]")).toHaveAttribute("data-role-id", busy.roles[0].id);
+      queryClient.clear();
+    } finally {
+      sheet.events = [gala, lunch];
+    }
+  });
+});
+
 describe("a role's change shown at once", () => {
   const open = gala.roles[2];
   it("shows a picked person by name, a typed one as typed, and a note", () => {

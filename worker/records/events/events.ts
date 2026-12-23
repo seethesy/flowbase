@@ -420,7 +420,7 @@ const builtSections: HubSection[] = [
   "beo",
   // The payment schedule and log, for FT+ users who may see financials.
   "payments",
-  // What a Finished event made and cost, for the same people.
+  // What the event made and cost once it is Finished, for the same people.
   "financials",
   "files",
   // The event's change history (from the audit rows).
@@ -450,7 +450,6 @@ export async function getEventHub(
       (section) =>
         // An internal event has no client, proposals, payments or financials.
         !(event.internal && (section === "client" || section === "proposal" || section === "payments" || section === "financials")) &&
-        (section !== "financials" || event.status === "finished") &&
         (section !== "client" || client !== null) &&
         (section !== "proposal" || can(actor, "proposals.read")) &&
         ((section !== "payments" && section !== "financials") ||
@@ -726,7 +725,7 @@ export async function updateEvent(
     if (causes.length) await markPlanningStale(tx, actor, id, causes.join(", "));
     // A new date, venue buffer or guest count moves holds and per-guest needs.
     await syncEventHolds(tx, id);
-    // The Drinks card's quantities follow the guest count (except
+    // The Drinks tab's quantities follow the guest count (except
     // those changed by hand).
     if (current.guestCount !== input.guestCount || current.servingsCount !== input.servingsCount) {
       const [fresh] = await tx.select().from(events).where(eq(events.id, id));
@@ -755,6 +754,20 @@ export async function setEventPoster(db: Db, actor: Actor, id: string, attachmen
     const before = await eventSnapshot(tx, id);
     await tx.update(events).set({ posterAttachmentId: attachmentId, updatedBy: actor.userId }).where(eq(events.id, id));
     await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: id });
+  });
+  return getEvent(db, actor, id);
+}
+
+// How the client prefers to pay, picked on the Financials card and saved on its
+// own. A payment recorded after this starts with it.
+export async function setEventPaymentMethod(db: Db, actor: Actor, id: string, paymentMethod: PaymentMethod | null): Promise<FlowEvent> {
+  await db.transaction(async (tx) => {
+    const current = await lockVisibleEvent(tx, actor, id);
+    if (current.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no payments.");
+    if (current.paymentMethod === paymentMethod) return;
+    await tx.update(events).set({ paymentMethod, updatedBy: actor.userId }).where(eq(events.id, id));
+    await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before: { paymentMethod: current.paymentMethod }, after: { paymentMethod } });
     await emitDomainEvent(tx, { name: "event.updated", entityId: id });
   });
   return getEvent(db, actor, id);
@@ -868,6 +881,11 @@ async function changeStatus(
   if (to === "preparation") {
     const { startEventPreparation } = await import("./planning");
     await startEventPreparation(tx, current.id, actor);
+  }
+  // What someone took off the Menu and Pull List cards is deleted for good.
+  if (to === "finished") {
+    const { deleteRemovedTabRows } = await import("./event-tab-changes");
+    await deleteRemovedTabRows(tx, actor, current.id);
   }
   // An internal event has no client or invoice.
   if (current.internal) return;

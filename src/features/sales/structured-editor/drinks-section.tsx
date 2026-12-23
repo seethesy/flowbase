@@ -18,7 +18,7 @@ import { NumberInput, Price, PricesLockedNote, SearchAdd, SheetPrice, useCatalog
 import { PhoneAdd, PhoneRow, PhoneRowsHead, PhoneTotal, RowSheet, SheetActions, SheetField } from "./editor-chrome";
 
 // The structured editor's Drinks section. It reads and writes the
-// event's drinks (the Drinks card): the packages picked from Settings
+// event's drinks (the Drinks tab): the packages picked from Settings
 // with this event's changes, and custom packages made for this event.
 // Each change is worked out by the server as the card does it
 // (POST …/structured/drinks); saving the version writes the event's drinks,
@@ -58,7 +58,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
   const latest = useRef(document);
   latest.current = document;
 
-  // The section as the Drinks card works it out for these drinks.
+  // The section as the Drinks tab works it out for these drinks.
   const sync = async (next: EventDrinksValue) => {
     setSyncing(true);
     try {

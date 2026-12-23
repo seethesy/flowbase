@@ -57,6 +57,10 @@ export const paymentInputSchema = z.object({
 });
 export type PaymentInput = z.input<typeof paymentInputSchema>;
 
+// PUT /api/events/<id>/payment-method: how the client prefers to pay, the method
+// a new payment starts with. Each payment keeps its own.
+export const eventPaymentMethodInputSchema = z.object({ paymentMethod: paymentMethodSchema.nullable() }).strict();
+
 export const scheduleItemInputSchema = z.object({
   kind: scheduleKindSchema,
   label: text(100).default(""),
@@ -168,6 +172,38 @@ export function allocatePayments<T extends ScheduleLike>(
       overdue: remainingCents > 0 && item.dueDate < today,
     };
   });
+}
+
+// Payment History: the payments received and the scheduled payments still owed,
+// as one list by date (the day received, or the day due). A payment names the
+// scheduled payments it went to, oldest due date first (allocatePayments). The
+// scheduled payments fully paid are apart: the payments that covered them are in
+// the list.
+export type PaymentHistoryRow =
+  | { type: "received"; id: string; date: string; payment: Payment; covers: ScheduleItem[] }
+  | { type: "scheduled"; id: string; date: string; item: ScheduleItem };
+export function paymentHistory({ schedule, payments }: Pick<EventPayments, "schedule" | "payments">): { rows: PaymentHistoryRow[]; paid: ScheduleItem[] } {
+  const items = [...schedule].sort(byDueDate).map((item) => ({ item, left: item.amountCents }));
+  const received = [...payments]
+    .sort((a, b) => a.receivedOn.localeCompare(b.receivedOn) || a.recordedAt.localeCompare(b.recordedAt))
+    .map((payment): PaymentHistoryRow => {
+      let cents = payment.amountCents;
+      const covers: ScheduleItem[] = [];
+      for (const each of items) {
+        const used = Math.min(cents, each.left);
+        if (used <= 0) continue;
+        each.left -= used;
+        cents -= used;
+        covers.push(each.item);
+      }
+      return { type: "received", id: payment.id, date: payment.receivedOn, payment, covers };
+    });
+  const owed = items.filter(({ item }) => item.remainingCents > 0)
+    .map(({ item }): PaymentHistoryRow => ({ type: "scheduled", id: item.id, date: item.dueDate, item }));
+  return {
+    rows: [...received, ...owed].sort((a, b) => a.date.localeCompare(b.date)),
+    paid: items.filter(({ item }) => item.remainingCents === 0).map(({ item }) => item),
+  };
 }
 
 export const byDueDate = <T extends { dueDate: string }>(a: T, b: T) =>

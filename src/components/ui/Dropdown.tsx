@@ -175,7 +175,7 @@ function place(trigger: HTMLElement, list: HTMLElement | null): Position {
   const up = below < height && above > below;
   const maxHeight = Math.max(120, Math.min(LIST_MAX, (up ? above : below) - 8));
   const minWidth = Math.max(rect.width, 160);
-  // A list wider than its trigger (e.g. the Event page's Documents)
+  // A list wider than its trigger (e.g. an event's Documents menu)
   // stays inside the window too.
   const width = Math.max(minWidth, list?.offsetWidth ?? 0);
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));

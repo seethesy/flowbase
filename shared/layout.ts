@@ -816,10 +816,10 @@ export function splitSharedTable<D extends Pick<LayoutDoc, "tables">>(doc: D, pa
 export const controlColumns = new Set(["actions"]);
 
 // Record pages: the page's record source ("This record" for cards) and its
-// field-box cards (the proposal page has none).
+// field-box cards (the event and proposal pages have none).
 export const recordPages: Record<string, { source: SourceKey; fieldCards: string[] }> = {
-  "events.detail": { source: "events", fieldCards: ["event-facts"] },
-  "events.operations": { source: "events", fieldCards: ["event-facts"] },
+  "events.detail": { source: "events", fieldCards: [] },
+  "events.operations": { source: "events", fieldCards: [] },
   "clients.detail": { source: "clients", fieldCards: ["client-facts"] },
   "venues.detail": { source: "venues", fieldCards: ["venue-facts"] },
   "vendors.detail": { source: "vendors", fieldCards: ["vendor-facts"] },
@@ -866,7 +866,7 @@ export const builtinCards: Record<string, CardConfig> = {
     limit: 10,
     display: { type: "table", columns: [{ key: "date" }, { key: "title" }, { key: "venue" }, { key: "guestCount" }] },
   },
-  // The dashboard's task cards and an event's tasks and proposals.
+  // The dashboard's task cards and an event's tasks.
   "dashboard.home/my-tasks": {
     title: "My Tasks",
     source: { type: "list", list: "tasks" },
@@ -890,14 +890,6 @@ export const builtinCards: Record<string, CardConfig> = {
     sort: { field: "dueAt", dir: "asc" },
     limit: 20,
     display: { type: "table", columns: [{ key: "title" }, { key: "status" }, { key: "assignees" }, { key: "dueAt" }] },
-  },
-  "events.detail/proposal": {
-    title: "Proposals",
-    source: { type: "related", relation: "proposals" },
-    filters: [],
-    sort: { field: "updatedAt", dir: "desc" },
-    limit: 10,
-    display: { type: "table", columns: [{ key: "title" }, { key: "currentVersion" }, { key: "updatedAt" }] },
   },
 
   "clients.detail/events": {

@@ -678,11 +678,11 @@ describe("pull list pullers' access", () => {
 });
 
 // The Rental, Bar and Misc Pull Lists. Lines move between lists; a
-// list hidden on the event is left off the BEO; Bar takes Bar Inventory items.
+// list the event doesn't have is left off the BEO; Bar takes Bar Inventory items.
 describe("pull lists", () => {
   const lineNamed = (list: PullList, name: string) => list.lists.flatMap((g) => g.lines).find((l) => l.name === name)!;
 
-  it("moves a line to another list, keeps it there on regenerate, and leaves a hidden list off the BEO", async () => {
+  it("moves a line to another list, keeps it there on regenerate, and leaves a removed list off the BEO", async () => {
     const { event } = await planned();
     const path = `/api/events/${event.id}/pull-list`;
     const list = await pullList(event.id);
@@ -696,13 +696,13 @@ describe("pull lists", () => {
     await admin.send("POST", `${path}/regenerate`, {});
     expect(lineNamed(await pullList(event.id), "Coupe glass").list).toBe("bar");
 
-    // All three lists show by default; hidden on this event, Bar and Misc leave the BEO.
-    await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { "bar-pull-list": false, "misc-pull-list": false } });
+    // An event has all three lists by default; removed from this event, Bar and Misc leave the BEO.
+    for (const tab of ["bar", "misc"]) await admin.send("PUT", `/api/events/${event.id}/tabs/${tab}`, { on: false });
     let beo = await admin.send<BeoView>("GET", `/api/events/${event.id}/beo`);
     expect(beo.content.equipment.groups.map((g) => g.label)).toEqual(["Rental Pull List"]);
     expect((beo.content.pullLists ?? []).flatMap((p) => p.lines).some((l) => l.name === "Coupe glass")).toBe(false);
-    // Shown on this event, the Bar Pull List is on the BEO.
-    await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { "bar-pull-list": true } });
+    // Back on this event, the Bar Pull List is on the BEO.
+    await admin.send("PUT", `/api/events/${event.id}/tabs/bar`, { on: true });
     beo = await admin.send<BeoView>("GET", `/api/events/${event.id}/beo`);
     expect(beo.content.equipment.groups.map((g) => g.label)).toEqual(["Rental Pull List", "Bar Pull List"]);
     expect((beo.content.pullLists ?? []).flatMap((p) => p.lines).some((l) => l.name === "Coupe glass")).toBe(true);
