@@ -177,6 +177,8 @@ test.describe("by voice", () => {
     await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
     for (const button of await panel(page).locator("button").all())
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Where the sheet rests once it has slid up.
+    await panel(page).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
     const sheet = (await panel(page).boundingBox())!;
     const bar = (await host(page).locator(".action-bar").boundingBox())!;
     expect(sheet.y + sheet.height).toBeLessThanOrEqual(bar.y);
