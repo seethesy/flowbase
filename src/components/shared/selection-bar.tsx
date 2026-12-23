@@ -12,11 +12,12 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { clsx } from "clsx";
 import { ChevronDown, Trash2, X, type LucideIcon } from "lucide-react";
 import { Plural, T } from "../../app/copy";
 import { OWN_SOUND } from "../../app/sounds";
 import { FloatingPopover } from "../../app/live-edit/floating-popover";
-import { Dropdown, type DropdownOption } from "../ui/Dropdown";
+import { Dropdown, portalHost, type DropdownOption } from "../ui/Dropdown";
 import { useRovingFocus } from "./roving-focus";
 import "../../features/home/action-bar.css";
 import "./selection-bar.css";
@@ -26,7 +27,8 @@ import "./selection-bar.css";
 // under it never moves, and it stays in view while the page scrolls. It holds
 // the count, the table's own actions (`children`), Delete where the table has
 // one, and Clear Selection. Tables get it from useTableSelection; a screen with
-// its own check boxes (Photos, Content) renders it itself.
+// its own check boxes (Photos, Content) renders it itself. A table in a dialog has
+// its bar in the dialog, at its top, where the dialog lets it be used.
 //
 // Render it while nothing is selected too (count 0): its live region has to be
 // on the page before the count changes for a screen reader to announce it.
@@ -61,6 +63,7 @@ export function SelectionBar({ count, label, onClear, onDelete, busy = false, er
       home?.current?.focus({ preventScroll: true });
     wasShown.current = shown;
   }, [shown, home]);
+  const place = useRef<HTMLSpanElement>(null);
   const own = useRef({ clear: onClear });
   own.current.clear = onClear;
   useEffect(() => {
@@ -72,28 +75,31 @@ export function SelectionBar({ count, label, onClear, onDelete, busy = false, er
       if (openBar === bar) openBar = null;
     };
   }, [shown]);
+  const host = portalHost(place.current);
+  const inDialog = host !== document.body;
   return (
     <>
-      <span className="sr-only" aria-live="polite">
+      <span ref={place} className="sr-only" aria-live="polite">
         {spoken && <Plural id="shared.table-selection.selected" count={count} one="{count} selected" other="{count} selected" />}
       </span>
       {shown && createPortal(
-        <Bar {...{ count, label, onClear, onDelete, busy, error }}>{children}</Bar>,
-        // Outside the page's own box, which the live editor scales; inside the
-        // shell, which knows the sidebar's width.
-        document.querySelector(".app-shell") ?? document.body,
+        <Bar {...{ count, label, onClear, onDelete, busy, error, inDialog }}>{children}</Bar>,
+        // On a page: outside its own box, which the live editor scales, and inside
+        // the shell, which knows the sidebar's width.
+        inDialog ? host : document.querySelector(".app-shell") ?? host,
       )}
     </>
   );
 }
 
-function Bar({ count, label, onClear, onDelete, busy, error, children }: {
+function Bar({ count, label, onClear, onDelete, busy, error, inDialog, children }: {
   count: number;
   label: string;
   onClear: () => void;
   onDelete?: () => void;
   busy: boolean;
   error?: string;
+  inDialog: boolean;
   children?: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -127,7 +133,7 @@ function Bar({ count, label, onClear, onDelete, busy, error, children }: {
     roving.onKeyDown(event);
   };
   return (
-    <div ref={host} className="selection-bar-host">
+    <div ref={host} className={clsx("selection-bar-host", inDialog && "selection-bar-host--dialog")}>
       <div ref={toolbar} className="action-bar selection-bar" role="toolbar" aria-label={label} aria-orientation="horizontal"
         onKeyDown={onKeyDown} onFocus={roving.onFocus} {...longPress}>
         <span className="selection-bar__count">

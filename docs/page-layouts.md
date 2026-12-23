@@ -638,6 +638,8 @@ Applies to page blocks and to boxes in cards.
   screen readers and show on hover, keyboard focus and a long press. It is a
   `toolbar` with arrow keys, and a live region says "2 selected" when the count
   changes. One selection at a time: selecting in another table clears the first.
+  A table in a dialog has its bar at the top of the dialog instead (an order
+  list's Add items).
 - **Delete column**: a table whose rows can be deleted names its
   record type in `layoutTables` (`deletable`); its Columns list offers
   **Delete** (`DELETE_COLUMN`), a trash button per row (`RowDeleteButton`) that

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Download, MapPin, Truck } from "lucide-react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
-import { SelectionAction, SelectionBar, SelectionDropdown, SelectionMenu } from "../../src/components/shared";
+import { DetailDrawer, SelectionAction, SelectionBar, SelectionDropdown, SelectionMenu } from "../../src/components/shared";
 
 // The floating selection bar: its count, action slots, keyboard and what a
 // screen reader hears.
@@ -88,6 +88,33 @@ it("moves between its buttons with the arrow keys and clears with Escape, but no
 
   await user.keyboard("{End}{Escape}");
   expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+});
+
+it("passes over a disabled button with the arrow keys", async () => {
+  const user = userEvent.setup();
+  render(
+    <SelectionBar count={1} label="Selected things" onClear={() => {}}>
+      <SelectionAction icon={Download} disabled>Download</SelectionAction>
+      <SelectionAction icon={Truck}>Set Vendor</SelectionAction>
+    </SelectionBar>,
+  );
+  // Tab enters at the first one that can be pressed.
+  await user.tab();
+  expect(within(bar()).getByRole("button", { name: "Set Vendor" })).toHaveFocus();
+  await user.keyboard("{ArrowLeft}");
+  expect(within(bar()).getByRole("button", { name: "Clear Selection" })).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(within(bar()).getByRole("button", { name: "Set Vendor" })).toHaveFocus();
+});
+
+it("is part of the dialog its table is in, so it can be used there", async () => {
+  const user = userEvent.setup();
+  const onDownload = vi.fn();
+  render(<div className="app-shell"><DetailDrawer open onClose={() => {}} title="Add items"><Harness onDownload={onDownload} /></DetailDrawer></div>);
+  const dialog = screen.getByRole("dialog", { name: "Add items" });
+  await user.click(within(dialog).getByRole("button", { name: "Pick" }));
+  await user.click(within(within(dialog).getByRole("toolbar", { name: "Selected things" })).getByRole("button", { name: "Download" }));
+  expect(onDownload).toHaveBeenCalledOnce();
 });
 
 it("shows icons with their names kept when the labels don't fit", () => {

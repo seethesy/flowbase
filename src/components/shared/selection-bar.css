@@ -1,7 +1,8 @@
 /* The selection bar (selection-bar.tsx): the action bar's pill and buttons
    (features/home/action-bar.css) floating at the top centre of the page area
    while rows are selected. It is above page content, drawers and the action bar
-   (--z-selection-bar), and under an open dialog's scrim. */
+   (--z-selection-bar), and under an open dialog's scrim. A table in a dialog has
+   its bar at the dialog's top instead. */
 .selection-bar-host {
   position: fixed;
   top: calc(14px + env(safe-area-inset-top));
@@ -24,6 +25,13 @@ body.workspace-editing .selection-bar-host {
   top: calc(var(--editor-top, 56px) + var(--space-2));
   left: calc(var(--sidebar-width, 0px) + var(--editor-left, 0px));
   right: var(--editor-right, 0px);
+  z-index: var(--z-lifted);
+}
+body .selection-bar-host.selection-bar-host--dialog {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
   z-index: var(--z-lifted);
 }
 .selection-bar {
