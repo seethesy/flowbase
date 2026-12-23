@@ -8,7 +8,9 @@ const SVG = "http://www.w3.org/2000/svg";
 
 type Count = { counter: string; value: number; adds: boolean };
 type Piece = { top: number; bottom: number; markup: string[]; counts: Count[] };
-export type PagePicture = { width: number; lang: string; styles: string; pieces: Piece[]; counters: Map<string, number> };
+export type PagePicture = { width: number; lang: string; styles: string; pieces: Piece[]; counters: Counters };
+// Where each counter of the numbered lists stands.
+type Counters = ReadonlyMap<string, number>;
 
 // What an element's look is made of. Everything else is at its starting value, or
 // already in the sizes below.
@@ -46,7 +48,7 @@ const encoded = (markup: string) => encodeURIComponent(markup);
 const pixels = (value: string) => (value.endsWith("px") ? parseFloat(value) : NaN);
 const px = (value: number) => `${Math.round(value * 1000) / 1000}px`;
 
-// "list 2 other 1" as pairs; a counter named alone has `usual`.
+// CSS's "list 2 other 1" as pairs; a counter named alone has `usual`.
 export function countersIn(value: string, usual: number): [string, number][] {
   const found: [string, number][] = [];
   for (const word of value.split(/\s+/).filter((each) => each && each !== "none")) {
@@ -56,9 +58,19 @@ export function countersIn(value: string, usual: number): [string, number][] {
   return found;
 }
 
+const countOn = (counted: Map<string, number>, { counter, value, adds }: Count) =>
+  counted.set(counter, value + (adds ? counted.get(counter) ?? 0 : 0));
+
+// Where the counters stand after a page: where the next one starts.
+export function countersAfter({ pieces, counters }: PagePicture): Counters {
+  const counted = new Map(counters);
+  for (const { counts } of pieces) for (const count of counts) countOn(counted, count);
+  return counted;
+}
+
 // Reads the page and yields after every element, so it can be done in steps.
 // `pictures` gives an <img> a smaller picture than its own.
-export function* pictureOf(page: HTMLElement, counters: string, pictures: Map<Element, string>): Generator<void, PagePicture> {
+export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<Element, string>): Generator<void, PagePicture> {
   const plain = document.createElement("div");
   plain.style.setProperty("all", "initial");
   page.after(plain);
@@ -78,7 +90,8 @@ export function* pictureOf(page: HTMLElement, counters: string, pictures: Map<El
       // Text a little smaller than it is laid out, so that no line of a fixed width
       // wraps for a fraction of a pixel.
       if (property === "font-size" && text && value) said.push(`font-size:${px(Math.floor(parseFloat(value)) - 0.1)}`);
-      else if (value && value !== initial.get(property)) said.push(`${property}:${value}`);
+      // The colour is always said: what it starts from depends on the person's mode.
+      else if (value && (property === "color" || value !== initial.get(property))) said.push(`${property}:${value}`);
     }
     for (const [when, unless, properties] of DETAILS) {
       const value = style.getPropertyValue(when);
@@ -209,20 +222,23 @@ export function* pictureOf(page: HTMLElement, counters: string, pictures: Map<El
     lang: page.closest("[lang]")?.getAttribute("lang") ?? "",
     styles: encoded(escaped(rules.join(""))),
     pieces,
-    counters: new Map(countersIn(counters, 0).map(([name, value]) => [name, Number.isNaN(value) ? 0 : value])),
+    counters,
   };
 }
 
 // Whether a part's blocks can each be put at their own place: plain paragraphs and
-// tables under each other, nothing floating past the next one, no columns.
+// tables under each other, nothing floating past the next one, no columns, and no
+// numbers the browser gives list items by itself, which would start again.
 function separable(part: Element, style: CSSStyleDeclaration) {
   if (part.localName !== "article" || !part.children.length) return false;
   const none = (property: string) => ["", "auto", "none", "normal"].includes(style.getPropertyValue(property));
   if (!none("column-count") || !none("column-width") || !none("transform") || !["block", "flow-root"].includes(style.getPropertyValue("display"))) return false;
   if ([...part.childNodes].some((node) => node instanceof Text && node.data.trim())) return false;
-  return [...part.children].every((block) => ["p", "table"].includes(block.localName)
-    && getComputedStyle(block).getPropertyValue("float") !== "left" && getComputedStyle(block).getPropertyValue("float") !== "right"
-    && ![...block.querySelectorAll<HTMLElement>("[style*=float]")].some((inner) => inner.style.cssFloat !== "none"));
+  return [...part.children].every((block) => {
+    const { float, display, listStyleType } = getComputedStyle(block);
+    return ["p", "table"].includes(block.localName) && float !== "left" && float !== "right" && (display !== "list-item" || listStyleType === "none")
+      && ![...block.querySelectorAll<HTMLElement>("[style*=float]")].some((inner) => inner.style.cssFloat !== "none");
+  });
 }
 
 // The page from `from` to `to` (CSS pixels down it) as the address of a picture.
@@ -244,15 +260,15 @@ export function pictureAddress({ width, lang, styles, pieces, counters }: PagePi
       missed = new Set();
     }
     if (here) for (const part of piece.markup) shown.push(part);
-    for (const { counter, value, adds } of piece.counts) {
-      counted.set(counter, value + (adds ? counted.get(counter) ?? 0 : 0));
-      if (!here) missed.add(counter);
+    for (const count of piece.counts) {
+      countOn(counted, count);
+      if (!here) missed.add(count.counter);
     }
   });
   return `data:image/svg+xml;charset=utf-8,${[
     encoded(`<svg xmlns="${SVG}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><style>[class],[class]::before,[class]::after{all:initial}`),
     styles,
-    encoded(`</style><foreignObject x="0" y="0" width="${width}" height="${height}"><div xmlns="${HTML}" lang="${escaped(lang)}" style="position:absolute;z-index:0;left:0;top:${px(-from)};width:${px(width)};height:${px(to)}${start ? `;counter-reset:${escaped(start)}` : ""}">`),
+    encoded(`</style><foreignObject x="0" y="0" width="${width}" height="${height}"><div xmlns="${HTML}" lang="${escaped(lang)}" style="position:relative;z-index:0;top:${px(-from)};width:${px(width)};height:${px(to)}${start ? `;counter-reset:${escaped(start)}` : ""}">`),
     ...shown,
     encoded("</div></foreignObject></svg>"),
   ].join("")}`;

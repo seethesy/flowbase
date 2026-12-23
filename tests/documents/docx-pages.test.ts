@@ -75,7 +75,7 @@ describe("a Word file laid out", () => {
   it("keeps two files laid out at once apart", async () => {
     const names = await Promise.all([1, 2].map(() => withDocxPages(file(syntheticLongProposal()), undefined, async ({ pages, counters }) => [pages[0].className, counters])));
     expect(new Set(names.map(([name]) => name)).size).toBe(2);
-    for (const [name, counters] of names) expect(counters).toBe(`${name}-num-2-0 0`);
+    for (const [name, counters] of names) expect(counters).toEqual(new Map([[`${name}-num-2-0`, 0]]));
   });
 });
 
@@ -135,7 +135,7 @@ describe("the picture of a page", () => {
     page.innerHTML = '<article><p id="x" onclick="1">Fish &amp; chips &lt;b&gt; <a href="https://example.com">here</a>\u0007</p></article>';
     document.body.append(page);
     for (const element of [page, ...page.querySelectorAll("*")]) place(element, 0, 50);
-    const picture = drawing(pictureAddress(await inSteps(pictureOf(page, "", new Map())), 0, 50));
+    const picture = drawing(pictureAddress(await inSteps(pictureOf(page, new Map(), new Map())), 0, 50));
     page.remove();
     expect(sayingOf(picture)).toBe("Fish & chips <b> here");
     expect(picture.querySelector("[id], [onclick], [href]")).toBeNull();
@@ -151,13 +151,17 @@ vi.mock("../../src/features/documents/export/image-pdf-writer", () => ({
 
 describe("a Word file as a PDF", () => {
   const drawn: string[] = [];
+  const numbered: string[] = [];
   beforeEach(() => {
     drawn.length = 0;
+    numbered.length = 0;
     vi.stubGlobal("Image", class {
       onload: (() => void) | null = null;
       decode = async () => undefined;
       set src(address: string) {
-        drawn.push(sayingOf(drawing(address)));
+        const picture = drawing(address);
+        drawn.push(sayingOf(picture));
+        numbered.push(/counter-reset:\S+ (\d+)/.exec(picture.querySelector("foreignObject > div")!.getAttribute("style")!)![1]);
         queueMicrotask(() => this.onload?.());
       }
     });
@@ -187,6 +191,8 @@ describe("a Word file as a PDF", () => {
     const pdf = await PDFDocument.load(await bytesOf(await docxToPdf(file(bytes))));
     expect(pdf.getPages().map((page) => page.getSize())).toEqual(Array.from({ length: LONG_PROPOSAL_PAGES }, () => ({ width: 612, height: 792 })));
     expect(drawn).toEqual(await plainly(bytes));
+    // The list goes on from page to page, two items on each.
+    expect(numbered).toEqual(["0", "2", "4"]);
     expect(drawn[LONG_PROPOSAL_PAGES - 1]).toContain(LONG_PROPOSAL_LAST_LINE);
   }, 20_000);
 });

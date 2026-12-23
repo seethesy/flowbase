@@ -1,3 +1,4 @@
+import { countersIn } from "./page-picture";
 import { aborted, turn } from "./steps";
 
 // A Word file laid out as pages in the browser (docx-preview), off the screen: its
@@ -5,8 +6,8 @@ import { aborted, turn } from "./steps";
 
 export type DocxPages = {
   pages: HTMLElement[];
-  // Where the counters of its numbered lists start, as CSS `counter-reset` has it.
-  counters: string;
+  // Where the counters of its numbered lists start.
+  counters: Map<string, number>;
 };
 
 const UNREADABLE = "This Word file can't be read. It may be damaged, or not be a Word file.";
@@ -69,7 +70,7 @@ export async function withDocxPages<Result>(file: Blob, signal: AbortSignal | un
   host.setAttribute("aria-hidden", "true");
   // Paper in every mode: the light colours, whatever the person's appearance.
   host.className = "theme-light";
-  Object.assign(host.style, { position: "fixed", left: "-20000px", top: "0", width: "816px", background: "#fff", pointerEvents: "none", contain: "layout style" });
+  Object.assign(host.style, { position: "fixed", left: "-20000px", top: "0", width: "816px", background: "#fff", pointerEvents: "none", contain: "layout" });
   document.body.appendChild(host);
   try {
     await turn(signal);
@@ -87,7 +88,7 @@ export async function withDocxPages<Result>(file: Blob, signal: AbortSignal | un
     await picturesLoaded(host, signal);
     await setTabStops(host, tabClass, tabsOf, parsed.settingsPart?.settings?.defaultTabStop, signal);
     const styles = nodes.map((node) => (node instanceof HTMLStyleElement ? node.textContent : "")).join("\n");
-    return await run({ pages, counters: /counter-reset:([^;}]*)/.exec(styles)?.[1].trim() ?? "" });
+    return await run({ pages, counters: new Map(countersIn(/counter-reset:([^;}]*)/.exec(styles)?.[1] ?? "", 0)) });
   } finally {
     host.remove();
   }

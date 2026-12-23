@@ -1,6 +1,6 @@
 import { withDocxPages } from "./docx-pages";
 import { startImagePdf } from "./image-pdf-writer";
-import { pictureAddress, pictureOf, shownSize } from "./page-picture";
+import { countersAfter, pictureAddress, pictureOf, shownSize } from "./page-picture";
 import { aborted, inSteps, turn } from "./steps";
 
 // PDFs made in the browser, at no cost and with no server: the page is laid out by
@@ -146,7 +146,7 @@ async function drawPage(pdf: Pdf, image: HTMLImageElement, width: number, height
 // browser (its own pages, headers and footers), which are drawn onto Letter pages.
 // Rejects with the signal's reason once it is aborted, and stops working.
 export async function docxToPdf(file: Blob, { signal }: { signal?: AbortSignal } = {}): Promise<Blob> {
-  return withDocxPages(file, signal, async ({ pages, counters }) => {
+  return withDocxPages(file, signal, async ({ pages, counters: starting }) => {
     const pictures = new Map<Element, string>();
     for (const img of pages.flatMap((page) => [...page.querySelectorAll("img")])) {
       await turn(signal);
@@ -156,6 +156,7 @@ export async function docxToPdf(file: Blob, { signal }: { signal?: AbortSignal }
       if (smaller) pictures.set(img, smaller);
     }
     const pdf = startImagePdf(signal);
+    let counters: ReadonlyMap<string, number> = starting;
     try {
       for (const page of pages) {
         await turn(signal);
@@ -166,6 +167,7 @@ export async function docxToPdf(file: Blob, { signal }: { signal?: AbortSignal }
         // stored page breaks) are cut at the page height.
         const slices = pageSlices(page, Math.max(100, LETTER.height / scale));
         const picture = await inSteps(pictureOf(page, counters, pictures), { signal });
+        counters = countersAfter(picture);
         for (const [from, to] of slices) {
           await turn(signal);
           const image = await loadPicture(pictureAddress(picture, from, to), signal);
