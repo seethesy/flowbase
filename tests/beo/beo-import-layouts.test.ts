@@ -31,7 +31,9 @@ describe.each(["docx", "pdf"] as const)("BEO layouts from %s", (format) => {
       { role: "CONTACT", name: "Riley Example", phone: "", email: "riley@example.test" },
     ]);
     expect(draft.summary.client).toBeUndefined();
-    expect(importedNotes(draft)).toContain("Contacts\nMAIN POC: Jordan Sample · 555-010-0199\nCONTACT: Riley Example · riley@example.test");
+    // Everyone reads the notes, so they have no phone or email.
+    expect(importedNotes(draft)).toContain("Contacts\nMAIN POC: Jordan Sample\nCONTACT: Riley Example\n");
+    expect(importedNotes(draft)).not.toMatch(/555-010-0199|riley@example\.test/);
   });
 
   it("puts FOOD SETUP in setup, the buffet in the menu and BAR in drinks", async () => {

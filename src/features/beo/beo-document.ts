@@ -52,36 +52,49 @@ export async function downloadBeo(input: RenderInput, format: ExportFormat) {
 // in; `ready()` is the same for a file, asked for before or after that.
 export function useBeoDocument(eventId: string, enabled = true) {
   const beo = useResource(["event-beo-document", eventId], () => beoApi.structured(eventId), { enabled });
-  const [drawn, setDrawn] = useState<{ beo: StructuredBeo; input: RenderInput } | null>(null);
+  const [input, setInput] = useState<RenderInput | null>(null);
   const data = beo.data;
+  // One input per loaded BEO, whoever asks for it first.
+  const drawing = useRef<{ of: StructuredBeo; input: Promise<RenderInput> } | null>(null);
+  const inputOf = useCallback((of: StructuredBeo) => {
+    if (drawing.current?.of !== of) drawing.current = { of, input: beoRenderInput(of) };
+    return drawing.current.input;
+  }, []);
   useEffect(() => {
     if (!data) return;
     let live = true;
-    void beoRenderInput(data).then((input) => { if (live) setDrawn({ beo: data, input }); });
+    void inputOf(data).then((made) => { if (live) setInput(made); });
     return () => { live = false; };
-  }, [data]);
-  const input = drawn?.input ?? null;
+  }, [data, inputOf]);
   const model = useMemo(() => input && buildProposalModel(input), [input]);
-  const ready = useCallback(async () => (data && drawn?.beo === data ? drawn.input : beoRenderInput(data ?? await beoApi.structured(eventId))), [data, drawn, eventId]);
+  const ready = useCallback(async () => inputOf(data ?? await beoApi.structured(eventId)), [data, inputOf, eventId]);
   return { input, model, error: beo.error, ready, reload: beo.reload };
 }
 
 // The BEO's PDF, made at the first Open PDF or Print and kept while the BEO stays
-// as it is. `url` is its link, once it is made.
+// as it is. `url` is its link, once it is made. Leaving the page releases it, and
+// one still being made then gets no link.
 export function useBeoPdf(doc: ReturnType<typeof useBeoDocument>) {
   const [made, setMade] = useState<{ of: RenderInput; file: PdfFile } | null>(null);
   const making = useRef<{ of: RenderInput; file: Promise<PdfFile> } | null>(null);
   const links = useRef(new Set<string>());
-  useEffect(() => () => {
-    for (const url of links.current) URL.revokeObjectURL(url);
-    links.current.clear();
-    making.current = null;
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      for (const url of links.current) URL.revokeObjectURL(url);
+      links.current.clear();
+      making.current = null;
+    };
   }, []);
   const { ready: input } = doc;
   const ready = useCallback(async () => {
     const of = await input();
     if (making.current?.of === of) return making.current.file;
+    if (!here.current) throw new Error("The page was left.");
     const file = beoPdf(of).then((blob) => {
+      if (!here.current) throw new Error("The page was left.");
       const url = URL.createObjectURL(blob);
       links.current.add(url);
       return { blob, url };

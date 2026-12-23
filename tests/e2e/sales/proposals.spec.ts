@@ -51,26 +51,28 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: user.id }] });
     const leadId = leadIdOf(fallGala().id);
     await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId, clientId: juniper().id, title: "Gala proposal", active: true, assignedSalespersonId: user.id }));
+    // A status, not the mark of the Active proposal.
+    const status = ".status-pill:not(.proposal-active)";
     // The proposal's own page: neither its header nor its glance.
     await page.goto(`/#/proposals/${proposalId}`);
     await expect(page.locator("#main-content").getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
     await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
     for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles"])
-      await expect(page.locator(`${part} .status-pill`)).toHaveCount(0);
+      await expect(page.locator(`${part} ${status}`)).toHaveCount(0);
     // The lead's and the event's proposal cards.
     await page.goto(`/#/leads/${leadId}`);
     const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Proposal", exact: true }) });
     await expect(card).toContainText("Gala proposal");
-    await expect(card.locator(".status-pill")).toHaveCount(0);
+    await expect(card.locator(status)).toHaveCount(0);
     await page.goto(`/#/events/${fallGala().id}`);
     const row = page.getByRole("listitem", { name: "Gala proposal" });
     await expect(row).toBeVisible();
-    await expect(row.locator(".status-pill")).toHaveCount(0);
+    await expect(row.locator(status)).toHaveCount(0);
     // Leads › Proposals: no status on a row; the filter is the lead's.
     await page.goto("/#/proposals");
     const files = page.getByRole("table", { name: "Proposal files" });
     await expect(files.getByRole("row", { name: /Gala proposal/ })).toBeVisible();
-    await expect(files.locator(".status-pill")).toHaveCount(0);
+    await expect(files.locator(status)).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Lead status" })).toBeVisible();
   });
 

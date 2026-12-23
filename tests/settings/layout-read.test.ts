@@ -87,6 +87,18 @@ describe("a saved BEO or proposal page layout with the cards the page had before
     expect(layoutProblems("proposals.detail", read)).toEqual([]);
   });
 
+  it("opens Settings › Defaults without the settings there no longer are, so its next Save passes", () => {
+    const box = (id: string, field: string, y: number) => ({ id, kind: "field" as const, field, x: 0, y, w: 1, h: 1 });
+    const saved: LayoutDoc = {
+      ...emptyLayout(),
+      ...codeColumnsGrid(blocksOf(["defaults"]), { above: ["defaults"], columns: [], weights: [1] }),
+      fieldBoxes: { defaults: { grid: { rows: [newRow(), newRow(), newRow()] }, boxes: [box("b1", "beo-approval-warning", 0), box("b2", "balance-warning", 1), box("b3", "beo-key-fields", 2)] } },
+    };
+    const read = layoutAsRead("settings.defaults", saved);
+    expect(read.fieldBoxes?.defaults.boxes.map((each) => each.id)).toEqual(["b2"]);
+    expect(layoutProblems("settings.defaults", read)).toEqual([]);
+  });
+
   it("keeps a card the Admin added, beside cards that are gone and in a row of its own", () => {
     const old = saved([["document", "beo-facts"], ["event", "client", "change-log"]]);
     // One among the cards beside the document, one in a new last row.

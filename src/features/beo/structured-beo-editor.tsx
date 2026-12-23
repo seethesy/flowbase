@@ -351,13 +351,10 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
           </Block>
         </PageGrid>
         <PhoneBar start={(
-          <>
-            <T id="structured-beo.phone.draft">Draft</T>
-            <strong>
-              {readOnlyState ? <T id="structured-beo.head.read-only">Read-only</T>
-                : dirty ? <T id="structured-beo.phone.unsaved">Unsaved changes</T> : <T id="structured-beo.head.saved">No unsaved changes</T>}
-            </strong>
-          </>
+          <strong>
+            {readOnlyState ? <T id="structured-beo.head.read-only">Read-only</T>
+              : dirty ? <T id="structured-beo.phone.unsaved">Unsaved changes</T> : <T id="structured-beo.head.saved">No unsaved changes</T>}
+          </strong>
         )}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
           {data.canEdit && (
@@ -386,7 +383,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
             badges={builtFrom}
             state={readOnlyState
               ? <T id="structured-beo.head.read-only">Read-only</T>
-              : dirty ? <T id="structured-beo.head.unsaved">Draft · unsaved changes</T> : <T id="structured-beo.head.saved">No unsaved changes</T>}
+              : dirty ? <T id="structured-beo.phone.unsaved">Unsaved changes</T> : <T id="structured-beo.head.saved">No unsaved changes</T>}
             actions={
               <>
                 <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>

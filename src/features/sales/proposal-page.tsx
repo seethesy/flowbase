@@ -66,20 +66,21 @@ function OneProposalPage({ id }: { id: string }) {
   useLayoutEffect(() => () => keptProposals.leave(id), [id]);
   // The proposal's lead, and the lead's event once it has one.
   const leadId = detail.data?.leadId ?? "";
-  const lead = useResource(["lead", leadId], () => leadsApi.get(leadId), { enabled: Boolean(leadId) && can("leads.read") });
+  const lead = useResource(["lead", leadId], () => leadsApi.get(leadId), { enabled: Boolean(leadId) && can("leads.read"), skipOutdated: true });
   const eventId = detail.data?.eventId ?? "";
-  const event = useResource(["event", eventId], () => eventsApi.get(eventId), { enabled: Boolean(eventId) });
+  const event = useResource(["event", eventId], () => eventsApi.get(eventId), { enabled: Boolean(eventId), skipOutdated: true });
   const eventTitle = event.data?.title ?? (lead.data?.eventName || lead.data?.name) ?? detail.data?.title ?? "Proposal";
-  const facts = useDocumentFacts({ event: event.data, lead: lead.data, clientId: detail.data?.clientId });
+  const facts = useDocumentFacts({ event: event.data, lead: lead.data, clientId: detail.data?.clientId, loading: event.loading || lead.loading });
   const currentVersion = detail.data?.versions.find((version) => version.current);
-  // The document loads once its card scrolls into view, or is there already.
+  // The document loads once its card scrolls into view and the file's link works,
+  // or is there already.
   const [seen, setSeen] = useState(false);
-  const wanted = currentVersion && (seen || keptProposals.file(id, currentVersion.id)) ? currentVersion : undefined;
+  const wanted = currentVersion && ((seen && !detail.renewing) || keptProposals.file(id, currentVersion.id)) ? currentVersion : undefined;
   const show = useCallback(() => setSeen(true), []);
   const [pages, setPages] = useState(0);
   const pdf = useProposalPdf(wanted, id);
   // The event's BEO, for whoever may see BEOs.
-  const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && can("beos.read") });
+  const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && can("beos.read"), skipOutdated: true });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const uploadError = useUploadError();

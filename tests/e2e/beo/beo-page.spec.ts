@@ -121,8 +121,7 @@ test("the header has Documents and More, and More has Import BEO and Delete", as
 
   // Delete asks first, then leads back to the event.
   await choose(more, { label: "Delete" });
-  const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("Delete BEO?");
+  const dialog = page.getByRole("dialog", { name: "Delete BEO?" });
   await dialog.getByRole("button", { name: "Delete BEO" }).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
   const [row] = await browserDb((db) => db.select({ archivedAt: s.beos.archivedAt }).from(s.beos).where(eq(s.beos.id, beo.id)));

@@ -316,7 +316,7 @@ export function BeoReviewFields({ review, onChange }: { review: Review; onChange
         {area("durations", <T id="beo.import.duration">Duration</T>, notes)}
       </section>
       {/* contacts never replace the client. */}
-      {area("contacts", <T id="beo.import.contacts">Contacts</T>, notes)}
+      {area("contacts", <T id="beo.import.contacts">Contacts</T>, <T id="beo.import.contacts-go-to-notes">Goes to: BEO additional notes, names only. Phones and emails stay in the file.</T>)}
       {area("menu", <T id="beo.import.menu">Menu</T>, notes)}
       {area("drinks", <T id="beo.import.drinks">Drinks</T>, notes)}
       {area("staff", <T id="beo.import.staff">Staff</T>, notes)}

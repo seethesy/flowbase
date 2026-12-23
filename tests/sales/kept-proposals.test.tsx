@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearLoaded, queryClient } from "../../src/app/queryClient";
 import { refetchInBackground, resetRefetchCauses } from "../../src/app/refetch-causes";
 import { useResource } from "../../src/app/useResource";
+import { usePdfActions } from "../../src/components/print/pdf-actions";
 import { useMadePdf } from "../../src/features/documents/export/made-pdf";
+import { recentPdfs } from "../../src/features/documents/recent-pdfs";
 import { keptProposals, proposalKey } from "../../src/features/sales/kept-proposals";
 import { lastOpened } from "../../src/features/sales/last-opened";
 
@@ -170,6 +172,55 @@ describe("a kept proposal's page", () => {
     load.mockRejectedValue(new Error("No signal"));
     const back = openPage();
     await waitFor(() => expect(back.result.current).toMatchObject({ data: { version: 1 }, loading: false }));
+  });
+});
+
+describe("a page opened on links that have expired", () => {
+  const opened = (load: () => Promise<{ until: string }>) =>
+    renderHook(() => useResource(["links"], load, { expiresAt: (data) => data.until }));
+  const minutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
+
+  it("shows its data at once and says that new links are on their way, once", async () => {
+    queryClient.setQueryData(["links"], { until: minutes(-1) });
+    const until = minutes(5);
+    const page = opened(async () => ({ until }));
+    expect(page.result.current).toMatchObject({ data: { until: expect.any(String) }, loading: false, renewing: true });
+    await waitFor(() => expect(page.result.current).toMatchObject({ data: { until }, renewing: false }));
+    // Links that expire while it is open don't take away what it shows.
+    queryClient.setQueryData(["links"], { until: minutes(-1) });
+    await waitFor(() => expect(page.result.current.data).toEqual({ until }));
+    expect(page.result.current.renewing).toBe(false);
+  });
+
+  it("goes on with what there is when they can't be renewed", async () => {
+    queryClient.setQueryData(["links"], { until: minutes(-1) });
+    const page = opened(async () => { throw new Error("No signal"); });
+    await waitFor(() => expect(page.result.current).toMatchObject({ data: { until: expect.any(String) }, renewing: false }));
+  });
+
+  it("doesn't wait for links that still work", () => {
+    queryClient.setQueryData(["links"], { until: minutes(5) });
+    expect(opened(async () => ({ until: minutes(5) })).result.current.renewing).toBe(false);
+  });
+});
+
+describe("Open PDF", () => {
+  it("says so when the browser doesn't open the new tab", async () => {
+    vi.spyOn(window, "open").mockReturnValue(null);
+    const { result } = renderHook(() => usePdfActions(async () => file("BEO")));
+    await act(() => result.current.open());
+    expect(result.current).toMatchObject({ opening: false, error: "Your browser blocked the new tab. Press Open PDF again." });
+  });
+});
+
+describe("the documents' PDFs", () => {
+  it("stay for the last two files opened, and one made again takes its place", () => {
+    const [first, second, third, again] = ["1", "2", "3", "3"].map(file);
+    expect([recentPdfs.keep("v1", first), recentPdfs.keep("v2", second), recentPdfs.keep("v3", third), recentPdfs.keep("v3", again)]).toEqual([true, true, true, true]);
+    expect([recentPdfs.file("v1"), recentPdfs.file("v2"), recentPdfs.file("v3")]).toEqual([null, second, again]);
+    expect([...links]).toEqual([second.url, again.url]);
+    clearLoaded();
+    expect(links.size).toBe(0);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { FilePlus2 } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -31,7 +31,10 @@ export function ProposalEditorPage() {
   // On a phone the structured editor's own header names the
   // proposal, and the top bar's back arrow leads back to it.
   const phone = usePhone();
-  const detail = useResource(["proposal", id], () => proposalsApi.get(id));
+  const detail = useResource(["proposal", id], () => proposalsApi.get(id), {
+    // The files' links expire; they are renewed before they do.
+    expiresAt: (data) => data.urlsExpireAt,
+  });
   const version = detail.data?.versions.find((one) => one.current);
   // A proposal with no version yet starts from the default template,
   // filled from the event, as New from template does.
@@ -57,7 +60,7 @@ export function ProposalEditorPage() {
         <PageGrid pageKey="proposals.editor">
           <Block id="document" name="Document" h={30}>
             {detail.error ? <ErrorText message={detail.error} />
-              : !detail.data ? <LoadingSkeleton />
+              : !detail.data || detail.renewing ? <LoadingSkeleton />
               : !can("proposals.write") ? <p role="alert"><T id="proposal-editor.page.no-access">You can't edit proposals.</T></p>
               : !takesNewVersions(detail.data.leadStatus) ? <p role="alert">{lostLeadRefusal}</p>
               : <StructuredEditor key={`${fresh}-${version?.id ?? "none"}`} proposalId={id} fresh={fresh} pdf={pdf} userId={actor?.userId ?? "anonymous"} />}
@@ -82,7 +85,7 @@ export function ProposalEditorPage() {
       <PageGrid pageKey="proposals.editor">
         <Block id="document" name="Document" h={30}>
           {detail.error ? <ErrorText message={detail.error} />
-            : !version?.docx ? <LoadingSkeleton />
+            : !version?.docx || detail.renewing ? <LoadingSkeleton />
             : <WordVersionView key={version.id} proposalId={id} docx={version.docx} mayStart={mayStart} />}
         </Block>
       </PageGrid>
@@ -98,9 +101,12 @@ function WordVersionView({ proposalId, docx, mayStart }: { proposalId: string; d
   const header = useEditor({ extensions: headerExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Header") });
   const footer = useEditor({ extensions: headerExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Footer") });
 
+  // The link is renewed while the file stays the same, which is read once.
+  const url = useRef(docx.url);
+  url.current = docx.url;
   useEffect(() => {
     let live = true;
-    fetchFile(docx.url)
+    fetchFile(url.current)
       .then(readDocx)
       .then(({ model }) => {
         if (!live) return;
@@ -111,7 +117,7 @@ function WordVersionView({ proposalId, docx, mayStart }: { proposalId: string; d
       })
       .catch((cause) => { if (live) setError((cause as Error).message); });
     return () => { live = false; };
-  }, [docx.url, body, header, footer]);
+  }, [body, header, footer]);
 
   return (
     <div className="doc-editor">

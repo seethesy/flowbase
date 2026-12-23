@@ -9,6 +9,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { ApprovalRequest } from "../../../shared/approvals";
 import type { BeoView } from "../../../shared/beo";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
 import type { StructuredBeo } from "../../../shared/structured-beo";
 
 // BEOs that were being worked on, waiting for approval or approved are all simply
@@ -52,6 +53,16 @@ it("opens every BEO as it was and closes the requests that were waiting", async 
       await client`insert into beo_changes (beo_id, event_id, field_key, field_label, section, old_value, new_value, changed_by, marked)
         values (${id(2, n)}, ${id(1, n)}, 'dress_code', 'Dress code', 'summary', 'Black tie', ${`Synthetic attire ${n}`}, ${user}, ${past})`;
     }
+    // Two were built from a proposal: one had its own notes and setup by then, the
+    // other had nothing but the area names it was given.
+    const built = (what: string) => JSON.stringify({
+      documentType: "beo", templateId: id(5, 1), templateVersionId: id(5, 1), templateVersion: 1,
+      beo: { builtFrom: { proposalId: id(6, 1), versionId: id(6, 2), versionNumber: 1 }, components: what, transportation: "", timeline: [] },
+    });
+    await client`update beos set document = ${built("Synthetic plates")}::text::jsonb where id = ${id(2, 3)}`;
+    await client`insert into events (id, title, guest_count, starts_at) values (${id(1, 4)}, 'Synthetic event 4', 40, now() - interval '9 days')`;
+    await client`insert into beos (id, event_id, document) values (${id(2, 4)}, ${id(1, 4)}, ${built("Synthetic bowls")}::text::jsonb)`;
+    await client`insert into beo_areas (beo_id, event_id, kind, name) values (${id(2, 4)}, ${id(1, 4)}, 'setup', 'Synthetic patio')`;
     const request = (n: number, type: string, subject: string, status: string) => client!`insert into approval_requests
       (id, subject_type, subject_id, summary, requester_id, approver_role, status) values (${id(3, n)}, ${type}, ${subject}, 'Synthetic request', ${user}, 'admin', ${status})`;
     await request(1, "beo", id(2, 2), "pending");
@@ -66,6 +77,12 @@ it("opens every BEO as it was and closes the requests that were waiting", async 
     expect(await client`select 1 from notifications`).toHaveLength(0);
     const jobs = await client<{ payload: { beoId: string } }[]>`select payload from jobs where type = 'beo.render'`;
     expect(jobs.map((job) => job.payload.beoId).sort()).toEqual([id(2, 1), id(2, 2)]);
+
+    const documents = await client<{ id: string; components: string; own: boolean | null }[]>`select id, components, (document->'beo'->>'fromEvent')::boolean as own from beos order by id`;
+    expect(documents.map((row) => [row.components, row.own])).toEqual([["", null], ["", null], ["Synthetic plates", true], ["", null]]);
+    // The document is still a BEO's; its template isn't in this database, so it is put aside.
+    expect(structuredDocumentSchema.parse((await client`select document from beos where id = ${id(2, 3)}`)[0].document).beo).toMatchObject({ fromEvent: true, builtFrom: { versionNumber: 1 } });
+    await client`update beos set document = null where id = ${id(2, 3)}`;
 
     const app = createApp({ withDb: (_env, run) => run(db), resolveActor: async () => ({ userId: user, role: "admin", employmentType: "full_time" }) });
     const read = async <T>(path: string) => {

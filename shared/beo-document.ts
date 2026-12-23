@@ -27,15 +27,17 @@ export type BeoDocumentInput = {
   timeline: EventTimeline["days"];
 };
 
+// A BEO built from a proposal has the proposal's schedule as its timeline until
+// the event has a timeline of its own.
 export function beoDocument({ template, stored, content, areaPhotos, values, timeline }: BeoDocumentInput): StructuredDocument {
   if (stored?.beo && !stored.beo.fromEvent) {
-    // Built from a proposal: its timeline is the event's once the event has one.
     const rows = beoTimelineRows(timeline);
     return { ...stored, values, beo: { ...stored.beo, ...(rows.length && { timeline: rows }), content: null, areaPhotos: [] } };
   }
   const base = stored ?? structuredDocumentSchema.parse({
     documentType: "beo", templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number,
   });
+  const rows = beoTimelineRows(timeline, true);
   return {
     ...base,
     values,
@@ -44,7 +46,7 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
       fromEvent: true,
       content,
       areaPhotos,
-      timeline: beoTimelineRows(timeline, true),
+      timeline: rows.length ? rows : base.beo?.timeline ?? [],
       components: content.summary.components,
       transportation: transportationOf(content),
     },
@@ -56,7 +58,7 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
 export function ownBeoDocument(document: StructuredDocument): StructuredDocument {
   const beo = document.beo ?? beoPartsSchema.parse({});
   const own = beo.fromEvent
-    ? { ...beo, timeline: [], components: "", transportation: "", content: null, areaPhotos: [] }
+    ? { ...beo, timeline: beo.builtFrom ? beo.timeline : [], components: "", transportation: "", content: null, areaPhotos: [] }
     : { ...beo, content: null, areaPhotos: [] };
   // Menu, Drinks, Staff and Setup are the event's unless a proposal gave them.
   const fromEvent = beo.fromEvent && !beo.builtFrom;

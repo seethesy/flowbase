@@ -18,6 +18,7 @@ import { docxToPdf } from "./export/html-pdf";
 import { useMadePdf } from "./export/made-pdf";
 import { ProposalPdfView } from "../sales/proposal-pdf-view";
 import { sizeText } from "./documents";
+import { recentPdfs } from "./recent-pdfs";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { formatBusinessDate } from "../../../shared/time";
 import "../sales/proposal-page.css";
@@ -127,7 +128,7 @@ function DocumentPreview({ document, version }: { document: Document; version: D
   const pdf = useMadePdf(pdfLike && version.url ? version.id : undefined, async (signal) => {
     const file = await fetchFile(version.url!, signal);
     return stored ? file : docxToPdf(file, { signal });
-  });
+  }, stored ? undefined : recentPdfs);
   if (version.contentType.startsWith("image/") && version.url)
     return <img className="document-page-image" src={version.url} alt={document.name} />;
   if (!pdfLike || !version.url)

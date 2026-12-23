@@ -936,6 +936,7 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   events: leadOwnedEventFields,
   // A proposal's notes are its Notes card's, and its status is its lead's.
   proposals: ["approvalStatus", "notes", "stage"],
+  "settings-fields": ["beo-approval-warning", "beo-key-fields"],
 };
 
 // Fields another one took the place of, with the same values: a saved card's
@@ -1009,10 +1010,12 @@ export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glanc
   const glanceGone = goneIn(recordSource ?? glancePages[pageKey] ?? null);
   const glance = doc.glance && glanceGone.length ? doc.glance.filter((field) => !glanceGone.includes(field)) : doc.glance;
   const next = { ...doc, blocks, glance };
-  // The record's field cards.
-  if (doc.fieldBoxes && recordGone.length)
-    next.fieldBoxes = Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, card]) =>
-      [key, { ...card, boxes: withoutFieldBoxes(card.boxes, recordGone).map((box) => withoutConditions(box, recordGone)) }]));
+  // The record's field cards, and those of a Settings tab.
+  if (doc.fieldBoxes)
+    next.fieldBoxes = Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, card]) => {
+      const gone = recordSource ? recordGone : settingsFieldCards[pageKey]?.includes(key) ? goneIn("settings-fields") : [];
+      return [key, gone.length ? { ...card, boxes: withoutFieldBoxes(card.boxes, gone).map((box) => withoutConditions(box, gone)) } : card];
+    }));
   // A table's columns and added filters; a column the table draws in code stays.
   const tableGone = (key: string): { gone: Gone; code: readonly string[] } => {
     const target = layoutTables[tableOfKey(pageKey, key) ?? ""];

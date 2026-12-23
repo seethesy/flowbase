@@ -101,11 +101,20 @@ export function useResource<T>(
     },
     queryClient,
   );
-  const opened = useRef<{ hash: string; outdated: number | null }>({ hash: "", outdated: null });
+  // The copy there was when the screen opened: whether it was out of date, and
+  // whether it had expired.
+  const opened = useRef<{ hash: string; outdated: number | null; expired: number | null }>({ hash: "", outdated: null, expired: null });
   if (opened.current.hash !== hash) {
-    const state = options.skipOutdated ? queryClient.getQueryState(key) : undefined;
-    opened.current = { hash, outdated: state?.isInvalidated ? state.dataUpdatedAt : null };
+    const state = options.skipOutdated || expiresAt ? queryClient.getQueryState(key) : undefined;
+    const at = expiresAt && state?.data !== undefined && state.data !== nothing ? expiresAt(state.data as T) : null;
+    opened.current = {
+      hash,
+      outdated: options.skipOutdated && state?.isInvalidated ? state.dataUpdatedAt : null,
+      expired: state && at && Date.parse(at) <= Date.now() ? state.dataUpdatedAt : null,
+    };
   }
+  // Only its first renewal is waited for, so what a screen opened with it stays.
+  if (!query.isFetching || query.dataUpdatedAt !== opened.current.expired) opened.current.expired = null;
   // When the load fails, the copy there is shows after all.
   const skipped = !query.isError && query.dataUpdatedAt === opened.current.outdated;
   useRenewal(expiresAt ? hash : null, query.dataUpdatedAt, options.enabled !== false, () => renewIn(query.data), (loadedAt) => {
@@ -138,6 +147,8 @@ export function useResource<T>(
     loading:
       !shown && (query.isFetching || (query.isPending && options.enabled !== false)),
     refreshing: shown && query.isFetching && shownChange,
+    // The data there when the screen opened has expired, and new data is on its way.
+    renewing: opened.current.expired !== null,
     reload: () => {
       noteRefetch(hash, "asked");
       void query.refetch();

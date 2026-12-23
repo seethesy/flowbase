@@ -146,7 +146,7 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   const proposals = card(page, "Proposals");
   await expect(proposals).toContainText("Gala proposal");
   // A proposal has no status of its own.
-  await expect(proposals.locator(".proposal-row .status-pill")).toHaveCount(0);
+  await expect(proposals.locator(".proposal-row .status-pill:not(.proposal-active)")).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
   await proposals.getByRole("link", { name: "Open proposal" }).click();

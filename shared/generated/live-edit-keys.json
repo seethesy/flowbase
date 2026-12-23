@@ -224,6 +224,7 @@
     "beo.import.close": [],
     "beo.import.confirm": [],
     "beo.import.contacts": [],
+    "beo.import.contacts-go-to-notes": [],
     "beo.import.create-event": [],
     "beo.import.deleted-records": [],
     "beo.import.description": [],
@@ -5041,7 +5042,6 @@
     "structured-beo.head.save-beo": [],
     "structured-beo.head.saved": [],
     "structured-beo.head.saving": [],
-    "structured-beo.head.unsaved": [],
     "structured-beo.key.custom": [],
     "structured-beo.key.field": [],
     "structured-beo.key.locked": [],
@@ -5085,7 +5085,6 @@
     "structured-beo.part.override": [],
     "structured-beo.part.use-proposal": [],
     "structured-beo.phone.custom-items": [],
-    "structured-beo.phone.draft": [],
     "structured-beo.phone.label": [],
     "structured-beo.phone.staff-end": [
       "count",

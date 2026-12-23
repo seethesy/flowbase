@@ -46,13 +46,13 @@ test("empty sections are on none of the BEO page, the print view, Print, Open PD
   expect(lines[0]).toBe("Fall gala");
   expect(lines.join(" ")).not.toContain("Ballroom");
 
-  const open = card.getByRole("link", { name: "Open PDF" });
-  await expect(open).toHaveAttribute("href", /^blob:/, { timeout: 60_000 });
-  expect(await pdfHeadings(await blobBytes(page, (await open.getAttribute("href"))!))).toEqual(printed);
-
   await card.getByRole("button", { name: "Print", exact: true }).click();
   await expectPdfPrinted(page);
   expect(await pdfHeadings(await blobBytes(page, (await page.locator("iframe.print-pdf-frame").getAttribute("src"))!))).toEqual(printed);
+  // Print made the PDF, so Open PDF is its link.
+  const open = card.getByRole("link", { name: "Open PDF" });
+  await expect(open).toHaveAttribute("href", /^blob:/);
+  expect(await pdfHeadings(await blobBytes(page, (await open.getAttribute("href"))!))).toEqual(printed);
 
   // The BEO page with the page editor open.
   await startEditing(page);

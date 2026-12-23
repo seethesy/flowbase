@@ -12,7 +12,8 @@ import { findBeo } from "./beo";
 // editor's lock. Opening the BEO editor takes the lock (or renews it
 // while the editor is open); someone else then sees who is editing, reads the
 // BEO read-only and can take over. A lock not renewed for EDIT_LOCK_SECONDS (a
-// closed tab, a crash) is free. Saving is refused while someone else holds it.
+// closed tab, a crash) is free. Saving the BEO, or one of its parts, is refused
+// while someone else holds it.
 
 const fresh = (heartbeatAt: Date, now: Date) => now.getTime() - heartbeatAt.getTime() < EDIT_LOCK_SECONDS * 1000;
 
@@ -56,7 +57,7 @@ export async function releaseBeoEditLock(db: Db, actor: Actor, eventId: string) 
   return { mine: false, holder: null, since: null } satisfies ProposalEditLock;
 }
 
-// Save asks this first: whoever took the BEO over isn't saved over by the
+// Every save asks this first: whoever took the BEO over isn't saved over by the
 // person who had it before.
 export async function refuseWhileOthersEdit(tx: DbLike, actor: Actor, beoId: string, now = new Date()) {
   const [lock] = await tx.select().from(beoEditLocks).where(eq(beoEditLocks.beoId, beoId)).for("update");

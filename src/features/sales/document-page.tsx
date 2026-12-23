@@ -118,18 +118,20 @@ const times = (start: string, end: string | null | undefined) => `${time(start)}
 export const notSet = <span className="not-set"><T id="document-page.facts.not-set">Not set</T></span>;
 
 // Event, Client, Date, Venue and Guests of a document's event, or, with no event
-// yet, of its lead. An empty one reads "Not set".
-export function useDocumentFacts({ event, lead, clientId }: {
+// yet, of its lead. An empty one reads "Not set", and a dash while they load.
+export function useDocumentFacts({ event, lead, clientId, loading = false }: {
   event: FlowEvent | undefined;
   lead?: Lead;
+  loading?: boolean;
   // The document's own client, where neither names one.
   clientId?: string | null;
 }): DocumentFacts {
   const { can } = usePermissions();
   const id = event ? event.client?.id : lead?.clientId ?? clientId;
-  const client = useResource(["clients", id ?? ""], () => clientsApi.get(id!), { enabled: Boolean(id) && can("clients.read") }).data;
+  const client = useResource(["clients", id ?? ""], () => clientsApi.get(id!), { enabled: Boolean(id) && can("clients.read"), skipOutdated: true }).data;
   const leadVenueId = event ? null : lead?.venueId;
-  const leadVenue = useResource(["venues", leadVenueId ?? ""], () => venuesApi.get(leadVenueId!), { enabled: Boolean(leadVenueId) && can("venues.read") }).data;
+  const leadVenue = useResource(["venues", leadVenueId ?? ""], () => venuesApi.get(leadVenueId!), { enabled: Boolean(leadVenueId) && can("venues.read"), skipOutdated: true }).data;
+  const unset = loading ? "—" : notSet;
 
   // Whoever inquired, on a record with no client yet.
   const asked = event ? event.lead && { ...event.lead, name: event.lead.contactName } : lead;
@@ -138,16 +140,16 @@ export function useDocumentFacts({ event, lead, clientId }: {
   const address = (event ? event.address : lead?.location) || null;
   const guests = event ? event.guestCount : lead?.guestCount;
   return {
-    event: { value: event ? <RecordBubble kind="event" id={event.id}>{event.title}</RecordBubble> : <span className="not-set"><T id="document-page.facts.no-event">None yet</T></span> },
+    event: { value: event ? <RecordBubble kind="event" id={event.id}>{event.title}</RecordBubble> : loading ? "—" : <span className="not-set"><T id="document-page.facts.no-event">None yet</T></span> },
     client: id && clientName
       ? { value: <RecordBubble kind="client" id={id}>{clientName}</RecordBubble>, subline: contactLines(clientContact(client, event ? event.pocContactId : lead?.pocContactId)) }
-      : asked?.name ? { value: asked.name, subline: contactLines(asked) } : { value: notSet },
+      : asked?.name ? { value: asked.name, subline: contactLines(asked) } : { value: unset },
     date: event
       ? event.dateTbd ? { value: notSet } : { value: date(event.date), subline: times(event.startTime, event.endTime) }
-      : lead?.eventDate ? { value: date(lead.eventDate), subline: lead.eventTime ? times(lead.eventTime, lead.eventEndTime) : null } : { value: notSet },
+      : lead?.eventDate ? { value: date(lead.eventDate), subline: lead.eventTime ? times(lead.eventTime, lead.eventEndTime) : null } : { value: unset },
     // The venue with its address under it, or whichever of the two there is.
-    venue: venue ? { value: <RecordBubble kind="venue" id={venue.id}>{venue.name}</RecordBubble>, subline: address } : { value: address ?? notSet },
-    guests: { value: guests ?? notSet },
+    venue: venue ? { value: <RecordBubble kind="venue" id={venue.id}>{venue.name}</RecordBubble>, subline: address } : { value: address ?? unset },
+    guests: { value: guests ?? unset },
   };
 }
 

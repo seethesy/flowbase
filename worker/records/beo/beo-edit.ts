@@ -28,11 +28,13 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findBeo, getBeo, syncBeo } from "./beo";
 import { requestBeoPdf } from "./beo-documents";
+import { refuseWhileOthersEdit } from "./beo-edit-locks";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 
 // Edits to the parts of a BEO that have rows of their own (146, 147):
 // the run of show, setup and layout areas, and the cleanup checklist. Each edit
-// runs in one transaction with the BEO change check (syncBeo), which logs it.
+// runs in one transaction with the BEO change check (syncBeo), which logs it, and
+// is refused while someone else has the BEO open in the editor.
 // Checking a cleanup item off during breakdown is not an edit of the BEO.
 
 type BeoRow = typeof beos.$inferSelect;
@@ -48,6 +50,7 @@ async function edit(
     await lockVisibleEvent(tx, actor, eventId);
     const beo = await findBeo(tx, eventId, true);
     if (!beo) throw notFound("Banquet event order");
+    await refuseWhileOthersEdit(tx, actor, beo.id);
     await change(tx, beo);
     await syncBeo(tx, actor, eventId);
   });

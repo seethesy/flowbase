@@ -23,8 +23,8 @@ const allDrawn = async (page: Page) => {
   await expect(card(page).getByLabel("Proposal PDF")).toHaveAttribute("aria-busy", "false");
 };
 
-// The files asked of the storage, each answered by `body`.
-async function seed(page: Page, body: () => Buffer = () => word) {
+// The files asked of the storage, each answered by `body`, once `sent` lets it.
+async function seed(page: Page, body: () => Buffer = () => word, sent: Promise<void> = Promise.resolve()) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true });
@@ -34,11 +34,18 @@ async function seed(page: Page, body: () => Buffer = () => word) {
     await insertNote(db, { title: "Proposal notes", text: "Swap the soup", proposalId: ids.proposal, source: `proposal:${ids.proposal}` });
   });
   const asked: string[] = [];
-  await page.route(/\.storage\.supabase\.co\//, (route) => {
+  await page.route(/\.storage\.supabase\.co\//, async (route) => {
     asked.push(new URL(route.request().url()).pathname);
+    await sent;
     return route.fulfill({ body: body(), contentType: DOCX_TYPE, headers: cors });
   });
   return asked;
+}
+// The file on its way until `send` is called.
+function held() {
+  let send = () => {};
+  const sent = new Promise<void>((resolve) => { send = resolve; });
+  return { sent, send };
 }
 // The worker that writes the PDF: there from the first page drawn to the last.
 const isPdfWriter = (worker: { url: () => string }) => worker.url().includes("image-pdf.worker");
@@ -59,14 +66,19 @@ test("nothing blocks the page for long while its Word file is drawn, and every p
       for (const entry of list.getEntries()) tasks.push({ start: Math.round(entry.startTime), length: Math.round(entry.duration) });
     }).observe({ type: "longtask" });
   });
-  const asked = await seed(page);
+  const file = held();
+  const asked = await seed(page, undefined, file.sent);
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("listitem", { name: "Gala proposal" })).toBeVisible();
-  const clicked = await page.evaluate(() => performance.now());
   await openFromEvent(page);
+  await expect(noteText(notesCard(page), "Proposal notes")).toHaveText("Swap the soup");
   await showDocument(page);
+  await expect.poll(() => asked.length).toBe(1);
+  // The page is there; from here on it is the document's work.
+  const shown = await page.evaluate(() => performance.now());
+  file.send();
   await allDrawn(page);
-  const blocks = await page.evaluate((since) => (window as unknown as { longTasks: { start: number; length: number }[] }).longTasks.filter(({ start }) => start >= since), clicked);
+  const blocks = await page.evaluate((since) => (window as unknown as { longTasks: { start: number; length: number }[] }).longTasks.filter(({ start }) => start >= since), shown);
   expect(blocks.filter(({ length }) => length > 200), JSON.stringify(blocks)).toEqual([]);
 
   await expect(card(page).getByTestId("document-pages")).toHaveText(`Page 1 of ${LONG_PROPOSAL_PAGES}`);
@@ -102,14 +114,16 @@ test("leaving while the document is drawn opens the other page at once and stops
 
 test("a note typed and a menu opened while the document is drawn work and stay", async ({ page }) => {
   test.setTimeout(150_000);
-  await seed(page);
+  const file = held();
+  await seed(page, undefined, file.sent);
   // Slowly enough to do both before the document is there.
   const session = await page.context().newCDPSession(page);
   const started = drawingStarted(page);
   await page.goto(`/#/proposals/${ids.proposal}`);
   await expect(noteText(notesCard(page), "Proposal notes")).toHaveText("Swap the soup");
-  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await showDocument(page);
+  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  file.send();
   await started;
   await typeNote(page, notesCard(page), "Proposal notes", " for a salad");
   const more = page.locator('[data-page-header="proposals.detail"]').getByRole("combobox", { name: "More", exact: true });

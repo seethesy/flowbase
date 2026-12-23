@@ -240,8 +240,9 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
     for (const tag of tags[owner] ?? [])
       await tx.execute(sql`update ${ident(tag.table)} set ${ident(tag.column)} = null where ${ident(tag.column)} = any(${uuids(ids)})`);
   // Files: attachments on any of the rows (or a proposal's generated documents, or
-  // the PDF a BEO keeps in Documents, which has the BEO's id),
-  // and proposal versions' stored .docx and PDF.
+  // the PDF a BEO keeps in Documents, which has the BEO's id, with the older files
+  // of its event that were archived with it), and proposal versions' stored .docx
+  // and PDF.
   const keys = new Set<string>();
   const attachmentIds: string[] = [];
   for (const [owner, ids] of found) {
@@ -252,7 +253,8 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
     const rows = (await tx.execute(sql`select id, variants from attachments where
       ${types ? sql`(record_type in (${sql.join(types.map((type) => sql`${type}`), sql`, `)}) and record_id = any(${uuids(ids)}))` : sql`false`}
       ${byDocument ? sql`or document_id = any(${uuids(ids)})` : sql``}
-      ${byId ? sql`or (id = any(${uuids(ids)}) and doc_type = 'beo')` : sql``}`)) as unknown as { id: string; variants: { key: string }[] }[];
+      ${byId ? sql`or (doc_type = 'beo' and (id = any(${uuids(ids)}) or exists (select 1 from beos
+        where beos.id = any(${uuids(ids)}) and beos.event_id = attachments.document_id and beos.archived_at = attachments.archived_at)))` : sql``}`)) as unknown as { id: string; variants: { key: string }[] }[];
     for (const row of rows) {
       attachmentIds.push(row.id);
       for (const variant of row.variants) keys.add(variant.key);

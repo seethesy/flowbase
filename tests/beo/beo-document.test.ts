@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { Actor } from "../../shared/access";
 import type { BeoView } from "../../shared/beo";
-import { beoEditorSections, beoSectionList, ownBeoDocument, withEventRecords, withOwnText } from "../../shared/beo-document";
+import { beoDocument, beoEditorSections, beoSectionList, ownBeoDocument, withEventRecords, withOwnText } from "../../shared/beo-document";
 import { plainText, type DocBlock, type DocModel } from "../../shared/doc-model";
 import { renderPdf } from "../../shared/doc-pdf";
 import type { TemplateBlock } from "../../shared/document-template";
+import type { EventTimeline } from "../../shared/event-timeline";
 import { buildProposalModel } from "../../shared/proposal-model";
 import { structuredDocumentSchema, type StructuredDocument } from "../../shared/structured-document";
 import type { StructuredBeo } from "../../shared/structured-beo";
@@ -75,6 +76,17 @@ describe("a BEO with something in every section", () => {
     const again = olderBeo(beoView(), { stored: structuredDocumentSchema.parse(JSON.parse(JSON.stringify(kept))) });
     expect(drawn(again)).toEqual(drawn(beo));
     expect(ownBeoDocument(again.context.document)).toEqual(kept);
+  });
+
+  it("keeps the schedule of the proposal it was also built from until the event has a timeline", () => {
+    const schedule = [{ id: "p1", time: "7pm", what: "Doors open", who: "" }];
+    const builtFrom = { proposalId: BEO_TEMPLATE.id, versionId: BEO_TEMPLATE.id, versionNumber: 1 };
+    const { document } = beo.context;
+    const kept = ownBeoDocument({ ...document, beo: { ...document.beo!, builtFrom, timeline: schedule } });
+    const read = (timeline: EventTimeline["days"]) => beoDocument({ template: BEO_TEMPLATE, stored: kept, content: beoView().content, areaPhotos: [], values: {}, timeline }).beo;
+    expect(read([])).toMatchObject({ fromEvent: true, timeline: schedule, content: { notes: { additionalNotes: expect.stringContaining("Bring extra ice") } } });
+    const entry = { id: "e1", kind: "event", date: "2027-05-08", startTime: "18:00", endTime: "19:00", activity: "Dinner", who: null, where: "", notes: "", source: null };
+    expect(read([{ date: "2027-05-08", isEventDay: true, entries: [entry] }] as unknown as EventTimeline["days"])?.timeline.map((row) => row.what)).toEqual(["Dinner"]);
   });
 
   it("prints a section its template leaves out, and its timeline once when the summary carries it", () => {

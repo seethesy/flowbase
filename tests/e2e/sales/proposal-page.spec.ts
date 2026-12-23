@@ -120,7 +120,7 @@ test("the proposal page has At a glance, Notes and the Document, one under anoth
   await expect(card(page, "at-a-glance").getByRole("button", { name: /collapse|expand/i })).toHaveCount(0);
   // A proposal has no status of its own.
   await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
-  await expect(page.locator("#main-content .status-pill")).toHaveCount(0);
+  await expect(page.locator("#main-content .status-pill:not(.proposal-active)")).toHaveCount(0);
   // Its Active mark is beside the title.
   await expect(header(page).getByTestId("active-proposal-badge")).toHaveText("Active proposal");
 });

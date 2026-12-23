@@ -245,6 +245,14 @@ describe("structured BEO", () => {
     const refused = await call("POST", `/api/events/${event.id}/beo/structured/save`, { revision: opened.revision, document: opened.context.document });
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ error: { code: "BEO_IN_USE", message: expect.stringContaining("Synthetic Planner is editing this BEO now") } });
+    // Nor its run of show, areas and checklist, which save by themselves.
+    for (const [method, part, body] of [
+      ["PUT", "run-of-show", { mode: "on", rows: [] }], ["POST", "areas", { kind: "setup", name: "Synthetic dock" }], ["PUT", "cleanup", { sections: [] }],
+    ] as const) {
+      const part409 = await call(method, `/api/events/${event.id}/beo/${part}`, body);
+      expect(part409.status, part).toBe(409);
+      expect(await part409.json()).toMatchObject({ error: { code: "BEO_IN_USE" } });
+    }
     await releaseBeoEditLock(db, other, event.id);
     expect(await db.select().from(schema.beoEditLocks)).toEqual([]);
     await db.delete(schema.users).where(eq(schema.users.id, otherId));

@@ -121,7 +121,7 @@ test("a newer proposal version shows Proposal changed; Review changes lists it a
   await expect(section(page, "Menu")).toContainText("Synthetic dish 9");
   await expect(page.getByLabel("Title of custom section 1")).toHaveValue("Synthetic parking note");
 
-  await expect(page.getByText("Draft · unsaved changes", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
   await saveButton(page).click();
   // Saved: the BEO is built from v2.
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
@@ -697,7 +697,6 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   // Drinks under their package; Staff with "count · hours" on the right.
   await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks drinks" }).getByRole("listitem")).toHaveText(["Synthetic lemonade", "Synthetic iced tea"].map((name) => new RegExp(name)));
   await expect(section(page, "Staff").getByRole("listitem")).toContainText("3 · 5 h");
-  await expect(phoneBar(page)).toContainText("Draft");
   await expect(phoneBar(page)).toContainText("No unsaved changes");
   await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save"]);
 

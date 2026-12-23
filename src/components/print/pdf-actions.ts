@@ -59,7 +59,9 @@ export function usePdfActions(ready: () => Promise<PdfFile>) {
     const waiting = tab.current = openWaitingTab(words);
     try {
       const { url } = await ready();
-      if (here.current) waiting?.show(url);
+      if (!here.current) return;
+      if (waiting) waiting.show(url);
+      else setError("Your browser blocked the new tab. Press Open PDF again.");
     } catch (cause) {
       if (!here.current) return;
       waiting?.fail((cause as Error).message);
