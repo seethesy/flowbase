@@ -6,7 +6,7 @@ import { proposalsApi } from "../../services/proposals";
 import "./active-proposal.css";
 
 // Each event has one Active proposal, the one that drives its
-// status, its Event details Proposal button and its BEO. It wears a green
+// status, the Proposal chip on its event page and its BEO. It wears a green
 // "Active" pill; the lead's other proposals offer "Make Active" in their row
 // and on their proposal page.
 // The proposal page's header says "Active proposal".

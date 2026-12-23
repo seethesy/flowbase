@@ -187,7 +187,7 @@ export async function generatedPullLines(
 }
 
 // The proposal's lines, then the drinks and associated items, with
-// what was left out (an archived associated Item) for the regenerate preview.
+// what was left out (an archived associated Item) for Generate's preview.
 async function generatedPull(db: DbLike, eventId: string, guests: number) {
   const proposal = await proposalPullLines(db, eventId, guests);
   const extras = await drinkAndAssociatedPullLines(db, eventId, guests);
@@ -668,7 +668,7 @@ async function requirePuller(tx: DbLike, actor: Actor, eventId: string, list: Pu
 }
 
 // The Admin, Sales Manager and Salesperson remove any line (a removed
-// generated line comes back on Regenerate); nobody else removes lines.
+// generated line comes back on Generate); nobody else removes lines.
 const mayRemoveLine = (actor: Actor) => editsPullList(actor);
 
 
@@ -817,7 +817,7 @@ export const affectsSupplies = (input: PullLineUpdate) =>
   input.quantity !== undefined || input.list !== undefined;
 
 // Removing keeps the row (archived): the automatic generation leaves a removed
-// generated line out, and Regenerate (restoreRemoved) brings it back.
+// generated line out, and Generate (restoreRemoved) brings it back.
 // The audit log records who removed it.
 export async function removePullLine(db: Db, actor: Actor, eventId: string, lineId: string) {
   await findVisibleEvent(db, actor, eventId);

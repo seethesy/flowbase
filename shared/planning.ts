@@ -68,8 +68,9 @@ export const refreshOutputInputSchema = z.object({ expectedStaleAt: timestamp })
 // A generated list (pull list, kitchen menu) is rebuilt from the mapped proposal.
 // Lines are matched by their source key. Lines added by hand have none and are
 // never touched. A generated line someone edited or removed is kept as it is,
-// unless the user chooses to discard those edits. The Event page's
-// Regenerate restores removed generated lines (restoreRemoved) and keeps edits.
+// unless the user chooses to discard those edits. The Menu
+// card's Regenerate and the Pull List card's Generate restore removed generated
+// lines (restoreRemoved) and keep edits.
 
 export type RegenRow<V> = {
   id: string;

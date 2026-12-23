@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { unavailableSchema, usualWeekSchema, DAY, type Span } from "./availability";
 import { eventStatuses } from "./core-records";
+import { shiftConflictSchema } from "./event-staff";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
 // Staffing › Schedule: shifts from event staff assignments
@@ -49,6 +50,8 @@ export const sheetRoleSchema = z.object({
   note: z.string(),
   // The role's day (New York), from its shift.
   date: localDate,
+  // The person's other shifts at the same time (not read for the week Grid).
+  conflicts: z.array(shiftConflictSchema).optional(),
 });
 export type SheetRole = z.infer<typeof sheetRoleSchema>;
 
@@ -294,6 +297,32 @@ export function roleWindow(time: string): Span | null {
   const end = minutes(withMeridiem(times[times.length - 1], [...times].reverse().find((each) => each.meridiem), false));
   return [start, end > start ? end : DAY];
 }
+
+const clockOf = (value: ReadTime) => {
+  const hour = value.meridiem ? (value.hour % 12) + (value.meridiem === "PM" ? 12 : 0) : value.hour;
+  return `${String(hour).padStart(2, "0")}:${String(value.minute).padStart(2, "0")}`;
+};
+
+// A role's typed time as a start and an end ("5PM–11PM" → 17:00 and 23:00),
+// for the event page's Shift boxes; "" where it has none ("7AM" has no end).
+export function roleTimes(time: string): { start: string; end: string } {
+  const times = readTimes(time);
+  if (!times.length) return { start: "", end: "" };
+  return {
+    start: clockOf(withMeridiem(times[0], times.find((each) => each.meridiem), true)),
+    end: times.length === 1 ? "" : clockOf(withMeridiem(times[times.length - 1], [...times].reverse().find((each) => each.meridiem), false)),
+  };
+}
+
+// The other way round: a start and an end (HH:mm) as a role's time.
+export function roleTimeText(start: string, end: string) {
+  const read = (value: string) => formatReadTime({ hour: Number(value.slice(0, 2)) % 12 || 12, minute: Number(value.slice(3, 5)), meridiem: Number(value.slice(0, 2)) < 12 ? "AM" : "PM" });
+  return `${read(start)}–${read(end)}`;
+}
+
+// The bookings a role's person has on other events at the same time.
+export const otherBookings = (role: Pick<SheetRole, "eventId" | "conflicts">) =>
+  (role.conflicts ?? []).filter((conflict) => conflict.eventId !== role.eventId);
 
 // The names in a typed person: "Ian or John", "Seb?", "Ana / Bo".
 export const typedNames = (value: string) =>

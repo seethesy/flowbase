@@ -10,7 +10,7 @@ import { defaultFieldBoxes } from "./field-card";
 import type { FieldCardInfo } from "./field-card-registry";
 import { usePageLayoutContext } from "./layout-state";
 
-// A record page's field card (Event details) in its block's Content
+// A record page's field card (Client facts) in its block's Content
 // tab, as a Fields organizer's: its Fields list (each with Show label), "+ Add
 // a field" and "+ Add text", which go into the card's first empty cell at once
 // (else a new row at its bottom), and Reset fields. The boxes keep their

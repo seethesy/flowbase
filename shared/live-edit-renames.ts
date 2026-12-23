@@ -189,6 +189,7 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      "event-staffing.staff",
       "event-payments.event-payments-section.due",
       "event-payments.event-payments-section.item",
       "event-payments.event-payments-section.no-payments-recorded",

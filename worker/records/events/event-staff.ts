@@ -11,7 +11,10 @@ import {
   type shiftInputSchema,
   type slotInputSchema,
 } from "../../../shared/event-staff";
-import { utcToBusinessTime } from "../../../shared/time";
+import { DAY } from "../../../shared/availability";
+import { readTimes, roleWindow } from "../../../shared/schedule";
+import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
+import { editsSchedule } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { events, eventShifts, eventStaffSlots, users } from "../../db/schema";
@@ -20,12 +23,13 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { can } from "../../policy";
 import { findVisibleEvent, instants, visibleEvents } from "./events";
 import { assertListLabels } from "../settings/settings";
+import { unavailableBetween, usualWeeksOf } from "../staff/availability";
 import { groupBy, indexBy } from "../core/paging";
 
 // The event's staff roster. Anyone who can open the event reads it;
 // events.write adds shifts and slots and assigns staff. Assigning someone to a slot
-// whose shift overlaps another of their shifts is allowed, and the roster warns
-// about it on both slots. An assignment is live once saved; the schedule
+// worked at the same time as another of theirs is allowed, and the roster and the
+// Schedule warn about it on both slots. An assignment is live once saved; the schedule
 // notice sweep tells each affected person once, 10 quiet minutes later.
 
 type ShiftRow = typeof eventShifts.$inferSelect;
@@ -49,19 +53,34 @@ const liveSlot = and(
   ne(events.status, "canceled"),
 );
 
-// For each assigned slot, the person's other slots whose shifts overlap it.
-async function findConflicts(
+// When a slot is worked: its own typed time on the shift's day, else the
+// shift's times. A lone start time runs to the shift's end.
+function workedTime(shift: Pick<ShiftRow, "startsAt" | "endsAt">, timeText: string) {
+  const window = roleWindow(timeText);
+  if (!window) return { startsAt: shift.startsAt, endsAt: shift.endsAt };
+  const { date } = utcToBusinessTime(shift.startsAt);
+  const at = (minutes: number) => minutes >= DAY
+    ? businessTimeToUtc(addLocalDays(date, 1), "00:00")
+    : businessTimeToUtc(date, `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
+  const startsAt = at(window[0]);
+  return { startsAt, endsAt: readTimes(timeText).length === 1 && shift.endsAt > startsAt ? shift.endsAt : at(window[1]) };
+}
+const DAY_MS = 24 * 60 * 60_000;
+
+// For each assigned slot, the person's other slots worked at the same time.
+export async function findConflicts(
   db: DbLike,
   actor: Actor,
-  shifts: ShiftRow[],
-  slots: SlotRow[],
+  shifts: Pick<ShiftRow, "id" | "startsAt" | "endsAt">[],
+  slots: Pick<SlotRow, "id" | "shiftId" | "assigneeId" | "timeText">[],
 ): Promise<Map<string, ShiftConflict[]>> {
   const assigned = slots.filter((slot) => slot.assigneeId);
   const result = new Map<string, ShiftConflict[]>();
   if (!assigned.length) return result;
   const shiftById = new Map(shifts.map((shift) => [shift.id, shift]));
-  const from = new Date(Math.min(...shifts.map((s) => s.startsAt.getTime())));
-  const to = new Date(Math.max(...shifts.map((s) => s.endsAt.getTime())));
+  // A typed time can fall outside its shift's times, so a day more on each side.
+  const from = new Date(Math.min(...shifts.map((s) => s.startsAt.getTime())) - DAY_MS);
+  const to = new Date(Math.max(...shifts.map((s) => s.endsAt.getTime())) + DAY_MS);
   const others = await db
     .select({
       slotId: eventStaffSlots.id,
@@ -71,6 +90,7 @@ async function findConflicts(
       shiftKind: eventShifts.kind,
       startsAt: eventShifts.startsAt,
       endsAt: eventShifts.endsAt,
+      timeText: eventStaffSlots.timeText,
     })
     .from(eventStaffSlots)
     .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
@@ -97,11 +117,11 @@ async function findConflicts(
         ).map((row) => row.id)
       : [],
   );
-  const othersByPerson = groupBy(others, (row) => row.assigneeId);
+  const othersByPerson = groupBy(others.map(({ timeText, ...row }) => ({ ...row, ...workedTime(row, timeText) })), (row) => row.assigneeId);
   for (const slot of assigned) {
-    const shift = shiftById.get(slot.shiftId)!;
+    const worked = workedTime(shiftById.get(slot.shiftId)!, slot.timeText);
     const conflicts = (othersByPerson.get(slot.assigneeId) ?? [])
-      .filter((row) => row.slotId !== slot.id && overlaps(row, shift))
+      .filter((row) => row.slotId !== slot.id && overlaps(row, worked))
       .map((row) => ({
         eventId: row.eventId,
         eventTitle: visible.has(row.eventId) ? row.eventTitle : null,
@@ -119,7 +139,18 @@ async function rosterOf(
   actor: Actor,
   eventId: string,
 ): Promise<EventRoster> {
-  return (await rostersOf(db, actor, [eventId])).get(eventId)!;
+  const roster = (await rostersOf(db, actor, [eventId])).get(eventId)!;
+  if (!editsSchedule(actor)) return roster;
+  // Who can work the roster's days, for whoever may see it on the Schedule.
+  const [event] = await db.select({ startsAt: events.startsAt }).from(events).where(eq(events.id, eventId));
+  const days = [utcToBusinessTime(event.startsAt).date, ...roster.shifts.map((shift) => shift.date)].sort();
+  return {
+    ...roster,
+    availability: {
+      unavailable: await unavailableBetween(db, days[0], days[days.length - 1]),
+      usualWeeks: await usualWeeksOf(db),
+    },
+  };
 }
 
 // The rosters of events the caller has already checked the actor may open, by
@@ -211,6 +242,8 @@ export async function rostersOf(
       breakdown: staffingBreakdown(slots),
       openSlots: slots.filter((slot) => !slot.assigneeId).length,
       notes: event.staffingNotes,
+      eventUpdatedAt: event.updatedAt.toISOString(),
+      availability: null,
       canEdit: can(actor, "events.write"),
       canNameLeads: can(actor, "events.production_leads"),
     }];

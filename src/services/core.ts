@@ -262,7 +262,7 @@ export const eventsApi = {
   // Adds or removes a tab of the Menu or Pull List card.
   setTab: (id: string, tab: EventTab, on: boolean) =>
     request(eventTabStateSchema.array(), at("events", id, `tabs/${tab}`), "PUT", { on }),
-  // The Event Details "Docs" card.
+  // The event's documents, and what the viewer may do with each.
   docs: (id: string) => request(eventDocsSchema, at("events", id, "docs")),
   // Makes the missing document (once) and answers its link.
   ensureDoc: (id: string, type: CreatableEventDocType) =>

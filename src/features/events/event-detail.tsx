@@ -225,7 +225,8 @@ export function EventDetail() {
             {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", cards.data
               ? <EventMenuCard key={`menu:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} first={tab === "drinks" ? "drinks" : undefined} />
               : <TabbedCardPending error={cards.error} />)}</Block>}
-            {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e} editing={editing} />)}</Block>}
+            {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e}
+              onEvent={(saved) => { setEvent(saved); edit.version(saved.updatedAt); }} />)}</Block>}
             {has("pull_list") && Boolean(pulls.error || pulls.data?.lists.length) && <Block id="pull-list" name="Pull List" h={heights["pull-list"]}>{card("pull_list", cards.data
               ? <EventPullListCard key={`pull-list:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} />
               : <TabbedCardPending error={cards.error} />)}</Block>}

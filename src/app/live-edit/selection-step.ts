@@ -13,7 +13,7 @@
 // selects its first element, Tab and Shift+Tab move between its elements, and
 // Esc steps back out (editor-shell.tsx).
 //
-// The boxes of a record page's field card (Event details) take a
+// The boxes of a record page's field card (Client facts) take a
 // press at once: one press on a field box selects that box; a press on the
 // card's frame or header selects the card.
 

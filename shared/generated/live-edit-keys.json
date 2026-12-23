@@ -1399,24 +1399,38 @@
     "event-staffing.add-row.notes": [],
     "event-staffing.add-row.person": [],
     "event-staffing.add-row.role": [],
+    "event-staffing.assign": [],
+    "event-staffing.column.note": [],
+    "event-staffing.column.person": [],
+    "event-staffing.column.position": [],
+    "event-staffing.column.shift": [],
     "event-staffing.edit-day": [],
     "event-staffing.filled": [
       "filled",
       "total"
     ],
     "event-staffing.no-roles": [],
+    "event-staffing.note.placeholder": [],
     "event-staffing.notes": [],
+    "event-staffing.notes.placeholder": [],
     "event-staffing.open-in-schedule": [],
     "event-staffing.remove-day": [],
     "event-staffing.remove-day.confirm": [],
     "event-staffing.remove-day.title": [
       "day"
     ],
+    "event-staffing.remove-role": [
+      "position"
+    ],
+    "event-staffing.removed": [],
     "event-staffing.saves-on-its-own": [],
     "event-staffing.shift-form.add-day": [],
     "event-staffing.shift-form.edit-day": [],
     "event-staffing.shift-form.save-day": [],
-    "event-staffing.staff": [],
+    "event-staffing.shift.both": [],
+    "event-staffing.shift.end": [],
+    "event-staffing.shift.save": [],
+    "event-staffing.shift.start": [],
     "event-staffing.title": [],
     "event-tabs.add": [],
     "event-tabs.options.label": [
@@ -4241,6 +4255,10 @@
     "schedule.my-shifts.none": [],
     "schedule.my-shifts.show-past": [],
     "schedule.my-shifts.title": [],
+    "schedule.role.booked": [
+      "event"
+    ],
+    "schedule.role.booked.elsewhere": [],
     "schedule.role.unavailable": [],
     "schedule.staffing.collapse-all": [],
     "schedule.staffing.expand-all": [],
@@ -4882,6 +4900,7 @@
     "shared.time-input.minute-range": [],
     "shared.time-input.pick-all-parts": [],
     "shared.toast.open": [],
+    "shared.toast.undo": [],
     "shared.upload.prompt-file": [],
     "shared.upload.prompt-files": [],
     "sops.glance.version": [

@@ -43,11 +43,11 @@ export const eventHubSchema = z.object({
 });
 export type EventHub = z.infer<typeof eventHubSchema>;
 
-// The Event Details Documents buttons: one link per
-// document type for this event. allowed is false when the viewer may not see
+// An event's documents (GET /api/events/<id>/docs): one link per
+// document type. allowed is false when the viewer may not see
 // that type; url is null when there is nothing to open yet. Each url is an app
 // path (it never links a file directly), so external is false.
-// The Documents menu adds the Invoice, and a missing Proposal, BEO or
+// A missing Proposal, BEO or
 // Invoice is creatable when the viewer may make it (one click makes it from its
 // default template and opens it).
 export const eventDocTypes = ["proposal", "contract", "payment", "beo", "invoice"] as const;
