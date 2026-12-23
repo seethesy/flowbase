@@ -66,6 +66,7 @@ import {
   reservationSchema,
 } from "../../shared/reservations";
 import {
+  createdProposalSchema,
   proposalDetailSchema,
   proposalLibraryFileSchema,
   proposalTemplateStatusSchema,
@@ -460,7 +461,7 @@ export function responseSchema(
       if (tail.includes("contracts")) return contractSchema.array();
       if (tail.includes("addendums")) return method === "GET" ? addendumSchema.array() : addendumSchema;
     }
-    if (!id && method === "GET") return proposalSchema.array();
+    if (!id) return method === "GET" ? proposalSchema.array() : createdProposalSchema;
     // The document editor's lock.
     if (action === "edit-lock") return proposalEditLockSchema;
     // The structured editor's data (current version or New from template).

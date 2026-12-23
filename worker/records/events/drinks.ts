@@ -35,6 +35,8 @@ type EventRow = typeof events.$inferSelect;
 // no event yet (its guests, date and times).
 export type DrinksRecord = Pick<EventRow, "id" | "guestCount" | "servingsCount" | "startsAt" | "endsAt">;
 export const emptyValue: EventDrinksValue = { packages: [], extras: [], custom: [] };
+export const hasDrinks = (value: EventDrinksValue | null) =>
+  value !== null && value.packages.length + value.extras.length + value.custom.length > 0;
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 const guestsOf = (event: { servingsCount: number | null; guestCount: number | null }) =>
@@ -57,7 +59,7 @@ async function savedValues(db: DbLike, eventIds: string[], where?: SQL): Promise
 }
 
 // The bar's hours by default: the event's duration, in quarter hours.
-const durationHours = (event: DrinksRecord) =>
+export const barHoursOf = (event: DrinksRecord) =>
   event.endsAt ? Math.max(0, Math.round((event.endsAt.getTime() - event.startsAt.getTime()) / 900_000) / 4) : 0;
 
 // Drink menu items (recipes) by id, archived ones included.
@@ -140,7 +142,7 @@ type PackageRows = Awaited<ReturnType<typeof packageRows>>;
 // An event's packages as its card works them out, and every bar item they name.
 function cardPackages(event: DrinksRecord, value: EventDrinksValue, catalogById: Map<string, PackageRows[number]>) {
   // The bar's hours default to the event's duration.
-  const hours = durationHours(event);
+  const hours = barHoursOf(event);
   // Each package as the card works it out: catalog packages with this event's
   // changes, then custom packages (their Bar Inventory lines have no backups).
   const packages = [
@@ -297,7 +299,7 @@ export async function getEventDrinks(db: DbLike, actor: Actor, eventId: string):
 // item (primaries, backups and extras).
 export async function syncDrinkRequirements(tx: DbLike, actor: Actor | null, event: EventRow) {
   const value = await countedValue(tx, event.id);
-  if (!value.packages.length && !value.extras.length && !value.custom.length) {
+  if (!hasDrinks(value)) {
     const [any] = await tx
       .select({ id: eventRequirements.id })
       .from(eventRequirements)

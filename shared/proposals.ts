@@ -245,6 +245,10 @@ export const proposalDetailSchema = proposalSchema.extend({
   currentGenerated: z.boolean().default(false),
 });
 export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
+// A proposal just made. `retired`: the rentals, packages and menu items a copy was
+// made without, by name, because the company doesn't offer them any more.
+export const createdProposalSchema = proposalDetailSchema.extend({ retired: z.string().array().default([]) });
+export type CreatedProposal = z.infer<typeof createdProposalSchema>;
 
 // The Proposals library: one file per proposal, its latest uploaded
 // version, with no details of its lead beyond the lead's name.

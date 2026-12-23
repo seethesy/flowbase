@@ -93,12 +93,12 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
     setError("");
     try {
       const name = title.trim();
-      const { id } = await proposalsApi.create({ leadId, title: name, start: await start() });
+      const { id, retired } = await proposalsApi.create({ leadId, title: name, start: await start() });
       return created({
         lead: <T id="create-proposal.created">Proposal created</T>,
         name,
         id,
-        done: () => { onClose(); navigate(proposalPath(id), { state: trailState() }); },
+        done: () => { onClose(); navigate(proposalPath(id), { state: { ...trailState(), retired } }); },
       });
     } catch (cause) {
       setError(uploadError(cause));

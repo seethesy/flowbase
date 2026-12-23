@@ -9,9 +9,11 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import { rich, type ProposalTemplateChoice } from "../../../shared/document-template";
+import type { EventDrinks } from "../../../shared/drinks";
+import type { EventCardState } from "../../../shared/event-cards";
 import type { Lead } from "../../../shared/leads";
 import type { LinkedInventory } from "../../../shared/linked-inventory";
-import { DOCX_TYPE, PDF_TYPE, type Proposal, type ProposalCopyChoices, type ProposalDetail, type ProposalImportTicket, type ProposalUploadTicket } from "../../../shared/proposals";
+import { DOCX_TYPE, PDF_TYPE, type CreatedProposal, type Proposal, type ProposalCopyChoices, type ProposalDetail, type ProposalImportTicket, type ProposalUploadTicket } from "../../../shared/proposals";
 import type { StructuredContext } from "../../../shared/structured-document";
 import { insertItems } from "../../fixtures/inventory-tables";
 
@@ -58,7 +60,7 @@ const admin = signedInAs(people.admin, "admin");
 const sam = signedInAs(people.sam, "salesperson");
 const sue = signedInAs(people.sue, "salesperson");
 
-const tables = sql`truncate table marketing_orders, event_inventory_links, associated_items, recipes, inventory_rental_details, master_inventory_items, proposal_edit_locks, contracts, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, notes_docs, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, attachments, jobs cascade`;
+const tables = sql`truncate table marketing_orders, event_drinks, drink_packages, event_inventory_links, associated_items, recipes, inventory_rental_details, master_inventory_items, bar_inventory_items, proposal_edit_locks, contracts, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, notes_docs, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, attachments, jobs cascade`;
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
   stored.clear();
@@ -129,6 +131,18 @@ async function sourceProposal() {
   const saved = await saveVersion(sam, made.id, document);
   return { lead, proposal: saved, chafing, lamps };
 }
+// A Closing lead of 40 guests with its event, and what is linked to that event.
+async function leadWithEvent({ salesperson = people.sam, startTime = "18:00", endTime = "22:00" } = {}) {
+  const rowan = await sam.send<Client>("POST", "/api/clients", { name: "Rowan Example", kind: "organization", contacts: [] }, 201);
+  const event = await sam.send<FlowEvent>("POST", "/api/events", { title: "Spring supper", date: "2027-04-10", startTime, endTime, guestCount: 40, clientId: rowan.id }, 201);
+  const [lead] = await db.insert(schema.leads).values({
+    channel: "app", status: "closing", name: "Rowan contact", eventName: "Spring supper", eventDate: "2027-04-10", guestCount: 40, clientId: rowan.id,
+    assignedSalespersonId: salesperson, receivedAt: new Date("2026-10-01T12:00:00Z"), eventId: event.id,
+  }).returning();
+  await db.update(schema.events).set({ leadId: lead.id }).where(eq(schema.events.id, event.id));
+  const linked = async () => (await admin.send<LinkedInventory>("GET", `/api/events/${event.id}/linked-inventory`)).lines.map((line) => [line.name, line.quantity]);
+  return { lead, event, linked };
+}
 const secondLead = () => newLead(sam, { eventName: "Garden lunch", client: "Willow Example", guestCount: 120, eventDate: "2027-05-22", salesperson: people.sam });
 
 describe("a proposal started as a copy", () => {
@@ -196,19 +210,140 @@ describe("a proposal started as a copy", () => {
 
   it("fills the event's rentals only when it is the lead's Active proposal", async () => {
     const { proposal: source, chafing, lamps } = await sourceProposal();
-    const juniper = await sam.send<Client>("POST", "/api/clients", { name: "Rowan Example", kind: "organization", contacts: [] }, 201);
-    const event = await sam.send<FlowEvent>("POST", "/api/events", { title: "Spring supper", date: "2027-04-10", startTime: "18:00", endTime: "22:00", guestCount: 40, clientId: juniper.id }, 201);
-    const [lead] = await db.insert(schema.leads).values({
-      channel: "app", status: "closing", name: "Rowan contact", eventName: "Spring supper", eventDate: "2027-04-10", guestCount: 40, clientId: juniper.id,
-      assignedSalespersonId: people.sam, receivedAt: new Date("2026-10-01T12:00:00Z"), eventId: event.id,
-    }).returning();
-    await db.update(schema.events).set({ leadId: lead.id }).where(eq(schema.events.id, event.id));
-    const linked = async () => (await sam.send<LinkedInventory>("GET", `/api/events/${event.id}/linked-inventory`)).lines.map((line) => [line.name, line.quantity]);
+    const { lead, event, linked } = await leadWithEvent();
     expect((await start(sam, lead.id, "First", { from: "copy", proposalId: source.id })).active).toBe(true);
     expect(await linked()).toEqual([[chafing.name, 2], [lamps.name, 2]]);
     await sam.send("PUT", `/api/events/${event.id}/linked-inventory`, { lines: [{ itemId: lamps.id, quantity: 7, note: "" }] });
     expect((await start(sam, lead.id, "Another option", { from: "copy", proposalId: source.id })).active).toBe(false);
     expect(await linked()).toEqual([[lamps.name, 7]]);
+  });
+});
+
+describe("a copy for an event that has its own", () => {
+  const drinksOf = async (eventId: string) => (await sam.send<EventDrinks>("GET", `/api/events/${eventId}/drinks`)).packages.map((pack) => pack.name);
+  // The source with a $12 a guest package that is the event's drinks too.
+  async function sourceWithDrinks() {
+    const source = await sourceProposal();
+    const [punch, cider] = await db.insert(schema.drinkPackages).values(["Synthetic punch bar", "Synthetic cider bar"].map((name) => ({
+      name, type: "non_alcoholic" as const, pricing: { mode: "per_guest" as const, priceCents: 1_200 }, lines: [], menuItems: [],
+    }))).returning();
+    const { document } = await structured(sam, source.proposal.id);
+    const eventDrinks = { packages: [{ packageId: punch.id, quantities: {}, removed: [] }], extras: [], custom: [] };
+    const { drinks } = await sam.send<{ drinks: typeof document.drinks }>("POST", `/api/proposals/${source.proposal.id}/structured/drinks`, { eventDrinks });
+    await saveVersion(sam, source.proposal.id, { ...document, eventDrinks, drinks });
+    return { ...source, punch, cider };
+  }
+
+  it("leaves the event's rentals and drinks, and keeps the source's in its own document through saves that don't change them", async () => {
+    const { proposal: source, chafing, lamps, cider } = await sourceWithDrinks();
+    const { lead, event, linked } = await leadWithEvent();
+    await sam.send("PUT", `/api/events/${event.id}/linked-inventory`, { lines: [{ itemId: lamps.id, quantity: 7, note: "" }] });
+    await sam.send("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: cider.id }] });
+    const copy = await start(sam, lead.id, "First", { from: "copy", proposalId: source.id });
+    expect(copy.active).toBe(true);
+    const eventKept = async () => {
+      expect(await linked()).toEqual([[lamps.name, 7]]);
+      expect(await drinksOf(event.id)).toEqual(["Synthetic cider bar"]);
+    };
+    await eventKept();
+    const opened = await structured(sam, copy.id);
+    const its = (document: typeof opened.document) => [document.rentals.map((line) => [line.item, line.quantity]), document.drinks.map((pack) => pack.name)];
+    expect(its(opened.document)).toEqual([[[chafing.name, 2], [lamps.name, 2]], ["Synthetic punch bar"]]);
+
+    // Someone changes the price per guest: nothing of the event's.
+    await saveVersion(sam, copy.id, { ...opened.document, catering: { ...opened.document.catering, perGuestCents: 5_000 } });
+    await eventKept();
+    const again = await structured(sam, copy.id);
+    expect(its(again.document)).toEqual(its(opened.document));
+
+    // Then the rentals: those become the event's, and its drinks still stay.
+    await saveVersion(sam, copy.id, { ...again.document, rentals: again.document.rentals.map((line) => (line.itemId === lamps.id ? { ...line, quantity: 4 } : line)) });
+    expect(await linked()).toEqual([[chafing.name, 2], [lamps.name, 4]]);
+    expect(await drinksOf(event.id)).toEqual(["Synthetic cider bar"]);
+    const last = await structured(sam, copy.id);
+    await saveVersion(sam, copy.id, { ...last.document, drinks: [], eventDrinks: { packages: [], extras: [], custom: [] } });
+    expect(await drinksOf(event.id)).toEqual([]);
+    expect((await structured(sam, copy.id)).document).toMatchObject({ ownParts: [], drinks: [] });
+  });
+
+  it("fills only the kind the event has none of", async () => {
+    const { proposal: source, chafing, lamps, cider } = await sourceWithDrinks();
+    const { lead, event, linked } = await leadWithEvent();
+    await sam.send("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: cider.id }] });
+    await start(sam, lead.id, "First", { from: "copy", proposalId: source.id });
+    expect(await linked()).toEqual([[chafing.name, 2], [lamps.name, 2]]);
+    expect(await drinksOf(event.id)).toEqual(["Synthetic cider bar"]);
+  });
+
+  it("keeps the rows of a Drinks tab that was removed", async () => {
+    const { proposal: source, cider } = await sourceWithDrinks();
+    const { lead, event } = await leadWithEvent();
+    await sam.send("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: cider.id }] });
+    await sam.send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: false });
+    await start(sam, lead.id, "First", { from: "copy", proposalId: source.id });
+    expect((await sam.send<EventCardState>("GET", `/api/events/${event.id}/cards`)).tabs.find((each) => each.tab === "drinks")).toMatchObject({ on: false, rows: 1 });
+    expect(await drinksOf(event.id)).toEqual(["Synthetic cider bar"]);
+  });
+});
+
+describe("what a copy never brings", () => {
+  it("has this lead's own Team, no times of the source's, and its bar hours", async () => {
+    const { proposal: source } = await sourceProposal();
+    const [bar] = await db.insert(schema.drinkPackages).values({
+      name: "Synthetic hourly bar", type: "alcoholic", pricing: { mode: "per_serving_hourly", priceCents: 800, servingsPerGuestPerHour: 1.5 }, lines: [], menuItems: [],
+    }).returning();
+    const { document } = await structured(sam, source.id);
+    const eventDrinks = { packages: [{ packageId: bar.id, quantities: {}, removed: [], barHours: 6 }], extras: [], custom: [] };
+    const { drinks } = await sam.send<{ drinks: typeof document.drinks }>("POST", `/api/proposals/${source.id}/structured/drinks`, { eventDrinks });
+    expect(drinks).toMatchObject([{ barHours: 6 }]);
+    await saveVersion(sam, source.id, { ...document, eventDrinks, drinks,
+      team: [{ id: "team-1", userId: people.sam, name: "Sam Sample", title: "", bio: "" }],
+      schedule: [{ id: "row1", time: "7pm", description: "Juniper toast" }],
+    });
+    const { lead } = await leadWithEvent({ salesperson: people.sue, startTime: "18:00", endTime: "21:00" });
+    const copy = await start(admin, lead.id, "First", { from: "copy", proposalId: source.id });
+    const stored = await structured(admin, copy.id);
+    expect(stored.document.schedule).toEqual([]);
+    expect(stored.document.team.map((member) => member.userId)).toEqual([people.sue]);
+    // 40 guests × 1.5 an hour × this event's 3 hours × $8.
+    expect(stored.document.drinks).toMatchObject([{ name: "Synthetic hourly bar", barHours: 3, priceCents: 144_000 }]);
+    expect(copy.pricing?.lines.find((line) => line.name === "Synthetic hourly bar")).toMatchObject({ unitPriceCents: 144_000 });
+  });
+
+  it("leaves out what the company has retired and names it, so the copy can be saved again and its lead moved on", async () => {
+    const { proposal: source, chafing, lamps } = await sourceProposal();
+    const [punch, cider] = await db.insert(schema.drinkPackages).values(["Synthetic punch bar", "Synthetic cider bar"].map((name) => ({
+      name, type: "non_alcoholic" as const, pricing: { mode: "per_guest" as const, priceCents: 1_200 }, lines: [], menuItems: [],
+    }))).returning();
+    const [syrup] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic syrup", unit: "bottle" });
+    const { document } = await structured(sam, source.id);
+    const eventDrinks = {
+      packages: [punch, cider].map((pack) => ({ packageId: pack.id, quantities: {}, removed: [] })), extras: [{ itemId: syrup.id, quantity: 2 }],
+      custom: [{ id: "f5210000-0000-4000-8000-0000000000c1", name: "Synthetic house bar", type: "non_alcoholic" as const, pricing: { mode: "single" as const, priceCents: 5_000 },
+        lines: [{ kind: "bar" as const, itemId: syrup.id, amount: { type: "fixed" as const, value: 1 } }, { kind: "custom" as const, name: "Synthetic soda" }] }],
+    };
+    const { drinks } = await sam.send<{ drinks: typeof document.drinks }>("POST", `/api/proposals/${source.id}/structured/drinks`, { eventDrinks });
+    await saveVersion(sam, source.id, { ...document, eventDrinks, drinks });
+    const archivedAt = new Date();
+    await db.update(schema.masterInventoryItems).set({ archivedAt }).where(eq(schema.masterInventoryItems.id, lamps.id));
+    await db.update(schema.drinkPackages).set({ archivedAt }).where(eq(schema.drinkPackages.id, punch.id));
+    await db.update(schema.barInventoryItems).set({ archivedAt }).where(eq(schema.barInventoryItems.id, syrup.id));
+    await db.update(schema.recipes).set({ archivedAt }).where(eq(schema.recipes.name, "Synthetic cocoa cake"));
+
+    const { lead, event, linked } = await leadWithEvent();
+    const copy = await sam.send<CreatedProposal>("POST", "/api/proposals", { leadId: lead.id, title: "First", start: { from: "copy", proposalId: source.id } }, 201);
+    expect([...copy.retired].sort()).toEqual(["Synthetic cocoa cake", "Synthetic heat lamp", "Synthetic punch bar", "Synthetic syrup"]);
+    const opened = await structured(sam, copy.id);
+    expect(opened.document.catering.menuItems).toEqual([]);
+    // The chafing dish came with the retired cake.
+    expect(opened.document.rentals).toEqual([]);
+    expect(opened.document.drinks.map((pack) => [pack.name, pack.lines])).toEqual([["Synthetic cider bar", []], ["Synthetic house bar", ["Synthetic soda"]]]);
+    expect(await linked()).toEqual([]);
+    expect(chafing.archivedAt).toBeNull();
+    await saveVersion(sam, copy.id, opened.document);
+    expect((await sam.send<EventDrinks>("GET", `/api/events/${event.id}/drinks`)).packages.map((pack) => pack.name)).toEqual(["Synthetic cider bar", "Synthetic house bar"]);
+    // Nothing is named when nothing is retired.
+    expect((await start(sam, lead.id, "Again", { from: "copy", proposalId: copy.id }) as CreatedProposal).retired).toEqual([]);
   });
 });
 

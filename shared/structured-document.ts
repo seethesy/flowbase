@@ -158,6 +158,10 @@ export const beoPartsSchema = z.object({
 });
 export type BeoParts = z.infer<typeof beoPartsSchema>;
 
+// The parts of a proposal that its event has too.
+const documentParts = ["rentals", "drinks"] as const;
+export type DocumentPart = (typeof documentParts)[number];
+
 export const structuredDocumentSchema = z.object({
   documentType: z.enum(["proposal", "beo"]).default("proposal"),
   templateId: id,
@@ -174,6 +178,11 @@ export const structuredDocumentSchema = z.object({
   // The event's drinks as edited here; saving the version writes them
   // to the event. Null: the version leaves the event's drinks alone.
   eventDrinks: eventDrinksInputSchema.nullable().default(null),
+  // A copied proposal's Rentals or Drinks that are its alone, because its event
+  // has its own or takes them from another proposal: the editor shows them as
+  // they are here, and saving leaves the event's as they are until someone
+  // changes that part. The server keeps this list.
+  ownParts: z.array(z.enum(documentParts)).default([]),
   staffing: z.array(staffingLineSchema).max(100).default([]),
   rentals: z.array(rentalLineSchema).max(300).default([]),
   fees: z.array(feeLineSchema).max(50).default([]),

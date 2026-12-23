@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { queryClient } from "../../src/app/queryClient";
 import { CreateProposalDialog } from "../../src/features/sales/create-proposal";
@@ -26,6 +26,12 @@ let creates: Record<string, unknown>[];
 let imports: number;
 beforeEach(() => { queryClient.clear(); creates = []; imports = 0; });
 
+// The new proposal's page, with what the dialog tells it was left out.
+function ProposalStub() {
+  const { retired } = useLocation().state as { retired: string[] };
+  return <><p>The proposal's page</p>{retired.length > 0 && <p>Without {retired.join(", ")}</p>}</>;
+}
+
 function mount(api: Api = {}) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
@@ -47,7 +53,7 @@ function mount(api: Api = {}) {
   render(
     <QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={createMemoryRouter([
       { path: "/", element: <CreateProposalDialog leadId={leadId} title="Harbor supper" onClose={onClose} /> },
-      { path: "/proposals/:id", element: <p>The proposal's page</p> },
+      { path: "/proposals/:id", element: <ProposalStub /> },
     ])} /></TestAuth></QueryClientProvider>,
   );
   return onClose;
@@ -82,6 +88,14 @@ it("starts from the default template, or the one picked", async () => {
   await choose(userEvent.setup(), screen.getByLabelText("Template"), "Weddings");
   await submit();
   await waitFor(() => expect(creates).toMatchObject([{ start: { from: "template", templateId: uuid(11) } }]));
+});
+
+it("tells the new proposal's page what a copy was made without", async () => {
+  mount({ own: [choice(31, "Stations menu")], create: () => Response.json({ ...detail, retired: ["Synthetic arch"] }, { status: 201 }) });
+  await userEvent.click(start(/^Copy of a Proposal/));
+  expect(await screen.findByRole("radio", { name: "Stations menu" })).toBeChecked();
+  await submit();
+  expect(await screen.findByText("Without Synthetic arch")).toBeInTheDocument();
 });
 
 it("copies this lead's own, or one found by its client", async () => {

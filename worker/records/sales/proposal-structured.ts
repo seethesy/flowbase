@@ -84,11 +84,11 @@ export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<B
     throw new ApiError(409, "NOT_STRUCTURED", "This proposal's current version wasn't made from a template. Use New from template to start one.");
   const stored = structuredDocumentSchema.parse(version.document);
   // Drinks are the event's drinks, once the lead has an event (until then the
-  // version keeps its own). A version not sent yet shows each team member's
+  // version keeps its own, and so does a copy beside an event's own drinks). A version not sent yet shows each team member's
   // live (approved) title and bio; a sent one keeps the wording it went out with.
   const document = {
     ...stored,
-    ...(base.eventId ? await liveDrinks(db, base.eventId) : {}),
+    ...(base.eventId && !stored.ownParts.includes("drinks") ? await liveDrinks(db, base.eventId) : {}),
     team: proposal.sentAt ? stored.team : await liveTeam(db, stored.team),
   };
   const template = await publishedTemplateVersion(db, document.templateVersionId);

@@ -115,6 +115,34 @@ test("Copy of a Proposal lists this lead's own with their totals, and finds anot
   await expect(row).toContainText("Make Active");
 });
 
+test("a copy leaves out a retired menu item and names it on the new proposal's page", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedProposals();
+  await storage(page);
+  await browserDb(async (db) => {
+    const [tart] = await db.insert(s.recipes).values({ name: "Synthetic retired tart", category: "Dessert", archivedAt: new Date() }).returning();
+    const [version] = await db.select().from(s.proposalVersions).where(eq(s.proposalVersions.proposalId, ids.own));
+    const document = { ...version.document!, catering: { ...version.document!.catering, menuItems: [{ id: "m1", recipeId: tart.id, name: tart.name, group: "Dessert" }] } };
+    await db.update(s.proposalVersions).set({ document }).where(eq(s.proposalVersions.id, version.id));
+  });
+  await page.goto(`/#/leads/${maya.id}`);
+  await openCreateProposal(page);
+  await startCard(page, "Copy of a Proposal").click();
+  await submitProposal(page);
+  await expect(page).toHaveURL(madeUrl);
+  const notice = page.getByRole("status").filter({ hasText: "Left out of this copy" });
+  await expect(notice).toContainText("Left out of this copy because they are retired: Synthetic retired tart.");
+  await expectNoCrowding(notice);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expectNoCrowding(notice);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await startEditing(page);
+  await expectNoCrowding(notice);
+  await cancelEditing(page);
+  await notice.getByRole("button", { name: "Dismiss" }).click();
+  await expect(notice).toHaveCount(0);
+});
+
 test("Import a File makes the file the first version, and a failed upload makes nothing until it is tried again", async ({ page }) => {
   await seedLeads([maya]);
   let reachable = false;

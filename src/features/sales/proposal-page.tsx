@@ -52,6 +52,21 @@ export function ProposalPage() {
   return <OneProposalPage key={id} id={id} />;
 }
 
+// Right after a copy is made: what it was made without, because the company
+// retired it. Told once, by the dialog that made the copy.
+function RetiredNotice() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { retired = [], ...state } = (location.state ?? {}) as { retired?: string[] };
+  if (!retired.length) return null;
+  return (
+    <div role="status" className="proposal-retired">
+      <p><T id="proposal-page.retired" values={{ names: retired.join(", ") }}>{"Left out of this copy because they are retired: {names}."}</T></p>
+      <Button variant="outline" onClick={() => navigate(location, { replace: true, state })}><T id="proposal-page.retired.dismiss">Dismiss</T></Button>
+    </div>
+  );
+}
+
 function OneProposalPage({ id }: { id: string }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -162,6 +177,7 @@ function OneProposalPage({ id }: { id: string }) {
         />
       </PageHeader>
       <ErrorText message={error} />
+      <RetiredNotice />
       {reviewing && currentVersion && (
         <ProposalReviewDialog proposalId={p.id} version={currentVersion} canWrite={canWrite}
           onClose={() => setReviewing(false)} onSaved={() => { setReviewing(false); makeBeo(); }} />
