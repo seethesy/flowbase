@@ -11,10 +11,11 @@ const withBoxes = (cardKey: string, boxes: unknown[]): LayoutDoc =>
   layoutDocSchema.parse({ ...emptyLayout(), fieldBoxes: { [cardKey]: { boxes } } });
 
 describe("record pages", () => {
-  it("has a field card for every record page but the proposal's, which shows its document", () => {
-    expect(recordPages["proposals.detail"]).toEqual({ source: "proposals", fieldCards: [] });
+  it("has a field card for every record page but the event's two and the proposal's", () => {
+    const without = ["events.detail", "events.operations", "proposals.detail"];
+    for (const pageKey of without) expect(recordPages[pageKey].fieldCards, pageKey).toEqual([]);
     for (const [pageKey, page] of Object.entries(recordPages)) {
-      if (pageKey !== "proposals.detail") expect(page.fieldCards.length, pageKey).toBeGreaterThan(0);
+      if (!without.includes(pageKey)) expect(page.fieldCards.length, pageKey).toBeGreaterThan(0);
       expect(fieldRegistry[page.source], pageKey).toBeDefined();
     }
   });

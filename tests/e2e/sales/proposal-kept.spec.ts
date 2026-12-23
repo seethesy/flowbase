@@ -9,6 +9,7 @@ import { expect, signInHere, test, type Page } from "../auth-fixture";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { personOf } from "../notes-card";
+import { fakeRealtime } from "../realtime";
 
 // The last two proposals opened stay loaded, page and document. Counted from
 // outside: the files a page asks the storage for, and the workers started to write
@@ -98,8 +99,11 @@ async function watchLoading(page: Page) {
 test("a proposal opened again shows at once, its Word file not drawn a second time", async ({ page }) => {
   test.setTimeout(120_000);
   const word = Buffer.from(syntheticProposalTemplate());
+  // Connected, or the app would load everything again every 30 seconds.
+  const live = await fakeRealtime(page);
   const { loads, workers } = await seed(page, { bytes: word, type: DOCX_TYPE });
   await open(page, "A", 2);
+  await live.connected();
   // One worker wrote the PDF, one read it.
   expect([loads(), workers()]).toEqual(["1 0 0", 2]);
   await leave(page);
@@ -112,8 +116,10 @@ test("a proposal opened again shows at once, its Word file not drawn a second ti
 });
 
 test("the last two stay loaded, and opening a third lets the one opened first go", async ({ page }) => {
+  const live = await fakeRealtime(page);
   const { loads, workers } = await seed(page);
   await open(page, "A");
+  await live.connected();
   await open(page, "B");
   await open(page, "C");
   expect([loads(), workers()]).toEqual(["1 1 1", 3]);

@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { SourceKey } from "../../../shared/fields";
 
-// A record page's field card (Event details) tells the page grid
+// A record page's field card (Client facts) tells the page grid
 // editor around it its source and the page's own default fields while
 // editing, so the block holding it lists and adds its fields in its Content
 // tab, as a Fields organizer does. Null outside a page grid editor.

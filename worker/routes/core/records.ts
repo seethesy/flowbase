@@ -1,8 +1,13 @@
 import { internalArchiveCounts } from "../../records/events/internal-events";
 import { Hono } from "hono";
 import { eventCardChoiceInputSchema } from "../../../shared/event-cards";
-import { posterInputSchema } from "../../../shared/marketing-events";
+import { eventTabInputSchema, eventTabSchema } from "../../../shared/event-tabs";
+import { eventMarketingInputSchema, posterInputSchema } from "../../../shared/marketing-events";
+import { eventPaymentMethodInputSchema } from "../../../shared/payments";
+import { eventActivityFilterSchema } from "../../../shared/event-activity";
+import { eventActivity } from "../../records/events/event-activity";
 import { getEventCards, setEventCards } from "../../records/events/event-cards";
+import { setEventTab } from "../../records/events/event-tab-changes";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
 import { creatableEventDocTypeSchema } from "../../../shared/event-hub";
 import { linkedInventoryLines } from "../../records/events/linked-inventory";
@@ -11,6 +16,7 @@ import {
   clientCreateSchema,
   clientInputSchema,
   eventInputSchema,
+  eventUpdateSchema,
   eventPeriodSchema,
   eventStatusSchema,
   eventTransitionSchema,
@@ -31,6 +37,7 @@ import {
   type AppContext,
   type AppEnv,
   type RunWithDb,
+  notFound,
 } from "../../hono";
 import {
   clientHistory,
@@ -49,9 +56,12 @@ import {
   listEvents,
   overrideEventStatus,
   setEventArchived,
+  setEventMarketing,
+  setEventPaymentMethod,
   setEventPoster,
   updateEvent,
 } from "../../records/events/events";
+import { touches } from "../../realtime";
 import {
   createVenue,
   getVenue,
@@ -208,6 +218,15 @@ export function recordRoutes(options: {
     const input = await parseBody(c, eventCardChoiceInputSchema);
     return c.json(await record(c, (db, actor) => setEventCards(db, actor, id, input)));
   });
+  // A tab of the Menu or Pull List card, added or removed: Food and Drinks by
+  // Events write, the pull lists by whoever edits them (setEventTab).
+  routes.put("/events/:id/tabs/:tab", requirePermission("events.read"), async (c) => {
+    const id = idParam(c, "Event");
+    const tab = eventTabSchema.safeParse(c.req.param("tab"));
+    if (!tab.success) throw notFound("Tab");
+    const { on } = await parseBody(c, eventTabInputSchema);
+    return c.json(await record(c, (db, actor) => setEventTab(db, actor, id, tab.data, on)));
+  });
   // The event's current poster, one of its files. Events write or
   // marketing.write (the Marketing team keeps posters).
   routes.put("/events/:id/poster", requireAnyPermission("events.write", "marketing.write"), async (c) => {
@@ -215,7 +234,19 @@ export function recordRoutes(options: {
     const { attachmentId } = await parseBody(c, posterInputSchema);
     return c.json(await record(c, (db, actor) => setEventPoster(db, actor, id, attachmentId)));
   });
-  // The Event Details "Docs" card.
+  // Whether Marketing › Events lists the event, from the event page's More.
+  routes.put("/events/:id/marketing", requirePermission("events.write"), async (c) => {
+    const id = idParam(c, "Event");
+    const { marketing } = await parseBody(c, eventMarketingInputSchema);
+    return c.json(await record(c, (db, actor) => setEventMarketing(db, actor, id, marketing)));
+  });
+  // The event's preferred payment method, picked on its Financials card.
+  routes.put("/events/:id/payment-method", requirePermission("events.write"), async (c) => {
+    const id = idParam(c, "Event");
+    const { paymentMethod } = await parseBody(c, eventPaymentMethodInputSchema);
+    return c.json(await record(c, (db, actor) => setEventPaymentMethod(db, actor, id, paymentMethod)));
+  });
+  // The event's documents and what the viewer may do with each.
   routes.get("/events/:id/docs", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getEventDocs(db, actor, id)));
@@ -237,10 +268,12 @@ export function recordRoutes(options: {
   });
   routes.put("/events/:id", requirePermission("events.write"), async (c) => {
     const id = idParam(c, "Event");
-    const input = await parseBody(c, withVersion(eventInputSchema));
+    const input = await parseBody(c, withVersion(eventUpdateSchema));
     return c.json(
       await record(c, async (db, actor) => {
         const event = await updateEvent(db, actor, id, input);
+        // The phone and email of its client.
+        if (input.clientContact) touches(c, "clients");
         // A guest-count change reaches the Active proposal's Drinks lines.
         await draftEventLeadProposals(db, c.env ?? {}, id);
         return event;
@@ -268,6 +301,13 @@ export function recordRoutes(options: {
       );
     },
   );
+  // The event page's History: the event, its menu, staffing and payments in one
+  // list, narrowed to one of them by ?filter=.
+  routes.get("/events/:id/activity", requirePermission("events.read"), async (c) => {
+    const id = idParam(c, "Event");
+    const filter = eventActivityFilterSchema.catch("all").parse(queryParam(c, "filter"));
+    return sendPage(c, await record(c, (db, actor) => eventActivity(db, actor, id, filter, pageRequest(c))));
+  });
   routes.get(
     "/events/:id/status-history",
     requirePermission("events.read"),

@@ -19,10 +19,13 @@ import "./poster-card.css";
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,application/pdf";
 const errorText = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; onChanged: (event: FlowEvent) => void; canEdit: boolean }) {
-  const files = useResource(["attachments", "event", event.id], () => attachmentsApi.list("event", event.id), {
+export const useEventAttachments = (eventId: string) =>
+  useResource(["attachments", "event", eventId], () => attachmentsApi.list("event", eventId), {
     expiresAt: (list) => list.map((file) => file.urlsExpireAt).filter((at): at is string => Boolean(at)).sort()[0],
   });
+
+export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; onChanged: (event: FlowEvent) => void; canEdit: boolean }) {
+  const files = useEventAttachments(event.id);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,7 +59,7 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
   return (
     <Section title={<T id="events.poster.title">Poster</T>}
       action={canEdit && (
-        <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
+        <Button className="poster-card__upload" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
           <Upload aria-hidden size={14} /> <T id="events.poster.upload">Upload poster</T>
         </Button>
       )}>
@@ -71,8 +74,8 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
       {files.error ? <ErrorText message={files.error} />
         : !files.data ? <LoadingSkeleton />
         : poster ? <PosterPreview poster={poster} />
-        : <p className="muted poster-card__empty"><T id="events.poster.empty">No poster yet. Upload a picture or a PDF, or use one of the event's files.</T></p>}
-      {canEdit && files.data && (
+        : <p className="muted poster-card__empty"><T id="events.poster.empty">No poster yet. Upload a picture or a PDF, or use a file.</T></p>}
+      {canEdit && files.data && (others.length > 0 || poster) && (
         <div className="poster-card__actions">
           {others.length > 0 && (
             <Dropdown aria-label="Use a file" variant="field" value="" placeholder={pickPlaceholder} disabled={busy}

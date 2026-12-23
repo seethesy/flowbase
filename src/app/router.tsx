@@ -10,6 +10,7 @@ import {
   useParams,
 } from "react-router-dom";
 import { AppShell } from "../components/layout/AppShell";
+import { LoadedEventPages } from "../features/events/loaded-event-pages";
 import { arrangedGroups, useNavigationVersion } from "./navigation";
 import { customTabPageKey } from "../../shared/navigation-layout";
 import { RouteError } from "../components/RouteError";
@@ -40,6 +41,7 @@ const EventDetail = lazy(() =>
   import("../features/events/event-detail").then((module) => ({ default: module.EventDetail })),
 );
 const EventOperationsPage = lazy(() => import("../features/events/event-operations").then((module) => ({ default: module.EventOperationsPage })));
+const preloadEventPages = () => { for (const page of [EventDetail, EventOperationsPage]) page.preload().catch(() => {}); };
 const EventBeoEditorPage = lazy(() =>
   import("../features/beo/event-beo").then((module) => ({ default: module.EventBeoEditorPage })),
 );
@@ -245,7 +247,7 @@ export const getRouter = () =>
     { path: "/print/kitchen/events/:id", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><KitchenEventMenuPrint /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/recipes/:id", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><KitchenRecipePrint /></Suspense>, errorElement: <RouteError /> },
     {
-      element: <AppShell />,
+      element: <><AppShell /><LoadedEventPages preload={preloadEventPages} /></>,
       // A screen that fails to load, e.g. a chunk removed by a deploy.
       errorElement: <RouteError />,
       children: [

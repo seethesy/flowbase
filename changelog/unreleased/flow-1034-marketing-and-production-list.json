@@ -1,0 +1,20 @@
+[
+  {
+    "kind": "New",
+    "text": "Show on Marketing and Hide from Marketing, under More on an event, choose whether Marketing › Events lists it.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1034"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "The daily Production list notice opens Production on that event, with its work for the days up to it.",
+    "area": "Events",
+    "link": "/production",
+    "keys": [
+      "FLOW-1034"
+    ]
+  }
+]

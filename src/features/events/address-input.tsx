@@ -1,7 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { clsx } from "clsx";
 import { placesApi } from "../../services/places";
+import { SuggestionList } from "../common/suggestion-list";
 import { PLACES_MIN_LENGTH, type PlaceSuggestion } from "../../../shared/places";
 import "./address-input.css";
 
@@ -23,27 +23,27 @@ type Props = {
   // A textarea with this many rows in place of a one-line input.
   rows?: number;
   autoFocus?: boolean;
+  placeholder?: string;
 };
 
 const newSession = () => crypto.randomUUID();
 
-export function AddressInput({ value, onChange, rows, id, autoFocus, ...props }: Props) {
+export function AddressInput({ value, onChange, rows, id, autoFocus, placeholder, ...props }: Props) {
   const listId = useId();
   const boxRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [style, setStyle] = useState<CSSProperties>({ position: "fixed", visibility: "hidden" });
   const session = useRef<string | null>(null);
   const asked = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     setActive(-1);
-  };
+  }, []);
 
   const lookUp = (text: string) => {
     clearTimeout(timer.current);
@@ -86,32 +86,6 @@ export function AddressInput({ value, onChange, rows, id, autoFocus, ...props }:
     }
   };
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    const placeList = () => {
-      const rect = boxRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      // Below the box, or above it when there is more room there (near the
-      // bottom of the screen), always inside the window.
-      const below = window.innerHeight - rect.bottom - 12;
-      const above = rect.top - 12;
-      const up = below < 200 && above > below;
-      const width = Math.max(rect.width, 240);
-      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-      const maxHeight = Math.max(120, Math.min(300, up ? above : below));
-      setStyle(up
-        ? { position: "fixed", bottom: window.innerHeight - rect.top + 4, left, width, maxHeight }
-        : { position: "fixed", top: rect.bottom + 4, left, width, maxHeight });
-    };
-    placeList();
-    window.addEventListener("resize", placeList);
-    window.addEventListener("scroll", placeList, true);
-    return () => {
-      window.removeEventListener("resize", placeList);
-      window.removeEventListener("scroll", placeList, true);
-    };
-  }, [open]);
-
   const keyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (!open || !suggestions.length) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -124,24 +98,10 @@ export function AddressInput({ value, onChange, rows, id, autoFocus, ...props }:
     }
   };
 
-  // Esc closes only the list. A dialog around it listens for Esc in the capture
-  // phase on the document, so the list takes it first, on the window (as the
-  // app's Dropdown does).
-  useEffect(() => {
-    if (!open) return;
-    const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      close();
-    };
-    window.addEventListener("keydown", escape, true);
-    return () => window.removeEventListener("keydown", escape, true);
-  }, [open]);
-
   const shared = {
     id,
     autoFocus,
+    placeholder,
     "aria-label": props["aria-label"],
     role: "combobox",
     "aria-autocomplete": "list" as const,
@@ -161,35 +121,24 @@ export function AddressInput({ value, onChange, rows, id, autoFocus, ...props }:
   return (
     <>
       {rows ? <textarea ref={boxRef} rows={rows} {...shared} /> : <input ref={boxRef} {...shared} />}
-      {open &&
-        createPortal(
-          <div className="fb-select-list fb-select-list--field address-suggestions" style={style}>
-            <div id={listId} role="listbox" aria-label={props["aria-label"]}>
-              {suggestions.map((suggestion, index) => (
-                <div
-                  key={suggestion.placeId}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={index === active}
-                  className={clsx("fb-select-option", index === active && "is-active")}
-                  onPointerMove={() => setActive(index)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => void pick(suggestion)}
-                >
-                  <span className="address-suggestions__main">{suggestion.main}</span>
-                  {suggestion.secondary && <span className="address-suggestions__secondary">{suggestion.secondary}</span>}
-                </div>
-              ))}
+      {open && (
+        <SuggestionList box={boxRef} id={listId} label={props["aria-label"] ?? ""} className="address-suggestions" onClose={close}>
+          {suggestions.map((suggestion, index) => (
+            <div
+              key={suggestion.placeId}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === active}
+              className={clsx("fb-select-option", index === active && "is-active")}
+              onPointerMove={() => setActive(index)}
+              onClick={() => void pick(suggestion)}
+            >
+              <span className="address-suggestions__main">{suggestion.main}</span>
+              {suggestion.secondary && <span className="address-suggestions__secondary">{suggestion.secondary}</span>}
             </div>
-          </div>,
-          portalHost(boxRef.current),
-        )}
+          ))}
+        </SuggestionList>
+      )}
     </>
   );
-}
-
-// Inside a modal dialog the list renders in the dialog, so its focus trap and
-// outside-click handling treat the list as part of it; elsewhere in <body>.
-function portalHost(box: HTMLElement | null): HTMLElement {
-  return (box?.closest('[role="dialog"], [role="alertdialog"]') as HTMLElement | null) ?? document.body;
 }

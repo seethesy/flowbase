@@ -49,7 +49,7 @@ export async function renderSavedBeo(db: Db, env: Partial<Bindings>, beo: typeof
 }
 
 // Stored pictures by attachment id, as the PDF takes them (PNG or JPEG).
-async function storedPictures(db: DbLike, env: Partial<Bindings>, ids: string[]): Promise<Map<string, DocImage>> {
+export async function storedPictures(db: DbLike, env: Partial<Bindings>, ids: string[]): Promise<Map<string, DocImage>> {
   const found = new Map<string, DocImage>();
   const files = env.FILES;
   if (!ids.length || !files?.get) return found;

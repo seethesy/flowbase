@@ -1,5 +1,6 @@
 import { documentSchema } from "../../shared/documents";
 import { eventCardStateSchema } from "../../shared/event-cards";
+import { eventTabStateSchema, type EventTab } from "../../shared/event-tabs";
 import type { z } from "zod";
 import { queryClient } from "../app/queryClient";
 import { markStale } from "../app/queryAreas";
@@ -16,17 +17,18 @@ import {
   duplicateErrorSchema,
   internalArchiveSchema,
   eventSchema,
-  eventStatusChangeSchema,
   venueSchema,
   type ClientInput,
   type EventInput,
+  type EventUpdateInput,
   type EventPeriod,
   type EventStatus,
   type EventTransitionInput,
   type VenueInput,
 } from "../../shared/core-records";
+import type { PaymentMethod } from "../../shared/payments";
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
-import { historyEntrySchema } from "../../shared/audit";
+import { eventActivitySchema, type EventActivityFilter } from "../../shared/event-activity";
 import { CALENDAR_FEED_PATH, calendarFeedSchema, calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
 import type { Role } from "../../shared/access";
 import {
@@ -258,14 +260,17 @@ export const eventsApi = {
   cards: (id: string) => request(eventCardStateSchema, at("events", id, "cards")),
   setCards: (id: string, cards: Record<string, boolean>) =>
     request(eventCardStateSchema, at("events", id, "cards"), "PUT", { cards }),
-  // The Event Details "Docs" card.
+  // Adds or removes a tab of the Menu or Pull List card.
+  setTab: (id: string, tab: EventTab, on: boolean) =>
+    request(eventTabStateSchema.array(), at("events", id, `tabs/${tab}`), "PUT", { on }),
+  // The event's documents, and what the viewer may do with each.
   docs: (id: string) => request(eventDocsSchema, at("events", id, "docs")),
   // Makes the missing document (once) and answers its link.
   ensureDoc: (id: string, type: CreatableEventDocType) =>
     request(eventDocLinkSchema, at("events", id, `docs/${type}/ensure`), "POST", {}),
   create: (input: EventInput) =>
     request(eventSchema, "/api/events", "POST", input),
-  update: (id: string, input: EventInput & Version) =>
+  update: (id: string, input: EventUpdateInput & Version) =>
     request(eventSchema, at("events", id), "PUT", input),
   setArchived: (id: string, archived: boolean) =>
     request(
@@ -279,16 +284,17 @@ export const eventsApi = {
   // Which of the event's files is its poster (null clears it).
   setPoster: (id: string, attachmentId: string | null) =>
     request(eventSchema, at("events", id, "poster"), "PUT", { attachmentId }),
-  statusHistory: (id: string, cursor?: string) =>
+  // Lists the event on Marketing › Events, or takes it off.
+  setMarketing: (id: string, marketing: boolean) =>
+    request(eventSchema, at("events", id, "marketing"), "PUT", { marketing }),
+  // How the client prefers to pay (null: not set).
+  setPaymentMethod: (id: string, paymentMethod: PaymentMethod | null) =>
+    request(eventSchema, at("events", id, "payment-method"), "PUT", { paymentMethod }),
+  // The event page's History, newest first.
+  activity: (id: string, filter: EventActivityFilter, cursor?: string) =>
     requestPage(
-      eventStatusChangeSchema,
-      `${at("events", id, "status-history")}${query({ cursor })}`,
-    ),
-  // Who changed what, newest first.
-  history: (id: string, cursor?: string) =>
-    requestPage(
-      historyEntrySchema,
-      `${at("events", id, "history")}${query({ cursor })}`,
+      eventActivitySchema,
+      `${at("events", id, "activity")}${query({ filter, cursor })}`,
     ),
 };
 

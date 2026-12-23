@@ -62,7 +62,7 @@ import { communicationKindLabels } from "../../../shared/communications";
 import { formatBusinessDate } from "../../../shared/time";
 import { EventTable } from "../events/event-list";
 import { Attachments } from "../common/attachments";
-import { CommunicationLog } from "../common/communications";
+import { CommunicationLog, followUpPerson } from "../common/communications";
 import { StaleReload, isStale } from "../../components/stale-reload";
 import "./clients.css";
 
@@ -886,7 +886,7 @@ export function ClientDetail() {
             </Section>
           </Block>
           <Block id="communications" name="Communications" w={12} h={14}>
-            <CommunicationLog target={{ clientId: c.id }} />
+            <CommunicationLog target={{ clientId: c.id }} salesperson={followUpPerson(c)} />
           </Block>
           <Block id="files" name="Files" w={12} h={12}>
             <Attachments recordType="client" recordId={c.id} title="Client files" />

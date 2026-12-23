@@ -32,7 +32,7 @@ import { OWN_SOUND } from "../../app/sounds";
 // role="combobox"> that keeps focus and points at the active option with
 // aria-activedescendant; the list is role="listbox" with role="option" rows.
 
-export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary" | "button";
+export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary" | "button" | "add" | "quiet";
 
 export type DropdownOption = {
   value: string;
@@ -175,7 +175,7 @@ function place(trigger: HTMLElement, list: HTMLElement | null): Position {
   const up = below < height && above > below;
   const maxHeight = Math.max(120, Math.min(LIST_MAX, (up ? above : below) - 8));
   const minWidth = Math.max(rect.width, 160);
-  // A list wider than its trigger (e.g. the Event page's Documents)
+  // A list wider than its trigger (e.g. an event's Documents menu)
   // stays inside the window too.
   const width = Math.max(minWidth, list?.offsetWidth ?? 0);
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));

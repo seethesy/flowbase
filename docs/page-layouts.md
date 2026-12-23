@@ -229,6 +229,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   closes up instead (`closeUp` in `shared/page-grid.ts`): a row, column or stack
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.
+  On a page listed in `pageDefaults` (`shared/page-layout-defaults.ts`: the lead
+  and event pages and an event's Operations) a layout that still places such a built-in was saved before the page's
+  cards were arranged anew, so it opens as the page's code default
+  (`resetToDefault`): every built-in in its default place, then each card or text
+  the Admin added in a full-width row of its own, in reading order and as tall as
+  it was. Its field boxes and chosen At a glance fields go with the old cards.
+  The page takes its columns and each `Block`'s `h` from the same entry.
 - **A page with no blocks in code** (an empty state such as "Nothing here
   yet") shows that content in view mode while its saved layout shows no
   block, as it does with nothing saved.
@@ -305,10 +312,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the grid spans the content area's full width (`.detail-grid`). Their toolbar
   says the layout applies to every record of that type.
 - **Option A record pages** (the event, client, venue, vendor, inventory
-  item, recipe, SOP, order list, note, staff, task and invoice pages): the page's code default is
+  item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
   `PageGrid` `columns` with At a glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
-  rail (`weights: [2, 1]`). `RecordPageLayout` (`record-page.tsx`) wraps the
+  rail (`weights: [2, 1]`; the event page has two equal columns,
+  `[1, 1]`, that end level, and more full-width rows `below` them).
+  `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
   as `minmax(0, 1fr) 320px`, and below 680 px of content width the rail
   drops under the wide column; in the editor the row's column guides sit on
@@ -318,7 +327,10 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the height an Admin set), and is not stretched to the other column: a
   column's stack keeps its sub-rows at their own heights
   (`align-content: start`) and the space under the shorter column is page
-  background. "Fill the whole space" on still stretches a card. In the code
+  background. On a page whose columns end level (`level` in
+  `shared/page-layout-defaults.ts`: the event page and its Operations page) the
+  last card of each column, one alone in its cell included, stretches to the
+  bottom of the row. "Fill the whole space" on still stretches a card. In the code
   default a row of columns is as tall as its tallest lone card's code height
   (a column of one card), or the tallest stacked column's total when every
   column is stacked (`codeColumnsGrid`). Which card sits in which column is
@@ -332,14 +344,16 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
-  the task, recipe and SOP pages) the tiles are `AtAGlance`: the Admin picks
+  the lead, task, recipe and SOP pages) the tiles are `AtAGlance`: the Admin picks
   and orders up to six fields in its Content tab (saved as the layout's
   `glance`), and the code default is `glanceDefaults[source]`. A field the
   viewer can't read, or one the record doesn't have (the page passes `null`,
   as for a consumable's rental price), leaves its tile out and the rest share
   the row. The BEO, invoice and order list pages have no field source: their
-  tiles are `GlanceTiles`, a fixed list in code. On the BEO and proposal pages
-  each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
+  tiles are `GlanceTiles`, a fixed list in code. While a lead or event page is
+  in Edit, `AtAGlance`'s `editing` gives some tiles boxes in place of their
+  value and others a short line under it (`GlanceEditing`). On the lead, event, Operations, BEO and
+  proposal pages each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
 
@@ -509,9 +523,9 @@ Applies to page blocks and to boxes in cards.
   an organizer goes in at the insertion line (`insertBoxRow`). An organizer
   can't go inside another.
 - **Field boxes on record pages**: client, venue, vendor, staff,
-  inventory item, proposal and event pages have field cards (`client-facts`,
+  inventory item and proposal pages have field cards (`client-facts`,
   `venue-facts`, `vendor-facts`, `staff-facts`, `item-facts`,
-  `proposal-facts`, `event-facts`). Hiding a box only hides it; stored data
+  `proposal-facts`). Hiding a box only hides it; stored data
   never changes. Every field box has Hide and Delete, `required` fields
   included: the card's edit form then doesn't show it and saving
   keeps its value, while New forms still ask for it. A box's label hides with
@@ -546,7 +560,9 @@ Applies to page blocks and to boxes in cards.
   one update from the version Edit started on; a failed save stays in Edit
   with every typed value and says what failed, and a save refused because the
   record changed reloads it and says so. Cancel asks before dropping changes,
-  and so does leaving the page (`UnsavedLeaveGuard`). Required fields are
+  and so does leaving the page (`UnsavedLeaveGuard`). Edit moves the keyboard's
+  focus to the name box (else the first box of At a glance), and Save changes
+  and Cancel move it back to Edit (`useEditFocus`). Required fields are
   marked (`InfoItem required`, `aria-required`). The shared part is
   `src/components/shared/page-edit.tsx`: `usePageEdit({ record, canEdit,
   draftOf, checks, save, load, onSaved, what })` holds the draft and returns
@@ -556,12 +572,16 @@ Applies to page blocks and to boxes in cards.
   `(draft) => { field, message } | null` (`contactsProblem` checks a contacts
   list); a save in several steps throws `PartlySaved` with the saved record
   when a later step fails. `PageEditActions` is the header's Edit, Cancel and
-  Save changes with the leave guard; `EditingMark` the eyebrow's "· Editing";
+  Save changes with the leave guard (`save` is a page's own wording of the
+  button: the lead, event and Operations pages say **Save Changes**);
+  `EditingNote` is the line under the header naming the cards that save by
+  themselves; `EditingMark` the eyebrow's "· Editing";
   `RecordTitleInput` the title as an input. A page wraps its contact rows in
   `.record-contact-rows`, so in a narrow card (a record page's 320px right
   column) each input takes its own line; a partner's handle rows do the same
-  (platform and Remove on one line, the handle on the next). The event page
-  keeps its own draft state for the same behaviour.
+  (platform and Remove on one line, the handle on the next). The event and
+  Operations pages keep their own draft state (`useEventEdit`) for the same
+  behaviour.
 
 ## Tables
 
@@ -737,22 +757,24 @@ or hides it. Section tabs always sit above the title, Settings' too.
 record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
 action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
-Save while editing), **Documents** (the event's Documents menu, on events,
-proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
+Save while editing), **Email** (on the lead page), the record's other page
+(`page`: the event page's **Operations**, and **Open Event** there), **Documents**
+(the event's Documents menu, on proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
 no Edit in the header: what they edit is the document, so **Edit** is in the
 Document card's title bar, before Open PDF and Print (`DocumentCard` in
 `src/features/sales/document-page.tsx`). A page passes them to
-`<RecordHeaderActions main edit documents more moreExtra />` inside its
+`<RecordHeaderActions main edit email page documents more moreExtra />` inside its
 `PageHeader`. `more` is a list of items (`{ id, label, text, kind, onSelect,
 disabled, hint }`; `cond && { … }` leaves one out), and More lists them in a
-stable order whatever order they come in: `navigate` first, then `tool` (the
-default), then `cards`, then the destructive one last (`destructive`: Archive,
+stable order whatever order they come in: `navigate` first, then `cards`, then `tool` (the
+default), then the destructive one last (`destructive`: Archive,
 Delete, Deactivate, in red; `restore` takes Archive's place once a record is
 archived). A page with nothing for More shows no More button. A greyed-out
 item shows `hint` as its tooltip; `moreExtra` is what an item opens beside
 More (the event's Cards list, an email draft). A page lists only the items the
 viewer may use, with the checks the buttons had. PageHeader opens the rule into
-one layout item per button (Documents is `events.docs.menu`, More
+one layout item per button (Email is `record-header.email`, Documents
+`events.docs.menu`, More
 `record-header.more`; `main` and `edit` carry their own `<T id>` or
 `LayoutItem`), so the Admin can still move and style each one. The layout
 editor's own controls (Edit page in the top bar, Collapse or Expand all) are
@@ -1251,8 +1273,8 @@ Each page grid registers its `PageTools` (nested grids too).
   `.badge` or a card. Inputs are 12 px with 7 px corners.
 - **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
-  a list row (a proposal row) wraps its pills, amount and actions onto a
-  second line; a wide table scrolls inside its card (`.table-scroll`).
+  a list row wraps its pills, amount and actions onto a second line (a
+  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`).
 - **Field labels and values**: every field label (field boxes,
   At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,

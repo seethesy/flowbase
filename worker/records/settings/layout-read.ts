@@ -1,4 +1,5 @@
-import { recordPages, settingsFieldCards, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
+import { builtinCardKey, builtinCards, layoutTables, recordPages, settingsFieldCards, tableOfKey, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
+import { pageDefaults, resetToDefault } from "../../../shared/page-layout-defaults";
 import { closeUp } from "../../../shared/page-grid";
 import { liveEditRenames, renameLayoutDoc } from "../../../shared/live-edit-renames";
 import type { LiveEditManifest } from "../../../shared/live-edit-orphans";
@@ -28,6 +29,21 @@ function withoutDroppedFieldCards(pageKey: string, doc: LayoutDoc): LayoutDoc {
   return { ...doc, fieldBoxes: Object.fromEntries(Object.entries(doc.fieldBoxes).filter(([key]) => known.includes(key))) };
 }
 
+// The columns, filters and rows saved for a card that is no longer a table (an
+// event's Tasks card is a checklist) go too: the card draws as its code does,
+// and the layout can be saved again.
+function withoutDroppedTables(pageKey: string, doc: LayoutDoc): LayoutDoc {
+  const known = <V>(tables: Record<string, V>, table: (key: string) => string | null) =>
+    Object.fromEntries(Object.entries(tables).filter(([key]) => layoutTables[table(key) ?? ""]));
+  return {
+    ...doc,
+    blocks: doc.blocks.map((block) =>
+      block.kind === "builtin" && block.data && !builtinCards[builtinCardKey(pageKey, block.id)] ? { ...block, data: undefined } : block),
+    tables: known(doc.tables, (key) => tableOfKey(pageKey, key)),
+    ...(doc.tableFilters ? { tableFilters: known(doc.tableFilters, (key) => key) } : {}),
+  };
+}
+
 // On the pages listed here a built-in taken out for good (removed blocks in
 // shared/live-edit-renames.ts) closes up instead of leaving its cell empty, so
 // the cards that moved elsewhere (the Marketing tabs' notes, My schedule's cards,
@@ -37,17 +53,31 @@ const closingPages = ["staffing.schedule", "beo.detail", "proposals.detail"];
 const closesUp = (pageKey: string) => pageKey.startsWith("marketing.") || closingPages.includes(pageKey);
 function withRemovedClosed(pageKey: string, doc: LayoutDoc): LayoutDoc {
   if (!closesUp(pageKey)) return doc;
-  const prefix = `${pageKey}/`;
-  const known = manifest.layout[pageKey]?.blocks ?? [];
-  const ids = liveEditRenames.removed.blocks
-    .filter((entry) => entry.startsWith(prefix))
-    .map((entry) => entry.slice(prefix.length))
-    .filter((id) => !known.includes(id));
+  const ids = removedIds(pageKey);
   return ids.length ? closeUp(doc, new Set(ids)) : doc;
 }
 
+// The page's built-ins taken out for good.
+function removedIds(pageKey: string): string[] {
+  const prefix = `${pageKey}/`;
+  const known = manifest.layout[pageKey]?.blocks ?? [];
+  return liveEditRenames.removed.blocks
+    .filter((entry) => entry.startsWith(prefix))
+    .map((entry) => entry.slice(prefix.length))
+    .filter((id) => !known.includes(id));
+}
+
+// A page with a default in shared/page-layout-defaults.ts had its cards rearranged as
+// a whole: a layout that still places a built-in taken out for good goes back
+// to that default, with the cards the Admin added under it.
+function withOldPageReset(pageKey: string, doc: LayoutDoc): LayoutDoc {
+  const standard = pageDefaults[pageKey];
+  const ids = standard ? removedIds(pageKey) : [];
+  return standard && doc.blocks.some((block) => block.kind === "builtin" && ids.includes(block.id)) ? resetToDefault(doc, standard) : doc;
+}
+
 // A saved layout as pages read it: renamed block and field-card ids
-// under their new ids, removed fields and the built-ins and field cards the code
-// dropped left out.
+// under their new ids, a rearranged page back at its default, removed fields and the built-ins, field cards and tables
+// the code dropped left out.
 export const layoutAsRead = (pageKey: string, doc: LayoutDoc): LayoutDoc =>
-  withoutRemovedFields(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames)))));
+  withoutRemovedFields(pageKey, withoutDroppedTables(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, withOldPageReset(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames)))))));

@@ -1,0 +1,66 @@
+/* An event's Content and Files card. */
+/* Tiles go by the card's own width, which an Admin can change. */
+.event-content { container-type: inline-size; border-radius: 12px; }
+.event-content.is-dragging { outline: 2px dashed var(--primary); outline-offset: 2px; }
+
+/* The drop area is one row: the icon, the words and the limits. */
+.event-content__drop.upload-drop-zone {
+  flex-flow: row wrap; justify-content: center; gap: 4px 8px;
+  margin-bottom: 12px; padding: 12px 16px;
+}
+.event-content__drop .upload-drop-zone__prompt { font-weight: 400; color: var(--muted); }
+.event-content__drop .upload-drop-zone__prompt strong { color: var(--primary-text); font-weight: 600; }
+.event-content__drop .upload-drop-zone__hint { flex-basis: 100%; }
+
+.event-content__adding { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; }
+.event-content__adding li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.event-content__adding-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-content__adding-state { color: var(--muted); }
+.event-content__adding li[data-state="failed"] .event-content__adding-state { color: var(--error); }
+.event-content__adding progress { flex: 0 1 120px; min-width: 40px; accent-color: var(--primary); }
+.event-content__adding li > button { margin-left: auto; }
+.event-content__empty { margin: 0; }
+
+.event-content__gallery {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 12px;
+  margin: 0; padding: 0; list-style: none;
+}
+.event-content__gallery li { min-width: 0; }
+.event-content__picture {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; width: 100%; aspect-ratio: 4 / 3; padding: 0; overflow: hidden;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--soft); color: var(--muted); cursor: pointer;
+}
+.event-content__picture:hover { border-color: var(--primary); }
+.event-content__picture img { width: 100%; height: 100%; object-fit: cover; }
+.event-content__play {
+  position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 6px; background: var(--media-overlay); color: var(--on-fill); font-size: 11px; font-weight: 600;
+}
+.event-content__caption { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; }
+.event-content__caption > div { flex: 1; min-width: 0; }
+/* A long name takes two lines before it is cut; the whole of it shows on hover. */
+.event-content__name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: 13px; font-weight: 500; }
+.event-content__caption small { display: block; color: var(--muted); font-size: 12px; }
+.event-content__menu.fb-select { flex: none; min-width: 0; width: 28px; min-height: 28px; justify-content: center; padding: 4px; }
+.event-content__menu .fb-select__chevron { display: none; }
+
+/* The words only a screen reader gets scroll with the table, so they never widen the page. */
+.event-content__table { position: relative; }
+
+.event-content__open {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 320px; padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer;
+}
+.event-content__open > svg { flex: none; color: var(--muted); }
+.event-content__open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-content__open:hover > span { text-decoration: underline; }
+
+.event-content__album { margin: 14px 0 0; font-size: 13px; }
+
+@container (max-width: 820px) {
+  .event-content__gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 480px) {
+  .event-content__gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

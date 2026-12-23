@@ -72,7 +72,7 @@ test("a long staff email stays on one line with the whole address on hover and a
   await expectNoCrowding(glance(page));
 });
 
-test("a client's Events and a venue's Event history are full width; the log form opens from Log a conversation", async ({ page }) => {
+test("a client's Events and a venue's Event history are full width; the log form is open", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await open(page, `/#/clients/${juniper().id}`);
   const events = block(page, "events");
@@ -82,15 +82,8 @@ test("a client's Events and a venue's Event history are full width; the log form
   const cut = await events.locator("td").evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length);
   expect(cut).toBe(0);
 
-  // The conversation form is folded until asked for; Cancel folds it again.
   const log = block(page, "communications");
-  const form = log.getByRole("form", { name: "Log a conversation" });
-  await expect(form).toHaveCount(0);
-  await log.getByRole("button", { name: "Log a conversation", exact: true }).click();
-  await expect(form).toBeVisible();
-  await expect(form.getByLabel("Summary *")).toBeFocused();
-  await form.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(form).toHaveCount(0);
+  await expect(log.getByRole("form", { name: "Log Conversation" })).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(log);
 

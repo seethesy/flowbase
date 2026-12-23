@@ -1,11 +1,11 @@
 import { roles, employmentTypes } from "../../../shared/access";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { events, venues } from "../../../worker/db/schema";
+import { events, leads, venues } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { createLead } from "../../../worker/records/leads/leads";
 import type { RunWithDb } from "../../../worker/hono";
@@ -178,8 +178,18 @@ describe("global search", () => {
     const [lead] = (await admin.search("Priya Raman")).filter(
       (r) => r.type === "lead",
     );
-    // A lead opens its Events record.
-    expect(lead.path).toBe(`/events/${lead.id}`);
+    // With no event yet, a lead opens its own page.
+    expect(lead.path).toBe(`/leads/${lead.id}`);
+  });
+
+  it("opens a lead's event once it has one, a Canceled one too, but not a deleted one", async () => {
+    const { id: leadId } = await createLead(db, { channel: "webhook", source: "Bark", sourceLeadId: "bark-9", name: "Priya Raman", eventName: "Raman supper" });
+    const [event] = await db.insert(events).values({ title: "Raman supper", startsAt: new Date("2026-12-01T23:00:00Z"), leadId, status: "canceled" }).returning();
+    await db.update(leads).set({ eventId: event.id }).where(eq(leads.id, leadId));
+    const path = async () => (await admin.search("Priya Raman")).find((row) => row.type === "lead")?.path;
+    expect(await path()).toBe(`/events/${event.id}`);
+    await db.update(events).set({ archivedAt: new Date() }).where(eq(events.id, event.id));
+    expect(await path()).toBe(`/leads/${leadId}`);
   });
 
   it("never shows a salesperson another salesperson's leads or clients", async () => {

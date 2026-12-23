@@ -19,10 +19,11 @@ import {
   settings,
 } from "../../db/schema";
 import { eventDrinksFor } from "./drinks";
+import { tabKept } from "./event-tabs";
 
 // What the menu and drinks bring to the pull lists when the Admin
 // generates or regenerates them, beside the proposal's lines (pull-list.ts):
-// - every item on the event's Drinks card, backups in use and
+// - every item on the event's Drinks tab, backups in use and
 //   event-only items included, on the Bar Pull List at the card's quantity;
 // - every associated item of each kitchen menu line's recipe and each
 //   of those drinks, worked out from its formula, added up across sources (Count
@@ -69,7 +70,7 @@ export async function drinkAndAssociatedPullLines(
   if (!event) return { lines: [], skipped: [] };
   const lines: GeneratedPullLine[] = [];
 
-  // The Drinks card's items, one line per Bar Inventory item.
+  // The Drinks tab's items, one line per Bar Inventory item.
   const drinks = await eventDrinksFor(db, event);
   const drinkTotals = new Map<string, { name: string; quantity: number; notes: string[] }>();
   const addDrink = (itemId: string, name: string, quantity: number, note: string) => {
@@ -96,7 +97,7 @@ export async function drinkAndAssociatedPullLines(
     .from(kitchenMenuLines)
     .innerJoin(kitchenMenus, eq(kitchenMenus.id, kitchenMenuLines.menuId))
     .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
-    .where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenuLines.archivedAt)));
+    .where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenuLines.archivedAt), tabKept(kitchenMenus.eventId, "food")));
   const recipeIds = [...new Set(menu.map((row) => row.recipeId))];
   const barIds = [...drinkTotals.keys()];
   const sourceFilters = [

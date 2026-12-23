@@ -249,14 +249,14 @@ test("New task's Event chip searches events and starts as the event it was opene
   await drawer.getByRole("button", { name: "Cancel" }).click();
 
   await page.goto(`/#/events/${event.id}/operations`);
-  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByRole("button", { name: "Add Task", exact: true }).click();
   const fromEvent = page.getByRole("dialog", { name: "New task" });
   await expect(fromEvent.getByRole("combobox", { name: "Event", exact: true })).toHaveAttribute("data-value", event.id);
   await expect(fromEvent.getByRole("combobox", { name: "Event", exact: true })).toContainText(event.title);
   await fromEvent.getByRole("textbox", { name: "Title" }).fill("Steam the tablecloths");
   await fromEvent.getByRole("button", { name: "Create task" }).click();
   await expect(fromEvent).toBeHidden();
-  await expect(page.getByRole("region", { name: "Event tasks" }).getByRole("link", { name: "Steam the tablecloths" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Event tasks" }).getByRole("button", { name: "Steam the tablecloths", exact: true })).toBeVisible();
 });
 
 // Manager allows several people; Title and Manager show errors only after

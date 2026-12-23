@@ -103,7 +103,7 @@ test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, 
   await expect(drinks.getByRole("textbox", { name: "Mocktail Duo unit price" })).toBeVisible();
 });
 
-test("saving writes the event's Drinks card, and a package removed there is gone when the editor opens again", async ({ page }) => {
+test("saving writes the event's Drinks tab, and a package removed there is gone when the editor opens again", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -117,7 +117,7 @@ test("saving writes the event's Drinks card, and a package removed there is gone
   expect(saved.value.packages).toHaveLength(2);
   expect(saved.value.custom?.map((pack) => pack.name)).toEqual(["Holiday Signature Cocktails"]);
 
-  // Removed on the event's Drinks card.
+  // Removed on the event's Drinks tab.
   await browserDb((db) => db.update(s.eventDrinks).set({ value: { ...saved.value, custom: [] } }).where(eq(s.eventDrinks.eventId, fallGala().id)));
   await page.goto(`/#/proposals/${gala.proposal}/edit`);
   const drinks = page.getByRole("region", { name: "DRINKS" });

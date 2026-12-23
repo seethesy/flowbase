@@ -9,10 +9,11 @@ import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import { putToStorage } from "../../services/attachments";
 import { proposalPdf } from "./proposal-pdf-view";
 import { DeleteProposalDialog } from "./delete-proposal";
+import { ProposalHistoryDialog } from "./proposal-history";
 
 // The proposal page's More menu: Upload new version, greyed out with the reason
 // while the lead is Lost, Send for signature, greyed out with the reason while it
-// can't go, and Delete. One the viewer may never use is left out.
+// can't go, History, and Delete. One the viewer may never use is left out.
 type ProposalMoreContext = {
   run: (change: () => Promise<ProposalDetail>) => Promise<boolean>;
   onDeleted: () => void;
@@ -41,13 +42,14 @@ async function sendForSignature(p: ProposalDetail) {
 }
 
 // Called with the page's other hooks; the function it returns gives the loaded
-// proposal's More items, `extra` (the file picker and the Delete dialog, rendered
+// proposal's More items, `extra` (the file picker and the dialogs, rendered
 // beside More), `upload`, which opens the file picker for another button too, and
 // `sending`, while a version is on its way to DocuSign.
 export function useProposalMore() {
   const { can } = usePermissions();
   const fileInput = useRef<HTMLInputElement>(null);
   const [deleting, setDeleting] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [sending, setSending] = useState(false);
   return (p: ProposalDetail, { run, onDeleted }: ProposalMoreContext): { items: MoreItem[]; extra: ReactNode; upload: () => void; sending: boolean } => {
     const upload = () => fileInput.current?.click();
@@ -66,6 +68,7 @@ export function useProposalMore() {
     if (signing)
       items.push({ id: "send-for-signature", text: "Send for signature", disabled: sending || signing.refusal !== null, hint: signing.refusal ?? undefined,
         label: <T id="proposal-page.toolbar.send-for-signature">Send for signature</T>, onSelect: () => void send() });
+    items.push({ id: "history", text: "History", label: <T id="proposal-history.open">History</T>, onSelect: () => setHistoryOpen(true) });
     if (p.canDelete)
       items.push({ id: "delete", text: "Delete", kind: "destructive", label: <T id="proposals.delete.button">Delete</T>, onSelect: () => setDeleting(true) });
     const extra = <>
@@ -76,6 +79,7 @@ export function useProposalMore() {
           event.target.value = "";
           if (files.length) void run(() => uploadProposalVersion(p.id, files));
         }} />
+      {historyOpen && <ProposalHistoryDialog proposal={p} onClose={() => setHistoryOpen(false)} />}
       {deleting && <DeleteProposalDialog proposal={p} onClose={() => setDeleting(false)} onDeleted={onDeleted} />}
     </>;
     return { items, extra, upload, sending };

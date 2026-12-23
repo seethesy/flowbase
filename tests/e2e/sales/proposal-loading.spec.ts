@@ -3,6 +3,7 @@ import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { LONG_PROPOSAL_PAGES, syntheticLongProposal } from "../../fixtures/proposals/synthetic-proposal-template";
 import { expect, test, type Page } from "../auth-fixture";
+import { glanceTile } from "../event-page";
 import { browserDb, insertNote, leadIdOf, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { notesCard, noteText, typeNote } from "../notes-card";
@@ -51,9 +52,10 @@ function held() {
 const isPdfWriter = (worker: { url: () => string }) => worker.url().includes("image-pdf.worker");
 const drawingStarted = (page: Page) => page.waitForEvent("worker", { predicate: isPdfWriter, timeout: 60_000 });
 
-// The proposal's row on its event's page.
+// The proposal in At a glance on its event's page.
+const onEvent = (page: Page) => glanceTile(page, "proposal").getByRole("link", { name: "Gala proposal" });
 async function openFromEvent(page: Page) {
-  await page.getByRole("listitem", { name: "Gala proposal" }).getByRole("button", { name: "Gala proposal", exact: true }).click();
+  await onEvent(page).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${ids.proposal}$`));
 }
 
@@ -69,7 +71,7 @@ test("nothing blocks the page for long while its Word file is drawn, and every p
   const file = held();
   const asked = await seed(page, undefined, file.sent);
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.getByRole("listitem", { name: "Gala proposal" })).toBeVisible();
+  await expect(onEvent(page)).toBeVisible();
   await openFromEvent(page);
   await expect(noteText(notesCard(page), "Proposal notes")).toHaveText("Swap the soup");
   await showDocument(page);

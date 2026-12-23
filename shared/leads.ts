@@ -5,7 +5,7 @@ import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
 import type { ListValue } from "./settings.ts";
-import { eventStatusSchema, isInternalEventType, listedEventStatuses, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
+import { clientContactChangeSchema, eventStatusSchema, isInternalEventType, listedEventStatuses, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
 import { pipelineLabels, pipelineStatusSchema, pipelineStatuses, type PipelineStatus } from "./pipeline.ts";
 
 // Leads (inbox, triage and status, conversion), shared by
@@ -294,8 +294,19 @@ export const leadEventSchema = z.object({
   status: eventStatusSchema,
   canceled: z.boolean(),
   startsAt: timestamp,
+  // Whether opening the lead opens this event: one the person can open, not
+  // deleted, whatever its status.
+  opens: z.boolean(),
 });
 export type LeadEvent = z.infer<typeof leadEventSchema>;
+
+// The page a lead opens, wherever it is opened from: the page of its event that
+// the person can open (`eventId`), else its own. A link that knows only the
+// lead's id leads to /leads/:id, which moves on to the event by the same rule.
+export const leadPath = (leadId: string, eventId?: string | null) =>
+  eventId ? `/events/${encodeURIComponent(eventId)}` : `/leads/${encodeURIComponent(leadId)}`;
+export const leadOpens = (lead: { id: string; event?: Pick<LeadEvent, "id" | "opens"> | null }) =>
+  leadPath(lead.id, lead.event?.opens ? lead.event.id : null);
 
 export const leadSchema = z.object({
   id,
@@ -319,6 +330,8 @@ export const leadSchema = z.object({
   socialHandle: z.string(),
   status: leadStatusSchema,
   eventName: z.string().optional(),
+  // How the food is served: the event's once there is one, else the lead's own.
+  foodServiceStyle: z.string().optional(),
   // The event's start and end time on its date ("HH:mm"); null when not set.
   eventTime: z.string().nullable().optional(),
   eventEndTime: z.string().nullable().optional(),
@@ -332,6 +345,9 @@ export const leadSchema = z.object({
   eventCreated: z.object({ id, name: z.string() }).nullable().optional(),
   // The lead's event while it is not Canceled, for screens that show its start.
   latestEvent: z.object({ id, title: z.string(), startsAt: timestamp }).nullable().optional(),
+  // The proposal marked Active, which its event is planned from; null with none, or for a
+  // role that may not read proposals.
+  activeProposal: z.object({ id, title: z.string() }).nullable().optional(),
   latestProposal: z.object({ id, leadId: id, eventId: id.nullable(), title: z.string() }).nullable().optional(),
   // The BEO of the lead's event, for the Leads table link.
   latestBeo: leadBeoSchema.nullable().optional(),
@@ -451,6 +467,8 @@ export const assignedIds = (input: { assignedSalespersonId?: string; salespeople
 // The lead page's Edit mode: every stored field the page shows. The
 // status moves through POST /:id/status; calculated values (first response,
 // needs review, linked events) are never accepted: .strict() answers 400.
+// The details a lead shares with its event (its name, client, date, venue,
+// guests, type and service style) are written to that event in the same save.
 export const leadUpdateSchema = z.object({
   name: text(200).optional(),
   email: email.optional(),
@@ -462,15 +480,18 @@ export const leadUpdateSchema = z.object({
   eventEndTime: localTime.nullable().optional(),
   guestCount: z.number().int().min(0).max(100_000).nullable().optional(),
   eventType: text(100).optional(),
+  foodServiceStyle: text(100).optional(),
   location: text(500).optional(),
   company: text(200).optional(),
   venueId: id.nullable().optional(),
   // The lead's client and its point of contact there.
   clientId: id.nullable().optional(),
   pocContactId: id.nullable().optional(),
-  // Set by the proposal screens: the event details changed in this save are
-  // written to the lead's event too, when it has one that isn't Canceled.
-  throughProposal: z.boolean().optional(),
+  // With a client record, the phone and email its Client field shows.
+  clientContact: clientContactChangeSchema.optional(),
+  // The values the person started from, for the fields this save changes: one
+  // that has changed since refuses the save. Left out, nothing is compared.
+  was: z.record(z.string(), z.union([z.string(), z.number(), z.null()])).optional(),
   // Financials: only someone who may see the lead's budget may set it.
   budget: text(BUDGET_MAX).optional(),
   message: text(10_000).optional(),

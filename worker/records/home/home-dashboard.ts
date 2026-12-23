@@ -7,7 +7,7 @@ import type { DbLike } from "../../db/client";
 import { approvalRequests, clients, eventShifts, eventStaffSlots, events, leads, settings, taskAssignees, tasks, users, venues } from "../../db/schema";
 import { can, leadScope } from "../../policy";
 import { waitingFor } from "../inventory/approvals";
-import { inEventsHeading, visibleEvents } from "../events/events";
+import { inEventsHeading, openableEvents, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { leadWarnings } from "../leads/lead-warnings";
 import { leadsHeadingStatuses } from "../../../shared/leads";
@@ -68,7 +68,7 @@ export async function dashboardTasks(db: DbLike, actor: Actor, now = new Date())
 export async function dashboardLeads(db: DbLike, actor: Actor) {
   // The viewer's open leads up to P Sent. The Client cell is the client, else
   // the contact, else empty; the date is the lead's event date when it has
-  // one; `eventId` is the lead's event once it has one. Each row carries its
+  // one; `eventId` is the lead's event once it has one the viewer can open. Each row carries its
   // warnings for the table's triangle.
   const myLeadRows = leadScope(actor) === "none" ? null : (await db.select({
     lead: leads, clientName: clients.name,
@@ -76,12 +76,13 @@ export async function dashboardLeads(db: DbLike, actor: Actor) {
     isNull(leads.archivedAt), inArray(leads.status, [...leadsHeadingStatuses, "p_creation", "p_sent"])))
     .orderBy(desc(leads.createdAt), desc(leads.id)));
   const warnings = myLeadRows ? await leadWarnings(db, myLeadRows.map((row) => row.lead)) : null;
+  const opens = await openableEvents(db, actor, (myLeadRows ?? []).map((row) => row.lead.eventId));
   const myLeads = myLeadRows?.map(({ lead, clientName }) => ({
     id: lead.id,
     client: clientName?.trim() || lead.name.trim(),
     clientId: clientName ? lead.clientId : null,
     event: lead.eventName,
-    eventId: lead.eventId,
+    eventId: lead.eventId && opens.has(lead.eventId) ? lead.eventId : null,
     date: lead.eventDate ? businessTimeToUtc(lead.eventDate, "12:00").toISOString() : null,
     status: lead.status,
     warnings: warnings?.get(lead.id) ?? [],

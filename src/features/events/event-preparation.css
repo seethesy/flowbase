@@ -56,7 +56,8 @@
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.regen-preview ul {
+.regen-preview ul,
+.regen-changes ul {
   margin: 8px 0 0;
   padding-left: 18px;
 }
@@ -155,9 +156,48 @@
   vertical-align: -2pt;
 }
 
-/* The pull list as a checklist. One row per line: check | quantity |
-   item | notes | ⋯. A checked line is crossed off in place. Warnings are a
-   yellow icon whose reason shows on hover or focus. */
+/* The pull list as a checklist. One row per line: check | Item Name | Quantity |
+   Notes | ⋯ and ×, in the same columns as the headings above and the add row
+   below. A checked line is crossed off in place. Warnings are a yellow icon
+   whose reason shows on hover or focus. */
+.pull-table {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.2fr) 72px minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+.pull-table > .pull-lines { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.pull-columns,
+.pull-table .pull-lines > li,
+.pull-table .pull-add-line,
+.pull-table .pull-add-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.pull-columns {
+  padding: 8px 0;
+  background: var(--table-head-bg);
+  color: var(--table-head-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pull-columns > :first-child { grid-column: 1 / span 2; padding-left: 8px; }
+.pull-columns > .pull-notes { padding-left: 8px; }
+.pull-table .pull-quantity { width: 100%; min-width: 0; }
+.pull-table .pull-notes { width: 100%; }
+.pull-table :is(input, textarea).pull-quantity,
+.pull-table :is(input, textarea).pull-notes { min-height: 34px; padding: 7px 8px; line-height: 1.5; }
+.pull-table .pull-item { font-size: 13px; overflow-wrap: anywhere; }
+.pull-line-end { display: flex; justify-content: flex-end; gap: 6px; }
+.pull-line-end .btn-icon { width: 30px; min-height: 32px; padding: 6px; }
+/* The add row is tinted like the headings, with its + in the rows' last column. */
+.pull-table .pull-add-line { gap: 0 8px; margin-top: 8px; padding: 8px 0; border-radius: 8px; background: var(--table-head-bg); }
+.pull-table .pull-add-item { padding-left: 8px; }
+.pull-table .pull-add-row > .btn-icon { justify-self: end; margin-right: 8px; background: var(--surface); }
+.pull-table .pull-add-row :is(input, .btn-icon) { min-height: 34px; }
+.pull-line-end:empty { display: none; }
+.pull-table .pull-add-item { grid-column: 1 / span 2; }
 .pull-search {
   width: 100%;
   margin: 8px 0 12px;
@@ -194,14 +234,15 @@
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 2px 6px;
 }
+.pull-name > :is(.prep-added, .pull-warn) { margin-left: 0; }
 .pull-notes {
   flex: 1 1 180px;
   min-width: 0;
 }
 .pull-line-details {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -257,66 +298,59 @@
 .pull-card-warning {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--warning-panel-border);
   border-radius: 10px;
   background: var(--warning-panel-bg);
 }
-.pull-add-line {
-  flex-direction: column;
-  align-items: stretch;
-}
-.pull-add-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
+.pull-card-warning > svg { flex: none; }
+.event-tab-panel > .pull-card-warning { margin: 0 0 12px; font-size: 13px; }
+.event-tab-panel > p + .form-field { margin-top: 12px; }
+.event-tab-panel > .pull-schedule { margin-bottom: 4px; }
+/* When it is pulled: the date and time on one row, who pulls under them. */
+.pull-schedule { grid-template-columns: minmax(0, 1fr) auto; }
+.pull-schedule > :nth-child(3) { grid-column: 1 / -1; }
+.pull-schedule .time-input { flex-wrap: nowrap; }
+.pull-schedule .time-input:has(.time-input__error) { flex-wrap: wrap; }
+.pull-schedule .time-input > input { flex: 0 0 48px; width: 48px; min-width: 0; padding-inline: 8px; }
+.pull-schedule .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
+.pull-schedule .time-input__period > button { min-width: 36px; padding-inline: 6px; }
 .pull-add-item {
   position: relative;
-  flex: 1 1 220px;
   display: flex;
+  min-width: 0;
 }
 .pull-add-item > input {
   flex: 1 1 auto;
   min-width: 0;
 }
-.pull-suggestions {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  z-index: var(--z-page-menu);
-  max-height: 260px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 6px 18px var(--popover-shadow-soft);
+.pull-suggestions .fb-select-option { white-space: normal; }
+.pull-suggestions small { flex: none; color: var(--muted); font-size: 11px; }
+/* In a narrow card the notes go on a second line under the item. */
+@container event-tab-panel (max-width: 340px) {
+  .pull-schedule { grid-template-columns: minmax(0, 1fr); }
 }
-.pull-suggestions > li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-.pull-suggestions > li[aria-selected="true"] {
-  background: var(--option-active-bg);
-}
-.pull-suggestions small {
-  color: var(--muted);
+@container event-tab-panel (max-width: 400px) {
+  .pull-table { grid-template-columns: 22px minmax(0, 1fr) 72px auto; }
+  .pull-columns > .pull-notes { display: none; }
+  .pull-table .pull-lines > li,
+  .pull-table .pull-add-row { row-gap: 6px; }
+  .pull-table .pull-lines > li > .pull-notes { grid-row: 2; grid-column: 2 / span 2; }
+  .pull-table .pull-lines > li > .pull-notes:empty { display: none; }
+  .pull-table .pull-add-row > .pull-notes { grid-row: 2; grid-column: 1 / -1; width: auto; margin: 0 8px; }
 }
 @media (max-width: 640px) {
-  .pull-add-row > input,
-  .pull-add-item {
-    flex: 1 1 100%;
+  .pull-table .pull-add-row :is(input, .btn-icon),
+  .pull-table :is(input, textarea).pull-quantity,
+  .pull-table :is(input, textarea).pull-notes {
     min-height: 44px;
   }
+  .pull-table textarea.pull-notes { padding-block: 12px; }
+  /* Its chip and two buttons never fit beside the title: they have the whole
+     row under it. */
+  [data-block-id="pull-list"] .section-heading-actions { flex: 1 1 100%; max-width: none; margin-right: -36px; }
+  .pull-table { grid-template-columns: 32px minmax(0, 1fr) 72px auto; }
   .pull-check {
     width: 32px;
     height: 32px;
@@ -333,7 +367,7 @@
   .pull-search, .pull-warn-tip { display: none !important; }
 }
 
-/* The pull list's footer: progress, then Regenerate at the right. */
+/* Under the pull list: when it is pulled and how many lines there are. */
 .pull-list-footer {
   display: flex;
   flex-wrap: wrap;
@@ -341,9 +375,6 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
-}
-.pull-list-footer > :last-child {
-  margin-left: auto;
 }
 
 /* A line or dish added by hand, the remove ×, and the Menu card. */
@@ -371,18 +402,25 @@
 }
 .menu-card-table th,
 .menu-card-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 6px;
+  border-bottom: 1px solid var(--table-divider);
   text-align: left;
   vertical-align: middle;
 }
-.menu-card-table th:last-child,
-.menu-card-table td:last-child {
-  width: 1%;
-  white-space: nowrap;
-}
-.menu-card-table .pull-quantity {
-  width: 64px;
+.menu-card-table thead { background: var(--table-head-bg); }
+.menu-card-table .record-bubble { overflow-wrap: break-word; }
+.menu-card-table .menu-card-dietary { width: 28%; }
+.menu-card-table td.menu-card-dietary { color: var(--muted); font-size: 12px; }
+.menu-card-table .menu-card-servings,
+.menu-card-table .menu-card-end { width: 1%; white-space: nowrap; }
+.menu-card-table .pull-quantity { width: 64px; min-height: 34px; }
+.menu-card-table .btn-icon { width: 30px; min-height: 32px; padding: 6px; }
+.menu-card-under { display: none; margin: 3px 0 0 10px; color: var(--muted); font-size: 12px; }
+/* In a narrow card what a dish is safe for goes under its name, so the name
+   keeps the width. */
+@container event-tab-panel (max-width: 420px) {
+  .menu-card-table .menu-card-dietary { display: none; }
+  .menu-card-under { display: block; }
 }
 .menu-card-add {
   flex-wrap: wrap;
@@ -408,6 +446,12 @@
   align-items: center;
   gap: 8px;
 }
+/* The kitchen's fuller view: each course under its heading, then the add row and
+   the kitchen's tasks, each apart from the one before. */
+.kitchen-course { margin-top: 16px; }
+.kitchen-course > h3,
+.kitchen-tasks > h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.kitchen-tasks { margin-top: 20px; }
 /* The Menu card's × is quiet; Undo brings the dish back. */
 .prep-remove--quiet { color: var(--muted); }
 .prep-remove--quiet:hover { color: var(--text); }

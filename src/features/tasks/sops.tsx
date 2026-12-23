@@ -203,7 +203,7 @@ function NewSop() {
   const edit = {
     editing: true, dirty: false, saving,
     start: () => undefined,
-    cancel: async () => navigate("/sops"),
+    cancel: async () => { navigate("/sops"); return true; },
     submit,
     set: <K extends keyof SopDraft>(key: K, value: SopDraft[K]) => setDraft((current) => ({ ...current, [key]: value })),
     field: (key: string, required = false) => ({

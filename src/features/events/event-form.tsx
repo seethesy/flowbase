@@ -47,8 +47,7 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
   arrivalTime: event?.arrivalTime ?? null,
   // Edited in the Notes card, as rich text.
   paymentMethod: event?.paymentMethod ?? null,
-  // The salespeople, edited in the event page's Edit (the first
-  // is the lead salesperson). A new event leaves them out unless chosen, so
+  // The salespeople (the first is the lead salesperson). A new event leaves them out unless chosen, so
   // the API takes the client's salesperson.
   ...(event ? { salespeopleIds: event.salespeople?.map((person) => person.id) ?? (event.assignedSalespersonId ? [event.assignedSalespersonId] : []) } : {}),
   status: event?.status ?? "preparation",
@@ -100,8 +99,7 @@ export function EventTypePicker({ value, onChange, id }: { value: string; onChan
 
 // The New event form, on the shared add-form pieces: a Required box
 // (Title, Date, Start time) and an Optional group (Event type, Client,
-// Salespeople, End time, Venue, Address). Everything else (point of contact,
-// arrival, event details, areas) is set on the event page. The form has no
+// Salespeople, End time, Venue, Address). The form has no
 // status field: a new event starts Confirmed, an internal one too, and has
 // no lead.
 type Required = "title" | "date" | "startTime";
@@ -282,21 +280,20 @@ export function EventForm({ onClose, onSaved, initial }: {
             <AddressInput id="new-event-address" aria-label="Address" value={draft.address ?? ""} onChange={(value) => set("address", value)} />
           </AddField>
           <p className="new-event__note">{internal
-            ? <T id="events.new-event.starts-confirmed-internal">Status starts at Confirmed. Arrival time and the event details are set later on the event page.</T>
-            : <T id="events.new-event.starts-confirmed">Status starts at Confirmed. Point of contact, arrival time and the event details are set later on the event page.</T>}</p>
+            ? <T id="events.new-event.starts-confirmed-internal">Status starts at Confirmed.</T>
+            : <T id="events.new-event.starts-confirmed">Status starts at Confirmed. The point of contact is set later on the event page.</T>}</p>
         </OptionalGroup>
       </div>
     </FormDrawer>
   );
 }
 
-// The "Show on Marketing › Events" switch, on New event and in the
-// event page's Edit. The flag lists the event on that tab and adds its Poster
+// The "Show on Marketing › Events" switch on New event. The flag lists the event on that tab and adds its Poster
 // and Influencers cards; nothing else about the event changes.
-export function MarketingSwitch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
+function MarketingSwitch({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className="internal-switch" data-checked={checked || undefined}>
-      <RoundCheck role="switch" aria-label="Show on Marketing › Events" checked={checked} disabled={disabled}
+      <RoundCheck role="switch" aria-label="Show on Marketing › Events" checked={checked}
         onChange={(event) => onChange(event.target.checked)} />
       <span className="internal-switch__text">
         <strong><T id="events.marketing-switch.label">Show on Marketing › Events</T></strong>

@@ -33,6 +33,9 @@ export const eventStaffApi = {
     request(eventRosterSchema, role(eventId, roleId), "PATCH", input),
   removeRole: (eventId: string, roleId: string) =>
     request(eventRosterSchema, role(eventId, roleId, "archive"), "POST", {}),
+  // Undo of a removed role.
+  restoreRole: (eventId: string, roleId: string) =>
+    request(eventRosterSchema, role(eventId, roleId, "restore"), "POST", {}),
   setNotes: (eventId: string, notes: string) =>
     request(eventRosterSchema, `${at("events", eventId, "staffing")}/notes`, "PUT", { notes }),
   setProductionLeads: (eventId: string, input: ProductionLeadsInput) =>

@@ -1,8 +1,11 @@
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { hasDefaultTemplate, publishedTemplateVersion, templateVersionOwner } from "../settings/document-templates";
 import { rentalItems, writeLinkedFromProposal } from "../events/linked-inventory";
-import { checkEventDrinks, emptyValue as emptyEventDrinks, savedValue as savedEventDrinks, writeEventDrinks } from "../events/drinks";
-import { structuredDocumentSchema, structuredPricing, type StructuredDocument } from "../../../shared/structured-document";
+import { removedTabsOf } from "../events/event-tabs";
+import { changeTab } from "../events/event-tab-changes";
+import { eventOwnParts, unchangedOwnParts } from "./proposal-copy";
+import { checkEventDrinks, emptyValue as emptyEventDrinks, hasDrinks, savedValue as savedEventDrinks, writeEventDrinks } from "../events/drinks";
+import { structuredDocumentSchema, structuredPricing, type DocumentPart, type StructuredDocument } from "../../../shared/structured-document";
 import type { ProposalPricing } from "../../../shared/proposal-pricing";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
@@ -79,6 +82,10 @@ export const mayDeleteProposal = (actor: Actor, row: { assignedSalespersonId: st
   can(actor, "proposals.write") &&
   (isAdmin(actor) || (!!row.assignedSalespersonId && row.assignedSalespersonId === actor.userId));
 
+// A version's total; null while nothing on it has a price.
+export const pricedTotal = (pricing: ProposalPricing | null | undefined) =>
+  pricing && (pricing.totalCents > 0 || pricing.lines.some((line) => (line.unitPriceCents ?? 0) > 0)) ? pricing.totalCents : null;
+
 async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Promise<Proposal[]> {
   if (!rows.length) return [];
   const versionIds = rows
@@ -91,7 +98,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
     ),
     versionIds.length
       ? db
-          .select({ id: proposalVersions.id, number: proposalVersions.number, draft: proposalVersions.draft })
+          .select({ id: proposalVersions.id, number: proposalVersions.number, draft: proposalVersions.draft, pricing: proposalVersions.pricing })
           .from(proposalVersions)
           .where(inArray(proposalVersions.id, versionIds))
       : Promise.resolve([]),
@@ -122,6 +129,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
     currentVersion:
       (row.currentVersionId && numberOf.get(row.currentVersionId)?.number) ||
       null,
+    totalCents: pricedTotal(numberOf.get(row.currentVersionId ?? "")?.pricing),
     // The current version is a generated draft that isn't complete.
     unfinished: (() => {
       const draft = row.currentVersionId ? numberOf.get(row.currentVersionId)?.draft : null;
@@ -136,7 +144,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
 
 // The proposal as an audit snapshot: the salesperson by id, and when and how
 // its current version was sent.
-async function proposalSnapshot(db: DbLike, id: string) {
+export async function proposalSnapshot(db: DbLike, id: string) {
   const [row] = await db.select().from(proposals).where(eq(proposals.id, id));
   const [proposal] = await toProposals(db, [row]);
   const snapshot: Record<string, unknown> = {
@@ -149,6 +157,8 @@ async function proposalSnapshot(db: DbLike, id: string) {
   delete snapshot.leadStatus;
   delete snapshot.assignedSalesperson;
   delete snapshot.canDelete;
+  // Its version's, which has a history of its own.
+  delete snapshot.totalCents;
   return snapshot;
 }
 
@@ -403,19 +413,28 @@ export async function insertProposal(
     clientId: string | null;
     title: string;
     assignedSalespersonId: string | null;
+    // The new row's id, when its files are already stored under it.
+    id?: string;
   },
+  // "always": it becomes its lead's Active one, in place of the one before it.
+  // "first": only while the lead has no other proposal.
+  active: "always" | "first" = "always",
 ): Promise<string> {
-  // A new proposal becomes its lead's Active one. The lead
-  // row is locked so two new proposals can't both take it.
+  // The lead row is locked so two new proposals can't both take the Active mark.
   const [locked] = await tx.select({ id: leads.id }).from(leads).where(eq(leads.id, input.leadId)).for("update");
   if (!locked) throw notFound("Lead");
-  await tx.update(proposals).set({ active: false, updatedBy: actor?.userId ?? null })
-    .where(and(eq(proposals.leadId, input.leadId), eq(proposals.active, true)));
+  const [other] = active === "first"
+    ? await tx.select({ id: proposals.id }).from(proposals)
+      .where(and(eq(proposals.leadId, input.leadId), isNull(proposals.archivedAt))).limit(1)
+    : [];
+  if (!other)
+    await tx.update(proposals).set({ active: false, updatedBy: actor?.userId ?? null })
+      .where(and(eq(proposals.leadId, input.leadId), eq(proposals.active, true)));
   const [row] = await tx
     .insert(proposals)
     .values({
       ...input,
-      active: true,
+      active: !other,
       createdBy: actor?.userId ?? null,
       updatedBy: actor?.userId ?? null,
     })
@@ -435,17 +454,22 @@ export async function insertProposal(
   return row.id;
 }
 
+// The lead a new proposal is for, named by itself or by its event (an event made
+// without a lead, an internal one included, has no proposals).
+export async function leadForNewProposal(db: DbLike, actor: Actor, input: { leadId?: string; eventId?: string }) {
+  const leadId = input.leadId ?? (await findVisibleEvent(db, actor, input.eventId!)).leadId;
+  if (!leadId) throw new ApiError(400, "NO_LEAD", "This event has no lead, so it has no proposals.");
+  await requireVisibleProposalLead(db, actor, leadId).catch(() => { throw notFound("Lead"); });
+  return leadId;
+}
+
 export async function createProposal(
   db: Db,
   actor: Actor,
   env: Partial<Bindings>,
-  input: z.output<typeof proposalCreateSchema>,
+  input: Omit<z.output<typeof proposalCreateSchema>, "start">,
 ): Promise<ProposalDetail> {
-  // Named by its lead, or by the lead's event (an event made without a lead,
-  // an internal one included, has no proposals).
-  const leadId = input.leadId ?? (await findVisibleEvent(db, actor, input.eventId!)).leadId;
-  if (!leadId) throw new ApiError(400, "NO_LEAD", "This event has no lead, so it has no proposals.");
-  await requireVisibleProposalLead(db, actor, leadId).catch(() => { throw notFound("Lead"); });
+  const leadId = await leadForNewProposal(db, actor, input);
   const id = await db.transaction(async (tx) => {
     const lead = (await proposalLead(tx, leadId))!;
     const salesperson = salespersonFor(actor, input.assignedSalespersonId, lead.assignedSalespersonId);
@@ -515,7 +539,7 @@ export async function draftLeadProposals(db: Db, env: Partial<Bindings>, leadId:
 }
 
 // The same for the proposals of an event's lead, after a change on the event
-// that its proposals show (guest count, the Drinks card).
+// that its proposals show (guest count, the Drinks tab).
 export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, eventId: string) {
   const [event] = await db.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
   if (event?.leadId) await draftLeadProposals(db, env, event.leadId);
@@ -567,7 +591,7 @@ export async function updateProposal(
 // lead. Choosing a salesperson on a proposal writes the lead: the person
 // becomes its first salesperson; its other salespeople stay after them. The
 // lead's event shares the lead's list, so it takes the same.
-async function setProposalSalesperson(tx: DbLike, actor: Actor, leadId: string, salespersonId: string | null) {
+export async function setProposalSalesperson(tx: DbLike, actor: Actor, leadId: string, salespersonId: string | null) {
   const [lead] = await tx.select({ salesperson: leads.assignedSalespersonId }).from(leads)
     .where(eq(leads.id, leadId)).for("update");
   if (!lead || lead.salesperson === salespersonId) return;
@@ -623,12 +647,13 @@ export async function startProposalUpload(
   });
   const docx = input.docx ? stored("docx", input.docx) : null;
   const pdf = input.pdf ? stored("pdf", input.pdf) : null;
+  let document = input.document ?? null;
   // A structured version names the published template version it
   // was made from; that version must exist and match.
   let pricing: ProposalPricing | null = null;
-  if (input.document) {
-    const template = await publishedTemplateVersion(db, input.document.templateVersionId).catch(() => null);
-    if (!template || template.number !== input.document.templateVersion || template.templateId !== input.document.templateId)
+  if (document) {
+    const template = await publishedTemplateVersion(db, document.templateVersionId).catch(() => null);
+    if (!template || template.number !== document.templateVersion || template.templateId !== document.templateId)
       throw new ApiError(400, "VALIDATION_ERROR", "This document's template version wasn't found. Reload the editor and save again.");
     if (template.documentType !== "proposal")
       throw new ApiError(400, "VALIDATION_ERROR", "A proposal is made from a proposal template.");
@@ -637,12 +662,12 @@ export async function startProposalUpload(
     const owner = await templateVersionOwner(db, template.id);
     if (owner && owner !== actor.userId && !(await usedTemplateBefore(db, id, template.templateId)))
       throw new ApiError(400, "VALIDATION_ERROR", "This document's template version wasn't found. Reload the editor and save again.");
+    const [current] = proposal.currentVersionId
+      ? await db.select({ document: proposalVersions.document }).from(proposalVersions).where(eq(proposalVersions.id, proposal.currentVersionId))
+      : [];
     // An existing copy stays editable even after its source is archived.
-    const packages = input.document.catering.packages ?? [];
+    const packages = document.catering.packages ?? [];
     if (packages.length) {
-      const [current] = proposal.currentVersionId
-        ? await db.select({ document: proposalVersions.document }).from(proposalVersions).where(eq(proposalVersions.id, proposal.currentVersionId))
-        : [];
       const kept = new Set(current?.document?.catering?.packages?.map((pack) => pack.id));
       const added = packages.map((pack) => pack.id).filter((key) => !kept.has(key));
       if (added.length) {
@@ -655,7 +680,7 @@ export async function startProposalUpload(
     }
     // Its Rentals become the event's linked inventory items when the
     // version is saved, so each must be a live rental item, once.
-    const rentalIds = input.document.rentals.flatMap((line) => (line.itemId && line.quantity > 0 ? [line.itemId] : []));
+    const rentalIds = document.rentals.flatMap((line) => (line.itemId && line.quantity > 0 ? [line.itemId] : []));
     if (new Set(rentalIds).size !== rentalIds.length)
       throw new ApiError(400, "VALIDATION_ERROR", "List each rental item once.");
     const items = await rentalItems(db, rentalIds);
@@ -664,19 +689,21 @@ export async function startProposalUpload(
     // Its Drinks become the event's drinks when the version is saved (once the
     // lead has an event).
     const liveEventId = await liveEventOfLead(db, proposal.leadId);
-    if (input.document.eventDrinks)
-      await checkEventDrinks(db, liveEventId ? await savedEventDrinks(db, liveEventId) : emptyEventDrinks, input.document.eventDrinks);
+    document = { ...document, ownParts: liveEventId && current?.document ? unchangedOwnParts(structuredDocumentSchema.parse(current.document), document) : [] };
+    // Drinks it keeps to itself aren't written, so nothing on them is refused.
+    if (document.eventDrinks && !document.ownParts.includes("drinks"))
+      await checkEventDrinks(db, liveEventId ? await savedEventDrinks(db, liveEventId) : emptyEventDrinks, document.eventDrinks);
     const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
     const event = await proposalLead(db, proposal.leadId);
-    pricing = structuredPricing(input.document, input.document.adjustments ?? (breakdown?.kind === "breakdown" ? breakdown.adjustments : []), event?.guestCount ?? null);
+    pricing = structuredPricing(document, document.adjustments ?? (breakdown?.kind === "breakdown" ? breakdown.adjustments : []), event?.guestCount ?? null);
   }
   await db.insert(proposalVersions).values({
     id: versionId,
     proposalId: id,
     docx,
     pdf,
-    document: input.document ?? null,
-    templateVersionId: input.document?.templateVersionId ?? null,
+    document,
+    templateVersionId: document?.templateVersionId ?? null,
     pricing,
     createdBy: actor.userId,
     updatedBy: actor.userId,
@@ -956,15 +983,23 @@ export async function markProposalSent(tx: DbLike, actor: Actor, id: string, inp
 }
 
 // A structured proposal document's Rentals and Drinks, written to the event as
-// its linked inventory items and its Drinks card. Called when a version is
-// saved for a lead that has an event, and when a lead's event is made.
+// its linked inventory items and its Drinks tab. Called when a version is
+// saved for a lead that has an event, and when a lead's event is made. A part
+// the document keeps to itself (ownParts) leaves the event's own rows alone.
+// Drinks put a removed Drinks tab back on; a document without any leaves the
+// removed tab's rows as they are.
 export async function applyDocumentToEvent(tx: DbLike, actor: Actor, eventId: string, document: StructuredDocument) {
-  await writeLinkedFromProposal(tx, actor, eventId, document.rentals.flatMap((line) =>
-    line.itemId && line.quantity > 0
-      ? [{ itemId: line.itemId, quantity: line.quantity, unitPriceCents: line.unitPriceCents, note: line.details, source: line.source, generatedQuantity: line.generatedQuantity, associatedFrom: line.associatedFrom }]
-      : []));
-  if (document.eventDrinks) {
-    const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("update");
-    await writeEventDrinks(tx, actor, event, document.eventDrinks);
-  }
+  const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("update");
+  const eventOwn = document.ownParts.length ? await eventOwnParts(tx, eventId) : new Set();
+  const leaves = (part: DocumentPart) => document.ownParts.includes(part) && eventOwn.has(part);
+  if (!leaves("rentals"))
+    await writeLinkedFromProposal(tx, actor, eventId, document.rentals.flatMap((line) =>
+      line.itemId && line.quantity > 0
+        ? [{ itemId: line.itemId, quantity: line.quantity, unitPriceCents: line.unitPriceCents, note: line.details, source: line.source, generatedQuantity: line.generatedQuantity, associatedFrom: line.associatedFrom }]
+        : []));
+  if (!document.eventDrinks || leaves("drinks")) return;
+  const removed = (await removedTabsOf(tx, eventId)).has("drinks");
+  if (removed && !hasDrinks(document.eventDrinks)) return;
+  await writeEventDrinks(tx, actor, event, document.eventDrinks);
+  if (removed) await changeTab(tx, actor, eventId, "drinks", true);
 }

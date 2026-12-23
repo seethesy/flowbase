@@ -1618,6 +1618,55 @@
       "when": 1798010326285,
       "tag": "0230_flow_630_proposal_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1798010327285,
+      "tag": "0231_flow_1030_lead_service_style",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798010328285,
+      "tag": "0232_flow_1030_shared_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1798017463694,
+      "tag": "0233_flow_1036_menu_tabs",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1798018641209,
+      "tag": "0234_flow_1036_menu_tab_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798018662644,
+      "tag": "0235_flow_1037_pull_list_tabs",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1798019864374,
+      "tag": "0236_flow_1038_financials_card",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1798035723694,
+      "tag": "0237_flow_1054_lead_service_style",
+      "breakpoints": true
     }
   ]
 }

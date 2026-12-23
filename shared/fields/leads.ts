@@ -1,6 +1,7 @@
+import { can } from "../policy";
 import { canSeeField } from "../visibility";
 import { proposalPath } from "../proposals";
-import { leadChannelLabels } from "../leads";
+import { leadChannelLabels, leadOpens } from "../leads";
 import { pipelineLabels } from "../pipeline";
 import { nested, type SourceDef } from "./types";
 
@@ -12,8 +13,8 @@ export const leadFields: SourceDef = {
   readAction: "leads.read",
   listPath: "/api/leads",
   detailPath: (id) => `/api/leads/${encodeURIComponent(id)}`,
-  // A lead opens its own page.
-  recordRoute: (row) => (typeof row.id === "string" ? `/leads/${row.id}` : null),
+  // A lead opens its event once it has one, else its own page.
+  recordRoute: (row) => (typeof row.id === "string" ? leadOpens(row as Parameters<typeof leadOpens>[0]) : null),
   titleField: "name",
   relations: [
     {
@@ -81,13 +82,24 @@ export const leadFields: SourceDef = {
     // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
     { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
-    { key: "message", label: "Message", type: "text", editable: true },
+    { key: "foodServiceStyle", label: "Service style", type: "text", editable: true },
+    { key: "message", label: "Client notes", type: "text", editable: true },
     {
       key: "latestProposal",
       label: "Proposal",
       type: "link",
       href: (row) => {
         const proposal = row.latestProposal as { id?: string; eventId?: string } | null | undefined;
+        return proposal?.id ? proposalPath(proposal.id) : null;
+      },
+    },
+    {
+      key: "activeProposal",
+      label: "Active proposal",
+      type: "link",
+      read: (actor) => can(actor, "proposals.read"),
+      href: (row) => {
+        const proposal = row.activeProposal as { id?: string } | null | undefined;
         return proposal?.id ? proposalPath(proposal.id) : null;
       },
     },

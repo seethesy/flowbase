@@ -5,6 +5,7 @@ import { test, expect } from "../auth-fixture";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
+import { openLeadPage } from "../event-page";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -57,13 +58,13 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
   await expect(libraryDelete).toHaveClass(/btn-danger-outline/);
   await editorOpenFits(page, libraryDelete);
 
-  // The lead page's Proposal card; the event page's rows have no Delete.
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  const leadDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" });
-  await expect(leadDelete).toHaveClass(/btn-danger-outline/);
+  // The lead page's Proposals card.
+  await openLeadPage(page, fallGala().id);
+  const leadDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Proposal" });
+  await expect(leadDelete).toHaveClass(/btn-danger-ghost/);
   // It still asks first.
   await leadDelete.click();
-  await page.getByRole("button", { name: "Delete proposal" }).click();
+  await page.getByRole("button", { name: "Delete proposal", exact: true }).click();
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
 
   // Company settings › History: the row's Delete permanently is outlined; Clear history

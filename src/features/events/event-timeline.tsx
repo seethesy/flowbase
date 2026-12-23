@@ -76,10 +76,11 @@ const draftOf = (
     : null,
 });
 
+export const useEventTimeline = (eventId: string) =>
+  useResource(["event-timeline", eventId], () => eventTimelineApi.get(eventId));
+
 export function EventTimelineSection({ event }: { event: FlowEvent }) {
-  const timeline = useResource(["event-timeline", event.id], () =>
-    eventTimelineApi.get(event.id),
-  );
+  const timeline = useEventTimeline(event.id);
   const [error, setError] = useState("");
   const [form, setForm] = useState<
     { entry?: TimelineEntry; suggestion?: TimelineSuggestion } | null

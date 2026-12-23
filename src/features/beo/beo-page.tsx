@@ -16,7 +16,8 @@ import { cachedBeo, isNetworkError } from "../../offline/db";
 import { beoApi } from "../../services/beo";
 import { eventsApi } from "../../services/core";
 import { proposalsApi } from "../../services/proposals";
-import { ChangeLogCard, DocumentCard, DocumentFailed, DocumentLoading, notSet, useDocumentFacts, type DocumentFact } from "../sales/document-page";
+import { ChangeLogCard, DocumentCard, DocumentFailed, DocumentLoading } from "../sales/document-page";
+import { notSet, useRecordFacts, type RecordFact } from "../common/record-facts";
 import { LayoutPages, useDocumentLayout } from "../documents/render/document-preview";
 import { RecordHeaderActions, type MoreItems } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
@@ -35,7 +36,7 @@ export const beoEditorPath = (eventId: string, beoId: string) => `/events/${even
 
 const proposalIdOf = (url: string | null | undefined) => url?.match(/^\/proposals\/([^/?#]+)/)?.[1] ?? null;
 
-const factLabels: Record<DocumentFact, ReactNode> = {
+const factLabels: Record<RecordFact, ReactNode> = {
   event: <T id="beo-page.glance.event">Event</T>,
   client: <T id="beo-page.glance.client">Client</T>,
   date: <T id="beo-page.glance.date">Date</T>,
@@ -67,7 +68,7 @@ export function BeoPage() {
   const docs = useResource(["event-docs", id], () => eventsApi.docs(id));
   const proposalId = proposalIdOf(docs.data?.proposal.url);
   const proposal = useResource(["proposal", proposalId ?? ""], () => proposalsApi.get(proposalId!), { enabled: Boolean(proposalId) });
-  const facts = useDocumentFacts({ event: event.data });
+  const facts = useRecordFacts({ event: event.data });
   const [error, setError] = useState("");
   const [importing, setImporting] = useState(false);
   const [deleting, setDeleting] = useState(false);

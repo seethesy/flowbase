@@ -5,6 +5,7 @@ import { test, expect } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEvent, editEvent } from "../event-page";
+import { openEventWithRecordCard } from "../settings/page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
@@ -54,9 +55,8 @@ test("filters the staff directory by position and exports the filtered list", as
   expect(lines.join("\n")).not.toContain(driver.email);
 });
 
-// The New event form has no list fields any more, so the list is
-// checked where its field is edited: the event page's Edit, whose
-// Event details has Service type.
+// The New event form has no list fields, so the list is checked where its field
+// is edited: a card an Admin added to the event page, in the page's Edit.
 test("a list value Admin adds in Settings is offered in the event page's Edit, and archiving removes it", async ({
   page,
 }) => {
@@ -70,7 +70,7 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
     page.getByRole("list", { name: "Service types" }).getByText("Drop-off"),
   ).toBeVisible();
 
-  await page.goto(`/#/events/${fallGala().id}`);
+  await openEventWithRecordCard(page, fallGala().id, "Service", ["serviceType"]);
   await editEvent(page);
   await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "Service type", exact: true }))).toEqual(["—", "Full Service", "Drop-off"]);
   await cancelEvent(page);

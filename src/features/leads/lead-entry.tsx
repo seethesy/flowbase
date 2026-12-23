@@ -1,6 +1,6 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useId, useState, type ReactNode } from "react";
-import { BUDGET_MAX, SOCIAL_HANDLE_MAX, defaultLeadSources, leadEventTypeOptions, socialLeadSources, type Lead } from "../../../shared/leads";
+import { BUDGET_MAX, SOCIAL_HANDLE_MAX, defaultLeadSources, leadEventTypeOptions, leadOpens, socialLeadSources, type Lead } from "../../../shared/leads";
 import { leadsApi } from "../../services/leads";
 import { useBusinessSettings } from "../../services/settings";
 import { AddField, created, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
@@ -98,7 +98,7 @@ export function NewLeadForm({
       return created({
         lead: <T id="lead-entry.new-lead-form.lead-added">Lead added</T>,
         name: lead.name,
-        href: `/leads/${lead.id}`,
+        href: leadOpens(lead),
         id: lead.id,
         done: () => { onCreated(lead); onClose(); },
       });

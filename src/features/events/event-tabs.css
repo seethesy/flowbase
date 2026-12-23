@@ -1,0 +1,36 @@
+/* The Menu and Pull List cards' row of tabs, with the open tab's menu beside it
+   and Add after the last one. It scrolls inside the card when it doesn't fit. */
+.event-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.event-tabs__list { display: contents; }
+.event-tabs [role="tab"] {
+  flex: none;
+  padding: 10px 8px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.event-tabs [role="tab"]:hover { color: var(--text); }
+.event-tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--primary);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.event-tabs [role="tab"]:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; border-radius: 6px; }
+.event-tabs__menu, .event-tabs__add { display: inline-flex; flex: none; align-items: center; }
+.event-tabs__menu .fb-select { min-height: 24px; padding: 2px 6px; }
+.event-tabs__menu .fb-select__chevron { display: none; }
+.event-tab-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+.event-tab-actions:empty { display: none; }
+@media (max-width: 640px) {
+  .event-tabs [role="tab"] { min-height: 44px; }
+  .event-tabs__menu .fb-select, .event-tabs__add .fb-select { min-height: 36px; }
+}
+.event-tab-panel { container: event-tab-panel / inline-size; }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, ConfirmationDialog } from "../../components/shared";
-import { T } from "../../app/copy";
+import { T, useCopy } from "../../app/copy";
 import { proposalsApi } from "../../services/proposals";
 
 // Delete on a proposal, behind a confirm dialog naming it. Shown only
@@ -11,18 +11,28 @@ import { proposalsApi } from "../../services/proposals";
 export function DeleteProposalButton({
   proposal,
   onDeleted,
+  icon = false,
 }: {
   proposal: { id: string; title: string; canDelete: boolean };
   onDeleted: () => void;
+  // Just the red trash can, named on hover: a row of a lead's Proposals card.
+  icon?: boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const iconName = useCopy("proposals.delete.icon", "Delete Proposal");
   if (!proposal.canDelete) return null;
   // Clicks and keys (also from the dialog, a portal) stay out of an openable row.
   return <span className="proposal-delete" onClick={(event) => event.stopPropagation()}
     onKeyDown={(event) => event.stopPropagation()}>
-    <Button variant="destructive-outline" aria-label={`Delete ${proposal.title}`} onClick={() => setConfirming(true)}>
-      <Trash2 size={14} aria-hidden /><T id="proposals.delete.button">Delete</T>
-    </Button>
+    {icon ? (
+      <Button variant="destructive-ghost" size="icon" aria-label={iconName} title={iconName} onClick={() => setConfirming(true)}>
+        <Trash2 size={16} aria-hidden />
+      </Button>
+    ) : (
+      <Button variant="destructive-outline" aria-label={`Delete ${proposal.title}`} onClick={() => setConfirming(true)}>
+        <Trash2 size={14} aria-hidden /><T id="proposals.delete.button">Delete</T>
+      </Button>
+    )}
     {confirming && <DeleteProposalDialog proposal={proposal} onClose={() => setConfirming(false)} onDeleted={onDeleted} />}
   </span>;
 }

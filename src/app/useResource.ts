@@ -6,6 +6,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { askedFor, BACKGROUND_FLOOR_MS, loadingFor, noteRefetch } from "./refetch-causes";
+import { useLoadMeta } from "./background-data";
 import { DEFAULT_STALE_MS, queryClient, REFERENCE_STALE_MS } from "./queryClient";
 import { ApiRequestError } from "../services/core";
 
@@ -72,6 +73,7 @@ export function useResource<T>(
 ) {
   const { expiresAt } = options;
   const hash = hashKey(key);
+  const meta = useLoadMeta();
   // Milliseconds until the loaded data should be renewed; undefined when it
   // doesn't expire.
   const renewIn = (stored: unknown) => {
@@ -90,7 +92,7 @@ export function useResource<T>(
         return data === undefined ? nothing : data;
       },
       staleTime: expiresAt
-        ? (cached: Cached) => renewIn(cached.state.data) ?? 0
+        ? (cached: Cached) => renewIn(cached.state.data) ?? DEFAULT_STALE_MS
         : options.reference
           ? REFERENCE_STALE_MS
           : // Spelled out: an explicit undefined would override the client's
@@ -98,6 +100,7 @@ export function useResource<T>(
             DEFAULT_STALE_MS,
       placeholderData: options.keepPrevious ? keepPreviousData : undefined,
       enabled: options.enabled,
+      meta,
     },
     queryClient,
   );
@@ -164,6 +167,11 @@ export function useResource<T>(
     // Shows a value the API just returned (after a save) without refetching.
     replace: (value: T) => {
       queryClient.setQueryData(key, value === undefined ? nothing : value);
+    },
+    // Changes part of the copy there is when it is called, which may be newer
+    // than the `data` a handler started from. Does nothing before the first load.
+    update: (change: (current: T) => T) => {
+      queryClient.setQueryData(key, (stored: unknown) => (stored === undefined || stored === nothing ? stored : change(stored as T)));
     },
   };
 }

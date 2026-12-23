@@ -114,9 +114,9 @@ describe("live-edit editability coverage", () => {
     expect(keys.filter((key) => !(key in layoutTables) && !(key in fixedTables))).toEqual([]);
   });
 
-  it("makes the record-list cards on the dashboard, an event and a client editable", () => {
+  it("makes the record-list cards on the dashboard and a client editable", () => {
     for (const key of ["dashboard.home/my-leads", "dashboard.home/my-tasks", "dashboard.home/all-tasks", "dashboard.home/upcoming-events",
-      "dashboard.home/working-staff", "clients.detail/events", "events.operations/tasks", "events.detail/proposal"])
+      "dashboard.home/working-staff", "clients.detail/events"])
       expect(key in builtinCards, key).toBe(true);
     expect(blockParts["calendar.page/events"].tables).toEqual(["events.event-table"]);
     expect(blockParts["sales.pipeline/lead-table"].tables).toEqual(["leads.inbox.table"]);
@@ -152,8 +152,8 @@ describe("live-edit editability coverage", () => {
   });
 
   it("makes the record pages' cards cards of parts", () => {
-    for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/history", "events.detail/lead", "leads.detail/salesperson",
-      "events.activity/history", "clients.detail/files", "venues.detail/floor-plans", "staff.detail/staff-notes", "tasks.detail/notes",
+    for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/tasks", "leads.detail/details",
+      "leads.detail/history", "clients.detail/files", "venues.detail/floor-plans", "staff.detail/staff-notes", "tasks.detail/notes",
       "sops.detail/procedure", "recipes.detail/method", "inventory.detail/photos", "proposals.detail/document", "proposals.editor/document",
       "notes.doc/note", "notes.list/notes-list", "documents.overview/pinned-note", "staffing.schedule/pinned-note",
       // The Marketing tabs' notes, on Marketing › Notes.
@@ -163,10 +163,10 @@ describe("live-edit editability coverage", () => {
     expect(blockPartKind("notes.doc", "note")).toBe("notes");
   });
 
-  it("makes the BEO, closeout and payments cards cards of parts", () => {
-    for (const key of ["events.detail/rental-pull-list", "events.detail/bar-pull-list", "events.operations/trucks",
+  it("makes the BEO, closeout and Financials cards cards of parts", () => {
+    for (const key of ["events.detail/pull-list", "events.operations/timeline",
       "beo.structured/sections", "beo.structured/head", "events.closeout/finish", "events.closeout/pull-list",
-      "events.timeline/timeline", "events.trucks/assignments", "events.payments/summary", "events.payments/received",
+      "events.timeline/timeline", "events.trucks/assignments", "events.detail/financials",
       "inventory.detail/planning", "inventory.detail/stock", "calendar.page/calendar", "production.overview/days"])
       expect(partBlocks[key], key).toBeTruthy();
     expect(blockPartKind("clients.list", "no-such-card")).toBeNull();

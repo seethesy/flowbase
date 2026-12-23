@@ -1,5 +1,6 @@
-/* Event payments. Shared tokens and components stay in
+/* Payment History on the event's Financials card, and its two forms. Shared tokens and components stay in
    src/styles/globals.css. */
+.payment-history { min-width: 0; container: payment-history / inline-size; }
 .payments-summary {
   display: flex;
   flex-wrap: wrap;
@@ -13,7 +14,9 @@
 .payments-overdue {
   padding: 8px 10px;
   border-radius: 6px;
-  margin: 8px 0;
+  margin: 0 0 12px;
+  background: var(--tone-error-bg);
+  color: var(--error);
   font-weight: 600;
 }
 .payments-table {
@@ -27,8 +30,57 @@
   padding: 6px 8px;
   overflow-wrap: anywhere;
 }
-.payments-table tr.overdue td {
+.payments-table th {
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
   font-weight: 600;
+}
+.payments-table td { border-bottom: 1px solid var(--table-divider); }
+.payments-table tr.overdue td { font-weight: 600; }
+.payments-table tr.overdue td:first-child { color: var(--error); }
+.payments-table tr.overdue .status-pill { margin-left: 4px; }
+.payments-table .payments-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.payments-reference { display: block; font-weight: 400; }
+.payments-actions { white-space: nowrap; }
+.payments-actions > * { vertical-align: middle; }
+.payments-actions > * + * { margin-left: 6px; }
+.payments-table .payments-actions { text-align: right; }
+.payments-paid {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.payments-paid li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+/* In a narrow card each payment is two lines: its date and amount, what it is
+   for and how it was paid, then who recorded it. */
+@container payment-history (max-width: 560px) {
+  .payments-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .payments-table,
+  .payments-table tbody { display: block; }
+  .payments-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--table-divider);
+  }
+  .payments-table td { padding: 0; border: 0; }
+  .payments-table td:nth-child(1) { order: 1; font-weight: 600; }
+  .payments-table .payments-amount { order: 2; }
+  .payments-table td:nth-child(2) { order: 3; }
+  .payments-table td:nth-child(3) { order: 4; text-align: right; }
+  .payments-table .payments-recorder { order: 5; color: var(--muted); align-self: center; }
+  .payments-table .payments-actions { order: 6; }
 }
 .payments-suggestions ul {
   list-style: none;
@@ -48,13 +100,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 12px 0 6px;
+  margin: 0 0 var(--space-3);
 }
 .payments-subhead h3 {
   margin: 0;
 }
 
-/* Record payment, on the shared add-form pieces: fields two up (one
+/* Record Payment, on the shared add-form pieces: fields two up (one
    column on a phone). */
 .payment-form .payment-form__row {
   display: grid;

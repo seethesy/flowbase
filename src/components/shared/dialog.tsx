@@ -111,8 +111,9 @@ export type ConfirmOptions = {
   tone?: DialogTone;
   // An optional text box under the body (promptDialog). Its label
   // names it; it may be left empty unless it is `required`, when the confirm
-  // button waits for it.
-  input?: { label: ReactNode; ariaLabel: string; maxLength?: number; required?: boolean };
+  // button waits for it. `line` is a one-line box, which Enter confirms, and
+  // `value` what it starts with.
+  input?: { label: ReactNode; ariaLabel: string; maxLength?: number; required?: boolean; line?: boolean; value?: string };
 };
 type Question = { id: number; options: ConfirmOptions; answer: (ok: boolean, text: string) => void };
 
@@ -177,10 +178,10 @@ export function ConfirmHost() {
   const question = list[0];
   // The question stays drawn while it closes, so its words don't blank out.
   const [shown, setShown] = useState<Question | undefined>(question);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(question?.options.input?.value ?? "");
   if (question && question !== shown) {
     setShown(question);
-    setText("");
+    setText(question.options.input?.value ?? "");
   }
   const current = question ?? shown;
   if (!current) return null;
@@ -215,8 +216,16 @@ export function ConfirmHost() {
       {options.input && (
         <label className="app-dialog-field">
           <span>{options.input.label}</span>
-          <textarea aria-label={options.input.ariaLabel} rows={3} maxLength={options.input.maxLength} required={options.input.required} autoFocus
-            value={text} onChange={(event) => setText(event.target.value)} />
+          {options.input.line ? (
+            <input aria-label={options.input.ariaLabel} maxLength={options.input.maxLength} required={options.input.required} autoFocus
+              value={text} onChange={(event) => setText(event.target.value)} onFocus={(event) => event.target.select()}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (text.trim() || !options.input?.required) answer(true);
+              }} />
+          ) : <textarea aria-label={options.input.ariaLabel} rows={3} maxLength={options.input.maxLength} required={options.input.required} autoFocus
+            value={text} onChange={(event) => setText(event.target.value)} />}
         </label>
       )}
     </Dialog>

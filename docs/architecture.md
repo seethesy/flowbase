@@ -187,6 +187,12 @@ An open screen shows another user's committed change without navigating.
   missed meanwhile (or everything, with no Realtime) refetch once when the tab is
   shown again. Cached data counts as fresh for 30 s (`staleTime`), so returning to
   a screen within 30 s makes no request unless a ping or a save covered it.
+- **Loaded ahead.** An event's page and its Operations page load together
+  (`src/features/events/loaded-event-pages.tsx`, [Core records](features/core-records.md)).
+  Hooks under `BackgroundData` (`src/app/background-data.ts`) load and follow data
+  no page on screen has asked for: it runs no loading bar and never holds back a
+  page change. `lazyPage(...).preload()` fetches a page's code ahead, and a page
+  whose code is there draws at once.
 - **Access changes.** A `users` ping (or one without areas) re-reads
   `/api/auth/me`, and a `settings` ping (roles and permissions) re-reads the
   permissions matrix. A changed role or employment type refetches every cached

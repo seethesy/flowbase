@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { mayRespondToReadiness, mayViewAllProduction } from "../../../shared/policy";
 import type { ReadinessCheck } from "../../../shared/readiness";
 import type { z } from "zod";
@@ -17,6 +18,7 @@ import { resource } from "../../readiness/resource";
 import { responsibility } from "../../readiness/responsibility";
 import { schedule } from "../../readiness/schedule";
 import type { ReadinessFacts } from "../../readiness/types";
+import { pullLineKept, tabKept } from "./event-tabs";
 
 export async function getReadiness(db: DbLike, actor: Actor, eventId: string, now = new Date()): Promise<ReadinessCheck[]> {
   const checks = (await getReadinessForEvents(db, actor, [eventId], now)).get(eventId);
@@ -54,7 +56,7 @@ export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: 
     db.select({ id: kitchenMenuLines.id, eventId: kitchenMenus.eventId, name: recipes.name, yieldServings: recipes.yieldServings })
       .from(kitchenMenuLines).innerJoin(kitchenMenus, eq(kitchenMenus.id, kitchenMenuLines.menuId))
       .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
-      .where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenuLines.archivedAt), isNull(kitchenMenus.archivedAt))),
+      .where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenuLines.archivedAt), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
     eventsProposalLines(db, ids),
     db.select().from(readinessResponses).where(and(inArray(readinessResponses.eventId, ids), isNull(readinessResponses.archivedAt))),
     db.select({ value: settings.value }).from(settings).where(eq(settings.key, "defaults")),
@@ -68,7 +70,7 @@ export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: 
     name: pullListLines.name, quantity: pullListLines.quantity,
     ratio: allInventoryItems.ratioQuantity, basis: allInventoryItems.ratioBasis })
     .from(pullListLines).leftJoin(allInventoryItems, eq(allInventoryItems.id, pullListLines.itemId))
-    .where(and(inArray(pullListLines.pullListId, pullIds), isNull(pullListLines.archivedAt))) : [];
+    .where(and(inArray(pullListLines.pullListId, pullIds), isNull(pullListLines.archivedAt), pullLineKept)) : [];
   const defaults = businessDefaultsSchema.parse(settingRows[0]?.value ?? {});
   const today = utcToBusinessTime(now).date;
   const names = new Map(peopleRows.map((person) => [person.id, person.name]));
@@ -85,7 +87,8 @@ export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: 
     const facts: ReadinessFacts = { eventTitle: event.title, guestCount: event.guestCount, tasks: [...taskMap.values()],
       pull: pull ? { id: pull.id, scheduledAt: pull.scheduledAt?.toISOString() ?? null,
         updatedAt: pull.updatedAt.toISOString(), lines: pullLines } : null,
-      trucks: truckRows.filter(({ assignment }) => assignment.eventId === eventId)
+      // A truck's loaders and conflicts are settled on the event's Truck Log card.
+      trucks: truckRows.filter(({ assignment }) => EVENT_STOCK_CARDS_ON && assignment.eventId === eventId)
         .map(({ assignment, name }) => ({ id: assignment.id, name, loaderIds: assignment.loaderIds, conflictMessage: assignment.conflictMessage })),
       slots: slotRows.filter((slot) => slot.eventId === eventId)
         .map((slot) => ({ id: slot.id, position: slot.position, assigneeId: slot.assigneeId })),

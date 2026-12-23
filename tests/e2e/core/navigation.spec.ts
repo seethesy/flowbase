@@ -2,9 +2,9 @@ import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { glanceTile } from "../event-page";
 import { fallGala, juniper, lead } from "../fixtures";
-import { eq } from "drizzle-orm";
-import { invoices, leads, proposals } from "../../../worker/db/schema";
+import { invoices, proposals } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -66,6 +66,8 @@ databaseTest("a salesperson sees every heading and all five Sales tabs", async (
 });
 
 test("Sales opens on Pipeline, and each of its pages marks its own tab", async ({ page, isMobile }) => {
+  const maya = lead({ name: "Maya Ortiz" });
+  await seedLeads([maya]);
   await seedProposal();
   await page.goto("/");
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
@@ -74,7 +76,7 @@ test("Sales opens on Pipeline, and each of its pages marks its own tab", async (
   await expect(tabs(page, "Sales")).toHaveText(salesTabs);
   for (const [path, tab] of [
     ["/sales/pipeline", "Pipeline"], ["/leads", "Leads"], ["/proposals", "Proposals"], ["/sales/invoices", "Invoices"], ["/sales/time-tracking", "Time Tracking"],
-    [`/leads/${leadIdOf(fallGala().id)}`, "Leads"], [`/proposals/${proposalId}`, "Proposals"],
+    [`/leads/${maya.id}`, "Leads"], [`/proposals/${proposalId}`, "Proposals"],
   ]) {
     await page.goto(`/#${path}`);
     await expect(markedTabs(page), path).toHaveText([tab]);
@@ -271,7 +273,7 @@ test("a record page's breadcrumb is the same from its list and from a link on an
   const fromList = await crumbText(crumbs);
   // The client from its event's page: the same crumbs; the back link names the event.
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.locator('[data-block-id="client"]').getByRole("link", { name: "Juniper & Co.", exact: true }).click();
+  await glanceTile(page, "client").getByRole("link", { name: "Juniper & Co.", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   await expect(crumbs).toHaveText(clientCrumbs);
@@ -289,25 +291,25 @@ test("a record page's breadcrumb is the same from its list and from a link on an
   expect(await crumbText(crumbs)).toBe(direct);
 });
 
-test("after opening an event from its lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
+test("from the Lead chip and back, the event's back link still leads where it did", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  // A Pending event and the lead it was made from, the lead under its own name.
+  // A Pending event and the lead it was made from: one name for both.
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   const leadId = leadIdOf(fallGala().id);
-  const leadName = "Synthetic Ada Park";
-  await browserDb((db) => db.update(leads).set({ name: leadName }).where(eq(leads.id, leadId)));
-  await page.goto(`/#/leads/${leadId}`);
-  await expect(page.getByRole("heading", { name: leadName, level: 1 })).toBeVisible();
-  // The lead's page names its event; Open event goes to the event page.
-  await page.locator(".lead-event-banner").getByRole("link", { name: "Open event" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
-  const back = page.locator("#main-content .back-link").first();
-  await expect(back).toHaveText(new RegExp(`^← ${leadName}`));
-  // The breadcrumb still says where the event lives.
-  await expect(crumbsOf(page)).not.toContainText(leadName);
-  await back.click();
+  await page.goto(`/#/clients/${juniper().id}`);
+  await page.locator("#main-content").getByRole("link", { name: "Fall gala" }).first().click();
+  const chip = page.locator('.at-a-glance [data-glance="lead"]').getByRole("link");
+  await chip.click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadId}$`));
+  // The lead page's back link leads to its event.
+  const back = page.locator("#main-content .back-link").first();
+  await expect(back).toHaveText("← Fall gala");
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
+  await expect(back).toHaveText(`← ${juniper().name}`);
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
 });
 
 test("at 1280×800 the proposal editor's breadcrumb fits on one line, clear of the search box", async ({ page, isMobile }) => {

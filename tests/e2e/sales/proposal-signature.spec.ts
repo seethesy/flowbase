@@ -130,7 +130,7 @@ test("with no client email there is no Send for signature", async ({ page }) => 
   await seed(page);
   await browserDb((db) => db.update(clientContacts).set({ email: "" }).where(eq(clientContacts.clientId, juniper().id)));
   await open(page);
-  await expect.poll(() => optionTexts(more(page))).toEqual(["Upload new version", "Delete"]);
+  await expect.poll(() => optionTexts(more(page))).toEqual(["Upload new version", "History", "Delete"]);
 });
 
 databaseTest("a salesperson has no Send for signature", async ({ page }) => {

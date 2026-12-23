@@ -1,0 +1,1 @@
+{ "kind": "Improved", "text": "Picking a venue in a proposal's Details now brings its address, and saving a detail there keeps what someone else changed on the lead meanwhile.", "area": "Leads", "keys": ["FLOW-1054"] }

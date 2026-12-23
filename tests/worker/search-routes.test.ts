@@ -18,8 +18,8 @@ it("answers 401 without a signed-in user", async () => {
 
 it("opens each result type at its record's screen", () => {
   expect(searchResultPath("client", id)).toBe(`/clients/${id}`);
-  // A lead is an Events record and opens the Event page.
-  expect(searchResultPath("lead", id)).toBe(`/events/${id}`);
+  // Its own page; the search answers its event's page once it has one.
+  expect(searchResultPath("lead", id)).toBe(`/leads/${id}`);
   expect(searchResultPath("event", id)).toBe(`/events/${id}`);
   expect(searchResultPath("venue", id)).toBe(`/venues/${id}`);
   expect(searchResultPath("item", id)).toBe(`/inventory/${id}`);

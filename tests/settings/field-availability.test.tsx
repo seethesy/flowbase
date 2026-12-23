@@ -96,11 +96,11 @@ describe("field availability", () => {
       fieldBoxes: { "event-facts": { boxes: [box("guestCount", 0), box("source", 1), box("lostReason", 2)] } },
       tables: {},
     } as unknown as LayoutDoc;
-    expect(layoutProblems("events.detail", saved).map((problem) => problem.message)).toEqual(expect.arrayContaining([`Unknown field "source".`]));
+    expect(layoutProblems("events.detail", saved).map((problem) => problem.message)).toEqual(expect.arrayContaining([`Unknown glance field "source".`]));
     const read = withoutRemovedFields("events.detail", saved);
     expect(read.glance).toEqual(["status", "date"]);
     expect(read.fieldBoxes["event-facts"].boxes.map((each) => each.field)).toEqual(["guestCount"]);
-    expect(layoutProblems("events.detail", read).filter((problem) => /Unknown/.test(problem.message))).toEqual([]);
+    expect(layoutProblems("events.detail", read).filter((problem) => /Unknown field "/.test(problem.message))).toEqual([]);
     // A lead's own layouts keep the field.
     expect(removedFields.leads).toBeUndefined();
   });

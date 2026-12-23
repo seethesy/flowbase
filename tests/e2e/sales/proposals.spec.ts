@@ -1,25 +1,26 @@
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
+import { glanceTile, openLeadPage } from "../event-page";
 import { browserDb, leadIdOf, seedRecords } from "../database";
+import { createProposal, openCreateProposal, proposalsCard, submitProposal } from "../create-proposal";
 import { proposals } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { DOCX_TYPE, docxExportHint } from "../../../shared/proposals";
 
-// Proposals on the lead page's Proposal card, on the real Worker and database:
+// Proposals on the lead page's Proposals card, on the real Worker and database:
 // create one (it has no status of its own, for anyone), refuse a file that isn't
 // a .docx or PDF before anything is sent, and see its lead's status on the lead only.
 
 test("makes a proposal with no status of its own, and refuses a file it can't read", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await expect(page.getByRole("heading", { name: "Proposal", exact: true })).toBeVisible();
+  await openLeadPage(page, fallGala().id);
+  await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toBeVisible();
   await expect(page.getByText("No proposal yet.")).toBeVisible();
 
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const form = page.getByRole("dialog", { name: "New proposal" });
-  await expect(form.getByLabel("Title *")).toHaveValue("Fall gala");
-  await form.getByLabel("Title *").fill("Gala dinner");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  const form = await openCreateProposal(page);
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Fall gala");
+  await form.getByLabel("Title", { exact: true }).fill("Gala dinner");
+  await submitProposal(page);
 
   // A new proposal opens on its own page.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
@@ -59,15 +60,15 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
     for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles"])
       await expect(page.locator(`${part} ${status}`)).toHaveCount(0);
-    // The lead's and the event's proposal cards.
-    await page.goto(`/#/leads/${leadId}`);
-    const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Proposal", exact: true }) });
+    // The lead's proposal card and the event's At a glance.
+    await openLeadPage(page, fallGala().id);
+    const card = proposalsCard(page);
     await expect(card).toContainText("Gala proposal");
     await expect(card.locator(status)).toHaveCount(0);
     await page.goto(`/#/events/${fallGala().id}`);
-    const row = page.getByRole("listitem", { name: "Gala proposal" });
-    await expect(row).toBeVisible();
-    await expect(row.locator(status)).toHaveCount(0);
+    const tile = glanceTile(page, "proposal");
+    await expect(tile.getByRole("link", { name: "Gala proposal" })).toBeVisible();
+    await expect(tile.locator(status)).toHaveCount(0);
     // Sales › Proposals: no status on a row; the filter is the lead's.
     await page.goto("/#/proposals");
     const files = page.getByRole("table", { name: "Proposal files" });
@@ -93,11 +94,8 @@ test("a version upload that can't reach storage shows the storage message", asyn
         uploads: [{ name: "docx", url: `${url.origin}/storage-mock/proposal.docx`, headers: { "Content-Type": DOCX_TYPE } }] } });
     return route.fulfill({ json: { id: versionId, cancelled: true } });
   });
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title *").fill("Storage check");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  await openLeadPage(page, fallGala().id);
+  await createProposal(page, "Storage check");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const drawer = page.locator("#main-content");
   await drawer.getByLabel("Upload version (.docx or PDF)").setInputFiles({

@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { DbLike } from "../../db/client";
 import { beos, consumableAllocations, eventRequirements, pullListLines, pullLists, truckAssignments } from "../../db/schema";
+import { pullLineKept } from "./event-tabs";
 
 export type RefreshableOutput = "requirements" | "order_list" | "beo" | "truck_log";
 
@@ -21,7 +22,7 @@ export async function planningOutputSnapshot(db: DbLike, eventId: string, kind: 
   }
   const assignments = await db.select().from(truckAssignments).where(and(eq(truckAssignments.eventId, eventId), isNull(truckAssignments.archivedAt)));
   const [pull] = await db.select({ id: pullLists.id }).from(pullLists).where(eq(pullLists.eventId, eventId));
-  const lines = pull ? await db.select().from(pullListLines).where(and(eq(pullListLines.pullListId, pull.id), isNull(pullListLines.archivedAt))) : [];
+  const lines = pull ? await db.select().from(pullListLines).where(and(eq(pullListLines.pullListId, pull.id), isNull(pullListLines.archivedAt), pullLineKept)) : [];
   return Object.fromEntries([
     ...assignments.map((row) => [`truck:${row.truckId}`, `${row.departsAt.toISOString()}–${row.returnsAt.toISOString()}, driver ${row.driverId ?? "unassigned"}`] as const),
     ...lines.map((row) => [`line:${row.id}`, `${row.name}: ${row.truckId ?? "unassigned"}`] as const),

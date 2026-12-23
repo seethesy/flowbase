@@ -11,8 +11,8 @@ import type { Actor, Role } from "../../../shared/access";
 import type { Lead } from "../../../shared/leads";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 
-// Field boxes and the record's own data: hiding a box never
-// changes stored data, and a field added as a box can be edited.
+// A page's shown fields and the record's own data: hiding a field never
+// changes stored data, and a shown field can be edited.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -46,23 +46,9 @@ const admin = signedInAs(people.admin, "admin");
 const sam = signedInAs(people.sam, "salesperson");
 const kitchen = signedInAs(people.kitchen, "kitchen_lead");
 
-const box = (id: string, field: string, index: number) => ({
-  id,
-  kind: "field" as const,
-  field,
-  x: (index % 2) * 6,
-  y: Math.floor(index / 2) * 2,
-  w: 6,
-  h: 2,
-});
-// The Event page's facts without Source. A lead is an Events record and opens
-// the Event page, so its layout is the Event page's.
-const withoutSource: LayoutDoc = {
-  ...emptyLayout(),
-  fieldBoxes: {
-    "event-facts": { boxes: ["title", "status", "date", "eventType", "guestCount"].map((field, i) => box(`field-${i + 1}`, field, i)) },
-  },
-};
+// The event page's At a glance without Source. A lead is an Events record, so
+// its page's facts come from the same data.
+const withoutSource: LayoutDoc = { ...emptyLayout(), glance: ["status", "date", "eventType", "guestCount"] };
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
@@ -109,7 +95,7 @@ it("saving a layout that hides Source never changes the lead's stored data", asy
   expect((await (await admin("GET", `/api/leads/${lead.id}`)).json()) as Lead).toEqual(lead);
 });
 
-it("a field added as a box (Guests) can be changed through the lead update", async () => {
+it("a shown field (Guests) can be changed through the lead update", async () => {
   const lead = await newLead();
   const changed = await admin("PUT", `/api/leads/${lead.id}`, { guestCount: 75 });
   expect(changed.status).toBe(200);

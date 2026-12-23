@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
-import { fallGala, juniper } from "../fixtures";
-import { browserDb, leadIdOf, seedRecords } from "../database";
+import { fallGala, juniper, lead } from "../fixtures";
+import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
+import { openLeadPage } from "../event-page";
 import { startEditing } from "../live-edit";
 import { actionBarPins, beos } from "../../../worker/db/schema";
 
@@ -170,17 +171,17 @@ test("from an unrelated page the menu's BEO row opens that event's BEO", async (
   await expect(pinMenu(page)).toHaveCount(0);
 });
 
-test("pinning a lead, then opening the menu from its event's page, shows the same rows with Event highlighted", async ({ page }) => {
+test("pinning a lead that has an event shows no Lead row, on its own page and on its event's", async ({ page }) => {
   await seedGala();
   const leadId = leadIdOf(gala.id);
-  await page.goto(`/#/leads/${leadId}`);
+  await openLeadPage(page, gala.id);
   await pinButton(page).click();
   await expect(pinButton(page)).toContainText("Fall gala");
   await expect.poll(async () => (await pinFor(signedInUser.id))?.leadId).toBe(leadId);
   await pinButton(page).click();
   const onLead = await pinMenu(page).locator("[data-row]").evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.row));
-  expect(onLead).toEqual(["lead", "proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
-  await expect(menuRow(page, "lead")).toHaveAttribute("aria-current", "page");
+  expect(onLead).toEqual(["proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
+  await expect(pinMenu(page).locator("[aria-current='page']")).toHaveCount(0);
   // No "Pin this page instead" on the pinned record's own pages.
   await expect(pinMenu(page).getByRole("menuitem", { name: "Pin this page instead" })).toHaveCount(0);
 
@@ -190,13 +191,35 @@ test("pinning a lead, then opening the menu from its event's page, shows the sam
   const onEvent = await pinMenu(page).locator("[data-row]").evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.row));
   expect(onEvent).toEqual(onLead);
   await expect(menuRow(page, "event")).toHaveAttribute("aria-current", "page");
-  await expect(menuRow(page, "lead")).not.toHaveAttribute("aria-current", "page");
   await expect(menuRow(page, "event").locator(".status-pill")).toHaveText("Confirmed");
 
   // Unpin empties the bar's pin.
   await pinMenu(page).getByRole("menuitem", { name: "Unpin" }).click();
   await expect(pinButton(page)).toHaveAccessibleName("Pin this lead or event");
   await expect.poll(() => pinFor(signedInUser.id)).toBeNull();
+});
+
+test("a pinned lead with a Canceled event has no Lead row; one with no event has it, and it opens the lead", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...gala, status: "canceled" }] });
+  const maya = lead({ name: "Maya Ortiz" });
+  await seedLeads([maya]);
+  const pin = (leadId: string) => browserDb(async (db) => {
+    await db.delete(actionBarPins).where(eq(actionBarPins.userId, signedInUser.id));
+    await db.insert(actionBarPins).values({ userId: signedInUser.id, leadId });
+  });
+  await pin(leadIdOf(gala.id));
+  await page.goto("/#/tasks/all");
+  await expect(pinButton(page)).toHaveAccessibleName(/^Pinned: /);
+  await pinButton(page).click();
+  await expect(menuRow(page, "event").locator(".status-pill")).toHaveText("Canceled");
+  await expect(menuRow(page, "lead")).toHaveCount(0);
+
+  await pin(maya.id);
+  await page.reload();
+  await expect(pinButton(page)).toHaveAccessibleName(/^Pinned: /);
+  await pinButton(page).click();
+  await menuRow(page, "lead").click();
+  await expect(page).toHaveURL(new RegExp(`#/leads/${maya.id}$`));
 });
 
 test("on a phone the buttons are a finger tall and the pin menu is a bottom sheet", async ({ page }) => {

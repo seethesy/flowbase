@@ -1,3 +1,4 @@
+import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { productionTaskTypes } from "../../../shared/tasks";
 import { and, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
@@ -10,6 +11,7 @@ import { consumableAllocations, eventShifts, eventStaffSlots, events, allInvento
 import { forbidden, notFound } from "../../hono";
 import { visibleEvents } from "./events";
 import { getReadiness, getReadinessForEvents } from "./readiness";
+import { pullLineKept, tabKept } from "./event-tabs";
 
 async function primaryLead(db: DbLike, actor: Actor) {
   const [row] = await db.select({ id: events.id }).from(events)
@@ -52,7 +54,7 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
       .leftJoin(taskAssignees, and(eq(taskAssignees.taskId, tasks.id), isNull(taskAssignees.archivedAt)))
       .where(and(inArray(tasks.eventId, ids), inArray(tasks.type, [...productionTaskTypes]), isNull(tasks.archivedAt))),
     db.select().from(pullLists).where(and(inArray(pullLists.eventId, ids), isNull(pullLists.archivedAt))),
-    db.select().from(kitchenMenus).where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenus.archivedAt))),
+    db.select().from(kitchenMenus).where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
     db.select({ slot: eventStaffSlots, shift: eventShifts }).from(eventStaffSlots)
       .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
       .where(and(inArray(eventShifts.eventId, ids), isNull(eventShifts.archivedAt), isNull(eventStaffSlots.archivedAt))),
@@ -77,7 +79,7 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
   const menuIds = [...menuByEvent.values()].map((menu) => menu.id);
   const relevantLists = listRows.filter((list) => list.lines.some((line) => line.eventIds.some((id) => ids.includes(id))));
   const [lineRows, dishRows, orderRows, pullerRows] = await Promise.all([
-    pullIds.length ? db.select().from(pullListLines).where(and(inArray(pullListLines.pullListId, pullIds), isNull(pullListLines.archivedAt))) : [],
+    pullIds.length ? db.select().from(pullListLines).where(and(inArray(pullListLines.pullListId, pullIds), isNull(pullListLines.archivedAt), pullLineKept)) : [],
     menuIds.length ? db.select({ id: kitchenMenuLines.id, menuId: kitchenMenuLines.menuId, quantity: kitchenMenuLines.plannedQuantity, name: recipes.name })
       .from(kitchenMenuLines).innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
       .where(and(inArray(kitchenMenuLines.menuId, menuIds), isNull(kitchenMenuLines.archivedAt))) : [],
@@ -132,11 +134,12 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
         items.push({ ...base, id: `setup:${shift.id}`, type: "setup", title: "Setup shift",
           due: shift.startsAt.toISOString(), complete: slots.filter(({ slot }) => slot.shiftId === shift.id).every(({ slot }) => slot.assigneeId !== null),
           team: "Production", assignedUserIds: slots.filter(({ slot }) => slot.shiftId === shift.id).map(({ slot }) => slot.assigneeId).filter((id): id is string => Boolean(id)) });
-    for (const { assignment, name } of trucksByEvent.get(eventId) ?? []) items.push({ ...base, id: `truck:${assignment.id}:${assignment.updatedAt.toISOString()}`,
+    // A truck's crew and a conflict's resolution are set on the event's stock cards.
+    if (EVENT_STOCK_CARDS_ON) for (const { assignment, name } of trucksByEvent.get(eventId) ?? []) items.push({ ...base, id: `truck:${assignment.id}:${assignment.updatedAt.toISOString()}`,
       type: "truck", title: `${name}: driver and loaders`, due: assignment.departsAt.toISOString(),
       complete: Boolean(assignment.driverId && assignment.loaderIds.length), team: "Production",
       assignedUserIds: [assignment.driverId, ...assignment.loaderIds].filter((id): id is string => Boolean(id)) });
-    for (const conflict of conflictsByEvent.get(eventId) ?? []) items.push({ ...base, id: `shortage:${conflict.id}:${conflict.updatedAt.toISOString()}`, type: "shortage",
+    if (EVENT_STOCK_CARDS_ON) for (const conflict of conflictsByEvent.get(eventId) ?? []) items.push({ ...base, id: `shortage:${conflict.id}:${conflict.updatedAt.toISOString()}`, type: "shortage",
       title: "Resolve inventory shortage or conflict", due, complete: conflict.state === "resolved",
       team: "Production", assignedUserIds: [] });
     for (const { allocation, itemName } of (shortagesByEvent.get(eventId) ?? []).filter(({ allocation }) => allocation.shortage > 0))

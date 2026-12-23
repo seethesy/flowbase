@@ -1,5 +1,6 @@
 import { eventStatusLabels } from "../core-records";
 import { paymentMethodLabels } from "../payments";
+import { can } from "../policy";
 import { nested, type SourceDef } from "./types";
 
 // The lead's fields the Events source once listed too. They are on the Leads
@@ -61,6 +62,11 @@ export const eventFields: SourceDef = {
       sortable: true,
       filterable: true,
     },
+    // The lead the event was made from, its lead's Active proposal and its BEO:
+    // the event page's At a glance shows each as a chip.
+    { key: "lead", label: "Lead", type: "link", href: (row) => (nested(row, "lead") ? `/leads/${nested(row, "lead")}` : null) },
+    { key: "proposal", label: "Proposal", type: "text", read: (actor) => can(actor, "proposals.read") },
+    { key: "beo", label: "BEO", type: "text", read: (actor) => can(actor, "beos.read") },
     { key: "address", label: "Address", type: "text", filterable: true },
     { key: "eventType", label: "Event type", type: "text", sortable: true, filterable: true },
     { key: "serviceType", label: "Service type", type: "text", sortable: true, filterable: true },
@@ -73,7 +79,6 @@ export const eventFields: SourceDef = {
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
     { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
     { key: "productionLeadId", label: "Production Lead", type: "person", sortable: true, filterable: true },
-    // Edited in Event details' Edit (the Staffing card no longer shows them).
     { key: "assistantLeadIds", label: "Assistants", type: "person" },
     { key: "dressCode", label: "Dress code", type: "text" },
     { key: "arrivalTime", label: "Arrival at venue", type: "text", sortable: true },
@@ -83,7 +88,7 @@ export const eventFields: SourceDef = {
     // The Notes card's rich text; a column or field box shows a
     // plain-text excerpt. Also shown read-only on the kitchen menu page.
     { key: "eventNotes", label: "Notes", type: "text" },
-    // Picked when the record moves to Closing, or in Edit mode.
+    // Picked when the record moves to Closing, or on the event page.
     {
       key: "paymentMethod",
       label: "Payment method",

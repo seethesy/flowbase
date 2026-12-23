@@ -15,8 +15,9 @@ import { truckLogSchema, truckStatuses, type TruckAssignmentInput } from "../../
 
 // Preparation steps, the pull list and the kitchen menu. Every
 // change answers with the whole list or menu, except a pull line's edit and
-// check, which answer with that line (withPullLine puts it in the list). Regenerate always brings
-// back generated lines someone removed (restoreRemoved).
+// check, which answer with that line (withPullLine puts it in the list). The menu's
+// Regenerate and the pull list's Generate always bring back generated lines
+// someone removed (restoreRemoved).
 const pull = (eventId: string, rest = "") => at("events", eventId, `pull-list${rest}`);
 const kitchen = (eventId: string, rest = "") => at("events", eventId, `kitchen-menu${rest}`);
 

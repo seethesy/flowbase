@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
+import { glanceTile, openLeadPage } from "../event-page";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -29,8 +30,8 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
 
   // The row's Delete is outlined red (red text and border, no fill).
   await expect(table.getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
+  await openLeadPage(page, fallGala().id);
+  await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Proposal" })).toHaveClass(/btn-danger-ghost/);
   await page.goto("/#/proposals");
   await table.getByRole("button", { name: "Delete Gala proposal" }).click();
   await expect(page.getByText('"Gala proposal" and all its versions will be deleted.', { exact: false })).toBeVisible();
@@ -39,7 +40,7 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
   await expect(page.getByText("No proposals", { exact: true })).toBeVisible();
 
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
+  await expect(glanceTile(page, "proposal").getByRole("button", { name: "Create Proposal" })).toBeVisible();
 
   await page.goto("/#/company-settings/history");
   const archived = page.getByRole("row", { name: /Gala proposal/ });
@@ -49,8 +50,7 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
   await expect(page.getByText("Nothing has been deleted.")).toBeVisible();
 
   await page.goto(`/#/events/${fallGala().id}`);
-  const row = page.locator(".proposal-row", { hasText: "Gala proposal" });
-  await expect(row).toContainText("Version 1");
+  await expect(glanceTile(page, "proposal").getByRole("link", { name: "Gala proposal" })).toBeVisible();
   await page.goto("/#/proposals");
   await expect(page.getByRole("table", { name: "Proposal files" }).getByRole("row", { name: /Gala proposal/ })).toBeVisible();
 });

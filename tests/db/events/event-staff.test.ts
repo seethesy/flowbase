@@ -10,6 +10,8 @@ import type { EmploymentType, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 import type { EventRoster, ShiftInput } from "../../../shared/event-staff";
+import type { StaffingSheet } from "../../../shared/schedule";
+import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 
 // Staff assignment and Production Leads through the real API and
 // database: shifts and slots, double-booking warnings, open slots and the
@@ -468,5 +470,97 @@ describe("Production Leads", () => {
       productionLeadId: people.casey,
       arrivalTime: "15:30",
     });
+  });
+});
+
+describe("the Staffing card's changes", () => {
+  const soon = addLocalDays(utcToBusinessTime(new Date()).date, 10);
+  const path = (event: FlowEvent, rest: string) => `/api/events/${event.id}/staffing/${rest}`;
+  // The event with one open Server, as the card adds it.
+  const withServer = async (title: string) => {
+    const event = await newEvent(title, soon);
+    const roster = await sam.send<EventRoster>("POST", path(event, "roles"), { position: "Server" });
+    return { event, role: roster.shifts[0].slots[0] };
+  };
+  const onSchedule = async (event: FlowEvent) =>
+    (await admin.send<StaffingSheet>("GET", "/api/schedule/sheet")).events.find((row) => row.id === event.id)!;
+
+  it("saves a role's position, person, shift and note, and the Schedule shows them", async () => {
+    const { event, role } = await withServer("Fall gala");
+    const change = (body: object) => sam.send<EventRoster>("PATCH", path(event, `roles/${role.id}`), body);
+    await change({ position: "Bartender" });
+    await change({ assigneeId: people.jamie });
+    await change({ time: "5PM–11PM" });
+    const roster = await change({ note: "Bring the ice" });
+    expect(roster.openSlots).toBe(0);
+    expect(roster.shifts[0].slots[0]).toMatchObject({ position: "Bartender", assignee: { id: people.jamie }, time: "5PM–11PM", note: "Bring the ice" });
+    const [shown] = (await onSchedule(event)).roles;
+    expect(shown).toMatchObject({ position: "Bartender", assigneeId: people.jamie, name: "Jamie", time: "5PM–11PM", note: "Bring the ice", conflicts: [] });
+    // The person can be taken off again.
+    expect((await change({ person: "" })).shifts[0].slots[0].assignee).toBeNull();
+  });
+
+  it("puts a removed role back with its person, time and note", async () => {
+    const { event, role } = await withServer("Fall gala");
+    await sam.send("PATCH", path(event, `roles/${role.id}`), { assigneeId: people.jamie, time: "5PM–11PM", note: "Bring the ice" });
+    const removed = await sam.send<EventRoster>("POST", path(event, `roles/${role.id}/archive`), {}, 200);
+    expect(removed.shifts[0].slots).toEqual([]);
+    expect((await onSchedule(event)).roles).toEqual([]);
+    const back = await sam.send<EventRoster>("POST", path(event, `roles/${role.id}/restore`), {}, 200);
+    expect(back.shifts[0].slots).toEqual([expect.objectContaining({ id: role.id, assignee: { id: people.jamie, name: "Jamie" }, time: "5PM–11PM", note: "Bring the ice" })]);
+    expect((await onSchedule(event)).roles.map((each) => each.id)).toEqual([role.id]);
+    const actions = await db.select({ action: schema.auditLog.action }).from(schema.auditLog).where(eq(schema.auditLog.entityId, role.id));
+    expect(actions.map((entry) => entry.action)).toContain("restore");
+    // Another event's address doesn't reach it, nor does someone who can't edit the event.
+    const other = await newEvent("Board brunch", soon);
+    expect((await sam.call("POST", path(other, `roles/${role.id}/restore`), {})).status).toBe(404);
+    expect((await jamie.call("POST", path(event, `roles/${role.id}/restore`), {})).status).toBe(403);
+  });
+
+  it("can't put a role back on a day that was removed", async () => {
+    const { event, role } = await withServer("Fall gala");
+    await sam.send("POST", path(event, `roles/${role.id}/archive`), {}, 200);
+    await sam.send("POST", `/api/events/${event.id}/shifts/${role.shiftId}/archive`, {}, 200);
+    expect((await sam.call("POST", path(event, `roles/${role.id}/restore`), {})).status).toBe(409);
+  });
+
+  it("warns here and on the Schedule when the roles' own times overlap, not when only their days do", async () => {
+    const gala = await withServer("Fall gala");
+    const brunch = await withServer("Board brunch");
+    const put = (at: typeof gala, body: object) => sam.send<EventRoster>("PATCH", path(at.event, `roles/${at.role.id}`), body);
+    await put(brunch, { assigneeId: people.jamie, time: "7AM–10AM" });
+    // Both days run from 6 to 11 PM, but the brunch role is worked in the morning.
+    expect((await put(gala, { assigneeId: people.jamie })).shifts[0].slots[0].conflicts).toEqual([]);
+    await put(brunch, { time: "4PM–7PM" });
+    const roster = await sam.send<EventRoster>("GET", `/api/events/${gala.event.id}/roster`);
+    const clash = [expect.objectContaining({ eventId: brunch.event.id, eventTitle: "Board brunch" })];
+    expect(roster.shifts[0].slots[0].conflicts).toEqual(clash);
+    expect((await onSchedule(gala.event)).roles[0].conflicts).toEqual(clash);
+  });
+
+  it("gives other people's availability only to those who see it on the Schedule", async () => {
+    const { event, role } = await withServer("Fall gala");
+    await sam.send("PATCH", path(event, `roles/${role.id}`), { assigneeId: people.jamie });
+    await admin.send("POST", "/api/schedule/unavailable", { userId: people.casey, from: soon, to: soon });
+    const seenBy = async (who: typeof sam) => (await who.send<EventRoster>("GET", `/api/events/${event.id}/roster`)).availability;
+    expect((await seenBy(admin))?.unavailable.map((entry) => entry.userId)).toEqual([people.casey]);
+    expect(await seenBy(sam)).toBeNull();
+    expect(await seenBy(jamie)).toBeNull();
+  });
+
+  it("keeps the event's version when its Staffing Notes are saved, so an open Edit still saves, and refuses it after a change of the event itself", async () => {
+    const event = await newEvent("Fall gala", soon);
+    const pageSave = (title: string) => sam.call("PUT", `/api/events/${event.id}`, {
+      title, date: event.date, startTime: event.startTime, endTime: event.endTime, clientId: event.client?.id ?? null, updatedAt: event.updatedAt,
+    });
+    const roster = await sam.send<EventRoster>("PUT", path(event, "notes"), { notes: "Doors at 6." });
+    expect(roster).toMatchObject({ notes: "Doors at 6." });
+    expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).updatedAt).toBe(event.updatedAt);
+    const saved = await pageSave("Winter gala");
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ title: "Winter gala" });
+    expect((await sam.send<EventRoster>("GET", `/api/events/${event.id}/roster`)).notes).toBe("Doors at 6.");
+    // The first save gave the event a new version.
+    expect((await pageSave("Spring gala")).status).toBe(409);
   });
 });

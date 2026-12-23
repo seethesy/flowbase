@@ -8,7 +8,7 @@ import {
 } from "../../shared/email-templates";
 import { request, requestOrNone } from "./core";
 
-// Email templates and drafting from an event.
+// Email templates and drafting from an event, a lead or an influencer.
 const path = (...parts: string[]) => ["/api/email-templates", ...parts.map(encodeURIComponent)].join("/");
 export const emailTemplatesApi = {
   list: (audience?: EmailAudience) =>
@@ -20,8 +20,10 @@ export const emailTemplatesApi = {
   promote: (id: string) => request(emailTemplateSchema, path(id, "promote"), "POST", {}),
   fill: (target: EmailTarget) => request(emailFillSchema, target.influencerId
     ? `/api/email-templates/fill?influencerId=${encodeURIComponent(target.influencerId)}`
-    : `/api/email-templates/fill?eventId=${encodeURIComponent(target.eventId ?? "")}`),
-  // An event's draft comes back as the communication logged; an influencer's as
+    : target.leadId
+      ? `/api/email-templates/fill?leadId=${encodeURIComponent(target.leadId)}`
+      : `/api/email-templates/fill?eventId=${encodeURIComponent(target.eventId ?? "")}`),
+  // An event's or a lead's draft comes back as the communication logged; an influencer's as
   // the activity entry.
   used: (id: string, target: EmailTarget) => request(z.unknown(), path(id, "used"), "POST", target),
   // The same for an email written without a template.

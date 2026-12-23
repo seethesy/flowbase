@@ -1,0 +1,33 @@
+/* The boxes of a field in At a glance while a page is in Edit
+   (record-boxes.tsx): each under a small label, as wide as its field. */
+.glance-boxes { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; min-width: 0; }
+.edit-box { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.edit-box__label { font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--field-label); }
+/* A box its field's label already names; beside other fields it keeps the
+   line, so the first boxes line up. */
+.edit-box__label--named { display: none; }
+@media (min-width: 641px) {
+  .glance-tile:is([data-glance="date"], [data-glance="eventDate"]) .edit-box__label--named { display: block; visibility: hidden; }
+}
+.edit-box__error { font-size: 12px; color: var(--error); }
+.edit-box[data-missing] > input,
+.edit-box[data-missing] > .time-input > input { border-color: var(--error); }
+.edit-box__hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+.edit-box > :is(input, .fb-select) { width: 100%; min-width: 0; }
+.edit-box > .client-inputs { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.edit-box > .client-inputs > * { flex: none; }
+.edit-box > .client-inputs > .quick-client-button { align-self: flex-start; }
+/* Start and End side by side where the field is wide enough for both, each in
+   its own half, so neither moves while the other is typed. */
+.edit-box-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); align-items: start; }
+.edit-box > .time-input { display: grid; grid-template-columns: minmax(28px, 34px) auto minmax(28px, 34px) auto 20px; gap: 6px; justify-content: start; }
+.edit-box > .time-input > input { width: 100%; min-width: 0; padding-inline: 6px; text-align: center; }
+.edit-box > .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
+.edit-box > .time-input > .time-input__clear { width: 20px; }
+.edit-box > .time-input > .time-input__error { grid-column: 1 / -1; }
+.edit-box .time-input__period > button { min-width: 28px; padding: 0 5px; font-size: 11px; }
+@media (max-width: 640px) {
+  .edit-box-pair { grid-template-columns: minmax(0, 1fr); }
+  .edit-box > .time-input { width: 100%; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto 24px; }
+  .edit-box .time-input__period > button { min-width: 44px; font-size: 12px; }
+}

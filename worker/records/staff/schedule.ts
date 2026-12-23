@@ -30,7 +30,7 @@ import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/sc
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { createEvent, getEvent, lockVisibleEvent, makeInternal, updateEvent } from "../events/events";
-import { getRoster } from "../events/event-staff";
+import { findConflicts, getRoster } from "../events/event-staff";
 import { assertListLabels } from "../settings/settings";
 import { unavailableBetween, usualWeeksOf } from "./availability";
 import { staffSkillsByUser } from "./skills";
@@ -157,7 +157,7 @@ async function namesOf(db: DbLike, ids: string[]) {
   return new Map(rows.map((row) => [row.id, row.name || row.email]));
 }
 
-function toRole(row: RoleRow, names: Map<string, string>): SheetRole {
+function toRole(row: RoleRow, names: Map<string, string>, conflicts?: Awaited<ReturnType<typeof findConflicts>>): SheetRole {
   const { slot, shift } = row;
   return {
     id: slot.id,
@@ -169,6 +169,7 @@ function toRole(row: RoleRow, names: Map<string, string>): SheetRole {
     time: slot.timeText,
     note: slot.note,
     date: dateOf(shift.startsAt),
+    ...(conflicts && { conflicts: conflicts.get(slot.id) ?? [] }),
   };
 }
 
@@ -202,8 +203,10 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
     .where(and(inArray(events.id, eventIds), isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt)))
     .orderBy(asc(eventShifts.startsAt), asc(eventStaffSlots.sortOrder), asc(eventStaffSlots.createdAt)) : [];
   const names = await namesOf(db, [...new Set(roles.flatMap((row) => row.slot.assigneeId ? [row.slot.assigneeId] : []))]);
+  // Who is already booked at the same time, warned about beside their name.
+  const conflicts = await findConflicts(db, actor, [...new Map(roles.map((row) => [row.shift.id, row.shift])).values()], roles.map((row) => row.slot));
   const byEvent = new Map<string, SheetRole[]>();
-  for (const row of roles) byEvent.set(row.event.id, [...(byEvent.get(row.event.id) ?? []), toRole(row, names)]);
+  for (const row of roles) byEvent.set(row.event.id, [...(byEvent.get(row.event.id) ?? []), toRole(row, names, conflicts)]);
   const shown: SheetEvent[] = rows
     .map(({ event }) => ({
       id: event.id,
@@ -262,7 +265,9 @@ export function eventInputOf(event: FlowEvent) {
 }
 
 // The sheet's own event fields (Internal, phases, Notes), saved with an audit
-// entry. The event page's Staffing card saves Notes through it too.
+// entry. The event page's Staffing card saves Notes through it too. Phases and
+// Notes aren't fields the page's Edit saves, so an edit already open keeps the
+// version it started from.
 async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pick<SheetEventUpdate, "internal" | "phases" | "notes">) {
   const sheetFields = {
     ...(input.phases !== undefined && { staffingPhases: input.phases }),
@@ -276,7 +281,8 @@ async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pic
     const typeChange: { internal?: boolean; eventType?: string } = input.internal !== undefined && input.internal !== before.internal
       ? { internal: input.internal, eventType: input.internal ? internalEventType : "" }
       : {};
-    await tx.update(events).set({ ...sheetFields, ...typeChange, updatedBy: actor.userId }).where(eq(events.id, eventId));
+    await tx.update(events).set({ ...sheetFields, ...typeChange, updatedBy: actor.userId,
+      ...(typeChange.internal === undefined && { updatedAt: sql`${events.updatedAt}` }) }).where(eq(events.id, eventId));
     // Checking it makes the event internal as the event page does: the client
     // is cleared, sales records archived (the sheet asks first) and the status
     // moves to the nearest internal one.
@@ -387,9 +393,9 @@ async function lockRole(tx: DbLike, roleId: string) {
   return row;
 }
 
-// Edits a role from the sheet, the Grid or the event's Staffing card. No
-// double-booking check; the person hears about it from the
-// notice sweep. `onEvent` keeps the card to its own event's roles.
+// Edits a role from the sheet, the Grid or the event's Staffing card. Someone
+// already booked at that time can still be assigned (the answer warns about it);
+// the person hears about it from the notice sweep. `onEvent` keeps the card to its own event's roles.
 async function changeRole(tx: DbLike, actor: Actor, roleId: string, input: SheetRoleUpdate, onEvent?: string) {
   const { slot: before, eventId } = await lockRole(tx, roleId);
   if (onEvent && onEvent !== eventId) throw notFound("Role");
@@ -467,6 +473,24 @@ export async function updateEventRole(db: Db, actor: Actor, eventId: string, rol
 
 export async function removeEventRole(db: Db, actor: Actor, eventId: string, roleId: string) {
   await db.transaction((tx) => archiveRole(tx, actor, roleId, eventId));
+  return getRoster(db, actor, eventId);
+}
+
+// Undo of a removed role: the same role again, with its person, time and note.
+export async function restoreEventRole(db: Db, actor: Actor, eventId: string, roleId: string) {
+  await db.transaction(async (tx) => {
+    await lockVisibleEvent(tx, actor, eventId);
+    const [row] = await tx.select({ slot: eventStaffSlots, dayRemoved: eventShifts.archivedAt }).from(eventStaffSlots)
+      .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
+      .where(and(eq(eventStaffSlots.id, roleId), eq(eventShifts.eventId, eventId)))
+      .for("update", { of: eventStaffSlots });
+    if (!row) throw notFound("Role");
+    if (!row.slot.archivedAt) return;
+    if (row.dayRemoved) throw new ApiError(409, "CONFLICT", "The role's day was removed, so the role can't be put back.");
+    const [after] = await tx.update(eventStaffSlots).set({ archivedAt: null, updatedBy: actor.userId })
+      .where(eq(eventStaffSlots.id, roleId)).returning();
+    await writeAudit(tx, actor, { entityType: "event_staff_slot", entityId: roleId, action: "restore", before: slotSnapshot(row.slot), after: slotSnapshot(after) });
+  });
   return getRoster(db, actor, eventId);
 }
 

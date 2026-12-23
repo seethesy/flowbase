@@ -1,21 +1,20 @@
 import { eq } from "drizzle-orm";
-import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
+import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
-import { select, startEditing, saveAndExit, tableSettings } from "../live-edit";
-import { builtin, putLayout, row, rowsDoc, viewBlock } from "../settings/page-grid-helpers";
-import { defaultBoxGrid } from "../../../shared/page-grid";
-import { editEvent, eventBasics, saveEvent } from "../event-page";
+import { startEditing, saveAndExit, tableSettings } from "../live-edit";
+import { eventWithRecordCard, putLayout } from "../settings/page-grid-helpers";
+import { editEvent, saveEvent } from "../event-page";
 import { pickSalespeople } from "../salespeople-picker";
 
 // Event fixes on the real Worker and database:
-// - Salesperson, Production Lead and Assistants change in Event
-//   details' Edit (default and saved layouts); a Salesperson sees the
-//   salesperson read-only; the Operations lead section names the person.
+// - Salespeople, Production Lead and Assistants change in the page's Edit on a
+//   This record card an Admin added; a Salesperson sees the salespeople
+//   read-only there.
 // - Archive is back in the event page's More menu and as an Events
 //   table column; Archive and Lost ask first, and Lost needs no reason.
 // (search, audit and clear: event-page-batch.spec.ts.)
@@ -27,78 +26,67 @@ const eventRow = async (id = fallGala().id) => (await browserDb((db) => db.selec
 // The seeded salesperson, renamed so the pickers can be searched by name.
 const nameSalesperson = () => browserDb((db) => db.update(s.users).set({ name: "Jordan Ellis" }).where(eq(s.users.id, salesperson.id)));
 
-test("with a saved Event details layout the page's Edit changes the salesperson, shown in its box", async ({ page }) => {
+// An Admin's card with the event's people, which the page has no card for.
+const people = () => eventWithRecordCard("People", ["guestCount", "assignedSalespersonId", "productionLeadId", "assistantLeadIds"]);
+const peopleCard = (page: Page) => page.locator('[data-card-id="card-1"]').first();
+
+test("the page's Edit changes the salespeople, Production Lead and Assistants on a This record card, and the BEO names the lead", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await nameSalesperson();
-  await page.goto(`/#/events/${fallGala().id}`);
-  const doc = {
-    ...rowsDoc([row([6000, 4000], 2000), row([10000], 4000)], [builtin("event-details", 0, 0), builtin("client", 1, 0), builtin("event-notes", 0, 1)]),
-    fieldBoxes: { "event-facts": defaultBoxGrid(["date", "guestCount", "assignedSalespersonId", "productionLeadId"]) },
-  };
-  const saved = await putLayout(page, "events.detail", doc);
-  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
-  await page.reload();
-  const card = page.locator('[data-field-card="event-facts"]').first();
-  await expect(card.locator('[data-box-id]')).toHaveCount(4);
-  // No card Edit; the salesperson is picked in the line under the name.
-  await expect(viewBlock(page, "events.detail", "event-details").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await editEvent(page);
-  // The Salespeople picker.
-  await pickSalespeople(eventBasics(page), ["Jordan Ellis"]);
-  await saveEvent(page);
-  await expect.poll(async () => (await eventRow()).assignedSalespersonId).toBe(salesperson.id);
-  await page.reload();
-  await expect(card).toContainText("Jordan Ellis");
-});
-
-test("Production Lead and Assistants change in Event details and show on the BEO", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const [beo] = await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }).returning());
   await page.goto(`/#/events/${fallGala().id}`);
-  const details = page.locator('[data-block-id="event-details"]').first();
-  await expect(details).toContainText("Not named");
+  const saved = await putLayout(page, "events.detail", people());
+  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+  await page.reload();
+  const card = peopleCard(page);
+  await expect(card.locator("[data-box-id]")).toHaveCount(4);
+  // No card Edit: the page's one Edit turns the boxes into pickers.
+  await expect(card.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await editEvent(page);
-  await choose(details.getByRole("combobox", { name: "Production Lead" }), { label: kitchenLead.name });
-  await choose(details.getByRole("combobox", { name: "Assistants" }), [staffer.id]);
+  await pickSalespeople(card, ["Jordan Ellis"]);
+  await choose(card.getByRole("combobox", { name: "Production Lead" }), { label: kitchenLead.name });
+  await choose(card.getByRole("combobox", { name: "Assistants" }), [staffer.id]);
   await page.keyboard.press("Escape");
-  // 1280×800 with the card in Edit: the new inputs don't crowd.
-  await expectNoCrowding(details);
+  await expectNoCrowding(card);
   await saveEvent(page);
   await expect.poll(async () => {
-    const saved = await eventRow();
-    return [saved.productionLeadId, saved.assistantLeadIds];
-  }).toEqual([kitchenLead.id, [staffer.id]]);
-  await expect(details).toContainText(kitchenLead.name);
-  await expect(details).toContainText(staffer.name);
+    const event = await eventRow();
+    return [event.assignedSalespersonId, event.productionLeadId, event.assistantLeadIds];
+  }).toEqual([salesperson.id, kitchenLead.id, [staffer.id]]);
+  await page.reload();
+  for (const name of ["Jordan Ellis", kitchenLead.name, staffer.name]) await expect(card).toContainText(name);
   // The BEO reads the same data.
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   await expect(page.locator('[data-block-id="document"] svg.document-preview-page').getByText(kitchenLead.name).first()).toBeVisible();
 });
 
-databaseTest("a Salesperson sees their salesperson read-only in Edit", async ({ page }) => {
+test("a Salesperson sees their salesperson read-only in Edit", async ({ page, browser }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: salesperson.id }] });
   await nameSalesperson();
-  await mockBrowserAuth(page, { userId: salesperson.id });
+  // An Admin adds the card; the salesperson then opens the event.
   await page.goto(`/#/events/${fallGala().id}`);
-  await editEvent(page);
-  await expect(eventBasics(page).getByRole("spinbutton", { name: "Guests" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Salespeople" })).toHaveCount(0);
-  await expect(eventBasics(page)).toContainText("Jordan Ellis");
+  expect((await putLayout(page, "events.detail", people())).status).toBe(200);
+  const context = await browser.newContext();
+  const theirs = await context.newPage();
+  await mockBrowserAuth(theirs, { userId: salesperson.id });
+  await theirs.goto(`/#/events/${fallGala().id}`);
+  await editEvent(theirs);
+  await expect(peopleCard(theirs).getByRole("spinbutton", { name: "Guests" })).toBeVisible();
+  await expect(theirs.getByRole("combobox", { name: "Salespeople" })).toHaveCount(0);
+  await expect(peopleCard(theirs)).toContainText("Jordan Ellis");
+  await context.close();
 });
 
-test("the lead page's Salesperson card names the salesperson and assigns with the picker", async ({ page }) => {
+test("the lead page's Salesperson chips name the salesperson and add one at once", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await nameSalesperson();
   await page.goto(`/#/leads/${maya.id}`);
-  const section = page.locator("section", { has: page.getByRole("heading", { name: "Salesperson", exact: true }) }).first();
-  await expect(section.locator(".lead-salesperson")).toContainText("Unassigned");
-  await pickSalespeople(section, ["Jordan Ellis"]);
-  await expect(section.locator(".lead-salesperson")).toContainText("Jordan Ellis");
-  await expect(section).not.toContainText(salesperson.id);
-  await expect(section.getByText("Assign to (user ID)")).toHaveCount(0);
+  const field = page.locator('[data-glance="salespeople"]');
+  await choose(field.getByRole("combobox", { name: "Add salesperson" }), { label: "Jordan Ellis" });
+  await expect(field.getByRole("link", { name: "Jordan Ellis" })).toBeVisible();
+  await expect(field).not.toContainText(salesperson.id);
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].assignedSalespersonId).toBe(salesperson.id);
 });
 
@@ -186,17 +174,4 @@ test("Lost from the lead inbox asks why first", async ({ page }) => {
   await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked elsewhere");
   await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].status).toBe("lost");
-});
-
-// The Event details card's Edit with the page editor open at 1280×800.
-test("Event details' Edit inputs don't crowd with the editor open", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  await startEditing(page);
-  const details = page.locator('[data-block-id="event-details"]').first();
-  await select(page, details, "Event details");
-  await expect(details).toContainText("Production Lead");
-  await expect(details).toContainText("Assistants");
-  await expectNoCrowding(details);
 });

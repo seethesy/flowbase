@@ -68,6 +68,9 @@ export const leads = pgTable(
     // The budget as typed or as the source gave it ("$3–5k"); "" when none.
     budget: text("budget").notNull().default(""),
     message: text("message").notNull().default(""),
+    // How the food is served, from the event's Food service style list. The
+    // event takes it when it is made, and holds it from then on.
+    foodServiceStyle: text("food_service_style").notNull().default(""),
     // Their social handle (bare, no "@") for a lead from Instagram, Facebook,
     // TikTok or LinkedIn; "" otherwise.
     socialHandle: text("social_handle").notNull().default(""),

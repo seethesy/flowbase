@@ -84,6 +84,13 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 /* A menu that is a button (Documents, More): the outline button's look
    (.btn-outline, on the same element) with the chevron. */
 .fb-select--button .fb-select__value { display: inline-flex; align-items: center; gap: var(--gap-control); }
+/* Add at the end of a row of tabs or bubbles: a dashed bubble, no arrow. */
+.fb-select--add { min-height: 28px; padding: 3px 10px; border: 1px dashed var(--border-dark); background: transparent; color: var(--muted); font-size: 12px; }
+.fb-select--add:hover:not(:disabled) { border-color: var(--primary); color: var(--text); }
+.fb-select--add .fb-select__value { display: inline-flex; align-items: center; gap: 4px; }
+.fb-select--add .fb-select__chevron { display: none; }
+/* A value in a table's row: plain text with its arrow, a box once it is pointed at. */
+.fb-select--quiet { gap: 4px; min-height: 32px; padding: 4px 8px; border-color: transparent; border-radius: 8px; background: transparent; font-size: 12px; }
 .fb-select-pill { display: inline-flex; width: max-content; }
 .fb-select-pill.status-pill { min-height: 22px; padding: 2px 10px; }
 .fb-select-list { z-index: var(--z-menu); display: flex; flex-direction: column; overflow: hidden; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px var(--menu-shadow); font-size: 12px; }
@@ -964,6 +971,18 @@ button.kpi-card:hover {
   color: var(--muted);
   cursor: pointer;
 }
+/* On a phone the actions of a record page's card go under its title when they
+   don't fit beside it; the arrow keeps the top right corner either way. */
+@media (max-width: 640px) {
+  :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading:has(> .section-heading-actions > .section-fold) {
+    position: relative;
+    min-height: 40px;
+    padding-right: 36px;
+    gap: 0 var(--gap-items);
+  }
+  :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading:has(> .section-heading-actions > .section-fold) > h2 { line-height: 40px; }
+  :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading-actions > .section-fold { position: absolute; top: 6px; right: 0; }
+}
 .section-fold:hover {
   background: var(--surface-muted);
   color: var(--text);
@@ -1722,16 +1741,35 @@ tbody tr.table-row-openable {
    between whole times instead. */
 .info-item-inputs > .time-input { flex: 0 0 auto; flex-wrap: nowrap; }
 .record-heading h1 .record-title-input { width: 100%; font: inherit; }
-/* Page-wide Edit (page-edit.tsx): the page title as an input. */
+/* Page-wide Edit (page-edit.tsx): the page title as an input, as wide as the
+   name in it (a fixed width where the browser can't size a box by its text). */
 .record-title-input {
   width: min(560px, 100%);
   font: inherit;
-  font-weight: 700;
-  padding: 6px 12px;
-  border: 1px solid var(--primary);
+  padding: 4px 10px;
+  border: 1px solid var(--border-dark);
   border-radius: 10px;
-  box-shadow: 0 0 0 3px var(--title-input-ring);
 }
+@supports (field-sizing: content) {
+  .record-title-input,
+  .record-heading h1 .record-title-input { field-sizing: content; width: auto; min-width: min(240px, 60vw); max-width: 100%; }
+}
+.record-title-input[aria-invalid="true"] { border-color: var(--error); }
+.page-heading p.record-title-error { margin: 6px 0 0; color: var(--error); font-size: 12px; }
+/* A card whose fields are boxes, and the line that says what Edit saves. */
+.panel[data-editing] { border-color: var(--primary); }
+.page-edit-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  font-size: 13px;
+}
+.page-edit-note > svg { flex: none; margin-top: 3px; color: var(--primary-text); }
+.page-edit-note > p { margin: 0; min-width: 0; }
 /* A field Save changes needs is marked; the one that stopped it is outlined. */
 .field-label.is-required::after { content: " *"; }
 [data-edit-field][aria-invalid="true"] { border-color: var(--error); }
@@ -2071,9 +2109,11 @@ tbody tr.table-row-openable {
 .time-input__period > button[aria-pressed="true"] { background: var(--primary); color: var(--on-fill); }
 .time-input__period > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .time-input__clear { border: 0; background: none; color: var(--muted); padding: 0 4px; min-height: 0; box-shadow: none; text-decoration: underline; }
-/* The compact time (the event header's Edit form): narrower boxes
+/* The compact time (At a glance's Date boxes): narrower boxes
    and a small × to clear it, all in one group no wider than 260px. */
 .time-input--compact > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+/* The list's own arrow would cover the second digit. */
+.time-input--compact > input::-webkit-calendar-picker-indicator { display: none !important; }
 .time-input--compact > .time-input__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; text-decoration: none; }
 .time-input--compact > .time-input__clear:hover { background: var(--hover-tint); color: var(--text); }
 .time-input--compact > .time-input__clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -7201,8 +7241,28 @@ button.layout-delete.layout-delete--words {
   font-weight: 600;
   white-space: nowrap;
 }
+.card-chip--quiet { background: var(--tone-neutral-bg); color: var(--tone-neutral-fg); }
 .card-chip--warn { background: var(--tone-warning-bg); color: var(--warning); }
 .card-chip--good { background: var(--tone-success-bg); color: var(--success); }
+
+/* A small link, or a button that reads as one, inside a card: Open in Schedule,
+   Edit Day, Open the Album in Marketing. */
+.card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.card-link:hover { text-decoration: underline; }
 
 /* A help guide's data-guide anchor around a control that can't carry the
    attribute itself, such as the Start stock count menu. */

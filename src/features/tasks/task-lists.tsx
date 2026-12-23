@@ -1,5 +1,5 @@
 import { FilterItem } from "../../app/live-edit/layout-row";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Plus, WandSparkles } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -18,6 +18,7 @@ import { preparationApi } from "../../services/preparation";
 import { Plural, T, useCopy } from "../../app/copy";
 import { NewTaskDrawer, useUpcomingEvents } from "./task-form";
 import { useActiveStaff } from "./task-people";
+import { TaskChecklist } from "./task-checklist";
 import { TaskTable } from "./task-table";
 import { GenerateTasksDialog, useTaskSuggestions } from "./generate-tasks";
 import { filterStateSet, MultiFilter, SavedViewsMenu, type FilterState } from "../../components/filter-row";
@@ -26,7 +27,7 @@ import "./tasks.css";
 
 // Task lists: the communal list at /tasks/all with filters and
 // saved views (its rows are the shared task table), and the event
-// hub's Tasks section (the same table). The dashboard at /tasks is in
+// hub's Tasks section (a checklist, task-checklist.tsx). The dashboard at /tasks is in
 // task-dashboard.tsx and the new-task form in task-form.tsx. The API enforces
 // who sees what; these screens only hide what a person can't use.
 
@@ -231,9 +232,16 @@ export function TaskList() {
   );
 }
 
-// The event hub's Tasks section: the event's tasks, adding one, and Generate
-// tasks (what the matching task templates suggest, created only once ticked).
-export function EventTasksSection({ event }: { event: FlowEvent }) {
+// One page holds every task of any usual event, so the card's "1 of 5 Done"
+// counts them all.
+const EVENT_TASKS_PAGE = 500;
+
+// What the event's Tasks card shows: the tasks this person sees, the pull lists
+// its warning reads, the staff to assign and, on an event with no tasks, the
+// count of what the templates suggest. Staff load only once the event has tasks
+// or someone reaches the row that adds one, so an event without them makes no
+// extra request.
+export function useEventTasks(event: FlowEvent) {
   const { actor, can } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = {
@@ -241,30 +249,34 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
     includeDone: "true",
     ...(communal ? {} : { mine: "true" as const }),
   };
-  const list = usePagedList(["tasks", "event", event.id, communal], (cursor) =>
-    tasksApi.list(filter, cursor),
-  );
+  const [adding, setAdding] = useState(false);
+  const list = usePagedList(["tasks", "event", event.id, communal], (cursor) => tasksApi.list(filter, cursor, undefined, "due", EVENT_TASKS_PAGE));
   const pull = useResource(["event-pull-list", event.id], () => preparationApi.pullList(event.id));
-  // Task fields are edited in place here too, as on All tasks. Staff
-  // (the assignee and manager choices) load only once the event has tasks, so an
-  // event page without tasks makes no extra request.
-  const staff = useActiveStaff(Boolean(list.data?.length));
+  const staff = useActiveStaff(adding || Boolean(list.data?.length));
+  const suggested = useTaskSuggestions(event.id, can("tasks.write") && list.data?.length === 0);
+  return { list, pull, staff, wantStaff: () => setAdding(true), suggested };
+}
+
+// The event hub's Tasks section: the event's tasks, adding one, and Generate
+// tasks (what the matching task templates suggest, created only once ticked).
+export function EventTasksSection({ event }: { event: FlowEvent }) {
+  const { can } = usePermissions();
+  const { list, pull, staff, wantStaff, suggested } = useEventTasks(event);
   const tbdPullLines = pull.data?.lists.flatMap((each) => each.lines).filter((line) => line.tbd) ?? [];
   const [adding, setAdding] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const writes = can("tasks.write");
-  // The empty state's count of what the templates suggest.
-  const suggested = useTaskSuggestions(event.id, writes && list.data?.length === 0);
-  const generate = <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>;
   return (
     <Section
       title={<T id="task-lists.event-tasks-section.tasks">Tasks</T>}
       action={
         <span className="task-section-actions">
-          {writes && <Button variant="outline" onClick={() => setGenerating(true)}>{generate}</Button>}
+          {writes && <Button variant="outline" onClick={() => setGenerating(true)}>
+            <WandSparkles size={14} aria-hidden="true" /><T id="task-lists.event-tasks-section.generate">Generate</T>
+          </Button>}
           <Button onClick={() => setAdding(true)}>
-            <T id="task-lists.event-tasks-section.add-task">Add task</T>
+            <Plus size={14} aria-hidden="true" /><T id="task-lists.event-tasks-section.add-task">Add Task</T>
           </Button>
         </span>
       }
@@ -279,16 +291,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
             ? <T id="task-lists.event-tasks-section.who-is-building-the-balloon">Who is building the balloon arch?</T>
             : <T id="task-lists.event-tasks-section.who-is-assigned-to" values={{ title: task.title }}>{"Who is assigned to {title}?"}</T>}
         </p>)}
-      {list.error ? (
-        <ErrorText message={list.error} />
-      ) : !list.data || list.data.length ? (
-        // The shared task table with its column headers (grey rows on
-        // the first load); the event's own column is left out.
-        <div role="region" aria-label="Event tasks">
-          <TaskTable tasks={list.data ?? []} staff={staff} copyKey="events.operations.tasks" onChanged={list.reload} onError={setError}
-            paging={list} hidden={["eventTitle", "managers", "type", "position"]} />
-        </div>
-      ) : (
+      {list.data?.length === 0 && !list.error && (
         <EmptyState icon={ClipboardList}
           title={<>
             <T id="task-lists.event-tasks-section.no-tasks-yet">No tasks yet</T>
@@ -299,8 +302,10 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
               }}>{"{tasks} from {templates} match this event."}</T>
             </span>}
           </>}
-          action={writes ? { label: generate, onClick: () => setGenerating(true) } : undefined} />
+          action={writes ? { label: <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>, onClick: () => setGenerating(true) } : undefined} />
       )}
+      {list.error ? <ErrorText message={list.error} />
+        : <TaskChecklist eventId={event.id} list={list} staff={staff} onNeedStaff={wantStaff} onError={setError} />}
       {generating && (
         <GenerateTasksDialog event={event} onClose={() => setGenerating(false)}
           onCreated={() => { list.reload(); suggested.reload(); }} />

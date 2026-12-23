@@ -9,6 +9,10 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { EventInput, FlowEvent } from "../../../shared/core-records";
 import type { Conflict, ItemAvailability, Reservation } from "../../../shared/reservations";
+import type { Calendar } from "../../../shared/calendar";
+import type { EventHub } from "../../../shared/event-hub";
+import { getProductionList } from "../../../worker/records/events/production";
+import { getReadiness } from "../../../worker/records/events/readiness";
 import { insertItems } from "../../fixtures/inventory-tables";
 
 // Reservations, conflicts and their resolutions against
@@ -267,5 +271,74 @@ describe("conflicts", () => {
       .where(and(eq(schema.reservationConflicts.itemId, plates), isNull(schema.reservationConflicts.archivedAt)));
     expect(open).toHaveLength(1);
     expect(await conflictJobs()).toHaveLength(1);
+  });
+});
+
+// The Equipment Holds, Vendor Rental Requests, Consumable Needs, Truck Log, and
+// Closeout and Returns cards are switched off; what they hold is still read.
+describe("an event's stock cards, switched off", () => {
+  const truckId = "c6300000-0000-4000-8000-0000000000d1";
+  const now = new Date("2026-11-19T15:00:00.000Z");
+  afterAll(async () => {
+    await db.delete(schema.truckAssignments).where(eq(schema.truckAssignments.truckId, truckId));
+    await db.delete(schema.trucks).where(eq(schema.trucks.id, truckId));
+  });
+
+  // An event with a short hold, a rental request, a need and a truck with no
+  // loaders and a conflict, and another event that was closed out.
+  async function seedStock() {
+    const { plates, first, later } = await overbook();
+    const [vendor] = await db.insert(schema.vendors).values({ name: "Sample Rentals", type: "rental_vendor" }).returning();
+    await db.update(schema.events).set({ rentalRequests: [{ vendorId: vendor.id, status: "sent", method: "delivery", details: "Back dock" }] })
+      .where(eq(schema.events.id, later.id));
+    const [candles] = await insertItems(db, { kind: "consumable", subtype: "supply", name: "Taper candle", unit: "each" });
+    await db.insert(schema.eventRequirements).values({ eventId: later.id, itemId: candles.id, quantity: 12 });
+    await db.insert(schema.trucks).values({ id: truckId, name: "Sample truck" }).onConflictDoNothing({ target: schema.trucks.id });
+    await db.insert(schema.truckAssignments).values({ truckId, eventId: later.id, departsAt: new Date("2026-11-20T18:00:00.000Z"),
+      returnsAt: new Date("2026-11-21T03:00:00.000Z"), conflictMessage: "Sample truck is already assigned to Booked first" });
+    await db.insert(schema.eventCloseouts).values({ eventId: first.id });
+    return { plates, first, later };
+  }
+  const stored = async () => ({
+    holds: await db.select().from(schema.reservations).orderBy(schema.reservations.id),
+    conflicts: await db.select().from(schema.reservationConflicts).orderBy(schema.reservationConflicts.id),
+    needs: await db.select().from(schema.eventRequirements).orderBy(schema.eventRequirements.id),
+    trucks: await db.select().from(schema.truckAssignments).orderBy(schema.truckAssignments.id),
+    closeouts: await db.select().from(schema.eventCloseouts).orderBy(schema.eventCloseouts.id),
+    requests: (await db.select({ requests: schema.events.rentalRequests }).from(schema.events).orderBy(schema.events.id)),
+  });
+
+  it("lists none of them for the event, and opening it leaves every record as it is", async () => {
+    const { later } = await seedStock();
+    const before = await stored();
+    expect([before.holds.length, before.conflicts.length, before.needs.length, before.trucks.length, before.closeouts.length]).toEqual([2, 1, 1, 1, 1]);
+    const { sections } = await admin.get<EventHub>(`/api/events/${later.id}/hub`);
+    for (const section of ["inventory", "trucks", "closeout"]) expect(sections).not.toContain(section);
+    await getReadiness(db, { userId: people.admin, role: "admin" }, later.id, now);
+    await getProductionList(db, { userId: people.admin, role: "admin" }, later.id, now);
+    expect(await stored()).toEqual(before);
+  });
+
+  it("still shows the item as held in Inventory and the truck on the Calendar", async () => {
+    const { plates, first, later } = await seedStock();
+    const availability = await admin.get<ItemAvailability>(`/api/inventory/items/${plates}/availability?from=2026-11-20&to=2026-11-20`);
+    expect(availability.holds.map((hold) => [hold.eventId, hold.quantity]).sort()).toEqual([[first.id, 80], [later.id, 60]].sort());
+    const calendar = await admin.get<Calendar>("/api/calendar?from=2026-11-01&to=2026-11-30");
+    expect(calendar.layers.trucks).toMatchObject([{ truckName: "Sample truck", eventId: later.id }]);
+  });
+
+  it("asks for nothing that is done on them in the readiness check or the production list", async () => {
+    const { later } = await seedStock();
+    const actor = { userId: people.admin, role: "admin" as const };
+    const questions = (await getReadiness(db, actor, later.id, now)).map((check) => check.key);
+    expect(questions.filter((key) => key.startsWith("loader:") || key.startsWith("truck-conflict:"))).toEqual([]);
+    const { items } = await getProductionList(db, actor, later.id, now);
+    expect(items.filter((item) => item.type === "truck" || item.title === "Resolve inventory shortage or conflict")).toEqual([]);
+  });
+
+  it("opens the Operations page from an inventory conflict's notification", async () => {
+    const { later } = await seedStock();
+    const [job] = await conflictJobs();
+    expect(job.payload).toMatchObject({ link: `/events/${later.id}/operations` });
   });
 });

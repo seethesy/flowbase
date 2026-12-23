@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { eventPage, operationsPage } from "../../shared/page-layout-defaults";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -47,7 +48,7 @@ describe("live-edit key manifest", () => {
   it("lists wording, placeholders, blocks, field cards and tables", () => {
     expect(manifest.copy["nav.beos"]).toEqual([]);
     expect(Object.keys(manifest.copy).length).toBeGreaterThan(1000);
-    expect(manifest.layout["events.detail"].fieldCards).toEqual(["event-facts"]);
+    expect(manifest.layout["clients.detail"].fieldCards).toEqual(["client-facts"]);
     expect(manifest.layout["dashboard.home"].blocks).toContain("my-leads");
     expect(manifest.tables).toContain("leads.inbox.table");
     // Sidebar heading and tab keys, with each heading's Overview tab.
@@ -55,19 +56,11 @@ describe("live-edit key manifest", () => {
     expect(manifest.nav).toContain("sales.network");
     expect(manifest.nav).toContain("sales.time-tracking");
     expect(manifest.nav).toContain("events.overview");
-    // Event hub blocks come from blockIds: one per hub section, plus the Lead
-    // card. Documents is a field box in Event details.
-    // The Details section is three blocks, never one; the
-    // Inventory section is three (bar quantities are on Drinks, beside
-    // the Kitchen menu); the pull list is three cards.
-    expect(manifest.layout["events.detail"].blocks).toEqual([
-      "at-a-glance", "bar-pull-list", "canva-designs", "client", "drinks", "event-details", "event-notes", "financials", "influencers", "kitchen-menu", "lead", "misc-pull-list", "payments", "poster", "production", "proposal", "rental-pull-list", "staff", "venue",
-    ]);
-    expect(manifest.layout["events.operations"].blocks).toContain("timeline");
-    // The lead's cards are the lead page's blocks; Operations has none.
-    expect(manifest.layout["events.operations"].blocks.filter((id) => id.startsWith("lead"))).toEqual([]);
+    // The event page's blocks come from blockIds, which must name every card its default places.
+    expect(manifest.layout["events.detail"].blocks).toEqual(Object.keys(eventPage.heights).sort());
+    expect(manifest.layout["events.operations"].blocks).toEqual(Object.keys(operationsPage.heights).sort());
     expect(manifest.layout["leads.detail"].blocks).toEqual([
-      "communication-log", "contact", "duplicates", "history", "inquiry", "notes", "payload", "proposal", "salesperson", "source",
+      "at-a-glance", "communication-log", "details", "duplicates", "history", "notes", "payload", "proposal",
     ]);
   });
 

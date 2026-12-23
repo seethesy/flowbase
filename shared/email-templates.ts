@@ -86,8 +86,8 @@ export const emailTemplateSchema = z.object({
 });
 export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 
-// What an event (GET /api/email-templates/fill?eventId=) or an influencer
-// (?influencerId=) fills in: the recipient's email when the viewer
+// What an event (GET /api/email-templates/fill?eventId=), a lead (?leadId=) or
+// an influencer (?influencerId=) fills in: the recipient's email when the viewer
 // may see contact details, and each field's value, "" when there is none.
 export const emailFillSchema = z.object({
   to: z.string(),
@@ -95,10 +95,11 @@ export const emailFillSchema = z.object({
 });
 export type EmailFill = z.infer<typeof emailFillSchema>;
 
-// POST /api/email-templates/<id>/used: the event's communication log, or the
-// influencer's activity, notes the draft. One of the two.
+// POST /api/email-templates/<id>/used: the event's or lead's communication log,
+// or the influencer's activity, notes the draft. One of the three.
 export const emailUsedSchema = z.union([
   z.object({ eventId: id }),
+  z.object({ leadId: id }),
   z.object({ influencerId: id }),
 ]);
 export type EmailUsed = z.infer<typeof emailUsedSchema>;
@@ -107,12 +108,16 @@ export type EmailUsed = z.infer<typeof emailUsedSchema>;
 const draftedSubject = z.string().default("").transform((value) => value.trim().slice(0, 300));
 export const emailDraftedSchema = z.union([
   z.object({ eventId: id, subject: draftedSubject }),
+  z.object({ leadId: id, subject: draftedSubject }),
   z.object({ influencerId: id, subject: draftedSubject }),
 ]);
 export const emailDraftedSummary = (subject: string) => (subject ? `Email drafted: ${subject}` : "Email drafted");
-// Where an email is drafted from: an event (Clients templates) or an
+// Where an email is drafted from: an event or a lead (Clients templates) or an
 // influencer (Influencers templates).
-export type EmailTarget = { eventId: string; influencerId?: undefined } | { influencerId: string; eventId?: undefined };
+export type EmailTarget =
+  | { eventId: string; leadId?: undefined; influencerId?: undefined }
+  | { leadId: string; eventId?: undefined; influencerId?: undefined }
+  | { influencerId: string; eventId?: undefined; leadId?: undefined };
 export const emailAudienceOf = (target: EmailTarget): EmailAudience => (target.influencerId ? "influencers" : "clients");
 
 // ---- Filling ------------------------------------------------------------------

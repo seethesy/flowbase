@@ -1,8 +1,10 @@
 import type { Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
+import { eventCard, openEventTab } from "../event-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
@@ -15,15 +17,15 @@ const items = (page: Page) => page.locator(".pull-lines .pull-item");
 
 async function openPullList(page: Page) {
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.getByRole("heading", { name: "Rental Pull List" }).first().scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "Pull List", exact: true }).scrollIntoViewIfNeeded();
 }
-const card = (page: Page, list: "Rental" | "Bar" | "Misc") =>
-  page.locator(`[data-pull-list="${list.toLowerCase()}"]`);
+// The Pull List card, with a tab for each list. It opens on its first tab, Rentals.
+const card = (page: Page) => eventCard(page, "pull-list");
+const tabs = (page: Page) => card(page).getByRole("tab");
 
-// Lines sit on the Rental list unless they say otherwise; `show`
-// shows the (by default hidden) Bar or Misc card on the event.
-// `pullers` puts users on a list's pullers.
-async function seedList(lines: Partial<typeof s.pullListLines.$inferInsert>[], show: ("bar-pull-list" | "misc-pull-list")[] = [],
+// Lines sit on the Rentals list unless they say otherwise; `pullers` puts users
+// on a list's pullers.
+async function seedList(lines: Partial<typeof s.pullListLines.$inferInsert>[],
   pullers: { list: "rental" | "bar" | "misc"; userId: string }[] = []) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedInventory({ items: [chairs(), chafingDish()] });
@@ -31,8 +33,6 @@ async function seedList(lines: Partial<typeof s.pullListLines.$inferInsert>[], s
     const [list] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();
     if (lines.length)
       await db.insert(s.pullListLines).values(lines.map((line) => ({ pullListId: list.id, list: "rental", name: "", ...line })));
-    if (show.length)
-      await db.insert(s.eventCardChoices).values(show.map((cardId) => ({ eventId: fallGala().id, cardId, shown: true })));
     if (pullers.length)
       await db.insert(s.pullListPullers).values(pullers.map((puller) => ({ pullListId: list.id, ...puller })));
   });
@@ -73,30 +73,36 @@ test("checks a line off in place and keeps it after a reload", async ({ page }) 
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.pullListLines))[0].status)).toBe("to_pull");
 });
 
-// The type-ahead add row, and a typed name that isn't linked.
-test("adds lines from the type-ahead add row with the keyboard and flags a typed name", async ({ page }) => {
+// The add row: Item Name, Quantity, Notes, and a typed name that isn't linked.
+test("adds lines from the add row with the keyboard, back to Item Name after each, and flags a typed name", async ({ page }) => {
   await seedList([]);
   await openPullList(page);
-  // No Category; the line goes on the card's list.
+  // The column heads; no Category, as the line goes on the open tab's list.
+  await expect(card(page).locator(".pull-columns > span")).toHaveText(["Item Name", "Quantity", "Notes"]);
   await expect(page.getByRole("combobox", { name: "Category" })).toHaveCount(0);
-  await card(page, "Rental").getByLabel("New line quantity").fill("4");
-  await page.keyboard.press("Tab");
+  const add = card(page).getByRole("form", { name: "Add a line to the Rental Pull List" });
+  const item = add.getByRole("combobox", { name: "Item Name", exact: true });
+  await item.click();
   await page.keyboard.type("chaf");
-  await expect(page.getByRole("listbox", { name: "Inventory items" }).getByRole("option")).toHaveText([/^Chafing dish/]);
+  await expect(page.getByRole("listbox", { name: "Inventory items" }).getByRole("option").first()).toHaveText(/^Chafing dish/);
   await page.keyboard.press("Enter");
-  await expect(card(page, "Rental").getByRole("combobox", { name: "New line item" })).toHaveValue("Chafing dish");
+  await expect(item).toHaveValue("Chafing dish");
   await page.keyboard.press("Tab");
-  await expect(card(page, "Rental").getByLabel("New line notes")).toBeFocused();
+  await expect(add.getByRole("textbox", { name: "Quantity", exact: true })).toBeFocused();
+  await page.keyboard.type("4");
+  await page.keyboard.press("Tab");
+  await expect(add.getByRole("textbox", { name: "Notes", exact: true })).toBeFocused();
   await page.keyboard.type("spare fuel");
   await page.keyboard.press("Enter");
-  await expect(card(page, "Rental").locator(".pull-item")).toHaveText(["Chafing dish"]);
+  await expect(card(page).locator(".pull-item")).toHaveText(["Chafing dish"]);
   await expect(page.getByLabel("Notes for Chafing dish")).toHaveValue("spare fuel");
   await expect(page.getByLabel("Quantity of Chafing dish")).toHaveValue("4");
-  await expect(card(page, "Rental").getByLabel("New line quantity")).toBeFocused();
+  await expect(item).toBeFocused();
+  await expect(item).toHaveValue("");
 
   // A typed name that isn't picked is added with a yellow warning.
-  await card(page, "Rental").getByRole("combobox", { name: "New line item" }).fill("Balloon arch kit");
-  await card(page, "Rental").getByRole("button", { name: "Add", exact: true }).click();
+  await item.fill("Balloon arch kit");
+  await add.getByRole("button", { name: "Add", exact: true }).click();
   // A typed line with no quantity has two warnings: no quantity and not linked.
   const warning = row(page, "Balloon arch kit").locator('[data-warning="unlinked"] .pull-warn-icon');
   await expect(warning).toHaveCount(1);
@@ -111,7 +117,7 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   await seedList([
     { name: "Synthetic napkins", quantity: null },
     { itemId: chairs().id, name: "Chiavari Chair", quantity: 40 },
-  ], ["misc-pull-list"]);
+  ]);
   await openPullList(page);
   const napkins = row(page, "Synthetic napkins");
   // No quantity and not linked.
@@ -128,12 +134,15 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   await expect(details.getByRole("combobox", { name: "Section of Chiavari Chair" })).toHaveText(/Warehouse/);
   await details.getByLabel("Unload Chiavari Chair at").fill("Buffet");
   await details.getByLabel("Unload Chiavari Chair at").blur();
-  await details.getByLabel("Setup day for Chiavari Chair").check();
+  // Not check(), which reads the box before the app has drawn the tick.
+  await details.getByLabel("Setup day for Chiavari Chair").click();
+  await expect(details.getByLabel("Setup day for Chiavari Chair")).toBeChecked();
   await choose(details.getByRole("combobox", { name: "Status of Chiavari Chair" }), "loaded");
   await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
-  // "Move to list" in place of "Move to group".
   await choose(details.getByRole("combobox", { name: "Move Chiavari Chair to list" }), { label: "Misc Pull List" });
-  await expect(card(page, "Misc").locator(".pull-item")).toHaveText(["Chiavari Chair"]);
+  await expect(row(page, "Chiavari Chair")).toHaveCount(0);
+  await openEventTab(page, "pull-list", "Misc");
+  await expect(card(page).locator(".pull-item")).toHaveText(["Chiavari Chair"]);
   await expect.poll(() => browserDb(async (db) => {
     const line = (await db.select().from(s.pullListLines)).find((l) => l.name === "Chiavari Chair")!;
     return { unload: line.unload, setupDay: line.setupDay, status: line.status, list: line.list, section: line.sectionId !== null };
@@ -143,44 +152,95 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   await expect(row(page, "Chiavari Chair")).toHaveCount(0);
 });
 
-// Three cards, defaults Rental shown and Bar and Misc
-// hidden; pullers per list; one schedule shown on every card.
-test("shows the Rental, Bar and Misc Pull Lists as their own cards with pullers and one schedule", async ({ page }) => {
+// One card with a tab per list: pullers and Print per list, one schedule for all.
+test("the Pull List card has Rentals, Bar and Misc tabs, each with its lines, pullers, schedule and Print", async ({ page }) => {
   await seedList([
     { itemId: chairs().id, name: "Chiavari Chair", quantity: 40 },
     { list: "bar", name: "Synthetic ice bins", quantity: 3 },
     { list: "misc", name: "Synthetic vases", quantity: 2 },
-  ], ["bar-pull-list"]);
+  ]);
   await openPullList(page);
-  await expect(page.getByRole("heading", { name: "Rental Pull List" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Bar Pull List" })).toBeVisible();
-  // Every pull list is shown by default.
-  await expect(page.getByRole("heading", { name: "Misc Pull List" })).toBeVisible();
-  await expect(card(page, "Bar").locator(".pull-item")).toHaveText(["Synthetic ice bins"]);
-  await expect(page.getByRole("combobox", { name: "Category" })).toHaveCount(0);
-  await expect(page.getByLabel("New group name")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Pull List", exact: true })).toHaveCount(1);
+  for (const gone of ["Rental Pull List", "Bar Pull List", "Misc Pull List"])
+    await expect(page.getByRole("heading", { name: gone, exact: true })).toHaveCount(0);
+  await expect(tabs(page)).toHaveText(["Rentals", "Bar", "Misc"]);
+  await expect(items(page)).toHaveText(["Chiavari Chair"]);
+  // One Generate for all three, in the card's heading beside the collapse control.
+  const generate = card(page).getByRole("button", { name: "Generate", exact: true });
+  await expect(generate).toHaveCount(1);
+  const [generateBox, foldBox] = [(await generate.boundingBox())!, (await card(page).getByRole("button", { name: "Fold Pull List", exact: true }).boundingBox())!];
+  expect(Math.abs(generateBox.y + generateBox.height / 2 - (foldBox.y + foldBox.height / 2))).toBeLessThanOrEqual(12);
 
-  // One schedule: set on the Rental card, shown on the Bar card.
-  await card(page, "Rental").locator('input[type="date"]').fill("2026-12-10");
-  await expect(card(page, "Bar").locator('input[type="date"]')).toHaveValue("2026-12-10");
-  // Pullers per list (Admin).
+  // The schedule set on Rentals shows on Bar; the pullers are each list's own.
+  await card(page).locator('input[type="date"]').fill("2026-12-10");
   await choose(page.getByRole("combobox", { name: "Pullers for the Rental Pull List" }), { label: "Test Admin" });
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("combobox", { name: "Pullers for the Rental Pull List" })).toContainText("Test Admin");
+  await openEventTab(page, "pull-list", "Bar");
+  await expect(items(page)).toHaveText(["Synthetic ice bins"]);
+  await expect(card(page).locator('input[type="date"]')).toHaveValue("2026-12-10");
   await expect(page.getByRole("combobox", { name: "Pullers for the Bar Pull List" })).toContainText("Nobody");
+  await expect(card(page).getByRole("button", { name: "Print", exact: true })).toBeVisible();
+  await openEventTab(page, "pull-list", "Misc");
+  await expect(items(page)).toHaveText(["Synthetic vases"]);
+  await expect(page.getByRole("combobox", { name: "Pullers for the Misc Pull List" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Print", exact: true })).toBeVisible();
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.pullListPullers)).map((row) => row.list))).toEqual(["rental"]);
 });
 
-// One printout with a section per shown list.
-test("prints one sheet with a section per shown list and leaves a hidden list off", async ({ page }) => {
+test("removing Bar leaves Drinks alone, and Bar can be added to an event with no Drinks tab", async ({ page }) => {
+  await seedList([{ list: "bar", name: "Synthetic ice bins", quantity: 3 }]);
+  await browserDb((db) => db.update(s.events).set({ cardTabs: { drinks: true } }).where(eq(s.events.id, fallGala().id)));
+  await openPullList(page);
+  const menuTabs = eventCard(page, "kitchen-menu").getByRole("tab");
+  await expect(menuTabs).toHaveText(["Food", "Drinks"]);
+  const remove = async (id: "pull-list" | "kitchen-menu", tab: "Bar" | "Drinks") => {
+    await openEventTab(page, id, tab);
+    await choose(eventCard(page, id).getByRole("combobox", { name: `${tab} tab options`, exact: true }), { label: "Remove" });
+  };
+  // Bar has a line, so it asks first.
+  await remove("pull-list", "Bar");
+  await page.getByRole("alertdialog", { name: "Remove Bar from this event?" }).getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(tabs(page)).toHaveText(["Rentals", "Misc"]);
+  await expect(menuTabs).toHaveText(["Food", "Drinks"]);
+  // Drinks has nothing on it, so it goes at once.
+  await remove("kitchen-menu", "Drinks");
+  await expect(menuTabs).toHaveText(["Food"]);
+  await choose(card(page).getByRole("combobox", { name: "Add a tab to Pull List" }), { label: "Bar" });
+  await expect(tabs(page)).toHaveText(["Rentals", "Bar", "Misc"]);
+  await expect(menuTabs).toHaveText(["Food"]);
+  await openEventTab(page, "pull-list", "Bar");
+  await expect(items(page)).toHaveText(["Synthetic ice bins"]);
+  await page.reload();
+  await expect(tabs(page)).toHaveText(["Rentals", "Bar", "Misc"]);
+  await expect(menuTabs).toHaveText(["Food"]);
+});
+
+test("on a phone the tabs, columns and add row stay inside the card", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, notes: "Gold, stacked in tens by the loading door" }]);
+  await openPullList(page);
+  await expect(items(page)).toHaveText(["Chiavari Chair"]);
+  await expect.poll(() => card(page).evaluate((element) => {
+    const edge = element.getBoundingClientRect();
+    return [...element.querySelectorAll("[role='tab'], .pull-lines > li > *, .pull-add-row > *")]
+      .map((part) => part.getBoundingClientRect())
+      .filter((box) => box.width > 0 && (box.left < edge.left - 1 || box.right > edge.right + 1)).length;
+  })).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+// One printout with a section per list the event has.
+test("prints one sheet with a section per list and leaves a removed list off", async ({ page }) => {
   await seedList([
     { itemId: chairs().id, name: "Chiavari Chair", quantity: 40 },
     { list: "bar", name: "Synthetic ice bins", quantity: 3 },
     { list: "misc", name: "Synthetic vases", quantity: 2 },
-  ], ["bar-pull-list"]);
-  await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "misc-pull-list", shown: false }));
+  ]);
+  await browserDb((db) => db.update(s.events).set({ cardTabs: { misc: false } }).where(eq(s.events.id, fallGala().id)));
   await openPullList(page);
   await page.evaluate(() => { window.print = () => {}; });
-  await card(page, "Rental").getByRole("button", { name: "Print" }).click();
+  await card(page).getByRole("button", { name: "Print" }).click();
   const sheet = page.locator("body > .print-portal .pull-print-sheet");
   await expect(sheet.locator("section h2")).toHaveText([/Rental Pull List/, /Bar Pull List/]);
   await expect(sheet).toContainText("Synthetic ice bins");
@@ -191,7 +251,7 @@ test("prints one sheet with a section per shown list and leaves a hidden list of
 // of page 1 in 14pt type, and the hidden page adds no blank sheet.
 const printPullList = async (page: Page) => {
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
-  await card(page, "Rental").getByRole("button", { name: "Print" }).click();
+  await card(page).getByRole("button", { name: "Print" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
   await page.emulateMedia({ media: "print" });
   const sheet = page.locator("body > .print-portal .pull-print-sheet");
@@ -203,7 +263,7 @@ const pdfPages = async (page: Page) =>
 
 test("prints one page from the top left in big type, with the event's facts", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
-  await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, notes: "Gold" }], ["bar-pull-list", "misc-pull-list"]);
+  await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, notes: "Gold" }]);
   await openPullList(page);
   const sheet = await printPullList(page);
   await expect(page.locator("#root")).toBeHidden();
@@ -268,8 +328,8 @@ test("the pull list's Print with the editor open at 1280×800 is uncrowded, and 
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
   await openPullList(page);
   await startEditing(page);
-  await expect(card(page, "Rental").getByRole("button", { name: "Print" })).toBeVisible();
-  await expectNoCrowding(card(page, "Rental").locator(".page-actions").first());
+  await expect(card(page).getByRole("button", { name: "Print" })).toBeVisible();
+  await expectNoCrowding(card(page).locator(".page-actions").first());
   await cancelEditing(page);
   const opened: string[] = [];
   page.context().on("page", (other) => opened.push(other.url()));
@@ -277,17 +337,17 @@ test("the pull list's Print with the editor open at 1280×800 is uncrowded, and 
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator("body > .print-portal")).toHaveCount(0);
-  await expect(card(page, "Rental").getByRole("button", { name: "Print" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Print" })).toBeVisible();
   expect(opened).toEqual([]);
 });
 
 // The Admin keeps every control.
-test("gives the Admin the pullers, schedule, Regenerate and ⋯ details", async ({ page }) => {
+test("gives the Admin the pullers, schedule, Generate and ⋯ details", async ({ page }) => {
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, createdBy: seedUsers[1].id }]);
   await openPullList(page);
-  await expect(card(page, "Rental").getByRole("button", { name: "Regenerate", exact: true })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Generate", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Pullers for the Rental Pull List" })).toBeVisible();
-  await expect(card(page, "Rental").getByText("Start pulling (date)")).toBeVisible();
+  await expect(card(page).getByText("Start pulling (date)")).toBeVisible();
   await expect(page.getByLabel("Quantity of Chiavari Chair")).toBeEditable();
   await expect(page.getByLabel("Notes for Chiavari Chair")).toBeEditable();
   await page.getByRole("button", { name: "More for Chiavari Chair" }).click();
@@ -304,19 +364,19 @@ databaseTest("gives other pullers the simple view: search and check lines off, n
   await seedList([
     { itemId: chairs().id, name: "Chiavari Chair", quantity: 40, sourceKey: "line:chairs" },
     { name: "Synthetic vases", quantity: 2, createdBy: puller.id },
-  ], [], [{ list: "rental", userId: puller.id }]);
+  ], [{ list: "rental", userId: puller.id }]);
   await mockBrowserAuth(page, { userId: puller.id });
   await openPullList(page);
 
   await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^More for / })).toHaveCount(0);
-  // The Menu card's Regenerate is the kitchen menu's (Events write), not the pull list's.
-  await expect(card(page, "Rental").getByRole("button", { name: "Regenerate", exact: true })).toHaveCount(0);
+  await expect(card(page).getByRole("button", { name: "Generate", exact: true })).toHaveCount(0);
+  await expect(card(page).getByRole("combobox", { name: /tab options$|^Add a tab/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: /^Pullers for/ })).toHaveCount(0);
-  await expect(card(page, "Rental").getByText("Start pulling (date)")).toHaveCount(0);
+  await expect(card(page).getByText("Start pulling (date)")).toHaveCount(0);
   await expect(page.getByLabel("Quantity of Chiavari Chair")).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "New line item" })).toHaveCount(0);
-  await expect(card(page, "Rental").getByRole("button", { name: /^Remove / })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Item Name" })).toHaveCount(0);
+  await expect(card(page).getByRole("button", { name: /^Remove / })).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search the Rental Pull List" }).fill("vases");
   await expect(items(page)).toHaveText(["Synthetic vases"]);
   await page.getByRole("searchbox", { name: "Search the Rental Pull List" }).fill("");
@@ -332,23 +392,19 @@ const seedThreeLists = () => seedList([
   { itemId: chairs().id, name: "Chiavari Chair", quantity: 40 },
   { list: "bar", name: "Synthetic ice bins", quantity: 2 },
   { list: "misc", name: "Synthetic vases", quantity: 3 },
-], ["bar-pull-list", "misc-pull-list"], [{ list: "bar", userId: barPuller().id }]);
+], [{ list: "bar", userId: barPuller().id }]);
 
 test("shows the Admin all three pull lists whether or not they pull them", async ({ page }) => {
   await seedThreeLists();
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(card(page, "Rental")).toBeVisible();
-  await expect(card(page, "Bar")).toBeVisible();
-  await expect(card(page, "Misc")).toBeVisible();
+  await expect(tabs(page)).toHaveText(["Rentals", "Bar", "Misc"]);
 });
 
 databaseTest("shows a puller only the list they pull, where they check lines off", async ({ page }) => {
   await seedThreeLists();
   await mockBrowserAuth(page, { userId: barPuller().id });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(card(page, "Bar")).toBeVisible();
-  await expect(card(page, "Rental")).toHaveCount(0);
-  await expect(card(page, "Misc")).toHaveCount(0);
+  await expect(tabs(page)).toHaveText(["Bar"]);
   await page.getByRole("button", { name: "Cross off Synthetic ice bins" }).click();
   await expect(page.getByRole("button", { name: "Cross off Synthetic ice bins" })).toHaveAttribute("aria-pressed", "true");
 });
@@ -360,16 +416,18 @@ databaseTest("shows no pull list to a non-editor who pulls none", async ({ page 
   const loaded = page.waitForResponse((response) => response.url().endsWith(`/api/events/${fallGala().id}/pull-list`));
   await page.goto(`/#/events/${fallGala().id}`);
   expect((await (await loaded).json()).lists).toEqual([]);
-  await expect(page.locator("[data-pull-list]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
 });
 
-// A pull list card with no lines has nothing to check or print.
+// A list with no lines has nothing to check or print.
 test("a Pending event with no menu shows each empty pull list as Nothing to pull yet, with no Needs a check or Print", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending", bookedAt: null }] });
   await page.goto(`/#/events/${fallGala().id}`);
-  for (const list of ["Rental", "Bar", "Misc"] as const) {
-    const each = card(page, list);
-    await each.scrollIntoViewIfNeeded();
+  const each = card(page);
+  await each.scrollIntoViewIfNeeded();
+  for (const list of ["Rentals", "Bar", "Misc"] as const) {
+    await openEventTab(page, "pull-list", list);
     await expect(each.getByText("Nothing to pull yet. Lines appear when the event has a menu, drinks or rentals.", { exact: true })).toBeVisible();
     await expect(each.getByText("Needs a check")).toHaveCount(0);
     await expect(each.getByText(/Readiness check/)).toHaveCount(0);
@@ -380,11 +438,12 @@ test("a Pending event with no menu shows each empty pull list as Nothing to pull
 test("a Rental list with lines and no schedule still shows Needs a check", async ({ page }) => {
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
   await openPullList(page);
-  const rental = card(page, "Rental");
+  const rental = card(page);
   await expect(rental.locator(".pull-item")).toHaveText(["Chiavari Chair"]);
   await expect(rental.locator(".card-chip--warn")).toHaveText("Needs a check");
   await expect(rental.getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
   await expect(rental.getByRole("button", { name: "Print" })).toBeVisible();
-  // The empty Bar list beside it has nothing to check.
-  await expect(card(page, "Bar").getByText("Needs a check")).toHaveCount(0);
+  // The empty Bar tab has nothing to check.
+  await openEventTab(page, "pull-list", "Bar");
+  await expect(card(page).getByText("Needs a check")).toHaveCount(0);
 });

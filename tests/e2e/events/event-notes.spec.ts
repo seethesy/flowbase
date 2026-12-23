@@ -163,14 +163,6 @@ test("a second Company note opens by its title, is deleted with a question, and 
   await titles.filter({ hasText: "Event notes" }).click();
   await expect(noteText(card, "Event notes")).toHaveText("Gate code 4411");
 
-  // Operations shows both, read-only, each under its title.
-  await page.goto(`${path}/operations`);
-  const view = notesCard(page).locator(".event-notes-text");
-  await expect(view.locator("strong")).toHaveText(["Event notes", "Load-in"]);
-  for (const text of ["Gate code 4411", "Ramp at the back"]) await expect(view).toContainText(text);
-  await expect(notesCard(page).getByRole("textbox")).toHaveCount(0);
-
-  await page.goto(path);
   await titles.filter({ hasText: "Load-in" }).click();
   await expect(noteText(card, "Load-in")).toBeVisible();
   await choose(card.getByRole("combobox", { name: "Note menu" }), { label: "Delete" });
@@ -231,7 +223,7 @@ test("the Notes card at 1280×800 is uncrowded, also with the page editor open",
   await cancelEditing(page);
 });
 
-test("Transportation and Guest allergies are no longer fields", async ({ page, isMobile }) => {
+test("neither Edit nor New event has Transportation, Guest allergies or internal notes boxes", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed(null);
   await page.goto(path);

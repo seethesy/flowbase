@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import type { EventStatus, FlowEvent } from "../../../shared/core-records";
-import { hasEventAt, leadStatusLabels } from "../../../shared/leads";
+import { hasEventAt, leadPath, leadStatusLabels } from "../../../shared/leads";
 import { LabelT, T } from "../../app/copy";
-import { usePermissions } from "../../app/permissions";
 import { showToast } from "../../components/shared/toast";
 import { EventStatusName } from "../../components/ui/status-pill";
 import { eventsApi } from "../../services/core";
@@ -37,7 +36,6 @@ export function useEventStatusChange({ onSaved, onError, listed }: {
   // The question a change is waiting on; render it once on the screen.
   dialog: ReactNode;
 } {
-  const { can } = usePermissions();
   const moves = useLeadMove(onError);
   const change = async (event: FlowEvent, status: EventStatus) => {
     onError("");
@@ -46,7 +44,7 @@ export function useEventStatusChange({ onSaved, onError, listed }: {
       if (reason === null) return;
       await moves.moveEvent(event, status, async (answers) => {
         const saved = await eventsApi.setStatus(event.id, { status, reason, ...answers });
-        announce(event, saved, listed, can("leads.read"));
+        announce(event, saved, listed);
         onSaved(saved);
       });
     } catch (cause) {
@@ -56,7 +54,7 @@ export function useEventStatusChange({ onSaved, onError, listed }: {
   return { change, dialog: moves.dialog };
 }
 
-function announce(before: FlowEvent, saved: FlowEvent, listed: readonly EventStatus[] | undefined, opensLead: boolean) {
+function announce(before: FlowEvent, saved: FlowEvent, listed: readonly EventStatus[] | undefined) {
   const left = Boolean(listed && !listed.includes(saved.status));
   const lead = before.status === "canceled" && !saved.internal && saved.lead && !hasEventAt(saved.lead.status) ? saved.lead : null;
   if (!left && !lead) return;
@@ -67,7 +65,8 @@ function announce(before: FlowEvent, saved: FlowEvent, listed: readonly EventSta
   showToast({
     lead: <T id="events.status-change.now" values={{ name: saved.title, status: <EventStatusName status={saved.status} /> }}>{"{name} is now {status}"}</T>,
     text: <>{left && gone}{left && still && " "}{still}</>,
-    ...(lead && opensLead && { href: `/leads/${lead.id}` }),
+    // In a table; the event's own pages show it already.
+    ...(lead && listed && { href: leadPath(lead.id, saved.id) }),
   });
 }
 

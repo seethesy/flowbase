@@ -21,12 +21,12 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { emailTemplatesApi } from "../../services/email-templates";
 import "./email-draft.css";
 
-// Email on the event page. A centered card, ready to write in: To is filled,
-// Subject and Message are blank. A Clients template is optional; picking one
-// fills them in from the event (an empty field shows as "[Event date]",
+// Email on the event and lead pages. A centered card, ready to write in: To is
+// filled, Subject and Message are blank. A Clients template is optional;
+// picking one fills them in from the event or lead (an empty field shows as "[Event date]",
 // highlighted in the preview). Then Open in Gmail (its compose window, in a new
 // tab) or Copy. Nothing is sent from the app. Each draft is noted in the
-// event's communication log.
+// event's or lead's communication log.
 // The same button on an influencer's page offers the Influencers
 // templates, fills the influencer's name and handle, and notes the draft in
 // the influencer's activity. The picker lists the person's own templates
@@ -63,11 +63,11 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
   const { can } = usePermissions();
   const client = useQueryClient();
   const audience = emailAudienceOf(target);
-  const targetId = target.influencerId ?? target.eventId;
+  const targetId = target.influencerId ?? target.leadId ?? target.eventId;
   const templates = useResource(["email-templates", audience], () => emailTemplatesApi.list(audience));
-  const fill = useResource(["email-fill", audience, targetId], () => emailTemplatesApi.fill(target));
+  const fill = useResource(["email-fill", target.leadId ? "lead" : audience, targetId], () => emailTemplatesApi.fill(target));
   const [templateId, setTemplateId] = useState("");
-  // To as typed; until then it is the event's or influencer's own address.
+  // To as typed; until then it is the event's, lead's or influencer's own address.
   const [to, setTo] = useState<string | null>(null);
   const [written, setWritten] = useState<Written>({ subject: "", body: "" });
   // What the last template filled in: a template replaces that without asking.
@@ -117,7 +117,7 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
     try {
       await (template ? emailTemplatesApi.used(template.id, target) : emailTemplatesApi.drafted(target, written.subject));
       if (target.influencerId) void client.invalidateQueries({ queryKey: ["influencer-activity", target.influencerId] });
-      else void client.invalidateQueries({ queryKey: ["communications", "eventId", target.eventId] });
+      else void client.invalidateQueries({ queryKey: target.leadId ? ["communications", "leadId", target.leadId] : ["communications", "eventId", target.eventId] });
     } catch (cause) {
       logged.current.delete(templateId);
       setError((cause as Error).message);
@@ -144,7 +144,9 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
   return (
     <DetailDrawer open card="lg" onClose={onClose}
       title={<T id="email-draft.title">Draft an email</T>}
-      description={audience === "clients"
+      description={target.leadId
+        ? <T id="email-draft.description-lead">Write your email, or pick a template to fill it in from this lead. Then send it from Gmail.</T>
+        : audience === "clients"
         ? <T id="email-draft.description">Write your email, or pick a template to fill it in from this event. Then send it from Gmail.</T>
         : <T id="email-draft.description-influencer">Write your email, or pick a template to fill it in from this influencer. Then send it from Gmail.</T>}
       footer={<>

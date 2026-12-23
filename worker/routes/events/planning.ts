@@ -141,7 +141,7 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, requirementsInputSchema);
     return c.json(await record(c, (db, actor) => setManualRequirements(db, actor, id, input)));
   });
-  // The Drinks card, which replaced the Bar plan.
+  // The Drinks tab.
   routes.get("/events/:id/drinks", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getEventDrinks(db, actor, id)));

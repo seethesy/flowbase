@@ -252,7 +252,7 @@ describe("generating the BEO", () => {
       "notes",
       // The pull list by storage location.
       "pullLists",
-      // The Drinks card's packages and items (null while not in use).
+      // The Drinks tab's packages and items (null while not in use).
       "drinks",
     ]);
     expect(beo.content.drinks).toBeNull();
@@ -884,6 +884,10 @@ describe("generating the BEO from a proposal", () => {
     expect(beo.content.staff.shifts.flatMap((shift) => shift.slots).filter((slot) => slot.label.includes("Bartender"))).toHaveLength(2);
     const entries = () => db.select().from(schema.eventTimelineEntries).where(eq(schema.eventTimelineEntries.eventId, event.id));
     expect((await entries()).map((row) => row.activity).sort()).toEqual(["Dinner served", "Guests arrive"]);
+
+    // The event's lead has the mapping's guests and address too.
+    const [lead] = await db.select().from(schema.leads).where(eq(schema.leads.id, proposal.leadId));
+    expect(lead).toMatchObject({ guestCount: 120, location: "9 Harbor Rd" });
 
     const again = await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {});
     expect(again.status).toBe(409);

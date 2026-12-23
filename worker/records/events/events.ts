@@ -37,13 +37,15 @@ import {
   type EventStatusChange,
   type FlowEvent,
   type eventInputSchema,
+  type eventUpdateSchema,
 } from "../../../shared/core-records";
 import {
   automaticNextStatuses,
   isAutomaticTransition,
   mayOverrideStatus,
 } from "../../../shared/event-lifecycle";
-import type { EventHub, HubSection } from "../../../shared/event-hub";
+import { eventActivityFields } from "../../../shared/event-activity";
+import { EVENT_STOCK_CARDS_ON, type EventHub, type HubSection } from "../../../shared/event-hub";
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import {
   addLocalDays,
@@ -81,7 +83,7 @@ import {
   type Page,
   type PageRequest,
 } from "../core/paging";
-import { findVisibleClient, getClient } from "../sales/clients";
+import { findVisibleClient, getClient, updateShownContact } from "../sales/clients";
 import { hasSalesperson, salespeopleOf, salespersonIdsSql, salespersonNamed, writeEventSalespeople } from "../sales/salespeople";
 import { findVenue, venueAreaNames } from "../sales/venues";
 import { notDeleted } from "../settings/deleted";
@@ -317,6 +319,15 @@ export async function listEvents(
 
 // The row carries its salespeople's ids too, so a visibility rule
 // on the row (canSeePayments) counts every salesperson.
+// Of these events, the ones the person can open: what opening their leads opens.
+// A deleted event isn't one, whatever its status was.
+export async function openableEvents(db: DbLike, actor: Actor, ids: readonly (string | null)[]): Promise<Set<string>> {
+  const wanted = ids.filter((id) => id !== null);
+  if (!wanted.length || !can(actor, "events.read") || eventScope(actor) === "none") return new Set();
+  const rows = await db.select({ id: events.id }).from(events)
+    .where(and(inArray(events.id, wanted), isNull(events.archivedAt), visibleEvents(actor)));
+  return new Set(rows.map((row) => row.id));
+}
 export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   const [row] = await db
     .select({ ...getTableColumns(events), salespersonIds: salespersonIdsSql })
@@ -385,9 +396,9 @@ export async function eventSnapshot(db: DbLike, id: string) {
   return snapshot;
 }
 
-// Everyone who can open an event sees all of its fields but the Financials
-// card's, which only those who see its payments do.
-const financialHistory = hideFields("revenueCents", "costLine");
+// Everyone who can open an event sees the changes to all of its fields but the
+// ones about its payments, which only those who see its payments do.
+const financialHistory = hideFields(...eventActivityFields.payments);
 export async function eventHistory(db: DbLike, actor: Actor, id: string, page: PageRequest = {}) {
   const event = await findVisibleEvent(db, actor, id);
   return listHistoryPage(db, "event", id, canSeePayments(actor, event) ? (changes) => changes : financialHistory, page);
@@ -420,12 +431,13 @@ const builtSections: HubSection[] = [
   "beo",
   // The payment schedule and log, for FT+ users who may see financials.
   "payments",
-  // What a Finished event made and cost, for the same people.
+  // What the event made and cost once it is Finished, for the same people.
   "financials",
   "files",
   // The event's change history (from the audit rows).
   "history",
 ];
+const stockSections: HubSection[] = ["inventory", "trucks", "closeout"];
 
 // Everything the event hub shows, limited to what the actor may see. The client
 // section needs access to the client record itself: staff who only work the event
@@ -443,14 +455,16 @@ export async function getEventHub(
           if (error instanceof ApiError && error.status === 404) return null;
           throw error;
         });
+  const { leadAccess } = await import("../leads/shared-details");
   return {
     event,
     client,
+    ...(event.lead && { leadAccess: await leadAccess(db, actor, event.lead.id) }),
     sections: builtSections.filter(
       (section) =>
+        (EVENT_STOCK_CARDS_ON || !stockSections.includes(section)) &&
         // An internal event has no client, proposals, payments or financials.
         !(event.internal && (section === "client" || section === "proposal" || section === "payments" || section === "financials")) &&
-        (section !== "financials" || event.status === "finished") &&
         (section !== "client" || client !== null) &&
         (section !== "proposal" || can(actor, "proposals.read")) &&
         ((section !== "payments" && section !== "financials") ||
@@ -470,25 +484,30 @@ async function resolveReferences(
   actor: Actor,
   input: EventInput,
   current?: EventRow,
+  // The address as it is, for an edit that comes from the event's lead: the two
+  // have the same one.
+  fromLead = false,
 ) {
   // Locked for share: the client can't be reassigned away from the
   // actor between this check and the event's commit.
   // The client is optional; with none there is no point of contact.
-  const client = input.clientId
+  // The client and contact an event already has stay on it, whoever saves.
+  const keepsClient = Boolean(current) && input.clientId === current!.clientId;
+  const client = input.clientId && !keepsClient
     ? await findVisibleClient(db, actor, input.clientId, "share").catch(() => {
         throw new ApiError(400, "INVALID_REQUEST", "Choose a client you can see.");
       })
     : null;
-  if (input.pocContactId && !client)
+  if (input.pocContactId && !input.clientId)
     throw new ApiError(400, "INVALID_REQUEST", "Choose a client before its point of contact.");
-  if (input.pocContactId && client) {
+  if (input.pocContactId && input.clientId && !(keepsClient && input.pocContactId === current!.pocContactId)) {
     const [contact] = await db
       .select({ id: clientContacts.id })
       .from(clientContacts)
       .where(
         and(
           eq(clientContacts.id, input.pocContactId),
-          eq(clientContacts.clientId, client.id),
+          eq(clientContacts.clientId, input.clientId),
           isNull(clientContacts.archivedAt),
         ),
       );
@@ -522,8 +541,11 @@ async function resolveReferences(
     else if (input.assignedSalespersonId !== undefined) salespeople = input.assignedSalespersonId ? [input.assignedSalespersonId] : [];
     else if (!current) salespeople = client?.assignedSalespersonId ? [client.assignedSalespersonId] : [];
   } else if (!current) salespeople = [actor.userId];
+  // An empty address is the venue's, but a save that leaves both as they are
+  // fills nothing in.
+  const asGiven = fromLead || (current && !venueChanged && (input.address ?? "") === current.address);
   return {
-    address: input.address || venue?.address || "",
+    address: input.address || (!asGiven && venue?.address) || "",
     areas,
     salespeople,
     // Picks named by the form are checked against who may be a salesperson.
@@ -661,11 +683,15 @@ export async function createEvent(
   return getEvent(db, actor, id);
 }
 
+// `clientContact` changes the client's record and `leadContact` who inquired, in
+// the same save. An edit that comes from the event's lead (`fromLead`) isn't
+// written back to it.
 export async function updateEvent(
   db: Db,
   actor: Actor,
   id: string,
-  input: EventInput & Partial<Version>,
+  input: EventInput & Partial<Version> & Pick<z.output<typeof eventUpdateSchema>, "clientContact" | "leadContact" | "dated">,
+  { fromLead = false }: { fromLead?: boolean } = {},
 ): Promise<FlowEvent> {
   // input.status is ignored here: status changes go through overrideEventStatus.
   // So is input.eventNotes: an event's notes are changed in the notes store.
@@ -682,7 +708,10 @@ export async function updateEvent(
     ({ input, internal } = typedInput(input));
     if (internal && current.internal) refuseInternalInput(input);
     if (internal) input = { ...input, clientId: null, pocContactId: null };
-    const resolved = await resolveReferences(tx, actor, input, current);
+    if (input.clientContact) await updateShownContact(tx, actor, input, input.clientContact);
+    if (input.leadContact && (input.clientId || internal || !current.leadId))
+      throw new ApiError(400, "INVALID_REQUEST", "Only an event with a lead and no client record keeps a name, phone or email on its lead.");
+    const resolved = await resolveReferences(tx, actor, input, current, fromLead);
     const before = await eventSnapshot(tx, id);
     const values = eventValues(input, actor);
     await tx
@@ -691,11 +720,17 @@ export async function updateEvent(
         ...values,
         internal,
         address: resolved.address,
-        // A record with no date yet keeps that until its date or start
-        // time is changed.
-        dateTbd: current.dateTbd && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
+        // A record with no date yet keeps that until it is given one; a new
+        // start time alone gives none.
+        dateTbd: current.dateTbd && !input.dated && input.date === utcToBusinessTime(current.startsAt).date,
       })
       .where(eq(events.id, id));
+    // The lead it was made from has the same details, saved together.
+    if (current.leadId && !fromLead) {
+      const { writeEventToLead } = await import("../leads/shared-details");
+      const [saved] = await tx.select().from(events).where(eq(events.id, id));
+      await writeEventToLead(tx, actor, current.leadId, current, saved, { contact: input.leadContact });
+    }
     if (resolved.salespeople)
       await writeEventSalespeople(tx, actor, id, resolved.salespeople, { validate: resolved.validateSalespeople });
     if (resolved.areas) await replaceAreas(tx, id, resolved.areas);
@@ -721,7 +756,7 @@ export async function updateEvent(
     if (causes.length) await markPlanningStale(tx, actor, id, causes.join(", "));
     // A new date, venue buffer or guest count moves holds and per-guest needs.
     await syncEventHolds(tx, id);
-    // The Drinks card's quantities follow the guest count (except
+    // The Drinks tab's quantities follow the guest count (except
     // those changed by hand).
     if (current.guestCount !== input.guestCount || current.servingsCount !== input.servingsCount) {
       const [fresh] = await tx.select().from(events).where(eq(events.id, id));
@@ -750,6 +785,32 @@ export async function setEventPoster(db: Db, actor: Actor, id: string, attachmen
     const before = await eventSnapshot(tx, id);
     await tx.update(events).set({ posterAttachmentId: attachmentId, updatedBy: actor.userId }).where(eq(events.id, id));
     await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: id });
+  });
+  return getEvent(db, actor, id);
+}
+
+// How the client prefers to pay, picked on the Financials card and saved on its
+// own. A payment recorded after this starts with it.
+export async function setEventPaymentMethod(db: Db, actor: Actor, id: string, paymentMethod: PaymentMethod | null): Promise<FlowEvent> {
+  await db.transaction(async (tx) => {
+    const current = await lockVisibleEvent(tx, actor, id);
+    if (current.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no payments.");
+    if (current.paymentMethod === paymentMethod) return;
+    await tx.update(events).set({ paymentMethod, updatedBy: actor.userId }).where(eq(events.id, id));
+    await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before: { paymentMethod: current.paymentMethod }, after: { paymentMethod } });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: id });
+  });
+  return getEvent(db, actor, id);
+}
+
+// Whether Marketing › Events lists the event, picked in the event page's More.
+export async function setEventMarketing(db: Db, actor: Actor, id: string, marketing: boolean): Promise<FlowEvent> {
+  await db.transaction(async (tx) => {
+    const current = await lockVisibleEvent(tx, actor, id);
+    if (current.marketing === marketing) return;
+    await tx.update(events).set({ marketing, updatedBy: actor.userId }).where(eq(events.id, id));
+    await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before: { marketing: current.marketing }, after: { marketing } });
     await emitDomainEvent(tx, { name: "event.updated", entityId: id });
   });
   return getEvent(db, actor, id);
@@ -863,6 +924,11 @@ async function changeStatus(
   if (to === "preparation") {
     const { startEventPreparation } = await import("./planning");
     await startEventPreparation(tx, current.id, actor);
+  }
+  // What someone took off the Menu and Pull List cards is deleted for good.
+  if (to === "finished") {
+    const { deleteRemovedTabRows } = await import("./event-tab-changes");
+    await deleteRemovedTabRows(tx, actor, current.id);
   }
   // An internal event has no client or invoice.
   if (current.internal) return;

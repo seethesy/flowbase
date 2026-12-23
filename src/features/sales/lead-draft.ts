@@ -18,18 +18,28 @@ export const leadDraftOf = (lead: Lead): EventDraft => ({
   guestCount: lead.guestCount?.toString() ?? "",
 });
 
-// A lead keeps a time only with a date, and an end time only with a start.
-export const leadInputOf = (draft: EventDraft): LeadUpdateInput => ({
+// A lead keeps an end time only with a start.
+const leadInputOf = (draft: EventDraft) => ({
   eventName: draft.title.trim(),
   eventDate: draft.date || null,
-  eventTime: draft.date && draft.startTime ? draft.startTime : null,
-  eventEndTime: draft.date && draft.startTime ? draft.endTime ?? null : null,
+  eventTime: draft.startTime || null,
+  eventEndTime: draft.startTime ? draft.endTime ?? null : null,
   clientId: draft.clientId || null,
   pocContactId: draft.clientId ? draft.pocContactId ?? null : null,
   venueId: draft.venueId ?? null,
   location: draft.address ?? "",
   eventType: draft.eventType ?? "",
   guestCount: countOf(draft.guestCount),
-  // Saved through the proposal: the lead's event takes the changes too.
-  throughProposal: true,
 });
+
+// What a save of the draft sends: the fields that differ from the lead as it was
+// loaded, each with that value, so one changed by someone else since refuses the
+// save and the rest of what they changed stays. Null when nothing differs.
+export function leadChangesOf(loaded: EventDraft, draft: EventDraft): LeadUpdateInput | null {
+  const was = leadInputOf(loaded);
+  const now = leadInputOf(draft);
+  const keys = (Object.keys(now) as (keyof typeof now)[]).filter((key) => now[key] !== was[key]);
+  if (!keys.length) return null;
+  const only = (values: typeof now) => Object.fromEntries(keys.map((key) => [key, values[key]]));
+  return { ...only(now), was: only(was) };
+}

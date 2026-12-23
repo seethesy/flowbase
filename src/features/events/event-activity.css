@@ -1,8 +1,0 @@
-/* Event hub tasks and history. */
-.event-activity-list > li + li {
-  margin-top: 8px;
-}
-.event-activity-list small {
-  display: block;
-  color: var(--muted);
-}

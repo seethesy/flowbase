@@ -102,6 +102,12 @@ export async function requireParent(
   }
 }
 
+// Whether someone who can open a file's record may change the file.
+export const mayChangeFile = (actor: Actor, row: Pick<AttachmentRow, "recordType" | "group" | "createdBy">) =>
+  isActualSetupPhoto(row.recordType, row.group)
+    ? row.createdBy === actor.userId || can(actor, attachmentWriteActions.beo_area)
+    : can(actor, "attachments.write") && can(actor, parents[row.recordType as AttachmentRecordType].write);
+
 // Changing a stored file (its caption, name, order, upload or archive): the
 // parent's write permission, except that an "actual" setup photo, once added,
 // is its uploader's, or anyone's with the event's write permission.
@@ -111,12 +117,7 @@ export async function requireFileWrite(
   row: Pick<AttachmentRow, "recordType" | "recordId" | "group" | "createdBy">,
 ) {
   await requireParent(db, actor, row.recordType as AttachmentRecordType, row.recordId, true, row.group);
-  if (
-    isActualSetupPhoto(row.recordType, row.group) &&
-    row.createdBy !== actor.userId &&
-    !can(actor, attachmentWriteActions.beo_area)
-  )
-    throw forbidden();
+  if (isActualSetupPhoto(row.recordType, row.group) && !mayChangeFile(actor, row)) throw forbidden();
 }
 
 export async function toAttachment(
@@ -281,7 +282,7 @@ export async function completeUpload(
   return toAttachment(ready, env, now);
 }
 // The pictures of a BEO's areas are on its PDF in Documents.
-async function areaPhotosChanged(db: Db, row: AttachmentRow) {
+export async function areaPhotosChanged(db: DbLike, row: Pick<AttachmentRow, "recordType" | "recordId">) {
   if (row.recordType !== "beo_area") return;
   const [area] = await db.select({ beoId: beoAreas.beoId }).from(beoAreas).where(eq(beoAreas.id, row.recordId));
   if (area) await requestBeoPdf(db, area.beoId);

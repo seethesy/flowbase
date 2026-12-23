@@ -41,9 +41,20 @@ export const proposalInputSchema = z.object({
   assignedSalespersonId: id.nullable().optional(),
 });
 export type ProposalInput = z.input<typeof proposalInputSchema>;
+// How a proposal the Create Proposal dialog makes starts: empty; with its first
+// version from a proposal template, or a copy of another proposal's current
+// version; or with a file already uploaded for it (POST /api/proposals/imports).
+export const proposalStartSchema = z.discriminatedUnion("from", [
+  z.object({ from: z.literal("scratch") }),
+  z.object({ from: z.literal("template"), templateId: id }),
+  z.object({ from: z.literal("copy"), proposalId: id }),
+  z.object({ from: z.literal("import"), importId: id }),
+]);
+export type ProposalStart = z.infer<typeof proposalStartSchema>;
+export const proposalStarts = ["scratch", "template", "copy", "import"] as const satisfies readonly ProposalStart["from"][];
 // A proposal is made for a lead: name the lead, or its event.
 export const proposalCreateSchema = proposalInputSchema
-  .extend({ leadId: id.optional(), eventId: id.optional() })
+  .extend({ leadId: id.optional(), eventId: id.optional(), start: proposalStartSchema.optional() })
   .refine((value) => Boolean(value.leadId) !== Boolean(value.eventId), "Name the proposal's lead.");
 export type ProposalCreateInput = z.input<typeof proposalCreateSchema>;
 
@@ -97,6 +108,40 @@ export const proposalUploadSchema = z
       });
   });
 export type ProposalUploadInput = z.input<typeof proposalUploadSchema>;
+
+// A file for a proposal that isn't made yet: a Word file or a PDF. The answer's
+// importId starts the proposal once the file is in storage.
+export const proposalImportSchema = z
+  .object({ leadId: id, file: fileInput })
+  .refine((value) => isDocx(value.file) || isPdf(value.file), docxExportHint);
+export type ProposalImportInput = z.input<typeof proposalImportSchema>;
+export const proposalImportTicketSchema = z.object({
+  importId: id,
+  upload: z.object({ url: z.string().url(), headers: z.record(z.string(), z.string()) }),
+  expiresAt: timestamp,
+});
+export type ProposalImportTicket = z.infer<typeof proposalImportTicketSchema>;
+
+// The proposals a new one can start as a copy of. `refusal` says why one can't
+// be copied: its current version is an uploaded or Word file ("file"), or it has
+// no version yet ("empty").
+export const proposalCopyChoiceSchema = z.object({
+  id,
+  title: z.string(),
+  lead: z.object({ id, name: z.string() }),
+  client: z.string(),
+  totalCents: z.number().int().nullable(),
+  refusal: z.enum(["file", "empty"]).nullable(),
+});
+export type ProposalCopyChoice = z.infer<typeof proposalCopyChoiceSchema>;
+export const proposalCopyChoicesSchema = z.object({
+  // This lead's proposals, then those of other leads the search found.
+  lead: proposalCopyChoiceSchema.array(),
+  found: proposalCopyChoiceSchema.array(),
+  // Whether the person can open any proposal that can be copied.
+  any: z.boolean(),
+});
+export type ProposalCopyChoices = z.infer<typeof proposalCopyChoicesSchema>;
 
 // The browser's check before anything uploads: a message when the picked
 // files can't be a version.
@@ -169,13 +214,16 @@ export const proposalSchema = z.object({
   leadStatus: pipelineStatusSchema,
   // The number of the current version; null before the first upload.
   currentVersion: z.number().nullable(),
+  // The current version's total; null while it has no prices (an uploaded file,
+  // or nothing priced yet) and while there is no version.
+  totalCents: z.number().int().nullable().default(null),
   // The current version is a generated draft with details or
   // [placeholders] still missing (grey "Unfinished").
   unfinished: z.boolean().default(false),
   // The viewer may delete it (the Admin or the record's salesperson).
   canDelete: z.boolean().default(false),
   // The event's Active proposal (at most one per event), the one that
-  // drives its status, Event details link and BEO.
+  // drives its status, its event page's Proposal chip and its BEO.
   active: z.boolean().default(false),
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -203,6 +251,10 @@ export const proposalDetailSchema = proposalSchema.extend({
   signing: signingSchema.nullable().default(null),
 });
 export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
+// A proposal just made. `retired`: the rentals, packages and menu items a copy was
+// made without, by name, because the company doesn't offer them any more.
+export const createdProposalSchema = proposalDetailSchema.extend({ retired: z.string().array().default([]) });
+export type CreatedProposal = z.infer<typeof createdProposalSchema>;
 
 // The Proposals library: one file per proposal, its latest uploaded
 // version, with no details of its lead beyond the lead's name.

@@ -75,7 +75,7 @@ export default function CardGridEditor({
   adds?: boolean;
   // The organizer's heading above its grid on the canvas.
   title?: string;
-  // The card's name for keyboard users ("Fields of Event details").
+  // The card's name for keyboard users ("Fields of Client facts").
   label: string;
   source: SourceKey;
   // Every box, deleted ones included, with the card's grid.

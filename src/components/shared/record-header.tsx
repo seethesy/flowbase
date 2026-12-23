@@ -12,11 +12,14 @@ import { Dropdown } from "../ui/Dropdown";
 //              proposal pages have none here: what they edit is their document,
 //              so their Edit is in the Document card (DocumentCard in
 //              src/features/sales/document-page.tsx), before Open PDF and Print
-//   documents  the event's Documents menu (events, proposals, BEOs, invoices)
+//   email      Email, right of Edit, on a lead: opens an email draft
+//   page       a link to the record's other page (an event's Operations, and
+//              Open Event there)
+//   documents  the event's Documents menu, on its documents' pages
 //   more       every other action, in one More menu
 //
 // More lists its items in a stable order whatever order a page gives them:
-// navigation first, then tools, then Cards, then the destructive action last
+// navigation first, then Cards, then tools, then the destructive action last
 // (Archive, Delete, Deactivate) in the destructive style. Restore takes
 // Archive's place once a record is archived. A page with nothing for More
 // shows no More button. Pages leave out the items a viewer may not use, so a
@@ -43,7 +46,7 @@ export type MoreItem = {
 // left out.
 export type MoreItems = ReadonlyArray<MoreItem | false | null | undefined | 0 | "">;
 
-const rank: Record<MoreItemKind, number> = { navigate: 0, tool: 1, cards: 2, restore: 3, destructive: 3 };
+const rank: Record<MoreItemKind, number> = { navigate: 0, cards: 1, tool: 2, restore: 3, destructive: 3 };
 
 // The items in force, in More's order: by kind, then as the page listed them.
 export function moreItemsInOrder(items: MoreItems): MoreItem[] {
@@ -83,7 +86,11 @@ export type RecordHeaderActionsProps = {
   // Edit, or Cancel and Save while editing: a <RecordEditActions>, or the
   // page's own buttons with their <T id>s.
   edit?: ReactNode;
-  // <EventDocsMenu eventId current />; leave out on a record with no event.
+  // Email, on a page that has it beside Edit instead of in More.
+  email?: ReactNode;
+  // The link to the record's other page, in a <LayoutItem>.
+  page?: ReactNode;
+  // <EventDocsMenu eventId current />; leave out where the page's own chips open them.
   documents?: ReactNode;
   more?: MoreItems;
   // What a More item opens, rendered beside More.
@@ -92,13 +99,15 @@ export type RecordHeaderActionsProps = {
 
 // The header's buttons in the rule's order, as PageHeader children. PageHeader
 // opens this into one layout item per button, so the Admin can still move and
-// style each one in live edit (scripts/layout-row-coverage.mjs checks `main`
-// and `edit` carry an id; Documents and More get theirs here).
-export function recordHeaderActions({ main, edit, documents, more = [], moreExtra }: RecordHeaderActionsProps): ReactNode {
+// style each one in live edit (scripts/layout-row-coverage.mjs checks `main`,
+// `edit` and `page` carry an id; Documents and More get theirs here).
+export function recordHeaderActions({ main, edit, email, page, documents, more = [], moreExtra }: RecordHeaderActionsProps): ReactNode {
   return (
     <>
       {main}
       {edit}
+      {email && <LayoutItem id="record-header.email" name="Email">{email}</LayoutItem>}
+      {page}
       {documents && <LayoutItem id="events.docs.menu" name="Documents">{documents}</LayoutItem>}
       {moreItemsInOrder(more).length > 0 && (
         <LayoutItem id="record-header.more" name="More"><MoreMenu items={more}>{moreExtra}</MoreMenu></LayoutItem>

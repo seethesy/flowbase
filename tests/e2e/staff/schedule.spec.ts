@@ -583,7 +583,7 @@ test("View keeps a role's Role, Person and Time on one line, cut off with \"…\
   await expectNoCrowding(row.locator(".sheet-staff"));
 });
 
-test("a note on a position: + Note in Edit, a line under the role in View and on the event page, and clearing it", async ({ page }) => {
+test("a note on a position: + Note in Edit, a line under the role in View, the Note box on the event page, and clearing it", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
@@ -609,9 +609,10 @@ test("a note on a position: + Note in Edit, a line under the role in View and on
   const lefts = await rowOf(page, gala).locator(".sheet-view-role .sheet-view-time").evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().left)));
   expect(new Set(lefts).size).toBe(1);
   await expect(rowOf(page, gala).locator(".sheet-view-note")).toHaveCount(1);
-  // The event page's Staffing card shows it too.
+  // The event page's Staffing card has it under the row.
   await page.goto(`/#/events/${gala}`);
-  await expect(page.locator('[data-block-id="staff"]').first().locator(".sheet-view-note")).toHaveText("↳ float");
+  const staffing = page.locator('[data-block-id="staff"]').first().locator("li.event-staffing-row").filter({ hasText: "Bartender" });
+  await expect(staffing.locator(".event-staffing-note-text")).toHaveText("float");
   // Emptying the box removes the note and its line.
   await page.goto("/#/staffing/schedule");
   await edit(page);

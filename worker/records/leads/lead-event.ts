@@ -11,10 +11,11 @@ import type { Db, DbLike } from "../../db/client";
 import { beos, eventStatusHistory, events, leads, leadSalespeople, proposalMappings, proposals, proposalVersionMappings, proposalVersions } from "../../db/schema";
 import { ApiError } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
+import { can } from "../../policy";
 import { ensureBeoDraft, findBeo, syncBeo } from "../beo/beo";
 import { buildBeoFromMapping } from "../beo/beo-from-proposal";
 import { currentStructuredVersion, generateStructuredBeo } from "../beo/beo-structured";
-import { changeEventStatus, eventSnapshot, getEvent, instants, lockEvent, savePaymentMethod, updateEvent } from "../events/events";
+import { changeEventStatus, eventSnapshot, getEvent, instants, lockEvent, openableEvents, savePaymentMethod, updateEvent } from "../events/events";
 import { syncEventHolds } from "../events/holds";
 import { startEventPreparation } from "../events/planning";
 import { requestEventRecompute } from "../inventory/allocations";
@@ -25,6 +26,7 @@ import { decidingFirst } from "../sales/proposal-lead";
 import { writeEventSalespeople } from "../sales/salespeople";
 import { ensureLeadClient } from "./client-link";
 import { leadTitle, type LeadRow } from "./lead-columns";
+import { blanksOnly, changesForEvent, sharedOfLead } from "./shared-details";
 import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-status";
 
 // A lead's event. The first time a lead reaches Closing or Closed, its event is
@@ -127,6 +129,7 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
       ...instants({ date, startTime: lead.startTime ?? "12:00", endTime: lead.endTime }),
       dateTbd: lead.eventDate === null,
       eventType: lead.eventType,
+      foodServiceStyle: lead.foodServiceStyle,
       guestCount: lead.guestCount,
       address: lead.location,
       venueId: lead.venueId,
@@ -254,7 +257,7 @@ async function makeBeo(tx: DbLike, owner: Actor | null, eventId: string, proposa
     const structured = await currentStructuredVersion(tx, proposal.id);
     if (structured) return generateStructuredBeo(tx, owner, eventId, structured);
     const mapping = await confirmedMapping(tx, proposal);
-    if (mapping) return buildBeoFromMapping(tx, owner, eventId, proposal, mapping);
+    if (mapping) return buildBeoFromMapping(tx, owner, eventId, proposal, mapping, true);
   }
   await ensureBeoDraft(tx, owner?.userId ?? null, eventId);
   if (proposal?.currentVersionId)
@@ -263,44 +266,37 @@ async function makeBeo(tx: DbLike, owner: Actor | null, eventId: string, proposa
       .where(eq(beos.eventId, eventId));
 }
 
-// The event details a proposal's editor changes (its header fields and Edit
-// fields) are saved on the lead and, when the lead has an event that isn't
-// Canceled or archived, on that event too: an edit of the event by the same
-// person, with its history, planning and BEO checks, inside the transaction
-// that saves the lead, so the two are saved together or not at all. `prior` is
-// the lead as it was before the save; only what the save changed is written,
-// so anything edited on the event since stays. An event the person can't open
-// is left as it is, and a lead's date or start time cleared leaves the event's.
-export async function writeProposalDetailsToEvent(tx: DbLike, actor: Actor, leadId: string, prior: LeadRow) {
+// As after any edit of the event: its BEO is compared with its last
+// snapshot. A failed check never fails the save (it is undone on its own).
+async function syncBeoAfterEdit(db: Db, actor: Actor, eventId: string) {
+  try {
+    await db.transaction((inner) => syncBeo(inner, actor, eventId));
+  } catch (error) {
+    console.error(JSON.stringify({ event: "beo_sync_failed", eventId, message: error instanceof Error ? error.message : String(error) }));
+  }
+}
+
+// A lead's save reaches its event: what it changed of the details the two share
+// (shared-details.ts), as an edit of the event by the same person, with its
+// history, planning, holds and BEO checks, inside the transaction that saves the
+// lead, so the two are saved together or not at all. `prior` is the lead as it
+// was before the save. An event that is Canceled or archived, or that the person
+// can't open, is left as it is. `fills`: the save only filled in what the lead
+// lacked, so the event takes only what it lacks too. Answers whether the event
+// changed.
+export async function writeLeadToEvent(tx: DbLike, actor: Actor, leadId: string, prior: LeadRow, { fills = false } = {}): Promise<boolean> {
   const db = tx as unknown as Db;
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId));
-  if (!lead?.eventId) return;
-  const [row] = await db
-    .select({ id: events.id, status: events.status })
-    .from(events)
-    .where(and(eq(events.id, lead.eventId), isNull(events.archivedAt)));
-  if (!row || row.status === "canceled") return;
-  const title = leadTitle(lead.eventName, lead.name);
-  const changes = {
-    ...(title !== leadTitle(prior.eventName, prior.name) && { title }),
-    ...(lead.eventType !== prior.eventType && { eventType: lead.eventType }),
-    ...(lead.eventDate !== prior.eventDate && lead.eventDate && { date: lead.eventDate }),
-    ...(lead.startTime !== prior.startTime && lead.startTime && { startTime: lead.startTime }),
-    ...(lead.endTime !== prior.endTime && { endTime: lead.endTime }),
-    ...(lead.guestCount !== prior.guestCount && { guestCount: lead.guestCount }),
-    ...(lead.location !== prior.location && { address: lead.location }),
-    ...(lead.venueId !== prior.venueId && { venueId: lead.venueId }),
-    ...(lead.clientId !== prior.clientId && { clientId: lead.clientId }),
-    ...(lead.pocContactId !== prior.pocContactId && { pocContactId: lead.pocContactId }),
-  };
-  if (!Object.keys(changes).length) return;
-  let event;
-  try {
-    event = await getEvent(db, actor, row.id);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return;
-    throw error;
-  }
+  if (!lead?.eventId || !(await openableEvents(db, actor, [lead.eventId])).size) return false;
+  const row = await lockEvent(tx, lead.eventId);
+  if (row.status === "canceled") return false;
+  const before = sharedOfLead(prior);
+  const all = changesForEvent(before, sharedOfLead(lead), row);
+  const changes = fills ? blanksOnly(all, before, row) : all;
+  if (!Object.keys(changes).length) return false;
+  if (!can(actor, "events.write"))
+    throw new ApiError(403, "FORBIDDEN", "The lead wasn't saved: its event has the same details, and you can't change events.");
+  const event = await getEvent(db, actor, row.id);
   await updateEvent(db, actor, row.id, {
     title: event.title,
     date: event.date,
@@ -319,13 +315,9 @@ export async function writeProposalDetailsToEvent(tx: DbLike, actor: Actor, lead
     arrivalTime: event.arrivalTime,
     status: event.status,
     ...changes,
+    dated: changes.date !== undefined,
     updatedAt: event.updatedAt,
-  });
-  // As after any edit of the event: its BEO is compared with its last
-  // snapshot. A failed check never fails the save (it is undone on its own).
-  try {
-    await db.transaction((inner) => syncBeo(inner, actor, row.id));
-  } catch (error) {
-    console.error(JSON.stringify({ event: "beo_sync_failed", eventId: row.id, message: error instanceof Error ? error.message : String(error) }));
-  }
+  }, { fromLead: true });
+  await syncBeoAfterEdit(db, actor, row.id);
+  return true;
 }

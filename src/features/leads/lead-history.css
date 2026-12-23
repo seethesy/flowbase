@@ -1,0 +1,8 @@
+/* The lead's History card. */
+.lead-history-list > li + li {
+  margin-top: 8px;
+}
+.lead-history-list small {
+  display: block;
+  color: var(--muted);
+}

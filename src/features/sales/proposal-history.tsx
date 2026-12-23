@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { History } from "lucide-react";
 import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
 import type { Proposal, ProposalDetail, ProposalVersion } from "../../../shared/proposals";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
@@ -10,25 +8,16 @@ import { proposalsApi } from "../../services/proposals";
 import { ChangeLog, type ChangeLogEntry } from "./document-page";
 import "./proposal-history.css";
 
-// History on a proposal's row (the lead page's Proposal card and the event's
-// Proposals card): every version with its files, which open in a new tab, when it
-// was sent, and the proposal's change log. The proposal's own page shows only its
-// current version.
-export function ProposalHistoryButton({ proposal }: { proposal: Pick<Proposal, "id" | "title"> }) {
-  const [open, setOpen] = useState(false);
+// The proposal page's More › History: every version with its files, which open in
+// a new tab, when it was sent, and the proposal's change log. The page itself
+// shows only the current version.
+export function ProposalHistoryDialog({ proposal, onClose }: { proposal: Pick<Proposal, "id" | "title">; onClose: () => void }) {
   return (
-    <>
-      <Button variant="ghost" aria-label={`History of ${proposal.title}`} onClick={() => setOpen(true)}>
-        <History size={14} aria-hidden /><T id="proposal-history.open">History</T>
-      </Button>
-      {open && (
-        <AppDialog open size="md" onClose={() => setOpen(false)}
-          title={<T id="proposal-history.title" values={{ title: proposal.title }}>{"History of {title}"}</T>}
-          actions={<Button variant="outline" onClick={() => setOpen(false)}><T id="proposal-history.close">Close</T></Button>}>
-          <ProposalHistory id={proposal.id} />
-        </AppDialog>
-      )}
-    </>
+    <AppDialog open size="md" onClose={onClose}
+      title={<T id="proposal-history.title" values={{ title: proposal.title }}>{"History of {title}"}</T>}
+      actions={<Button variant="outline" onClick={onClose}><T id="proposal-history.close">Close</T></Button>}>
+      <ProposalHistory id={proposal.id} />
+    </AppDialog>
   );
 }
 

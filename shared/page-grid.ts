@@ -323,14 +323,18 @@ export function codeDefaultGrid(builtins: CodeBlock[]): Pick<LayoutDoc, "grid" |
 
 // A code default in columns (the Settings Records tab): one row whose
 // cells are the columns, equal widths, a column of several blocks a stack with a
-// sub-row each, then a full-width row per block in `below`. Blocks the spec
-// doesn't name, or the code didn't render, follow in the one-column default.
-export function codeColumnsGrid(builtins: CodeBlock[], spec: { above?: string[]; columns: string[][]; below?: string[]; weights?: number[] }): Pick<LayoutDoc, "grid" | "blocks"> {
+// sub-row each, then a row per entry in `below`: a block across the page, or a
+// list of blocks sharing the row equally. Blocks the spec doesn't name, or the
+// code didn't render, follow in the one-column default.
+export type CodeColumns = { above?: string[]; columns: string[][]; below?: (string | string[])[]; weights?: number[] };
+// Every block a columns default names, in reading order.
+export const codeColumnIds = ({ above = [], columns, below = [] }: CodeColumns): string[] => [...above, ...columns.flat(), ...below.flat()];
+export function codeColumnsGrid(builtins: CodeBlock[], spec: CodeColumns): Pick<LayoutDoc, "grid" | "blocks"> {
   const has = (id: string) => builtins.some((block) => block.id === id);
   const above = (spec.above ?? []).filter(has);
   const columns = spec.columns.map((ids) => ids.filter(has)).filter((ids) => ids.length);
-  const below = (spec.below ?? []).filter(has);
-  const named = new Set([...above, ...columns.flat(), ...below]);
+  const below = (spec.below ?? []).map((row) => [row].flat().filter(has)).filter((row) => row.length);
+  const named = new Set([...above, ...columns.flat(), ...below.flat()]);
   const rest = codeDefaultGrid(builtins.filter((block) => !named.has(block.id)));
   if (!columns.length) return codeDefaultGrid(builtins);
   const heightOf = (id: string) => codeRow(builtins.find((block) => block.id === id)!.h);
@@ -354,9 +358,9 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: { above?: string[];
       ? { kind: "builtin", id, x: 0, y: top, w: 1, h: 1, at: x, sub }
       : { kind: "builtin", id, x, y: top, w: 1, h: 1 })),
   );
-  below.forEach((id) => {
-    blocks.push({ kind: "builtin", id, x: 0, y: rows.length, w: 1, h: 1 });
-    rows.push(newRow([SHARE_TOTAL], heightOf(id)));
+  below.forEach((ids) => {
+    ids.forEach((id, x) => blocks.push({ kind: "builtin", id, x, y: rows.length, w: 1, h: 1 }));
+    rows.push(newRow(apportion(ids.map(() => 1), SHARE_TOTAL), Math.max(...ids.map(heightOf))));
   });
   if (rest.blocks.length) {
     rest.blocks.forEach((block) => blocks.push({ ...block, y: block.y + rows.length }));

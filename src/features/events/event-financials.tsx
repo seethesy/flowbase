@@ -12,16 +12,16 @@ import { listOptions } from "../../../shared/settings";
 import { LabelT, Plural, T, useCopy } from "../../app/copy";
 import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
-import { Button, ErrorText, LoadingSkeleton, SaveOnBlur, Section } from "../../components/shared";
+import { Button, ErrorText, LoadingSkeleton, SaveOnBlur } from "../../components/shared";
 import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
 import { eventFinancialsApi } from "../../services/event-financials";
 import { settingsApi, useBusinessSettings } from "../../services/settings";
 import "./event-financials.css";
 
-// The Financials card of a Finished event: Revenue, Cost and Profit in a row.
+// Revenue, Cost and Profit of a Finished event, in a row on its Financials card.
 // Revenue starts as the invoice's (or the proposal's) total until someone types
 // one; the cost is its lines added up; the profit is worked out. Every change
-// saves on its own. The server decides who sees the card and who edits it.
+// saves on its own. The server decides who sees them and who edits them.
 
 const BAD_AMOUNT = "Enter an amount in dollars, like 1,250.00.";
 const revenueSources = { invoice: "From the invoice", proposal: "From the proposal" } as const;
@@ -72,17 +72,19 @@ function CategoryPicker({ line, onPick }: { line: CostLine; onPick: (category: s
     onValueChange={(value) => value.startsWith(NEW) ? onPick(value.slice(NEW.length), true) : onPick(value, false)} />;
 }
 
-export function EventFinancialsSection({ event }: { event: FlowEvent }) {
-  const key = ["event-financials", event.id];
-  const financials = useResource(key, () => eventFinancialsApi.get(event.id));
+const profitKey = (eventId: string) => ["event-financials", eventId];
+export const useEventProfit = (eventId: string) => useResource(profitKey(eventId), () => eventFinancialsApi.get(eventId));
+
+export function EventProfit({ event }: { event: FlowEvent }) {
+  const key = profitKey(event.id);
+  const financials = useEventProfit(event.id);
   const [error, setError] = useState("");
   // Lines added here that aren't saved yet: the first change to one saves it.
   const [drafts, setDrafts] = useState<CostLine[]>([]);
   const unsaved = useRef(new Set<string>());
   const notePlaceholder = useCopy("event-financials.cost-line.note", "Note");
   const amountPlaceholder = useCopy("event-financials.cost-line.amount-placeholder", "$0.00");
-  const title = <T id="event-financials.event-financials-section.financials">Financials</T>;
-  if (financials.error) return <Section title={title}><ErrorText message={financials.error} /></Section>;
+  if (financials.error) return <ErrorText message={financials.error} />;
   if (!financials.data) return <LoadingSkeleton />;
   const data = financials.data;
   const totals = financialTotals(data);
@@ -142,7 +144,7 @@ export function EventFinancialsSection({ event }: { event: FlowEvent }) {
   const loss = totals.profitCents < 0;
 
   return (
-    <Section title={title}>
+    <>
       <ErrorText message={error} />
       <div className="financials-frame"><div className="financials">
         <div className="financials-box" data-testid="financials-revenue">
@@ -198,6 +200,6 @@ export function EventFinancialsSection({ event }: { event: FlowEvent }) {
           </p>}
         </div>
       </div></div>
-    </Section>
+    </>
   );
 }

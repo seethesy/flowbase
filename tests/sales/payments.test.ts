@@ -5,9 +5,12 @@ import {
   formatCents,
   looksLikeCardNumber,
   parsePaymentLine,
+  paymentHistory,
   paymentInputSchema,
   paymentTotals,
   scheduleItemInputSchema,
+  type Payment,
+  type ScheduleItem,
 } from "../../shared/payments";
 
 // Payment schedule and log rules and the overdue and reminder rules,
@@ -47,6 +50,35 @@ describe("payment totals", () => {
       overdueCount: 0,
       overdueCents: 0,
     });
+  });
+});
+
+describe("paymentHistory", () => {
+  const scheduled = (id: string, kind: ScheduleItem["kind"], amountCents: number, dueDate: string, paidCents = 0): ScheduleItem =>
+    ({ id, kind, label: "", amountCents, dueDate, paidCents, remainingCents: amountCents - paidCents, overdue: false, fromProposal: false });
+  const received = (id: string, amountCents: number, receivedOn: string, recordedAt = `${receivedOn}T15:00:00.000Z`): Payment =>
+    ({ id, method: "check", amountCents, receivedOn, reference: "", note: "", recordedBy: null, recordedAt });
+
+  it("lists payments and what is still owed by date, each payment with what it went to", () => {
+    const schedule = [
+      scheduled("deposit", "deposit", 1_500, "2026-10-01", 1_500),
+      scheduled("second", "installment", 2_000, "2026-11-01", 500),
+      scheduled("rest", "balance", 1_500, "2026-12-01"),
+    ];
+    const { rows, paid } = paymentHistory({ schedule, payments: [received("later", 1_000, "2026-11-15"), received("first", 1_000, "2026-09-20")] });
+    expect(rows.map((row) => [row.type, row.id, row.date, row.type === "received" ? row.covers.map((item) => item.id) : row.item.remainingCents])).toEqual([
+      ["received", "first", "2026-09-20", ["deposit"]],
+      ["scheduled", "second", "2026-11-01", 1_500],
+      ["received", "later", "2026-11-15", ["deposit", "second"]],
+      ["scheduled", "rest", "2026-12-01", 1_500],
+    ]);
+    expect(paid.map((item) => item.id)).toEqual(["deposit"]);
+  });
+
+  it("keeps a payment that covers nothing scheduled, and the day's payments in the order they were recorded", () => {
+    const { rows } = paymentHistory({ schedule: [], payments: [received("b", 200, "2026-09-20", "2026-09-21T10:00:00.000Z"), received("a", 100, "2026-09-20", "2026-09-20T10:00:00.000Z")] });
+    expect(rows.map((row) => [row.id, row.type === "received" && row.covers])).toEqual([["a", []], ["b", []]]);
+    expect(paymentHistory({ schedule: [], payments: [] })).toEqual({ rows: [], paid: [] });
   });
 });
 

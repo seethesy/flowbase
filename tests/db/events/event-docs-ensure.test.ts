@@ -59,7 +59,7 @@ it.each(creatableEventDocTypes)("two concurrent calls make one %s and answer the
   expect((await ensureEventDoc(db, admin, row.id, type)).url).toBe(first.url);
   const audit = await db.select().from(schema.auditLog)
     .where(and(eq(schema.auditLog.entityType, "event"), eq(schema.auditLog.entityId, row.id), eq(schema.auditLog.createdBy, admin.userId)));
-  const made = audit.filter((entry) => entry.changes[type]?.after === "Created from the Documents menu");
+  const made = audit.filter((entry) => entry.changes[type]?.after === "Created");
   expect(made).toHaveLength(1);
   expect(made[0].changes[type].before).toBeNull();
 });

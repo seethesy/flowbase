@@ -1,105 +1,16 @@
 .event-salesperson, .event-salesperson-name { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .event-salesperson-name .avatar { width: 24px; height: 24px; font-size: 10px; }
-[data-page-layout="events.detail"] .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* The event page's default look. Low in specificity (where) so the
-   page's defaults and each element's own look in live edit still win. */
-.event-page-heading .record-title-line h1 { font-size: 28px; line-height: 1.2; }
+/* The name and its status share a line, which wraps between them. */
 .event-page-heading .record-title-line { align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-/* The line under the name: each part with its icon, a dot between two parts
-   on the same line (record-dot-line). */
-.event-header-line {
-  --dot-gap: 6px;
-  align-items: center;
-  gap: 6px 0;
-  margin-top: 8px;
-  margin-bottom: 0;
-  color: var(--text, inherit);
-  font-size: 14px;
-}
-.event-header-line > li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
-.event-header-line > li > svg { flex: 0 0 auto; color: var(--muted); }
-/* In Edit: the same fields as labeled inputs on a grid across the
-   whole header: Date, Start and End; Venue, Address and Guests; Salespeople
-   and the time note. Narrower screens let them flow in two columns, then one. */
-.event-header-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 10px 16px;
-  margin-top: 12px;
-}
-.event-header-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.event-header-field[data-row="1"] { grid-row: 1; }
-.event-header-field[data-row="2"] { grid-row: 2; }
-.event-header-field[data-row="3"] { grid-row: 3; }
-.event-header-field--note { grid-column: span 2; }
-.event-header-field--narrow > input { width: 88px; }
-/* A time is one compact group, as wide as its parts. */
-.event-header-field > .time-input { align-self: flex-start; }
-/* The Internal event and Show on Marketing › Events switches, one row. */
-.event-header-switches { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
-.event-header-switches > .internal-switch { flex: 1 1 280px; min-width: 0; margin-bottom: 0; }
-@media (max-width: 1099px) {
-  .event-header-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .event-header-field[data-row] { grid-row: auto; }
-}
-@media (max-width: 760px) {
-  .event-header-fields { grid-template-columns: minmax(0, 1fr); }
-  .event-header-field--note { grid-column: auto; }
-}
-.event-header-field > input,
-.event-header-field > .fb-select { min-width: 0; }
-.event-page-heading .event-header-field > .field-label {
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--field-label);
-}
-
-/* Cards: 15px semibold headers; labels in sentence case, 12px grey; values 14px. */
-:where(.page-grid[data-page-layout="events.detail"]) :is(.panel, .layout-card) > .section-heading :is(h2, h3) { font-size: 15px; font-weight: 600; }
-/* The same labels styles (globals.css), on this page only. */
-:where(.page-grid[data-page-layout="events.detail"]) :is(.form-field > span, .layout-box > small, .layout-box-input > small, .panel-details dt, dl > dt, dl > div > dt, .field-label) {
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: normal;
-  color: var(--field-label);
-}
-:where(.page-grid[data-page-layout="events.detail"]) .field-value { font-size: 14px; }
-.event-facts { row-gap: 16px; }
-
-.event-header-readonly { min-height: 36px; display: inline-flex; align-items: center; }
 
 /* Under a Canceled event's status: why, and the way to its lead. */
 .event-canceled-note { margin: var(--space-1) 0 0; color: var(--muted); font-size: 0.875rem; }
 
-/* The name and Edit / Documents / More share one row at desktop
-   widths; the line under the name stays under the name. */
+/* The name and the header's buttons share one row at desktop widths. */
 .event-page-heading .page-heading.fixed-page-header { flex-wrap: nowrap; align-items: flex-start; }
 .event-page-heading .fixed-page-header .page-header-title { flex: 1 1 auto; }
 .event-page-heading .fixed-page-header .page-header-right { flex: 0 0 auto; flex-wrap: nowrap; padding-top: 14px; }
-/* In Edit the name keeps Cancel, Save changes, Documents and
-   More on its row, top right, and everything under the name (the form, its
-   error, the switches) spans the whole header below them. The title column's
-   parts become the header grid's own items (display: contents). */
-@media (min-width: 761px) {
-  .event-page-heading[data-editing] .page-heading.fixed-page-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 0;
-    align-items: start;
-  }
-  .event-page-heading[data-editing] .fixed-page-header > .page-header-title { display: contents; }
-  .event-page-heading[data-editing] .fixed-page-header > .page-header-title > * { grid-column: 1 / -1; min-width: 0; }
-  .event-page-heading[data-editing] .fixed-page-header > .page-header-title > :is(.eyebrow, .record-title-line) { grid-column: 1; }
-  /* The button groups (an empty left one isn't drawn) beside the name. */
-  .event-page-heading[data-editing] .fixed-page-header > :is(.page-header-left, .page-header-right) { grid-row: 1 / span 2; margin-left: 24px; }
-  .event-page-heading[data-editing] .fixed-page-header > .page-header-left { grid-column: 2; }
-  .event-page-heading[data-editing] .fixed-page-header > .page-header-right { grid-column: 3; }
-}
 @media (max-width: 760px) {
   .event-page-heading .page-heading.fixed-page-header { flex-wrap: wrap; }
   /* With Email in the row the actions are wider than a phone, so

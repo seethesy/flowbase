@@ -151,8 +151,16 @@ export const beoPartsSchema = z.object({
   // the BEO is read (shared/beo-document.ts), never stored with the document.
   content: beoContentSchema.nullable().default(null),
   areaPhotos: z.array(beoAreaPhotoSchema).default([]),
+  // The sections whose tab was removed from the event's Menu card: they are on
+  // nothing the BEO is read from, whatever it was built from. Its own copy of
+  // them is kept for when the tab is back. Filled in like the records above.
+  leftOut: z.array(z.enum(["menu", "drinks"])).default([]),
 });
 export type BeoParts = z.infer<typeof beoPartsSchema>;
+
+// The parts of a proposal that its event has too.
+const documentParts = ["rentals", "drinks"] as const;
+export type DocumentPart = (typeof documentParts)[number];
 
 export const structuredDocumentSchema = z.object({
   documentType: z.enum(["proposal", "beo"]).default("proposal"),
@@ -170,6 +178,11 @@ export const structuredDocumentSchema = z.object({
   // The event's drinks as edited here; saving the version writes them
   // to the event. Null: the version leaves the event's drinks alone.
   eventDrinks: eventDrinksInputSchema.nullable().default(null),
+  // A copied proposal's Rentals or Drinks that are its alone, because its event
+  // has its own or takes them from another proposal: the editor shows them as
+  // they are here, and saving leaves the event's as they are until someone
+  // changes that part. The server keeps this list.
+  ownParts: z.array(z.enum(documentParts)).default([]),
   staffing: z.array(staffingLineSchema).max(100).default([]),
   rentals: z.array(rentalLineSchema).max(300).default([]),
   fees: z.array(feeLineSchema).max(50).default([]),
@@ -366,7 +379,7 @@ export const structuredRentalsInputSchema = z.object({
 export const structuredRentalsSchema = z.object({ rentals: z.array(rentalLineSchema) });
 
 // POST /api/proposals/:id/structured/drinks: the Drinks section as
-// the event's Drinks card works it out for these drinks (nothing is written
+// the event's Drinks tab works it out for these drinks (nothing is written
 // until the version is saved).
 export const structuredDrinksInputSchema = z.object({ eventDrinks: eventDrinksInputSchema }).strict();
 export const structuredDrinksSchema = z.object({ drinks: z.array(drinkPackageLineSchema) });

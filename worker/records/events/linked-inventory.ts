@@ -36,6 +36,11 @@ async function storedLines(db: DbLike, eventId: string): Promise<Row[]> {
     .orderBy(asc(eventInventoryLinks.sortOrder), asc(eventInventoryLinks.createdAt));
 }
 
+// Whether the event has linked inventory items of its own.
+export async function hasLinkedInventory(db: DbLike, eventId: string): Promise<boolean> {
+  return (await storedLines(db, eventId)).length > 0;
+}
+
 async function itemDetails(db: DbLike, ids: string[]) {
   if (!ids.length) return new Map<string, { name: string; kind: string; archived: boolean; priceCents: number | null; internalCostCents: number | null }>();
   const rows = await db

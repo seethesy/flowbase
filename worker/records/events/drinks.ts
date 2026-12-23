@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { requiredQuantity } from "../../../shared/allocation";
 import {
@@ -19,11 +19,11 @@ import { onOrderFor, replaceRequirements } from "../inventory/allocations";
 import { barItemsById, drinkMenuItems, packageRows } from "../inventory/drink-packages";
 import { holdsStock } from "./closeout-state";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
-import { hiddenCardsOfEvents } from "./event-cards";
+import { requireTab, tabKept } from "./event-tabs";
 import { groupBy } from "../core/paging";
 import type { BeoContent } from "../../../shared/beo";
 
-// An event's Drinks card. The event picks drink packages;
+// An event's Drinks tab. The event picks drink packages;
 // each line's quantity comes from its amount rule and the guest count (servings
 // when set, else guests), rounded up, unless changed by hand on this event. A
 // primary's shortfall against its projected stock is taken from its backups in
@@ -35,24 +35,31 @@ type EventRow = typeof events.$inferSelect;
 // no event yet (its guests, date and times).
 export type DrinksRecord = Pick<EventRow, "id" | "guestCount" | "servingsCount" | "startsAt" | "endsAt">;
 export const emptyValue: EventDrinksValue = { packages: [], extras: [], custom: [] };
+export const hasDrinks = (value: EventDrinksValue | null) =>
+  value !== null && value.packages.length + value.extras.length + value.custom.length > 0;
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 const guestsOf = (event: { servingsCount: number | null; guestCount: number | null }) =>
   event.servingsCount ?? event.guestCount ?? 0;
 
+// What the event saved, whether or not it still has its Drinks tab.
 export async function savedValue(db: DbLike, eventId: string): Promise<EventDrinksValue> {
   return (await savedValues(db, [eventId])).get(eventId) ?? emptyValue;
 }
+// The drinks that count: none once the event's Drinks tab is removed.
+const countedValue = async (db: DbLike, eventId: string) =>
+  (await savedValues(db, [eventId], tabKept(eventDrinks.eventId, "drinks"))).get(eventId) ?? emptyValue;
 
 // The saved drinks of each of these events that has some.
-async function savedValues(db: DbLike, eventIds: string[]): Promise<Map<string, EventDrinksValue>> {
+async function savedValues(db: DbLike, eventIds: string[], where?: SQL): Promise<Map<string, EventDrinksValue>> {
   if (!eventIds.length) return new Map();
-  const rows = await db.select({ eventId: eventDrinks.eventId, value: eventDrinks.value }).from(eventDrinks).where(inArray(eventDrinks.eventId, eventIds));
+  const rows = await db.select({ eventId: eventDrinks.eventId, value: eventDrinks.value }).from(eventDrinks)
+    .where(and(inArray(eventDrinks.eventId, eventIds), where));
   return new Map(rows.map((row) => [row.eventId, { ...row.value, custom: row.value.custom ?? [] }]));
 }
 
 // The bar's hours by default: the event's duration, in quarter hours.
-const durationHours = (event: DrinksRecord) =>
+export const barHoursOf = (event: DrinksRecord) =>
   event.endsAt ? Math.max(0, Math.round((event.endsAt.getTime() - event.startsAt.getTime()) / 900_000) / 4) : 0;
 
 // Drink menu items (recipes) by id, archived ones included.
@@ -135,7 +142,7 @@ type PackageRows = Awaited<ReturnType<typeof packageRows>>;
 // An event's packages as its card works them out, and every bar item they name.
 function cardPackages(event: DrinksRecord, value: EventDrinksValue, catalogById: Map<string, PackageRows[number]>) {
   // The bar's hours default to the event's duration.
-  const hours = durationHours(event);
+  const hours = barHoursOf(event);
   // Each package as the card works it out: catalog packages with this event's
   // changes, then custom packages (their Bar Inventory lines have no backups).
   const packages = [
@@ -247,26 +254,25 @@ function workOutCard(
   return { guests, eventHours: hours, packages: shownPackages, extras };
 }
 
-// The card worked out as the event saved it, for the pull list
-// and the proposal and BEO.
+// The drinks that count, worked out as the event saved them, for the pull list,
+// the kitchen and the proposal.
 export async function eventDrinksFor(db: DbLike, event: EventRow) {
-  return computeDrinks(db, event, await savedValue(db, event.id));
+  return computeDrinks(db, event, await countedValue(db, event.id));
 }
 
 // The BEO's Drinks section of each of these events: each package with its items (a
-// backup in use names its primary), then event-only items. Null when the card isn't
-// in use; shown is false when Drinks is hidden on the event.
+// backup in use names its primary), then event-only items. An event with no drinks,
+// or whose Drinks tab is removed, is left out.
 export async function beoDrinksOf(db: DbLike, eventIds: string[]): Promise<Map<string, BeoContent["drinks"]>> {
   if (!eventIds.length) return new Map();
   const [rows, values] = await Promise.all([
     db.select().from(events).where(inArray(events.id, eventIds)),
-    savedValues(db, eventIds),
+    savedValues(db, eventIds, tabKept(eventDrinks.eventId, "drinks")),
   ]);
   const cards = await computeDrinksOf(db, rows.map((event) => ({ event, value: values.get(event.id) ?? emptyValue })));
   const inUse = rows.flatMap((event, index) => (cards[index].packages.length || cards[index].extras.length ? [{ eventId: event.id, computed: cards[index] }] : []));
-  const hidden = await hiddenCardsOfEvents(db, inUse.map((each) => each.eventId));
   return new Map(inUse.map(({ eventId, computed }) => [eventId, {
-    shown: !hidden.get(eventId)!.includes("drinks"),
+    shown: true,
     packages: computed.packages.map((pack) => ({
       name: pack.name,
       items: [
@@ -292,8 +298,8 @@ export async function getEventDrinks(db: DbLike, actor: Actor, eventId: string):
 // The card's items as the event's bar requirements: every row's quantity, by
 // item (primaries, backups and extras).
 export async function syncDrinkRequirements(tx: DbLike, actor: Actor | null, event: EventRow) {
-  const value = await savedValue(tx, event.id);
-  if (!value.packages.length && !value.extras.length && !value.custom.length) {
+  const value = await countedValue(tx, event.id);
+  if (!hasDrinks(value)) {
     const [any] = await tx
       .select({ id: eventRequirements.id })
       .from(eventRequirements)
@@ -377,6 +383,7 @@ export async function setEventDrinks(db: Db, actor: Actor, eventId: string, inpu
   if (!can(actor, "events.write")) throw forbidden();
   await db.transaction(async (tx) => {
     const event = await lockVisibleEvent(tx, actor, eventId);
+    await requireTab(tx, eventId, "drinks");
     await writeEventDrinks(tx, actor, event as unknown as EventRow, input);
   });
   return getEventDrinks(db, actor, eventId);

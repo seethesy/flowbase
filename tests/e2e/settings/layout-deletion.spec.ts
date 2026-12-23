@@ -1,8 +1,8 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb, seedLeads, seedRecords } from "../database";
-import { fallGala, juniper, lead } from "../fixtures";
+import { juniper, lead } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
-import { uiLayout, events, auditLog } from "../../../worker/db/schema";
+import { uiLayout, clients, auditLog } from "../../../worker/db/schema";
 import type { LayoutDocV1 } from "../../../shared/layout";
 import { eq } from "drizzle-orm";
 import { editPage, saveAndExit, tool, phoneToggle, openPanel } from "../live-edit";
@@ -37,7 +37,7 @@ async function saved(pageKey: string) {
 for (const entry of [
   { key: "dashboard.home", path: "/#/", id: "my-tasks", name: "My Tasks" },
   // A lead's cards are on the lead's own page.
-  { key: "leads.detail", path: "lead", id: "source", name: "Source" },
+  { key: "leads.detail", path: "lead", id: "details", name: "Details" },
   { key: "staff.list", path: "/#/staff", id: "list", name: "List" },
 ]) test(`delete, restore, permanently remove, reset and cancel on ${entry.key}`, async ({ page, browser }) => {
   const record = lead({ name: "Lifecycle record" }); await seedLeads([record]);
@@ -104,15 +104,14 @@ for (const entry of [
   for (const action of ["delete", "restore", "permanent-delete"]) expect(changes).toContain(action);
 });
 
-test("independent table, section header and optional field deletion preserves event data", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  const before = await browserDb((db) => db.select().from(events));
-  await page.goto(`/#/events/${fallGala().id}`); await edit(page);
-  // Guests is in the line under the name, so an Event details box.
-  await remove(page, "Service type");
+test("independent table, section header and optional field deletion preserves the record's data", async ({ page }) => {
+  await seedRecords({ clients: [juniper()] });
+  const before = await browserDb((db) => db.select().from(clients));
+  await page.goto(`/#/clients/${juniper().id}`); await edit(page);
+  await remove(page, "Created");
   await save(page);
-  expect((await saved("events.detail")).fieldBoxes["event-facts"].boxes.find((b) => b.field === "serviceType")?.deleted).toBeTruthy();
-  expect(await browserDb((db) => db.select().from(events))).toEqual(before);
+  expect((await saved("clients.detail")).fieldBoxes["client-facts"].boxes.find((b) => b.field === "createdAt")?.deleted).toBeTruthy();
+  expect(await browserDb((db) => db.select().from(clients))).toEqual(before);
   await page.goto("/#/staff"); await edit(page);
   await remove(page, "staff.staff-directory table"); await save(page);
   await expect(page.getByRole("table")).toHaveCount(0);

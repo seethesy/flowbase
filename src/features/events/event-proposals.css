@@ -1,34 +1,49 @@
-/* The event's proposals on the event hub. */
+/* A lead's proposals (event-proposals.tsx): one under the other, a thin line
+   between them. */
 .proposal-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 8px;
 }
-/* A row wraps its pills, amount and actions onto a second line
-   rather than running past the card's edge. */
+/* The title keeps the room its Budget and trash can leave on the row; who sells
+   it and Active or Make Active are under it, across the card. */
 .proposal-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.proposal-row-title {
   display: grid;
-  flex: 1 1 180px;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
 }
-.proposal-row-title small {
-  color: var(--muted);
+.proposal-row:first-child { padding-top: 0; }
+.proposal-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.proposal-row-title { display: contents; }
+.proposal-row-title > * { grid-column: 1 / -1; justify-self: start; min-width: 0; }
+.proposal-row-title > .proposal-row-open {
+  grid-column: 1;
+  padding: 3px 0;
+  color: var(--primary-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: break-word;
 }
-.event-proposal-plan { margin-top: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
-.proposal-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.proposal-plan-grid ul { margin: 6px 0; padding-left: 20px; }
+.proposal-row-title > small { color: var(--muted); font-size: 12px; }
+.proposal-row .proposal-make-active { min-height: 28px; padding: 3px 10px; margin-top: 4px; }
+.proposal-row-side {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+}
+.proposal-row-side .btn-icon { width: 28px; min-height: 28px; padding: 5px; }
+.proposal-row-total { padding: 3px 9px; font-size: 11px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .proposal-row .proposal-make-active { min-height: 40px; }
+  .proposal-row-side .btn-icon { width: 36px; min-height: 36px; margin: -4px 0; }
+}
 .proposal-review {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -59,10 +74,3 @@
 
 /* The whole row opens the proposal. */
 .proposal-row--openable { cursor: pointer; }
-.proposal-row-open { padding: 0; text-align: left; }
-
-/* A priced proposal's total, beside its status. */
-.proposal-row-total {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}

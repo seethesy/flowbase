@@ -16,7 +16,7 @@ import type { PullList } from "../../../shared/pull-list";
 import { insertItems } from "../../fixtures/inventory-tables";
 
 // The event's Active proposal lists each drink package by name only
-// and follows the Drinks card (a sent version is kept, a new version takes the
+// and follows the Drinks tab (a sent version is kept, a new version takes the
 // change); the BEO's Drinks section lists the items; the pull list takes no
 // lines from proposal Drinks lines. Against Postgres, synthetic names only.
 const url = process.env.DATABASE_URL;
@@ -162,13 +162,13 @@ describe("drinks on the proposal", () => {
     expect(drinkLines(await detail(proposal.id))).toEqual([["Drinks", "Soft Drinks", "", 140, 800]]);
   });
 
-  it("puts each package and its items on the BEO, and leaves Drinks out when it is hidden", async () => {
+  it("puts each package and its items on the BEO, and leaves Drinks out while its tab is removed", async () => {
     const { event, premium } = await world();
     await setDrinks(event.id, [premium.id]);
-    // Drinks shows by itself when the proposal has a bar package; hidden, it leaves the BEO.
-    await send("PUT", `/api/events/${event.id}/cards`, { cards: { drinks: false } });
-    expect((await send<BeoView>("GET", `/api/events/${event.id}/beo`)).content.drinks).toMatchObject({ shown: false });
-    await send("PUT", `/api/events/${event.id}/cards`, { cards: { drinks: true } });
+    // Drinks is on by itself when the proposal has a bar package; removed, it leaves the BEO.
+    await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: false });
+    expect((await send<BeoView>("GET", `/api/events/${event.id}/beo`)).content.drinks).toBeNull();
+    await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: true });
     const beo = await send<BeoView>("GET", `/api/events/${event.id}/beo`);
     expect(beo.content.drinks).toEqual({ shown: true, others: [],
       packages: [{ name: "Premium Open Bar", items: [{ name: "Synthetic house red", quantity: 18, unit: "each", backupFor: null }] }] });

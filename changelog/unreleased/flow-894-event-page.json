@@ -1,0 +1,83 @@
+[
+  {
+    "kind": "Improved",
+    "text": "The event page is shorter: Client, date, venue, lead, proposal and BEO at the top, then Notes, Menu, Staffing, Pull List and Financials. The Event Details, Client, Venue and Proposals cards are gone.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1034"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Operations has its own button on the event page. Cards, Email, Invoice, History and Archive are under More.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1034"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "More › History on an event shows every change to its details, menu, staffing and payments, grouped by day, with who made it.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1035"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "An event's food and drinks are two tabs of one Menu card. Remove a tab you don't need, and add it back with its rows until the event is Finished.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1036"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "The rental, bar and misc pull lists are tabs of one Pull List card, and one Generate button fills all of them.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1037"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Adding to a pull list shows the items as soon as you click Item Name, narrows as you type, and the list is no longer cut off at the bottom of the page.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-894"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "An event's payments moved to its Financials card: pick the payment method, open or create the invoice, and see payments received and still due in one table.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1038"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Change an event's staffing right on its card, without pressing Edit: position, person, start and end time, note, days and notes. A removed role has Undo.",
+    "area": "Events",
+    "link": "/events/overview",
+    "keys": [
+      "FLOW-1039"
+    ]
+  },
+  {
+    "kind": "New",
+    "text": "The Schedule and the event's Staffing card say when someone is already booked on another event at the same time.",
+    "area": "Staffing",
+    "link": "/staffing/schedule",
+    "keys": [
+      "FLOW-1039"
+    ]
+  }
+]

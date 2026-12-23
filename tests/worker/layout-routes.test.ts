@@ -82,13 +82,13 @@ it("closes up a Marketing tab's removed Notes and Canva designs cards: no gap, t
   expect(partners.grid.rows).toEqual(rows([540, [10000]]));
   expect(partners.blocks).toEqual([{ kind: "builtin", id: "partners", x: 0, y: 0, w: 1, h: 1 }]);
   // Elsewhere a dropped built-in still leaves its cell empty.
-  saved("events.detail", { rows: rows([300, [10000]], [300, [10000]]) }, [
-    { kind: "builtin", id: "event-details", x: 0, y: 0, w: 1, h: 1 },
-    { kind: "builtin", id: "bar-plan", x: 0, y: 1, w: 1, h: 1 },
+  saved("clients.detail", { rows: rows([300, [10000]], [300, [10000]]) }, [
+    { kind: "builtin", id: "client-facts", x: 0, y: 0, w: 1, h: 1 },
+    { kind: "builtin", id: "upcoming-events", x: 0, y: 1, w: 1, h: 1 },
   ]);
-  const event = (await (await send("/api/layout/events.detail")).json()).layout;
-  expect(event.grid.rows).toHaveLength(2);
-  expect(event.blocks.map((block: { id: string }) => block.id)).toEqual(["event-details"]);
+  const clientPage = (await (await send("/api/layout/clients.detail")).json()).layout;
+  expect(clientPage.grid.rows).toHaveLength(2);
+  expect(clientPage.blocks.map((block: { id: string }) => block.id)).toEqual(["client-facts"]);
 });
 
 it("keeps Settings form box layouts readable only by Admin", async () => {

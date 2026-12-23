@@ -10,7 +10,6 @@ import {
   type RegeneratePreview,
 } from "../../../shared/planning";
 import {
-  pullListCards,
   pullListFlags,
   pullListKeys,
   pullListLabels,
@@ -54,7 +53,7 @@ import { findVisibleEvent } from "./events";
 import { replaceRequirements, requestEventRecompute } from "../inventory/allocations";
 import { clearPlanningStale } from "./planning-stale";
 import { loadCatalog } from "../inventory/catalog";
-import { hiddenCardsOfEvents } from "./event-cards";
+import { eventTabsOf, lockTabs, pullLineKept, removedTabsOf, requireTab } from "./event-tabs";
 import { groupBy, indexBy } from "../core/paging";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
 import { decidingFirst, eventOfProposalSql, leadNotLost, proposalsOfEvents } from "../sales/proposal-lead";
@@ -67,7 +66,7 @@ type LineRow = typeof pullListLines.$inferSelect;
 // Who added a line by hand.
 const creators = alias(users, "pull_line_creators");
 
-async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: string) {
+export async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: string) {
   // A kit's supplies, pulled with their kit, don't count.
   const kitParts = new Set(
     (await generatedPullLines(tx, eventId, await eventGuests(tx, eventId)))
@@ -80,7 +79,7 @@ async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: 
     .innerJoin(allInventoryItems, eq(allInventoryItems.id, pullListLines.itemId))
     // Supplies count on the Bar and Misc lists.
     .where(and(eq(pullLists.eventId, eventId), ne(pullListLines.list, "rental"),
-      eq(allInventoryItems.subtype, "supply"), isNull(pullListLines.archivedAt)));
+      eq(allInventoryItems.subtype, "supply"), isNull(pullListLines.archivedAt), pullLineKept));
   const totals = new Map<string, number>();
   for (const row of rows) {
     if (row.itemId === null || row.quantity === null || (row.sourceKey !== null && kitParts.has(row.sourceKey))) continue;
@@ -188,7 +187,7 @@ export async function generatedPullLines(
 }
 
 // The proposal's lines, then the drinks and associated items, with
-// what was left out (an archived associated Item) for the regenerate preview.
+// what was left out (an archived associated Item) for Generate's preview.
 async function generatedPull(db: DbLike, eventId: string, guests: number) {
   const proposal = await proposalPullLines(db, eventId, guests);
   const extras = await drinkAndAssociatedPullLines(db, eventId, guests);
@@ -201,7 +200,7 @@ async function proposalPullLines(
   guests: number,
 ): Promise<GeneratedPullLine[]> {
   const lines = (await eventProposalLines(db, eventId)) ?? [];
-  // Drinks reach the Bar Pull List from the Drinks card,
+  // Drinks reach the Bar Pull List from the Drinks tab,
   // never from the proposal's Drinks lines.
   const pulled = lines.filter((line) => line.kind !== "menu" && line.kind !== "drink");
   const tracked = pulled.filter((line) => line.catalogId && !line.notTracked);
@@ -315,21 +314,30 @@ async function eventGuests(db: DbLike, eventId: string) {
   return event.servings ?? event.guests ?? 0;
 }
 
-// Generated lines (they have a source key) with their state, for the planner.
-async function generatedRows(db: DbLike, listId: string) {
-  const rows = await db
-    .select()
-    .from(pullListLines)
-    .where(and(eq(pullListLines.pullListId, listId), isNotNull(pullListLines.sourceKey)));
-  return rows.map(
-    (row): RegenRow<PullLineValue> => ({
-      id: row.id,
-      sourceKey: row.sourceKey!,
-      edited: row.edited,
-      removed: row.archivedAt !== null,
-      value: toValue(row),
-    }),
-  );
+// Generated lines (they have a source key) with their state and what the event's
+// menu, drinks and proposal say to pull now, for the planner. A removed list
+// takes no part: its lines stay as they are, and nothing new goes on it.
+async function planInputs(db: DbLike, eventId: string, listId: string | null, generated: GeneratedPullLine[]) {
+  const [rows, removed] = await Promise.all([
+    listId === null ? [] : db.select().from(pullListLines)
+      .where(and(eq(pullListLines.pullListId, listId), isNotNull(pullListLines.sourceKey))),
+    removedTabsOf(db, eventId),
+  ]);
+  const hidden = new Set(rows.filter((row) => removed.has(row.list as PullListKey)).map((row) => row.sourceKey!));
+  // A line moved by hand off a list that was removed since stays where it is.
+  const left = new Set(generated.filter((line) => removed.has(line.value.list)).map((line) => line.sourceKey));
+  return {
+    existing: rows.filter((row) => !hidden.has(row.sourceKey!) && !left.has(row.sourceKey!)).map(
+      (row): RegenRow<PullLineValue> => ({
+        id: row.id,
+        sourceKey: row.sourceKey!,
+        edited: row.edited,
+        removed: row.archivedAt !== null,
+        value: toValue(row),
+      }),
+    ),
+    generated: generated.filter((line) => !hidden.has(line.sourceKey) && !left.has(line.sourceKey)),
+  };
 }
 
 type RegenMode = { discardEdits: boolean; restoreRemoved?: boolean };
@@ -338,9 +346,9 @@ async function planFor(db: DbLike, eventId: string, mode: RegenMode) {
   const guests = await eventGuests(db, eventId);
   const generated = await generatedPull(db, eventId, guests);
   const [list] = await db.select().from(pullLists).where(eq(pullLists.eventId, eventId));
-  const existing = list ? await generatedRows(db, list.id) : [];
+  const inputs = await planInputs(db, eventId, list?.id ?? null, generated.lines);
   return {
-    plan: planRegeneration(existing, generated.lines, samePullValue, mode.discardEdits, mode.restoreRemoved),
+    plan: planRegeneration(inputs.existing, inputs.generated, samePullValue, mode.discardEdits, mode.restoreRemoved),
     skipped: generated.skipped,
   };
 }
@@ -394,10 +402,10 @@ export async function generatePullList(
 ): Promise<GenerationSummary> {
   const list = await ensureList(tx, actor, eventId);
   const guests = await eventGuests(tx, eventId);
-  const generated = await generatedPullLines(tx, eventId, guests);
+  const inputs = await planInputs(tx, eventId, list.id, await generatedPullLines(tx, eventId, guests));
   const plan = planRegeneration(
-    await generatedRows(tx, list.id),
-    generated,
+    inputs.existing,
+    inputs.generated,
     samePullValue,
     discardEdits,
     restoreRemoved,
@@ -472,6 +480,7 @@ export async function regeneratePullList(
   requireEdit(actor);
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await lockTabs(tx, eventId);
     await generatePullList(tx, actor, eventId, mode.discardEdits, mode.restoreRemoved);
     await clearPlanningStale(tx, eventId, "pull_list");
   });
@@ -569,9 +578,9 @@ export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]):
   const manage = managesPullList(actor);
   const edit = editsPullList(actor);
   const access = { manage, edit, add: edit, check: true };
-  const [listRows, hiddenByEvent] = await Promise.all([
+  const [listRows, tabsByEvent] = await Promise.all([
     db.select().from(pullLists).where(inArray(pullLists.eventId, eventIds)),
-    hiddenCardsOfEvents(db, eventIds),
+    eventTabsOf(db, eventIds),
   ]);
   const listIds = listRows.map((row) => row.id);
   const [linesByEvent, allPullers] = listIds.length ? await Promise.all([
@@ -589,14 +598,15 @@ export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]):
 
   function listView(eventId: string): PullList {
     const list = listByEvent.get(eventId);
-    const hiddenCards = hiddenByEvent.get(eventId)!;
+    const tabs = tabsByEvent.get(eventId)!;
     const listsOf = (lines: PullLine[], pullers: { list: string; id: string; name: string }[]) =>
       pullListKeys.map((key) => ({
         list: key,
         label: pullListLabels[key],
-        hidden: hiddenCards.includes(pullListCards[key]),
+        hidden: !tabs[key],
         pullers: pullers.filter((puller) => puller.list === key).map(({ id, name }) => ({ id, name })),
-        lines: lines.filter((line) => line.list === key),
+        // A removed list keeps its lines, but nothing reads them.
+        lines: tabs[key] ? lines.filter((line) => line.list === key) : [],
       }));
     if (!list)
       return {
@@ -659,7 +669,7 @@ async function requirePuller(tx: DbLike, actor: Actor, eventId: string, list: Pu
 }
 
 // The Admin, Sales Manager and Salesperson remove any line (a removed
-// generated line comes back on Regenerate); nobody else removes lines.
+// generated line comes back on Generate); nobody else removes lines.
 const mayRemoveLine = (actor: Actor) => editsPullList(actor);
 
 
@@ -671,6 +681,7 @@ async function findLine(tx: DbLike, eventId: string, lineId: string) {
     .where(
       and(
         eq(pullListLines.id, lineId),
+        pullLineKept,
         eq(pullLists.eventId, eventId),
         isNull(pullListLines.archivedAt),
       ),
@@ -730,6 +741,7 @@ export async function addPullLine(
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
     await requirePuller(tx, actor, eventId, input.list);
+    await requireTab(tx, eventId, input.list);
     // An item from the current Inventory List, or a free-text name.
     const item = input.itemId
       ? await currentItem(tx, input.itemId, input.list)
@@ -775,8 +787,10 @@ export async function updatePullLine(
   requireManage(actor);
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    if (input.list !== undefined) await lockTabs(tx, eventId);
     const before = await findLine(tx, eventId, lineId);
     if (input.sectionId !== undefined) await assertSection(tx, input.sectionId);
+    if (input.list !== undefined && input.list !== before.list) await requireTab(tx, eventId, input.list);
     // Move to list. A Bar Inventory item belongs on the Bar Pull List.
     if (input.list !== undefined && input.list !== "bar" && before.barItemId !== null)
       throw new ApiError(400, "INVALID_REQUEST", "A Bar Inventory item stays on the Bar Pull List.");
@@ -805,7 +819,7 @@ export const affectsSupplies = (input: PullLineUpdate) =>
   input.quantity !== undefined || input.list !== undefined;
 
 // Removing keeps the row (archived): the automatic generation leaves a removed
-// generated line out, and Regenerate (restoreRemoved) brings it back.
+// generated line out, and Generate (restoreRemoved) brings it back.
 // The audit log records who removed it.
 export async function removePullLine(db: Db, actor: Actor, eventId: string, lineId: string) {
   await findVisibleEvent(db, actor, eventId);

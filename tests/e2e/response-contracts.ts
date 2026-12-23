@@ -42,6 +42,7 @@ import { eventDocLinkSchema, eventDocsSchema, eventHubSchema } from "../../share
 import { itemAllocationSchema, requirementSchema } from "../../shared/allocation";
 import { drinkPackageSchema, eventDrinksSchema } from "../../shared/drinks";
 import { eventCardStateSchema } from "../../shared/event-cards";
+import { eventTabStateSchema } from "../../shared/event-tabs";
 import { beoSceneSchema, beoViewSchema } from "../../shared/beo";
 import { offlineBeosSchema } from "../../shared/offline-beos";
 import { beoListRowSchema } from "../../shared/beo-list";
@@ -65,6 +66,7 @@ import {
   reservationSchema,
 } from "../../shared/reservations";
 import {
+  createdProposalSchema,
   proposalDetailSchema,
   proposalLibraryFileSchema,
   proposalTemplateStatusSchema,
@@ -72,6 +74,8 @@ import {
   proposalUploadTicketSchema,
   proposalEditLockSchema,
   proposalDeleteResultSchema,
+  proposalCopyChoicesSchema,
+  proposalImportTicketSchema,
 } from "../../shared/proposals";
 import { signatureTicketSchema } from "../../shared/signatures";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
@@ -106,11 +110,12 @@ import {
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
-import { contentAlbumSchema, contentItemSchema, contentReviewSchema } from "../../shared/content";
+import { contentAlbumSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
 import { historyEntrySchema } from "../../shared/audit";
+import { eventActivitySchema } from "../../shared/event-activity";
 import { clientRecipeSchema, recipeCountsSchema, recipeSchema, scaledRecipeSchema } from "../../shared/recipes";
 import { associatedItemViewSchema, masterItemLookupSchema } from "../../shared/associated-items";
 import {
@@ -293,6 +298,8 @@ export function responseSchema(
       : action === "archive" || action === "restore"
         ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
   // The content library.
+  if (resource === "content" && id === "events")
+    return method === "GET" ? eventContentSchema : method === "PATCH" ? eventContentItemSchema : z.object({ id: z.string(), restored: z.boolean() });
   if (resource === "content")
     return id === "albums" ? contentAlbumSchema.array()
       // Marketing › Overview's "Content to review" card.
@@ -371,12 +378,13 @@ export function responseSchema(
     if (resource === "events" && id === "payments" && action === "all") return paymentListRowSchema.array();
     if (action === "history") return historyEntrySchema.array();
     if (action === "status-history") return eventStatusChangeSchema.array();
+    if (action === "activity") return eventActivitySchema.array();
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // The poster answers with the event.
-    if (resource === "events" && action === "poster") return eventSchema;
-    // The Event Details "Docs" card.
+    // The poster, the Marketing flag and the payment method answer with the event.
+    if (resource === "events" && ["poster", "marketing", "payment-method"].includes(action ?? "")) return eventSchema;
+    // The event's documents.
     if (resource === "events" && action === "docs") {
       // The Documents menu's "Not created yet" answers with the one document's link.
       return path.split("/")[6] === "ensure" ? eventDocLinkSchema : eventDocsSchema;
@@ -388,7 +396,7 @@ export function responseSchema(
     // The event's tagged influencers, whole list on every change.
     if (action === "influencers") return eventInfluencerListSchema;
     if (action === "payments") return eventPaymentsSchema;
-    // A Finished event's Financials card, whole on every change.
+    // A Finished event's revenue and costs, whole on every change.
     if (action === "financials") return eventFinancialsSchema;
     if (action === "rental-requests") return rentalRequestSchema.array();
     // Preparation progress (retry a failed step), pull list and kitchen menu.
@@ -419,9 +427,11 @@ export function responseSchema(
       return method === "GET" ? reservationSchema.array() : reservationSchema;
     if (action === "conflicts") return conflictSchema.array();
     if (action === "requirements") return requirementSchema.array();
-    // The Drinks card and the event's Cards menu.
+    // The Drinks tab and the event's Cards menu.
     if (action === "drinks") return eventDrinksSchema;
     if (action === "cards") return eventCardStateSchema;
+    // A tab of its Menu or Pull List card.
+    if (action === "tabs") return eventTabStateSchema.array();
     const schema =
       resource === "clients"
         ? clientSchema
@@ -443,12 +453,16 @@ export function responseSchema(
     if (id === "template" && !action) return proposalTemplateStatusSchema;
     // The whole catalog, for the bulk import's reviews.
     if (id === "catalog" && !action) return proposalCatalogSchema;
+    // The Create Proposal dialog.
+    if (id === "templates" && !action) return proposalTemplateChoiceSchema.array();
+    if (id === "copy-choices" && !action) return proposalCopyChoicesSchema;
+    if (id === "imports" && !action) return proposalImportTicketSchema;
     if (id === "event") {
       const tail = path.split("/");
       if (tail.includes("contracts")) return contractSchema.array();
       if (tail.includes("addendums")) return method === "GET" ? addendumSchema.array() : addendumSchema;
     }
-    if (!id && method === "GET") return proposalSchema.array();
+    if (!id) return method === "GET" ? proposalSchema.array() : createdProposalSchema;
     // Where the PDF to sign goes; sending it answers the proposal.
     if (action === "signatures" && !path.endsWith("/send")) return signatureTicketSchema;
     // The document editor's lock.

@@ -39,3 +39,14 @@ it("starts a new trail on a tab's own page, and adds a step for any other", () =
   expect(trailOnArrival({ from: album, to: "/marketing?status=new", current: [event], source: [event] })).toEqual([]);
   expect(trailOnArrival({ from: "/clients/c1", to: "/events/e1", current: [], source: [{ to: "/clients/c1", label: "Juniper" }] })).toEqual([{ to: "/clients/c1", label: "Juniper" }]);
 });
+
+it("a page's back link skips the pages whose address opens it", () => {
+  const pipeline = { to: "/sales/pipeline", label: "Pipeline" };
+  const lead = { to: "/leads/l1", label: "Fall gala" };
+  const opens = new Map([["/leads/l1", "/events/e1"]]);
+  for (const to of ["/events/e1", "/events/e1?tab=history", "/events/e1/operations"])
+    expect(trailOnArrival({ from: lead.to, to, current: [], source: [pipeline, lead], opens })).toEqual([pipeline]);
+  // Any other page, another event among them, still leads back to it.
+  for (const to of ["/clients/c1", "/events/e12"])
+    expect(trailOnArrival({ from: lead.to, to, current: [], source: [pipeline, lead], opens })).toEqual([pipeline, lead]);
+});

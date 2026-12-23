@@ -65,6 +65,25 @@ describe("a BEO with no staff, timeline or equipment", () => {
     expect(headings(drawn(document))).toEqual(["MENU"]);
   });
 
+  it("leaves out the Menu and Drinks whose tab was removed from the event, whatever the BEO was built from", () => {
+    const fromProposal = built({
+      catering: { perGuestCents: null, menuItems: [{ id: "m1", recipeId: null, name: "Synthetic soup", group: "Starters" }], customItems: [] },
+      drinks: [{ id: "d1", name: "Synthetic bar", alcoholic: true, lines: ["Synthetic cider"], lineRefs: [], priceCents: 0, packageId: null, custom: false, pricing: null, barHours: 0 }],
+    }, { kitchenNotes: { Starters: "Synthetic note" } });
+    expect(headings(drawn(fromProposal))).toEqual(["MENU", "DRINKS"]);
+    for (const document of [fromProposal, documentOf(beoView())]) {
+      const without = (leftOut: BeoParts["leftOut"]): StructuredDocument => ({ ...document, beo: { ...document.beo!, leftOut } });
+      const some = headings(drawn(without(["drinks"])));
+      expect(some).not.toContain("DRINKS");
+      expect(some.some((one) => one.startsWith("MENU"))).toBe(true);
+      const none = drawn(without(["menu", "drinks"]));
+      expect(headings(none).filter((one) => /^(MENU|DRINKS)/.test(one))).toEqual([]);
+      expect(plainText(none.body)).not.toMatch(/Synthetic (soup|cider|note)/);
+      // Its editor has no card for them either.
+      expect(beoEditorSections(base, without(["menu", "drinks"])).map((one) => one.key).filter((key) => key === "menu" || key === "drinks")).toEqual([]);
+    }
+  });
+
   it("leaves out an area with neither notes nor pictures, and a checklist with no lines", () => {
     const { layout, setupCleanup } = beoView().content;
     const document = documentOf(beoView({ content: {

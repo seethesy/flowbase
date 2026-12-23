@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { createMemoryRouter, createRoutesFromElements, Outlet, Route, RouterProvider, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import type { FlowEvent } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
@@ -12,8 +12,8 @@ import { ToastHost } from "../../src/components/shared/toast";
 import { TestAuth } from "../auth-provider";
 import { choose, optionTexts } from "../dropdown-helpers";
 
-// An event and its lead on the event page: one read-only Lead card, the lead's
-// proposals read-only, and one status picker, the same four on every event.
+// An event and its lead on the event page: chips in At a glance that open the
+// lead and its Active proposal, and one status picker, the same four on every event.
 const now = "2026-10-22T09:00:00.000Z";
 const eventId = "e0000000-0000-4000-8000-000000000001";
 const leadId = "e0000000-0000-4000-9000-000000000001";
@@ -57,10 +57,16 @@ const withLead = (status: FlowEvent["status"], leadStatus: NonNullable<FlowEvent
 });
 const proposal = {
   id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", leadStatus: "negotiation", active: true,
-  currentVersion: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
+  currentVersion: null, totalCents: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 
-function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[] } = {}) {
+// What the link to the lead page left on its history entry.
+function LeadState() {
+  return <p data-testid="lead-page">{JSON.stringify(useLocation().state)}</p>;
+}
+function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[], proposals = [proposal] as unknown[], docs = {} as Record<string, unknown> } = {}) {
+  const none = { allowed: true, url: null, external: false };
+  const links = { proposal: none, contract: none, payment: none, beo: none, invoice: none, ...docs } as Record<string, unknown>;
   const full: EventHub = { client: null, sections: ["details", "proposal"], canEdit: true, canChangeStatus: true, ...hub };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
@@ -70,17 +76,27 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
       return Response.json(full.event);
     }
     if (path === `/api/events/${eventId}`) return Response.json(full.event);
-    if (path === `/api/proposals?eventId=${eventId}`) return Response.json(full.event.leadId ? [proposal] : []);
+    if (path === `/api/proposals?eventId=${eventId}`) return Response.json(full.event.leadId ? proposals : []);
+    if (path === `/api/events/${eventId}/docs`) return Response.json(links);
+    if (path === `/api/events/${eventId}/docs/beo/ensure`) {
+      links.beo = { ...none, url: `/events/${eventId}/beo/b2` };
+      return Response.json(links.beo);
+    }
     if (path.startsWith("/api/communications?")) return Response.json(communications);
     if (path.startsWith("/api/layout/")) return Response.json(null);
     if (path === "/api/layout-palette") return Response.json({ palette: null });
     return Response.json([]);
   });
+  const router = createMemoryRouter(createRoutesFromElements(
+    <Route element={<><Outlet /><ToastHost /></>}>
+      <Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} />
+      <Route path="/leads/:id" element={<LeadState />} />
+    </Route>,
+  ), { initialEntries: [`/events/${eventId}`] });
   render(
-    <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[`/events/${eventId}`]}>
-      <Routes><Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} /></Routes>
-      <ToastHost />
-    </MemoryRouter></TestAuth></QueryClientProvider>,
+    <QueryClientProvider client={queryClient}><TestAuth>
+      <RouterProvider router={router} />
+    </TestAuth></QueryClientProvider>,
   );
 }
 const statusPicker = () => screen.findByRole("combobox", { name: "Event status" });
@@ -95,29 +111,44 @@ it.each([
   expect(await optionTexts(user, await statusPicker())).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
 });
 
-it("shows one Lead card with Open lead on an event made from a lead, and none of the lead's own cards", async () => {
-  mount({ event: withLead("preparation", "closed") });
-  const card = (await screen.findByRole("heading", { name: "Lead" })).closest("section")!;
-  expect(within(card).getByText("Closed")).toBeInTheDocument();
-  expect(within(card).getByText(/Maya Ortiz · maya@example\.com/)).toBeInTheDocument();
-  expect(within(card).getByText("Bark")).toBeInTheDocument();
-  expect(within(card).getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/leads/${leadId}`);
-  for (const name of ["Inquiry", "Contact", "Source", "Lead contact", "Lead source", "Possible duplicates"])
+const glance = async () => within(await screen.findByRole("region", { name: "At a glance" }));
+const tiles = () => [...document.querySelectorAll("[data-glance] .field-label")].map((label) => label.textContent);
+
+it("opens the lead, its Active proposal and the BEO from At a glance, in the page's order", async () => {
+  mount({ event: withLead("preparation", "closed") }, { docs: { beo: { allowed: true, url: `/events/${eventId}/beo/b1`, external: false } } });
+  const facts = await glance();
+  expect(tiles()).toEqual(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
+  expect(facts.getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `/leads/${leadId}`);
+  expect(await facts.findByRole("link", { name: "Gala proposal" })).toHaveAttribute("href", `/proposals/${proposalId}`);
+  expect(await facts.findByRole("link", { name: "BEO" })).toHaveAttribute("href", `/events/${eventId}/beo/b1`);
+  // With no client yet, whoever inquired.
+  expect(facts.getByText("Maya Ortiz")).toBeInTheDocument();
+  for (const name of ["Lead", "Proposals", "Client", "Venue", "Event details", "Production list"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
-  // The lead's proposal, read-only: it opens from the lead.
-  const proposals = (await screen.findByRole("heading", { name: "Proposals" })).closest("section")!;
-  expect(await within(proposals).findByText("Gala proposal")).toBeInTheDocument();
-  expect(within(proposals).getByRole("link", { name: "Open proposal" })).toHaveAttribute("href", `/leads/${leadId}/proposal`);
-  for (const name of ["New proposal", "Delete", "Make active"])
-    expect(within(proposals).queryByRole("button", { name: new RegExp(name) })).not.toBeInTheDocument();
-  expect(within(proposals).queryByRole("link", { name: /New from template/ })).not.toBeInTheDocument();
 });
 
-it("shows no Lead card and no Proposals card on an event made without a lead", async () => {
+it.each([["the event page", false], ["Operations", true]])("opens the lead page itself from the Lead chip on %s", async (_, operations) => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed") }, { operations });
+  await user.click(await (await glance()).findByRole("link", { name: "Fall gala" }));
+  expect(screen.getByTestId("lead-page")).toHaveTextContent('{"leadPage":true}');
+});
+
+it("offers Create Proposal and Create BEO where there is none, and makes the BEO right there", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed") }, { proposals: [], docs: { beo: { allowed: true, url: null, external: false, creatable: true } } });
+  const facts = await glance();
+  expect(await facts.findByRole("button", { name: "Create Proposal" })).toBeInTheDocument();
+  await user.click(await facts.findByRole("button", { name: "Create BEO" }));
+  expect(await facts.findByRole("link", { name: "BEO" })).toHaveAttribute("href", `/events/${eventId}/beo/b2`);
+  expect(screen.getByRole("heading", { name: "Fall gala", level: 1 })).toBeInTheDocument();
+});
+
+it("says None for the lead and the proposal of an event made without a lead", async () => {
   mount({ event });
-  expect(await screen.findByRole("heading", { name: "Event details" })).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Proposals" })).not.toBeInTheDocument();
+  await glance();
+  expect(document.querySelector('[data-glance="lead"]')).toHaveTextContent("LeadNone");
+  expect(document.querySelector('[data-glance="proposal"]')).toHaveTextContent("ProposalNone");
 });
 
 it("moves a Pending event to Confirmed, asking nothing when its lead can't be read", async () => {
@@ -131,22 +162,24 @@ it("moves a Pending event to Confirmed, asking nothing when its lead can't be re
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "preparation", reason: "" });
 });
 
-it("says why an event with a lead is Canceled, with Open lead and the picker, on both of its pages", async () => {
+it("says why an event with a lead is Canceled, with the picker, on both of its pages", async () => {
   for (const operations of [false, true]) {
     mount({ event: withLead("canceled", "lost") }, { operations });
     const note = await screen.findByRole("note");
     expect(note).toHaveTextContent("Its lead moved back or was lost");
-    expect(within(note).getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/leads/${leadId}`);
+    // The lead opens from its chip only.
+    expect(within(note).queryByRole("link")).not.toBeInTheDocument();
+    expect(document.querySelectorAll(`a[href="/leads/${leadId}"]`)).toHaveLength(1);
     expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "canceled");
     document.body.innerHTML = "";
     queryClient.clear();
   }
 });
 
-it("shows no Lead card on an internal event for the lead it once had", async () => {
+it("shows only the date, the venue and the BEO at a glance on an internal event, whatever lead it once had", async () => {
   mount({ event: { ...withLead("preparation", "closed"), internal: true, eventType: "Internal" }, sections: ["details"] });
-  await statusPicker();
-  expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
+  await glance();
+  expect(tiles()).toEqual(["Date", "Venue", "BEO"]);
 });
 
 const statusPosts = () => vi.mocked(fetch).mock.calls
@@ -193,24 +226,69 @@ it("says a canceled event brought back leaves its lead Lost", async () => {
   await choose(user, await statusPicker(), "preparation");
   const toast = await screen.findByText(/Its lead is still/);
   expect(toast).toHaveTextContent("Fall gala is now Confirmed · Its lead is still Lost.");
-  expect(within(toast.closest("[role='status']") as HTMLElement).getByRole("link", { name: "Open" })).toHaveAttribute("href", `/leads/${leadId}`);
+  // The event is on show already, so the message has nothing to open.
+  expect(within(toast.closest("[role='status']") as HTMLElement).queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
 });
 
-it("has no lead cards and no Edit on Operations, and marks the lead's conversations On lead", async () => {
-  const user = userEvent.setup();
-  const entry = (id: string, summary: string, fromLead: boolean) => ({
-    id, leadId: fromLead ? leadId : null, clientId: null, eventId: fromLead ? null : eventId, kind: "call", summary, occurredAt: now, loggedById: null,
-    loggedByName: "Ash", followUpDate: null, followUpOpen: false, followUpTaskId: null, fromLead, createdAt: now,
+it("shows the lead's and the event's conversations on Operations as one log, with no mark on either", async () => {
+  const entry = (id: string, summary: string, on: "lead" | "event") => ({
+    id, leadId: on === "lead" ? leadId : null, clientId: null, eventId: on === "event" ? eventId : null, kind: "call", summary, occurredAt: now, loggedById: null,
+    loggedByName: "Ash", followUpDate: null, followUpOpen: false, followUpTaskId: null, createdAt: now,
   });
   mount({ event: withLead("preparation", "closed"), sections: ["details"] }, {
     operations: true,
-    communications: [entry("a0000000-0000-4000-8000-0000000000c1", "Asked about parking", true), entry("a0000000-0000-4000-8000-0000000000c2", "Confirmed load-in", false)],
+    communications: [entry("a0000000-0000-4000-8000-0000000000c1", "Asked about parking", "lead"), entry("a0000000-0000-4000-8000-0000000000c2", "Confirmed load-in", "event")],
   });
-  await user.click(await screen.findByRole("button", { name: "Unfold Communication log" }));
-  const fromLead = (await screen.findByText("Asked about parking")).closest("li")!;
-  expect(within(fromLead).getByText("On lead")).toBeInTheDocument();
-  expect(within(screen.getByText("Confirmed load-in").closest("li")!).queryByText("On lead")).not.toBeInTheDocument();
-  for (const name of ["Lead", "Lead contact", "Lead source", "Lead notes", "Salespeople", "Possible duplicates"])
+  const heads = [await screen.findByText("Asked about parking"), screen.getByText("Confirmed load-in")]
+    .map((summary) => within(summary.closest("li")!).getByText("Call").closest("p")!.textContent!.replace(/^Call/, ""));
+  expect(heads[0]).toBe(heads[1]);
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).startsWith("/api/communications?")).map(([url]) => String(url))).toEqual([`/api/communications?eventId=${eventId}`]);
+});
+
+it("has the event page's facts, Edit and Open Event on Operations, and no Documents or More", async () => {
+  mount({ event: withLead("preparation", "closed"), sections: ["details", "tasks", "timeline", "files", "trucks", "closeout", "inventory", "staff", "beo", "history"] }, { operations: true });
+  await glance();
+  await waitFor(() => expect(tiles()).toEqual(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]));
+  const actions = [...document.querySelectorAll("[data-header-action]")].map((action) => action.getAttribute("data-header-action"));
+  expect(actions).toEqual(["events.operations.edit", "events.operations.open-event"]);
+  expect(screen.getByRole("link", { name: "Open Event" })).toHaveAttribute("href", `/events/${eventId}`);
+  for (const name of ["Notes", "Communication Log", "Tasks", "Timeline"]) expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
+  for (const name of ["BEO", "Staffing", "Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns", "History", "Lead", "Salespeople"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
+});
+
+// What Save Changes found missing, as shown under the boxes.
+const problems = () => [...document.querySelectorAll(".record-title-error[role=alert], .edit-box__error[role=alert]")].map((line) => line.textContent);
+
+it("says what an empty name or date needs, each under its own box, and starts at the first", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed"), sections: ["details"] });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  const name = screen.getByRole("textbox", { name: "Event name" });
+  expect(name).toHaveFocus();
+  await user.clear(name);
+  await user.clear(screen.getByLabelText("Date"));
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(problems()).toEqual(["Enter the event's name.", "Choose the event's date."]);
+  expect(name).toHaveAttribute("aria-invalid", "true");
+  expect(name).toHaveFocus();
+  expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH")).toEqual([]);
+  // A name answers its own error only.
+  await user.type(name, "Autumn gala");
+  expect(problems()).toEqual(["Choose the event's date."]);
+});
+
+it("Cancel puts the keyboard back on Edit", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed"), sections: ["details"] });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+});
+
+it("shows no Edit on Operations to someone who may not change the event", async () => {
+  mount({ event: withLead("preparation", "closed"), sections: ["details"], canEdit: false }, { operations: true });
+  await glance();
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Open Event" })).toBeInTheDocument();
 });

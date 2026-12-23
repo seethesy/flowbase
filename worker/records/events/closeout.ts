@@ -28,6 +28,7 @@ import { findVisibleEvent, lockVisibleEvent } from "./events";
 import { requestEventRecompute } from "../inventory/allocations";
 import { recordMovement } from "../inventory/inventory-ledger";
 import { listRentalRequests } from "../inventory/rental-requests";
+import { pullLineKept } from "./event-tabs";
 
 // Post-event closeout and returns.
 //
@@ -54,7 +55,7 @@ async function readLines(db: DbLike, eventId: string) {
     .leftJoin(allInventoryItems, eq(allInventoryItems.id, pullListLines.itemId))
     .leftJoin(inventoryRentalDetails, eq(inventoryRentalDetails.itemId, pullListLines.itemId))
     .where(
-      and(eq(pullLists.eventId, eventId), isNull(pullListLines.archivedAt), isNull(pullLists.archivedAt)),
+      and(eq(pullLists.eventId, eventId), isNull(pullListLines.archivedAt), isNull(pullLists.archivedAt), pullLineKept),
     )
     .orderBy(asc(pullListLines.list), asc(pullListLines.name), asc(pullListLines.id));
 }

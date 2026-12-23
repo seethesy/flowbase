@@ -3,6 +3,7 @@ import { LayoutHeader } from "../app/live-edit/layout-deletion";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 // The app's client, named so pages render without a QueryClientProvider too (tests mount pages bare).
+import { useLoadMeta } from "../app/background-data";
 import { queryClient } from "../app/queryClient";
 import { canReadField, fieldRegistry, type SourceKey } from "../../shared/fields";
 import { cardTitle, layoutItemGone, type CardConfig } from "../../shared/layout";
@@ -82,10 +83,12 @@ export function useCardRows(card: CardConfig, cardId: string, pageKey: string, r
     : picker ? null
     : target ? cardRequestPath(card, target.source, record?.id ?? null, target.relationPath) : null;
   const single = !example && (one !== null || card.source.type === "record");
+  const meta = useLoadMeta();
   const rows = useQuery({
     queryKey: ["layout-card", target?.source ?? null, cardId, path],
     queryFn: () => cardsApi.rows(path!, single),
     enabled: path !== null,
+    meta,
   }, queryClient);
   // A pick (or the Admin's record) that is gone, or not the viewer's to see.
   const lost = (picker !== null || fixed !== null) && !example && rows.error instanceof ApiRequestError && (rows.error.status === 404 || rows.error.status === 403);

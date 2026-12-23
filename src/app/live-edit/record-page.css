@@ -17,10 +17,17 @@
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-col-label:nth-child(2) { left: calc(100% - 320px) !important; width: 320px !important; }
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-divider.is-col { left: calc(100% - 326px) !important; }
 @container (max-width: 680px) {
-  .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) !important; }
+  .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
   .record-default-layout .page-grid > .grid-row > .grid-stack { grid-column: 1 !important; }
   /* One column drawn: no column guides across it. */
   .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels { display: none; }
+}
+/* A page whose columns end level draws them at their own shares; on a narrow
+   screen every cell of a row goes under the one before it. */
+@container (max-width: 680px) {
+  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
+  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row > :not(.layout-line-guides) { grid-column: 1 !important; }
+  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .layout-line-guides > .layout-col-labels { display: none; }
 }
 /* A card's own edit form (card edit): Cancel and Save under it. */
 .card-edit-form { display: grid; gap: 12px; }

@@ -10,6 +10,7 @@ import { attachmentsApi, uploadAttachment } from "../../services/attachments";
 import { useResource } from "../../app/useResource";
 import { LinesPlaceholder, Button, Section, ErrorText } from "../../components/shared";
 import "./attachments.css";
+import { linkExpired, openFreshLink } from "./signed-links";
 import { useUploadError } from "./upload-error";
 import { T } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
@@ -17,13 +18,6 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 
 const ACCEPT =
   "image/jpeg,image/png,image/webp,image/heic,application/pdf,.docx";
-
-// Signed links last five minutes. Treat one as expired slightly
-// early, so it can't lapse between the click and the download starting.
-const EXPIRY_MARGIN_MS = 10_000;
-const expired = (file: Attachment) =>
-  Boolean(file.urlsExpireAt) &&
-  Date.parse(file.urlsExpireAt!) - EXPIRY_MARGIN_MS <= Date.now();
 
 // Photos and documents attached to a record. Signed links expire after
 // a few minutes, so the list reloads them on every visit and renews them while
@@ -75,30 +69,21 @@ export function Attachments({
     }
   };
   // A link that expired while the page stayed open (e.g. the computer slept
-  // through the renewal) is never opened: fetch fresh links first. The tab is
-  // opened during the click so the browser doesn't block it as a pop-up, then
-  // sent to the fresh link, or closed if renewal fails.
+  // through the renewal) is never opened: fetch fresh links first.
   const open = async (
     event: MouseEvent<HTMLAnchorElement>,
     file: Attachment,
     variant: "display" | "original",
   ) => {
-    if (!expired(file)) return;
+    if (!linkExpired(file)) return;
     event.preventDefault();
     setError("");
-    const tab = window.open("", "_blank");
     try {
-      const fresh = (await files.refresh())?.find(
-        (candidate) => candidate.id === file.id,
-      );
-      const url = fresh && !expired(fresh) ? fresh.urls[variant] : undefined;
-      if (!url) throw new Error("This file is no longer available.");
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else window.open(url, "_blank", "noopener,noreferrer");
+      await openFreshLink(async () => {
+        const fresh = (await files.refresh())?.find((candidate) => candidate.id === file.id);
+        return fresh && !linkExpired(fresh) ? fresh.urls[variant] : undefined;
+      });
     } catch (e) {
-      tab?.close();
       setError((e as Error).message);
     }
   };

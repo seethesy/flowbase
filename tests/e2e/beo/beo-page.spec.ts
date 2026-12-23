@@ -10,6 +10,7 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
+import { glanceTile } from "../event-page";
 import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
 import { builtin, row, rowsDoc, stacked, stackRow } from "../settings/page-grid-helpers";
 
@@ -23,21 +24,19 @@ const cardsOnPage = (page: Page) => page.locator("#main-content .page-grid .grid
   nodes.map((node) => ({ id: node.getAttribute("data-block-id"), box: node.getBoundingClientRect() }))
     .map(({ id, box }, index, all) => ({ id, left: Math.round(box.left), gap: index ? Math.round(box.top - all[index - 1].box.bottom) : 0 })));
 
-test("the hub links to the BEO page, which refuses another BEO's id", async ({
+test("the event's BEO tile opens the BEO page, which refuses another BEO's id", async ({
   page,
 }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const [beo] = await browserDb((db) =>
     db.insert(s.beos).values({ eventId: fallGala().id }).returning(),
   );
-  // The event's BEO card is on its Operations page.
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await page.getByRole("link", { name: "Open BEO", exact: true }).click();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await glanceTile(page, "beo").getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}$`));
   await expect(
     page.getByRole("heading", { name: "Fall gala · BEO", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open BEO", exact: true })).toHaveCount(0);
 
   await page.goto(
     `/#/events/${fallGala().id}/beo/b0000000-0000-4000-8000-0000000000ff`,
@@ -56,9 +55,8 @@ test("Edit saves the BEO's components and times, which the BEO page then shows",
     await db.insert(s.truckAssignments).values({ truckId: truck.id, eventId: fallGala().id,
       departsAt: new Date("2026-11-14T18:00:00Z"), returnsAt: new Date("2026-11-15T05:00:00Z") });
   });
-  // The event's BEO card is on its Operations page.
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await page.getByRole("link", { name: "Open BEO", exact: true }).click();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await glanceTile(page, "beo").getByRole("link").click();
   await card(page, "document").getByRole("link", { name: "Edit", exact: true }).click();
   const summary = page.getByRole("region", { name: "Event summary", exact: true });
   await expect(summary).toContainText("Synthetic Truck 7");
@@ -144,8 +142,8 @@ test("the glance shows the event, client, date, venue, guests and proposal", asy
   // The client's name, then the phone and email.
   const client = tile(page, "client");
   await expect(client.getByRole("link", { name: juniper().name })).toHaveAttribute("href", `#/clients/${juniper().id}`);
-  await expect(client.locator(".document-fact-line").nth(0)).toHaveText(/202.{0,2}555.{0,2}0101/);
-  await expect(client.locator(".document-fact-line").nth(1)).toHaveText("olivia@juniper.example");
+  await expect(client.locator('a[href^="tel:"]')).toHaveText(/202.{0,2}555.{0,2}0101/);
+  await expect(client.locator('a[href^="mailto:"]')).toHaveText("olivia@juniper.example");
   await expect(client).not.toContainText(/Organization|Person/);
   // The date with its time under it, the venue with its address, the guests.
   await expect(tile(page, "date")).toContainText(/Nov\w* 14/);

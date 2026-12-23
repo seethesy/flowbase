@@ -5,14 +5,15 @@ import { drinkPricingLabels, drinkTypeLabels, isDrinkRecipe, type EventDrinks, t
 import { formatCents } from "../../../shared/proposal-pricing";
 import { CustomDrinkPackageForm } from "./event-drinks-custom";
 import { useResource } from "../../app/useResource";
-import { Button, ErrorText, LoadingSkeleton, Section } from "../../components/shared";
+import { Button, ErrorText, LoadingSkeleton } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { allPages, inventoryApi, recipesApi } from "../../services/core";
 import { planningApi } from "../../services/planning";
 import { Plural, T, useCopy } from "../../app/copy";
+import { CardActions } from "./event-tabs";
 import "./event-drinks.css";
 
-// The event's Drinks card (Food & drinks). The event adds drink
+// The Menu card's Drinks tab. The event adds drink
 // packages (Kitchen › Packages); each is a foldable section with
 // the package's items for the guest count, and a primary's shortfall taken from
 // its backups in order. Quantities, removed items and items added just for this
@@ -22,8 +23,9 @@ type Saved = EventDrinksValue;
 
 const number = (value: number | null) => (value === null ? "—" : value.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 
-export function EventDrinksSection({ event }: { event: FlowEvent }) {
-  const drinks = useResource(["event-drinks", event.id], () => planningApi.drinks(event.id));
+// What the tab shows, and the choices of whoever may change it.
+export function useEventDrinks(eventId: string) {
+  const drinks = useResource(["event-drinks", eventId], () => planningApi.drinks(eventId));
   const canEdit = drinks.data?.canEdit ?? false;
   const packages = useResource(["drink-packages"], () => planningApi.drinkPackages(), { enabled: canEdit });
   const barItems = useResource(
@@ -33,11 +35,15 @@ export function EventDrinksSection({ event }: { event: FlowEvent }) {
   );
   // Drink menu items for custom packages.
   const menu = useResource(["recipes", "drinks"], () => recipesApi.list(), { reference: true, enabled: canEdit });
+  return { drinks, canEdit, packages, barItems, menu };
+}
+
+export function EventDrinksTab({ event }: { event: FlowEvent }) {
+  const { drinks, canEdit, packages, barItems, menu } = useEventDrinks(event.id);
   const qtyPlaceholder = useCopy("event-drinks.qty.placeholder", "Qty");
   const [error, setError] = useState("");
   const [extra, setExtra] = useState({ itemId: "", quantity: "" });
-  const title = <T id="event-drinks.drinks">Drinks</T>;
-  if (drinks.error) return <Section title={title}><ErrorText message={drinks.error} /></Section>;
+  if (drinks.error) return <ErrorText message={drinks.error} />;
   if (!drinks.data) return <LoadingSkeleton />;
   const data: EventDrinks = drinks.data;
   const value: Saved = data.value;
@@ -71,20 +77,20 @@ export function EventDrinksSection({ event }: { event: FlowEvent }) {
     (item) => !value.extras.some((saved) => saved.itemId === item.id),
   );
   return (
-    <Section
-      title={title}
-      action={canEdit && offered.length > 0 && (
-        <Dropdown
-          aria-label="Add package"
-          value=""
-          placeholder={<><Plus size={14} /> <T id="event-drinks.add-package">Add package</T></>}
-          options={offered.map((each) => ({ value: each.id, label: each.name }))}
-          onValueChange={(packageId) => {
-            if (packageId) void save({ ...value, packages: [...value.packages, { packageId, quantities: {}, removed: [] }] });
-          }}
-        />
+    <>
+      {canEdit && offered.length > 0 && (
+        <CardActions>
+          <Dropdown
+            aria-label="Add package"
+            value=""
+            placeholder={<><Plus size={14} /> <T id="event-drinks.add-package">Add package</T></>}
+            options={offered.map((each) => ({ value: each.id, label: each.name }))}
+            onValueChange={(packageId) => {
+              if (packageId) void save({ ...value, packages: [...value.packages, { packageId, quantities: {}, removed: [] }] });
+            }}
+          />
+        </CardActions>
       )}
-    >
       <ErrorText message={error} />
       {!data.packages.length && !data.extras.length && (
         <p className="muted"><T id="event-drinks.no-drinks-yet">No drink packages on this event yet.</T></p>
@@ -326,6 +332,6 @@ export function EventDrinksSection({ event }: { event: FlowEvent }) {
           )}
         </div>
       )}
-    </Section>
+    </>
   );
 }

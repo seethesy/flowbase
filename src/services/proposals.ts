@@ -2,8 +2,11 @@ import {
   checkProposalFiles,
   DOCX_TYPE,
   proposalDeleteResultSchema,
+  proposalCopyChoicesSchema,
+  createdProposalSchema,
   proposalDetailSchema,
   proposalEditLockSchema,
+  proposalImportTicketSchema,
   proposalLibraryFileSchema,
   proposalSchema,
   proposalTemplateStatusSchema,
@@ -21,7 +24,7 @@ import type { EventDrinksInput } from "../../shared/drinks";
 import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
-import { contractSchema, addendumSchema } from "../../shared/contracts";
+import { contractSchema } from "../../shared/contracts";
 import { signatureTicketSchema, type SignatureStartInput } from "../../shared/signatures";
 
 // Proposals and their versions.
@@ -66,11 +69,14 @@ export const proposalsApi = {
   // The event's BEO from this proposal.
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
   contracts: (eventId: string) => request(contractSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/contracts`),
-  addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
-  signAddendum: (eventId: string, id: string, signedAt: string) =>
-    request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
+  // The Create Proposal dialog: the templates to start from, and the proposals to
+  // copy (the lead's own; with a search, other leads' too).
+  templates: () => request(proposalTemplateChoiceSchema.array(), "/api/proposals/templates"),
+  copyChoices: (leadId: string, q = "") => request(proposalCopyChoicesSchema, `/api/proposals/copy-choices${query({ leadId, q: q || undefined })}`),
+  startImport: (leadId: string, file: { fileName: string; contentType: string; size: number }) =>
+    request(proposalImportTicketSchema, "/api/proposals/imports", "POST", { leadId, file }),
   create: (input: ProposalCreateInput) =>
-    request(proposalDetailSchema, "/api/proposals", "POST", input).then((proposal) => {
+    request(createdProposalSchema, "/api/proposals", "POST", input).then((proposal) => {
       usageStep("proposal.created", { kind: "proposal", id: proposal.id });
       return proposal;
     }),
@@ -134,4 +140,12 @@ export async function uploadProposalVersion(id: string, files: File[], document?
     throw error;
   }
   return proposalsApi.completeUpload(id, ticket.versionId);
+}
+
+// Uploads the file a new proposal will start from; the import's id makes the
+// proposal (create, `start`). Nothing is made until then.
+export async function uploadProposalImport(leadId: string, file: File) {
+  const { importId, upload } = await proposalsApi.startImport(leadId, { fileName: file.name, contentType: file.type, size: file.size });
+  await putToStorage(upload.url, upload.headers, file);
+  return importId;
 }

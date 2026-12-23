@@ -426,22 +426,33 @@
     "collector-health.collector-health-page.stub-messages-are-recorded-here": [],
     "collector-health.collector-health-page.unable-to-load-collector-health": [],
     "collector-health.collector-health-page.unable-to-load-sms-outbox": [],
-    "communications.communication-log.cancel": [],
     "communications.communication-log.communication-log": [],
-    "communications.communication-log.follow-up-done": [
-      "day"
-    ],
-    "communications.communication-log.follow-up-open": [
-      "day"
-    ],
+    "communications.communication-log.follow-up.done": [],
+    "communications.communication-log.follow-up.due": [],
+    "communications.communication-log.form": [],
+    "communications.communication-log.kind": [],
     "communications.communication-log.load-more-entries": [],
-    "communications.communication-log.log-a-conversation": [],
     "communications.communication-log.log-conversation": [],
     "communications.communication-log.next-follow-up": [],
+    "communications.communication-log.no-follow-up": [],
     "communications.communication-log.nothing-logged-yet": [],
-    "communications.communication-log.on-lead": [],
-    "communications.communication-log.summary": [],
-    "communications.communication-log.type": [],
+    "communications.communication-log.outcome.none": [],
+    "communications.communication-log.outcome.person": [
+      "due",
+      "name"
+    ],
+    "communications.communication-log.outcome.salesperson": [
+      "due"
+    ],
+    "communications.communication-log.outcome.skipped": [],
+    "communications.communication-log.outcome.you": [
+      "due"
+    ],
+    "communications.communication-log.overdue": [],
+    "communications.communication-log.summary-field": [],
+    "communications.communication-log.summary-hint": [],
+    "communications.communication-log.time": [],
+    "communications.communication-log.time-field": [],
     "communications.communication-log.view-task": [],
     "content.album.count.one": [
       "count"
@@ -539,6 +550,36 @@
     "content.upload.state-uploading": [],
     "content.upload.title": [],
     "content.upload.upload": [],
+    "create-proposal.cancel": [],
+    "create-proposal.copy": [],
+    "create-proposal.copy-from": [],
+    "create-proposal.copy-hint": [],
+    "create-proposal.created": [],
+    "create-proposal.drop": [],
+    "create-proposal.file": [],
+    "create-proposal.file-missing": [],
+    "create-proposal.how": [],
+    "create-proposal.import": [],
+    "create-proposal.import-hint": [],
+    "create-proposal.is-empty": [],
+    "create-proposal.is-file": [],
+    "create-proposal.no-template": [],
+    "create-proposal.no-total": [],
+    "create-proposal.none-found": [],
+    "create-proposal.nothing-to-copy": [],
+    "create-proposal.proposal-title": [],
+    "create-proposal.save": [],
+    "create-proposal.scratch": [],
+    "create-proposal.scratch-hint": [],
+    "create-proposal.search": [],
+    "create-proposal.source-missing": [],
+    "create-proposal.template": [],
+    "create-proposal.template-hint": [],
+    "create-proposal.template-missing": [],
+    "create-proposal.this-lead": [],
+    "create-proposal.title": [],
+    "create-proposal.title-missing": [],
+    "create-proposal.which-template": [],
     "dashboard.home.all-roles": [],
     "dashboard.home.all-tasks": [],
     "dashboard.home.approvals-hint": [],
@@ -663,6 +704,7 @@
     "email-draft.copy": [],
     "email-draft.description": [],
     "email-draft.description-influencer": [],
+    "email-draft.description-lead": [],
     "email-draft.gmail": [],
     "email-draft.group.company": [],
     "email-draft.group.mine": [],
@@ -717,17 +759,6 @@
     ],
     "email-templates.shared": [],
     "email-templates.title": [],
-    "event-activity.event-history-section.changed": [],
-    "event-activity.event-history-section.flowbase": [],
-    "event-activity.event-history-section.history": [],
-    "event-activity.event-history-section.no": [],
-    "event-activity.event-history-section.no-changes-recorded-yet": [],
-    "event-activity.event-history-section.set-to": [
-      "value"
-    ],
-    "event-activity.event-history-section.show-older-changes": [],
-    "event-activity.event-history-section.someone": [],
-    "event-activity.event-history-section.yes": [],
     "event-activity.failed-preparation-steps.failed": [
       "step"
     ],
@@ -743,7 +774,6 @@
     "event-beo.event-beo-section.food-leaves-the-kitchen-at": [
       "leavesKitchenTime"
     ],
-    "event-beo.event-beo-section.generate-beo": [],
     "event-beo.event-beo-section.item": [],
     "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
@@ -764,15 +794,6 @@
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
     "event-beo.event-beo-section.unload": [],
-    "event-beo.event-beo-tile.beo": [],
-    "event-beo.event-beo-tile.guests": [
-      "count"
-    ],
-    "event-beo.event-beo-tile.none-yet": [],
-    "event-beo.event-beo-tile.open-beo": [],
-    "event-beo.event-beo-tile.version": [
-      "version"
-    ],
     "event-beo.open.open": [],
     "event-beo.tbd.tbd": [],
     "event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed": [],
@@ -847,7 +868,6 @@
     "event-drinks.custom.save": [],
     "event-drinks.custom.servings": [],
     "event-drinks.custom.type": [],
-    "event-drinks.drinks": [],
     "event-drinks.event-price": [],
     "event-drinks.guests.one": [
       "count"
@@ -870,6 +890,7 @@
     ],
     "event-drinks.stock": [],
     "event-drinks.unpriced": [],
+    "event-financials.card.later": [],
     "event-financials.cost-line.amount-heading": [],
     "event-financials.cost-line.amount-placeholder": [],
     "event-financials.cost-line.category": [],
@@ -895,6 +916,122 @@
     ],
     "event-financials.event-financials-section.profit": [],
     "event-financials.event-financials-section.revenue": [],
+    "event-financials.invoice.create": [],
+    "event-financials.invoice.none": [],
+    "event-financials.invoice.title": [],
+    "event-financials.payment-method.none": [],
+    "event-financials.payment-method.title": [],
+    "event-history.a-payment": [
+      "amount"
+    ],
+    "event-history.added-day": [
+      "name"
+    ],
+    "event-history.added-dish": [
+      "name"
+    ],
+    "event-history.added-position": [
+      "name"
+    ],
+    "event-history.added-tab": [
+      "tab"
+    ],
+    "event-history.archived": [],
+    "event-history.assigned-person": [
+      "person",
+      "role"
+    ],
+    "event-history.automatic": [],
+    "event-history.changed": [
+      "field"
+    ],
+    "event-history.changed-from-to": [
+      "after",
+      "before",
+      "field"
+    ],
+    "event-history.cleared": [
+      "before",
+      "field"
+    ],
+    "event-history.close": [],
+    "event-history.created": [],
+    "event-history.created-as": [
+      "status"
+    ],
+    "event-history.created-beo": [],
+    "event-history.created-invoice": [],
+    "event-history.created-proposal": [],
+    "event-history.deleted-tab-rows.one": [
+      "count",
+      "tab"
+    ],
+    "event-history.deleted-tab-rows.other": [
+      "count",
+      "tab"
+    ],
+    "event-history.empty": [],
+    "event-history.filter": [],
+    "event-history.filter-all": [],
+    "event-history.filter-details": [],
+    "event-history.filter-menu": [],
+    "event-history.filter-payments": [],
+    "event-history.filter-staffing": [],
+    "event-history.flowbase": [],
+    "event-history.no": [],
+    "event-history.on": [
+      "change",
+      "name"
+    ],
+    "event-history.put-back": [
+      "name"
+    ],
+    "event-history.recorded-payment": [
+      "amount"
+    ],
+    "event-history.removed-day": [
+      "name"
+    ],
+    "event-history.removed-dish": [
+      "name"
+    ],
+    "event-history.removed-payment": [
+      "amount"
+    ],
+    "event-history.removed-position": [
+      "name"
+    ],
+    "event-history.removed-scheduled-payment": [
+      "amount",
+      "name"
+    ],
+    "event-history.removed-tab": [
+      "tab"
+    ],
+    "event-history.restored": [],
+    "event-history.scheduled-payment": [
+      "amount",
+      "name"
+    ],
+    "event-history.set": [
+      "after",
+      "field"
+    ],
+    "event-history.show-older": [],
+    "event-history.someone": [],
+    "event-history.swapped-person": [
+      "after",
+      "before",
+      "role"
+    ],
+    "event-history.title": [],
+    "event-history.today": [],
+    "event-history.unassigned-person": [
+      "person",
+      "role"
+    ],
+    "event-history.yes": [],
+    "event-history.yesterday": [],
     "event-influencers.add-post": [],
     "event-influencers.cancel": [],
     "event-influencers.clicks": [
@@ -948,13 +1085,9 @@
     "event-payments.event-payments-section.add-scheduled-payment": [],
     "event-payments.event-payments-section.amount": [],
     "event-payments.event-payments-section.balance": [],
-    "event-payments.event-payments-section.due": [],
     "event-payments.event-payments-section.edit": [],
     "event-payments.event-payments-section.from-the-proposal": [],
-    "event-payments.event-payments-section.item": [],
     "event-payments.event-payments-section.method": [],
-    "event-payments.event-payments-section.no-payments-recorded": [],
-    "event-payments.event-payments-section.no-scheduled-payments": [],
     "event-payments.event-payments-section.overdue": [],
     "event-payments.event-payments-section.overdue-across-payments.one": [
       "count",
@@ -965,15 +1098,27 @@
       "overdueCents"
     ],
     "event-payments.event-payments-section.paid": [],
-    "event-payments.event-payments-section.payments": [],
-    "event-payments.event-payments-section.payments-received": [],
-    "event-payments.event-payments-section.received": [],
     "event-payments.event-payments-section.record-payment": [],
     "event-payments.event-payments-section.recorded-by": [],
-    "event-payments.event-payments-section.reference": [],
-    "event-payments.event-payments-section.schedule": [],
-    "event-payments.event-payments-section.status": [],
     "event-payments.event-payments-section.total": [],
+    "event-payments.history.actions": [],
+    "event-payments.history.date": [],
+    "event-payments.history.due": [
+      "date"
+    ],
+    "event-payments.history.empty": [],
+    "event-payments.history.for": [],
+    "event-payments.history.not-paid": [],
+    "event-payments.history.of": [
+      "amount"
+    ],
+    "event-payments.history.paid-schedule.one": [
+      "count"
+    ],
+    "event-payments.history.paid-schedule.other": [
+      "count"
+    ],
+    "event-payments.history.title": [],
     "event-payments.payment-drawer.amount": [],
     "event-payments.payment-drawer.amount-missing": [],
     "event-payments.payment-drawer.banner": [
@@ -1122,14 +1267,6 @@
     "event-preparation.event-pull-list-section.all-count": [
       "count"
     ],
-    "event-preparation.event-pull-list-section.lines-added-hidden.one": [
-      "count",
-      "list"
-    ],
-    "event-preparation.event-pull-list-section.lines-added-hidden.other": [
-      "count",
-      "list"
-    ],
     "event-preparation.event-pull-list-section.lines-need-a-quantity.one": [
       "count"
     ],
@@ -1151,15 +1288,12 @@
       "scheduledTime",
       "value"
     ],
-    "event-preparation.event-pull-list-section.qty.placeholder": [],
     "event-preparation.event-pull-list-section.readiness-check-missing-schedule-pullers": [],
-    "event-preparation.event-pull-list-section.regenerate": [],
     "event-preparation.event-pull-list-section.search.placeholder": [],
     "event-preparation.event-pull-list-section.setup-day": [],
     "event-preparation.event-pull-list-section.short": [
       "shortfall"
     ],
-    "event-preparation.event-pull-list-section.show-hidden-list": [],
     "event-preparation.event-pull-list-section.start-pulling-date": [],
     "event-preparation.event-pull-list-section.start-pulling-time": [],
     "event-preparation.event-pull-list-section.status-by": [
@@ -1174,7 +1308,6 @@
     ],
     "event-preparation.menu.add-package": [],
     "event-preparation.pull-add-row.add": [],
-    "event-preparation.pull-add-row.item.placeholder": [],
     "event-preparation.pull-add-row.notes.placeholder": [],
     "event-preparation.pull-add-row.on-hand": [
       "count"
@@ -1212,39 +1345,6 @@
     "event-preparation.regenerate-button.skipped": [
       "items"
     ],
-    "event-proposals.event-proposal-plan.menu": [],
-    "event-proposals.event-proposal-plan.payment-schedule": [],
-    "event-proposals.event-proposal-plan.plan": [
-      "title"
-    ],
-    "event-proposals.event-proposal-plan.rentals-decor-and-services": [],
-    "event-proposals.event-proposal-plan.staffing-slots": [],
-    "event-proposals.event-proposals-section.addendums": [],
-    "event-proposals.event-proposals-section.and": [
-      "clientSigner",
-      "salespersonSigner",
-      "stamp"
-    ],
-    "event-proposals.event-proposals-section.change-log-entries": [
-      "count"
-    ],
-    "event-proposals.event-proposals-section.client-only": [
-      "clientSigner",
-      "stamp"
-    ],
-    "event-proposals.event-proposals-section.no-proposals-yet": [],
-    "event-proposals.event-proposals-section.open-proposal": [],
-    "event-proposals.event-proposals-section.open-sent": [
-      "stamp"
-    ],
-    "event-proposals.event-proposals-section.proposal-version": [
-      "proposalVersionId"
-    ],
-    "event-proposals.event-proposals-section.proposals": [],
-    "event-proposals.event-proposals-section.signed": [
-      "stamp"
-    ],
-    "event-proposals.event-proposals-section.signed-contracts": [],
     "event-proposals.proposal-drawer.card-last-4": [],
     "event-proposals.proposal-drawer.card-on-file": [],
     "event-proposals.proposal-drawer.client-signed-date": [],
@@ -1255,19 +1355,28 @@
     "event-proposals.proposal-drawer.record-signed-contract": [],
     "event-proposals.proposal-drawer.salesperson-signer": [],
     "event-proposals.proposal-drawer.signed-contract-pdf-optional": [],
-    "event-proposals.proposal-form.cancel": [],
-    "event-proposals.proposal-form.files": [],
-    "event-proposals.proposal-form.files-hint": [],
-    "event-proposals.proposal-form.hint": [],
-    "event-proposals.proposal-form.save-proposal": [],
-    "event-proposals.proposal-form.title": [],
-    "event-proposals.proposal-row.new-from-template": [],
-    "event-proposals.proposal-row.no-version-yet": [],
-    "event-proposals.proposal-row.unfinished": [],
-    "event-proposals.proposal-row.version": [
-      "currentVersion"
+    "event-proposals.proposal-row.budget": [
+      "amount"
     ],
-    "event-proposals.sign-addendum.record-signed": [],
+    "event-proposals.proposal-row.budget-not-set": [],
+    "event-proposals.proposal-row.unfinished": [],
+    "event-pull-list.add.item.placeholder": [],
+    "event-pull-list.add.quantity.placeholder": [],
+    "event-pull-list.add.typed": [
+      "name"
+    ],
+    "event-pull-list.column.item": [],
+    "event-pull-list.column.notes": [],
+    "event-pull-list.column.quantity": [],
+    "event-pull-list.generate": [],
+    "event-pull-list.generate.title": [],
+    "event-pull-list.generated": [],
+    "event-pull-list.names": [
+      "first",
+      "last"
+    ],
+    "event-pull-list.none": [],
+    "event-pull-list.title": [],
     "event-staff.shift-form.cancel": [],
     "event-staff.shift-form.date": [],
     "event-staff.shift-form.day": [],
@@ -1279,25 +1388,57 @@
     "event-staffing.add-row.notes": [],
     "event-staffing.add-row.person": [],
     "event-staffing.add-row.role": [],
+    "event-staffing.assign": [],
+    "event-staffing.column.note": [],
+    "event-staffing.column.person": [],
+    "event-staffing.column.position": [],
+    "event-staffing.column.shift": [],
     "event-staffing.edit-day": [],
     "event-staffing.filled": [
       "filled",
       "total"
     ],
     "event-staffing.no-roles": [],
+    "event-staffing.note.placeholder": [],
+    "event-staffing.note.save": [],
     "event-staffing.notes": [],
+    "event-staffing.notes.placeholder": [],
     "event-staffing.open-in-schedule": [],
     "event-staffing.remove-day": [],
     "event-staffing.remove-day.confirm": [],
     "event-staffing.remove-day.title": [
       "day"
     ],
+    "event-staffing.remove-role": [
+      "position"
+    ],
+    "event-staffing.removed": [],
     "event-staffing.saves-on-its-own": [],
     "event-staffing.shift-form.add-day": [],
     "event-staffing.shift-form.edit-day": [],
     "event-staffing.shift-form.save-day": [],
-    "event-staffing.staff": [],
+    "event-staffing.shift.both": [],
+    "event-staffing.shift.end": [],
+    "event-staffing.shift.save": [],
+    "event-staffing.shift.start": [],
     "event-staffing.title": [],
+    "event-tabs.add": [],
+    "event-tabs.options.label": [
+      "tab"
+    ],
+    "event-tabs.remove": [],
+    "event-tabs.remove.body.one": [
+      "count",
+      "tab"
+    ],
+    "event-tabs.remove.body.other": [
+      "count",
+      "tab"
+    ],
+    "event-tabs.remove.confirm": [],
+    "event-tabs.remove.title": [
+      "tab"
+    ],
     "event-timeline.entry-form.activity": [],
     "event-timeline.entry-form.add-timeline-entry": [],
     "event-timeline.entry-form.cancel": [],
@@ -1387,6 +1528,46 @@
       "count"
     ],
     "events.confirm-lost.why": [],
+    "events.content.added-by": [
+      "date",
+      "name"
+    ],
+    "events.content.album": [],
+    "events.content.choose": [],
+    "events.content.column-actions": [],
+    "events.content.column-added": [],
+    "events.content.column-added-by": [],
+    "events.content.column-name": [],
+    "events.content.column-size": [],
+    "events.content.column-type": [],
+    "events.content.delete": [],
+    "events.content.deleted": [],
+    "events.content.download": [],
+    "events.content.drop": [],
+    "events.content.drop-media": [],
+    "events.content.empty": [],
+    "events.content.empty-media": [],
+    "events.content.gallery": [],
+    "events.content.limits": [],
+    "events.content.limits-media": [],
+    "events.content.list": [],
+    "events.content.none": [],
+    "events.content.rename": [],
+    "events.content.rename-name": [],
+    "events.content.rename-save": [],
+    "events.content.rename-title": [],
+    "events.content.title": [],
+    "events.content.type-excel": [],
+    "events.content.type-file": [],
+    "events.content.type-image": [],
+    "events.content.type-pdf": [],
+    "events.content.type-photo": [],
+    "events.content.type-video": [],
+    "events.content.type-word": [],
+    "events.content.upload": [],
+    "events.content.uploading": [],
+    "events.content.view": [],
+    "events.content.waiting": [],
     "events.docs.active-proposal": [],
     "events.docs.beo": [],
     "events.docs.contract": [],
@@ -1405,53 +1586,25 @@
     "events.event-cards-menu.canva-designs-hint": [],
     "events.event-cards-menu.deselect-all": [],
     "events.event-cards-menu.select-all": [],
-    "events.event-cards-menu.summary": [
-      "shown",
-      "total"
-    ],
-    "events.event-detail.address": [],
+    "events.event-cards-menu.title": [],
     "events.event-detail.all-events": [],
     "events.event-detail.archive": [],
     "events.event-detail.archived": [],
     "events.event-detail.cancel": [],
-    "events.event-detail.client": [],
-    "events.event-detail.date": [],
     "events.event-detail.edit": [],
     "events.event-detail.editing": [],
-    "events.event-detail.end": [],
-    "events.event-detail.event-details": [],
-    "events.event-detail.guests": [],
-    "events.event-detail.guests-count.one": [
-      "count"
-    ],
-    "events.event-detail.guests-count.other": [
-      "count"
-    ],
+    "events.event-detail.hide-from-marketing": [],
     "events.event-detail.internal-event": [],
     "events.event-detail.no-access": [],
     "events.event-detail.no-client": [],
-    "events.event-detail.no-date-yet": [],
-    "events.event-detail.no-notes": [],
     "events.event-detail.no-production-lead": [],
-    "events.event-detail.no-venue": [],
-    "events.event-detail.no-venue-use-address": [],
     "events.event-detail.not-set": [],
-    "events.event-detail.notes": [],
-    "events.event-detail.organization": [
-      "value"
-    ],
-    "events.event-detail.person": [
-      "value"
-    ],
-    "events.event-detail.photos-and-videos": [],
-    "events.event-detail.point-of-contact": [],
-    "events.event-detail.required": [],
     "events.event-detail.restore": [],
-    "events.event-detail.salespeople": [],
     "events.event-detail.save-changes": [],
-    "events.event-detail.start": [],
-    "events.event-detail.time-note": [],
-    "events.event-detail.venue": [],
+    "events.event-detail.show-on-marketing": [],
+    "events.event-edit.date-missing": [],
+    "events.event-edit.name-missing": [],
+    "events.event-edit.start-missing": [],
     "events.event-form-fields.address": [],
     "events.event-form-fields.cancel": [],
     "events.event-form-fields.client": [],
@@ -1463,20 +1616,17 @@
     "events.event-picker.event": [],
     "events.event-picker.event-optional": [],
     "events.event-picker.no-event": [],
-    "events.event-status-panel.automatic": [],
-    "events.event-status-panel.created-as": [
-      "eventStatusDetailLabels"
-    ],
-    "events.event-status-panel.show-older-changes": [],
-    "events.event-status-panel.status-history": [],
     "events.event-status.balance-due": [
       "amount"
     ],
     "events.event-status.canceled-note": [],
-    "events.event-status.open-lead": [],
     "events.event-table.archive": [],
     "events.event-table.events": [],
     "events.event-type.not-set": [],
+    "events.glance.create-beo": [],
+    "events.glance.lead-hint": [],
+    "events.glance.none": [],
+    "events.glance.proposal-hint": [],
     "events.glance.readiness": [
       "count"
     ],
@@ -1485,15 +1635,9 @@
       "total"
     ],
     "events.internal-tag": [],
-    "events.lead-card.contact": [],
-    "events.lead-card.name": [],
-    "events.lead-card.open": [],
-    "events.lead-card.received": [],
-    "events.lead-card.source": [],
-    "events.lead-card.status": [],
-    "events.lead-card.title": [],
     "events.marketing-switch.hint": [],
     "events.marketing-switch.label": [],
+    "events.menu-card.empty": [],
     "events.navigation.operations": [],
     "events.new-event.address-hint": [],
     "events.new-event.banner": [
@@ -1515,14 +1659,7 @@
     "events.new-event.venue.placeholder": [],
     "events.operations.back": [],
     "events.operations.no-access": [],
-    "events.operations.none-yet": [],
     "events.operations.open-event": [],
-    "events.operations.open-staffing": [],
-    "events.operations.staffing": [],
-    "events.operations.staffing-filled": [
-      "filled",
-      "total"
-    ],
     "events.poster.empty": [],
     "events.poster.pick.placeholder": [],
     "events.poster.remove": [],
@@ -1556,6 +1693,8 @@
     "events.record-warnings.other-records.other": [
       "count"
     ],
+    "events.salespeople.add": [],
+    "events.salespeople.add-person": [],
     "events.salespeople.keys": [],
     "events.salespeople.lead": [],
     "events.salespeople.no-match": [],
@@ -1578,7 +1717,6 @@
     "fields.value.overdue": [],
     "fields.value.yes": [],
     "glance.title": [],
-    "glance.when": [],
     "heading-overview.documents.eyebrow": [],
     "heading-overview.documents.title": [],
     "heading-overview.empty.title": [],
@@ -2693,11 +2831,21 @@
     "lead-dashboard.lead-dashboard-page.unknown-user": [],
     "lead-dashboard.lead-dashboard-page.which-lead-sources-are-worth": [],
     "lead-dashboard.lead-dashboard-page.your-leads-by-source-channel": [],
-    "lead-detail.event-banner.canceled": [],
-    "lead-detail.event-banner.event": [
-      "name"
-    ],
-    "lead-detail.event-banner.open": [],
+    "lead-detail.details.budget": [],
+    "lead-detail.details.client-notes": [],
+    "lead-detail.details.event-type": [],
+    "lead-detail.details.event-type-none": [],
+    "lead-detail.details.guests": [],
+    "lead-detail.details.service-style": [],
+    "lead-detail.details.title": [],
+    "lead-detail.glance.active-proposal": [],
+    "lead-detail.glance.client": [],
+    "lead-detail.glance.date": [],
+    "lead-detail.glance.proposal-hint": [],
+    "lead-detail.glance.salesperson": [],
+    "lead-detail.glance.salesperson-hint": [],
+    "lead-detail.glance.source": [],
+    "lead-detail.glance.venue": [],
     "lead-detail.history.arrived-as": [
       "status"
     ],
@@ -2713,65 +2861,25 @@
     "lead-detail.history.status-history": [],
     "lead-detail.history.title": [],
     "lead-detail.history.yes": [],
-    "lead-detail.inquiry.event-name": [],
-    "lead-detail.inquiry.event-type": [],
-    "lead-detail.inquiry.event-type-none": [],
-    "lead-detail.inquiry.guests": [],
-    "lead-detail.inquiry.location": [],
-    "lead-detail.inquiry.requested-date": [],
-    "lead-detail.inquiry.start-time": [],
-    "lead-detail.inquiry.title": [],
     "lead-detail.lead-detail.all-leads": [],
     "lead-detail.lead-detail.archived": [],
-    "lead-detail.lead-detail.assign-to": [],
-    "lead-detail.lead-detail.assignment": [],
-    "lead-detail.lead-detail.budget": [],
-    "lead-detail.lead-detail.channel": [],
     "lead-detail.lead-detail.client": [],
-    "lead-detail.lead-detail.contact": [],
-    "lead-detail.lead-detail.editing": [],
-    "lead-detail.lead-detail.email": [],
-    "lead-detail.lead-detail.first-response": [],
     "lead-detail.lead-detail.link-client": [],
-    "lead-detail.lead-detail.lost-reason-2": [],
     "lead-detail.lead-detail.merge-into-this-lead": [],
-    "lead-detail.lead-detail.merged-by": [
-      "businessDate",
-      "value"
-    ],
-    "lead-detail.lead-detail.message": [],
-    "lead-detail.lead-detail.name": [],
     "lead-detail.lead-detail.no-access": [],
-    "lead-detail.lead-detail.no-message": [],
     "lead-detail.lead-detail.not-a-duplicate": [],
-    "lead-detail.lead-detail.not-yet": [],
-    "lead-detail.lead-detail.on-site": [],
-    "lead-detail.lead-detail.open-on-site": [
-      "source"
-    ],
-    "lead-detail.lead-detail.open-on-source": [],
-    "lead-detail.lead-detail.phone": [],
     "lead-detail.lead-detail.possible-duplicates": [],
-    "lead-detail.lead-detail.purchased": [],
     "lead-detail.lead-detail.raw-payload": [],
-    "lead-detail.lead-detail.received": [],
-    "lead-detail.lead-detail.received-2": [
-      "businessDate"
-    ],
-    "lead-detail.lead-detail.salespeople": [],
-    "lead-detail.lead-detail.social-handle": [],
-    "lead-detail.lead-detail.source": [],
-    "lead-detail.lead-detail.source-card": [],
-    "lead-detail.lead-detail.source-lead": [],
-    "lead-detail.lead-detail.source-lead-link": [],
-    "lead-detail.lead-detail.source-links": [],
+    "lead-detail.lead-detail.save-changes": [],
     "lead-detail.lead-detail.unnamed-lead": [],
     "lead-detail.proposal.back": [],
-    "lead-detail.proposal.new": [],
+    "lead-detail.proposal.create": [],
+    "lead-detail.proposal.heading": [],
     "lead-detail.proposal.no-access": [],
     "lead-detail.proposal.none": [],
     "lead-detail.proposal.open": [],
-    "lead-detail.proposal.title": [],
+    "lead-detail.source-boxes.link": [],
+    "lead-detail.source-boxes.source": [],
     "lead-entry.new-lead-form.banner": [
       "fields"
     ],
@@ -3526,15 +3634,6 @@
     "photos.upload.upload": [],
     "print.pdf-actions.tab-body": [],
     "print.pdf-actions.tab-title": [],
-    "production.event-production-section.complete": [
-      "percent"
-    ],
-    "production.event-production-section.no-assigned-production-items-yet": [],
-    "production.event-production-section.of-items": [
-      "complete",
-      "total"
-    ],
-    "production.event-production-section.production-list": [],
     "production.operations": [],
     "production.overview.add-to-order-list": [],
     "production.overview.hide-done": [
@@ -3633,6 +3732,10 @@
       "number"
     ],
     "proposal-page.pdf.loading-proposal": [],
+    "proposal-page.retired": [
+      "names"
+    ],
+    "proposal-page.retired.dismiss": [],
     "proposal-page.send.confirm": [],
     "proposal-page.send.done": [],
     "proposal-page.send.replaces": [
@@ -3703,6 +3806,7 @@
     ],
     "proposals.delete.button": [],
     "proposals.delete.confirm": [],
+    "proposals.delete.icon": [],
     "proposals.delete.title": [],
     "proposals.library.actions": [],
     "proposals.library.all-statuses": [],
@@ -3986,6 +4090,20 @@
     "recipes.tags-section.allergens-and-dietary-tags": [],
     "recipes.tags-section.dietary-tags": [],
     "recipes.tags-section.none": [],
+    "record-boxes.address": [],
+    "record-boxes.client": [],
+    "record-boxes.date": [],
+    "record-boxes.email": [],
+    "record-boxes.end": [],
+    "record-boxes.no-venue": [],
+    "record-boxes.phone": [],
+    "record-boxes.point-of-contact": [],
+    "record-boxes.saved-to-client": [],
+    "record-boxes.start": [],
+    "record-boxes.use-name": [
+      "name"
+    ],
+    "record-boxes.venue": [],
     "rich-text-editor.rich-text-editor.apply-link": [],
     "rich-text-editor.rich-text-editor.cancel": [],
     "rich-text-editor.rich-text-editor.https.placeholder": [],
@@ -4189,6 +4307,10 @@
     "schedule.my-shifts.none": [],
     "schedule.my-shifts.show-past": [],
     "schedule.my-shifts.title": [],
+    "schedule.role.booked": [
+      "event"
+    ],
+    "schedule.role.booked.elsewhere": [],
     "schedule.role.unavailable": [],
     "schedule.staffing.collapse-all": [],
     "schedule.staffing.expand-all": [],
@@ -4768,6 +4890,14 @@
     "shared.nothing-for-role.dashboard": [],
     "shared.nothing-for-role.description": [],
     "shared.nothing-for-role.title": [],
+    "shared.page-edit-note.body": [],
+    "shared.page-edit-note.cards": [
+      "cards"
+    ],
+    "shared.page-edit-note.one-card": [
+      "card"
+    ],
+    "shared.page-edit-note.title": [],
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.editing": [],
@@ -4830,6 +4960,7 @@
     "shared.time-input.minute-range": [],
     "shared.time-input.pick-all-parts": [],
     "shared.toast.open": [],
+    "shared.toast.undo": [],
     "shared.upload.prompt-file": [],
     "shared.upload.prompt-files": [],
     "sops.glance.version": [
@@ -5456,6 +5587,7 @@
     "task-lists.dashboard-table.tasks": [],
     "task-lists.dashboard-table.unassigned": [],
     "task-lists.event-tasks-section.add-task": [],
+    "task-lists.event-tasks-section.generate": [],
     "task-lists.event-tasks-section.generate-tasks": [],
     "task-lists.event-tasks-section.no-tasks-yet": [],
     "task-lists.event-tasks-section.production-list-pull-quantity-tbd": [],
@@ -5590,6 +5722,35 @@
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
+    "tasks.checklist.add.placeholder": [],
+    "tasks.checklist.assignee": [],
+    "tasks.checklist.clear-due": [],
+    "tasks.checklist.count": [
+      "done",
+      "total"
+    ],
+    "tasks.checklist.date": [],
+    "tasks.checklist.deleted": [],
+    "tasks.checklist.done": [
+      "count"
+    ],
+    "tasks.checklist.due": [],
+    "tasks.checklist.needs-delegation": [],
+    "tasks.checklist.set-due": [],
+    "tasks.checklist.time": [],
+    "tasks.checklist.time-needs-date": [],
+    "tasks.dialog.checklist": [],
+    "tasks.dialog.close": [],
+    "tasks.dialog.created": [
+      "date"
+    ],
+    "tasks.dialog.created-by": [
+      "date",
+      "name"
+    ],
+    "tasks.dialog.item-done": [],
+    "tasks.dialog.open": [],
+    "tasks.dialog.to-change": [],
     "tasks.generate-tasks.close": [],
     "tasks.generate-tasks.every-suggested": [],
     "tasks.generate-tasks.title": [],
@@ -6049,12 +6210,9 @@
     "attachments.title.",
     "beo-list.table.",
     "clients.client-list.",
-    "event-activity.action.",
     "event-activity.field.",
     "event-financials.revenue-source.",
-    "events.event-detail.",
     "events.event-table.",
-    "events.operations.tasks.",
     "fields.",
     "imports.dry-run-report.action.",
     "imports.row-table.column.",
@@ -6076,6 +6234,7 @@
     "labels.deletable-entity.",
     "labels.document-type.",
     "labels.event-status.",
+    "labels.event-tab.",
     "labels.handle-platform.",
     "labels.hold-status.",
     "labels.import-new-lead.",
@@ -6272,13 +6431,6 @@
       ],
       "fieldCards": []
     },
-    "events.activity": {
-      "blocks": [
-        "history",
-        "status-history"
-      ],
-      "fieldCards": []
-    },
     "events.closeout": {
       "blocks": [
         "finish",
@@ -6290,55 +6442,25 @@
     "events.detail": {
       "blocks": [
         "at-a-glance",
-        "bar-pull-list",
         "canva-designs",
-        "client",
-        "drinks",
-        "event-details",
         "event-notes",
         "financials",
         "influencers",
         "kitchen-menu",
-        "lead",
-        "misc-pull-list",
-        "payments",
         "poster",
-        "production",
-        "proposal",
-        "rental-pull-list",
-        "staff",
-        "venue"
+        "pull-list",
+        "staff"
       ],
-      "fieldCards": [
-        "event-facts"
-      ]
+      "fieldCards": []
     },
     "events.operations": {
       "blocks": [
-        "beo",
-        "closeout",
+        "at-a-glance",
         "communication-log",
-        "consumable-needs",
-        "equipment-holds",
         "event-notes",
         "files",
-        "history",
-        "rental-requests",
-        "staffing",
         "tasks",
-        "timeline",
-        "trucks"
-      ],
-      "fieldCards": [
-        "event-facts"
-      ]
-    },
-    "events.payments": {
-      "blocks": [
-        "received",
-        "schedule",
-        "suggestions",
-        "summary"
+        "timeline"
       ],
       "fieldCards": []
     },
@@ -6542,16 +6664,14 @@
     },
     "leads.detail": {
       "blocks": [
+        "at-a-glance",
         "communication-log",
-        "contact",
+        "details",
         "duplicates",
         "history",
-        "inquiry",
         "notes",
         "payload",
-        "proposal",
-        "salesperson",
-        "source"
+        "proposal"
       ],
       "fieldCards": []
     },
@@ -7101,7 +7221,6 @@
     "clients.client-list",
     "documents.library",
     "events.event-table",
-    "events.operations.tasks",
     "inventory-lists.bar-list",
     "inventory-lists.ingredient-list",
     "inventory-lists.inventory-list",

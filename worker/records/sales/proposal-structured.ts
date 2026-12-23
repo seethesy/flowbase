@@ -25,6 +25,7 @@ import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateC
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
 import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../events/drinks";
+import { removedTabsOf } from "../events/event-tabs";
 import { drinksRecordOfLead, proposalLead, refuseLostLead } from "./proposal-lead";
 import { livePackageRows } from "../inventory/drink-packages";
 import { findVisibleProposal } from "./proposals";
@@ -40,29 +41,31 @@ import { findVisibleProposal } from "./proposals";
 export const profileOf = (db: DbLike, userId: string) =>
   db.select({ name: users.name, title: users.proposalTitle, email: users.email, phone: users.mobile }).from(users).where(eq(users.id, userId));
 
-async function context(db: Db, actor: Actor, id: string) {
-  const proposal = await findVisibleProposal(db, actor, id);
-  const lead = await proposalLead(db, proposal.leadId);
-  const values = (await draftValuesFor(db, [proposal.leadId])).get(proposal.leadId) ?? {};
+// What a document is filled from: the lead, its event, the salesperson, and the
+// Your fields (whoever is signed in generates the version; a saved version uses
+// its maker, getStructuredProposal).
+export async function leadFacts(db: Db, actor: Actor, leadId: string) {
+  const lead = await proposalLead(db, leadId);
+  const values = (await draftValuesFor(db, [leadId])).get(leadId) ?? {};
   const [person] = lead?.assignedSalespersonId ? await profileOf(db, lead.assignedSalespersonId) : [];
   const [you] = await profileOf(db, actor.userId);
   return {
-    proposal,
-    base: {
-      proposalId: proposal.id,
-      proposalTitle: proposal.title,
-      leadId: proposal.leadId,
-      // The lead's event, while it has one that isn't Canceled.
-      eventId: lead?.eventId ?? null,
-      eventTitle: lead?.title ?? proposal.title,
-      values: values as Record<string, string>,
-      guestCount: lead?.guestCount ?? null,
-      salesperson: person ?? null,
-      // The Your fields: whoever is signed in generates the version (a saved
-      // version uses its maker, getStructuredProposal).
-      you: you ?? null,
-    },
+    leadId,
+    // The lead's event, while it has one that isn't Canceled.
+    eventId: lead?.eventId ?? null,
+    title: lead?.title ?? null,
+    values: values as Record<string, string>,
+    guestCount: lead?.guestCount ?? null,
+    salesperson: person ?? null,
+    you: you ?? null,
   };
+}
+export type LeadFacts = Awaited<ReturnType<typeof leadFacts>>;
+
+async function context(db: Db, actor: Actor, id: string) {
+  const proposal = await findVisibleProposal(db, actor, id);
+  const { title, ...facts } = await leadFacts(db, actor, proposal.leadId);
+  return { proposal, base: { proposalId: proposal.id, proposalTitle: proposal.title, eventTitle: title ?? proposal.title, ...facts } };
 }
 
 const pictures = (db: Db, actor: Actor, env: Partial<Bindings>, template: PublishedTemplate, document: StructuredDocument) =>
@@ -81,11 +84,11 @@ export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<B
     throw new ApiError(409, "NOT_STRUCTURED", "This proposal's current version wasn't made from a template. Use New from template to start one.");
   const stored = structuredDocumentSchema.parse(version.document);
   // Drinks are the event's drinks, once the lead has an event (until then the
-  // version keeps its own). A version not sent yet shows each team member's
+  // version keeps its own, and so does a copy beside an event's own drinks). A version not sent yet shows each team member's
   // live (approved) title and bio; a sent one keeps the wording it went out with.
   const document = {
     ...stored,
-    ...(base.eventId ? await liveDrinks(db, base.eventId) : {}),
+    ...(base.eventId && !stored.ownParts.includes("drinks") ? await liveDrinks(db, base.eventId) : {}),
     team: proposal.sentAt ? stored.team : await liveTeam(db, stored.team),
   };
   const template = await publishedTemplateVersion(db, document.templateVersionId);
@@ -103,15 +106,27 @@ export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<B
   const { proposal, base } = await context(db, actor, id);
   await refuseLostLead(db, proposal.leadId);
   const template = templateId ? await choosablePublishedTemplate(db, actor, templateId) : await defaultPublishedTemplate(db, "proposal");
+  const document = await freshDocument(db, actor, base, template, await lastStructured(db, id));
+  return { ...base, versionId: null, versionNumber: null, template, document, pictures: await pictures(db, actor, env, template, document) };
+}
+
+// A template's own fees, discounts and taxes.
+export const templateAdjustments = (template: PublishedTemplate) => {
   const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
-  const last = await lastStructured(db, id);
-  const document: StructuredDocument = structuredDocumentSchema.parse({
+  return breakdown?.kind === "breakdown" ? breakdown.adjustments : null;
+};
+
+// A new document from a template, filled from the lead (and its event).
+export async function freshDocument(
+  db: Db, actor: Actor, base: Pick<LeadFacts, "leadId" | "eventId" | "values">, template: PublishedTemplate, last: StructuredDocument | null,
+): Promise<StructuredDocument> {
+  return structuredDocumentSchema.parse({
     documentType: "proposal",
     templateId: template.templateId,
     templateVersionId: template.id,
     templateVersion: template.number,
     values: base.values,
-    adjustments: breakdown?.kind === "breakdown" ? breakdown.adjustments : null,
+    adjustments: templateAdjustments(template),
     // The price per guest from the proposal's last structured version;
     // Rentals from the event's linked inventory items and the event's drinks.
     // A lead with no event yet carries both on from that last version.
@@ -119,9 +134,8 @@ export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<B
     rentals: base.eventId ? await rentalsFromLinked(db, actor, base.eventId) : last?.rentals ?? [],
     ...(base.eventId ? await liveDrinks(db, base.eventId) : last ? { drinks: last.drinks, eventDrinks: last.eventDrinks } : {}),
     // The salesperson and the event's production lead.
-    team: await startingTeam(db, proposal.leadId, base.eventId),
+    team: await startingTeam(db, base.leadId, base.eventId),
   });
-  return { ...base, versionId: null, versionNumber: null, template, document, pictures: await pictures(db, actor, env, template, document) };
 }
 
 // What New from template may start from on this proposal.
@@ -240,7 +254,14 @@ async function eventRow(db: DbLike, eventId: string) {
   return event;
 }
 
+// The event's drinks as a proposal takes them: none once its Drinks tab is removed.
 export async function liveDrinks(db: DbLike, eventId: string): Promise<Pick<StructuredDocument, "drinks" | "eventDrinks">> {
+  return (await removedTabsOf(db, eventId)).has("drinks") ? { eventDrinks: emptyValue, drinks: [] } : savedDrinks(db, eventId);
+}
+
+// The drinks the event keeps, whether or not it has its Drinks tab: what a BEO
+// takes, which leaves a removed tab's section out itself.
+export async function savedDrinks(db: DbLike, eventId: string) {
   const event = await eventRow(db, eventId);
   const value = await savedValue(db, eventId);
   return { eventDrinks: value, drinks: drinksCopy(await computeDrinks(db, event, value), value) };
@@ -272,7 +293,7 @@ async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
 }
 
 // A new proposal starts with the lead's salesperson and its event's production lead.
-async function startingTeam(db: DbLike, leadId: string, eventId: string | null): Promise<TeamMember[]> {
+export async function startingTeam(db: DbLike, leadId: string, eventId: string | null): Promise<TeamMember[]> {
   const lead = await proposalLead(db, leadId);
   const [event] = eventId ? await db.select({ lead: events.productionLeadId }).from(events).where(eq(events.id, eventId)) : [];
   const ids = [...new Set([lead?.assignedSalespersonId, event?.lead].filter((one): one is string => Boolean(one)))];

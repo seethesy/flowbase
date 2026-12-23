@@ -4,30 +4,39 @@ import { eq } from "drizzle-orm";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
+import { productionPath } from "../../../shared/production";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import * as s from "../../../worker/db/schema";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-test("production list percentage follows task completion", async ({ page }) => {
-  const date = addLocalDays(utcToBusinessTime(new Date()).date, 2);
+test("the daily notice's link shows the event's production list, which follows a task finished elsewhere", async ({ page }) => {
+  const today = utcToBusinessTime(new Date()).date;
+  const date = addLocalDays(today, 9);
   const event = { ...fallGala(), date, productionLeadId: signedInUser.id };
-  await seedRecords({ clients: [juniper()], events: [event] });
+  const other = { ...fallGala(), id: randomUUID(), date, title: "Winter lunch" };
+  await seedRecords({ clients: [juniper()], events: [event, other] });
   const taskId = randomUUID();
   await browserDb(async (db) => {
-    await db.insert(s.tasks).values({ id: taskId, eventId: event.id, title: "Build arch", type: "production",
-      dueAt: businessTimeToUtc(date, "09:00") });
+    await db.insert(s.tasks).values([
+      { id: taskId, eventId: event.id, title: "Build arch", type: "production", dueAt: businessTimeToUtc(date, "09:00") },
+      { eventId: other.id, title: "Pack linens", type: "production", dueAt: businessTimeToUtc(date, "09:00") },
+    ]);
     await db.insert(s.taskAssignees).values({ taskId, userId: signedInUser.id });
   });
-  await page.goto(`/#/events/${event.id}`);
-  await expect(page.getByRole("heading", { name: "Production list" })).toBeVisible();
-  await expect(page.getByText("0% complete")).toBeVisible();
+  await page.goto(`/#${productionPath(event.id, date, today)}`);
+  const line = page.locator(".production-work").getByRole("listitem").filter({ hasText: "Build arch" });
+  await expect(line.getByRole("checkbox", { name: "Complete Build arch" })).not.toBeChecked();
+  await expect(page.getByText("Pack linens")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Show done/ })).toHaveCount(0);
   await browserDb((db) => db.update(s.tasks).set({ status: "done" }).where(eq(s.tasks.id, taskId)));
   await page.reload();
-  await expect(page.getByText("100% complete")).toBeVisible();
+  await page.getByRole("button", { name: "Show done (1)" }).click();
+  await expect(line.getByRole("checkbox", { name: "Complete Build arch" })).toBeChecked();
+  await expect(page.getByText("Pack linens")).toHaveCount(0);
 });
 
-test("two same-day events show pulls and trucks and flag full truck capacity", async ({ page }) => {
+test("two same-day events show their open work and flag full truck capacity", async ({ page }) => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 2);
   const first = { ...fallGala(), date, title: "Autumn gala" };
   const second = { ...fallGala(), id: randomUUID(), date, title: "Winter lunch" };
@@ -46,16 +55,24 @@ test("two same-day events show pulls and trucks and flag full truck capacity", a
         startsAt: businessTimeToUtc(date, "12:00"), endsAt: businessTimeToUtc(date, "20:00") }).returning();
       await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service",
         assigneeId: signedInUser.id });
+      // Done work is behind Show done, so each event has a line still to do.
+      await db.insert(s.tasks).values({ eventId: event.id, title: `Build arch for ${event.title}`, type: "production", dueAt: businessTimeToUtc(date, "09:00") });
     }
   });
   await page.goto("/#/production");
   await expect(page.getByRole("heading", { name: "Production", level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Autumn gala" }).first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Winter lunch" }).first()).toBeVisible();
+  const work = (name: string) => page.locator(".production-work").getByRole("listitem").filter({ hasText: name });
+  await expect(work("Build arch for Autumn gala").getByRole("link", { name: "Autumn gala" })).toBeVisible();
+  await expect(work("Build arch for Winter lunch").getByRole("link", { name: "Winter lunch" })).toBeVisible();
   await expect(page.getByText("All 3 trucks are assigned")).toBeVisible();
   await expect(page.getByText("Staff shifts overlap.")).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Event", exact: true }), [second.id]);
-  await expect(page.getByRole("link", { name: "Winter lunch" }).first()).toBeVisible();
+  await expect(work("Build arch for Winter lunch")).toBeVisible();
+  await expect(work("Build arch for Autumn gala")).toHaveCount(0);
+  // Finished work, the scheduled pull among it, is behind Show done.
+  await expect(work("Schedule inventory pull")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Show done/ }).click();
+  await expect(work("Schedule inventory pull").getByRole("checkbox")).toBeChecked();
 });
 
 // The Events screen's Production tab.

@@ -352,7 +352,7 @@ test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM", a
   }
 });
 
-test("on a phone the Drinks chip brings the Drinks card under the chip row and fills the chip", async ({ page }) => {
+test("on a phone the Drinks chip brings the Drinks tab under the chip row and fills the chip", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
   const chips = page.getByRole("navigation", { name: "Sections" });
   await expect(chips.getByRole("button")).toHaveText(["Details", "Team", "Catering", "Drinks", "Staffing", "Rentals"]);

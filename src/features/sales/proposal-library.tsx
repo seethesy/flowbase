@@ -27,7 +27,7 @@ import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 // event page; New proposal adds one. Clicking anywhere on
 // a row or card opens the proposal's page; the file type is a plain label, never
 // a download (Download is on the proposal page). The event's
-// Active proposal wears a green pill, the others offer "Make active".
+// Active proposal wears a green pill, the others offer "Make Active".
 type View = "list" | "grid";
 const viewKey = (userId: string | undefined) => `flowbase.proposals.view.${userId ?? "anonymous"}`;
 // Browser storage can be missing or blocked; the list view is the fallback.

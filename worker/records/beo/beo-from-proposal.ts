@@ -22,6 +22,7 @@ import { findVisibleProposal } from "../sales/proposals";
 import { ensureBeoDraft, findBeo, getBeo } from "./beo";
 import { currentStructuredVersion, generateStructuredBeo } from "./beo-structured";
 import { liveEventOfLead } from "../sales/proposal-lead";
+import { writeEventToLead } from "../leads/shared-details";
 
 // Generate BEO from a proposal whose lead has its event (from Closing on) and
 // whose event has no BEO: it never replaces one. The proposal's confirmed mapping for
@@ -55,10 +56,10 @@ export async function generateBeoFromProposal(db: Db, actor: Actor, proposalId: 
 }
 
 // The event's first BEO from a proposal's confirmed mapping, inside the
-// caller's transaction (Generate BEO, and a lead's event being made).
-export async function buildBeoFromMapping(tx: DbLike, actor: Actor, eventId: string, proposal: { id: string; title: string }, mapping: ProposalMapping) {
+// caller's transaction (Generate BEO, and with `made` a lead's event being made).
+export async function buildBeoFromMapping(tx: DbLike, actor: Actor, eventId: string, proposal: { id: string; title: string }, mapping: ProposalMapping, made = false) {
   await lockVisibleEvent(tx, actor, eventId);
-  await applyEventFields(tx, actor, eventId, mapping);
+  await applyEventFields(tx, actor, eventId, mapping, made);
   await generateKitchenMenu(tx, actor, eventId);
   await addTimelineEntries(tx, actor, eventId, proposal.id, mapping);
   await ensureBeoDraft(tx, actor.userId, eventId);
@@ -75,8 +76,9 @@ export async function buildBeoFromMapping(tx: DbLike, actor: Actor, eventId: str
   });
 }
 
-// The mapping's event fields, written only where they differ.
-async function applyEventFields(tx: DbLike, actor: Actor, eventId: string, mapping: ProposalMapping) {
+// The mapping's event fields, written only where they differ, on the event and
+// on its lead, which has the same details.
+async function applyEventFields(tx: DbLike, actor: Actor, eventId: string, mapping: ProposalMapping, made: boolean) {
   const fields = eventFieldsOf(mapping);
   const [current] = await tx.select().from(events).where(eq(events.id, eventId));
   const local = utcToBusinessTime(current.startsAt);
@@ -86,18 +88,21 @@ async function applyEventFields(tx: DbLike, actor: Actor, eventId: string, mappi
   const { startsAt, endsAt } = instants({ date, startTime, endTime });
   const changes = {
     ...(startsAt.getTime() !== current.startsAt.getTime() && { startsAt }),
+    // An event with no date yet has the proposal's, also its stand-in one.
+    ...(fields.date !== null && current.dateTbd && { dateTbd: false }),
     ...((endsAt?.getTime() ?? null) !== (current.endsAt?.getTime() ?? null) && { endsAt }),
     ...(fields.guestCount !== null && fields.guestCount !== current.guestCount && { guestCount: fields.guestCount }),
     ...(fields.address !== null && fields.address !== current.address && { address: fields.address }),
   };
   if (!Object.keys(changes).length) return;
   const before = await eventSnapshot(tx, eventId);
-  await tx.update(events).set({ ...changes, updatedBy: actor.userId }).where(eq(events.id, eventId));
+  const [saved] = await tx.update(events).set({ ...changes, updatedBy: actor.userId }).where(eq(events.id, eventId)).returning();
+  if (current.leadId) await writeEventToLead(tx, actor, current.leadId, current, saved, { made });
   await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
   await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
   const causes = [
     "guestCount" in changes && "Guest count changed",
-    ("startsAt" in changes || "endsAt" in changes) && "Event date or time changed",
+    ("startsAt" in changes || "endsAt" in changes || "dateTbd" in changes) && "Event date or time changed",
   ].filter((cause): cause is string => Boolean(cause));
   if (causes.length) await markPlanningStale(tx, actor, eventId, causes.join(", "));
   await syncEventHolds(tx, eventId);

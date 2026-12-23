@@ -200,7 +200,7 @@ export function toCalendarEntries(
         }))
       : []),
     // A truck's busy window, from departure until it is back, opening the
-    // event's Operations page (its Trucks card).
+    // event's Operations page.
     ...(layers.has("trucks")
       ? calendar.layers.trucks.map((truck) => ({
           id: `truck:${truck.id}`,

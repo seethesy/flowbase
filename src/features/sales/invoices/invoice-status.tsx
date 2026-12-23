@@ -14,9 +14,13 @@ export function InvoiceStatus({ status }: { status: Invoice["status"] }) {
     {status === "paid" ? <T id="invoices.status.paid">Paid</T> : status === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.pending">Pending</T>}
   </span>;
 }
-export function EventInvoiceStatus({ eventId }: { eventId: string }) {
+export function useEventInvoices(eventId: string) {
   const allowed = usePermissions().can("payments.record");
   const resource = useResource(["invoices", eventId], () => invoicesApi.list(eventId), { enabled: allowed });
+  return { allowed, resource };
+}
+export function EventInvoiceStatus({ eventId }: { eventId: string }) {
+  const { allowed, resource } = useEventInvoices(eventId);
   if (!allowed || !resource.data?.length) return null;
-  return <div className="invoice-actions">{resource.data.map((invoice) => <span key={invoice.id}><RecordBubble kind="invoice" id={invoice.id}>{invoice.number}</RecordBubble> <InvoiceStatus status={invoice.status} />{invoice.balanceDue > 0 && <span> · <T id="invoices.outstanding">Balance due</T> {formatCents(invoice.balanceDue)}</span>}</span>)}</div>;
+  return <div className="event-invoices">{resource.data.map((invoice) => <span key={invoice.id}><RecordBubble kind="invoice" id={invoice.id}>{invoice.number}</RecordBubble> <InvoiceStatus status={invoice.status} />{invoice.balanceDue > 0 && <span>· <T id="invoices.outstanding">Balance due</T> {formatCents(invoice.balanceDue)}</span>}</span>)}</div>;
 }

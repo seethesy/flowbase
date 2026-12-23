@@ -59,7 +59,7 @@ beforeEach(() => {
   ] as never);
   vi.spyOn(proposalsApi, "get").mockResolvedValue(proposal() as never);
   vi.spyOn(proposalsApi, "contracts").mockResolvedValue([]);
-  vi.spyOn(leadsApi, "get").mockResolvedValue({ id: LEAD, status: "p_creation", event: { id: EVENT, canceled: false } } as never);
+  vi.spyOn(leadsApi, "get").mockResolvedValue({ id: LEAD, status: "p_creation", event: { id: EVENT, canceled: false, opens: true } } as never);
   vi.spyOn(paymentsApi, "get").mockResolvedValue({ payments: [{ id: "p" }] } as never);
 });
 
@@ -212,7 +212,7 @@ it("other statuses ask nothing", async () => {
 
 it("an event's Confirmed asks what its lead's Closed asks, and nothing when the lead is there already or stays Lost", async () => {
   const leadAt = (status: LeadStatus) => vi.spyOn(leadsApi, "get")
-    .mockResolvedValue({ id: LEAD, status, event: { id: EVENT, canceled: false } } as never);
+    .mockResolvedValue({ id: LEAD, status, event: { id: EVENT, canceled: false, opens: true } } as never);
   leadAt("closing");
   const first = start({ event: "preparation" });
   await press("Move");

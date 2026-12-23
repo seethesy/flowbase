@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { FilePenLine, FilePlus2, FileText, Upload } from "lucide-react";
+import { leadPath } from "../../../shared/leads";
 import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/proposal-pricing";
 import { usePermissions } from "../../app/permissions";
@@ -27,7 +28,8 @@ import { ProposalReviewDialog } from "./proposal-review";
 import { SignatureStatus } from "./signature-status";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
-import { DocumentCard, useDocumentFacts } from "./document-page";
+import { DocumentCard } from "./document-page";
+import { useRecordFacts } from "../common/record-facts";
 import "../events/event-proposals.css";
 import "./proposal-page.css";
 
@@ -52,6 +54,21 @@ export function ProposalPage() {
   return <OneProposalPage key={id} id={id} />;
 }
 
+// Right after a copy is made: what it was made without, because the company
+// retired it. Told once, by the dialog that made the copy.
+function RetiredNotice() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { retired = [], ...state } = (location.state ?? {}) as { retired?: string[] };
+  if (!retired.length) return null;
+  return (
+    <div role="status" className="proposal-retired">
+      <p><T id="proposal-page.retired" values={{ names: retired.join(", ") }}>{"Left out of this copy because they are retired: {names}."}</T></p>
+      <Button variant="outline" onClick={() => navigate(location, { replace: true, state })}><T id="proposal-page.retired.dismiss">Dismiss</T></Button>
+    </div>
+  );
+}
+
 function OneProposalPage({ id }: { id: string }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -73,7 +90,7 @@ function OneProposalPage({ id }: { id: string }) {
   const eventId = detail.data?.eventId ?? "";
   const event = useResource(["event", eventId], () => eventsApi.get(eventId), { enabled: Boolean(eventId), skipOutdated: true });
   const eventTitle = event.data?.title ?? (lead.data?.eventName || lead.data?.name) ?? detail.data?.title ?? "Proposal";
-  const facts = useDocumentFacts({ event: event.data, lead: lead.data, clientId: detail.data?.clientId, loading: event.loading || lead.loading });
+  const facts = useRecordFacts({ event: event.data, lead: lead.data, clientId: detail.data?.clientId, loading: event.loading || lead.loading });
   const currentVersion = detail.data?.versions.find((version) => version.current);
   // The document loads once its card scrolls into view and the file's link works,
   // or is there already.
@@ -118,7 +135,7 @@ function OneProposalPage({ id }: { id: string }) {
     // Back to where the person came from, else the record.
     const fromInside = (location.state as { navigationTrail?: unknown[] } | null)?.navigationTrail?.length;
     if (fromInside || window.history.length > 1) navigate(-1);
-    else navigate(p.eventId ? `/events/${p.eventId}` : `/leads/${p.leadId}`, { replace: true });
+    else navigate(leadPath(p.leadId, p.eventId), { replace: true });
   };
   const more = proposalMore(p, { run, onDeleted: leave });
 
@@ -162,6 +179,7 @@ function OneProposalPage({ id }: { id: string }) {
         />
       </PageHeader>
       <ErrorText message={error} />
+      <RetiredNotice />
       {reviewing && currentVersion && (
         <ProposalReviewDialog proposalId={p.id} version={currentVersion} canWrite={canWrite}
           onClose={() => setReviewing(false)} onSaved={() => { setReviewing(false); makeBeo(); }} />

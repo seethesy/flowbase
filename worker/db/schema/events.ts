@@ -10,6 +10,7 @@ import { timelineKinds, timelineWhoKinds } from "../../../shared/event-timeline"
 import { planningStepStatuses, planningSteps } from "../../../shared/planning";
 import { pullListKeys, pullStatuses } from "../../../shared/pull-list";
 import type { StoredEventDrinks } from "../../../shared/drinks";
+import type { EventTabChoices } from "../../../shared/event-tabs";
 import { linkedInventorySources } from "../../../shared/linked-inventory";
 import { type RentalRequestSettings } from "../../../shared/rental-requests";
 import { truckStatuses } from "../../../shared/trucks";
@@ -58,6 +59,9 @@ export const events = pgTable(
     // "Show on Marketing › Events", and the event's current poster:
     // one of its file attachments (attachments.id; no key, because attachments
     // point at their record by (record_type, record_id) without one either).
+    // The Menu and Pull List cards' tabs added or removed by hand
+    // (shared/event-tabs.ts); a tab not named follows the event.
+    cardTabs: jsonb("card_tabs").$type<EventTabChoices>().notNull().default({}),
     marketing: boolean("marketing").notNull().default(false),
     posterAttachmentId: uuid("poster_attachment_id"),
     staffingPhases: jsonb("staffing_phases").$type<string[]>().notNull().default([]),
@@ -475,7 +479,7 @@ export const eventCardChoices = pgTable(
   },
   (table) => [uniqueIndex("event_card_choices_card_idx").on(table.eventId, table.cardId)],
 ).enableRLS();
-// An event's Drinks card: the drink packages it picked (with this
+// An event's Drinks tab: the drink packages it picked (with this
 // event's own quantity changes and removed items) and items added just for it.
 // The event's linked inventory items (a hidden event field): Master
 // Inventory rental items with a quantity, an own unit price (null: the item's

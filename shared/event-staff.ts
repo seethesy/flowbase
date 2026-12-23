@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { unavailableSchema, usualWeekSchema } from "./availability";
 import { localTime } from "./core-records";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
@@ -171,6 +172,9 @@ export const eventRosterSchema = z.object({
   openSlots: z.number().int(),
   // The Schedule's Notes for the event (events.staffing_notes).
   notes: z.string().default(""),
+  // Who can work the roster's days, as the Schedule shows it. Null for anyone
+  // who may not see other people's availability.
+  availability: z.object({ unavailable: z.array(unavailableSchema), usualWeeks: z.array(usualWeekSchema) }).nullable().default(null),
   canEdit: z.boolean(),
   // Admin and the Sales Manager name the Production Leads.
   canNameLeads: z.boolean(),

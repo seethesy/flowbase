@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "An event's Operations page puts its notes and conversations beside its tasks and timeline, with its files under them.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1040"] },
+  { "kind": "New", "text": "Content and Files on an event's Operations page shows its documents, photos and videos in one place, and opens them in the app.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1041"] },
+  { "kind": "Improved", "text": "An event's stock, truck and closeout cards are switched off for now. Everything saved in them is kept.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1042"] },
+  { "kind": "Improved", "text": "Switching between an event's page and its Operations page is instant once the event is open.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1043"] },
+  { "kind": "Improved", "text": "An event's tasks are a checklist: tick them off, change the date, time and person in place, and press a name to read the whole task.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1051"] }
+]

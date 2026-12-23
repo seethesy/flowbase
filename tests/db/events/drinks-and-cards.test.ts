@@ -16,7 +16,7 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { leadOfEvent } from "../lead-of-event";
 
 // An event's Cards, drink packages and the
-// Drinks card against Postgres. Synthetic names only.
+// Drinks tab against Postgres. Synthetic names only.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -103,12 +103,22 @@ describe("event cards", () => {
     const path = `/api/events/${event.id}/cards`;
     // Poster is hidden by default on an event that isn't on Marketing,
     // and Influencers on one with no one tagged too.
-    expect((await admin.send<EventCardState>("GET", path)).hidden).toEqual(["poster", "drinks", "influencers"]);
-    const saved = await admin.send<EventCardState>("PUT", path, { cards: { "kitchen-menu": false, drinks: true } });
-    expect(saved.hidden).toEqual(["poster", "kitchen-menu", "influencers"]);
-    expect((await sue.send<EventCardState>("GET", path)).hidden).toContain("kitchen-menu");
+    expect((await admin.send<EventCardState>("GET", path)).hidden).toEqual(["poster", "influencers"]);
+    const saved = await admin.send<EventCardState>("PUT", path, { cards: { staff: false, poster: true } });
+    expect(saved.hidden).toEqual(["staff", "influencers"]);
+    expect((await sue.send<EventCardState>("GET", path)).hidden).toContain("staff");
     const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, event.id));
-    expect(audit.some((row) => JSON.stringify(row.changes).includes("kitchen-menu"))).toBe(false);
+    expect(audit.some((row) => "poster" in row.changes)).toBe(false);
+  });
+
+  it("ignores choices saved for cards the page doesn't have", async () => {
+    const event = await newEvent(40);
+    await db.insert(schema.eventCardChoices).values(["event-details", "payments", "client"].map((cardId) => ({ eventId: event.id, cardId, shown: false })));
+    await db.insert(schema.eventCardChoices).values({ eventId: event.id, cardId: "staff", shown: false });
+    const cards = await admin.send<EventCardState>("GET", `/api/events/${event.id}/cards`);
+    expect(cards.hidden).toEqual(["staff", "poster", "influencers"]);
+    await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { staff: true } });
+    expect((await admin.send<EventCardState>("GET", `/api/events/${event.id}/cards`)).hidden).toEqual(["poster", "influencers"]);
   });
 
   it("refuses a user without Events write (403) and a card that isn't on the page (400)", async () => {
@@ -157,7 +167,7 @@ describe("drink packages", () => {
   });
 });
 
-describe("the Drinks card", () => {
+describe("the Drinks tab", () => {
   async function bubbles(onHand: { prosecco: number; cava: number }) {
     const prosecco = await barItem("Synthetic prosecco", onHand.prosecco);
     const cava = await barItem("Synthetic cava", onHand.cava);
@@ -253,7 +263,7 @@ describe("drink package pricing and custom packages", () => {
     expect(await barNeeds(event.id)).toEqual([]);
   });
 
-  it("takes a drink menu item as a package line, shown on the Drinks card and not in the bar quantities", async () => {
+  it("takes a drink menu item as a package line, shown on the Drinks tab and not in the bar quantities", async () => {
     const [lemonade, cake] = await db.insert(schema.recipes).values([
       { name: "Synthetic lavender lemonade", category: "Drinks" },
       { name: "Synthetic cake", category: "Desserts" },
@@ -270,7 +280,7 @@ describe("drink package pricing and custom packages", () => {
 });
 
 
-it("Drinks follows the active proposal package and explicit event choices win", async () => {
+it("the Drinks tab follows the active proposal, and the event's own choice wins", async () => {
   const event = await newEvent(40);
   const path = `/api/events/${event.id}/cards`;
   const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, event.id), title: "Synthetic bar proposal", active: true }).returning();
@@ -278,15 +288,19 @@ it("Drinks follows the active proposal package and explicit event choices win", 
   const [version] = await db.insert(schema.proposalVersions).values({ proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
     docx: { key: "synthetic.docx", fileName: "synthetic.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 }, document }).returning();
   await db.update(schema.proposals).set({ currentVersionId: version.id }).where(eq(schema.proposals.id, proposal.id));
-  expect((await admin.send<EventCardState>("GET", path)).hidden).toContain("drinks");
+  const drinksOn = async () => (await admin.send<EventCardState>("GET", path)).tabs.find((each) => each.tab === "drinks")!.on;
+  const choose = (on: boolean) => admin.send("PUT", `/api/events/${event.id}/tabs/drinks`, { on });
+  expect(await drinksOn()).toBe(false);
   const withBar = structuredDocumentSchema.parse({ ...document, drinks: [{ id: "bar", name: "Synthetic bar", alcoholic: true, lines: [], priceCents: 1000 }] });
   await db.update(schema.proposalVersions).set({ document: withBar }).where(eq(schema.proposalVersions.id, version.id));
-  expect((await admin.send<EventCardState>("GET", path)).hidden).not.toContain("drinks");
-  expect((await admin.send<EventCardState>("PUT", path, { cards: { drinks: false } })).hidden).toContain("drinks");
-  await db.delete(schema.eventCardChoices).where(eq(schema.eventCardChoices.eventId, event.id));
+  expect(await drinksOn()).toBe(true);
+  await choose(false);
+  expect(await drinksOn()).toBe(false);
+  await db.update(schema.events).set({ cardTabs: {} }).where(eq(schema.events.id, event.id));
   await db.update(schema.proposals).set({ active: false }).where(eq(schema.proposals.id, proposal.id));
-  expect((await admin.send<EventCardState>("GET", path)).hidden).toContain("drinks");
-  expect((await admin.send<EventCardState>("PUT", path, { cards: { drinks: true } })).hidden).not.toContain("drinks");
+  expect(await drinksOn()).toBe(false);
+  await choose(true);
+  expect(await drinksOn()).toBe(true);
 });
 
 it("deployment replaces only Event layouts, and subsequent saves survive", async () => {

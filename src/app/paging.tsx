@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import type { Page } from "../services/core";
 import { Button } from "../components/shared";
+import { useLoadMeta } from "./background-data";
 import { queryClient } from "./queryClient";
 import { isRefused, shownRefresh } from "./useResource";
 import { loadingFor, noteRefetch } from "./refetch-causes";
@@ -53,6 +54,7 @@ export function usePagedList<T>(
   load: (cursor?: string) => Promise<Page<T>>,
 ) {
   const hash = hashKey(key);
+  const meta = useLoadMeta();
   const query = useInfiniteQuery(
     {
       queryKey: key,
@@ -60,6 +62,7 @@ export function usePagedList<T>(
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last: Page<T>) => last.next ?? undefined,
       placeholderData: keepPreviousData,
+      meta,
     },
     queryClient,
   );

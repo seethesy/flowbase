@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { QueryClientContext, useIsFetching } from "@tanstack/react-query";
+import { loadsForView } from "../../app/background-data";
 import { queryClient } from "../../app/queryClient";
 import { T } from "../../app/copy";
 import "./loading.css";
@@ -98,10 +99,11 @@ export function LoadingIndicator({ label, compact = false }: { label?: ReactNode
 // arriving or an in-place indicator is on screen, after the delay.
 export function TopLoadingBar() {
   // Only first loads: a background refresh of data already on screen (a
-  // renewed download link, a poll) doesn't run the bar.
+  // renewed download link, a poll) doesn't run the bar, and neither does a page
+  // loading ahead of being opened.
   // The page's query client (the app's own when no provider is above).
   const client = useContext(QueryClientContext) ?? queryClient;
-  const fetching = useIsFetching({ predicate: (query) => query.state.data === undefined }, client);
+  const fetching = useIsFetching({ predicate: (query) => query.state.data === undefined && loadsForView(query) }, client);
   const parts = useSyncExternalStore(subscribe, loadingParts, loadingParts);
   const busy = fetching > 0 || parts > 0;
   return busy ? <TopLoadingBarShown /> : null;

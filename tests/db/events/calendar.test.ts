@@ -581,15 +581,12 @@ describe("event hub tasks and history", () => {
     expect(hub.sections.indexOf("tasks")).toBeLessThan(hub.sections.indexOf("history"));
     expect((await helper.get<EventHub>(`/api/events/${gala.id}/hub`)).sections).toEqual([
       "details",
-      "inventory",
       "tasks",
       "production",
       "staff",
       "timeline",
       "pull_list",
-      "trucks",
       "kitchen_menu",
-      "closeout",
       "beo",
       "files",
       "history",

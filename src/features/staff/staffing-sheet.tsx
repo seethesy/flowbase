@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { listOptions } from "../../../shared/settings";
 import {
   collapsedRowSummary,
+  otherBookings,
   roleIsFor,
   roleWindow,
   type SchedulePerson,
@@ -12,7 +13,7 @@ import {
   type StaffingSheet as Sheet,
 } from "../../../shared/schedule";
 import { workState, type AvailabilityData } from "../../../shared/availability";
-import { formatBusinessDate, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { formatBusinessDate, formatBusinessInstant, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
 import { confirmDialog, ErrorText, LoadingSkeleton, RecordBubble, SaveOnBlur, EmptyState } from "../../components/shared";
@@ -53,6 +54,20 @@ export function UnavailableBadge({ availability, role, date }: {
   return <span className="unavailable-badge" title={hint} data-state={state}><T id="schedule.role.unavailable">unavailable</T></span>;
 }
 
+// A role whose person is already booked on another event at that time.
+export function BookedBadge({ role }: { role: Pick<SheetRole, "eventId" | "conflicts"> }) {
+  const elsewhere = useCopy("schedule.role.booked.elsewhere", "another event");
+  const bookings = otherBookings(role);
+  if (!bookings.length) return null;
+  const line = (booking: (typeof bookings)[number]) =>
+    `${booking.eventTitle ?? elsewhere}, ${formatBusinessInstant(booking.startsAt)}–${formatBusinessInstant(booking.endsAt)}`;
+  return (
+    <span className="unavailable-badge booked-badge" title={bookings.map(line).join("\n")} data-state="off">
+      <T id="schedule.role.booked" values={{ event: bookings[0].eventTitle ?? elsewhere }}>{"already booked: {event}"}</T>
+    </span>
+  );
+}
+
 // What a role line saves: its position, person (a staff member by id, or typed
 // text; "" is No one yet), time or note.
 export type RoleInput = { position?: string; person?: string; assigneeId?: string; time?: string; note?: string };
@@ -65,6 +80,8 @@ export function roleAfter(role: SheetRole, input: RoleInput, staff: SchedulePers
     ...(input.position !== undefined && { position: input.position }),
     ...(input.time !== undefined && { time: input.time }),
     ...(input.note !== undefined && { note: input.note }),
+    // Whether the change leaves them booked elsewhere comes with the answer.
+    ...((input.person !== undefined || input.assigneeId !== undefined || input.time !== undefined) && { conflicts: [] }),
     // A typed person shows as typed; the server links a matching name.
     ...(input.person !== undefined && { personName: input.person, name: input.person, assigneeId: null }),
     ...(input.assigneeId !== undefined && {
@@ -122,6 +139,7 @@ export function RoleLine({ role, positions, roleChars, highlighted, people, onSa
         position={role.position} currentId={role.assigneeId}
         onPick={(choice) => onSave("assigneeId" in choice ? { assigneeId: choice.assigneeId } : { person: choice.person })} />
       {people.availability && <UnavailableBadge availability={people.availability} role={role} date={people.date} />}
+      <BookedBadge role={role} />
       <SaveOnBlur aria-label="Time" className="sheet-time" value={role.time} placeholder={timePlaceholder}
         data-copy-id="staffing-sheet.role.time.placeholder" onSave={(time) => onSave({ time })} />
       <button type="button" className="sheet-remove" aria-label={removeLabel} onClick={onRemove}>×</button>
@@ -333,7 +351,7 @@ function ViewRow({ event, focused, collapsed, onFold, availability }: {
             {event.roles.map((role) => (
               <li key={role.id} className="sheet-view-role" data-role-id={role.id}>
                 <OneLine className="sheet-view-position" text={role.position} />
-                <span className="sheet-view-person"><PersonOnRole role={role} /><UnavailableBadge availability={availability} role={role} date={event.date} /></span>
+                <span className="sheet-view-person"><PersonOnRole role={role} /><UnavailableBadge availability={availability} role={role} date={event.date} /><BookedBadge role={role} /></span>
                 <OneLine className="sheet-view-time" text={role.time} />
                 <RoleNoteLine note={role.note} />
               </li>

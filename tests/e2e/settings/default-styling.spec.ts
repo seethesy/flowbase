@@ -1,13 +1,15 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { openLeadPage } from "../event-page";
 import { invoices, proposals, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
 import { editRecord } from "../record-page";
-import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
+import { eventBasics } from "../event-page";
+import { cancelEditing, inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { reportBlocks, reportElements, reportTables, saveCodeLayout, sweepScreens } from "./default-styling-helpers";
 
@@ -275,18 +277,16 @@ test.describe("one look per element", () => {
 
 test.describe("field labels and values", () => {
   const label = { fontSize: "10.5px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.6px", color: "rgb(122, 135, 127)" };
-  // The Event page's own default: sentence case, 12px grey.
-  const eventLabel = { fontSize: "12px", fontWeight: "500", textTransform: "none", letterSpacing: "normal", color: "rgb(122, 135, 127)" };
   const value = { fontSize: "14px", fontWeight: "500", color: "rgb(32, 44, 39)" };
   const labels = "main :is(.layout-box > small, .layout-box-input > small, .form-field > span, dl > dt, dl > div > dt, .field-label):not(.sr-only)";
   const looks = (page: Page, selector: string, props: string[]) =>
     page.locator(selector).evaluateAll((elements, keys) => elements
       .filter((element) => element.getBoundingClientRect().width > 0)
       .map((element) => Object.fromEntries(keys.map((key) => [key, getComputedStyle(element)[key as "color"]]))), props);
-  async function expectLabelsAndValues(page: Page, where: string, withValues: boolean, look: Record<string, string> = label) {
-    const seenLabels = await looks(page, labels, Object.keys(look));
+  async function expectLabelsAndValues(page: Page, where: string, withValues: boolean) {
+    const seenLabels = await looks(page, labels, Object.keys(label));
     expect(seenLabels.length, `${where}: labels`).toBeGreaterThan(0);
-    for (const seen of seenLabels) expect(seen, where).toEqual(look);
+    for (const seen of seenLabels) expect(seen, where).toEqual(label);
     if (!withValues) return;
     const seenValues = await looks(page, "main :is(.layout-box > strong, dl > dd, dl > div > dd, .field-value)", Object.keys(value));
     expect(seenValues.length, `${where}: values`).toBeGreaterThan(0);
@@ -302,11 +302,11 @@ test.describe("field labels and values", () => {
     await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await expect(page.locator("main :is(.layout-box > strong, .field-value)").first()).toBeVisible();
-    await expectLabelsAndValues(page, "event", true, eventLabel);
+    await expectLabelsAndValues(page, "event", true);
     // The record's Edit mode, labels above the inputs (the page's one Edit).
     await page.getByRole("button", { name: "Edit", exact: true }).first().click();
-    await expect(page.locator("main :is(.layout-box-input, .info-item--editing)").first()).toBeVisible();
-    await expectLabelsAndValues(page, "event in Edit mode", false, eventLabel);
+    await expect(eventBasics(page)).toBeVisible();
+    await expectLabelsAndValues(page, "event in Edit mode", false);
     await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
     const staff = seedUsers.find((user) => user.role === "staff")!;
     await saveCodeLayout(page, `/staff/${staff.id}`);
@@ -340,7 +340,7 @@ test.describe("field labels and values", () => {
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await expect(page.locator("main :is(.layout-box > strong, .field-value)").first()).toBeVisible();
     await startEditing(page);
-    await expectNoCrowding(page.locator('[data-grid-key="page:events.detail"] .layout-field-card').first());
+    await expectNoCrowding(page.locator('[data-grid-key="page:events.detail"] .glance-tiles').first());
     await page.keyboard.press("Escape");
     await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Page defaults ⌄" }).click();
     const panel = page.getByRole("region", { name: "Page defaults" });
@@ -361,15 +361,15 @@ test.describe("field labels and values", () => {
 });
 
 test.describe("rows and card heads wrap inside the card", () => {
-  test("the Event page's Proposals card shows every pill inside the card with the editor open at 1280×800, and card heads aren't crowded", async ({ page }) => {
+  test("the lead page's Proposals card shows every pill inside the card with the editor open at 1280×800, and the lead's and event's card heads aren't crowded", async ({ page }) => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
       await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
     });
-    await saveCodeLayout(page, `/events/${fallGala().id}`);
+    await saveCodeLayout(page, "the lead page", () => openLeadPage(page, fallGala().id));
     await startEditing(page);
-    const card = page.locator('[data-grid-key="page:events.detail"] section.panel').filter({ has: page.getByRole("heading", { name: "Proposals", exact: true }) }).first();
+    const card = page.locator('[data-grid-key="page:leads.detail"] section.panel').filter({ has: page.getByRole("heading", { name: "Proposals", exact: true }) }).first();
     await expect(card.locator(".proposal-row").first()).toBeVisible();
     const box = (await card.boundingBox())!;
     for (const item of await card.locator(".proposal-row :is(.status-pill, .badge, button, a)").all()) {
@@ -378,8 +378,15 @@ test.describe("rows and card heads wrap inside the card", () => {
       expect(inner.x + inner.width, await item.innerText()).toBeLessThanOrEqual(box.x + box.width + 1);
     }
     await expectNoCrowding(card.locator(".proposal-row").first());
-    // Every card head on the event, client and lead pages.
-    for (const head of await page.locator('[data-grid-key="page:events.detail"] .section-heading').all())
-      if (await head.isVisible()) await expectNoCrowding(head);
+    // Every card head on the lead and event pages.
+    const heads = async (pageKey: string) => {
+      for (const head of await page.locator(`[data-grid-key="page:${pageKey}"] .section-heading`).all())
+        if (await head.isVisible()) await expectNoCrowding(head);
+    };
+    await heads("leads.detail");
+    await cancelEditing(page);
+    await saveCodeLayout(page, `/events/${fallGala().id}`);
+    await startEditing(page);
+    await heads("events.detail");
   });
 });

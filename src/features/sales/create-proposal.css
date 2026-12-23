@@ -1,0 +1,77 @@
+/* The Create Proposal dialog: four ways to start, then the fields each needs. */
+.start-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.start-choice {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.start-choice svg { color: var(--muted); }
+.start-choice strong { font-size: 13px; }
+.start-choice small {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.start-choice:hover:not(:disabled) { border-color: var(--border-dark); background: var(--pick-hover-bg); }
+.start-choice[aria-checked="true"] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.start-choice[aria-checked="true"] svg { color: var(--primary-text); }
+.start-choice:disabled { cursor: not-allowed; }
+.start-choice:disabled svg,
+.start-choice:disabled strong { opacity: 0.55; }
+
+/* Copy From: the proposals to pick from, the lead's own first. */
+.copy-choices {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.copy-choices + input,
+input + .copy-choices { margin-top: 8px; }
+.copy-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.copy-choice > input[type="radio"] { flex: none; width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--primary); }
+.copy-choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.copy-choice:has(input:disabled) { cursor: not-allowed; }
+.copy-choice:has(input:disabled) strong { opacity: 0.55; }
+.copy-choice strong,
+.copy-choice small { overflow-wrap: anywhere; }
+/* The title, then whose it is and its total beside it, or under a long one. */
+.copy-choice > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.copy-choice strong { font-size: 13px; }
+.copy-choice small { color: var(--muted); font-size: 12px; }
+
+/* The quick actions bar floats over the bottom of the fields, so the last of
+   them scrolls clear of it. */
+body:has(.action-bar-host) .create-proposal { padding-bottom: 52px; }
+
+@media (max-width: 640px) {
+  .start-choices { grid-template-columns: minmax(0, 1fr); }
+}
