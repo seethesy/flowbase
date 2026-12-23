@@ -43,7 +43,7 @@ import {
   isAutomaticTransition,
   mayOverrideStatus,
 } from "../../../shared/event-lifecycle";
-import type { EventHub, HubSection } from "../../../shared/event-hub";
+import { EVENT_STOCK_CARDS_ON, type EventHub, type HubSection } from "../../../shared/event-hub";
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import {
   addLocalDays,
@@ -426,6 +426,7 @@ const builtSections: HubSection[] = [
   // The event's change history (from the audit rows).
   "history",
 ];
+const stockSections: HubSection[] = ["inventory", "trucks", "closeout"];
 
 // Everything the event hub shows, limited to what the actor may see. The client
 // section needs access to the client record itself: staff who only work the event
@@ -448,6 +449,7 @@ export async function getEventHub(
     client,
     sections: builtSections.filter(
       (section) =>
+        (EVENT_STOCK_CARDS_ON || !stockSections.includes(section)) &&
         // An internal event has no client, proposals, payments or financials.
         !(event.internal && (section === "client" || section === "proposal" || section === "payments" || section === "financials")) &&
         (section !== "client" || client !== null) &&

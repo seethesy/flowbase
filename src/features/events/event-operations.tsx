@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
+import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { operationsPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { eventsApi } from "../../services/core";
@@ -24,6 +25,7 @@ import { EventContentCard } from "./event-content";
 import { EventEditButtons, EventEditFields, useEventEdit } from "./event-edit";
 import { EventGlance } from "./event-glance";
 import { EventStatusBand } from "./event-status";
+import { EventStockCards } from "./event-stock-cards";
 import { EventTimelineSection } from "./event-timeline";
 
 // An event's Operations page, /events/:id/operations: the event page's facts and
@@ -128,6 +130,7 @@ export function EventOperationsPage() {
             {has("timeline") && <Block id="timeline" name="Timeline" h={heights.timeline}>{card("timeline", <EventTimelineSection key={`timeline:${e.id}`} event={e} />)}</Block>}
             {has("files") && <Block id="files" name="Content and Files" h={heights.files}>{card("files", <EventContentCard key={`files:${e.id}`} eventId={e.id} />)}</Block>}
           </PageGrid>
+          {EVENT_STOCK_CARDS_ON && <EventStockCards event={e} sections={sections} canEdit={canEdit} />}
         </RecordPageLayout>
       </RecordEditing>
     </>

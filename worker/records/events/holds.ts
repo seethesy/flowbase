@@ -323,7 +323,7 @@ export async function evaluateItem(tx: DbLike, itemId: string): Promise<void> {
         recipientIds: await conflictRecipients(tx, event),
         title: `Inventory conflict: ${item.name}`,
         body: `${event.title} needs ${entry.allocation.quantity} ${item.unit} of ${item.name} and only ${entry.allocation.allocated} is available (${entry.allocation.shortfall} short).`,
-        link: `/events/${entry.allocation.eventId}`,
+        link: `/events/${entry.allocation.eventId}/operations`,
         itemId,
         eventId: entry.allocation.eventId,
       },

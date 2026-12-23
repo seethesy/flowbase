@@ -1,10 +1,11 @@
-import { test, expect, type Page } from "../auth-fixture";
+import { test, expect, databaseTest, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb, insertNote, seedRecords } from "../database";
 import { editEvent, eventBasics, glanceTile, operationsHeader, saveEvent } from "../event-page";
 import { fallGala, juniper } from "../fixtures";
-import { startEditing } from "../live-edit";
+import { openPanel, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { newNote, notesCard, noteText, space, typeNote } from "../notes-card";
+import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
 // An event's Operations page: its facts, notes and conversations beside its
@@ -104,4 +105,51 @@ test("on a phone the cards stack in order with no sideways scroll", async ({ pag
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
   for (const name of names) await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+const stockCards = ["Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns"];
+
+for (const role of ["admin", "sales_manager", "kitchen_lead", "staff"] as const)
+  databaseTest(`the page has no stock, truck or closeout card for a ${role.replace("_", " ")}`, async ({ page }) => {
+    const person = seedUsers.find((user) => user.role === role)!;
+    await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assistantLeadIds: [person.id] }] });
+    await mockBrowserAuth(page, { userId: person.id });
+    await page.goto(path);
+    await expect(section(page, "files")).toBeVisible();
+    for (const name of stockCards) await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+  });
+
+test("an address or notification for a stock, truck or closeout card opens the page", async ({ page }) => {
+  await open(page);
+  for (const tab of ["trucks", "closeout", "inventory"]) {
+    await page.goto(`${eventPath}?tab=${tab}`);
+    await expect(page).toHaveURL(/\/operations/);
+    await expect(section(page, "files")).toBeVisible();
+  }
+  const admin = seedUsers.find((user) => user.role === "admin")!;
+  await browserDb((db) => db.insert(s.notifications).values({ userId: admin.id, type: "inventory_conflict", title: "Inventory conflict: Chiavari Chair",
+    body: "Fall gala is 20 short.", link: `/events/${fallGala().id}/operations`, sourceKey: "inventory.conflict_detected:sample" }));
+  await page.goto("/#/tasks");
+  await page.getByRole("button", { name: /^Notifications/ }).first().click();
+  await page.getByRole("dialog", { name: "Notifications" }).getByText("Inventory conflict: Chiavari Chair").click();
+  await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/operations`));
+  await expect(section(page, "files")).toBeVisible();
+});
+
+test("the page editor's Add and Deleted panels don't offer the stock, truck and closeout cards", async ({ page }) => {
+  await open(page);
+  await startEditing(page);
+  for (const name of ["Add", "Deleted"] as const) {
+    const panel = await openPanel(page, name);
+    for (const card of stockCards) await expect(panel.getByText(card, { exact: true })).toHaveCount(0);
+  }
+});
+
+test("a production task nobody has is asked about on the Tasks card", async ({ page }) => {
+  await open(page);
+  await browserDb((db) => db.insert(s.tasks).values({ eventId: fallGala().id,
+    title: "Build balloon arch", type: "production", dueAt: new Date("2026-11-12T14:00:00.000Z") }));
+  await page.reload();
+  await expect(section(page, "tasks").getByRole("alert")).toContainText("Who is building the balloon arch?");
+  await expect(section(page, "tasks").getByRole("link", { name: "Build balloon arch" })).toBeVisible();
 });

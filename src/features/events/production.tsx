@@ -1,3 +1,4 @@
+import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { ReadinessQuestions } from "./readiness-questions";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -35,7 +36,8 @@ const typeLabels: Record<Exclude<ProductionItem["type"], "readiness">, string> =
   order: "Order",
   setup: "Setup",
 };
-const workTypes = Object.keys(typeLabels) as (keyof typeof typeLabels)[];
+// Truck work is listed only while events have their stock cards.
+const workTypes = (Object.keys(typeLabels) as (keyof typeof typeLabels)[]).filter((type) => type !== "truck" || EVENT_STOCK_CARDS_ON);
 // Departments read in sentence case ("hot line" → "Hot line").
 const teamLabel = (team: string) => team.charAt(0).toUpperCase() + team.slice(1);
 const clockOf = (instant: string) => {

@@ -1,13 +1,10 @@
-import { choose } from "../dropdown";
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
-import { scrollToHolds } from "./holds";
 
-// Holds, conflicts and resolution on the event page, and the same item's
-// availability, open conflict and allocations on the item page.
+// An item held for two events: its availability and open conflict on the item page.
 const wedding = () => ({ ...fallGala(), id: "e0000000-0000-4000-8000-000000000002", title: "Spring wedding" });
 
 // 50 chairs are owned (Warehouse 40, Cafe 10). The gala, booked first, holds 40.
@@ -23,38 +20,6 @@ async function seedOverbookableChairs() {
     });
   });
 }
-
-test("holding more chairs than are free shows a conflict, and lowering the hold resolves it", async ({ page }) => {
-  await seedOverbookableChairs();
-  // Equipment holds are on the event's Operations page.
-  await page.goto(`/#/events/${wedding().id}/operations`);
-  await scrollToHolds(page);
-  const form = page.getByRole("form", { name: "Hold equipment" });
-  await choose(form.getByLabel("Item"), { label: "Chiavari Chair" });
-  await form.getByLabel("Quantity").fill("30");
-  await form.getByRole("button", { name: "Hold equipment" }).click();
-
-  const conflict = page.getByRole("group", { name: "Chiavari Chair conflict" });
-  await expect(conflict).toContainText("20 short");
-  await expect(page.getByLabel("Quantity of Chiavari Chair")).toHaveValue("30");
-
-  await choose(conflict.getByLabel("Resolution"), "adjust");
-  await conflict.getByLabel("New quantity").fill("10");
-  await conflict.getByLabel("Note").fill("Rent the rest");
-  await conflict.getByRole("button", { name: "Resolve" }).click();
-  await expect(conflict).toHaveCount(0);
-  await expect.poll(() => browserDb(async (db) => {
-    const rows = await db.select().from(s.reservations);
-    return rows.find((row) => row.eventId === wedding().id)?.quantity;
-  })).toBe(10);
-  await page.reload();
-  await scrollToHolds(page);
-  await expect(page.getByLabel("Quantity of Chiavari Chair")).toHaveValue("10");
-  await expect.poll(() => browserDb(async (db) => {
-    const [row] = await db.select().from(s.reservationConflicts);
-    return { state: row?.state, method: row?.resolution?.method };
-  })).toEqual({ state: "resolved", method: "adjust" });
-});
 
 test("the item page shows availability for a chosen range and the open conflict", async ({ page }) => {
   await seedOverbookableChairs();

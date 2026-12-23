@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { mayRespondToReadiness, mayViewAllProduction } from "../../../shared/policy";
 import type { ReadinessCheck } from "../../../shared/readiness";
 import type { z } from "zod";
@@ -86,7 +87,8 @@ export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: 
     const facts: ReadinessFacts = { eventTitle: event.title, guestCount: event.guestCount, tasks: [...taskMap.values()],
       pull: pull ? { id: pull.id, scheduledAt: pull.scheduledAt?.toISOString() ?? null,
         updatedAt: pull.updatedAt.toISOString(), lines: pullLines } : null,
-      trucks: truckRows.filter(({ assignment }) => assignment.eventId === eventId)
+      // A truck's loaders and conflicts are settled on the event's Truck Log card.
+      trucks: truckRows.filter(({ assignment }) => EVENT_STOCK_CARDS_ON && assignment.eventId === eventId)
         .map(({ assignment, name }) => ({ id: assignment.id, name, loaderIds: assignment.loaderIds, conflictMessage: assignment.conflictMessage })),
       slots: slotRows.filter((slot) => slot.eventId === eventId)
         .map((slot) => ({ id: slot.id, position: slot.position, assigneeId: slot.assigneeId })),

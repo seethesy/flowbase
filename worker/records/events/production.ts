@@ -1,3 +1,4 @@
+import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { productionTaskTypes } from "../../../shared/tasks";
 import { and, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
@@ -133,11 +134,12 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
         items.push({ ...base, id: `setup:${shift.id}`, type: "setup", title: "Setup shift",
           due: shift.startsAt.toISOString(), complete: slots.filter(({ slot }) => slot.shiftId === shift.id).every(({ slot }) => slot.assigneeId !== null),
           team: "Production", assignedUserIds: slots.filter(({ slot }) => slot.shiftId === shift.id).map(({ slot }) => slot.assigneeId).filter((id): id is string => Boolean(id)) });
-    for (const { assignment, name } of trucksByEvent.get(eventId) ?? []) items.push({ ...base, id: `truck:${assignment.id}:${assignment.updatedAt.toISOString()}`,
+    // A truck's crew and a conflict's resolution are set on the event's stock cards.
+    if (EVENT_STOCK_CARDS_ON) for (const { assignment, name } of trucksByEvent.get(eventId) ?? []) items.push({ ...base, id: `truck:${assignment.id}:${assignment.updatedAt.toISOString()}`,
       type: "truck", title: `${name}: driver and loaders`, due: assignment.departsAt.toISOString(),
       complete: Boolean(assignment.driverId && assignment.loaderIds.length), team: "Production",
       assignedUserIds: [assignment.driverId, ...assignment.loaderIds].filter((id): id is string => Boolean(id)) });
-    for (const conflict of conflictsByEvent.get(eventId) ?? []) items.push({ ...base, id: `shortage:${conflict.id}:${conflict.updatedAt.toISOString()}`, type: "shortage",
+    if (EVENT_STOCK_CARDS_ON) for (const conflict of conflictsByEvent.get(eventId) ?? []) items.push({ ...base, id: `shortage:${conflict.id}:${conflict.updatedAt.toISOString()}`, type: "shortage",
       title: "Resolve inventory shortage or conflict", due, complete: conflict.state === "resolved",
       team: "Production", assignedUserIds: [] });
     for (const { allocation, itemName } of (shortagesByEvent.get(eventId) ?? []).filter(({ allocation }) => allocation.shortage > 0))

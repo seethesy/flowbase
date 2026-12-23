@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { test, expect, type Page } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
-import { events, listValues, uiLayout } from "../../../worker/db/schema";
+import { listValues, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 import { openPanel, saveAndExit, selectElement, startEditing } from "../live-edit";
 
@@ -110,27 +110,4 @@ test("no built-in card says its content can't be changed", async ({ page }) => {
   await startEditing(page);
   await expect(page.getByText("can't be changed here")).toHaveCount(0);
   await expect(page.locator(".layout-fixed-note")).toHaveCount(0);
-});
-
-test("Closeout's Close out event, moved above Final notes and enlarged, still closes out the event", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(events).set({ status: "preparation" }).where(eq(events.id, fallGala().id)));
-  const CLOSE = "event-closeout.event-closeout-section.close-out-event";
-  const doc: LayoutDoc = { ...emptyLayout(), rows: { "finish.parts": {
-    order: [CLOSE, "event-closeout.event-closeout-section.final-notes"],
-    items: { [CLOSE]: { style: { font: { size: "large" } } } },
-  } } };
-  await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.closeout", layout: doc }));
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  const finish = page.locator('[data-page-layout="events.closeout"] [data-block-id="finish"]').first();
-  const close = finish.locator(`[data-row-item="${CLOSE}"]`);
-  await expect(close.getByRole("button", { name: "Close out event" })).toBeVisible();
-  // First in the card now: before the Final notes field.
-  const first = await finish.locator("[data-row-item], .form-field").first().getAttribute("data-row-item");
-  expect(first).toBe(CLOSE);
-  await page.getByRole("textbox", { name: "Final notes" }).fill("All returned.");
-  const posted = page.waitForResponse((response) => response.url().includes("/closeout") && response.request().method() === "POST");
-  await close.getByRole("button", { name: "Close out event" }).click();
-  expect((await posted).ok()).toBe(true);
 });
