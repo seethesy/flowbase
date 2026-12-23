@@ -258,17 +258,25 @@ export function searchPullLines<L extends { name: string; notes: string }>(lines
   return lines.filter((line) => line.name.toLowerCase().includes(needle) || line.notes.toLowerCase().includes(needle));
 }
 
-// The add row's item suggestions: names containing what was typed,
-// those starting with it first, then by name.
-export function pullItemSuggestions<I extends { name: string }>(items: I[], query: string, limit = 8): I[] {
+// The add row's Inventory items: all of them by name with nothing typed, else
+// those whose name or subtype contains what was typed, best matches first (the
+// name itself, a name that starts with it, a word that does, anywhere in the
+// name, then the subtype), each group by name.
+export function pullItemSuggestions<I extends { name: string; subtype?: string | null }>(items: readonly I[], query: string): I[] {
   const needle = query.trim().toLowerCase();
-  if (!needle) return [];
+  const rank = (item: I) => {
+    const name = item.name.toLowerCase();
+    if (!needle || name === needle) return 0;
+    if (name.startsWith(needle)) return 1;
+    if (name.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(needle))) return 2;
+    if (name.includes(needle)) return 3;
+    return item.subtype?.toLowerCase().includes(needle) ? 4 : -1;
+  };
   return items
-    .filter((item) => item.name.toLowerCase().includes(needle))
-    .sort((a, b) =>
-      Number(!a.name.toLowerCase().startsWith(needle)) - Number(!b.name.toLowerCase().startsWith(needle)) ||
-      a.name.localeCompare(b.name))
-    .slice(0, limit);
+    .map((item) => ({ item, rank: rank(item) }))
+    .filter((each) => each.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name))
+    .map((each) => each.item);
 }
 
 export const pullValueLabel = (value: PullLineValue) => value.name;

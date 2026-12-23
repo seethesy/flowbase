@@ -302,35 +302,8 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-.pull-suggestions {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  right: 0;
-  z-index: var(--z-page-menu);
-  max-height: 260px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 6px 18px var(--popover-shadow-soft);
-}
-.pull-suggestions > li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-.pull-suggestions > li[aria-selected="true"] {
-  background: var(--option-active-bg);
-}
-.pull-suggestions small {
-  color: var(--muted);
-}
+.pull-suggestions .fb-select-option { white-space: normal; }
+.pull-suggestions small { flex: none; color: var(--muted); font-size: 11px; }
 /* In a narrow card the notes go on a second line under the item. */
 @container event-tab-panel (max-width: 400px) {
   .pull-table { grid-template-columns: 22px minmax(0, 1fr) 68px auto; }

@@ -6,7 +6,6 @@ import type { RegeneratePreview } from "../../../shared/planning";
 import {
   isPullLineChecked,
   mapPullLine,
-  pullItemSuggestions,
   pullListLabels,
   pullStatuses,
   pullStatusLabels,
@@ -39,6 +38,7 @@ import { staffApi } from "../../services/staff";
 import { date, time } from "./event-format";
 import { AddedTag, RegenerationChanges, RemoveButton, useAction } from "./event-preparation";
 import { CardActions, EventTabName, EventTabPanel, EventTabsRow, useCardActions, useCardTabs } from "./event-tabs";
+import { PullItemBox, type PullItemOption } from "./pull-item-box";
 import "./event-preparation.css";
 
 // The Pull List card: the event's one pull list, a tab for each of its lists
@@ -68,13 +68,9 @@ function PullCardWarning({ children }: { children: ReactNode }) {
   );
 }
 
-type PullItemOption = { id: string; name: string; kind: string; subtype: string | null; totalQuantity: number };
-
 // The add row: Item Name | Quantity | Notes | Add. The line goes
-// on the open tab's list, so there is no Category. Typing an item lists matching
-// Inventory items; arrow keys move the highlight and Enter or a click picks it.
-// Enter with nothing highlighted adds the line and focus goes back to
-// Item Name for the next one.
+// on the open tab's list, so there is no Category. Once it is added, focus goes
+// back to Item Name for the next one.
 export function PullAddRow({
   list,
   inventory,
@@ -85,25 +81,13 @@ export function PullAddRow({
   onAdd: (input: PullLineInput) => Promise<boolean>;
 }) {
   const qtyPlaceholder = useCopy("event-pull-list.add.quantity.placeholder", "Quantity");
-  const itemPlaceholder = useCopy("event-pull-list.add.item.placeholder", "Item Name");
   const notesPlaceholder = useCopy("event-preparation.pull-add-row.notes.placeholder", "Notes");
   const [quantity, setQuantity] = useState("");
   const [name, setName] = useState("");
   const [item, setItem] = useState<PullItemOption | null>(null);
   const [notes, setNotes] = useState("");
-  const [open, setOpen] = useState(false);
-  const [highlight, setHighlight] = useState(-1);
   const [busy, setBusy] = useState(false);
   const itemRef = useRef<HTMLInputElement>(null);
-  const listId = useId();
-  const suggestions = open ? pullItemSuggestions(inventory, name) : [];
-  const active = highlight >= 0 && highlight < suggestions.length ? highlight : -1;
-  const pick = (option: PullItemOption) => {
-    setItem(option);
-    setName(option.name);
-    setOpen(false);
-    setHighlight(-1);
-  };
   const submit = async () => {
     if (busy || (!item && !name.trim())) return;
     const parsed = quantity.trim() === "" ? null : Number(quantity);
@@ -121,8 +105,6 @@ export function PullAddRow({
     setName("");
     setItem(null);
     setNotes("");
-    setOpen(false);
-    setHighlight(-1);
     itemRef.current?.focus();
   };
   return (
@@ -135,62 +117,15 @@ export function PullAddRow({
       }}
     >
       <span className="pull-add-row">
-        <span className="pull-add-item">
-          <input
-            ref={itemRef}
-            role="combobox"
-            aria-label="Item Name"
-            aria-autocomplete="list"
-            aria-expanded={suggestions.length > 0}
-            aria-controls={listId}
-            aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-            autoComplete="off"
-            maxLength={200}
-            placeholder={itemPlaceholder} data-copy-id="event-pull-list.add.item.placeholder"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setItem(null);
-              setOpen(true);
-              setHighlight(pullItemSuggestions(inventory, e.target.value).length ? 0 : -1);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown" && suggestions.length) {
-                e.preventDefault();
-                setHighlight((active + 1) % suggestions.length);
-              } else if (e.key === "ArrowUp" && suggestions.length) {
-                e.preventDefault();
-                setHighlight(active <= 0 ? suggestions.length - 1 : active - 1);
-              } else if (e.key === "Enter" && active >= 0) {
-                e.preventDefault();
-                pick(suggestions[active]);
-              } else if (e.key === "Escape" && suggestions.length) {
-                e.preventDefault();
-                setOpen(false);
-                setHighlight(-1);
-              }
-            }}
-            onBlur={() => setOpen(false)}
-          />
-          {suggestions.length > 0 && (
-            <ul id={listId} role="listbox" aria-label="Inventory items" className="pull-suggestions">
-              {suggestions.map((option, index) => (
-                <li
-                  key={option.id}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={index === active}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onMouseEnter={() => setHighlight(index)}
-                  onClick={() => pick(option)}
-                >
-                  <span>{option.name}</span>
-                  <small><T id="event-preparation.pull-add-row.on-hand" values={{ count: option.totalQuantity }}>{"{count} on hand"}</T></small>
-                </li>
-              ))}
-            </ul>
-          )}
-        </span>
+        <PullItemBox
+          box={itemRef}
+          inventory={inventory}
+          name={name}
+          item={item}
+          onType={(text) => { setName(text); setItem(null); }}
+          onPick={(picked) => { setItem(picked); setName(picked.name); }}
+          onAddTyped={() => void submit()}
+        />
         <input
           className="pull-quantity"
           aria-label="Quantity"

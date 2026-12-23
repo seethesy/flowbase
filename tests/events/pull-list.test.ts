@@ -75,11 +75,25 @@ describe("pull list card", () => {
     expect(toggledPullStatus("returned")).toBe("to_pull");
   });
 
-  it("suggests items containing the typed text, those starting with it first", () => {
-    const items = [{ name: "Gold chafer" }, { name: "Chafing dish" }, { name: "Chair" }, { name: "Vase" }];
-    expect(pullItemSuggestions(items, "chaf").map((i) => i.name)).toEqual(["Chafing dish", "Gold chafer"]);
-    expect(pullItemSuggestions(items, "")).toEqual([]);
-    expect(pullItemSuggestions(items, "a", 2)).toHaveLength(2);
+  it("lists every item by name with nothing typed", () => {
+    const items = [{ name: "Gold chafer" }, { name: "chair" }, { name: "Vase" }, { name: "Arch" }];
+    expect(pullItemSuggestions(items, " ").map((i) => i.name)).toEqual(["Arch", "chair", "Gold chafer", "Vase"]);
+  });
+
+  it("searches name and subtype whatever the case, best matches first", () => {
+    const items = [
+      { name: "Table skirt", subtype: "decor" },
+      { name: "Decorative lamp", subtype: "equipment" },
+      { name: "Gold decor set", subtype: "equipment" },
+      { name: "Moredecor", subtype: "equipment" },
+      { name: "Decor", subtype: "equipment" },
+      { name: "Arch", subtype: "decor" },
+      { name: "Cooler", subtype: null },
+    ];
+    expect(pullItemSuggestions(items, "DECOR").map((i) => i.name)).toEqual([
+      "Decor", "Decorative lamp", "Gold decor set", "Moredecor", "Arch", "Table skirt",
+    ]);
+    expect(pullItemSuggestions(items, "tent")).toEqual([]);
   });
 });
 

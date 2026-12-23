@@ -162,7 +162,6 @@
   --menu-item-hover: #f1f3f2;
   --menu-shadow: #0002;
   --on-fill: #fff;
-  --option-active-bg: #f3f4f6;
   --overlay-shadow: #14251c33;
   --panel-divider: #edf0e9;
   --pick-hover-bg: #f1f6ef;
@@ -592,7 +591,6 @@
     --media-tile-bg: #252726;
     --menu-item-hover: #222d27;
     --menu-shadow: rgb(0 0 0 / 40%);
-    --option-active-bg: #25302a;
     --overlay-shadow: rgb(0 0 0 / 60%);
     --panel-divider: #353732;
     --pick-hover-bg: #242822;

@@ -1359,6 +1359,9 @@
     "event-proposals.proposal-row.unfinished": [],
     "event-pull-list.add.item.placeholder": [],
     "event-pull-list.add.quantity.placeholder": [],
+    "event-pull-list.add.typed": [
+      "name"
+    ],
     "event-pull-list.column.item": [],
     "event-pull-list.column.notes": [],
     "event-pull-list.column.quantity": [],

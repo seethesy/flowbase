@@ -23,7 +23,11 @@ it("lists matching items with their on-hand count; Enter picks the first, Tab go
   await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("chaf");
   const options = screen.getAllByRole("option");
-  expect(options.map((o) => o.textContent)).toEqual(["Chafing dish12 on hand", "Gold chafer4 on hand"]);
+  expect(options.map((o) => o.textContent)).toEqual([
+    "Chafing dishEquipment · 12 on hand",
+    "Gold chaferDecor · 4 on hand",
+    'Add "chaf" as a line without an item',
+  ]);
   expect(options[0]).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Enter}");
   expect(screen.queryByRole("listbox")).toBeNull();
@@ -52,9 +56,9 @@ it("moves the highlight with the arrow keys and adds to the open tab's list", as
   await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("chaf{ArrowDown}");
   expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
-  await user.keyboard("{ArrowDown}");
+  await user.keyboard("{ArrowDown}{ArrowDown}");
   expect(screen.getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
-  await user.keyboard("{ArrowUp}{Enter}{Enter}");
+  await user.keyboard("{ArrowUp}{ArrowUp}{Enter}{Enter}");
   expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ list: "misc", itemId: inventory[1].id, quantity: null }));
 });
 
@@ -70,7 +74,8 @@ it("adds a typed name that matches no item as an unlinked line", async () => {
   const { onAdd, user } = setup();
   await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("Balloon arch kit");
-  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(['Add "Balloon arch kit" as a line without an item']);
+  expect(screen.getByRole("option")).toHaveAttribute("aria-selected", "false");
   await user.keyboard("{Enter}");
   expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ itemId: null, name: "Balloon arch kit" }));
 });
@@ -87,4 +92,43 @@ it("closes the suggestions on Escape so Enter adds the typed name", async () => 
 it("names the warning icon with its reason", () => {
   render(<TestAuth><PullWarning>Not linked to an Inventory item.</PullWarning></TestAuth>);
   expect(screen.getByRole("img", { name: "Not linked to an Inventory item." })).toHaveAttribute("tabindex", "0");
+});
+
+it("lists every item by name as soon as the box has the focus, before anything is typed", async () => {
+  const { user } = setup();
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await user.tab();
+  expect(screen.getByRole("combobox", { name: "Item Name" })).toHaveFocus();
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+    "Chafing dishEquipment · 12 on hand", "Gold chaferDecor · 4 on hand", "VaseDecor · 30 on hand",
+  ]);
+  expect(screen.getAllByRole("option").every((o) => o.getAttribute("aria-selected") === "false")).toBe(true);
+});
+
+it("adds what was typed from the list's last row, beside items that only partly match", async () => {
+  const { onAdd, user } = setup();
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
+  await user.keyboard("Vase stand");
+  await user.click(screen.getByRole("option", { name: 'Add "Vase stand" as a line without an item' }));
+  expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ itemId: null, name: "Vase stand" }));
+});
+
+it("offers no such row for a name that is an item's", async () => {
+  const { user } = setup();
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
+  await user.keyboard("vase");
+  expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["VaseDecor · 30 on hand"]);
+});
+
+it("unlinks a picked item when its text changes, and lists everything again on a click", async () => {
+  const { onAdd, user } = setup();
+  const box = screen.getByRole("combobox", { name: "Item Name" });
+  await user.click(box);
+  await user.click(screen.getByRole("option", { name: /^Vase/ }));
+  expect(box).toHaveValue("Vase");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await user.click(box);
+  expect(screen.getAllByRole("option")).toHaveLength(3);
+  await user.type(box, " (blue){Enter}");
+  expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ itemId: null, name: "Vase (blue)" }));
 });
