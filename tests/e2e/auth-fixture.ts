@@ -16,12 +16,8 @@ export const signedInUser = userSchema.parse({
   activatedAt: "2026-10-20T00:00:00.000Z",
 });
 
-// Simulate only the external OAuth provider. All /api requests reach the Worker,
-// including /auth/config and /auth/me; allowlist and permissions are real.
-export async function mockBrowserAuth(
-  page: Page,
-  { signedIn = true, allowed = true, userId = signedInUser.id } = {},
-) {
+// What Supabase answers once someone has signed in with Google.
+async function sessionOf(userId: string, allowed = true) {
   const staff = seedUsers.find((u) => u.id === userId)!;
   const sub = allowed ? staff.authId : "ffffffff-0000-4000-8000-000000000001";
   const email = allowed ? staff.email : "not-invited@flowbase.example";
@@ -49,13 +45,34 @@ export async function mockBrowserAuth(
     user_metadata: { full_name: name },
     created_at: signedInUser.invitedAt,
   };
-  const session = {
+  return {
     access_token: accessToken,
     refresh_token: "test-refresh-token",
     token_type: "bearer",
     expires_in: 7200,
     user,
   };
+}
+
+// Someone signs in while the app is open, as from another tab: no reload.
+export async function signInHere(page: Page, userId: string) {
+  await page.evaluate((session) => {
+    const signedIn = { ...session, expires_at: Math.floor(Date.now() / 1000) + 7200 };
+    localStorage.setItem("sb-test-auth-token", JSON.stringify(signedIn));
+    const tabs = new BroadcastChannel("sb-test-auth-token");
+    tabs.postMessage({ event: "SIGNED_IN", session: signedIn });
+    tabs.close();
+  }, await sessionOf(userId));
+}
+
+// Simulate only the external OAuth provider. All /api requests reach the Worker,
+// including /auth/config and /auth/me; allowlist and permissions are real.
+export async function mockBrowserAuth(
+  page: Page,
+  { signedIn = true, allowed = true, userId = signedInUser.id } = {},
+) {
+  const session = await sessionOf(userId, allowed);
+  const { user } = session;
   await page.addInitScript(
     ({ signedIn, session }) => {
       if (!localStorage.getItem("auth-fixture-initialized")) {

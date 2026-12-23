@@ -9,6 +9,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
+import { utcToBusinessTime } from "../../../shared/time";
 
 // The lead page, /leads/:id: the lead's cards, its status picker, its proposal
 // and the banner to its event.
@@ -78,7 +79,7 @@ const pickStatus = async (page: Page, name: string) => {
   await page.getByRole("listbox").last().getByRole("option", { name, exact: true }).click();
 };
 
-test("moving to P Sent asks when and how it was sent, and the Active proposal shows it", async ({ page }) => {
+test("moving to P Sent asks when and how it was sent, and keeps it on the Active proposal", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const sol = lead({ name: "Sol Sent", status: "pitching" });
   await seedLeads([sol]);
@@ -98,11 +99,11 @@ test("moving to P Sent asks when and how it was sent, and the Active proposal sh
   await choose(form.getByRole("combobox", { name: "How it was sent" }), { label: "Google Docs" });
   await form.getByRole("button", { name: "Save" }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "p_sent");
-  await page.goto(`/#/proposals/${proposalIds.active}`);
-  await expect(page.locator('[data-block-id="proposal-facts"]')).toContainText("Nov 3, 2026 by Google Docs");
-  await page.goto(`/#/proposals/${proposalIds.other}`);
-  await expect(page.getByRole("heading", { name: "Buffet proposal", level: 1 })).toBeVisible();
-  await expect(page.locator('[data-block-id="proposal-facts"]')).not.toContainText("Google Docs");
+  const sent = await browserDb((db) => db.select({ id: s.proposals.id, at: s.proposals.sentAt, method: s.proposals.sentMethod }).from(s.proposals));
+  const active = sent.find(({ id }) => id === proposalIds.active)!;
+  expect(active.method).toBe("google_docs");
+  expect(utcToBusinessTime(active.at!).date).toBe("2026-11-03");
+  expect(sent.find(({ id }) => id === proposalIds.other)).toMatchObject({ at: null, method: null });
 });
 
 test("a lead with no proposal moves to P Sent with nothing asked", async ({ page }) => {

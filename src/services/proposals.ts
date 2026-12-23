@@ -20,7 +20,6 @@ import { beoViewSchema } from "../../shared/beo";
 import type { EventDrinksInput } from "../../shared/drinks";
 import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
-import type { ProposalGenerateInput } from "../../shared/proposal-pricing";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
 import { contractSchema, addendumSchema, openAddendumSchema } from "../../shared/contracts";
 
@@ -77,9 +76,6 @@ export const proposalsApi = {
     }),
   update: (id: string, input: ProposalInput) =>
     request(proposalDetailSchema, at("proposals", id), "PUT", input),
-  // A new version from the template with these priced lines.
-  generate: (id: string, input: ProposalGenerateInput) =>
-    request(proposalDetailSchema, at("proposals", id, "generate"), "POST", input),
   startUpload: (id: string, input: ProposalUploadInput) =>
     request(
       proposalUploadTicketSchema,

@@ -16,11 +16,11 @@ import { draftValuesFor, findProposalTemplate } from "./proposal-drafts";
 import { refuseLostLead } from "./proposal-lead";
 import { findVisibleProposal, getProposal } from "./proposals";
 
-// Save on the proposal page's Edit fields. The proposal template is
-// filled with the record's details (placeholders) and a pricing table
-// of the priced lines and their totals, and stored as a new version (.docx; the
-// PDF is made in the browser). Earlier versions are kept. A current version that was uploaded or written in the document editor is
-// replaced only once the person confirmed the warning.
+// A new version from priced lines. The proposal template is filled with the
+// record's details (placeholders) and a pricing table of the priced lines and
+// their totals, and stored as a new version (.docx; the PDF is made in the
+// browser). Earlier versions are kept. A current version that was uploaded or
+// written in the document editor is replaced only with confirmReplace.
 
 export const TEMPLATE_REQUIRED = "Upload a proposal template in Documents › Templates first.";
 

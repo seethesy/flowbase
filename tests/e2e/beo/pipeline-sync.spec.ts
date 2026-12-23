@@ -30,7 +30,7 @@ test("a new client reaches the lead's proposal and the event's BEO, and the BEO'
   // The event's BEO card is on its Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await page.getByRole("link", { name: "Open BEO", exact: true }).click();
-  await page.locator('[data-page-header="beo.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
+  await page.locator('[data-block-id="document"]').getByRole("link", { name: "Edit", exact: true }).click();
   const summary = page.getByRole("region", { name: "Event summary", exact: true });
   await expect(summary.getByRole("combobox", { name: "Client" })).toHaveText("Maple Studio");
 

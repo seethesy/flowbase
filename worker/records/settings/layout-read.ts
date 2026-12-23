@@ -1,4 +1,4 @@
-import { withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
+import { recordPages, settingsFieldCards, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
 import { closeUp } from "../../../shared/page-grid";
 import { liveEditRenames, renameLayoutDoc } from "../../../shared/live-edit-renames";
 import type { LiveEditManifest } from "../../../shared/live-edit-orphans";
@@ -20,12 +20,21 @@ function withoutDroppedBuiltins(pageKey: string, doc: LayoutDoc): LayoutDoc {
   return { ...doc, blocks: doc.blocks.filter((block) => block.kind !== "builtin" || known.includes(block.id)) };
 }
 
-// On the Marketing pages and Staffing › Schedule a built-in taken out
-// for good (removed blocks in shared/live-edit-renames.ts) closes up instead
-// of leaving its cell empty, so the old Notes and Canva designs cards, and the
-// personal cards that moved to My schedule, leave no gap and the other cards
+// The field boxes saved for a field card the page no longer has go too, so the
+// layout can be saved again.
+function withoutDroppedFieldCards(pageKey: string, doc: LayoutDoc): LayoutDoc {
+  const known = recordPages[pageKey]?.fieldCards ?? settingsFieldCards[pageKey] ?? [];
+  if (Object.keys(doc.fieldBoxes).every((key) => known.includes(key))) return doc;
+  return { ...doc, fieldBoxes: Object.fromEntries(Object.entries(doc.fieldBoxes).filter(([key]) => known.includes(key))) };
+}
+
+// On the pages listed here a built-in taken out for good (removed blocks in
+// shared/live-edit-renames.ts) closes up instead of leaving its cell empty, so
+// the cards that moved elsewhere (the Marketing tabs' notes, My schedule's cards,
+// the BEO and proposal pages' facts and lists) leave no gap and the other cards
 // keep their places.
-const closesUp = (pageKey: string) => pageKey.startsWith("marketing.") || pageKey === "staffing.schedule";
+const closingPages = ["staffing.schedule", "beo.detail", "proposals.detail"];
+const closesUp = (pageKey: string) => pageKey.startsWith("marketing.") || closingPages.includes(pageKey);
 function withRemovedClosed(pageKey: string, doc: LayoutDoc): LayoutDoc {
   if (!closesUp(pageKey)) return doc;
   const prefix = `${pageKey}/`;
@@ -38,6 +47,7 @@ function withRemovedClosed(pageKey: string, doc: LayoutDoc): LayoutDoc {
 }
 
 // A saved layout as pages read it: renamed block and field-card ids
-// under their new ids, removed fields and built-ins the code dropped left out.
+// under their new ids, removed fields and the built-ins and field cards the code
+// dropped left out.
 export const layoutAsRead = (pageKey: string, doc: LayoutDoc): LayoutDoc =>
-  withoutRemovedFields(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames))));
+  withoutRemovedFields(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames)))));

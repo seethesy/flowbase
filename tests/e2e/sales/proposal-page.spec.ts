@@ -1,25 +1,30 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { choose, optionTexts } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { test, expect } from "../auth-fixture";
-import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords, leadIdOf } from "../database";
-import { beos, leads, proposals, proposalVersions } from "../../../worker/db/schema";
-import { DOCX_TYPE } from "../../../shared/proposals";
+import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
+import { fallGala, juniper, lead as leadFixture } from "../fixtures";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { beos, events, leads, proposals, proposalVersions, rolePermissions, uiLayout, venues } from "../../../worker/db/schema";
+import { seedUsers } from "../../../worker/db/seed";
+import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";
-import { answerDialog } from "../dialog";
 import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
-import { PDFDocument } from "pdf-lib";
+import { builtin, row, rowsDoc, stacked, stackRow } from "../settings/page-grid-helpers";
 
-// A proposal's own page with a PDF view and toolbar; its
-// Edit fields with synced event details and priced lines that total
-// themselves; its lead moving to Closing asks only for a payment method. As
-// the seeded Admin. E2E has no file storage: the signed storage link is
-// answered here.
+// A proposal's own page: At a glance, Notes and the Document, one under another;
+// its lead moving to Closing asks only for a payment method. As the seeded Admin.
+// E2E has no file storage: the signed storage links are answered here.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000419", v1: "a0000000-0000-4000-8000-000000004191" };
 const template = Buffer.from(syntheticProposalTemplate());
+const cors = { "Access-Control-Allow-Origin": "*" };
+
+const header = (page: Page) => page.locator('[data-page-header="proposals.detail"]');
+const card = (page: Page, id: string) => page.locator(`#main-content [data-block-id="${id}"]`);
+const tile = (page: Page, key: string) => page.locator(`[data-glance="${key}"]`);
+const proposalPage = `/#/proposals/${gala.proposal}`;
 
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
@@ -31,35 +36,63 @@ async function seedProposal() {
   });
 }
 
+// A PDF that says `text` on each of its pages.
+async function pdfSaying(text: string, pages = 1) {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let index = 0; index < pages; index += 1) doc.addPage([612, 792]).drawText(text, { x: 72, y: 700, size: 24, font });
+  return Buffer.from(await doc.save());
+}
+// The proposal with a stored PDF, which draws quicker than a Word file. An
+// uploaded file is served back as it came, by the version in its address.
+async function seedPdfProposal(page: Page, { pages = 2, active = false } = {}) {
+  await seedProposal();
+  const first = await pdfSaying("First version", pages);
+  await browserDb(async (db) => {
+    await db.update(proposalVersions).set({ docx: null, pdf: { key: `proposal/${gala.proposal}/${gala.v1}/proposal.pdf`, fileName: "Gala.pdf", contentType: PDF_TYPE, size: first.length } })
+      .where(eq(proposalVersions.id, gala.v1));
+    await db.update(proposals).set({ active }).where(eq(proposals.id, gala.proposal));
+  });
+  const files = new Map<string, Buffer>();
+  await page.route(/\.storage\.supabase\.co\//, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (route.request().method() === "PUT") {
+      files.set(pathname, route.request().postDataBuffer() ?? Buffer.alloc(0));
+      return route.fulfill({ status: 200, headers: cors });
+    }
+    return route.fulfill({ body: files.get(pathname) ?? first, contentType: PDF_TYPE, headers: cors });
+  });
+}
+// The document loads once its card is in view.
+const showDocument = (page: Page) => card(page, "document").getByLabel("Proposal PDF").scrollIntoViewIfNeeded();
+const drawn = async (page: Page) => {
+  await showDocument(page);
+  await expect(card(page, "document").locator("canvas.proposal-pdf-page").first()).toBeVisible({ timeout: 60_000 });
+};
+
 const loseLead = () =>
   browserDb((db) => db.update(leads).set({ status: "lost", lostReason: "Went elsewhere" }).where(eq(leads.id, leadIdOf(fallGala().id))));
 
-test("a proposal opens on its own page with the PDF, More and its rail; old links land there", async ({ page }) => {
+test("a proposal opens on its own page with its pages drawn as a PDF; old links land there", async ({ page }) => {
   // Laying the .docx out and drawing its pages takes longer than a usual step.
   test.setTimeout(120_000);
   await seedProposal();
   await page.route(/\.storage\.supabase\.co\/.*proposal\/gala\/v1\/proposal\.docx/, (route) =>
-    route.fulfill({ body: template, contentType: DOCX_TYPE, headers: { "Access-Control-Allow-Origin": "*" } }));
+    route.fulfill({ body: template, contentType: DOCX_TYPE, headers: cors }));
   // An old drawer link lands on the page.
   await page.goto(`/#/events/${fallGala().id}?proposal=${gala.proposal}`);
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
   // Every page of the version (a .docx-only one) as a PDF, in the Document card.
-  await expect(main.locator("canvas.proposal-pdf-page").first()).toBeVisible({ timeout: 60_000 });
+  await drawn(page);
   const pdfWidth = await main.locator("canvas.proposal-pdf-page").first().evaluate((canvas) => canvas.getBoundingClientRect().width);
   const areaWidth = await main.locator(".proposal-pdf-pages").evaluate((area) => area.clientWidth);
   expect(pdfWidth).toBeGreaterThan(areaWidth * 0.9);
-  const documentCard = main.locator('[data-block-id="document"]');
+  const documentCard = card(page, "document");
   await expect(documentCard.getByRole("link", { name: "Open PDF" })).toHaveAttribute("target", "_blank");
   await expect(documentCard.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /^blob:/);
   await expect(documentCard.getByTestId("document-pages")).toHaveText(/^Page 1 of \d+$/);
-  // Download is in More.
-  const [download] = await Promise.all([page.waitForEvent("download"), choose(page.getByRole("combobox", { name: "More" }), { label: "Download" })]);
-  expect(download.suggestedFilename()).toBe("Fall gala - Proposal v1.pdf");
-  // The versions list and the Change log are in the rail.
-  await expect(main.getByRole("list", { name: "Versions" })).toContainText("Version 1 (current)");
-  await expect(main.locator('[data-block-id="change-log"]')).toContainText("No changes yet.");
 
   // The event's Proposals card opens the page.
   await page.goto(`/#/events/${fallGala().id}`);
@@ -67,156 +100,42 @@ test("a proposal opens on its own page with the PDF, More and its rail; old link
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
 
   // More › Delete removes it and leaves the page.
-  await choose(page.getByRole("combobox", { name: "More" }), { label: "Delete" });
+  await choose(header(page).getByRole("combobox", { name: "More" }), { label: "Delete" });
   await page.getByRole("button", { name: "Delete proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
 });
 
-test("Edit shows synced event details and priced lines whose totals update as typed", async ({ page }) => {
-  await seedProposal();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const main = page.locator("#main-content");
-  // Edit is on the Proposal details card.
-  const facts = main.locator('[data-block-id="proposal-facts"]');
-  await facts.getByRole("button", { name: "Edit", exact: true }).click();
-  // The event's details, as they are on the event.
-  const details = main.getByRole("region", { name: "Event details" });
-  await expect(details.getByLabel("Guests")).toHaveValue("120");
-  await expect(details.getByLabel("Event name")).toHaveValue("Fall gala");
-  // 3 × $25.00 and 1 × $100.00.
-  const lines = main.getByRole("region", { name: "Line items" });
-  await lines.getByRole("button", { name: "Add line" }).click();
-  await lines.getByLabel("Name for line 1").fill("Short rib");
-  await lines.getByLabel("Quantity for Short rib").fill("3");
-  await lines.getByLabel("Unit price for Short rib").fill("25.00");
-  await lines.getByRole("button", { name: "Add line" }).click();
-  await lines.getByLabel("Name for line 2").fill("Chef station");
-  await expect(lines.getByText("No price (counts as $0)")).toBeVisible();
-  await lines.getByLabel("Unit price for Chef station").fill("100");
-  await expect(lines.getByLabel("Total for Short rib")).toHaveText("$75.00");
-  await expect(lines.getByLabel("Total for Chef station")).toHaveText("$100.00");
-  await expect(lines.getByLabel("Subtotal")).toHaveText("$175.00");
-  await expect(lines.getByLabel("Total", { exact: true })).toHaveText("$175.00");
-  // A percentage row on the subtotal.
-  await lines.getByRole("button", { name: "Add percentage (tax, fee)" }).click();
-  await lines.getByLabel("Name for percentage row 1").fill("Sales tax");
-  await lines.getByLabel("Percent for Sales tax").fill("10");
-  await expect(lines.getByLabel("Amount for Sales tax")).toHaveText("$17.50");
-  await expect(lines.getByLabel("Total", { exact: true })).toHaveText("$192.50");
-  // Cancel goes back to the PDF view without saving.
-  await facts.getByRole("button", { name: "Cancel" }).click();
-  await answerDialog(page, "Discard");
-  await expect(main.getByRole("region", { name: "Line items" })).toHaveCount(0);
-  await expect(main.getByLabel("Proposal PDF")).toBeVisible();
-});
-
-test("a Lost lead's proposal refuses Upload and says why", async ({ page }) => {
-  await seedProposal();
-  await loseLead();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  await page.locator('[data-block-id="versions"]').getByRole("button", { name: "Upload", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "This proposal's lead is Lost, so it takes no new versions." })).toBeVisible();
-});
-
-const second = "f0000000-0000-4000-8000-000000000611";
-const v3 = "a0000000-0000-4000-8000-000000006113";
-async function seedOptionA({ beo = false } = {}) {
-  await seedProposal();
-  await browserDb(async (db) => {
-    await db.update(proposals).set({ active: true }).where(eq(proposals.id, gala.proposal));
-    await db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal" });
-    if (beo) {
-      await db.insert(proposalVersions).values({ id: v3, proposalId: gala.proposal, number: 3, status: "ready", completedAt: new Date(),
-        docx: { key: "proposal/gala/v3/proposal.docx", fileName: "Gala v3.docx", contentType: DOCX_TYPE, size: template.length } });
-      await db.insert(beos).values({ eventId: fallGala().id, sourceProposalId: gala.proposal, sourceVersionId: v3 });
-    }
-  });
-}
-
-test("the proposal page in Option A: no status, Active proposal or Make active, More, no old cards, rail order", async ({ page }) => {
+test("the proposal page has At a glance, Notes and the Document, one under another, and no status", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedOptionA();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const main = page.locator("#main-content");
-  await expect(main.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
-  // A proposal has no status of its own: none in the header, the glance or the details.
+  await seedPdfProposal(page, { active: true });
+  await page.goto(proposalPage);
+  await drawn(page);
+  const cards = await page.locator("#main-content .page-grid .grid-line > [data-block-id]").evaluateAll((nodes) =>
+    nodes.map((node) => ({ id: node.getAttribute("data-block-id"), left: Math.round(node.getBoundingClientRect().left) })));
+  expect(cards.map(({ id }) => id)).toEqual(["at-a-glance", "notes", "document"]);
+  expect(new Set(cards.map(({ left }) => left)).size).toBe(1);
+  // At a glance is its tiles alone: its heading is for screen readers, and nothing folds.
+  await expect(card(page, "at-a-glance").getByRole("heading")).toHaveClass("sr-only");
+  await expect(card(page, "at-a-glance").getByRole("button", { name: /collapse|expand/i })).toHaveCount(0);
+  // A proposal has no status of its own.
   await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
-  for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles", '[data-block-id="proposal-facts"]'])
-    await expect(page.locator(`${part} .status-pill`)).toHaveCount(0);
-  await expect(main.locator('[data-block-id="proposal-facts"]').getByText("Status", { exact: true })).toHaveCount(0);
-  await expect(main.getByText(/\bStage\b/)).toHaveCount(0);
-  // The glance: Event, Client, Total, Version and BEO.
-  await expect(main.locator(".glance-tile small")).toHaveText(["Event", "Client", "Total", "Version", "BEO"]);
-  await expect(main.locator('[data-glance="currentVersion"]')).toContainText("★ Active proposal");
-  // The active proposal wears the badge.
-  await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
-  // More lists every action; In the record header's order.
-  await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "More" }))).toEqual(
-    ["Print", "Download", "Upload new version", "New from template", "Delete"]);
-  // No Review, Stage history or Stage and booking card.
-  for (const id of ["review", "history", "workflow"]) await expect(main.locator(`[data-block-id="${id}"]`)).toHaveCount(0);
-  // The rail is Event, Client, Versions and Change log, beside the wide column.
-  const box = async (id: string) => (await main.locator(`[data-block-id="${id}"]`).first().boundingBox())!;
-  const [documentBox, event, client, versions, log] = await Promise.all(["document", "event", "client", "versions", "change-log"].map(box));
-  expect(event.x).toBeGreaterThan(documentBox.x + documentBox.width - 1);
-  expect(event.y).toBeLessThan(client.y);
-  expect(client.y).toBeLessThan(versions.y);
-  expect(versions.y).toBeLessThan(log.y);
-  // The editor open at 1280×800: the header and glance aren't crowded.
-  await startEditing(page);
-  await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
-  await expectNoCrowding(page.locator(".glance-tiles"));
-  await cancelEditing(page);
-
-  // Another proposal of the event offers Make active, which moves the badge.
-  await page.goto(`/#/proposals/${second}`);
-  await expect(page.getByTestId("active-proposal-badge")).toHaveCount(0);
-  await page.getByRole("button", { name: "Make Buffet proposal the active proposal" }).click();
-  await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  await expect(page.getByRole("button", { name: "Make Gala proposal the active proposal" })).toBeVisible();
+  await expect(page.locator("#main-content .status-pill")).toHaveCount(0);
+  // Its Active mark is beside the title.
+  await expect(header(page).getByTestId("active-proposal-badge")).toHaveText("Active proposal");
 });
 
-test("a BEO built from v3 shows on the tile, and Documents › BEO opens it", async ({ page }) => {
+test("the header has Documents and More, and More has Upload new version and Delete", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await seedOptionA({ beo: true });
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  // The BEO, and the version it was built from.
-  const tile = page.locator('[data-glance="beo"]');
-  await expect(tile.getByRole("link", { name: "Fall gala" })).toBeVisible();
-  await expect(tile).toContainText("built from v3");
-  await startEditing(page);
-  await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
-  await expectNoCrowding(page.locator(".glance-tiles"));
-  await cancelEditing(page);
-  // Open BEO is gone from the header; Documents covers it.
-  await expect(page.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
-  await choose(page.locator('[data-page-header="proposals.detail"]').getByRole("combobox", { name: "Documents" }), "beo");
-  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]{36}$`));
-  await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
-});
-
-// The record header rule. Edit, Documents and More; Documents is the
-// event's menu, with this proposal marked when it is the active one.
-test("the header shows Edit, Documents and More; Documents opens the BEO, whose Documents leads back", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedOptionA({ beo: true });
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const header = page.locator('[data-page-header="proposals.detail"]');
-  await expect(header.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
-  const actions = await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
-  expect(actions).toEqual(["proposal-page.edit-document", "events.docs.menu", "record-header.more"]);
-  // Edit opens the proposal editor.
-  await expect(header.getByRole("link", { name: "Edit", exact: true })).toHaveAttribute("href", `#/proposals/${gala.proposal}/edit`);
-  await expect(header.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
-  await expect(header.getByRole("button", { name: "Print", exact: true })).toHaveCount(0);
-  // The editor open at 1280×800: the header doesn't crowd.
-  await startEditing(page);
-  await expectNoCrowding(header);
-  await cancelEditing(page);
+  await seedPdfProposal(page, { active: true });
+  await browserDb((db) => db.insert(beos).values({ eventId: fallGala().id }));
+  await page.goto(proposalPage);
+  await expect(header(page).getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
+  const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
+  expect(actions).toEqual(["events.docs.menu", "record-header.more"]);
+  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload new version", "Delete"]);
   // This page's entry is marked and stays put.
-  const documents = header.getByRole("combobox", { name: "Documents", exact: true });
+  const documents = header(page).getByRole("combobox", { name: "Documents", exact: true });
   await documents.click();
   const current = page.getByRole("listbox", { name: "Documents" }).locator('[role="option"][data-value="proposal"]');
   await expect(current).toHaveAttribute("aria-selected", "true");
@@ -227,6 +146,243 @@ test("the header shows Edit, Documents and More; Documents opens the BEO, whose 
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]{36}$`));
   await choose(page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "Documents", exact: true }), "proposal");
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
+});
+
+test("Make active moves the Active mark to another proposal of the lead", async ({ page }) => {
+  const second = "f0000000-0000-4000-8000-000000000611";
+  await seedPdfProposal(page, { active: true });
+  await browserDb((db) => db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal" }));
+  await page.goto(`/#/proposals/${second}`);
+  await expect(page.getByTestId("active-proposal-badge")).toHaveCount(0);
+  await page.getByRole("button", { name: "Make Buffet proposal the active proposal" }).click();
+  await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
+  await page.goto(proposalPage);
+  await expect(page.getByRole("button", { name: "Make Gala proposal the active proposal" })).toBeVisible();
+});
+
+test("the glance shows the event, client, date, venue and guests, and the BEO built from it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedPdfProposal(page, { active: true });
+  const venue = await browserDb(async (db) => {
+    const [made] = await db.insert(venues).values({ name: "Maple Hall", address: "1 Old Road, Springfield" }).returning();
+    await db.update(events).set({ venueId: made.id }).where(eq(events.id, fallGala().id));
+    await db.insert(beos).values({ eventId: fallGala().id, sourceProposalId: gala.proposal, sourceVersionId: gala.v1 });
+    return made;
+  });
+  await page.goto(proposalPage);
+  await expect(page.locator(".glance-tile small")).toHaveText(["Event", "Client", "Date", "Venue", "Guests", "BEO"]);
+  await expect(tile(page, "event").getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `#/events/${fallGala().id}`);
+  await expect(tile(page, "client").getByRole("link", { name: juniper().name })).toHaveAttribute("href", `#/clients/${juniper().id}`);
+  await expect(tile(page, "client").locator(".document-fact-line").nth(0)).toHaveText(/202.{0,2}555.{0,2}0101/);
+  await expect(tile(page, "client").locator(".document-fact-line").nth(1)).toHaveText("olivia@juniper.example");
+  await expect(tile(page, "client")).not.toContainText(/Organization|Person/);
+  await expect(tile(page, "date")).toContainText(/Nov\w* 14/);
+  await expect(tile(page, "date")).toContainText("6:00 PM");
+  await expect(tile(page, "venue").getByRole("link", { name: "Maple Hall" })).toHaveAttribute("href", `#/venues/${venue.id}`);
+  await expect(tile(page, "venue")).toContainText("100 Garden Way, Arlington, VA");
+  await expect(tile(page, "guests")).toContainText("120");
+  await expect(tile(page, "beo").getByRole("link", { name: "Fall gala" })).toBeVisible();
+  await expect(tile(page, "beo")).toContainText("built from v1");
+
+  // With no venue, only the address; with neither, Not set.
+  await browserDb((db) => db.update(events).set({ venueId: null }).where(eq(events.id, fallGala().id)));
+  await page.reload();
+  await expect(tile(page, "venue")).toHaveText(/^\s*Venue\s*100 Garden Way, Arlington, VA\s*$/);
+  await browserDb((db) => db.update(events).set({ address: "" }).where(eq(events.id, fallGala().id)));
+  await page.reload();
+  await expect(tile(page, "venue")).toHaveText(/^\s*Venue\s*Not set\s*$/);
+});
+
+test("with no event yet the glance reads the lead", async ({ page }) => {
+  const sol = leadFixture({ name: "Sol Sample", status: "pitching", eventDate: "2026-12-05", guestCount: 80, location: "12 Example Lane" });
+  await seedLeads([sol]);
+  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: sol.id, title: "Winter dinner" }));
+  await page.goto(proposalPage);
+  await expect(tile(page, "event")).toHaveText(/^\s*Event\s*None yet\s*$/);
+  await expect(tile(page, "client")).toContainText("Sol Sample");
+  await expect(tile(page, "date")).toContainText(/Dec\w* 5/);
+  await expect(tile(page, "venue")).toContainText("12 Example Lane");
+  await expect(tile(page, "guests")).toContainText("80");
+  await expect(tile(page, "beo")).toContainText("Available from Closing");
+});
+
+test("the Document card edits, opens and prints the proposal", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Printing is the same on every viewport.");
+  await seedPdfProposal(page);
+  await stubPdfFramePrint(page);
+  await page.goto(proposalPage);
+  await drawn(page);
+  const documentCard = card(page, "document");
+  await expect(documentCard.getByTestId("document-pages")).toHaveText("Page 1 of 2");
+  await expect(documentCard.locator("canvas.proposal-pdf-page")).toHaveCount(2);
+  const link = documentCard.getByRole("link", { name: "Open PDF", exact: true });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("href", /^blob:/);
+  // Print prints in place, with no new tab.
+  const opened = watchNewPages(page);
+  await documentCard.getByRole("button", { name: "Print", exact: true }).click();
+  await expectPdfPrinted(page);
+  expect(opened).toEqual([]);
+  // Edit opens the proposal editor.
+  await documentCard.getByRole("link", { name: "Edit", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
+});
+
+// Pressed before the PDF is there, Open PDF and Print say that they are waiting
+// and carry on by themselves.
+test("Open PDF and Print pressed early wait for the PDF", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Printing is the same on every viewport.");
+  await seedPdfProposal(page);
+  const pdf = await pdfSaying("Held back");
+  let release: () => void = () => {};
+  const held = new Promise<void>((done) => { release = done; });
+  await page.route(/\.storage\.supabase\.co\//, async (route) => {
+    await held;
+    await route.fulfill({ body: pdf, contentType: PDF_TYPE, headers: cors });
+  });
+  await stubPdfFramePrint(page);
+  await page.goto(proposalPage);
+  const documentCard = card(page, "document");
+  await documentCard.getByRole("button", { name: "Print", exact: true }).click();
+  await expect(documentCard.getByText("The document prints as soon as it's ready.")).toBeVisible();
+  const [tab] = await Promise.all([page.waitForEvent("popup"), documentCard.getByRole("button", { name: "Open PDF", exact: true }).click()]);
+  await expect(tab.getByRole("status")).toHaveText("The PDF opens here as soon as it's ready.");
+  await expect(documentCard.getByText("The PDF opens in its new tab as soon as it's ready.")).toBeVisible();
+  release();
+  await expectPdfPrinted(page);
+  await expect(documentCard.getByRole("link", { name: "Open PDF", exact: true })).toHaveAttribute("href", /^blob:/);
+  await expect(documentCard.getByText("as soon as it's ready.")).toHaveCount(0);
+});
+
+test("uploading a new version shows it in the Document card and keeps the older one", async ({ page }) => {
+  await seedPdfProposal(page);
+  await page.goto(proposalPage);
+  await showDocument(page);
+  await expect(card(page, "document").getByTestId("document-pages")).toHaveText("Page 1 of 2");
+  await page.getByLabel("Upload version (.docx or PDF)").setInputFiles({ name: "Gala new.pdf", mimeType: PDF_TYPE, buffer: await pdfSaying("Second version", 3) });
+  await expect(card(page, "document").getByTestId("document-pages")).toHaveText("Page 1 of 3", { timeout: 30_000 });
+  await expect(card(page, "document").locator("canvas.proposal-pdf-page")).toHaveCount(3);
+  const versions = await browserDb((db) => db.select({ number: proposalVersions.number, status: proposalVersions.status }).from(proposalVersions)
+    .where(eq(proposalVersions.proposalId, gala.proposal)).orderBy(proposalVersions.number));
+  expect(versions).toEqual([{ number: 1, status: "ready" }, { number: 2, status: "ready" }]);
+});
+
+test("with no version yet the Document card offers Edit, Upload new version and New from template", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
+  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }));
+  await page.goto(proposalPage);
+  const documentCard = card(page, "document");
+  await expect(documentCard.getByText("No version yet.")).toBeVisible();
+  await expect(documentCard.getByRole("button", { name: "Upload new version", exact: true })).toBeVisible();
+  await expect(documentCard.getByRole("link", { name: "New from template", exact: true })).toHaveAttribute("href", `#/proposals/${gala.proposal}/edit?new=template`);
+  // There is no document yet to open or print.
+  await expect(documentCard.getByText("Open PDF")).toHaveCount(0);
+  await expect(documentCard.getByRole("button", { name: "Print", exact: true })).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(documentCard);
+  await cancelEditing(page);
+  // Edit opens the structured editor, filled from the event and the default template.
+  await documentCard.getByRole("link", { name: "Edit", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
+  const main = page.locator("#main-content");
+  await expect(main.getByText("Nothing to edit yet")).toHaveCount(0);
+  await expect(main.locator(".structured-editor")).toContainText("Fall gala", { timeout: 15_000 });
+  await startEditing(page);
+  await expectNoCrowding(page.locator('[data-page-header="proposals.editor"] .page-header-right'));
+  await cancelEditing(page);
+});
+
+databaseTest("someone who can't change proposals sees no Edit, Upload new version or Delete", async ({ page }) => {
+  await seedPdfProposal(page);
+  await browserDb(async (db) => {
+    await db.delete(rolePermissions).where(and(eq(rolePermissions.role, "sales_manager"), eq(rolePermissions.area, "proposals")));
+    await db.insert(rolePermissions).values({ role: "sales_manager", area: "proposals", level: "read" });
+  });
+  await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "sales_manager")!.id });
+  await page.goto(proposalPage);
+  await expect(page.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
+  await expect(card(page, "document").getByRole("button", { name: "Print", exact: true })).toBeVisible();
+  await expect(page.locator("#main-content").getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toHaveCount(0);
+});
+
+test("a Lost lead's proposal has no Edit, and Upload new version says why it is off", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedPdfProposal(page);
+  await loseLead();
+  await page.goto(proposalPage);
+  await drawn(page);
+  await expect(card(page, "document").getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+  await header(page).getByRole("combobox", { name: "More" }).click();
+  const list = page.getByRole("listbox").last();
+  const upload = list.getByRole("option", { name: "Upload new version" });
+  await expect(upload).toHaveAttribute("aria-disabled", "true");
+  await expect(upload).toHaveAttribute("title", "This proposal's lead is Lost, so it takes no new versions.");
+  // Items that can be chosen carry no tooltip.
+  await expect(list.getByRole("option", { name: "Delete" })).not.toHaveAttribute("title", /./);
+  await page.keyboard.press("Escape");
+});
+
+test("a layout saved with the old cards opens with the three cards and no empty row", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedPdfProposal(page);
+  await browserDb((db) => db.insert(uiLayout).values({
+    pageKey: "proposals.detail",
+    layout: rowsDoc([
+      row([10000], 1000),
+      row([6667, 3333], 9000, { stacks: [
+        { x: 0, w: 1, rows: [stackRow([10000], 2000), stackRow([10000], 5000), stackRow([10000], 2000)] },
+        { x: 1, w: 1, rows: [stackRow([10000], 2000), stackRow([10000], 2000), stackRow([10000], 2500), stackRow([10000], 2500)] },
+      ] }),
+    ], [
+      builtin("at-a-glance", 0, 0),
+      stacked("notes", 1, 0, 0), stacked("document", 1, 0, 1), stacked("proposal-facts", 1, 0, 2),
+      stacked("event", 1, 1, 0), stacked("client", 1, 1, 1), stacked("versions", 1, 1, 2), stacked("change-log", 1, 1, 3),
+    ]),
+  }));
+  await page.goto(proposalPage);
+  await drawn(page);
+  const cards = await page.locator("#main-content .page-grid [data-block-id]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-block-id")));
+  expect(cards).toEqual(["at-a-glance", "notes", "document"]);
+  // Every row left holds a card.
+  const empty = await page.locator("#main-content .page-grid .grid-line").evaluateAll((lines) => lines.filter((line) => !line.querySelector("[data-block-id]")).length);
+  expect(empty).toBe(0);
+});
+
+test("the proposal page stacks on a phone, with its buttons in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedPdfProposal(page);
+  await page.goto(proposalPage);
+  await drawn(page);
+  const documentCard = card(page, "document");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  for (const control of [
+    header(page).getByRole("combobox", { name: "Documents", exact: true }),
+    header(page).getByRole("combobox", { name: "More", exact: true }),
+    documentCard.getByRole("link", { name: "Edit", exact: true }),
+    documentCard.getByRole("link", { name: "Open PDF", exact: true }),
+    documentCard.getByRole("button", { name: "Print", exact: true }),
+  ]) {
+    await control.scrollIntoViewIfNeeded();
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await expectNoCrowding(page.locator(".glance-tiles"));
+  await expectNoCrowding(documentCard.locator(".section-heading").first());
+});
+
+test("the proposal page isn't crowded at 1280×800 with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedPdfProposal(page);
+  await page.goto(proposalPage);
+  await drawn(page);
+  await startEditing(page);
+  await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
+  await expectNoCrowding(page.locator(".glance-tiles"));
+  await expectNoCrowding(card(page, "document").locator(".section-heading").first());
+  await cancelEditing(page);
 });
 
 test("moving a lead to Closing asks only for a payment method, shown on its event and pre-selected for a payment", async ({ page }) => {
@@ -269,6 +425,7 @@ test("shows the loading indicator until the proposal's PDF is drawn", async ({ p
     await route.fulfill({ body: template, contentType: DOCX_TYPE, headers: { "Access-Control-Allow-Origin": "*" } });
   });
   await page.goto(`/#/proposals/${gala.proposal}`);
+  await showDocument(page);
   const view = page.getByLabel("Proposal PDF");
   const status = view.getByRole("status", { name: "Loading records" });
   await expect(status).toHaveText("Loading proposal…");
@@ -280,104 +437,4 @@ test("shows the loading indicator until the proposal's PDF is drawn", async ({ p
   await expect(status).toHaveCount(0);
   await expect(view).toHaveAttribute("aria-busy", "false");
   await expect(page.locator("[data-loading-bar]")).toHaveCount(0);
-});
-
-// Print opens the print dialog over the proposal page with the
-// version's PDF, from a blob: URL in a hidden frame; no new tab or window.
-// Print is in More, greyed out and with a spinner beside More while
-// the PDF is fetched.
-test("Print prints the proposal's PDF in place, spinning while it is fetched", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Printing is the same on every viewport; the editor is desktop.");
-  await seedProposal();
-  const doc = await PDFDocument.create();
-  doc.addPage([612, 792]);
-  const pdf = Buffer.from(await doc.save());
-  await browserDb((db) => db.update(proposalVersions).set({ pdf: { key: "proposal/gala/v1/proposal.pdf", fileName: "Gala.pdf", contentType: "application/pdf", size: pdf.length } }).where(eq(proposalVersions.id, gala.v1)));
-  let release: () => void = () => {};
-  const held = new Promise<void>((done) => { release = done; });
-  await page.route(/\.storage\.supabase\.co\/.*proposal\/gala\/v1\/proposal\.pdf/, async (route) => {
-    await held;
-    await route.fulfill({ body: pdf, contentType: "application/pdf", headers: { "Access-Control-Allow-Origin": "*" } });
-  });
-  await stubPdfFramePrint(page);
-  const opened = watchNewPages(page);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const header = page.locator('[data-page-header="proposals.detail"]');
-  const more = header.getByRole("combobox", { name: "More", exact: true });
-  // The header with the editor open at 1280×800 (agents workflow §4.3).
-  await startEditing(page);
-  await expect(more).toBeVisible();
-  await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
-  await cancelEditing(page);
-  await choose(more, { label: "Print" });
-  await expect(header.locator(".record-more .loading-spinner")).toBeVisible();
-  await more.click();
-  await expect(page.getByRole("listbox", { name: "More" }).getByRole("option", { name: "Print", exact: true })).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("Escape");
-  release();
-  await expectPdfPrinted(page);
-  await expect(header.locator(".record-more .loading-spinner")).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
-  expect(opened).toEqual([]);
-});
-
-// The header's Edit (was Edit document) on a proposal
-// with no version opens the structured editor, filled from the event and the
-// default template.
-test("Edit on a proposal with no version opens the editor from the default template", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
-  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }));
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const main = page.locator("#main-content");
-  await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
-  await expect(main.getByText("Nothing to edit yet")).toHaveCount(0);
-  // Filled from the event.
-  await expect(main.locator(".structured-editor")).toContainText("Fall gala", { timeout: 15_000 });
-  await startEditing(page);
-  await expectNoCrowding(page.locator('[data-page-header="proposals.editor"] .page-header-right'));
-  await cancelEditing(page);
-});
-
-// A greyed-out More item says why, as its tooltip.
-test("disabled More items explain themselves", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedProposal();
-  await loseLead();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  await page.getByRole("combobox", { name: "More" }).click();
-  const list = page.getByRole("listbox").last();
-  const upload = list.getByRole("option", { name: "Upload new version" });
-  await expect(upload).toHaveAttribute("aria-disabled", "true");
-  await expect(upload).toHaveAttribute("title", "This proposal's lead is Lost, so it takes no new versions.");
-  // Items that can be chosen carry no tooltip.
-  await expect(list.getByRole("option", { name: "Download" })).not.toHaveAttribute("title", /./);
-  await page.keyboard.press("Escape");
-});
-
-// In Edit, a time's hour, minute and AM/PM stay on one line at 1280px.
-test("the event's time boxes stay on one line in Edit", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedProposal();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  const main = page.locator("#main-content");
-  await main.locator('[data-block-id="proposal-facts"]').getByRole("button", { name: "Edit", exact: true }).click();
-  const details = main.getByRole("region", { name: "Event details" });
-  for (const name of ["Start time", "End time"]) {
-    const time = details.getByRole("group", { name, exact: true });
-    const boxes = await Promise.all([time.locator(".time-input__hour"), time.locator(".time-input__minute"), time.locator(".time-input__period")]
-      .map(async (box) => (await box.boundingBox())!));
-    // One line: every box starts within the first one's height.
-    for (const box of boxes) expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(boxes[0].height);
-  }
-  await expectNoCrowding(details.locator(".info-item-inputs").filter({ has: page.locator(".time-input") }));
-});
-
-// The Client card counts every event of the client, not only past ones.
-test("the Client card counts the client's events", async ({ page }) => {
-  await seedProposal();
-  await page.goto(`/#/proposals/${gala.proposal}`);
-  await expect(page.locator('[data-block-id="client"]')).toContainText("1 event");
 });

@@ -189,7 +189,7 @@ function blocksOf(lines: Line[], rules: PdfRule[], body: number, out: Omit<PdfLa
 }
 
 // The blocks of every page, a page at a time: each `yield` is a place where a
-// caller may let the browser answer (inSteps in proposal-pdf.ts). Page
+// caller may let the browser answer (inSteps in documents/export/steps.ts). Page
 // furniture is left out; with `keepRepeated` each different repeated line is
 // kept once, marked, at the top or the bottom of its page.
 export function* pdfLayoutSteps(pages: PdfPageLayout[], { keepRepeated = false } = {}): Generator<void, PdfLayoutBlock[]> {

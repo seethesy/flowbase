@@ -192,8 +192,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => activateProposal(db, actor, c.env ?? {}, id)));
   });
-  // Save on the proposal page's Edit fields makes a new version from
-  // the template with the priced lines.
+  // A new version from the template with the priced lines.
   routes.post("/:id/generate", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     const input = await parseBody(c, proposalGenerateSchema);

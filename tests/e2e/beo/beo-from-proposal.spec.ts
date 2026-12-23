@@ -42,14 +42,16 @@ test("Generate BEO makes the event's BEO and opens it; then the field links to i
   release();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/`));
   expect(presses).toBe(1);
-  await expect(page.getByText("From proposal: Gala proposal v3")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
   const beoUrl = page.url().replace(/^[^#]*#/, "");
 
   await page.goto(`/#/proposals/${ids.proposal}`);
   await expect(field(page).getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `#${beoUrl}`);
   await expect(field(page)).toContainText("built from v3");
   await expect(field(page).getByRole("button")).toHaveCount(0);
-  expect(await browserDb((db) => db.select().from(beos).where(eq(beos.eventId, fallGala().id)))).toHaveLength(1);
+  // One BEO, made from the proposal's version.
+  const made = await browserDb((db) => db.select({ proposal: beos.sourceProposalId, version: beos.sourceVersionId }).from(beos).where(eq(beos.eventId, fallGala().id)));
+  expect(made).toEqual([{ proposal: ids.proposal, version: ids.version }]);
 });
 
 test("a BEO someone else made meanwhile shows in the field, and none is made over it", async ({ page }) => {

@@ -339,7 +339,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   ));
   // Where the document comes from: the phone's header and the desktop's crumbs.
   const made = pdfId ? <T id="structured-editor.head.imported">Imported from a PDF</T> : <T id="structured-editor.head.new">New from template</T>;
-  const original = beside && pdf && <PdfBeside eventTitle={context.eventTitle} version={pdf} />;
+  const original = beside && pdf && <PdfBeside version={pdf} />;
   if (phone)
     return (
       <div ref={setFrame} className={`structured-editor structured-editor--phone${readOnly ? " is-read-only" : ""}`}>

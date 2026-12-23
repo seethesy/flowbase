@@ -23,6 +23,10 @@ export type ResourceOptions<T = unknown> = {
   // past it is shown again. Nothing runs while the page is hidden or after the
   // screen unmounts.
   expiresAt?: (data: T) => string | null | undefined;
+  // A copy already known to be out of date when the screen opens isn't shown: the
+  // screen loads as if there were none. Without it such a copy shows until the
+  // answer replaces it.
+  skipOutdated?: boolean;
 };
 
 // Renew expiring data this long before it expires, so a link is never handed
@@ -97,6 +101,13 @@ export function useResource<T>(
     },
     queryClient,
   );
+  const opened = useRef<{ hash: string; outdated: number | null }>({ hash: "", outdated: null });
+  if (opened.current.hash !== hash) {
+    const state = options.skipOutdated ? queryClient.getQueryState(key) : undefined;
+    opened.current = { hash, outdated: state?.isInvalidated ? state.dataUpdatedAt : null };
+  }
+  // When the load fails, the copy there is shows after all.
+  const skipped = !query.isError && query.dataUpdatedAt === opened.current.outdated;
   useRenewal(expiresAt ? hash : null, query.dataUpdatedAt, options.enabled !== false, () => renewIn(query.data), (loadedAt) => {
     // Another screen on the same data renewed it already, or is renewing it.
     const state = queryClient.getQueryState(key);
@@ -106,12 +117,12 @@ export function useResource<T>(
   });
   const unwrap = (stored: unknown) =>
     stored === nothing ? undefined : (stored as T | undefined);
-  const data = isRefused(query.error) ? undefined : unwrap(query.data);
+  const data = isRefused(query.error) || skipped ? undefined : unwrap(query.data);
   const shownChange = shownRefresh(hash, query.isPlaceholderData);
   // `loading` is only the first load (nothing to show yet); loading
   // again with data on screen (a reload, a kept previous result) is
   // `refreshing`, so a screen keeps what it shows instead of a spinner.
-  const shown = query.data !== undefined;
+  const shown = query.data !== undefined && !skipped;
   // The failed load's HTTP status and request reference, so a record
   // page can tell "you can't open this" (403) from other errors.
   // A failed background refetch keeps the data and shows nothing.

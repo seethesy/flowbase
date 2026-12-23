@@ -815,7 +815,7 @@ export function splitSharedTable<D extends Pick<LayoutDoc, "tables">>(doc: D, pa
 export const controlColumns = new Set(["actions"]);
 
 // Record pages: the page's record source ("This record" for cards) and its
-// field-box cards.
+// field-box cards (the proposal page has none).
 export const recordPages: Record<string, { source: SourceKey; fieldCards: string[] }> = {
   "events.detail": { source: "events", fieldCards: ["event-facts"] },
   "events.operations": { source: "events", fieldCards: ["event-facts"] },
@@ -824,7 +824,7 @@ export const recordPages: Record<string, { source: SourceKey; fieldCards: string
   "vendors.detail": { source: "vendors", fieldCards: ["vendor-facts"] },
   "staff.detail": { source: "staff", fieldCards: ["staff-facts"] },
   "inventory.detail": { source: "inventory", fieldCards: ["item-facts"] },
-  "proposals.detail": { source: "proposals", fieldCards: ["proposal-facts"] },
+  "proposals.detail": { source: "proposals", fieldCards: [] },
 };
 
 // Settings form grids have field boxes but no record source or generic record

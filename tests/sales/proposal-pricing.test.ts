@@ -5,13 +5,11 @@ import {
   parseDollars,
   parsePercent,
   parseQuantity,
-  pricedFromMapping,
   pricingOf,
   pricingTotals,
   proposalGenerateSchema,
 } from "../../shared/proposal-pricing";
 import { legacyProposalRedirect, proposalPath } from "../../shared/proposals";
-import { draftTotals, lineDraftsOf, percentRowsOf, pricedLinesOf } from "../../src/features/sales/proposal-edit-fields";
 
 // Priced line items with automatic totals; percentage rows.
 describe("proposal pricing", () => {
@@ -56,25 +54,7 @@ describe("proposal pricing", () => {
     expect(parsePercent("101")).toBeUndefined();
   });
 
-  it("totals the lines as typed and checks them before Save", () => {
-    const drafts = lineDraftsOf([
-      { id: "a", kind: "menu", section: "Mains", name: "Short rib", notes: "", quantity: 3, unitPriceCents: 2500 },
-      { id: "b", kind: "service", section: "", name: "Chef station", notes: "", quantity: 1, unitPriceCents: 10000 },
-    ]);
-    expect(drafts[0]).toMatchObject({ quantity: "3", price: "25.00" });
-    expect(draftTotals(drafts).totalCents).toBe(17500);
-    expect(pricedLinesOf(drafts).lines.map((one) => one.unitPriceCents)).toEqual([2500, 10000]);
-    expect(pricedLinesOf([{ ...drafts[0], price: "lots" }]).error).toContain("Enter a price");
-    expect(pricedLinesOf([{ ...drafts[0], name: " " }]).error).toContain("needs a name");
-    expect(percentRowsOf([{ id: "t", label: "Tax", percent: "" }]).error).toContain("percentage");
-  });
-
-  it("starts from the reviewed mapping's lines, unpriced", () => {
-    expect(pricedFromMapping([{ id: "x", kind: "rental", section: "", name: "Chairs", notes: "", quantity: 100, sourceBlockId: null, catalogId: null, notTracked: false }]))
-      .toEqual([{ id: "x", kind: "rental", section: "", name: "Chairs", notes: "", quantity: 100, unitPriceCents: null }]);
-  });
-
-  it("validates the Save body", () => {
+  it("validates the priced lines of a new version", () => {
     expect(proposalGenerateSchema.safeParse({ lines: [{ id: "a", kind: "menu", name: "", quantity: 1, unitPriceCents: 1 }] }).success).toBe(false);
     expect(proposalGenerateSchema.safeParse({ lines: [], percentRows: [{ id: "t", label: "Tax", percent: 150 }] }).success).toBe(false);
     expect(proposalGenerateSchema.parse({ lines: [] })).toEqual({ lines: [], percentRows: [], confirmReplace: false });

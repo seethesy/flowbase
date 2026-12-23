@@ -5,15 +5,13 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
-import { choose } from "../dropdown";
-import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
 
-// The printed BEO: its sections in order, contacts by role, and Print over the
-// BEO page. The print view draws the pages that the PDF has.
+// The printed BEO: its sections in order and contacts by role. The print view
+// draws the pages that the PDF has.
 
 const seedBeo = async () => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  return browserDb(async (db) => {
+  await browserDb(async (db) => {
     const [beo] = await db
       .insert(s.beos)
       .values({ eventId: fallGala().id, components: "food, drinks, staffing", setupStart: "15:00", setupEnd: "17:00", additionalNotes: "Synthetic: bring extra ice" })
@@ -23,7 +21,6 @@ const seedBeo = async () => {
     // A pull line, printed under its location with its Unload area.
     const [pull] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();
     await db.insert(s.pullListLines).values({ pullListId: pull.id, list: "rental", name: "Synthetic chafers", quantity: 4, unload: "buffet", status: "loaded" });
-    return beo;
   });
 };
 
@@ -44,22 +41,6 @@ test("the print view shows every part of the BEO in order", async ({ page }) => 
   const text = lines.join(" ");
   for (const part of ["food, drinks, staffing", "3:00 PM–5:00 PM", "Ballroom", "Strip linens", "Synthetic chafers", "buffet", "Synthetic: bring extra ice", "olivia@juniper.example"])
     expect(text).toContain(part);
-});
-
-// Print opens the print dialog over the page, with the PDF drawn in the browser;
-// no new tab, no print page.
-test("Print on the BEO's page prints its PDF in place", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Printing is the same on every viewport.");
-  const beo = await seedBeo();
-  await stubPdfFramePrint(page);
-  const opened = watchNewPages(page);
-  await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
-  await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
-  // Print is under the header's More.
-  await choose(page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print" });
-  await expectPdfPrinted(page);
-  await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}$`));
-  expect(opened).toEqual([]);
 });
 
 test("a phone-sized print view does not overflow", async ({ page }) => {

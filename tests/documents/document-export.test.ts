@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { beoFileName, proposalFileName, safeFileName } from "../../src/features/documents/export/file-names";
 
-// Download names, and proposal downloads that fetch only the stored
+// Download names, and the PDF of a proposal version, which fetches only the stored
 // file (no paid or server-side conversion).
 
 vi.mock("../../src/features/documents/export/html-pdf", () => ({
   docxToPdf: vi.fn(async () => new Blob(["%PDF-made-in-browser"], { type: "application/pdf" })),
 }));
-const { proposalExport } = await import("../../src/features/documents/export/proposal-export");
+const { proposalPdf } = await import("../../src/features/sales/proposal-pdf-view");
 const { docxToPdf } = await import("../../src/features/documents/export/html-pdf");
 
 // The fetched file is the platform's Blob; the browser-made one is jsdom's.
@@ -30,7 +30,7 @@ describe("file names", () => {
   });
 });
 
-describe("proposal downloads", () => {
+describe("a proposal version's PDF", () => {
   const fetched: string[] = [];
   afterEach(() => {
     fetched.length = 0;
@@ -43,45 +43,31 @@ describe("proposal downloads", () => {
       return new Response(url.includes(".pdf") ? "%PDF-stored" : "PK-docx");
     }));
 
-  it("Word is the stored .docx under the event's name", async () => {
+  it("is the stored PDF when the version has one", async () => {
     stubFetch();
-    const made = await proposalExport({ eventTitle: "Fall gala", version: 2, docx: { url: DOCX_URL }, pdf: null }, "docx");
-    expect(made.fileName).toBe("Fall gala - Proposal v2.docx");
-    expect(await textOf(made.blob)).toBe("PK-docx");
-    expect(fetched).toEqual([DOCX_URL]);
-  });
-
-  it("PDF is the stored PDF when the version has one", async () => {
-    stubFetch();
-    const made = await proposalExport({ eventTitle: "Fall gala", version: 2, docx: { url: DOCX_URL }, pdf: { url: PDF_URL } }, "pdf");
-    expect(await textOf(made.blob)).toBe("%PDF-stored");
+    expect(await textOf(await proposalPdf({ docx: { url: DOCX_URL }, pdf: { url: PDF_URL } } as never))).toBe("%PDF-stored");
     expect(fetched).toEqual([PDF_URL]);
     expect(docxToPdf).not.toHaveBeenCalled();
   });
 
-  it("a .docx-only version is made into a PDF in the browser, with no other request", async () => {
+  it("is made in the browser from the Word file, with no other request", async () => {
     stubFetch();
-    const made = await proposalExport({ eventTitle: "Fall gala", version: 1, docx: { url: DOCX_URL }, pdf: null }, "pdf");
-    expect(made.fileName).toBe("Fall gala - Proposal v1.pdf");
-    expect(await textOf(made.blob)).toBe("%PDF-made-in-browser");
-    expect(docxToPdf).toHaveBeenCalledTimes(1);
+    const { signal } = new AbortController();
+    expect(await textOf(await proposalPdf({ docx: { url: DOCX_URL }, pdf: null } as never, signal))).toBe("%PDF-made-in-browser");
+    // It stops when the page is left.
+    expect(docxToPdf).toHaveBeenCalledExactlyOnceWith(expect.anything(), { signal });
     // The only network call is the file itself.
     expect(fetched).toEqual([DOCX_URL]);
   });
 
-  // A PDF-only version downloads as its PDF and has no Word file.
-  it("a PDF-only version downloads its PDF and offers no Word file", async () => {
-    stubFetch();
-    const made = await proposalExport({ eventTitle: "Fall gala", version: 1, docx: null, pdf: { url: PDF_URL } }, "pdf");
-    expect(made.fileName).toBe("Fall gala - Proposal v1.pdf");
-    expect(fetched).toEqual([PDF_URL]);
-    await expect(proposalExport({ eventTitle: "Fall gala", version: 1, docx: null, pdf: { url: PDF_URL } }, "docx"))
-      .rejects.toThrow("PDF only");
-  });
-
   it("says so when the file can't be fetched", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 403 })));
-    await expect(proposalExport({ eventTitle: "Fall gala", version: 1, docx: { url: DOCX_URL }, pdf: null }, "docx"))
-      .rejects.toThrow("could not be downloaded");
+    await expect(proposalPdf({ docx: { url: DOCX_URL }, pdf: null } as never)).rejects.toThrow("could not be downloaded");
+  });
+
+  it("says nothing of a download that was called off", async () => {
+    const stop = new AbortController();
+    vi.stubGlobal("fetch", vi.fn(async () => { stop.abort(); throw stop.signal.reason; }));
+    await expect(proposalPdf({ docx: { url: DOCX_URL }, pdf: null } as never, stop.signal)).rejects.toMatchObject({ name: "AbortError" });
   });
 });

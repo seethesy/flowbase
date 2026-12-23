@@ -387,14 +387,16 @@ async function personNames(tx: DbLike, ids: (string | null)[]) {
 // The BEO as this reader may see it. 404 unless they can open the event.
 export async function getBeo(db: DbLike, actor: Actor, eventId: string): Promise<BeoView> {
   await findVisibleEvent(db, actor, eventId);
-  return (await beoViews(db, actor, [eventId])).get(eventId)!;
+  return (await beoViews(db, actor, [eventId], null)).get(eventId)!;
 }
 
-const CHANGES_SHOWN = 100;
+// How many of each BEO's changes a copy kept on a device carries; the BEO's own
+// page has them all.
+const OFFLINE_CHANGES = 100;
 
 // The BEOs of events the caller has already checked the actor may open, each as
 // this reader may see it, by event id, in a fixed number of queries.
-export async function beoViews(db: DbLike, actor: Actor, eventIds: string[]): Promise<Map<string, BeoView>> {
+export async function beoViews(db: DbLike, actor: Actor, eventIds: string[], changesEach: number | null = OFFLINE_CHANGES): Promise<Map<string, BeoView>> {
   if (!eventIds.length) return new Map();
   const beoRows = await db.select().from(beos).where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
   const beoByEvent = indexBy(beoRows, (beo) => beo.eventId);
@@ -409,7 +411,7 @@ export async function beoViews(db: DbLike, actor: Actor, eventIds: string[]): Pr
     .where(and(inArray(beoChanges.beoId, beoRows.map((beo) => beo.id)), isNull(beoChanges.archivedAt)))
     .as("ranked");
   const changeRows = beoRows.length
-    ? await db.select().from(ranked).where(lte(ranked.rank, CHANGES_SHOWN)).orderBy(desc(ranked.createdAt), desc(ranked.id))
+    ? await db.select().from(ranked).where(changesEach === null ? undefined : lte(ranked.rank, changesEach)).orderBy(desc(ranked.createdAt), desc(ranked.id))
     : [];
   const changesByBeo = groupBy(changeRows, (row) => row.beoId);
   const [names, sources] = await Promise.all([

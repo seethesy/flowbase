@@ -1,4 +1,5 @@
 import { pdfLayoutBlocks, pdfLayoutSteps, type PdfLayoutBlock, type PdfPageLayout, type PdfRule, type PdfTextRun } from "../../../shared/pdf-layout";
+import { inSteps } from "../documents/export/steps";
 import type { ProposalBlock } from "./proposal-docx";
 
 // Read a PDF in the browser into the blocks a .docx gives
@@ -86,19 +87,6 @@ export async function readProposalPdf(file: Blob, pdfjs?: Pdfjs): Promise<{ bloc
     blocks: pdfLayoutBlocks(pages),
     envelope: pages.some((page) => page.runs.some((run) => /docusign envelope id/i.test(run.text))),
   };
-}
-
-// Runs stepped work, giving the browser a turn whenever a stretch has taken a
-// while, so the page keeps answering however long the file is.
-export async function inSteps<Result>(work: Generator<void, Result>, stretchMs = 12): Promise<Result> {
-  let started = performance.now();
-  for (;;) {
-    const step = work.next();
-    if (step.done) return step.value;
-    if (performance.now() - started < stretchMs) continue;
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    started = performance.now();
-  }
 }
 
 // Every line of the PDF, page furniture included (each different line once),

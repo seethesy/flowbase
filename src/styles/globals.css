@@ -237,6 +237,11 @@ strong {
 .muted {
   color: var(--muted);
 }
+/* An empty value of a record's fact. */
+.not-set {
+  color: var(--muted);
+  font-weight: 400;
+}
 .spaced {
   margin: 28px 0 12px;
 }
