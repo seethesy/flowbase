@@ -15,16 +15,16 @@ describe("selected text", () => {
     expect(titles("Call the florist\nOrder glassware")).toEqual(["Call the florist", "Order glassware"]);
   });
 
-  it("date lines after tasks belong to the task above; a task without one has none", () => {
-    const { rows } = split("Call the florist\nDec 28, 2 PM\nOrder glassware\nJan 4\nConfirm the bar count");
+  it("dates with a time after tasks belong to the task above; a task without one has none", () => {
+    const { rows } = split("Call the florist\nDec 28, 2 PM\nOrder glassware\nJan 4, 9 AM\nConfirm the bar count");
     expect(rows).toEqual([
       { title: "Call the florist", notes: "", due: { date: "2026-12-28", time: "14:00" } },
-      { title: "Order glassware", notes: "", due: { date: "2027-01-04", time: null } },
+      { title: "Order glassware", notes: "", due: { date: "2027-01-04", time: "09:00" } },
       { title: "Confirm the bar count", notes: "", due: null },
     ]);
   });
 
-  it("when the first line is a date line, each date line belongs to the task below", () => {
+  it("each day belongs to the task below it", () => {
     const { rows } = split("Dec 28\nCall the florist\nJan 4\nOrder glassware");
     expect(rows).toEqual([
       { title: "Call the florist", notes: "", due: { date: "2026-12-28", time: null } },
@@ -78,6 +78,84 @@ describe("selected text", () => {
 
   it("counts the lines that hold something", () => {
     expect(selectedLines("Buy ice\n\n - \nPack linens")).toEqual(["Buy ice", "Pack linens"]);
+  });
+});
+
+describe("headings", () => {
+  const day = (date: string) => ({ date, time: null });
+  const dues = (text: string, at = now) => taskifyText(text, { now: at }).rows.map((row) => [row.title, row.due]);
+
+  it("a date dates every line under it, up to the blank line", () => {
+    expect(dues("12/17\nCall the florist\nOrder glassware\nBook the band\nPack linens\n\nBuy ice\nLoad the truck")).toEqual([
+      ["Call the florist", day("2026-12-17")], ["Order glassware", day("2026-12-17")],
+      ["Book the band", day("2026-12-17")], ["Pack linens", day("2026-12-17")],
+      ["Buy ice", null], ["Load the truck", null],
+    ]);
+  });
+
+  it("This Week's To-Do and Next Week are that week's Friday, on any day of a Monday to Sunday week", () => {
+    const list = "Call the florist\nOrder glassware\nBook the band\nPack linens";
+    for (const [at, friday, next] of [
+      ["2026-12-14T15:00:00Z", "2026-12-18", "2026-12-25"], // a Monday
+      ["2026-12-18T15:00:00Z", "2026-12-18", "2026-12-25"], // a Friday
+      ["2026-12-20T15:00:00Z", "2026-12-18", "2026-12-25"], // a Sunday, the week's last day
+      ["2026-12-21T03:00:00Z", "2026-12-18", "2026-12-25"], // still Sunday in New York
+    ]) {
+      for (const heading of ["This Week's To-Do", "This Week’s To Do:", "this week"])
+        expect(dues(`${heading}\n${list}`, new Date(at)).map(([, due]) => due)).toEqual(Array(4).fill(day(friday)));
+      expect(dues(`Next Week\n${list}`, new Date(at)).map(([, due]) => due)).toEqual(Array(4).fill(day(next)));
+    }
+  });
+
+  it("Today, Tomorrow, Next Week, a weekday and a date each date the lines under them, and none is a task", () => {
+    expect(dues("Today\nCall the florist\nTOMORROW:\nOrder glassware\nBook the band\nFriday\nPack linens\nNext Week\nBuy ice\nWednesday\nLoad the truck\nDecember 28:\nLabel bins")).toEqual([
+      ["Call the florist", day("2026-12-16")],
+      ["Order glassware", day("2026-12-17")], ["Book the band", day("2026-12-17")],
+      ["Pack linens", day("2026-12-18")],
+      ["Buy ice", day("2026-12-25")],
+      ["Load the truck", day("2026-12-16")],
+      ["Label bins", day("2026-12-28")],
+    ]);
+  });
+
+  it("can come after other lines", () => {
+    expect(dues("Buy ice\nDec 17\nCall the florist\n\nLoad the truck")).toEqual([
+      ["Buy ice", null], ["Call the florist", day("2026-12-17")], ["Load the truck", null],
+    ]);
+  });
+
+  it("a line under it keeps its own date or time", () => {
+    expect(dues("12/17\nCall the florist 12/19 at 3pm\nOrder glassware by Friday\nMeet the crew at 9 AM\nPack linens\n2 PM\nBuy ice")).toEqual([
+      ["Call the florist 12/19 at 3pm", { date: "2026-12-19", time: "15:00" }],
+      ["Order glassware by Friday", day("2026-12-18")],
+      ["Meet the crew at 9 AM", { date: "2026-12-17", time: "09:00" }],
+      ["Pack linens", { date: "2026-12-17", time: "14:00" }],
+      ["Buy ice", day("2026-12-17")],
+    ]);
+  });
+
+  it("dates that say something else in a line leave the heading's", () => {
+    for (const line of ["Confirm the menu for Friday", "Email the Sunday brunch menu", "Set up at 10 tables of glassware", "Order trays for 10", "Hold rentals until Friday 3pm"])
+      expect(dues(`12/17\n${line}`)).toEqual([[line, day("2026-12-17")]]);
+    for (const [line, due] of [["Call the florist on 12/19 at 3pm about roses", { date: "2026-12-19", time: "15:00" }], ["12/19: call the florist", day("2026-12-19")], ["Meet at 3pm at the dock", { date: "2026-12-17", time: "15:00" }]] as const)
+      expect(dues(`12/17\n${line}`)).toEqual([[line, due]]);
+  });
+
+  it("with nothing under it, a day belongs to the task above, or is ignored after another heading's tasks", () => {
+    expect(dues("Call the florist\nOrder glassware\nThis week\n\nBuy ice")).toEqual([
+      ["Call the florist", null], ["Order glassware", day("2026-12-18")], ["Buy ice", null],
+    ]);
+    expect(dues("12/17\nCall the florist\n12/18\n\nBuy ice\n12/19")).toEqual([
+      ["Call the florist", day("2026-12-17")], ["Buy ice", day("2026-12-19")],
+    ]);
+  });
+
+  it("Due Friday is a task's date, not a heading", () => {
+    expect(dues("Call the florist\nDue Friday\nOrder glassware")).toEqual([["Call the florist", day("2026-12-18")], ["Order glassware", null]]);
+  });
+
+  it("a week named inside a task is not a heading", () => {
+    expect(titles("Plan next week\nThis week the band confirms")).toEqual(["Plan next week", "This week the band confirms"]);
   });
 });
 
