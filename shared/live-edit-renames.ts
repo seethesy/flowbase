@@ -75,6 +75,9 @@ export const liveEditRenames: LiveEditRenames = {
     // Each sound switch is a row of Settings' General card.
     "settings.sounds.effects": "settings.general.sound-effects",
     "settings.sounds.messages": "settings.general.message-sounds",
+    // A person's own templates moved to Settings › My Templates.
+    "templates.mine.title": "my-templates.proposals.title",
+    "email-templates.make-copy": "my-templates.make-copy",
     // Google Calendar's buttons moved from the calendar to Settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
@@ -417,6 +420,16 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.calendar-feed.title",
       "settings.sounds.hint",
       "settings.sounds.title",
+      // Settings › My Templates has its own wording for them.
+      "email-templates.group.mine",
+      "email-templates.mine.none",
+      "email-templates.shared",
+      "templates.copy.cancel",
+      "templates.copy.create",
+      "templates.copy.name.placeholder",
+      "templates.copy.open",
+      "templates.mine.hint",
+      "templates.mine.none",
       // The sample-data proposal pipeline, its forms and its sample attachments.
       "forms.record-form.account-owner",
       "forms.record-form.cancel",
@@ -2085,6 +2098,8 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.notifications/calendar-feed",
       "settings.notifications/google-calendar",
       "settings.notifications/sounds",
+      "settings.templates/my-proposal-templates",
+      "settings.templates/my-template-builder",
       "settings.company/defaults",
       "settings.company/sms-settings",
       // Staff's Roles & access (settings.roles) and Navigation

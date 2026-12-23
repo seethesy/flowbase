@@ -38,6 +38,9 @@ export const addedRecordsCards: readonly string[] = ["cost-categories"];
 // so a saved layout applies.
 export const mySettingsLink = "/settings";
 export const myProfileLink = "/settings?tab=profile";
+export const myTemplatesLink = "/settings?tab=templates";
+// One of the person's own proposal templates, open in its builder.
+export const myTemplateLink = (id: string) => `${myTemplatesLink}&template=${id}`;
 
 // Company settings: how the business works, a sidebar heading with one tab per
 // view (src/app/navigation.ts). A view's page keys (settings.<view>) and its
@@ -62,8 +65,10 @@ export const settingsCardLink = (card: string) =>
 // settings were tabs of one page: ?view=notifications (and the older
 // ?view=company&tab=notifications) is the person's own settings, ?view=records
 // the tab holding `card`, and any other parameter goes along. A link that
-// names the Drink packages card opens it in Kitchen.
-export function settingsAddress(search: string): string | null {
+// names the Drink packages card opens it in Kitchen. ?view=templates held
+// everyone's own templates too: `ownTemplates`, for a person whose own they
+// were, opens My Templates.
+export function settingsAddress(search: string, ownTemplates = false): string | null {
   const params = new URLSearchParams(search);
   const requested = params.get("view");
   if (requested === null) return null;
@@ -74,7 +79,8 @@ export function settingsAddress(search: string): string | null {
   else if (requested === "records") {
     path = settingsCardLink(params.get("card") ?? "");
     params.delete("card");
-  } else {
+  } else if (requested === "templates" && ownTemplates) params.set("tab", "templates");
+  else {
     const view = companySettingsViews.find((each) => each === requested);
     if (view) path = companySettingsLink(view);
   }

@@ -61,7 +61,7 @@ describe("navigation groups", () => {
   });
 
   it("shows each role the Company settings tabs its access opens, and no heading without one", () => {
-    // Templates holds a person's own proposal and email templates too.
+    // Templates holds the company's email templates, which they may change some of.
     for (const role of ["sales_manager", "salesperson"] as const) expect(tabs(actor(role), "Company settings"), role).toEqual(["Templates"]);
     for (const role of ["staff", "part_time_staff", "kitchen_staff"] as const) expect(headings(actor(role)), role).not.toContain("Company settings");
   });

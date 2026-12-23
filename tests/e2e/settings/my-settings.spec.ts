@@ -12,7 +12,8 @@ import { expectNoCrowding } from "../no-crowding";
 import { generalCard } from "./general-card";
 
 // Settings: each person's own page, the Admin's included, with the tabs
-// Settings and Profile. Google itself is never reached: the
+// Settings, Profile and, for those who keep templates, My Templates
+// (my-templates.spec.ts). Google itself is never reached: the
 // status and connect answers are stubbed, the rest is the real Worker.
 const notConnected: GoogleCalendarStatus = { configured: true, connected: false, needsReconnect: false, lastSyncedAt: null };
 
@@ -46,7 +47,7 @@ test("the gear opens Settings on its first tab, and the old addresses open it to
   await gear(page).click();
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  await expect(strip(page).getByRole("tab")).toHaveText(["Settings", "Profile"]);
+  await expect(strip(page).getByRole("tab")).toHaveText(["Settings", "Profile", "My Templates"]);
   await expect(openTab(page)).toHaveText("Settings");
   await expect(page.locator(".section-tabs")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*$/);
@@ -108,7 +109,7 @@ test("the Profile tab fits at 1280×800 with the editor open", async ({ page }) 
 
 test("on a phone the tabs fit their strip and the page doesn't scroll sideways", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const address of ["/settings", "/settings?tab=profile"]) {
+  for (const address of ["/settings", "/settings?tab=profile", "/settings?tab=templates"]) {
     await page.goto(`/#${address}`);
     await expect(openTab(page)).toBeVisible();
     // One line of tabs, however many there are.

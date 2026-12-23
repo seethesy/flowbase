@@ -1,5 +1,6 @@
 [
   { "kind": "Improved", "text": "Settings has tabs: Settings, and Profile with your own staff details. The menu under your picture is just Profile and Sign out; the sound switches are on Settings.", "area": "Settings", "link": "/settings?tab=profile", "keys": ["FLOW-1078"] },
   { "kind": "Improved", "text": "Appearance, sounds, animations and Google Calendar are one card in Settings, a line each. Point at, tab to or tap a name for a short hint.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1079"] },
-  { "kind": "Improved", "text": "The private calendar feed address is gone; Google Calendar in Settings keeps your calendars in step instead. Calendar apps still using an old address can drop it.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1079"] }
+  { "kind": "Improved", "text": "The private calendar feed address is gone; Google Calendar in Settings keeps your calendars in step instead. Calendar apps still using an old address can drop it.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1079"] },
+  { "kind": "Improved", "text": "Your own proposal and email templates are in Settings, on a new My Templates tab. Start one from scratch, copy a company template, or duplicate one of yours.", "area": "Settings", "link": "/settings?tab=templates", "keys": ["FLOW-1080"] }
 ]

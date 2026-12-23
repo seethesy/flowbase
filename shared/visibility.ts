@@ -78,13 +78,17 @@ export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
 export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
   actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 
-// Who gets Company settings › Templates: the Admin (document templates), anyone
-// who writes proposals (their own proposal templates), and anyone who drafts
-// client emails or keeps an audience's company email templates. Marketing is
-// readable by everyone, so reading it alone doesn't bring the tab. Here for the
-// sidebar too.
-export const keepsTemplates = (actor: Actor) =>
-  (["settings.manage", "proposals.write", "clients.read", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));
+// Who gets Company settings › Templates: the Admin (document templates) and
+// whoever keeps an audience's company email templates. Here for the sidebar too.
+export const keepsCompanyTemplates = (actor: Actor) =>
+  (["settings.manage", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));
+
+// Who gets Settings › My Templates: anyone who writes proposals (their own
+// proposal templates), and anyone who drafts client emails or keeps an
+// audience's company email templates. Marketing is readable by everyone, so
+// reading it alone doesn't bring the tab.
+export const keepsOwnTemplates = (actor: Actor) =>
+  (["proposals.write", "clients.read", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));
 
 // These paths describe the existing API shapes. Nested values and historical
 // before/after snapshots pass through the very same projection.

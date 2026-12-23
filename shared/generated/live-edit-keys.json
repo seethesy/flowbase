@@ -739,22 +739,19 @@
     "email-templates.delete.title": [],
     "email-templates.edit": [],
     "email-templates.group.company": [],
-    "email-templates.group.mine": [],
     "email-templates.group.others": [],
     "email-templates.hint": [
       "client_first_name"
     ],
     "email-templates.insert-field": [],
     "email-templates.make-company": [],
-    "email-templates.make-copy": [],
-    "email-templates.mine.none": [],
     "email-templates.new": [],
     "email-templates.no-subject": [],
     "email-templates.none": [],
+    "email-templates.own-link": [],
     "email-templates.personal": [
       "owner"
     ],
-    "email-templates.shared": [],
     "email-templates.title": [],
     "event-activity.failed-preparation-steps.failed": [
       "step"
@@ -3174,6 +3171,26 @@
     "messages.readers.unread": [
       "count"
     ],
+    "my-templates.back": [],
+    "my-templates.company": [],
+    "my-templates.emails.hint": [
+      "client_first_name"
+    ],
+    "my-templates.emails.new": [],
+    "my-templates.emails.none": [],
+    "my-templates.emails.title": [],
+    "my-templates.make-copy": [],
+    "my-templates.proposals.cancel": [],
+    "my-templates.proposals.create": [],
+    "my-templates.proposals.default": [],
+    "my-templates.proposals.hint": [],
+    "my-templates.proposals.name.placeholder": [],
+    "my-templates.proposals.new": [],
+    "my-templates.proposals.none": [],
+    "my-templates.proposals.style-from": [
+      "name"
+    ],
+    "my-templates.proposals.title": [],
     "nav.all-tasks": [],
     "nav.analytics": [],
     "nav.app-analytics": [],
@@ -4675,6 +4692,8 @@
     "settings.my-profile.subtitle": [],
     "settings.my-profile.title": [],
     "settings.my-settings.title": [],
+    "settings.my-templates.subtitle": [],
+    "settings.my-templates.title": [],
     "settings.navigation.title": [],
     "settings.ratio-defaults.per-guest-ratio-defaults": [],
     "settings.ratio-defaults.save": [],
@@ -5889,10 +5908,6 @@
     "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
-    "templates.copy.cancel": [],
-    "templates.copy.create": [],
-    "templates.copy.name.placeholder": [],
-    "templates.copy.open": [],
     "templates.list.default": [],
     "templates.list.files-link": [],
     "templates.list.live": [
@@ -5901,9 +5916,6 @@
     "templates.list.personal": [],
     "templates.list.title": [],
     "templates.list.unpublished": [],
-    "templates.mine.hint": [],
-    "templates.mine.none": [],
-    "templates.mine.title": [],
     "templates.new.cancel": [],
     "templates.new.create": [],
     "templates.new.name.placeholder": [],
@@ -6994,6 +7006,19 @@
       ],
       "fieldCards": []
     },
+    "settings.my-template": {
+      "blocks": [
+        "my-template-builder"
+      ],
+      "fieldCards": []
+    },
+    "settings.my-templates": {
+      "blocks": [
+        "my-email-templates",
+        "my-proposal-templates"
+      ],
+      "fieldCards": []
+    },
     "settings.navigation": {
       "blocks": [
         "navigation"
@@ -7052,8 +7077,6 @@
       "blocks": [
         "builder",
         "email-templates",
-        "my-proposal-templates",
-        "my-template-builder",
         "templates"
       ],
       "fieldCards": []

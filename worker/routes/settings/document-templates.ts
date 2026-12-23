@@ -5,6 +5,7 @@ import { idParam, parseBody, recordRunner, type AppContext, type AppEnv, type Ru
 import {
   archiveTemplate,
   copyTemplate,
+  createPersonalTemplate,
   createTemplate,
   getTemplate,
   listTemplates,
@@ -14,10 +15,10 @@ import {
   setDefaultTemplate,
 } from "../../records/settings/document-templates";
 
-// /api/document-templates: Company settings › Templates. Company templates
-// are the Admin's (settings.manage); anyone who writes proposals
-// (proposals.write) keeps personal proposal templates, checked per template in
-// the record functions. A structured proposal reads its template version
+// /api/document-templates: Company settings › Templates and Settings › My
+// Templates. Company templates are the Admin's (settings.manage); anyone who
+// writes proposals (proposals.write) keeps personal proposal templates, checked
+// per template in the record functions. A structured proposal reads its template version
 // through /api/proposals.
 export function documentTemplateRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -29,6 +30,11 @@ export function documentTemplateRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/", admin, async (c) => {
     const input = await parseBody(c, templateCreateSchema);
     return c.json(await record(c, (db, actor) => createTemplate(db, actor, input, c.env ?? {})), 201);
+  });
+  // A personal proposal template from scratch.
+  routes.post("/mine", requirePermission("proposals.write"), async (c) => {
+    const input = await parseBody(c, templateCopySchema);
+    return c.json(await record(c, (db, actor) => createPersonalTemplate(db, actor, input, c.env ?? {})), 201);
   });
   routes.get("/:id", guard, async (c) => c.json(await record(c, (db, actor) => getTemplate(db, actor, templateId(c), c.env ?? {}))));
   routes.put("/:id", guard, async (c) => {
@@ -44,7 +50,8 @@ export function documentTemplateRoutes(options: { withDb?: RunWithDb }) {
     const id = templateId(c);
     return c.json(await record(c, (db, actor) => setDefaultTemplate(db, actor, id, c.env ?? {})));
   });
-  // Make my copy of a published company proposal template.
+  // Make My Copy of a published company proposal template, or a duplicate of
+  // one's own.
   routes.post("/:id/copy", requirePermission("proposals.write"), async (c) => {
     const id = templateId(c);
     const input = await parseBody(c, templateCopySchema);

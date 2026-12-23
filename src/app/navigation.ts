@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { adminAlwaysSees, navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, untabbedPages, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
-import { canSeePayments, editsSchedule, keepsTemplates } from "../../shared/visibility";
+import { canSeePayments, editsSchedule, keepsCompanyTemplates } from "../../shared/visibility";
 import { companySettingsLink } from "../../shared/settings-tabs";
 
 // The app's navigation map. The sidebar headings, the tabs at the top
@@ -247,9 +247,9 @@ export const navigationGroups: NavGroup[] = [
       // An importer's page, one import's and the bulk file imports sit below it.
       { copyId: "imports", name: "Imports", to: companySettingsLink("imports"), also: ["/settings/imports"],
         visible: (actor) => can(actor, "settings.manage") && can(actor, "imports.run") },
-      // Structured proposal and BEO templates (Admin); email templates, for
-      // everyone who keeps them (personal ones beside the company's).
-      { copyId: "templates", name: "Templates", to: companySettingsLink("templates"), visible: keepsTemplates },
+      // Structured proposal and BEO templates (Admin) and the company's email
+      // templates. A person's own are in Settings › My Templates.
+      { copyId: "templates", name: "Templates", to: companySettingsLink("templates"), visible: keepsCompanyTemplates },
       // Outside services' status and setup steps.
       { copyId: "connections", name: "Connections", to: companySettingsLink("connections"), visible: "connections.read" },
       { copyId: "history", name: "History", to: companySettingsLink("history"), visible: "settings.manage" },

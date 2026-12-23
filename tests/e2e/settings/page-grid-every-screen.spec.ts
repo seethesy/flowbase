@@ -24,7 +24,7 @@ const screens = [
   "/inventory/order/approvals", "/kitchen/ingredients", "/inventory/bar",
   "/recipes", "/kitchen/overview", "/kitchen/menus", "/recipes/client", "/events/overview",
   "/beos", "/production", "/vendors", "/staff", "/staffing/my-schedule", "/staffing/schedule", "/staffing/payroll",
-  "/marketing", "/kitchen/photos", "/documents", "/settings?tab=profile", "/tasks", "/tasks/all", "/tasks/templates", "/sops",
+  "/marketing", "/kitchen/photos", "/documents", "/settings?tab=profile", "/settings?tab=templates", "/tasks", "/tasks/all", "/tasks/templates", "/sops",
   "/settings", "/company-settings/staff", "/company-settings/lists", "/company-settings/events", "/company-settings/inventory",
   "/company-settings/imports", "/company-settings/connections", "/company-settings/history",
   // Users, Roles & permissions, Fields, Locations, Categories,

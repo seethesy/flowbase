@@ -2,7 +2,8 @@ import type { Actor } from "../../shared/access";
 import { can } from "../../shared/policy";
 import { copySlug, type CopyOverrides } from "../../shared/copy";
 import { SEARCH_MIN_LENGTH } from "../../shared/search";
-import { myProfileLink } from "../../shared/settings-tabs";
+import { myProfileLink, myTemplatesLink } from "../../shared/settings-tabs";
+import { keepsOwnTemplates } from "../../shared/visibility";
 import { arrangedGroups, navKey, otherPages, visiblePlaces } from "./navigation";
 
 // The app's pages, as search offers them: every tab the person sees, every page
@@ -43,6 +44,8 @@ export function searchablePages(actor: Actor | null, names: CopyOverrides): Sear
   for (const [to, { copyId, label }] of Object.entries(otherPages)) pages.push({ to, name: named(copyId, label), place: workspace });
   const settings = named("settings", "Settings");
   pages.push({ to: myProfileLink, name: viewName("settings.my-settings", "Profile") ?? "Profile", place: settings });
+  if (keepsOwnTemplates(actor))
+    pages.push({ to: myTemplatesLink, name: viewName("settings.my-settings", "My Templates") ?? "My Templates", place: settings });
   return pages;
 }
 

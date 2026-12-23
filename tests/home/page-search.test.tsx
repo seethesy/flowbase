@@ -73,6 +73,12 @@ describe("what each person is offered", () => {
     expect(find("settings", actor("staff"))).toEqual(["Settings · Workspace"]);
   });
 
+  it("offers My Templates to those who keep templates of their own", () => {
+    expect(find("my templates")).toEqual(["My Templates · Settings"]);
+    expect(find("my templates", actor("salesperson"))).toEqual(["My Templates · Settings"]);
+    expect(find("my templates", actor("part_time_staff"))).toEqual([]);
+  });
+
   it("leaves out a page the Admin hid from the role", () => {
     const seller = actor("salesperson");
     expect(find("pricing", seller)).toEqual(["Pricing · Sales"]);

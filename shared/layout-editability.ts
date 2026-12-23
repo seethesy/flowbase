@@ -250,7 +250,9 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("proposals.editor", "form", ["document"]),
   // Company settings › Templates, the template list and the builder.
   // And the email templates.
-  ...parts("settings.templates", "form", ["templates", "builder", "my-proposal-templates", "my-template-builder", "email-templates"]),
+  ...parts("settings.templates", "form", ["templates", "builder", "email-templates"]),
+  ...parts("settings.my-templates", "form", ["my-proposal-templates", "my-email-templates"]),
+  ...parts("settings.my-template", "form", ["my-template-builder"]),
   // One document's page: its file and its earlier versions.
   ...parts("documents.detail", "files", ["preview"]),
   ...parts("documents.detail", "history", ["history"]),

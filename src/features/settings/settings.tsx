@@ -3,27 +3,32 @@ import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { T } from "../../app/copy";
 import { lazyPage } from "../../app/page-transition";
+import { usePermissions } from "../../app/permissions";
 import { CardPlaceholder, PageHeader, Tabs } from "../../components/shared";
 import { settingsAddress } from "../../../shared/settings-tabs";
+import { keepsOwnTemplates } from "../../../shared/visibility";
 import { MySettingsPage } from "./tabs/my-settings";
 import "./settings.css";
 
 const MyProfile = lazyPage(() => import("./tabs/my-profile").then((module) => ({ default: module.MyProfile })));
+const MyTemplates = lazyPage(() => import("./tabs/my-templates").then((module) => ({ default: module.MyTemplates })));
 
 type PersonalTab = { tab: string; name: string; header: ReactNode; page: ReactNode };
 
 // Settings, the gear at the bottom of the sidebar: each person's own page, the
-// same for everyone signed in. Its tabs are in the address (?tab=, Settings
-// when absent), so a link or a reload opens the same one and Back returns to
-// the one before; what another tab had open goes from the address with it.
-// Each tab has its own header and page layout. How the business works is
-// Company settings (company-settings.tsx); an old /settings?view=… address
-// opens the page it names now.
+// same for everyone signed in, with My Templates for those who keep any. Its
+// tabs are in the address (?tab=, Settings when absent), so a link or a reload
+// opens the same one and Back returns to the one before; what another tab had
+// open goes from the address with it. Each tab has its own header and page
+// layout. How the business works is Company settings (company-settings.tsx); an
+// old /settings?view=… address opens the page it names now.
 export function SettingsPage() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const user = useAuth()?.user;
-  const moved = settingsAddress(location.search);
+  const { actor, can } = usePermissions();
+  const ownTemplates = actor !== null && keepsOwnTemplates(actor);
+  const moved = settingsAddress(location.search, ownTemplates && !can("settings.manage"));
   if (moved) return <Navigate replace to={moved} state={location.state} />;
   const tabs: PersonalTab[] = [
     {
@@ -40,6 +45,13 @@ export function SettingsPage() {
         subtitle={<T id="settings.my-profile.subtitle">Your profile and how Flowbase reaches you</T>} />,
       page: <MyProfile />,
     },
+    ...(ownTemplates ? [{
+      tab: "templates",
+      name: "My Templates",
+      header: <PageHeader pageKey="settings.my-templates" title={<T id="settings.my-templates.title">My Templates</T>}
+        subtitle={<T id="settings.my-templates.subtitle">Your own templates for proposals and emails.</T>} />,
+      page: <MyTemplates />,
+    }] : []),
   ];
   const current = tabs.find((entry) => entry.tab === params.get("tab")) ?? tabs[0];
   return <>
