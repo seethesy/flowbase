@@ -9,13 +9,19 @@ import { addLocalDays, businessToday, parseTimeText } from "../../../shared/time
 //   are taken off, blank lines dropped, spaces trimmed.
 // - A line longer than LONG_LINE characters keeps its first sentence as the
 //   title and puts the rest in the notes.
-// - A line that holds only a date, a time or both is not a task: it is the
-//   due date of the task beside it. When the first line is a date line each
-//   date line belongs to the task below it, otherwise to the task above; one
-//   with no task on that side is ignored. A date with no year is the next
-//   such date, a date with no time is due at the end of that day, and today,
-//   tomorrow and weekdays are New York days.
-// - Speech: a new task also starts at "next", "also" and "then" when they
+// - A heading is a line that holds only a date ("12/17", "Friday", "Today") or
+//   a week ("This Week's To-Do", "Next Week": that week's Friday, weeks being
+//   Monday to Sunday), with a task on a line under it before the next blank
+//   line or heading. Every task under it, up to there, is due that day with no
+//   time; a line that names its own date or time keeps it.
+// - Any other line that holds only a date, a time or both is the due date of
+//   the task beside it, and never a task. When the first line of its part (the
+//   lines under one heading, or those under none) is such a line, each belongs
+//   to the task below it, otherwise to the task above; one with no task on that
+//   side is ignored, as is a day with nothing under it after a heading's tasks.
+//   A date with no year is the next such date, a date with no time is due at
+//   the end of that day, and today, tomorrow and weekdays are New York days.
+// - Speech has no headings. A new task also starts at "next", "also" and "then" when they
 //   begin a phrase, and a phrase that is only a date or time belongs to the
 //   task before it.
 // - At most MAX_TASKS_PER_REQUEST rows; `leftOut` counts the rest.
@@ -226,6 +232,55 @@ export function dateLine(line: string, now: Date): DueParts | null {
   return null;
 }
 
+// A week named on its own line: "This Week's To-Do", "This Week", "Next Week".
+const WEEK = /^(this|next) week(?:['’]?s)?(?: to[- ]?dos?(?: list)?)?$/;
+const mondayOf = (date: string) => addLocalDays(date, -((weekdayOf(date) + 6) % 7));
+
+// The day a heading line gives the lines under it, or null when the line
+// isn't one. "Due Friday" belongs to a task, so it is a heading only with a
+// colon at its end.
+export function headingDate(line: string, now: Date): string | null {
+  const text = line.toLowerCase().replace(/\s+/g, " ").trim();
+  const bare = text.replace(/[.:;,\s]+$/, "");
+  const week = WEEK.exec(bare);
+  if (week) return addLocalDays(mondayOf(businessToday(now)), week[1] === "next" ? 11 : 4);
+  if (LEAD_IN.test(bare) && !text.endsWith(":")) return null;
+  const parts = dateLine(bare, now);
+  return parts?.date && !parts.time ? parts.date : null;
+}
+
+// The due date or time written in a task's own line ("Call the florist 12/19
+// at 3pm"), or null. It counts at the end of the line, elsewhere only when it
+// can't be part of the task's words: led in by "by", "on" or "at", a date with
+// a time, or a date in figures at the start. "The menu for Friday" and "open
+// until 5 PM" say something else.
+const NOT_DUE = /^(?:for|of|from|until|till|to|through|since|after|before)$/i;
+const DUE_WORDS = 8;
+export function dueInLine(line: string, now: Date): DueParts | null {
+  const words = line.split(" ");
+  for (let start = 0; start < words.length; start++) {
+    if (NOT_DUE.test(words[start])) {
+      // Whatever date follows belongs to that word.
+      for (let end = Math.min(words.length, start + 1 + DUE_WORDS); end > start + 1; end--)
+        if (dateLine(words.slice(start + 1, end).join(" "), now)) {
+          start = end - 1;
+          break;
+        }
+      continue;
+    }
+    for (let end = Math.min(words.length, start + DUE_WORDS); end > start; end--) {
+      const phrase = words.slice(start, end).join(" ").replace(/:$/, "");
+      const parts = dateLine(phrase, now);
+      if (!parts) continue;
+      const lead = LEAD_IN.exec(phrase.toLowerCase());
+      if (end === words.length || (parts.date && (parts.time || lead || (start === 0 && /\d/.test(phrase))))) return parts;
+      // "At 10 tables" is not a time; "at 3pm" is.
+      if (lead && dateLine(phrase.slice(lead[0].length), now)) return parts;
+    }
+  }
+  return null;
+}
+
 // The date line's parts merged into a due: the date from the latest line
 // with a date, the time from the latest with a time.
 const merge = (was: DueParts | null, next: DueParts): DueParts =>
@@ -244,29 +299,73 @@ function titled(text: string): { title: string; notes: string } {
   return { title: tidy(text.slice(0, at)), notes: text.slice(at).trim() };
 }
 
-// The text as task rows, in order, at most TASKIFY_MAX_ROWS.
-export function taskifyText(text: string, { now = new Date(), speech = false }: { now?: Date; speech?: boolean } = {}): TaskifySplit {
-  const today = businessToday(now);
-  const lines = selectedLines(text);
-  const items = speech
-    ? lines.flatMap(sentences).flatMap(spokenPhrases)
-    : lines.length === 1 ? sentences(lines[0]) : lines;
-  const kinds = items.map((item) => ({ item, due: dateLine(item, now) }));
-  // Speech: a date phrase goes with the task before it. Text: with the task
-  // below when the first line is a date line, else with the one above.
-  const below = !speech && Boolean(kinds[0]?.due);
-  const rows: { title: string; notes: string; due: DueParts | null }[] = [];
+// A run of lines that share a heading (`day`), or have none.
+type Part = { day: string | null; items: string[] };
+
+// The lines of a text in parts: a heading starts one, and a blank line or the
+// next heading ends it.
+function inParts(text: string, now: Date): Part[] {
+  const lines = text.split(/\r?\n/).map((line) => ({ blank: !line.trim(), item: cleanLine(line) }))
+    .filter((line) => line.blank || line.item);
+  // A task under line `at`, before the next blank line or heading.
+  const hasTask = (at: number) => {
+    for (const { blank, item } of lines.slice(at + 1)) {
+      if (blank || headingDate(item, now)) return false;
+      if (!dateLine(item, now)) return true;
+    }
+    return false;
+  };
+  const none: Part = { day: null, items: [] };
+  const parts: Part[] = [none];
+  let part = none;
+  lines.forEach(({ blank, item }, at) => {
+    if (blank) {
+      if (part.day) parts.push(part = { day: null, items: [] });
+      return;
+    }
+    const day = headingDate(item, now);
+    if (day && hasTask(at)) parts.push(part = { day, items: [] });
+    else part.items.push(item);
+  });
+  return parts;
+}
+
+type Row = { title: string; notes: string; due: DueParts | null; day: string | null };
+
+// One part's lines as rows, added to those before it.
+function addRows(rows: Row[], { day, items }: Part, now: Date, below: boolean) {
   let pending: DueParts | null = null;
-  for (const { item, due } of kinds) {
+  for (const item of items) {
+    // A week with nothing under it is only a date like any other.
+    const week = headingDate(item, now);
+    const due = dateLine(item, now) ?? (week ? { date: week, time: null } : null);
     if (due) {
+      const above = rows.at(-1);
       if (below) pending = merge(pending, due);
-      else if (rows.length) rows[rows.length - 1].due = merge(rows[rows.length - 1].due, due);
+      else if (above && !(above.day && !due.time)) above.due = merge(above.due, due);
       continue;
     }
     const { title, notes } = titled(item);
     if (!title) continue;
-    rows.push({ title, notes, due: below ? pending : null });
+    const own = pending ?? (day ? dueInLine(item, now) : null);
+    rows.push({ title, notes, day, due: day ? merge({ date: day, time: null }, own ?? { date: null, time: null }) : own });
     pending = null;
+  }
+}
+
+// The text as task rows, in order, at most TASKIFY_MAX_ROWS.
+export function taskifyText(text: string, { now = new Date(), speech = false }: { now?: Date; speech?: boolean } = {}): TaskifySplit {
+  const today = businessToday(now);
+  const lines = selectedLines(text);
+  const rows: Row[] = [];
+  // Speech: a date phrase goes with the task before it.
+  if (speech) addRows(rows, { day: null, items: lines.flatMap(sentences).flatMap(spokenPhrases) }, now, false);
+  else {
+    const parts = lines.length === 1 ? [{ day: null, items: sentences(lines[0]) }] : inParts(text, now);
+    // The lines under no heading are one part, wherever they are.
+    const first = parts.find((part) => !part.day && part.items.length)?.items[0];
+    const looseBelow = Boolean(first && dateLine(first, now));
+    for (const part of parts) addRows(rows, part, now, part.day ? Boolean(dateLine(part.items[0], now)) : looseBelow);
   }
   return {
     rows: rows.slice(0, TASKIFY_MAX_ROWS).map((row) => ({ title: row.title, notes: row.notes, due: dueOf(row.due, today) })),

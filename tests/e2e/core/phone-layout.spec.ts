@@ -177,7 +177,7 @@ test("task lists show as cards; an overdue task says Overdue in the warning colo
   await expect(overdue).toHaveCSS("color", "rgb(146, 64, 14)");
   await expect(card("Order dry ice")).toContainText("Fall gala");
   await expect(card("Order dry ice")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(card("Order dry ice").getByRole("button", { name: "Pick up Order dry ice" })).toBeVisible();
+  await expect(card("Order dry ice").getByRole("button", { name: "Pick Up Order dry ice" })).toBeVisible();
   await expect(card("Fold napkins").locator(".task-card-due")).not.toContainText("Overdue");
   await expectScreenWide(page);
   // The card opens the task.

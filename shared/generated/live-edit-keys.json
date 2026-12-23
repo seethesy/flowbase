@@ -5451,8 +5451,9 @@
     ],
     "task-lists.event-tasks-section.who-is-building-the-balloon": [],
     "task-lists.new-task-drawer.add-a-time": [],
+    "task-lists.new-task-drawer.add-many": [],
     "task-lists.new-task-drawer.add-notes": [],
-    "task-lists.new-task-drawer.add-several": [],
+    "task-lists.new-task-drawer.add-one": [],
     "task-lists.new-task-drawer.assign-to": [],
     "task-lists.new-task-drawer.banner": [
       "fields"
@@ -5474,6 +5475,7 @@
     "task-lists.new-task-drawer.notes": [],
     "task-lists.new-task-drawer.overseer": [],
     "task-lists.new-task-drawer.pick-a-date": [],
+    "task-lists.new-task-drawer.tabs": [],
     "task-lists.new-task-drawer.task-added": [],
     "task-lists.new-task-drawer.title": [],
     "task-lists.new-task-drawer.title-missing": [],
@@ -5483,7 +5485,9 @@
     ],
     "task-lists.phone-card.overdue": [],
     "task-lists.quick-assign.assign": [],
-    "task-lists.task-actions.delete": [],
+    "task-lists.row-actions.delete": [],
+    "task-lists.row-actions.drop": [],
+    "task-lists.row-actions.pick-up": [],
     "task-lists.task-actions.drop": [],
     "task-lists.task-actions.pick-up": [],
     "task-lists.task-dashboard-page.all-tasks-card": [],
@@ -5556,11 +5560,10 @@
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
-    "tasks.add-several-tasks.title": [],
     "tasks.generate-tasks.close": [],
     "tasks.generate-tasks.every-suggested": [],
     "tasks.generate-tasks.title": [],
-    "tasks.review-list.add-row": [],
+    "tasks.review-list.add-a-time": [],
     "tasks.review-list.already-on": [],
     "tasks.review-list.already-on-event": [],
     "tasks.review-list.already-on-lead": [],
@@ -5584,27 +5587,36 @@
     "tasks.review-list.discard": [],
     "tasks.review-list.discard-body": [],
     "tasks.review-list.discard-title": [],
-    "tasks.review-list.done": [],
     "tasks.review-list.due": [],
     "tasks.review-list.due-from-template": [],
-    "tasks.review-list.edit": [],
-    "tasks.review-list.edit-row": [
-      "title"
-    ],
+    "tasks.review-list.due-none": [],
+    "tasks.review-list.due-today": [],
+    "tasks.review-list.due-tomorrow": [],
+    "tasks.review-list.entry.placeholder": [],
     "tasks.review-list.events": [],
     "tasks.review-list.for-all-rows": [],
     "tasks.review-list.keep-editing": [],
     "tasks.review-list.leads": [],
+    "tasks.review-list.left-out.one": [
+      "count",
+      "limit"
+    ],
+    "tasks.review-list.left-out.other": [
+      "count",
+      "limit"
+    ],
     "tasks.review-list.manager": [],
     "tasks.review-list.needs-delegation": [],
     "tasks.review-list.no-due": [],
     "tasks.review-list.no-record": [],
-    "tasks.review-list.nobody": [],
     "tasks.review-list.notes": [],
-    "tasks.review-list.one-date": [],
+    "tasks.review-list.pick-a-date": [],
     "tasks.review-list.record": [],
-    "tasks.review-list.record.placeholder": [],
+    "tasks.review-list.remove-row": [
+      "title"
+    ],
     "tasks.review-list.removed": [],
+    "tasks.review-list.same-as-all": [],
     "tasks.review-list.same-title": [],
     "tasks.review-list.skipped.one": [
       "count"
@@ -5629,7 +5641,6 @@
     "tasks.review-list.too-many": [
       "count"
     ],
-    "tasks.review-list.untitled": [],
     "tasks.task-detail.another-event": [],
     "tasks.task-detail.assigned": [],
     "tasks.task-detail.assigned-to": [],

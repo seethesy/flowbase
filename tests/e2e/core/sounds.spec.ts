@@ -116,11 +116,10 @@ test("Delete on a row plays only the delete sound and shows the Undo toast", asy
   await seedTask("Stack chairs");
   await seedTask("Fold napkins");
   const tasks = await openTasks(page);
-  const menu = tasks.getByRole("combobox", { name: "More for Stack chairs" });
-  await menu.click();
-  await expect(page.getByRole("listbox").last()).toBeVisible();
+  const remove = tasks.getByRole("button", { name: "Delete Stack chairs" });
+  await expect(remove).toBeVisible();
   await forget(page);
-  await choose(menu, { label: "Delete" });
+  await remove.click();
   await expect(tasks.getByRole("row", { name: /Stack chairs/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
   await expectHeard(page, ["delete"]);

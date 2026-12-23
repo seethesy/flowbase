@@ -132,8 +132,9 @@ button.back-link {
   gap: 8px;
 }
 
-/* New task as Quick add: a large Title with an underline, a row of chips
+/* New task: its two tabs, then Add One: a large Title with an underline, a row of chips
    that wraps, then Add notes and Needs approval. */
+.task-quick__tabs { margin-bottom: var(--space-4); }
 .task-quick .task-quick__title { margin-bottom: var(--space-4); }
 .task-quick .task-quick__title > input {
   min-height: 48px;
@@ -190,7 +191,8 @@ button.back-link {
 .task-chip__remove:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .task-chip-option { display: inline-flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
 .task-chip-option small { color: var(--muted); font-weight: 400; }
-.task-quick__date { width: auto; min-height: 36px; }
+.task-quick__date,
+.task-chip-date { width: auto; min-height: 36px; }
 .task-quick__more {
   display: flex;
   flex-direction: column;
@@ -234,7 +236,7 @@ button.back-link {
 }
 
 /* The task tables: pastel rows for overdue, due today and done (the
-   title struck through). Pick up and Drop are ordinary buttons. */
+   title struck through). */
 .table-card tr.task-row--overdue > td { background: var(--task-overdue-bg); }
 .table-card tr.task-row--today > td { background: var(--task-today-bg); }
 .table-card tr.task-row--done > td { background: var(--task-done-bg); }
@@ -272,8 +274,41 @@ button.back-link {
    "Overdue" in the warning colour on its meta line. */
 .task-card-due--overdue { color: var(--warning); font-weight: 600; }
 .table-phone-card .task-line-actions { flex: 0 0 auto; }
-/* A task row's menu (Drop, Delete), a small quiet trigger. */
-.task-line-actions .task-row-menu.fb-select { min-height: 32px; padding: 4px 10px; gap: 4px; }
+/* A row's Pick Up, Drop and Delete: bare icons at the end of the row, each
+   with its name above it on hover and keyboard focus. */
+td > .task-line-actions { justify-content: flex-end; gap: 6px; }
+.task-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.task-row-icon--drop { color: var(--primary-text); }
+.task-row-icon--delete { color: var(--error); }
+.task-row-icon--pick-up:hover:not(:disabled) { color: var(--text); }
+.task-row-icon-tip {
+  position: fixed;
+  z-index: var(--z-popover);
+  transform: translate(-50%, -100%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--tooltip-bg);
+  color: var(--on-fill);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px var(--float-shadow);
+}
+@media (max-width: 640px) {
+  .task-row-icon { width: 44px; height: 44px; }
+}
 
 /* The event's Tasks card: Generate tasks beside Add task, and the empty
    state's count of suggested tasks under its line. */

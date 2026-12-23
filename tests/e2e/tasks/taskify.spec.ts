@@ -54,9 +54,9 @@ test("with a pinned event the rows are on it, and ticking one row and pressing C
   await selectNoteLines(page);
   await expect(host(page).locator("[data-bar-slot='pin']")).toHaveAccessibleName(/^Pinned: /);
   await taskify(page).click();
-  await expect(review(page).getByRole("region", { name: "For all rows" })).toContainText("Fall gala");
+  await expect(review(page).getByRole("region", { name: "For All Rows" })).toContainText("Fall gala");
   await review(page).getByRole("checkbox", { name: "Create Order glassware" }).check();
-  await review(page).getByRole("button", { name: "Create 1 task" }).dblclick();
+  await review(page).getByRole("button", { name: "Create 1 Task" }).dblclick();
   await expect(review(page)).toBeHidden();
   const made = await allTasks();
   expect(made.map((task) => [task.title, task.eventId])).toEqual([["Order glassware", gala.id]]);
@@ -94,7 +94,7 @@ test("at 1280×800 the page has no crowding with the editor open, nor the bar an
   await expectNoCrowding(host(page).locator(".action-bar"));
   await taskify(page).click();
   await expect(review(page)).toBeVisible();
-  await expectNoCrowding(review(page).getByRole("region", { name: "For all rows" }));
+  await expectNoCrowding(review(page).getByRole("region", { name: "For All Rows" }));
   await expectNoCrowding(review(page).locator(".task-review__list"));
 });
 
@@ -156,11 +156,32 @@ test.describe("by voice", () => {
     await expect(panel(page)).toContainText("For: Rivera wedding");
     await transcript(page).fill("Send the tasting menu.");
     await panelButton(page, "Make tasks").click();
-    await expect(review(page).getByRole("region", { name: "For all rows" })).toContainText("Rivera wedding");
+    await expect(review(page).getByRole("region", { name: "For All Rows" })).toContainText("Rivera wedding");
     await review(page).getByRole("checkbox", { name: "Create Send the tasting menu" }).check();
-    await review(page).getByRole("button", { name: "Create 1 task" }).click();
+    await review(page).getByRole("button", { name: "Create 1 Task" }).click();
     await expect(review(page)).toBeHidden();
     await expect.poll(async () => (await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.leadId, rivera.id)))).map((task) => task.title))
       .toEqual(["Send the tasting menu"]);
+  });
+
+  test("the recording strip isn't crowded, and on a phone the transcript is a bottom sheet above the bar with 44px buttons", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/#/tasks/all");
+    await host(page).locator("[data-bar-slot='taskify-menu']").click();
+    await menu(page).getByRole("menuitem", { name: /Say the tasks/ }).click();
+    const stop = host(page).locator(".voice-strip__stop");
+    await expect(stop).toBeEnabled();
+    await expectNoCrowding(host(page).locator(".action-bar"));
+    await page.waitForTimeout(600);
+    await stop.click();
+    await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
+    for (const button of await panel(page).locator("button").all())
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // Where the sheet rests once it has slid up.
+    await panel(page).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+    const sheet = (await panel(page).boundingBox())!;
+    const bar = (await host(page).locator(".action-bar").boundingBox())!;
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(bar.y);
+    await expectNoCrowding(panel(page));
   });
 });

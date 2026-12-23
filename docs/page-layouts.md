@@ -1264,8 +1264,8 @@ Each page grid registers its `PageTools` (nested grids too).
   invoice's, an order list's, a planning hold's, `StatusBadge`, the active
   proposal, an At a glance Status tile) is `.status-pill`: a dot and the label on the status's tint, one
   color per status across the app, in the page header's Status control, fields,
-  tables, lists and the calendar alike. Pick up and Drop on task rows are
-  ordinary buttons.
+  tables, lists and the calendar alike. Pick Up, Drop and Delete on
+  task rows are bare icons.
 - **Loading**: a first load shows a still placeholder shaped like what is
   coming, in its own box (`src/components/shared/loading.tsx`): a table's
   header bar and real column headers over grey rows in the table's row height

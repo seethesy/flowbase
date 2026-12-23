@@ -16,7 +16,8 @@ import { Button, EmptyState, FilterBar, PageHeader, Section, ErrorText } from ".
 import { tasksApi } from "../../services/tasks";
 import { preparationApi } from "../../services/preparation";
 import { Plural, T, useCopy } from "../../app/copy";
-import { NewTaskDrawer, useActiveStaff, useUpcomingEvents } from "./task-form";
+import { NewTaskDrawer, useUpcomingEvents } from "./task-form";
+import { useActiveStaff } from "./task-people";
 import { TaskTable } from "./task-table";
 import { GenerateTasksDialog, useTaskSuggestions } from "./generate-tasks";
 import { filterStateSet, MultiFilter, SavedViewsMenu, type FilterState } from "../../components/filter-row";

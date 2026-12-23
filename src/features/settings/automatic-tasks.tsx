@@ -14,7 +14,7 @@ import { Plural, T, useCopy } from "../../app/copy";
 import { tasksApi } from "../../services/tasks";
 import { allPages, inventoryApi } from "../../services/core";
 import { useBusinessSettings } from "../../services/settings";
-import { useActiveStaff } from "../tasks/task-form";
+import { useActiveStaff } from "../tasks/task-people";
 import {
   assigneeOf,
   assigneeValue,
