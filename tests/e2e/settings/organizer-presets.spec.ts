@@ -69,7 +69,13 @@ test.beforeEach(async ({ page }) => {
 test("each preset looks different on a Card, a Note, a Fields organizer and a Table", async ({ page }) => {
   const shots: Record<string, Buffer[]> = {};
   for (const preset of presetNames) {
+    // A reload puts the page back where it was scrolled to, which would move an
+    // organizer out from under its screenshot: every round starts at the top.
+    await page.evaluate(() => window.scrollTo(0, 0));
     await seed(page, preset);
+    await expect(viewBlock(page, KEY, "event-notes")).toContainText("No company notes yet");
+    await expect(viewBlock(page, KEY, "card-table").getByRole("cell", { name: "Fall gala", exact: true })).toBeVisible();
+    await expect(viewBlock(page, KEY, "kitchen-notes")).toContainText("Braise short ribs Thursday night.");
     for (const [kind, id] of Object.entries(organizers)) {
       const block = viewBlock(page, KEY, id);
       await expect(block).toHaveClass(new RegExp(`layout-organizer-${kind.toLowerCase()}`));

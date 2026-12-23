@@ -73,8 +73,8 @@ databaseTest("a part-time user's printout has no client or venue contact details
 });
 
 // The Drinks tab's packages and items on the BEO, naming a
-// backup in use; hidden on the event, the BEO leaves Drinks out.
-test("lists each drink package with its items on the BEO, and leaves Drinks out when it is hidden", async ({ page }) => {
+// backup in use; with the tab removed from the event, the BEO leaves Drinks out.
+test("lists each drink package with its items on the BEO, and leaves Drinks out when its tab is removed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 30 }] });
   await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }));
   const prosecco = consumable("Synthetic prosecco", { subtype: "bar", unit: "each", onHand: 3 });
@@ -85,17 +85,16 @@ test("lists each drink package with its items on the BEO, and leaves Drinks out 
       { itemId: prosecco.id, backups: [cava.id], amount: { type: "per_guests", value: 6 } },
     ] }).returning();
     await db.insert(s.eventDrinks).values({ eventId: fallGala().id, value: { packages: [{ packageId: pack.id, quantities: {}, removed: [] }], extras: [] } });
-    await db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "drinks", shown: true });
   });
   await page.goto(printView());
   const shown = await printed(page);
   expect(shown).toContain("DRINKS");
   for (const part of ["Premium Open Bar", "Synthetic prosecco × 3", "Synthetic cava × 2 (backup for Synthetic prosecco)"]) expect(shown.join(" ")).toContain(part);
 
-  await browserDb((db) => db.update(s.eventCardChoices).set({ shown: false }).where(eq(s.eventCardChoices.eventId, fallGala().id)));
+  await browserDb((db) => db.update(s.events).set({ cardTabs: { drinks: false } }).where(eq(s.events.id, fallGala().id)));
   await page.reload();
-  const hidden = await printed(page);
-  expect(hidden).toContain("EVENT SUMMARY");
-  expect(hidden).not.toContain("DRINKS");
-  expect(hidden.join(" ")).not.toContain("Synthetic prosecco");
+  const removed = await printed(page);
+  expect(removed).toContain("EVENT SUMMARY");
+  expect(removed).not.toContain("DRINKS");
+  expect(removed.join(" ")).not.toContain("Synthetic prosecco");
 });

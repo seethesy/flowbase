@@ -69,11 +69,13 @@ test("the Dashboard's My Leads opens the event of a lead that has one, and the l
   });
   await page.goto("/#/");
   const card = page.locator(".dashboard-card--leads");
+  // A page opened from the Dashboard says so in its address, for its back link.
   await card.getByRole("link", { name: "Noah Kim", exact: true }).click();
-  await expect(page).toHaveURL(eventUrl);
+  await expect(page).toHaveURL(new RegExp(`#/events/${gala.id}\\?fromDashboard=1$`));
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await page.goto("/#/");
   await card.getByRole("link", { name: "Maya Ortiz", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`#/leads/${maya.id}$`));
+  await expect(page).toHaveURL(new RegExp(`#/leads/${maya.id}\\?fromDashboard=1$`));
 });
 
 test("a lead with no event opens its own page from each of those places", async ({ page }) => {

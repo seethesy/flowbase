@@ -118,7 +118,7 @@ test("the page's Edit searches and saves the salesperson with audit history, and
   });
   await page.goto(`/#/events/${fallGala().id}`);
   // The page has no salespeople of its own: an Admin's card shows them.
-  expect((await putLayout(page, "events.detail", eventWithRecordCard("People", ["assignedSalespersonId"]))).status).toBe(200);
+  expect((await putLayout(page, "events.detail", eventWithRecordCard("People", ["salespeople"]))).status).toBe(200);
   await page.reload();
   const people = page.locator('[data-card-id="card-1"]').first();
   await expect(people).toBeVisible();
@@ -131,10 +131,10 @@ test("the page's Edit searches and saves the salesperson with audit history, and
   await page.locator(".salespeople-popover").getByRole("option", { name: "Jordan Ellis", exact: true }).click();
   await page.keyboard.press("Escape");
   await saveEvent(page);
-  await expect(people.locator(".event-salesperson-name").first()).toContainText("Jordan Ellis");
   // The salesperson is a person bubble to their staff page.
-  await expect(people.locator('.event-salesperson-name .record-bubble[data-record-kind="person"]').first())
-    .toHaveAttribute("href", new RegExp(`/staff/${salesperson.id}$`));
+  const bubbles = people.locator('.record-bubble[data-record-kind="person"]');
+  await expect(bubbles).toHaveText(["Jordan Ellis"]);
+  await expect(bubbles.first()).toHaveAttribute("href", new RegExp(`/staff/${salesperson.id}$`));
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.events).where(eq(s.events.id, fallGala().id)))[0].assignedSalespersonId)).toBe(salesperson.id);
   await page.reload();
   await expect(people).toContainText("Jordan Ellis");
@@ -144,7 +144,7 @@ test("the page's Edit searches and saves the salesperson with audit history, and
   await editEvent(page);
   await people.getByRole("button", { name: "Remove Jordan Ellis" }).click();
   await saveEvent(page);
-  await expect(people.locator(".event-salesperson-name")).toHaveCount(0);
+  await expect(bubbles).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.events).where(eq(s.events.id, fallGala().id)))[0].assignedSalespersonId)).toBeNull();
   await startEditing(page);
   await expectNoCrowding(people);

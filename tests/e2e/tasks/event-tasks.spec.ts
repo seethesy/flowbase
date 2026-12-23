@@ -19,6 +19,8 @@ test.use({ openCards: false });
 
 const admin = seedUsers.find((user) => user.role === "admin")!;
 const helper = seedUsers.find((user) => user.role === "staff")!;
+// Part Time Staff is the one built-in role that can't give tasks to others.
+const partTimer = seedUsers.find((user) => user.role === "part_time_staff")!;
 const cook = seedUsers.find((user) => user.role === "kitchen_lead")!;
 const first = (person: { name: string }) => person.name.split(" ")[0];
 const path = `/#/events/${fallGala().id}/operations`;
@@ -39,8 +41,8 @@ const seed = (inputs: TaskInput[]) => browserDb(async (db) => {
   for (const input of inputs) ids.push(await createTask(db, null, taskInputSchema.parse({ eventId: fallGala().id, managerIds: [admin.id], ...input })));
   return ids;
 });
-async function open(page: Page, inputs: TaskInput[]) {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assistantLeadIds: [helper.id] }] });
+async function open(page: Page, inputs: TaskInput[], lead = helper) {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assistantLeadIds: [lead.id] }] });
   const ids = await seed(inputs);
   await page.goto(path);
   await expect(card(page).getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
@@ -168,11 +170,11 @@ test("whoever manages a task changes its date, time and people from the chips, a
 
 databaseTest("someone who doesn't manage a task sees its chips and can't change or delete it", async ({ page }) => {
   const day = businessDay();
-  await mockBrowserAuth(page, { userId: helper.id });
-  await open(page, [{ title: "Pack linens", ...dueOf(day.date(2), "10:00"), assigneeIds: [helper.id] }]);
+  await mockBrowserAuth(page, { userId: partTimer.id });
+  await open(page, [{ title: "Pack linens", ...dueOf(day.date(2), "10:00"), assigneeIds: [partTimer.id] }], partTimer);
   const line = row(page, "Pack linens");
   await expect(line).toContainText("10:00 AM");
-  await expect(line).toContainText(first(helper));
+  await expect(line).toContainText(first(partTimer));
   await expect(line.getByRole("combobox")).toHaveCount(0);
   // The name is the row's only button; its tick box still works.
   await expect(line.getByRole("button")).toHaveCount(1);

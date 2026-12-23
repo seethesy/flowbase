@@ -45,6 +45,9 @@
 .event-content__menu.fb-select { flex: none; min-width: 0; width: 28px; min-height: 28px; justify-content: center; padding: 4px; }
 .event-content__menu .fb-select__chevron { display: none; }
 
+/* The words only a screen reader gets scroll with the table, so they never widen the page. */
+.event-content__table { position: relative; }
+
 .event-content__open {
   display: inline-flex; align-items: center; gap: 8px; max-width: 320px; padding: 0;
   border: 0; background: none; color: inherit; font: inherit; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer;

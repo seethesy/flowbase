@@ -164,7 +164,7 @@ test("Marketing › Analytics is listed once an Admin adds a card to it", async 
   const builder = await addCard(page);
   await setCardHeading(builder, "Campaign results");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
-  await builder.getByRole("checkbox", { name: "Show Client" }).check();
+  await builder.getByRole("checkbox", { name: "Show Client", exact: true }).check();
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Campaign results" })).toBeVisible();
   await expect(marketingTabs(page).filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
