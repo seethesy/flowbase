@@ -188,6 +188,11 @@ export const liveEditRenames: LiveEditRenames = {
     "recipes.recipe-form.method": "recipes.recipe-form.directions",
     "recipes.recipe-detail.finish": "recipes.notes.finishing-note",
     "recipes.recipe-detail.beo-note": "recipes.notes.beo-note",
+    // The staff page's Employee profile card is Contact, its Staff profile card is Work.
+    "staff.staff-summary.primary-email": "staff.contact.email",
+    "staff.staff-summary.mobile": "staff.contact.phone",
+    "staff.staff-summary.secondary-email": "staff.contact.secondary-email",
+    "staff.staff-profile.work-updates": "staff.contact.work-texts",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -207,6 +212,23 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A person's page has no At a glance, no Details card and no staff ID.
+      "staff.glance.has-a-car",
+      "staff.glance.invite-accepted",
+      "staff.glance.invite-pending",
+      "staff.glance.no-car",
+      "staff.glance.phone",
+      "staff.glance.primary",
+      "staff.glance.status",
+      "staff.glance.texts-off",
+      "staff.glance.texts-on",
+      "staff.staff-form.status",
+      "staff.staff-profile.staff-profile",
+      "staff.staff-profile.texts-off",
+      "staff.staff-profile.texts-on",
+      "staff.staff-summary.details",
+      "staff.staff-summary.employee-profile",
+      "staff.staff-summary.staff-id",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",
@@ -1873,6 +1895,10 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      // A person's page: Contact and Work have what these cards had.
+      "staff.detail/at-a-glance",
+      "staff.detail/staff-details",
+      "staff.detail/staff-skills",
       // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
       "events.operations/beo",
       "events.operations/staffing",

@@ -53,8 +53,18 @@ export const operationsPage = {
   level: true,
 } satisfies PageDefault;
 
+// A person's profile (/staff/<id> and Settings › Profile): what identifies and
+// describes them in the wide column, what is written about them in the rail.
+export const staffPage = {
+  columns: {
+    columns: [["staff-facts", "staff-positions", "staff-availability", "completed-tasks"], ["staff-notes", "staff-proposal"]],
+    weights: [2, 1],
+  },
+  heights: { "staff-facts": 6, "staff-positions": 6, "staff-availability": 10, "completed-tasks": 8, "staff-notes": 10, "staff-proposal": 6 },
+} satisfies PageDefault;
+
 export const pageDefaults: Record<string, PageDefault> = {
-  "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage,
+  "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage, "staff.detail": staffPage,
 };
 
 // Settings opens with its General card, whose title starts hidden.

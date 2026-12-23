@@ -747,6 +747,7 @@ strong {
   position: relative;
   justify-content: flex-start;
 }
+.fixed-page-header .page-header-lead { flex: none; }
 .fixed-page-header .page-header-title { min-width: 0; }
 .fixed-page-header h1 { font-size: 24px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .fixed-page-header .eyebrow { text-transform: uppercase; margin-bottom: 4px; }
@@ -790,6 +791,7 @@ strong {
 @media (max-width: 760px) {
   .page-heading.fixed-page-header { flex-direction: row; align-items: center; }
   .fixed-page-header .page-header-title { flex-basis: 100%; }
+  .fixed-page-header .page-header-lead + .page-header-title { flex: 1 1 0; }
   .fixed-page-header .page-header-right { margin-left: 0; }
 }
 .eyebrow {
@@ -983,6 +985,8 @@ button.kpi-card:hover {
   :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading:has(> .section-heading-actions > .section-fold) > h2 { line-height: 40px; }
   :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading-actions > .section-fold { position: absolute; top: 6px; right: 0; }
 }
+/* A card's own Edit (card-edit.tsx), the size of the fold arrow beside it. */
+.card-edit-pencil.btn-icon { width: 28px; min-height: 28px; padding: 5px; color: var(--muted); }
 .section-fold:hover {
   background: var(--surface-muted);
   color: var(--text);
@@ -1735,6 +1739,8 @@ tbody tr.table-row-openable {
 .info-grid .info-item--editing > .fb-select { width: 100%; }
 .info-grid .info-item--readonly strong { color: var(--muted); font-weight: 500; }
 .info-item--wide { grid-column: 1 / -1; }
+.info-item__note { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; overflow-wrap: break-word; }
+.info-item--editing > .info-item__note { margin-top: 0; }
 .info-item-inputs { display: flex; flex-wrap: wrap; gap: 6px; }
 .info-item-inputs > * { flex: 1 1 120px; min-width: 0; }
 /* A time's hour, minute and AM/PM stay on one line; the row wraps

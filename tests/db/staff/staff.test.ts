@@ -110,10 +110,16 @@ it("lets a user change only their own phone number and SMS consent", async () =>
   expect(
     await updateStaffMember(db, partTime, partTime.userId, { smsConsent: false }),
   ).toMatchObject({ smsConsent: false, smsConsentAt: null });
-  for (const input of [{ positions: ["Server"] }, { name: "New name" }, { role: "admin" as const }])
+  // Every field an Admin changes is refused on their own profile, and stays as it was.
+  const before = await getStaffMember(db, admin, partTime.userId);
+  for (const input of [{ positions: ["Server"] }, { name: "New name" }, { role: "admin" as const }, { address: "12 Example Lane" },
+    { drives: true }, { hasCar: true }, { status: "deactivated" as const }, { proposalTitle: "Captain" }, { proposalBio: "Bio" },
+    { mobile: "2025550199", positions: ["Server"] }])
     await expect(
       updateStaffMember(db, partTime, partTime.userId, input),
+      JSON.stringify(input),
     ).rejects.toMatchObject({ status: 403 });
+  expect(await getStaffMember(db, admin, partTime.userId)).toEqual(before);
   await expect(
     updateStaffMember(db, partTime, fullTime.userId, { mobile: "2025550111" }),
   ).rejects.toMatchObject({ status: 403 });
@@ -145,7 +151,7 @@ it("lets Admin edit everything, with positions from the configurable list, and a
   expect(row.role).toBe("kitchen_staff");
   await expect(
     updateStaffMember(db, admin, partTime.userId, { positions: ["Juggler"] }),
-  ).rejects.toMatchObject({ status: 400, code: "INVALID_VALUE" });
+  ).rejects.toMatchObject({ status: 400, code: "INVALID_VALUE", extra: { field: "positions" } });
   // A position archived after it was given stays on the profile.
   const [bartender] = await db
     .select()

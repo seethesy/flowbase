@@ -68,7 +68,7 @@ test("the profile menu is the name and role, Profile and Sign out, and Profile o
   await expect(menu).toHaveCount(0);
   await expect(openTab(page)).toHaveText("Profile");
   await expect(page.getByRole("heading", { name: "Test Admin", level: 1 })).toBeVisible();
-  await expect(viewBlock(page, "staff.detail", "at-a-glance")).toContainText(signedInUser.email);
+  await expect(viewBlock(page, "staff.detail", "staff-facts")).toContainText(signedInUser.email);
   // A reload stays on the tab, and Back returns to the one before.
   await page.reload();
   await expect(openTab(page)).toHaveText("Profile");

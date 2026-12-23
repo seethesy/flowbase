@@ -15,8 +15,6 @@ export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
   inventory: ["totalQuantity", "freeThisMonth", "outOnEvents", "rentalPrice", "replacementCost", "itemType"],
   recipes: ["yield", "costPerServing", "category"],
   sops: ["owner", "version", "updatedAt"],
-  // Skills in place of Status, which the header already shows.
-  staff: ["role", "positions", "skills", "mobile", "email", "drives"],
   tasks: ["status", "dueAt", "assignees", "eventTitle", "overseer"],
   // The proposal page, the same first five as the BEO page.
   proposals: ["event", "client", "date", "venue", "guests", "beo"],

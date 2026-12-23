@@ -4,12 +4,13 @@ import { seedInventory } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
 import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
-import { cancelRecord, editRecord, saveRecord } from "../record-page";
+import { cancelRecord, editCard, editRecord, saveCard, saveRecord } from "../record-page";
 
-// The inventory item page's and the staff page's facts edit in place and follow
-// the page layout, as the client, venue and vendor pages do: a field moved into
-// a "This record" card is edited there, a field no box shows has no input, and
-// edits in two cards save in one request; Cancel discards them.
+// The inventory item page's facts edit in place and follow the page layout, as
+// the client, venue and vendor pages do: a field moved into a "This record" card
+// is edited there, a field no box shows has no input, and edits in two cards
+// save in one request; Cancel discards them. The staff page's cards are changed
+// one at a time instead.
 
 // A page layout: the field card shows `facts`; a "This record" card shows `moved`.
 const layoutWith = (factsCard: string, facts: string[], moved?: string) => ({
@@ -24,8 +25,8 @@ const layoutWith = (factsCard: string, facts: string[], moved?: string) => ({
   fieldBoxes: { [factsCard]: { grid: { cols: [5000, 5000], rows: [600], regions: [] }, boxes: facts.map((field, i) => ({ id: `field-${i + 1}`, kind: "field", field, x: i, y: 0, w: 1, h: 1 })) } },
 });
 
-// Page-wide Edit on the inventory item and staff pages (the
-// header's Edit, Cancel and Save changes) follows the layout the same way: a
+// Page-wide Edit on the inventory item page (the header's
+// Edit, Cancel and Save changes) follows the layout the same way: a
 // moved field is edited in its "This record" card, a field no box shows has no
 // input, edits in two cards save in one request, and Cancel discards them.
 async function checkPageEdit(
@@ -79,24 +80,23 @@ test("the inventory item page's Edit edits in place and follows the layout", asy
   });
 });
 
-test("the staff page's Edit edits in place and follows the layout", async ({ page }) => {
+// A profile's cards are each changed on their own: Contact's Edit shows every
+// field it saves, whatever boxes the layout gives it, and the Admin's own card
+// shows the new values.
+test("the staff page's Contact edits all its fields, whatever its boxes, and a custom card shows them", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await page.goto(`/#/staff/${member.id}`);
-  expect((await putLayout(page, "staff.detail", layoutWith("staff-facts", ["name", "notes"], "address"))).status).toBe(200);
+  expect((await putLayout(page, "staff.detail", layoutWith("staff-facts", ["name", "mobile"], "address"))).status).toBe(200);
   await page.reload();
-  await checkPageEdit(page, {
-    pageKey: "staff.detail",
-    api: /\/api\/staff\/[^/]+$/,
-    factsCard: "staff-facts",
-    moved: "Address",
-    movedValue: "12 Example Lane",
-    facts: "Notes",
-    factsValue: "Prefers mornings",
-    hidden: "Secondary email (optional)",
-  });
-  // The name is the page title, so its box in the card stays a value.
-  await editRecord(page, "staff.detail");
-  await expect(page.locator('[data-field-card="staff-facts"]').getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
-  await expect(page.locator(".page-heading").getByRole("textbox", { name: "Staff member name" })).toBeVisible();
-  await cancelRecord(page, "staff.detail");
+  const card = page.locator('[data-card-id="card-1"]');
+  const contact = page.locator('[data-block-id="staff-facts"]');
+  await expect(card).toBeVisible();
+  await expect(contact.getByText("Address", { exact: true })).toHaveCount(0);
+  await editCard(page, "staff-facts");
+  await expect(card.getByRole("textbox")).toHaveCount(0);
+  await contact.getByRole("textbox", { name: "Address", exact: true }).fill("12 Example Lane");
+  await contact.getByRole("textbox", { name: "Phone", exact: true }).fill("202-555-0166");
+  await saveCard(page, "staff-facts");
+  await expect(card.getByText("12 Example Lane", { exact: true })).toBeVisible();
+  await expect(contact.getByText("(202) 555-0166", { exact: true })).toBeVisible();
 });

@@ -164,6 +164,7 @@ async function assertNameFree(tx: DbLike, name: string, exceptId?: string) {
       409,
       "DUPLICATE_NAME",
       `Another staff member is named ${name.trim()}. Pay is linked by full name, so give each person a different name.`,
+      { field: "name" },
     );
 }
 
@@ -326,12 +327,12 @@ export async function updateStaffMember(
         throw new ApiError(403, "FORBIDDEN", "Only an Admin can grant or remove the Admin role.");
       // Only a stored, active role can be given.
       if (!activeRoleKeys().includes(input.role))
-        throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
+        throw new ApiError(400, "INVALID_ROLE", "Choose an active role.", { field: "role" });
     }
     if (input.status && input.status !== row.status && row.hasAccount)
       throw new ApiError(409, "HAS_ACCOUNT", "Change this person's account status in Company settings › Staff.");
     if (input.positions)
-      await assertListLabels(tx, "staff_position", input.positions, row.positions);
+      await assertListLabels(tx, "staff_position", input.positions, row.positions, "positions");
     const before = toStaffMember(row);
     const oldName = staffFullName(row);
     const newName = input.name?.trim();

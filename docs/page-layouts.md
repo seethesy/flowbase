@@ -38,7 +38,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a glance, page-wide Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
+| Record pages (Option A layout, At a glance, page-wide Edit, a card's own Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/card-edit.tsx` (`CardEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`) |
 | Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
@@ -317,7 +317,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 - **Option A record pages** (the event, client, venue, vendor, inventory
   item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
   `PageGrid` `columns` with At a glance in a full-width row above
-  (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
+  (`above: ["at-a-glance"]`, none on the note and staff pages), then a wide column and a
   rail (`weights: [2, 1]`; the event page has two equal columns,
   `[1, 1]`, that end level, and more full-width rows `below` them).
   `RecordPageLayout` (`record-page.tsx`) wraps the
@@ -543,7 +543,7 @@ Applies to page blocks and to boxes in cards.
   The card's canvas has no Add menus. One press on a field box selects that
   box (`data-select-direct`, below); a press on the card's frame or header
   selects the card.
-- **Page-wide Edit** (every record page: event, client, venue, vendor, staff,
+- **Page-wide Edit** (every record page but a person's profile: event, client, venue, vendor,
   SOP, inventory item, recipe, task, order list, invoice and influencer): one
   **Edit** in the header (layout item `<page key>.edit`, shown only to whoever
   may change the record) turns every
@@ -587,6 +587,23 @@ Applies to page blocks and to boxes in cards.
   (platform and Remove on one line, the handle on the next). The event and
   Operations pages keep their own draft state (`useEventEdit`) for the same
   behaviour.
+- **A card's own Edit** (a person's profile, `staff.detail`): each card the
+  viewer may change has a pencil in its heading (its layout item is
+  `staff.contact.edit`, `staff.work.edit` or `staff.proposal-bio.edit`), which
+  turns that card alone into a form with **Cancel** and **Save** in its place;
+  the other cards stay as they read, and the header has no Edit. Each card has
+  a `usePageEdit` of its own, with a draft of only its fields, and
+  `CardEditActions` (`src/components/shared/card-edit.tsx`) takes them all, so
+  one card is in Edit at a time: another card's pencil closes the open one,
+  asking first when it has unsaved changes. Save ends with the usual saved
+  message, and leaving the page asks as page-wide Edit does. In Edit the card
+  shows every field it saves, whatever boxes the Admin gave it; a "This
+  record" card on the page stays read-only. A refused save marks the field the
+  server names (`field` in the error answer: `parseBody` in `worker/hono.ts`
+  gives the first problem's), in page-wide Edit too.
+- **Fields only a list shows** (`listOnlyFields` in `shared/layout.ts`: a staff
+  member's staff ID) aren't offered or shown on the record's own page, in its
+  field card or a "This record" card; lists, exports and imports keep them.
 
 ## Tables
 

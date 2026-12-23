@@ -2,9 +2,9 @@ import { useAuth } from "../../../app/auth";
 import { T } from "../../../app/copy";
 import { Button } from "../../../components/shared";
 import { NotificationSettings } from "../../home/notifications";
-import { StaffProfile } from "../../staff/staff";
+import { StaffProfile } from "../../staff/staff-profile";
 
-// Settings › Profile: the signed-in person's own staff details, with the cards
+// Settings › Profile: the signed-in person's own profile, with the cards
 // of their staff page (layout staff.detail), and how Flowbase reaches them
 // (layout notifications.settings). Anyone else's profile is /staff/<id>.
 export function MyProfile() {

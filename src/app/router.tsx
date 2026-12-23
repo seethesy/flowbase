@@ -116,7 +116,7 @@ const ContentLibraryPage = lazy(() => import("../features/home/content-library")
 const KitchenPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.KitchenPhotosPage })));
 const InventoryPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.InventoryPhotosPage })));
 const StaffDetail = lazy(() =>
-  import("../features/staff/staff").then((module) => ({ default: module.StaffDetail })),
+  import("../features/staff/staff-profile").then((module) => ({ default: module.StaffDetail })),
 );
 const StaffDirectory = lazy(() =>
   import("../features/staff/staff").then((module) => ({ default: module.StaffDirectory })),

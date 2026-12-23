@@ -921,6 +921,11 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   "settings-fields": ["beo-approval-warning", "beo-key-fields"],
 };
 
+// Fields a record type keeps for its lists, exports and imports and never shows
+// on the record's own page, to anyone: its boxes and "This record" cards leave
+// them out and don't offer them.
+export const listOnlyFields: Partial<Record<SourceKey, readonly string[]>> = { staff: ["employeeId"] };
+
 // Fields another one took the place of, with the same values: a saved card's
 // filters, sort and columns read the new one.
 const replacedFields: Partial<Record<SourceKey, Record<string, string>>> = {
@@ -966,7 +971,8 @@ function withoutFields<C extends CardParts>(card: C, gone: Gone, recordGone: Gon
 }
 export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glance"> & Partial<Pick<LayoutDoc, "tables" | "fieldBoxes" | "tableFilters">>>(pageKey: string, doc: D): D {
   const recordSource = recordPages[pageKey]?.source ?? null;
-  const goneIn = (source: SourceKey | null | undefined): Gone => (source && removedFields[source]) || [];
+  const goneIn = (source: SourceKey | null | undefined): Gone =>
+    source ? [...(removedFields[source] ?? []), ...(source === recordSource ? listOnlyFields[source] ?? [] : [])] : [];
   const recordGone = goneIn(recordSource);
   const listSource = (card: CardConfig): SourceKey | null => {
     if (card.source.type === "list") return card.source.list;

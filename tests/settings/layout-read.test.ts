@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
 import { codeColumnIds, codeColumnsGrid, newRow } from "../../shared/page-grid";
-import { eventPage, operationsPage } from "../../shared/page-layout-defaults";
+import { eventPage, operationsPage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
 // A saved page layout is read against the cards the page has now: a card the
@@ -199,6 +199,27 @@ describe("a saved event page layout with cards the page doesn't have", () => {
   it("keeps a layout saved on the page as it is now", () => {
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(Object.keys(eventPage.heights)), { columns: [["staff", "at-a-glance"], Object.keys(eventPage.heights).filter((id) => id !== "staff" && id !== "at-a-glance")] }) };
     expect(layoutAsRead("events.detail", now)).toEqual(now);
+  });
+});
+
+// A person's profile has no At a glance; a saved layout that places it, or a
+// card whose content is on Contact and Work, opens as the page's default.
+describe("a saved profile layout with cards the page doesn't have", () => {
+  const standard = codeColumnIds(staffPage.columns);
+
+  it.each(["at-a-glance", "staff-details", "staff-skills"])("opens with the page's default instead of %s, the Admin's cards under it", (gone) => {
+    const old: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf([gone, ...standard]), { above: [gone], ...staffPage.columns }) };
+    old.blocks.push({ ...added("added-1"), y: old.grid.rows.length });
+    old.grid.rows.push({ height: 260, cols: [10000], merges: [], stacks: [] });
+    const read = layoutAsRead("staff.detail", old);
+    expect(read.blocks.map((block) => block.id)).toEqual([...standard, "added-1"]);
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("staff.detail", read)).toEqual([]);
+  });
+
+  it("keeps a layout saved on the page as it is now", () => {
+    const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["staff-positions", "staff-facts"], standard.filter((id) => id !== "staff-positions" && id !== "staff-facts")] }) };
+    expect(layoutAsRead("staff.detail", now)).toEqual(now);
   });
 });
 
