@@ -189,6 +189,16 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      "event-payments.event-payments-section.due",
+      "event-payments.event-payments-section.item",
+      "event-payments.event-payments-section.no-payments-recorded",
+      "event-payments.event-payments-section.no-scheduled-payments",
+      "event-payments.event-payments-section.payments",
+      "event-payments.event-payments-section.payments-received",
+      "event-payments.event-payments-section.received",
+      "event-payments.event-payments-section.reference",
+      "event-payments.event-payments-section.schedule",
+      "event-payments.event-payments-section.status",
       "event-preparation.event-pull-list-section.lines-added-hidden.one",
       "event-preparation.event-pull-list-section.lines-added-hidden.other",
       "event-preparation.event-pull-list-section.qty.placeholder",
@@ -1767,6 +1777,11 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      "events.detail/payments",
+      "events.payments/received",
+      "events.payments/schedule",
+      "events.payments/suggestions",
+      "events.payments/summary",
       "events.detail/bar-pull-list",
       "events.detail/misc-pull-list",
       "events.detail/rental-pull-list",

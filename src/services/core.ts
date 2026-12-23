@@ -25,6 +25,7 @@ import {
   type EventTransitionInput,
   type VenueInput,
 } from "../../shared/core-records";
+import type { PaymentMethod } from "../../shared/payments";
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
 import { eventActivitySchema, type EventActivityFilter } from "../../shared/event-activity";
 import { CALENDAR_FEED_PATH, calendarFeedSchema, calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
@@ -282,6 +283,9 @@ export const eventsApi = {
   // Which of the event's files is its poster (null clears it).
   setPoster: (id: string, attachmentId: string | null) =>
     request(eventSchema, at("events", id, "poster"), "PUT", { attachmentId }),
+  // How the client prefers to pay (null: not set).
+  setPaymentMethod: (id: string, paymentMethod: PaymentMethod | null) =>
+    request(eventSchema, at("events", id, "payment-method"), "PUT", { paymentMethod }),
   // The event page's History, newest first.
   activity: (id: string, filter: EventActivityFilter, cursor?: string) =>
     requestPage(

@@ -30,12 +30,12 @@ export const eventPage = {
   columns: {
     above: ["at-a-glance"],
     columns: [["event-notes", "kitchen-menu"], ["staff", "pull-list"]],
-    below: [["poster", "canva-designs", "influencers"], "financials", "payments"],
+    below: [["poster", "canva-designs", "influencers"], "financials"],
     weights: [1, 1],
   },
   heights: {
     "at-a-glance": 4, "event-notes": 6, "kitchen-menu": 10, staff: 10, "pull-list": 6,
-    poster: 4, "canva-designs": 4, influencers: 4, financials: 6, payments: 6,
+    poster: 4, "canva-designs": 4, influencers: 4, financials: 10,
   },
   level: true,
 } satisfies PageDefault;

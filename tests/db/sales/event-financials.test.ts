@@ -14,7 +14,7 @@ import { financialTotals, type EventFinancials } from "../../../shared/event-fin
 import type { BusinessSettings } from "../../../shared/settings";
 import { leadOfEvent } from "../lead-of-event";
 
-// A Finished event's Financials card through the real API and database.
+// A Finished event's revenue, costs and profit through the real API and database.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -93,10 +93,12 @@ const cost = (category: string, amountCents: number, extra = {}) => ({ id: crypt
 const categoriesOf = async () =>
   (await admin.send<BusinessSettings>("GET", "/api/settings")).lists.cost_category.filter((value) => !value.archived).map((value) => value.label);
 
-describe("the Financials card", () => {
-  it("is on the hub only once the event is Finished, and its revenue starts as the invoice's total", async () => {
+describe("revenue, cost and profit", () => {
+  it("opens once the event is Finished, and its revenue starts as the invoice's total", async () => {
     const eventId = await newEvent({ status: "preparation" });
-    expect((await sam.send<EventHub>("GET", `/api/events/${eventId}/hub`)).sections).not.toContain("financials");
+    // The hub names it before that, so the card says when it opens.
+    expect((await sam.send<EventHub>("GET", `/api/events/${eventId}/hub`)).sections).toContain("financials");
+    expect((await sam.call("PUT", pathOf(eventId), { revenueCents: 100 })).status).toBe(409);
     await db.update(schema.events).set({ status: "finished" }).where(eq(schema.events.id, eventId));
     await invoiceFor(eventId, 1_248_000);
     expect((await sam.send<EventHub>("GET", `/api/events/${eventId}/hub`)).sections).toContain("financials");

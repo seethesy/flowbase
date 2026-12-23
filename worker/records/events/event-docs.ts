@@ -23,9 +23,9 @@ import { ensureEventInvoice } from "../sales/invoices";
 import { ensureLeadProposal } from "../sales/proposals";
 import { getEvent, lockVisibleEvent } from "./events";
 
-// The Event Details Documents buttons: this event's Active
+// An event's documents: its Active
 // proposal page, its latest signed contract in the document view, its payments
-// (the event page's Payments card) and its BEO. Every link is an app
+// (the event page's Financials card) and its BEO. Every link is an app
 // page, so opening never downloads. A type the viewer may not see is hidden.
 const none = (allowed: boolean, creatable = false): EventDocLink => ({ allowed, url: null, external: false, ...(creatable && { creatable }) });
 
@@ -104,7 +104,7 @@ export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promi
       .where(and(eq(paymentScheduleItems.eventId, eventId), isNull(paymentScheduleItems.archivedAt))).limit(1);
     const [received] = scheduled ? [] : await db.select({ id: payments.id }).from(payments)
       .where(and(eq(payments.eventId, eventId), isNull(payments.archivedAt))).limit(1);
-    if (scheduled || received) payment = { allowed: true, url: `/events/${eventId}?tab=payments`, external: false };
+    if (scheduled || received) payment = { allowed: true, url: `/events/${eventId}?tab=financials`, external: false };
   }
 
   const beo = await beoLink(db, actor, event);

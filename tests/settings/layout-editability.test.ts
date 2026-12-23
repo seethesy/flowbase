@@ -163,10 +163,10 @@ describe("live-edit editability coverage", () => {
     expect(blockPartKind("notes.doc", "note")).toBe("notes");
   });
 
-  it("makes the BEO, closeout and payments cards cards of parts", () => {
+  it("makes the BEO, closeout and Financials cards cards of parts", () => {
     for (const key of ["events.detail/pull-list", "events.operations/trucks",
       "beo.structured/sections", "beo.structured/head", "events.closeout/finish", "events.closeout/pull-list",
-      "events.timeline/timeline", "events.trucks/assignments", "events.payments/summary", "events.payments/received",
+      "events.timeline/timeline", "events.trucks/assignments", "events.detail/financials",
       "inventory.detail/planning", "inventory.detail/stock", "calendar.page/calendar", "production.overview/days"])
       expect(partBlocks[key], key).toBeTruthy();
     expect(blockPartKind("clients.list", "no-such-card")).toBeNull();

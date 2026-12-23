@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { eventCardChoiceInputSchema } from "../../../shared/event-cards";
 import { eventTabInputSchema, eventTabSchema } from "../../../shared/event-tabs";
 import { posterInputSchema } from "../../../shared/marketing-events";
+import { eventPaymentMethodInputSchema } from "../../../shared/payments";
 import { eventActivityFilterSchema } from "../../../shared/event-activity";
 import { eventActivity } from "../../records/events/event-activity";
 import { getEventCards, setEventCards } from "../../records/events/event-cards";
@@ -54,6 +55,7 @@ import {
   listEvents,
   overrideEventStatus,
   setEventArchived,
+  setEventPaymentMethod,
   setEventPoster,
   updateEvent,
 } from "../../records/events/events";
@@ -229,7 +231,13 @@ export function recordRoutes(options: {
     const { attachmentId } = await parseBody(c, posterInputSchema);
     return c.json(await record(c, (db, actor) => setEventPoster(db, actor, id, attachmentId)));
   });
-  // The Event Details "Docs" card.
+  // The event's preferred payment method, picked on its Financials card.
+  routes.put("/events/:id/payment-method", requirePermission("events.write"), async (c) => {
+    const id = idParam(c, "Event");
+    const { paymentMethod } = await parseBody(c, eventPaymentMethodInputSchema);
+    return c.json(await record(c, (db, actor) => setEventPaymentMethod(db, actor, id, paymentMethod)));
+  });
+  // The event's documents and what the viewer may do with each.
   routes.get("/events/:id/docs", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getEventDocs(db, actor, id)));

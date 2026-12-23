@@ -37,10 +37,10 @@ describe("At a glance", () => {
 
 describe("a built-in card with nothing in it", () => {
   it("shows its name and the empty look, and still folds", () => {
-    render(<BlockContent pageKey="events.payments" block={block("suggestions")} content={new Map([["suggestions", false]])} record={null} builtinName="Payment suggestions" />);
-    expect(screen.getByRole("heading", { name: "Payment suggestions" })).toBeTruthy();
+    render(<BlockContent pageKey="events.timeline" block={block("suggestions")} content={new Map([["suggestions", false]])} record={null} builtinName="Timeline suggestions" />);
+    expect(screen.getByRole("heading", { name: "Timeline suggestions" })).toBeTruthy();
     expect(screen.getByText("Nothing here yet.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Fold Payment suggestions" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fold Timeline suggestions" })).toBeTruthy();
   });
 });
 

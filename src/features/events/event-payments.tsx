@@ -1,11 +1,11 @@
-import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useId, useState, type ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
   dollarsToCents,
   formatCents,
+  paymentHistory,
   paymentMethodLabels,
   paymentMethods,
   scheduleKindLabels,
@@ -14,6 +14,7 @@ import {
   type PaymentInput,
   type PaymentMethod,
   type PaymentSuggestion,
+  type ScheduleItem,
   type ScheduleKind,
 } from "../../../shared/payments";
 import { useResource } from "../../app/useResource";
@@ -21,7 +22,6 @@ import {
   Button,
   FormField,
   LoadingSkeleton,
-  Section,
   ErrorText,
   FormDrawer,
   AddField,
@@ -34,13 +34,14 @@ import {
 } from "../../components/shared";
 import { paymentsApi } from "../../services/payments";
 import { date } from "./event-format";
-import { Plural, T, LabelT } from "../../app/copy";
+import { joined, Plural, T, LabelT } from "../../app/copy";
 import "./event-payments.css";
 
-// The event's payment schedule and payment log, with the overdue flag.
-// Amounts are integer cents everywhere; the forms take dollars.
-// The server answers 403 for anyone who may not see the event's financials, so the
-// section shows an error rather than an amount.
+// Payment History on the event's Financials card: the payments received and the
+// scheduled payments still owed in one list by date, with what is due in total,
+// paid and left. Amounts are integer cents everywhere; the forms take dollars.
+// The server answers 403 for anyone who may not see the event's payments, so
+// the list shows an error rather than an amount.
 
 type ItemForm = {
   id?: string;
@@ -53,21 +54,22 @@ type ItemForm = {
 
 const centsToDollars = (cents: number) => (cents / 100).toFixed(2);
 
-// `onSaved` runs after every change here: the balance due beside a Finished
-// event's status comes from the same payments.
-export function EventPaymentsSection({ event, onSaved }: { event: FlowEvent; onSaved: () => void }) {
+// What a scheduled payment is for: "Deposit", "Installment — Second third".
+function ScheduleName({ item }: { item: ScheduleItem }) {
+  return <><LabelT id="labels.schedule-kind" value={item.kind}>{scheduleKindLabels[item.kind]}</LabelT>{item.label && ` — ${item.label}`}</>;
+}
+
+// `onSaved` runs after every change here: the event's invoice and the balance
+// due beside a Finished event's status come from the same payments.
+export function EventPaymentHistory({ event, onSaved }: { event: FlowEvent; onSaved: () => void }) {
   const payments = useResource(["event-payments", event.id], () =>
     paymentsApi.get(event.id),
   );
   const [error, setError] = useState("");
   const [itemForm, setItemForm] = useState<ItemForm | null>(null);
   const [payForm, setPayForm] = useState(false);
-  if (payments.error)
-    return (
-      <Section title={<T id="event-payments.event-payments-section.payments">Payments</T>}>
-        <ErrorText message={payments.error} />
-      </Section>
-    );
+  const [showPaid, setShowPaid] = useState(false);
+  if (payments.error) return <ErrorText message={payments.error} />;
   if (!payments.data) return <LoadingSkeleton />;
   const data = payments.data;
   const showSaved = (saved: EventPayments) => {
@@ -82,29 +84,73 @@ export function EventPaymentsSection({ event, onSaved }: { event: FlowEvent; onS
       setError((e as Error).message);
     }
   };
+  const { rows, paid } = paymentHistory(data);
+  // Changing a scheduled payment, paid or not.
+  const itemActions = (item: ScheduleItem) => data.canEdit && (
+    <>
+      <Button
+        variant="ghost"
+        aria-label={`Edit ${scheduleKindLabels[item.kind]}`}
+        onClick={() =>
+          setItemForm({
+            id: item.id,
+            kind: item.kind,
+            label: item.label,
+            amount: centsToDollars(item.amountCents),
+            dueDate: item.dueDate,
+            source: null,
+          })
+        }
+      >
+        <T id="event-payments.event-payments-section.edit">Edit</T>
+      </Button>
+      <Button
+        variant="destructive-ghost"
+        aria-label={`Remove ${scheduleKindLabels[item.kind]}`}
+        onClick={() => change(() => paymentsApi.archiveItem(event.id, item.id))}
+      >
+        <Trash2 size={14} />
+      </Button>
+    </>
+  );
+  const dueOn = (item: ScheduleItem) => <T id="event-payments.history.due" values={{ date: date(item.dueDate) }}>{"Due {date}"}</T>;
   return (
-    <Section
-      title={<T id="event-payments.event-payments-section.payments">Payments</T>}
-      action={
-        data.canEdit && (
-          <Button onClick={() => setPayForm(true)}>
-            <Plus size={14} />
-            <T id="event-payments.event-payments-section.record-payment">Record payment</T>
-          </Button>
-        )
-      }
-    >
+    <div className="payment-history">
+      <div className="payments-subhead">
+        <h3><T id="event-payments.history.title">Payment History</T></h3>
+        {data.canEdit && (
+          <span className="page-actions">
+            <Button
+              variant="outline"
+              onClick={() =>
+                setItemForm({
+                  kind: "deposit",
+                  label: "",
+                  amount: "",
+                  dueDate: "",
+                  source: null,
+                })
+              }
+            >
+              <Plus size={14} />
+              <T id="event-payments.event-payments-section.add-scheduled-payment">Add scheduled payment</T>
+            </Button>
+            <Button onClick={() => setPayForm(true)}>
+              <Plus size={14} />
+              <T id="event-payments.event-payments-section.record-payment">Record Payment</T>
+            </Button>
+          </span>
+        )}
+      </div>
       <ErrorText message={error} />
-      <PageGrid pageKey="events.payments">
-      <Block id="summary" name="Payment summary" h={5}>
       <dl className="payments-summary">
         <div>
           <dt><T id="event-payments.event-payments-section.total">Total</T></dt>
-          <dd>{formatCents(data.totalCents)}</dd>
+          <dd data-testid="payments-total">{formatCents(data.totalCents)}</dd>
         </div>
         <div>
           <dt><T id="event-payments.event-payments-section.paid">Paid</T></dt>
-          <dd>{formatCents(data.paidCents)}</dd>
+          <dd data-testid="payments-paid">{formatCents(data.paidCents)}</dd>
         </div>
         <div>
           <dt><T id="event-payments.event-payments-section.balance">Balance</T></dt>
@@ -116,8 +162,6 @@ export function EventPaymentsSection({ event, onSaved }: { event: FlowEvent; onS
           <Plural id="event-payments.event-payments-section.overdue-across-payments" count={data.overdueCount} one="Overdue: {overdueCents} across {count} payment." other="Overdue: {overdueCents} across {count} payments." values={{ overdueCents: formatCents(data.overdueCents) }} />
         </p>
       )}
-      </Block>
-      <Block id="suggestions" name="Payment suggestions" h={8}>
       {data.suggestions.length > 0 && data.canEdit && (
         <div className="payments-suggestions">
           <strong><T id="event-payments.event-payments-section.from-the-proposal">From the proposal</T></strong>
@@ -146,143 +190,80 @@ export function EventPaymentsSection({ event, onSaved }: { event: FlowEvent; onS
           </ul>
         </div>
       )}
-      </Block>
-      <Block id="schedule" name="Payment schedule" h={12}>
-      <div className="payments-subhead">
-        <h3><T id="event-payments.event-payments-section.schedule">Schedule</T></h3>
-        {data.canEdit && (
-          <Button
-            variant="outline"
-            onClick={() =>
-              setItemForm({
-                kind: "deposit",
-                label: "",
-                amount: "",
-                dueDate: "",
-                source: null,
-              })
-            }
-          >
-            <Plus size={14} />
-            <T id="event-payments.event-payments-section.add-scheduled-payment">Add scheduled payment</T>
+      {rows.length === 0 ? (
+        <p className="muted"><T id="event-payments.history.empty">No payments yet.</T></p>
+      ) : (
+        <table className="payments-table" aria-label="Payment History">
+          <thead>
+            <tr>
+              <th scope="col"><T id="event-payments.history.date">Date</T></th>
+              <th scope="col"><T id="event-payments.history.for">For</T></th>
+              <th scope="col"><T id="event-payments.event-payments-section.method">Method</T></th>
+              <th scope="col" className="payments-amount"><T id="event-payments.event-payments-section.amount">Amount</T></th>
+              <th scope="col"><T id="event-payments.event-payments-section.recorded-by">Recorded By</T></th>
+              {data.canEdit && <th scope="col"><span className="sr-only"><T id="event-payments.history.actions">Actions</T></span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => row.type === "received" ? (
+              <tr key={row.id} data-payment={row.id}>
+                <td>{date(row.date)}</td>
+                <td>{row.covers.length ? joined(row.covers.map((item) => <ScheduleName key={item.id} item={item} />), ", ") : "—"}</td>
+                <td>
+                  <LabelT id="labels.payment-method" value={row.payment.method}>{paymentMethodLabels[row.payment.method]}</LabelT>
+                  {row.payment.reference && <small className="muted payments-reference">{row.payment.reference}</small>}
+                </td>
+                <td className="payments-amount">{formatCents(row.payment.amountCents)}</td>
+                <td className="payments-recorder">{row.payment.recordedBy?.name ?? "—"}</td>
+                {data.canEdit && <td className="payments-actions">
+                  <Button
+                    variant="destructive-ghost"
+                    aria-label={`Remove payment of ${formatCents(row.payment.amountCents)}`}
+                    onClick={() => change(() => paymentsApi.archivePayment(event.id, row.id))}
+                  >
+                    <Trash2 size={14} />
+                  </Button>
+                </td>}
+              </tr>
+            ) : (
+              <tr key={row.id} data-scheduled={row.id} className={row.item.overdue ? "overdue" : undefined}>
+                <td>{dueOn(row.item)}</td>
+                <td><ScheduleName item={row.item} /></td>
+                <td>
+                  <span className="muted"><T id="event-payments.history.not-paid">Not Paid Yet</T></span>
+                  {row.item.overdue && <> <span className="status-pill status-pill--error"><T id="event-payments.event-payments-section.overdue">Overdue</T></span></>}
+                </td>
+                {/* What is still owed of one paid in part. */}
+                <td className="payments-amount">
+                  {formatCents(row.item.remainingCents)}
+                  {row.item.paidCents > 0 && <small className="muted payments-reference"><T id="event-payments.history.of" values={{ amount: formatCents(row.item.amountCents) }}>{"of {amount}"}</T></small>}
+                </td>
+                <td className="payments-recorder">—</td>
+                {data.canEdit && <td className="payments-actions">{itemActions(row.item)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {/* The scheduled payments the payments above have covered, to read or change. */}
+      {paid.length > 0 && (
+        <>
+          <Button variant="ghost" aria-expanded={showPaid} onClick={() => setShowPaid(!showPaid)}>
+            {showPaid ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+            <Plural id="event-payments.history.paid-schedule" count={paid.length} one="{count} scheduled payment is paid" other="{count} scheduled payments are paid" />
           </Button>
-        )}
-      </div>
-      {data.schedule.length === 0 ? (
-        <p className="muted"><T id="event-payments.event-payments-section.no-scheduled-payments">No scheduled payments.</T></p>
-      ) : (
-        <div className="table-scroll">
-        <table className="payments-table">
-          <thead>
-            <tr>
-              <th><T id="event-payments.event-payments-section.due">Due</T></th>
-              <th><T id="event-payments.event-payments-section.item">Item</T></th>
-              <th><T id="event-payments.event-payments-section.amount">Amount</T></th>
-              <th><T id="event-payments.event-payments-section.paid">Paid</T></th>
-              <th><T id="event-payments.event-payments-section.status">Status</T></th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.schedule.map((item) => (
-              <tr key={item.id} className={item.overdue ? "overdue" : undefined}>
-                <td>{date(item.dueDate)}</td>
-                <td>
-                  <LabelT id="labels.schedule-kind" value={item.kind}>{scheduleKindLabels[item.kind]}</LabelT>
-                  {item.label && ` — ${item.label}`}
-                </td>
-                <td>{formatCents(item.amountCents)}</td>
-                <td>{formatCents(item.paidCents)}</td>
-                <td>
-                  {item.overdue
-                    ? <T id="event-payments.event-payments-section.overdue">Overdue</T>
-                    : item.remainingCents === 0
-                      ? <T id="event-payments.event-payments-section.paid">Paid</T>
-                      : <T id="event-payments.event-payments-section.due">Due</T>}
-                </td>
-                <td>
-                  {data.canEdit && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          setItemForm({
-                            id: item.id,
-                            kind: item.kind,
-                            label: item.label,
-                            amount: centsToDollars(item.amountCents),
-                            dueDate: item.dueDate,
-                            source: null,
-                          })
-                        }
-                      >
-                        <T id="event-payments.event-payments-section.edit">Edit</T>
-                      </Button>
-                      <Button
-                        variant="destructive-ghost"
-                        aria-label={`Remove ${scheduleKindLabels[item.kind]}`}
-                        onClick={() =>
-                          change(() => paymentsApi.archiveItem(event.id, item.id))
-                        }
-                      >
-                        <Trash2 size={14} />
-                      </Button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
+          {showPaid && (
+            <ul className="payments-paid" aria-label="Paid scheduled payments">
+              {paid.map((item) => (
+                <li key={item.id}>
+                  <span><ScheduleName item={item} /> <small className="muted">{joined([formatCents(item.amountCents), dueOn(item)])}</small></span>
+                  <span className="payments-actions">{itemActions(item)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
-      </Block>
-      <Block id="received" name="Payments received" h={12}>
-      <h3><T id="event-payments.event-payments-section.payments-received">Payments received</T></h3>
-      {data.payments.length === 0 ? (
-        <p className="muted"><T id="event-payments.event-payments-section.no-payments-recorded">No payments recorded.</T></p>
-      ) : (
-        <div className="table-scroll">
-        <table className="payments-table">
-          <thead>
-            <tr>
-              <th><T id="event-payments.event-payments-section.received">Received</T></th>
-              <th><T id="event-payments.event-payments-section.method">Method</T></th>
-              <th><T id="event-payments.event-payments-section.amount">Amount</T></th>
-              <th><T id="event-payments.event-payments-section.reference">Reference</T></th>
-              <th><T id="event-payments.event-payments-section.recorded-by">Recorded by</T></th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {data.payments.map((p) => (
-              <tr key={p.id}>
-                <td>{date(p.receivedOn)}</td>
-                <td><LabelT id="labels.payment-method" value={p.method}>{paymentMethodLabels[p.method]}</LabelT></td>
-                <td>{formatCents(p.amountCents)}</td>
-                <td>{p.reference || "—"}</td>
-                <td>{p.recordedBy?.name ?? "—"}</td>
-                <td>
-                  {data.canEdit && (
-                    <Button
-                      variant="destructive-ghost"
-                      aria-label={`Remove payment of ${formatCents(p.amountCents)}`}
-                      onClick={() =>
-                        change(() => paymentsApi.archivePayment(event.id, p.id))
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        </div>
-      )}
-      </Block>
-      </PageGrid>
       {itemForm && (
         <ScheduleItemDrawer
           form={itemForm}
@@ -320,7 +301,7 @@ export function EventPaymentsSection({ event, onSaved }: { event: FlowEvent; onS
           }}
         />
       )}
-    </Section>
+    </div>
   );
 }
 
@@ -406,7 +387,7 @@ function ScheduleItemDrawer({
   );
 }
 
-// Record payment, an add form that keeps its own verb: Amount and Date
+// Record Payment, an add form that keeps its own verb: Amount and Date
 // received (today) in the Required box; Method (the event's payment method),
 // Reference (the card-number warning behind its ⓘ) and Note optional.
 type PaymentRequired = "amount" | "receivedOn";
@@ -446,7 +427,7 @@ function PaymentDrawer({
       add
       onClose={onClose}
       className="payment-form"
-      title={<T id="event-payments.payment-drawer.record-payment">Record payment</T>}
+      title={<T id="event-payments.payment-drawer.record-payment">Record Payment</T>}
       onSubmit={async () => {
         if (!required.attempt() || cents === null) return document.getElementById(`${id}-${missing[0] ?? "amount"}`)?.focus();
         try {
@@ -469,9 +450,9 @@ function PaymentDrawer({
         }
       }}
       error={error}
-      // Nothing red until the first Record payment.
+      // Nothing red until the first Record Payment.
       footerNote={<RequiredStatus missing={missing.length} tried={required.tried} />}
-      saveLabel={<T id="event-payments.payment-drawer.record-payment">Record payment</T>}
+      saveLabel={<T id="event-payments.payment-drawer.record-payment">Record Payment</T>}
       cancelLabel={<T id="event-payments.payment-drawer.cancel">Cancel</T>}
     >
       <RequiredGroup>

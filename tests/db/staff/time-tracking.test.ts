@@ -154,7 +154,7 @@ describe("event hub", () => {
   it("loads the details, client and files sections for Admin", async () => {
     const { gala, juniper } = await seed();
     const hub = await admin.get<EventHub>(`/api/events/${gala.id}/hub`);
-    expect(hub.sections).toEqual(["details", "client", "proposal", "inventory", "tasks", "production", "staff", "timeline", "pull_list", "trucks", "kitchen_menu", "closeout", "beo", "payments", "files", "history"]);
+    expect(hub.sections).toEqual(["details", "client", "proposal", "inventory", "tasks", "production", "staff", "timeline", "pull_list", "trucks", "kitchen_menu", "closeout", "beo", "payments", "financials", "files", "history"]);
     expect(hub.event.title).toBe("Fall gala");
     expect(hub.client?.id).toBe(juniper.id);
     expect(hub.client?.contacts[0].email).toBe("olivia@juniper.example");
@@ -184,7 +184,7 @@ describe("event hub", () => {
   it("drops the client section when the salesperson can't see the client", async () => {
     const { brunch } = await seed();
     const hub = await sue.get<EventHub>(`/api/events/${brunch.id}/hub`);
-    expect(hub.sections).toEqual(["details", "proposal", "inventory", "tasks", "production", "staff", "timeline", "pull_list", "trucks", "kitchen_menu", "closeout", "beo", "payments", "files", "history"]);
+    expect(hub.sections).toEqual(["details", "proposal", "inventory", "tasks", "production", "staff", "timeline", "pull_list", "trucks", "kitchen_menu", "closeout", "beo", "payments", "financials", "files", "history"]);
     expect(hub.client).toBeNull();
     expect(hub.canEdit).toBe(true);
   });

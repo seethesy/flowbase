@@ -189,8 +189,8 @@ it("changes the status from the dropdown under the title", async () => {
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "finished"));
   const post = fetched.mock.calls.find(([url, init]) => String(url) === `/api/events/${eventId}/status` && init?.method === "POST");
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "finished", reason: "" });
-  // The card the new status brings shows without reopening the page.
-  expect(await screen.findByRole("heading", { name: "Financials" })).toBeInTheDocument();
+  // What the new status brings to the Financials card shows without reopening the page.
+  expect(await screen.findByRole("heading", { name: "Revenue" })).toBeInTheDocument();
 });
 
 it("drops the balance due once a payment covers it, without reopening the page", async () => {
@@ -213,10 +213,10 @@ it("drops the balance due once a payment covers it, without reopening the page",
   });
   const user = userEvent.setup();
   expect(await screen.findByText("Balance due $3,500.00")).toBeInTheDocument();
-  await user.click(await screen.findByRole("button", { name: "Record payment" }));
+  await user.click(await screen.findByRole("button", { name: "Record Payment" }));
   const form = within(await screen.findByRole("dialog"));
   await user.type(form.getByLabelText("Amount ($)", { exact: false }), "3500");
-  await user.click(form.getByRole("button", { name: "Record payment" }));
+  await user.click(form.getByRole("button", { name: "Record Payment" }));
   await waitFor(() => expect(screen.queryByText(/Balance due/)).not.toBeInTheDocument());
 });
 
@@ -370,8 +370,10 @@ it("edits the name and the event's basics from the page's one Edit, and keeps ev
   await waitFor(() => expect(saved).toHaveLength(1));
   expect(saved[0]).toMatchObject({
     title: "Winter gala", address: "100 Garden Way", updatedAt: now, clientId, pocContactId: event.pocContactId,
-    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala", paymentMethod: "ach",
+    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala",
   });
+  // The Financials card saves it on its own.
+  expect(saved[0]).not.toHaveProperty("paymentMethod");
   expect(saved[0]).not.toHaveProperty("areas");
   expect(saved[0]).not.toHaveProperty("eventNotes");
 });

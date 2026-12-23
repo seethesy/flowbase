@@ -27,10 +27,9 @@ import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
 import { useEventEdit } from "./event-edit";
 import { EventHistoryDialog } from "./event-history";
-import { EventFinancialsSection } from "./event-financials";
+import { EventFinancialsCard } from "./event-financials-card";
 import { EventInfluencersCard } from "./event-influencers";
 import { EventMenuCard } from "./event-menu-card";
-import { EventPaymentsSection } from "./event-payments";
 import { EventPullListCard } from "./event-pull-list";
 import { EventStaffSection } from "./event-staff";
 import { EventStatusBand } from "./event-status";
@@ -42,7 +41,8 @@ import { confirmArchive } from "./record-confirm";
 // and the money across the page.
 const { columns: eventColumns, heights } = eventPage;
 
-// ?tab= values of cards on the event's Operations page.
+// ?tab= values of the Financials card, and of cards on the event's Operations page.
+const moneyTabs = ["financials", "payments"];
 const operationsTabs = ["timeline", "trucks", "closeout", "files", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"];
 
 // The Menu and Pull List cards wait for the tabs the event has.
@@ -92,7 +92,7 @@ export function EventDetail() {
   const loaded = Boolean(hub.data);
   useEffect(() => {
     if (!tab || !loaded) return;
-    const name = tab === "drinks" ? "kitchen_menu" : tab.replace(/-/g, "_");
+    const name = tab === "drinks" ? "kitchen_menu" : tab === "payments" ? "financials" : tab.replace(/-/g, "_");
     const section = document.querySelector(`[data-hub-section="${CSS.escape(name)}"]`);
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
@@ -118,7 +118,7 @@ export function EventDetail() {
   const { event: e, sections, canEdit, canChangeStatus } = hub.data;
   const { editing, internal } = edit;
   const hiddenHere = new Set(cards.data?.hidden ?? []);
-  if (tab === "payments") hiddenHere.delete("payments");
+  if (tab && moneyTabs.includes(tab)) hiddenHere.delete("financials");
   const has = (section: (typeof sections)[number]) => sections.includes(section);
   // A tab added to or removed from the Menu or Pull List card.
   const setTabs = (tabs: EventTabState[]) => cards.replace({ ...cards.data!, tabs });
@@ -215,7 +215,7 @@ export function EventDetail() {
             pageKey="events.detail"
             columns={eventColumns}
             record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials", "payments"]}
+            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials"]}
             hiddenHere={hiddenHere}
             onVisibleIds={setVisibleIds}
           >
@@ -236,10 +236,11 @@ export function EventDetail() {
                 Shown on marketing events and events with someone tagged
                 unless the event's Cards say otherwise (hiddenCardsOf). */}
             {can("marketing.read") && <Block id="influencers" name="Influencers" h={heights.influencers}><EventInfluencersCard eventId={e.id} /></Block>}
-            {/* Leaving Finished takes the card away at once. */}
-            {has("financials") && e.status === "finished" && <Block id="financials" name="Financials" h={heights.financials}>{card("financials", <EventFinancialsSection key={`financials:${e.id}`} event={e} />)}</Block>}
-            {has("payments") && <Block id="payments" name="Payments" h={heights.payments}>{card("payments", <EventPaymentsSection key={`payments:${e.id}`} event={e}
-              onSaved={() => { if (e.status === "finished") hub.reload(); }} />)}</Block>}
+            {/* An internal event takes no payment. */}
+            {has("details") && !e.internal && <Block id="financials" name="Financials" h={heights.financials}>{card("financials", <EventFinancialsCard key={`financials:${e.id}`} event={e}
+              sees={{ profit: has("financials"), payments: has("payments") }} canEdit={canEdit}
+              onEvent={(saved) => { setEvent(saved); edit.version(saved.updatedAt); }}
+              onPaid={() => { if (e.status === "finished") hub.reload(); }} />)}</Block>}
           </PageGrid>
         </RecordPageLayout>
       </RecordEditing>

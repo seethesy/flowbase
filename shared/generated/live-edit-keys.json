@@ -901,6 +901,7 @@
     ],
     "event-drinks.stock": [],
     "event-drinks.unpriced": [],
+    "event-financials.card.later": [],
     "event-financials.cost-line.amount-heading": [],
     "event-financials.cost-line.amount-placeholder": [],
     "event-financials.cost-line.category": [],
@@ -926,6 +927,11 @@
     ],
     "event-financials.event-financials-section.profit": [],
     "event-financials.event-financials-section.revenue": [],
+    "event-financials.invoice.create": [],
+    "event-financials.invoice.none": [],
+    "event-financials.invoice.title": [],
+    "event-financials.payment-method.none": [],
+    "event-financials.payment-method.title": [],
     "event-history.a-payment": [
       "amount"
     ],
@@ -1090,13 +1096,9 @@
     "event-payments.event-payments-section.add-scheduled-payment": [],
     "event-payments.event-payments-section.amount": [],
     "event-payments.event-payments-section.balance": [],
-    "event-payments.event-payments-section.due": [],
     "event-payments.event-payments-section.edit": [],
     "event-payments.event-payments-section.from-the-proposal": [],
-    "event-payments.event-payments-section.item": [],
     "event-payments.event-payments-section.method": [],
-    "event-payments.event-payments-section.no-payments-recorded": [],
-    "event-payments.event-payments-section.no-scheduled-payments": [],
     "event-payments.event-payments-section.overdue": [],
     "event-payments.event-payments-section.overdue-across-payments.one": [
       "count",
@@ -1107,15 +1109,27 @@
       "overdueCents"
     ],
     "event-payments.event-payments-section.paid": [],
-    "event-payments.event-payments-section.payments": [],
-    "event-payments.event-payments-section.payments-received": [],
-    "event-payments.event-payments-section.received": [],
     "event-payments.event-payments-section.record-payment": [],
     "event-payments.event-payments-section.recorded-by": [],
-    "event-payments.event-payments-section.reference": [],
-    "event-payments.event-payments-section.schedule": [],
-    "event-payments.event-payments-section.status": [],
     "event-payments.event-payments-section.total": [],
+    "event-payments.history.actions": [],
+    "event-payments.history.date": [],
+    "event-payments.history.due": [
+      "date"
+    ],
+    "event-payments.history.empty": [],
+    "event-payments.history.for": [],
+    "event-payments.history.not-paid": [],
+    "event-payments.history.of": [
+      "amount"
+    ],
+    "event-payments.history.paid-schedule.one": [
+      "count"
+    ],
+    "event-payments.history.paid-schedule.other": [
+      "count"
+    ],
+    "event-payments.history.title": [],
     "event-payments.payment-drawer.amount": [],
     "event-payments.payment-drawer.amount-missing": [],
     "event-payments.payment-drawer.banner": [
@@ -6325,7 +6339,6 @@
         "financials",
         "influencers",
         "kitchen-menu",
-        "payments",
         "poster",
         "pull-list",
         "staff"
@@ -6346,15 +6359,6 @@
         "tasks",
         "timeline",
         "trucks"
-      ],
-      "fieldCards": []
-    },
-    "events.payments": {
-      "blocks": [
-        "received",
-        "schedule",
-        "suggestions",
-        "summary"
       ],
       "fieldCards": []
     },

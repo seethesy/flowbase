@@ -20,9 +20,7 @@ export const eventCards: readonly EventCard[] = [
   { id: "kitchen-menu", name: "Menu", group: "Food & drinks" },
   { id: "pull-list", name: "Pull List", group: "Operations" },
   { id: "staff", name: "Staffing", group: "Operations" },
-  { id: "payments", name: "Payments", group: "Sales" },
-  // Revenue, costs and profit. Only a Finished event has the card, so the
-  // Cards menu lists it only there.
+  // An internal event has no such card, so its Cards menu doesn't list it.
   { id: "financials", name: "Financials", group: "Sales" },
   // The poster card. With no choice it follows the event: shown on
   // a marketing event, hidden on the others (hiddenCardsOf).

@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { actorFor } from "../../../shared/access";
 import { isInternalEventType, type FlowEvent } from "../../../shared/core-records";
 import { fieldAvailable } from "../../../shared/field-availability";
-import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
 import { can as roleCan, eventScope } from "../../../shared/policy";
 import type { ListKey } from "../../../shared/settings";
 import { T, useCopy } from "../../app/copy";
@@ -115,6 +114,8 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
         servingsCount: countOf(draft.servingsCount),
         // Left out, the areas follow a newly picked venue (the API copies its).
         areas: undefined,
+        // The Financials card saves it on its own.
+        paymentMethod: undefined,
         updatedAt: version ?? event.updatedAt,
       });
       onChange(saved);
@@ -208,7 +209,7 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
   const editor = recordFieldEditor({
     source: "events",
     inputs: {
-      title: null, status: null, date: null, startsAt: null, endsAt: null, venue: null, address: null, client: null, eventNotes: null, documents: null,
+      title: null, status: null, date: null, startsAt: null, endsAt: null, venue: null, address: null, client: null, eventNotes: null, documents: null, paymentMethod: null,
       eventType: <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />,
       serviceType: listInput("serviceType", "Service type", "service_type"),
       foodServiceStyle: listInput("foodServiceStyle", "Food service style", "food_service_style"),
@@ -219,12 +220,6 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
         <input aria-label="Dress code" list="dress-code-presets" value={draft.dressCode ?? ""} onChange={(event) => set("dressCode", event.target.value)} />
         <ListSuggestions id="dress-code-presets" list="dress_code" />
       </>,
-      paymentMethod: internal ? null : (
-        <Dropdown aria-label="Payment method" value={draft.paymentMethod ?? ""} onChange={(event) => set("paymentMethod", (event.target.value || null) as PaymentMethod | null)}>
-          <option value="">—</option>
-          {paymentMethods.map((method) => <option key={method} value={method}>{paymentMethodLabels[method]}</option>)}
-        </Dropdown>
-      ),
       assignedSalespersonId: picksSalespeople && !internal ? <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} /> : null,
       productionLeadId: picksLeads ? (
         <Dropdown searchable aria-label="Production Lead" value={leads.productionLeadId ?? "none"}

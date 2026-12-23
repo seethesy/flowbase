@@ -1646,6 +1646,13 @@
       "when": 1798018662644,
       "tag": "0234_flow_1037_pull_list_tabs",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1798019864374,
+      "tag": "0235_flow_1038_financials_card",
+      "breakpoints": true
     }
   ]
 }

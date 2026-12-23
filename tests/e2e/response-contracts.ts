@@ -378,9 +378,9 @@ export function responseSchema(
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // The poster answers with the event.
-    if (resource === "events" && action === "poster") return eventSchema;
-    // The Event Details "Docs" card.
+    // The poster and the payment method answer with the event.
+    if (resource === "events" && (action === "poster" || action === "payment-method")) return eventSchema;
+    // The event's documents.
     if (resource === "events" && action === "docs") {
       // The Documents menu's "Not created yet" answers with the one document's link.
       return path.split("/")[6] === "ensure" ? eventDocLinkSchema : eventDocsSchema;
@@ -392,7 +392,7 @@ export function responseSchema(
     // The event's tagged influencers, whole list on every change.
     if (action === "influencers") return eventInfluencerListSchema;
     if (action === "payments") return eventPaymentsSchema;
-    // A Finished event's Financials card, whole on every change.
+    // A Finished event's revenue and costs, whole on every change.
     if (action === "financials") return eventFinancialsSchema;
     if (action === "rental-requests") return rentalRequestSchema.array();
     // Preparation progress (retry a failed step), pull list and kitchen menu.

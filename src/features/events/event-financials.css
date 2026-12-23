@@ -1,5 +1,26 @@
-/* The event page's Financials card: Revenue, Cost and Profit in a row, the
-   Cost widest. In a narrow card they stack, Cost's lines two to a row. */
+/* The event page's Financials card. Its payment method and invoice stand beside
+   the payment history, above it in a narrow card. */
+.financials-later { margin: 0 0 var(--space-4); }
+.financials-money {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 3.4fr);
+  align-items: start;
+  gap: var(--space-4) var(--space-6);
+}
+.financials-frame:has(> .financials) { margin-bottom: var(--space-5); }
+.financials-facts { display: grid; gap: var(--space-4); }
+.financials-facts h3,
+.payment-history h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.financials-facts p { margin: 0; }
+@container (max-width: 760px) {
+  .financials-money { grid-template-columns: minmax(0, 1fr); }
+}
+/* Revenue, Cost and Profit in a row, the Cost widest. In a narrow card they
+   stack, Cost's lines two to a row. */
 .financials-frame { container-type: inline-size; }
 .financials {
   display: grid;
