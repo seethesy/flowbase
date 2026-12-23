@@ -1,5 +1,6 @@
 [
   { "kind": "New", "text": "Analytics is a new heading for Admins, Sales Managers and salespeople, with a Period and Event Type that stay chosen from tab to tab. Its reports are on the way.", "area": "Other", "link": "/analytics", "keys": ["FLOW-1101", "FLOW-1102"] },
   { "kind": "New", "text": "A Finished event's Financials has a Costs complete check. Turn it on once every cost is in, so reports count the event's profit.", "area": "Events", "keys": ["FLOW-1100"] },
-  { "kind": "Improved", "text": "Booked this month and the Sales tracker now use the same event revenue as the Financials card, so some totals change.", "area": "Other", "link": "/sales/overview", "keys": ["FLOW-1100"] }
+  { "kind": "Improved", "text": "Booked this month and the Sales tracker now use the same event revenue as the Financials card, so some totals change.", "area": "Other", "link": "/sales/overview", "keys": ["FLOW-1100"] },
+  { "kind": "Fixed", "text": "A list with a search box is ready to type in the first time you open it, not only from the second time on.", "area": "Other", "keys": ["FLOW-1102"] }
 ]

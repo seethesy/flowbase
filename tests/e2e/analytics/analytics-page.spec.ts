@@ -140,7 +140,7 @@ test("Overview's tabs, filters and cards don't crowd at 1280×800, with the page
   await page.goto("/#/analytics/overview");
   await chooseAprilWeddings(page);
   await expect(clear(page)).toBeVisible();
-  const reports = page.locator('[data-block-id="reports"]').first();
+  const reports = page.locator("section.panel", { has: page.getByRole("heading", { name: "Reports", exact: true }) });
   await expectNoCrowding(filters(page));
   await expectNoCrowding(reports);
   await startEditing(page);

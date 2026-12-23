@@ -277,9 +277,12 @@ export function Dropdown(props: DropdownProps) {
     setOpen(true);
   };
 
+  // The list is hidden until it has its place (its first opening), and a hidden
+  // box can't take the focus.
+  const placed = position !== null;
   useEffect(() => {
-    if (open && searchable) searchRef.current?.focus();
-  }, [open, searchable]);
+    if (open && searchable && placed) searchRef.current?.focus();
+  }, [open, searchable, placed]);
 
   useEffect(() => {
     if (!open || !searchable) return;
@@ -298,6 +301,10 @@ export function Dropdown(props: DropdownProps) {
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (active >= 0 && matching.some(({ index }) => index === active)) choose(options[active]);
+    } else if (event.key === "Tab" && !creatable) {
+      // Closes the list and moves on from the trigger, as Tab does on it.
+      setOpen(false);
+      triggerRef.current?.focus();
     }
   };
 
