@@ -37,13 +37,15 @@ import { preparationApi } from "../../services/preparation";
 import { staffApi } from "../../services/staff";
 import { date, time } from "./event-format";
 import { AddedTag, RegenerationChanges, RemoveButton, useAction } from "./event-preparation";
-import { CardActions, EventTabName, EventTabPanel, EventTabsRow, useCardActions, useCardTabs } from "./event-tabs";
+import { EventTabName } from "./event-tab-change";
+import { CardActions, EventTabPanel, EventTabsRow, useCardActions, useCardTabs } from "./event-tabs";
 import { PullItemBox, type PullItemOption } from "./pull-item-box";
 import "./event-preparation.css";
 
 // The Pull List card: the event's one pull list, a tab for each of its lists
-// (Rentals, Bar and Misc). The pieces of a list (PullListTab) and Generate
-// (GeneratePullLists) stand on their own, outside the card too.
+// (Rentals, Bar and Misc). Its tabs (usePullListTabs), their content
+// (PullListPanel) and Generate (GeneratePullLists) are also the action bar's
+// Pull Lists popup (src/features/home/pull-lists-popup.tsx).
 
 // Every line or card warning is a yellow icon. Its reason shows on
 // hover or keyboard focus and names the icon for screen readers.
@@ -555,9 +557,11 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
 // Generate: rebuilds every list the event has from its menu, drinks and rentals.
 // With lines already on them it asks once, with what would change and whether
 // to throw manual edits away, then says which lists it made.
-export function GeneratePullLists({ eventId, data, onGenerated }: {
+export function GeneratePullLists({ eventId, data, label, onGenerated }: {
   eventId: string;
   data: PullList;
+  // The button's words, where Generate alone doesn't say what.
+  label?: ReactNode;
   onGenerated: (list: PullList) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -605,7 +609,7 @@ export function GeneratePullLists({ eventId, data, onGenerated }: {
       {!open && <ErrorText message={error} />}
       <Button variant="outline" disabled={busy} onClick={start}>
         <WandSparkles size={14} aria-hidden />
-        <T id="event-pull-list.generate">Generate</T>
+        {label ?? <T id="event-pull-list.generate">Generate</T>}
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} size="md"
         title={<T id="event-pull-list.generate.title">Generate the pull lists again?</T>}
@@ -628,17 +632,30 @@ function listed(names: ReactNode[]): ReactNode {
   return <T id="event-pull-list.names" values={{ first: joined(names.slice(0, -1), ", "), last: names.at(-1) }}>{"{first} and {last}"}</T>;
 }
 
-// The card. A person who only pulls some of the lists has those tabs.
+// The event's lists as tabs. A person who only pulls some of them has those.
+export function usePullListTabs(eventId: string, tabs: readonly EventTabState[], onTabs: (states: EventTabState[]) => void) {
+  const list = useEventPullLists(eventId);
+  const sent = list.data?.lists.map((each) => each.list);
+  const card = useCardTabs({ eventId, tabs: pullTabs, states: tabs.filter((state) => sent?.some((key) => key === state.tab)), onChange: onTabs });
+  return { list, card };
+}
+
+// The open list, or that the event has none.
+export function PullListPanel({ event, list, card, actions }: ReturnType<typeof usePullListTabs> & { event: FlowEvent; actions: HTMLElement | null }) {
+  const active = pullTabs.find((tab) => tab === card.active);
+  if (list.error) return <ErrorText message={list.error} />;
+  if (!list.data) return <LoadingSkeleton />;
+  if (!active) return <EmptyState compact icon={Package} title={<T id="event-pull-list.none">This event has no pull lists.</T>} />;
+  return <EventTabPanel card={card} actions={actions}><PullListTab key={active} event={event} list={active} /></EventTabPanel>;
+}
+
 export function EventPullListCard({ event, tabs, onTabs }: {
   event: FlowEvent;
   tabs: readonly EventTabState[];
   onTabs: (states: EventTabState[]) => void;
 }) {
-  const list = useEventPullLists(event.id);
-  const sent = list.data?.lists.map((each) => each.list);
-  const card = useCardTabs({ eventId: event.id, tabs: pullTabs, states: tabs.filter((state) => sent?.some((key) => key === state.tab)), onChange: onTabs });
+  const { list, card } = usePullListTabs(event.id, tabs, onTabs);
   const actions = useCardActions();
-  const active = pullTabs.find((tab) => tab === card.active);
   return (
     <Section title={<T id="event-pull-list.title">Pull List</T>}
       action={<>
@@ -649,11 +666,7 @@ export function EventPullListCard({ event, tabs, onTabs }: {
       </>}>
       <LayoutItem id="events.pull-list-card.tabs" name="Pull List tabs"><EventTabsRow card={card} label="Pull List" /></LayoutItem>
       <LayoutItem id="events.pull-list-card.body" name="Pull List body">
-        {list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton /> : active ? (
-          <EventTabPanel tab={active} actions={actions.element}><PullListTab key={active} event={event} list={active} /></EventTabPanel>
-        ) : (
-          <EmptyState compact icon={Package} title={<T id="event-pull-list.none">This event has no pull lists.</T>} />
-        )}
+        <PullListPanel event={event} list={list} card={card} actions={actions.element} />
       </LayoutItem>
     </Section>
   );
