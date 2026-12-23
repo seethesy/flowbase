@@ -50,7 +50,7 @@ import { updateShownContact, visibleClients } from "../sales/clients";
 import { STALE_CODE } from "../../../shared/schema-primitives";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
 import { businessToday } from "../../../shared/time";
-import { changeLeadStatusTx, mayOverrideLeadStatus, type LeadEventCreated } from "./lead-status";
+import { changeLeadStatusTx, lockLead, mayOverrideLeadStatus, type LeadEventCreated } from "./lead-status";
 import { auditLead, leadSnapshot } from "./lead-audit";
 import { dismissWarning, leadWarnings, needsReviewFilter } from "./lead-warnings";
 import { setArchived } from "../settings/archive";
@@ -63,7 +63,8 @@ import { keyset, pageSize, type Page, type PageRequest } from "../core/paging";
 import { phoneDigits } from "../core/sync";
 import { latestLeadNotes, latestLeadNoteSql, writeFirstNote } from "../notes/record-notes";
 import type { LeadUpdateInput } from "../../../shared/leads";
-import { selectLeads, type LeadRow } from "./lead-columns";
+import type { ChangeArea } from "../../../shared/realtime";
+import { leadTitle, selectLeads, type LeadRow } from "./lead-columns";
 
 // Leads (inbox, triage and status). A lead is its own record, with the sales
 // statuses and the proposals; its event is made when it first reaches Closing
@@ -169,23 +170,31 @@ type ParsedIntake = ReturnType<typeof leadIntakeSchema.parse>;
 
 // The same source record again (matching step 1, and source status
 // updates): details it now carries replace the stored ones; the lead's status,
-// assignment and received time stay.
-function updatedFromSource(lead: ParsedIntake) {
+// assignment and received time stay. Once the lead has an event (`stored`), what
+// the two share is the company's and stays on both: the source's own words are
+// what the person is called and how to reach them, the budget and the message.
+function updatedFromSource(lead: ParsedIntake, stored: LeadRow) {
   const given = <T>(value: T) =>
     value === "" || value === null ? undefined : value;
+  const shared = stored.eventId
+    // A lead called by the person's name keeps the event's name when that changes.
+    ? { ...(!stored.eventName.trim() && given(lead.name) !== undefined && lead.name !== stored.name && { eventName: leadTitle(stored.eventName, stored.name) }) }
+    : {
+        eventDate: given(lead.eventDate),
+        guestCount: given(lead.guestCount),
+        location: given(lead.location),
+        // A lead is a client event: an Internal type from the source reads as none.
+        eventType: given(clientEventType(lead.eventType)),
+        eventName: given(lead.eventName),
+      };
   return {
+    ...shared,
     sourceLeadUrl: given(lead.sourceLeadUrl),
     ...(lead.purchased && { purchased: true }),
     name: given(lead.name),
     email: given(lead.email),
     phone: given(lead.phone),
     phoneDigits: given(phoneDigits(lead.phone)),
-    eventDate: given(lead.eventDate),
-    guestCount: given(lead.guestCount),
-    location: given(lead.location),
-    // A lead is a client event: an Internal type from the source reads as none.
-    eventType: given(clientEventType(lead.eventType)),
-    eventName: given(lead.eventName),
     budget: given(intakeBudget(lead)),
     message: given(lead.message),
     socialHandle: given(lead.socialHandle),
@@ -219,14 +228,11 @@ export async function createLead(
         .orderBy(leads.createdAt)
         .limit(1);
       if (existing) {
+        // Locked: its event may be being made.
+        const stored = await lockLead(tx, existing.id);
         await tx
           .update(leads)
-          .set({
-            ...updatedFromSource(lead),
-            // Once there is an event, the two share the name the company gave them.
-            ...(existing.eventId && { eventName: undefined }),
-            updatedBy: options.createdBy ?? null,
-          })
+          .set({ ...updatedFromSource(lead, stored), updatedBy: options.createdBy ?? null })
           .where(eq(leads.id, existing.id));
         await writeFirstNote(tx, by, "lead", existing.id, lead.notes);
         await emitDomainEvent(tx, {
@@ -764,6 +770,11 @@ export async function assignLead(
   return getLead(db, actor, row.id);
 }
 
+// What an event's save also changes (its planned tasks, holds and production
+// scan), which a lead's save does too once it reaches the event.
+export const EVENT_SAVE_AREAS = ["tasks", "inventory", "production"] as const satisfies readonly ChangeArea[];
+export type Touched = (...areas: ChangeArea[]) => void;
+
 // A save is refused when a field it changes no longer holds the value the person
 // started from; a change to another field since is no reason to.
 function requireUnchanged(row: LeadRow, was: NonNullable<LeadUpdateInput["was"]>) {
@@ -775,7 +786,8 @@ function requireUnchanged(row: LeadRow, was: NonNullable<LeadUpdateInput["was"]>
     throw new ApiError(409, STALE_CODE, "This lead changed since you opened it. Load the current version and make your changes again.");
 }
 
-export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput) {
+// `touched` hears of the areas the save changed beyond a lead's own.
+export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput, touched?: Touched) {
   const recordId = (await findVisibleLead(db, actor, id)).id;
   const { clientContact, was, ...fields } = input;
   await db.transaction(async (tx) => {
@@ -827,11 +839,14 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     }).where(eq(leads.id, recordId));
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, { name: "lead.updated", entityId: recordId });
-    if (clientContact) await updateShownContact(tx, actor, { clientId: row.clientId, pocContactId: row.pocContactId, ...client }, clientContact);
+    if (clientContact) {
+      await updateShownContact(tx, actor, { clientId: row.clientId, pocContactId: row.pocContactId, ...client }, clientContact);
+      touched?.("clients");
+    }
     // The lead's event takes what the two share, in the same save: if it can't,
     // the lead isn't changed either.
     const { writeLeadToEvent } = await import("./lead-event");
-    await writeLeadToEvent(tx, actor, recordId, row);
+    if (await writeLeadToEvent(tx, actor, recordId, row)) touched?.(...EVENT_SAVE_AREAS);
   });
   return getLead(db, actor, recordId);
 }

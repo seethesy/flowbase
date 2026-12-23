@@ -286,6 +286,9 @@ export const leadContactChangeSchema = z.object({
 }).strict();
 export type LeadContactChange = z.output<typeof leadContactChangeSchema>;
 export const eventUpdateSchema = eventInputSchema.extend({
+  // The date was given in this save. An event with no date yet has a stand-in
+  // one: sent back as it is without this, the event still has no date.
+  dated: z.boolean().optional(),
   clientContact: clientContactChangeSchema.optional(),
   leadContact: leadContactChangeSchema.optional(),
 });

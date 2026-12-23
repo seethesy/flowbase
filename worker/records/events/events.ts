@@ -484,6 +484,9 @@ async function resolveReferences(
   actor: Actor,
   input: EventInput,
   current?: EventRow,
+  // The address as it is, for an edit that comes from the event's lead: the two
+  // have the same one.
+  fromLead = false,
 ) {
   // Locked for share: the client can't be reassigned away from the
   // actor between this check and the event's commit.
@@ -538,8 +541,11 @@ async function resolveReferences(
     else if (input.assignedSalespersonId !== undefined) salespeople = input.assignedSalespersonId ? [input.assignedSalespersonId] : [];
     else if (!current) salespeople = client?.assignedSalespersonId ? [client.assignedSalespersonId] : [];
   } else if (!current) salespeople = [actor.userId];
+  // An empty address is the venue's, but a save that leaves both as they are
+  // fills nothing in.
+  const asGiven = fromLead || (current && !venueChanged && (input.address ?? "") === current.address);
   return {
-    address: input.address || venue?.address || "",
+    address: input.address || (!asGiven && venue?.address) || "",
     areas,
     salespeople,
     // Picks named by the form are checked against who may be a salesperson.
@@ -679,14 +685,13 @@ export async function createEvent(
 
 // `clientContact` changes the client's record and `leadContact` who inquired, in
 // the same save. An edit that comes from the event's lead (`fromLead`) isn't
-// written back to it; `dated` says it names the date, so one with no date yet
-// has it now.
+// written back to it.
 export async function updateEvent(
   db: Db,
   actor: Actor,
   id: string,
-  input: EventInput & Partial<Version> & Pick<z.output<typeof eventUpdateSchema>, "clientContact" | "leadContact">,
-  { fromLead = false, dated = false }: { fromLead?: boolean; dated?: boolean } = {},
+  input: EventInput & Partial<Version> & Pick<z.output<typeof eventUpdateSchema>, "clientContact" | "leadContact" | "dated">,
+  { fromLead = false }: { fromLead?: boolean } = {},
 ): Promise<FlowEvent> {
   // input.status is ignored here: status changes go through overrideEventStatus.
   // So is input.eventNotes: an event's notes are changed in the notes store.
@@ -706,7 +711,7 @@ export async function updateEvent(
     if (input.clientContact) await updateShownContact(tx, actor, input, input.clientContact);
     if (input.leadContact && (input.clientId || internal || !current.leadId))
       throw new ApiError(400, "INVALID_REQUEST", "Only an event with a lead and no client record keeps a name, phone or email on its lead.");
-    const resolved = await resolveReferences(tx, actor, input, current);
+    const resolved = await resolveReferences(tx, actor, input, current, fromLead);
     const before = await eventSnapshot(tx, id);
     const values = eventValues(input, actor);
     await tx
@@ -715,16 +720,16 @@ export async function updateEvent(
         ...values,
         internal,
         address: resolved.address,
-        // A record with no date yet keeps that until its date or start
-        // time is changed.
-        dateTbd: current.dateTbd && !dated && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
+        // A record with no date yet keeps that until it is given one; a new
+        // start time alone gives none.
+        dateTbd: current.dateTbd && !input.dated && input.date === utcToBusinessTime(current.startsAt).date,
       })
       .where(eq(events.id, id));
     // The lead it was made from has the same details, saved together.
     if (current.leadId && !fromLead) {
       const { writeEventToLead } = await import("../leads/shared-details");
       const [saved] = await tx.select().from(events).where(eq(events.id, id));
-      await writeEventToLead(tx, actor, current.leadId, current, saved, input.leadContact);
+      await writeEventToLead(tx, actor, current.leadId, current, saved, { contact: input.leadContact });
     }
     if (resolved.salespeople)
       await writeEventSalespeople(tx, actor, id, resolved.salespeople, { validate: resolved.validateSalespeople });

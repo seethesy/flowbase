@@ -15,6 +15,7 @@ import {
   type LeadDuplicate,
   type LeadIntake,
 } from "../../../shared/leads";
+import { utcToBusinessTime } from "../../../shared/time";
 
 // Lead duplicate detection and merge against the CI Postgres service.
 const url = process.env.DATABASE_URL;
@@ -283,6 +284,23 @@ describe("merge", () => {
       (await admin.call("POST", `/api/leads/duplicates/${duplicate.id}/merge`, { keepLeadId: converted }))
         .status,
     ).toBe(200);
+  });
+
+  it("fills the blanks of the kept lead's event along with the lead's, and nothing it holds already", async () => {
+    const kept = await seed(intake({ eventDate: null, guestCount: null, location: "1 Sample St" }));
+    await seed(thumbtack({ eventDate: "2027-06-12", guestCount: 80, location: "2 Sample St", eventType: "Gala" }));
+    await admin.post(`/api/leads/${kept}/status`, { status: "closing", reason: "", override: true });
+    const eventOf = async () => (await db.select().from(schema.events).where(eq(schema.events.leadId, kept)))[0];
+    expect(await eventOf()).toMatchObject({ dateTbd: true, guestCount: null, address: "1 Sample St" });
+    // Someone set the type on the event alone, before the two shared it.
+    await db.update(schema.events).set({ eventType: "Wedding" }).where(eq(schema.events.leadId, kept));
+
+    const [duplicate] = await admin.get<LeadDuplicate[]>("/api/leads/duplicates");
+    const merged = await admin.post<Lead>(`/api/leads/duplicates/${duplicate.id}/merge`, { keepLeadId: kept });
+    expect(merged).toMatchObject({ eventDate: "2027-06-12", guestCount: 80, location: "1 Sample St", eventType: "Gala" });
+    const event = await eventOf();
+    expect(event).toMatchObject({ dateTbd: false, guestCount: 80, address: "1 Sample St", eventType: "Wedding" });
+    expect(utcToBusinessTime(event.startsAt).date).toBe("2027-06-12");
   });
 
   it("rejects keeping a lead outside the pair", async () => {

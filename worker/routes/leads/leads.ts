@@ -39,6 +39,7 @@ import {
 } from "../../records/leads/leads";
 import { leadDashboard } from "../../records/leads/lead-dashboard";
 import { assignedIds } from "../../../shared/leads";
+import { touches } from "../../realtime";
 import {
   dismissLeadDuplicate,
   linkDuplicateClient,
@@ -130,7 +131,7 @@ export function leadRoutes(options: {
           getLead(
             db,
             actor,
-            await mergeLeadDuplicate(db, actor, id, input.keepLeadId),
+            await mergeLeadDuplicate(db, actor, id, input.keepLeadId, (...areas) => touches(c, ...areas)),
           ),
         ),
       );
@@ -162,7 +163,7 @@ export function leadRoutes(options: {
     const id = idParam(c, "Lead");
     const input = await parseBody(c, leadUpdateSchema);
     return c.json(await record(c, async (db, actor) => {
-      const lead = await updateLead(db, actor, id, input);
+      const lead = await updateLead(db, actor, id, input, (...areas) => touches(c, ...areas));
       // A guest-count change reaches the Active proposal's Drinks lines.
       await draftLeadProposals(db, c.env ?? {}, id);
       return lead;

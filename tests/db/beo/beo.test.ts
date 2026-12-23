@@ -885,6 +885,10 @@ describe("generating the BEO from a proposal", () => {
     const entries = () => db.select().from(schema.eventTimelineEntries).where(eq(schema.eventTimelineEntries.eventId, event.id));
     expect((await entries()).map((row) => row.activity).sort()).toEqual(["Dinner served", "Guests arrive"]);
 
+    // The event's lead has the mapping's guests and address too.
+    const [lead] = await db.select().from(schema.leads).where(eq(schema.leads.id, proposal.leadId));
+    expect(lead).toMatchObject({ guestCount: 120, location: "9 Harbor Rd" });
+
     const again = await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {});
     expect(again.status).toBe(409);
     expect(await again.text()).toContain("BEO_EXISTS");

@@ -223,6 +223,20 @@ describe("Events importer", () => {
     expect(await db.select().from(clients)).toHaveLength(3);
   });
 
+  it("gives a lead with no client, and its event, the client a changed row brings", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 3);
+    await runImport(rows);
+    const { event } = await leadOf("Sample Gala");
+    // Someone took the client off both, and its record has no contact to match.
+    await db.update(events).set({ clientId: null, pocContactId: null });
+    await db.update(schema.leads).set({ clientId: null, pocContactId: null });
+    await db.delete(clientContacts);
+    await runImport(rows.map((row) => ({ ...row, values: { ...row.values, guests: "95" } })));
+    const after = await leadOf("Sample Gala");
+    expect(after.lead.clientId).not.toBeNull();
+    expect(after.event).toMatchObject({ id: event!.id, guestCount: 95, clientId: after.lead.clientId });
+  });
+
   it("re-running the import changes nothing", async () => {
     const rows = sheetRows();
     await runImport(rows);

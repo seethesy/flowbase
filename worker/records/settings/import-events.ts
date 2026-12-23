@@ -25,7 +25,7 @@ import { leadSnapshot } from "../leads/lead-audit";
 import { createLead } from "../leads/leads";
 import { changeLeadStatusTx, lockLead } from "../leads/lead-status";
 import { writeLeadToEvent } from "../leads/lead-event";
-import { linkEventToMatchingClient, linkMatchingClient, type ClientTarget } from "../leads/client-link";
+import { linkEventToMatchingClient, linkMatchingClient } from "../leads/client-link";
 import { phoneDigits } from "../core/sync";
 import { firstNoteDiffers, writeFirstNote } from "../notes/record-notes";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
@@ -166,11 +166,12 @@ async function ensureClient(tx: DbLike, actor: Actor, key: string, row: EventImp
     },
     [],
   );
-  const target: ClientTarget = { kind: current.kind, id };
-  if (target.kind === "lead") {
+  if (current.kind === "lead") {
+    const prior = await lockLead(tx, id);
     const before = await leadSnapshot(tx, id);
     await tx.update(leads).set({ clientId, updatedBy: actor.userId }).where(eq(leads.id, id));
     await writeAudit(tx, actor, { entityType: "lead", entityId: id, action: "update", before, after: await leadSnapshot(tx, id) });
+    await writeLeadToEvent(tx, actor, id, prior);
     return;
   }
   const before = await eventSnapshot(tx, id);

@@ -39,9 +39,13 @@ const places: Record<string, (page: Page, name: string, status?: string) => Prom
     await page.goto(`/#/leads/${leadId}`);
   },
 };
-const finishTask = (id: string) => browserDb((db) => db.insert(s.tasks).values({
-  title: "Call back about the date", leadId: id, status: "done", completedAt: new Date(), completedBy: personOf("staff").id, createdBy: personOf("admin").id,
-}));
+// Finished by the person it was assigned to, whose page lists it.
+const finishTask = (id: string) => browserDb(async (db) => {
+  const [task] = await db.insert(s.tasks).values({
+    title: "Call back about the date", leadId: id, status: "done", completedAt: new Date(), completedBy: personOf("staff").id, createdBy: personOf("admin").id,
+  }).returning({ id: s.tasks.id });
+  await db.insert(s.taskAssignees).values({ taskId: task.id, userId: personOf("staff").id });
+});
 
 for (const status of ["preparation", "canceled"] as const)
   test(`a lead whose event is ${status === "canceled" ? "Canceled" : "Confirmed"} opens the event from every place`, async ({ page }) => {
@@ -84,7 +88,7 @@ test("a lead with no event opens its own page from each of those places", async 
 });
 
 for (const operations of [false, true])
-  test(`the Lead chip on ${operations ? "Operations" : "the event page"} opens the lead page, which a reload and Back keep, and its back link returns to the event`, async ({ page }) => {
+  test(`the Lead chip on ${operations ? "Operations" : "the event page"} opens the lead page, which a reload, a back arrow and Back keep, and its back link returns to the event`, async ({ page }) => {
     await seedRecords({ clients: [juniper()], events: [gala] });
     await openLeadPage(page, gala.id, operations);
     const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
@@ -92,9 +96,17 @@ for (const operations of [false, true])
     await page.reload();
     await expect(page).toHaveURL(leadUrl);
     await expect(status).toBeVisible();
-    // Another page and the browser's Back keep it too.
-    await page.locator('[data-glance="name"]').getByRole("link", { name: juniper().name }).click();
-    await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
+    // Another page's back arrow and the browser's Back open it too.
+    const openClient = async () => {
+      await page.locator('[data-glance="name"]').getByRole("link", { name: juniper().name }).click();
+      await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
+    };
+    await openClient();
+    await expect(backLink(page)).toHaveText("← Fall gala");
+    await backLink(page).click();
+    await expect(page).toHaveURL(leadUrl);
+    await expect(status).toBeVisible();
+    await openClient();
     await page.goBack();
     await expect(page).toHaveURL(leadUrl);
     await expect(status).toBeVisible();

@@ -14,6 +14,7 @@ import type { EventHub } from "../../../shared/event-hub";
 import type { Lead } from "../../../shared/leads";
 import type { ProposalDetail } from "../../../shared/proposals";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
+import { CHANGED_AREAS_HEADER } from "../../../shared/realtime";
 import { createImportedLead } from "../../../worker/records/settings/import-leads";
 import { createLead } from "../../../worker/records/leads/leads";
 import { changeLeadStatusTx } from "../../../worker/records/leads/lead-status";
@@ -407,6 +408,94 @@ describe("details a lead and its event share", () => {
     expect(event.dateTbd).toBe(true);
     await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { eventDate: event.date });
     expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: event.date, dateTbd: false });
+  });
+
+  it("a start time alone gives an event with no date yet no date, from its lead's page or its own", async () => {
+    const { lead, id, event } = await pair({ eventDate: null });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { eventTime: "17:30", was: { eventTime: null } });
+    const timed = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    expect(timed).toMatchObject({ date: event.date, startTime: "17:30", dateTbd: true });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: null, startTime: "17:30" });
+    // The list sends the event's date back as it is.
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(timed, { startTime: "18:00" }));
+    const retimed = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    expect(retimed).toMatchObject({ startTime: "18:00", dateTbd: true });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: null, startTime: "18:00" });
+    // The event page says when the date was filled in, with the stand-in date too.
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(retimed, { dated: true }));
+    expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: event.date, dateTbd: false });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: event.date, startTime: "18:00" });
+  });
+
+  it("another date is the date of an event with none yet, and its lead's", async () => {
+    const { lead, id, event } = await pair({ eventDate: null });
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(event, { date: "2027-05-02" }));
+    expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: "2027-05-02", dateTbd: false });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: "2027-05-02" });
+  });
+
+  it("leaves an empty address empty when something else is saved, and takes a picked venue's", async () => {
+    const venue = await newVenue("Synthetic Loft", "7 Loft Lane");
+    const { lead, id } = await pair({ location: "" });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { venueId: venue.id });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ venueId: venue.id, address: "" });
+    const open = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(open, { guestCount: 95 }));
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 95, address: "" });
+    expect(await leadRow(lead.id)).toMatchObject({ guestCount: 95, location: "" });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { guestCount: 100 });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 100, address: "" });
+
+    const other = await newVenue("Synthetic Pavilion", "8 Pavilion Way");
+    const again = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(again, { venueId: other.id }));
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ venueId: other.id, address: "8 Pavilion Way" });
+    expect(await leadRow(lead.id)).toMatchObject({ venueId: other.id, location: "8 Pavilion Way" });
+  });
+
+  it("writes the guests and address of the proposal's mapping on the lead too, when the event is made", async () => {
+    const lead = await newLead();
+    const { proposal } = await sentProposal(lead);
+    const [stored] = await db.select().from(schema.proposalMappings).where(eq(schema.proposalMappings.proposalId, proposal.id));
+    await db.update(schema.proposalMappings).set({
+      data: { ...stored.data, fields: { guestCount: { value: "150", sourceBlockId: null }, address: { value: "12 Harbor Way", sourceBlockId: null } } },
+    }).where(eq(schema.proposalMappings.id, stored.id));
+    await move(lead, "closing");
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 150, address: "12 Harbor Way" });
+    expect(await leadRow(lead.id)).toMatchObject({ guestCount: 150, location: "12 Harbor Way", eventName: "Fall gala" });
+  });
+
+  it("an inquiry its source sends again leaves the shared details alone once the lead has an event", async () => {
+    const inquiry = {
+      channel: "webhook" as const, source: "Bark", sourceLeadId: "resent-1", name: "Riley Example", email: "riley@example.test", phone: "",
+      eventDate: "2027-06-12", guestCount: 80, location: "1 Sample St", eventType: "Gala", message: "First",
+    };
+    const { id: leadId } = await createLead(db, inquiry);
+    const again = { ...inquiry, eventDate: "2027-07-01", guestCount: 200, location: "2 Sample St", eventType: "Wedding" };
+    // With no event yet the lead takes all of it.
+    await createLead(db, { ...inquiry, guestCount: 90 });
+    expect(await leadRow(leadId)).toMatchObject({ guestCount: 90 });
+    await move({ id: leadId }, "closing");
+    expect(await createLead(db, { ...again, message: "Second" })).toEqual({ id: leadId, created: false });
+    expect(await leadRow(leadId)).toMatchObject({ eventDate: "2027-06-12", guestCount: 90, location: "1 Sample St", eventType: "Gala", message: "Second" });
+    const [event] = await eventsOf(leadId);
+    expect(event).toMatchObject({ guestCount: 90, address: "1 Sample St", eventType: "Gala" });
+  });
+
+  it("tells other people's open pages which other lists a save changed", async () => {
+    const { lead, id } = await pair();
+    const areas = (response: Response) => (response.headers.get(CHANGED_AREAS_HEADER) ?? "").split(",");
+    const plain = await sam.call("PUT", `/api/leads/${lead.id}`, { budget: "$20,000" });
+    for (const area of ["clients", "tasks", "inventory", "production"]) expect(areas(plain)).not.toContain(area);
+    const moved = await sam.call("PUT", `/api/leads/${lead.id}`, { eventDate: "2027-04-01" });
+    expect(areas(moved)).toEqual(expect.arrayContaining(["tasks", "inventory", "production"]));
+    const phoned = await sam.call("PUT", `/api/leads/${lead.id}`, { clientContact: { phone: "(202) 555-0143" } });
+    expect(phoned.status, await phoned.clone().text()).toBe(200);
+    expect(areas(phoned)).toContain("clients");
+    const open = await sam.send<FlowEvent>("GET", `/api/events/${id}`);
+    const emailed = await sam.call("PUT", `/api/events/${id}`, eventEdit(open, { clientContact: { email: "new@example.test" } }));
+    expect(emailed.status, await emailed.clone().text()).toBe(200);
+    expect(areas(emailed)).toContain("clients");
   });
 
   it("leaves a record the person can't open as it is, and refuses one they can't change", async () => {

@@ -101,6 +101,18 @@ export function changesForEvent(before: SharedDetails, after: SharedDetails, eve
   };
 }
 
+// Of a lead's changes, what the event has nothing of yet: the rest stays as the
+// event has it. The date and times of an event with no date yet are a stand-in,
+// and its name one while the lead's was (`before`).
+export function blanksOnly<C extends Partial<SharedDetails>>(changes: C, before: SharedDetails, event: EventDetails): Partial<C> {
+  const has = sharedOfEvent(event);
+  const blank = (key: string) => key === "title" ? has.title === before.title
+    : key === "date" || key === "startTime" || key === "endTime" ? event.dateTbd
+    : key === "pocContactId" ? has.clientId === null
+    : has[key as keyof SharedDetails] === null || has[key as keyof SharedDetails] === "";
+  return Object.fromEntries(Object.entries(changes).filter(([key]) => blank(key))) as Partial<C>;
+}
+
 // What the lead takes of its event's changes, as its own columns. A lead with
 // no start time yet takes the event's with a new end time.
 export function changesForLead(before: SharedDetails, after: SharedDetails, event: { internal: boolean }, lead: Pick<LeadRow, "startTime">): Partial<LeadDetails> {
@@ -129,9 +141,11 @@ export async function leadAccess(db: DbLike, actor: Actor, leadId: string): Prom
 
 // An event's save reaches its lead: the shared details it changed, and who
 // inquired when the event has no client record (`contact`). The caller has both
-// rows locked, the lead first.
-export async function writeEventToLead(tx: DbLike, actor: Actor, leadId: string, prior: EventRow, event: EventRow, contact?: LeadContactChange) {
-  const access = await leadAccess(tx, actor, leadId);
+// rows locked, the lead first. `made`: the event is being made from the lead, so
+// whoever moved the lead is changing it already.
+export async function writeEventToLead(tx: DbLike, actor: Actor, leadId: string, prior: EventRow, event: EventRow,
+  { contact, made = false }: { contact?: LeadContactChange; made?: boolean } = {}) {
+  const access = made ? "change" : await leadAccess(tx, actor, leadId);
   if (access === "none") {
     if (contact) throw new ApiError(403, "FORBIDDEN", "The event wasn't saved: you can't change its lead.");
     return;

@@ -18,7 +18,7 @@ export function NoAccess({ title, reference, backTo }: { title: ReactNode; refer
       <h2>{title}</h2>
       <p><T id="shared.no-access.ask-admin">Ask an Admin if you need it.</T></p>
       <Button asChild variant="outline">
-        <Link to={previous?.to ?? backTo}><ArrowLeft size={14} aria-hidden="true" /><T id="shared.no-access.back">Back</T></Link>
+        <Link to={previous?.to ?? backTo} state={previous?.state}><ArrowLeft size={14} aria-hidden="true" /><T id="shared.no-access.back">Back</T></Link>
       </Button>
       {reference && (
         <p className="no-access__reference">
