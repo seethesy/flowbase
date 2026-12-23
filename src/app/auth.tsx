@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -25,6 +26,7 @@ import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
 import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { entranceReady } from "./entrance";
+import { HOME_HASH, atHome, atSignIn, goToSignIn, onAddressChange, showHomePage, signedInBefore } from "./home-page";
 
 // Loads the roles and permissions matrix so `can` in the browser
 // answers like the API does, and which roles see each sidebar heading and tab,
@@ -64,8 +66,17 @@ export const AuthContext = createContext<{
 } | null>(null);
 export const useAuth = () => useContext(AuthContext);
 const routeKey = "flowbase.return-route";
-const saveRoute = () =>
-  sessionStorage.setItem(routeKey, window.location.hash || "#/");
+// The sign-in page is no place to return to: a page saved before it stays saved.
+const saveRoute = () => {
+  if (!atSignIn()) sessionStorage.setItem(routeKey, window.location.hash || HOME_HASH);
+  else if (!sessionStorage.getItem(routeKey)) sessionStorage.setItem(routeKey, HOME_HASH);
+};
+// Signed out for a reason to read (an ended session, a refused account): the
+// root address shows the home page, so the message goes on the sign-in page.
+const toSignIn = () => {
+  saveRoute();
+  if (atHome()) goToSignIn();
+};
 const restoreRoute = () => {
   const route = sessionStorage.getItem(routeKey);
   sessionStorage.removeItem(routeKey);
@@ -103,10 +114,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
     let dispose = () => {};
     let unsubscribe = () => {};
     let revision = 0;
-    const fail = (message: string) => {
+    // `stay` leaves a visitor who never signed in on the home page.
+    const fail = (message: string, stay = false) => {
       if (!active) return;
       revision++;
-      saveRoute();
+      if (stay) saveRoute();
+      else toSignIn();
       setUser(null);
       setError(message);
       setLoading(false);
@@ -174,6 +187,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             "",
             `${url.pathname}${sessionStorage.getItem(routeKey) || "#/"}`,
           );
+          toSignIn();
         }
         if (code || oauthError) {
           // Never leave authorization codes or provider error payloads in history.
@@ -204,7 +218,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           if (event === "SIGNED_OUT" && active) {
             void clearOfflineData();
             revision++;
-            saveRoute();
+            toSignIn();
             setUser(null);
             setLoading(false);
             setError(
@@ -284,7 +298,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             return;
           }
         }
-        fail(err instanceof Error ? err.message : "Unable to sign in.");
+        fail(err instanceof Error ? err.message : "Unable to sign in.", !signedInBefore());
       });
     return () => {
       active = false;
@@ -293,7 +307,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     };
   }, []);
   const signOut = async () => {
-    saveRoute();
+    toSignIn();
     setLoading(true);
     setUser(null);
     setError("");
@@ -306,7 +320,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (signOutError)
       setError("Sign-out could not be completed. Please retry.");
   };
-  // Signed out: the dark logo screen crossfades into the sign-in page.
+  // Signed out at the root address: the public home page, which index.html holds.
+  const home = useSyncExternalStore(onAddressChange, atHome) && !loading && !user;
+  useLayoutEffect(() => {
+    showHomePage(home);
+    return () => showHomePage(false);
+  }, [home]);
+  // Signed out: the dark logo screen crossfades into the home or sign-in page.
   useLayoutEffect(() => {
     if (!loading && !user) entranceReady("sign-in");
   }, [loading, user]);
@@ -317,10 +337,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
         {children}
       </AuthContext.Provider>
     );
+  if (home) return null;
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <h1>Sign in to Flowbase</h1>
+        <h1>Sign in to Ace CRM</h1>
         <p>Use the Google account invited by your Admin.</p>
         {error && <p role="alert">{error}</p>}
         <Button
@@ -346,6 +367,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
         >
           Continue with Google
         </Button>
+        <p className="auth-back">
+          <a className="text-link" href={HOME_HASH}>Back to the home page</a>
+        </p>
       </section>
     </main>
   );
