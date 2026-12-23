@@ -95,6 +95,7 @@ const NoteDocPage = lazy(() => import("../features/notes/notes-pages").then((mod
 const StaffingSchedulePage = lazy(() => import("../features/staff/schedule").then((module) => ({ default: module.StaffingSchedulePage })));
 const MySchedulePage = lazy(() => import("../features/staff/my-schedule").then((module) => ({ default: module.MySchedulePage })));
 const DocumentsOverview = lazy(() => import("../features/home/heading-overview").then((module) => ({ default: module.DocumentsOverview })));
+const AnalyticsPage = lazy(() => import("../features/analytics/analytics").then((module) => ({ default: module.AnalyticsPage })));
 const CompanySettingsPage = lazy(() =>
   import("../features/settings/company-settings").then((module) => ({ default: module.CompanySettingsPage })),
 );
@@ -360,6 +361,9 @@ export const getRouter = () =>
         { path: "/settings/imports/:module", element: <ImportPage /> },
         // Each person's own settings; an old ?view= address opens its new place.
         { path: "/settings", element: <SettingsPage /> },
+        // The reports, a page to a tab; with none named, the first the person may open.
+        { path: "/analytics", element: <AnalyticsPage /> },
+        { path: "/analytics/:tab", element: <AnalyticsPage /> },
         // Company settings' tabs; with none named, the first the person may open.
         { path: "/company-settings", element: <CompanySettingsPage /> },
         { path: "/company-settings/:view", element: <CompanySettingsPage /> },

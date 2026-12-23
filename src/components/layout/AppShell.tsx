@@ -56,6 +56,8 @@ import {
   navKey,
   pageHiddenFrom,
   secondaryPages,
+  linkFrom,
+  tabLink,
   visibleGroups,
   visibleTabs,
   useNavigationVersion,
@@ -115,7 +117,7 @@ function useHiddenClass(group: NavGroup, tab?: NavTab) {
 // breadcrumb, names the page someone came from (the navigation trail).
 export function Breadcrumbs() {
   useNavigationVersion();
-  const { pathname, search, preferredGroup } = useNavMatch();
+  const { match: here, pathname, search, preferredGroup } = useNavMatch();
   const { actor } = usePermissions();
   const trail = useNavigationTrail();
   const phone = usePhone();
@@ -141,7 +143,7 @@ export function Breadcrumbs() {
     const page = crumbs.length > 2 && crumbs.at(-2)?.to === pathname ? crumbs.at(-2)! : crumbs.at(-1)!;
     return (
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
-        {back?.to && <Link className="phone-back" to={back.to} state={preferredGroup ? { ...back.state, navGroup: preferredGroup } : back.state}
+        {back?.to && <Link className="phone-back" to={linkFrom(here, search, back.to)} state={preferredGroup ? { ...back.state, navGroup: preferredGroup } : back.state}
           aria-label={backLabel} title={back.label}><ArrowLeft size={20} aria-hidden="true" /></Link>}
         <span className="phone-page-name" aria-current="page"><CrumbText crumb={page} name={name} /></span>
       </nav>
@@ -158,7 +160,7 @@ export function Breadcrumbs() {
           <span className={index === 0 ? "crumb crumb-root" : "crumb"} key={`${index}:${crumb.label}`}>
             {index > 0 && <span className="crumb-separator" aria-hidden="true">/</span>}
             {crumb.to ? (
-              <Link to={crumb.to} state={preferredGroup ? { navGroup: preferredGroup } : undefined}>
+              <Link to={linkFrom(here, search, crumb.to)} state={preferredGroup ? { navGroup: preferredGroup } : undefined}>
                 {label}
               </Link>
             ) : (
@@ -335,10 +337,11 @@ function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boo
   const hidden = useHiddenClass(group);
   // The icon chosen in Company settings › Navigation, else the built-in one.
   const Icon = groupIcon(group);
+  const { match, search } = useNavMatch();
   return (
     <>
       <Link
-        to={shown.tabs[0].to}
+        to={linkFrom(match, search, shown.tabs[0].to)}
         state={{ navGroup: shown.name }}
         title={shown.name}
         className={`${active ? "active" : ""}${hidden}` || undefined}
@@ -362,14 +365,14 @@ function MessagesBadge() {
   if (!unread) return null;
   return <span className="sidebar-badge" aria-label={`${unread} unread messages`}>{unread > 99 ? "99+" : unread}</span>;
 }
-function SectionTab({ group, tab, active }: { group: NavGroup; tab: NavTab; active: boolean }) {
+function SectionTab({ group, tab, to, active }: { group: NavGroup; tab: NavTab; to: string; active: boolean }) {
   const hidden = useHiddenClass(group, tab);
   // A tab shows an icon only when one was chosen for it.
   const Icon = tabIcon(tab);
   return (
     <>
       <Link
-        to={tab.to}
+        to={to}
         state={{ navGroup: group.name }}
         className={`${active ? "active" : ""}${hidden}` || undefined}
         aria-current={active ? "page" : undefined}
@@ -389,17 +392,17 @@ function SectionTabs() {
   useNavigationVersion();
   const { actor, can } = usePermissions();
   const { editing } = useLiveEdit();
-  const { match } = useNavMatch();
+  const { match, search } = useNavMatch();
   // Marketing › Analytics is listed once it holds something.
   useMarketingAnalyticsShown(can("marketing.read") && Boolean(match?.group.tabs.some((tab) => tab.to === MARKETING_ANALYTICS_PATH)));
   if (!match) return null;
   const tabs = visibleTabs(match.group, actor);
-  if (tabs.length < 2 && !editing) return null;
+  if (tabs.length < 2 && !tabs[0]?.alone && !editing) return null;
   return (
     <nav className="section-tabs" aria-label={`${match.group.name} pages`}>
       {tabs.map((tab) => (
         <Fragment key={tab.to}>
-          <SectionTab group={match.group} tab={tab} active={tab.to === match.tab.to} />
+          <SectionTab group={match.group} tab={tab} to={tabLink(tab, match.tab, search)} active={tab.to === match.tab.to} />
         </Fragment>
       ))}
     </nav>

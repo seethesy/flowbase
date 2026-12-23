@@ -1,6 +1,49 @@
 {
   "version": 1,
   "copy": {
+    "analytics.clients-venues.coming": [],
+    "analytics.clients-venues.title": [],
+    "analytics.coming.title": [],
+    "analytics.filters.all-event-types": [],
+    "analytics.filters.archived-type": [
+      "type"
+    ],
+    "analytics.filters.clear": [],
+    "analytics.filters.event-type": [],
+    "analytics.filters.event-types.one": [
+      "count"
+    ],
+    "analytics.filters.event-types.other": [
+      "count"
+    ],
+    "analytics.filters.label": [],
+    "analytics.filters.not-used": [
+      "filter",
+      "report"
+    ],
+    "analytics.filters.period": [],
+    "analytics.no-access": [],
+    "analytics.no-access-tab": [],
+    "analytics.operations.coming": [],
+    "analytics.operations.title": [],
+    "analytics.overview.coming": [],
+    "analytics.overview.title": [],
+    "analytics.own-leads": [],
+    "analytics.period.backwards": [],
+    "analytics.period.custom": [],
+    "analytics.period.from": [],
+    "analytics.period.incomplete": [],
+    "analytics.period.last-12-months": [],
+    "analytics.period.last-month": [],
+    "analytics.period.this-month": [],
+    "analytics.period.this-quarter": [],
+    "analytics.period.this-year": [],
+    "analytics.period.to": [],
+    "analytics.period.too-long": [],
+    "analytics.profitability.coming": [],
+    "analytics.profitability.title": [],
+    "analytics.sales.coming": [],
+    "analytics.sales.title": [],
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [],
     "app-shell.app-shell.skip-to-content": [],
@@ -904,6 +947,9 @@
     "event-financials.event-financials-section.add-cost": [],
     "event-financials.event-financials-section.calculated": [],
     "event-financials.event-financials-section.cost": [],
+    "event-financials.event-financials-section.costs-complete": [],
+    "event-financials.event-financials-section.costs-complete-hint": [],
+    "event-financials.event-financials-section.costs-incomplete": [],
     "event-financials.event-financials-section.financials": [],
     "event-financials.event-financials-section.lines.one": [
       "count"
@@ -3186,6 +3232,7 @@
     "nav.beos": [],
     "nav.client": [],
     "nav.client-recipe-book": [],
+    "nav.clients-venues": [],
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
@@ -3247,6 +3294,7 @@
     "nav.pipeline": [],
     "nav.pricing": [],
     "nav.production": [],
+    "nav.profitability": [],
     "nav.proposal": [],
     "nav.proposals": [],
     "nav.recipe": [],
@@ -4170,6 +4218,7 @@
     "sales.overview.booked-value": [
       "value"
     ],
+    "sales.overview.booked-value-unknown": [],
     "sales.overview.contract-not-signed": [],
     "sales.overview.conversion": [],
     "sales.overview.conversion-detail": [
@@ -4880,6 +4929,13 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.label": [
+      "report"
+    ],
+    "shared.funnel.no-share": [],
+    "shared.funnel.share": [
+      "share"
+    ],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -4904,6 +4960,70 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
+    "shared.report-card.by-booking-date": [],
+    "shared.report-card.by-event-date": [],
+    "shared.report-card.chart": [],
+    "shared.report-card.chart-label": [
+      "report"
+    ],
+    "shared.report-card.counted": [
+      "records"
+    ],
+    "shared.report-card.how": [],
+    "shared.report-card.more-filters": [],
+    "shared.report-card.no-internal": [],
+    "shared.report-card.show-as": [],
+    "shared.report-card.table": [],
+    "shared.report-card.total": [],
+    "shared.report-state.based-on": [
+      "records"
+    ],
+    "shared.report-state.costs-incomplete.one": [
+      "count"
+    ],
+    "shared.report-state.costs-incomplete.other": [
+      "count"
+    ],
+    "shared.report-state.left-out.one": [
+      "count"
+    ],
+    "shared.report-state.left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-base": [],
+    "shared.report-state.no-booking-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-booking-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-complete-costs": [],
+    "shared.report-state.no-costs": [],
+    "shared.report-state.no-costs-left-out.one": [
+      "count"
+    ],
+    "shared.report-state.no-costs-left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-total.one": [
+      "count"
+    ],
+    "shared.report-state.no-total.other": [
+      "count"
+    ],
+    "shared.report-state.no-totals": [],
+    "shared.report-state.not-allowed": [],
+    "shared.report-state.not-collected": [],
+    "shared.report-state.not-enough-data": [],
+    "shared.report-state.retry": [],
+    "shared.report-state.zero-base": [],
+    "shared.report-table.from-step-before": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -4922,6 +5042,20 @@
     ],
     "shared.section.unfold": [
       "title"
+    ],
+    "shared.stat-tile.change": [
+      "change",
+      "since"
+    ],
+    "shared.stat-tile.no-change": [
+      "since"
+    ],
+    "shared.stat-tile.of-target": [
+      "share",
+      "target"
+    ],
+    "shared.stat-tile.same": [
+      "since"
     ],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
@@ -6332,6 +6466,36 @@
     "venues.venue-list."
   ],
   "layout": {
+    "analytics.clients-venues": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.operations": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.overview": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.profitability": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.sales": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
     "approvals.queue": {
       "blocks": [
         "queue"
@@ -7266,6 +7430,12 @@
     "venues.venue-list"
   ],
   "nav": [
+    "analytics",
+    "analytics.clients-venues",
+    "analytics.operations",
+    "analytics.overview",
+    "analytics.profitability",
+    "analytics.sales",
     "company-settings",
     "company-settings.app-analytics",
     "company-settings.company",
