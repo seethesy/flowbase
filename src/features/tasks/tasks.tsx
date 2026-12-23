@@ -358,7 +358,7 @@ export function TaskDetail() {
           }} />
       }>
         <RecordHeaderActions
-          // Claim: Pick up, or Drop once it is yours, as on the task tables.
+          // Claim: Pick up, or Drop once it is yours.
           main={<LayoutItem id="tasks.detail.claim" name="Claim">
             <ClaimButton task={data} busy={busy} onDone={(next) => { task.replace(next); history.reload(); }}
               onGone={() => navigate("/tasks", { replace: true })} onError={setError} />

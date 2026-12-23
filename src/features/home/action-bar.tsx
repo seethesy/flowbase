@@ -11,8 +11,8 @@ import { RecordingStrip, VoiceAnnouncer } from "./voice-panel";
 import "./action-bar.css";
 
 // The action bar: a small dark pill centred at the bottom of every
-// signed-in page that holds quick actions (Taskify, Dictate, the pinned lead
-// or event, and Collapse). While a voice action records, the bar shows the
+// signed-in page that holds quick actions (Taskify, Dictate while it is
+// switched on, the pinned lead or event, and Collapse). While a voice action records, the bar shows the
 // recording strip in place of its buttons; its transcript panel opens above
 // the bar. A slot whose feature isn't built is not drawn, so the bar never
 // shows a dead button. Collapse leaves an "Actions" tab; the choice is kept

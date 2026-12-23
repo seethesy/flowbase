@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Clock, ListPlus, Plus, Tag, User, X } from "lucide-react";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -10,28 +10,24 @@ import type { FlowEvent } from "../../../shared/core-records";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { AddField, created, ErrorText, FormDrawer, HintTip, InsideRecordLink, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { AddField, created, ErrorText, FormDrawer, HintTip, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { eventsApi } from "../../services/core";
-import { staffApi } from "../../services/staff";
 import { tasksApi } from "../../services/tasks";
 import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
+import { SegmentedControl } from "../../components/ui/segmented-control";
 import { LabelT, T, useCopy } from "../../app/copy";
 import { date as eventDay } from "../events/event-format";
-import { AddSeveralTasksDialog } from "./add-several-tasks";
+import { chipSummary, peopleValue } from "./task-chips";
+import { useActiveStaff } from "./task-people";
+import { ReviewCount, ReviewCreateLabel, TaskReviewList, useTaskReview } from "./task-review-list";
 import "./tasks.css";
 
-// The new-task form, and the staff and upcoming-event pickers it shares
-// with the task lists.
+// The new-task form, and the upcoming-event picker it shares with the task
+// lists.
 
 export const names = (people: { name: string }[]) =>
   people.map((person) => person.name).join(", ") || "Unassigned";
-
-// Active staff, for assignee and manager pickers.
-export function useActiveStaff(enabled = true) {
-  const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled });
-  return (staff.data ?? []).filter((member) => member.active);
-}
 
 // Upcoming events, for the event filter and the task page's Edit (loaded
 // only once `enabled`).
@@ -44,33 +40,14 @@ export function useUpcomingEvents(enabled = true) {
   return events.data ?? [];
 }
 
-// A chip's value: the first person as a bubble, "+N" for the rest.
-function peopleValue(ids: string[], staff: { id: string; name: string }[]): ReactNode {
-  const people = ids.map((id) => staff.find((member) => member.id === id)).filter((person) => person !== undefined);
-  if (!people.length) return "-";
-  return <>
-    <RecordBubble kind="person" id={people[0].id} oneLine>{people[0].name}</RecordBubble>
-    {people.length > 1 && <span className="task-chip__more">+{people.length - 1}</span>}
-  </>;
-}
-
-// One chip: its icon, its name and its current value, opening its menu or
-// picker on click, Enter or Space; Escape closes the menu, not the form.
-function chipSummary(icon: ReactNode, name: ReactNode, value: ReactNode) {
-  return <span className="task-chip__summary">
-    {icon}
-    <span className="task-chip__name">{name}</span>
-    <InsideRecordLink><span className="task-chip__value">{value}</span></InsideRecordLink>
-  </span>;
-}
-
 type Required = "title" | "managers";
 
-// New task as Quick add: a large Title, then one row of chips (Manager,
-// Assignee, Due, Event, Type) with starting values, so most tasks need only a
-// title; Add notes and Needs approval under them. Opened from an event's
-// Tasks section, Event starts as that event. Add several swaps the form for
-// Add several tasks, keeping the chips' values as the shared ones.
+// New task, in two tabs. Add One is a large Title, then one row of chips
+// (Manager, Assignee, Due, Event, Type) with starting values, so most tasks need
+// only a title; Add notes and Needs approval under them. Add Many is the task
+// review list (./task-review-list.tsx), whose For All Rows strip starts with the
+// chips' values the first time it opens. Both tabs keep what was typed until the
+// form closes. Opened from an event's Tasks section, the task is on that event.
 export function NewTaskDrawer({
   onClose,
   onCreated,
@@ -105,7 +82,10 @@ export function NewTaskDrawer({
   const [managers, setManagers] = useState<string[] | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [several, setSeveral] = useState(false);
+  const [tab, setTab] = useState<"one" | "many" | null>(null);
+  const many = tab === "many";
+  const manyOpened = useRef(false);
+  const review = useTaskReview({ mode: "entry", rows: [], shared: { record: null, due: null, assigneeIds: [], managerIds: null }, active: many });
   const form = useRef<HTMLDivElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
   const [eventSearch, setEventSearch] = useState("");
@@ -120,6 +100,9 @@ export function NewTaskDrawer({
   useEffect(() => {
     if (picking) dateInput.current?.focus();
   }, [picking]);
+  const tabsLabel = useCopy("task-lists.new-task-drawer.tabs", "How many tasks to add");
+  const addOne = useCopy("task-lists.new-task-drawer.add-one", "Add One");
+  const addMany = useCopy("task-lists.new-task-drawer.add-many", "Add Many");
   const searchEvents = useCopy("task-lists.new-task-drawer.event.placeholder", "Search events");
 
   // The current user when they can manage tasks; otherwise the configured
@@ -187,15 +170,26 @@ export function NewTaskDrawer({
       setSaving(false);
     }
   };
-  if (several)
-    return <AddSeveralTasksDialog firstTitle={title}
-      shared={{
-        record: event ? { kind: "event", id: event.id, title: event.title } : null,
-        due: dueDate ? { date: dueDate, time: due.kind !== "none" && time ? time : null } : null,
-        assigneeIds: assignees,
-        managerIds: delegates || mayManage ? selectedManagers : null,
-      }}
-      onClose={onClose} onCreated={() => onCreated()} />;
+  const showTab = (next: "one" | "many") => {
+    setTab(next);
+    if (next !== "many" || manyOpened.current) return;
+    manyOpened.current = true;
+    review.share({
+      record: event ? { kind: "event", id: event.id, title: event.title } : null,
+      due: dueDate ? { date: dueDate, time: time || null } : null,
+      assigneeIds: assignees,
+      managerIds: delegates || mayManage ? selectedManagers : null,
+    });
+  };
+  const createMany = async () => {
+    if (!await review.create()) return;
+    onCreated();
+    onClose();
+  };
+  // Add Many's rows are asked about from either tab.
+  const cancel = async () => {
+    if (await review.mayDiscard()) onClose();
+  };
   const managedByYou = selectedManagers.length === 1 && selectedManagers[0] === actor.userId;
   const nameOf: Record<Required, string> = { title: "Title", managers: "Manager" };
 
@@ -205,24 +199,34 @@ export function NewTaskDrawer({
       onClose={onClose}
       className="task-quick"
       usage="task.save"
+      size={many ? "xl" : "md"}
       title={<T id="task-lists.new-task-drawer.new-task">New task</T>}
-      onSubmit={save}
-      error={error}
-      saving={saving}
-      footerNote={managedByYou && !(required.tried && missing.length)
+      onSubmit={many ? createMany : save}
+      error={many ? review.error : error}
+      saving={many ? review.saving : saving}
+      saveDisabled={many && !review.canCreate}
+      unsaved={review.work}
+      onCancel={() => void cancel()}
+      footerNote={many ? <ReviewCount review={review} /> : managedByYou && !(required.tried && missing.length)
         ? <span className="task-quick__you"><T id="task-lists.new-task-drawer.manager-is-you">Manager is set to you</T></span>
         : <RequiredStatus missing={missing.length} tried={required.tried} />}
-      saveLabel={<T id="task-lists.new-task-drawer.create-task">Create task</T>}
+      saveLabel={many ? <ReviewCreateLabel review={review} /> : <T id="task-lists.new-task-drawer.create-task">Create task</T>}
       cancelLabel={<T id="task-lists.new-task-drawer.cancel">Cancel</T>}
     >
-      <div ref={form}>
+      <div className="task-quick__tabs">
+        <SegmentedControl quiet label={tabsLabel} value={many ? "many" : "one"} onChange={showTab} options={[
+          { value: "one", label: addOne, icon: <Plus size={14} /> },
+          { value: "many", label: addMany, icon: <ListPlus size={14} /> },
+        ]} />
+      </div>
+      {many ? <TaskReviewList review={review} /> : <div ref={form}>
         {events.error && <ErrorText message={events.error} />}
         {required.tried && <MissingBanner count={missing.length}>
           <T id="task-lists.new-task-drawer.banner" values={{ fields: missing.map((key) => nameOf[key]).join(" and ") }}>{"Fill in {fields} to create the task."}</T>
         </MissingBanner>}
         <AddField className="task-quick__title" label={<T id="task-lists.new-task-drawer.title">Title</T>} htmlFor="new-task-title" required
           error={shows("title") ? <T id="task-lists.new-task-drawer.title-missing">Give the task a title.</T> : undefined} errorId="new-task-title-error">
-          <input id="new-task-title" aria-label="Title" aria-required="true" maxLength={200} value={title} autoFocus
+          <input id="new-task-title" aria-label="Title" aria-required="true" maxLength={200} value={title} autoFocus={tab === null}
             aria-invalid={shows("title") || undefined} aria-describedby={shows("title") ? "new-task-title-error" : undefined}
             onChange={(e) => setTitle(e.target.value)} />
         </AddField>
@@ -299,9 +303,6 @@ export function NewTaskDrawer({
             : <button type="button" className="task-quick__add-notes" onClick={() => setNotesOpen(true)}>
               <Plus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-notes">Add notes</T>
             </button>}
-          <button type="button" className="task-quick__add-notes" onClick={() => setSeveral(true)}>
-            <ListPlus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-several">Add several</T>
-          </button>
           <span className="task-quick__approval">
             <label className="task-check">
               <RoundCheck checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
@@ -310,7 +311,7 @@ export function NewTaskDrawer({
             <HintTip field="Needs approval"><T id="task-lists.new-task-drawer.needs-approval-hint">When the assignee finishes it, a manager approves it before it counts as done.</T></HintTip>
           </span>
         </div>
-      </div>
+      </div>}
     </FormDrawer>
   );
 }

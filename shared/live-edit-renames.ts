@@ -49,6 +49,8 @@ export const liveEditRenames: LiveEditRenames = {
     "event-proposals.event-proposals-section.new-proposal": "lead-detail.proposal.new",
     // An event's empty Tasks card reads "No tasks yet".
     "task-lists.event-tasks-section.no-tasks-on-this-event": "task-lists.event-tasks-section.no-tasks-yet",
+    // A task row's Delete is an icon; this names it.
+    "task-lists.task-actions.delete": "task-lists.row-actions.delete",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
     // Add staff without an account is the add form "New staff member
@@ -194,6 +196,18 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // New task's Add Many tab took the place of its Add several button, and
+      // the review list's rows are edited in place, with a blank row at the end.
+      "task-lists.new-task-drawer.add-several",
+      "tasks.add-several-tasks.title",
+      "tasks.review-list.add-row",
+      "tasks.review-list.done",
+      "tasks.review-list.edit",
+      "tasks.review-list.edit-row",
+      "tasks.review-list.nobody",
+      "tasks.review-list.one-date",
+      "tasks.review-list.record.placeholder",
+      "tasks.review-list.untitled",
       // Sound effects and Message sounds each have a switch of their own.
       "app-shell.top-header.sounds",
       "settings.sounds.switch",

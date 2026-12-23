@@ -6,8 +6,10 @@ import {
   untickOpen,
   errorsByKey,
   hasWork,
-  pastedTitles,
-  pasteTitles,
+  isEntryRow,
+  ownsDue,
+  pasteTasks,
+  removeRow,
   rowAssignees,
   rowDue,
   rowFlags,
@@ -18,7 +20,7 @@ import {
   type SharedValues,
 } from "../../src/features/tasks/review-rows";
 
-// The task review list's rules: rows follow the "For all rows" strip until
+// The task review list's rules: rows follow the For All Rows strip until
 // given their own value, typing and pasting rows, and duplicate flags.
 
 const eventId = "11111111-1111-4111-8111-111111111111";
@@ -101,15 +103,34 @@ describe("typing rows", () => {
     expect(typeTitle(unticked, unticked[0].key, "Buy more ice", [])[0].ticked).toBe(false);
   });
 
-  it("makes one ticked row per pasted line", () => {
-    const rows = pasteTitles([blankRow()], "", "", []);
-    expect(rows).toHaveLength(1);
+  const now = new Date("2026-12-16T15:00:00Z");
+  it("makes one ticked row per pasted line, split as Taskify splits text", () => {
     const start = [blankRow()];
-    const pasted = pasteTitles(start, start[0].key, "- Book florist\n- Confirm cake\n\n1. Print menus\n• Seat plan\n", []);
-    expect(pasted.map((row) => [row.title, row.ticked])).toEqual([
-      ["Book florist", true], ["Confirm cake", true], ["Print menus", true], ["Seat plan", true], ["", false],
+    const pasted = pasteTasks(start, start[0].key, "- Book florist\n- Confirm cake\n\n1. Print menus\n• Seat plan\n", ["seat plan"], now);
+    expect(pasted.leftOut).toBe(0);
+    expect(pasted.rows.map((row) => [row.title, row.ticked])).toEqual([
+      ["Book florist", true], ["Confirm cake", true], ["Print menus", true], ["Seat plan", false], ["", false],
     ]);
-    expect(pastedTitles("one line")).toEqual(["one line"]);
+    expect(pasted.rows[0].key).toBe(start[0].key);
+    // Rows follow the strip's Due unless a heading or date line gave them one.
+    expect(pasted.rows.some(ownsDue)).toBe(false);
+    const dated = pasteTasks(start, start[0].key, "12/18\nBook florist\n\nConfirm cake", [], now).rows;
+    expect(dated.map((row) => [row.title, row.due])).toEqual([["Book florist", { date: "2026-12-18", time: null }], ["Confirm cake", undefined], ["", undefined]]);
+  });
+
+  it("a list pasted into a named row goes under it and leaves the name", () => {
+    const rows = typed(["Buy ice", "Pack linens"]);
+    expect(pasteTasks(rows, rows[0].key, "Book florist\nSeat plan", [], now).rows.map((row) => row.title))
+      .toEqual(["Buy ice", "Book florist", "Seat plan", "Pack linens", ""]);
+  });
+
+  it("keeps a blank last row when a row is removed", () => {
+    const rows = typed(["Buy ice"]);
+    const left = removeRow(rows, rows[0].key);
+    expect(left.map((row) => row.title)).toEqual([""]);
+    expect(isEntryRow(left, left[0])).toBe(true);
+    expect(isEntryRow(rows, rows[0])).toBe(false);
+    expect(removeRow(left, left[0].key)).toHaveLength(1);
   });
 
   it("starts a row whose title is an open task on the record unticked, flagged as already there", () => {

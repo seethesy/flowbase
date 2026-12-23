@@ -30,8 +30,8 @@ export const tableName = (tableKey: string) => {
 };
 
 
-// Locked columns (row controls such as a task's Done check and its Pick up /
-// Delete buttons) always show, whatever column set was saved: the code's first
+// Locked columns (row controls such as a task's Done check and its Pick Up,
+// Drop and Delete icons) always show, whatever column set was saved: the code's first
 // column stays first, its last stays last, and any other sits after the code
 // column before it.
 export function withLocked(columns: ColumnConfig[], locked: string[], codeColumns: CodeColumn[]): ColumnConfig[] {

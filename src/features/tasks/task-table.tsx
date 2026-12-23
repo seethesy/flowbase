@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
@@ -19,8 +20,8 @@ import { usePermissions } from "../../app/permissions";
 import { LabelT, T } from "../../app/copy";
 import { Button, DataTable, DueCell, instantParts, isOverdue, useTableRemove, type TablePaging, type TableSearch, RecordBubble } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
-import { Dropdown } from "../../components/ui/Dropdown";
-import { MoreHorizontal } from "lucide-react";
+import { OWN_SOUND } from "../../app/sounds";
+import { Trash2, UserMinus, UserPlus } from "lucide-react";
 import { peopleOptions } from "../../components/ui/people-picker";
 import { tasksApi } from "../../services/tasks";
 import { dateTimeLabel } from "../inventory/inventory-labels";
@@ -31,7 +32,7 @@ import "./tasks.css";
 // The task tables: the Tasks subtab's four cards and All tasks. Like
 // the app's other tables: a check circle first that marks the task done (and
 // un-done), row colors for overdue, due today and done, fields edited in place,
-// a quiet Pick up and a row menu with Drop and Delete with Undo.
+// and Pick Up, Drop and Delete (with Undo) as icons in the last column.
 // The API checks the
 // same rules: status for anyone who sees the task, the rest for whoever manages
 // it (mayManageTask).
@@ -117,9 +118,46 @@ function TitleCell({ task }: { task: TaskSummary }) {
   </span>;
 }
 
-// A row's quiet Pick up, then its menu (⋯) holding Drop for an
-// assignee and Delete for whoever manages the task, so no row carries a filled
-// button. Delete is the table's own delete, so Undo and Ctrl/Cmd+Z work as on
+// One action of a row as a bare icon. Its name shows above it on hover and
+// keyboard focus, drawn over the page so the table's scrolling never cuts it
+// off; a screen reader hears the name with the task's title.
+function RowIcon({ icon, name, label, tone, disabled, ownSound = false, onClick }: {
+  icon: ReactNode;
+  name: ReactNode;
+  label: string;
+  tone: "pick-up" | "drop" | "delete";
+  disabled?: boolean;
+  // The press plays a sound of its own, so no Pop.
+  ownSound?: boolean;
+  onClick: () => void;
+}) {
+  const [tip, setTip] = useState<{ left: number; top: number } | null>(null);
+  const show = (element: HTMLElement) => {
+    const box = element.getBoundingClientRect();
+    setTip({ left: box.left + box.width / 2, top: box.top - 6 });
+  };
+  const hide = () => setTip(null);
+  // A scroll moves the icon away from the fixed name.
+  const shown = tip !== null;
+  useEffect(() => {
+    if (!shown) return;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [shown]);
+  return <>
+    <button type="button" className={`task-row-icon task-row-icon--${tone}`} aria-label={label} disabled={disabled} {...(ownSound ? { [OWN_SOUND]: "" } : {})}
+      onMouseEnter={(event) => show(event.currentTarget)} onMouseLeave={hide}
+      onFocus={(event) => { if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget); }} onBlur={hide}
+      onClick={() => { hide(); onClick(); }}>
+      {icon}
+    </button>
+    {tip && createPortal(<span role="tooltip" className="task-row-icon-tip" style={tip}>{name}</span>, document.body)}
+  </>;
+}
+
+// A row's icons: Pick Up on a task nobody holds, Drop on one of yours, Delete
+// for whoever manages the task (joining a task someone else holds is on its
+// page). Delete is the table's own delete, so Undo and Ctrl/Cmd+Z work as on
 // other tables.
 function TaskRowActions({ task, manage, extra, onDone, onError }: {
   task: TaskSummary;
@@ -144,26 +182,20 @@ function TaskRowActions({ task, manage, extra, onDone, onError }: {
       setRunning(false);
     }
   };
-  const menu = [
-    ...(kind === "drop" ? [{ value: "drop", label: <T id="task-lists.task-actions.drop">Drop</T>, text: "Drop" }] : []),
-    ...(manage && remove ? [{ value: "delete", label: <T id="task-lists.task-actions.delete">Delete</T>, text: "Delete", ownSound: true }] : []),
-  ];
   return <div className="task-line-actions">
-    {kind === "pick-up" && <Button variant="outline" className="task-pick-up" disabled={running} aria-label={`Pick up ${task.title}`} onClick={() => void run("claim")}>
-      <T id="task-lists.task-actions.pick-up">Pick up</T></Button>}
     {extra}
-    {menu.length > 0 && <Dropdown variant="button" className="task-row-menu" aria-label={`More for ${task.title}`} value="" disabled={running}
-      summary={<MoreHorizontal size={16} aria-hidden="true" />} options={menu}
-      onValueChange={(choice) => {
-        if (choice === "drop") void run("drop");
-        if (choice === "delete") void remove?.([task.id]);
-      }} />}
+    {kind === "pick-up" && !task.assignees.length && <RowIcon tone="pick-up" icon={<UserPlus size={15} aria-hidden="true" />} disabled={running}
+      name={<T id="task-lists.row-actions.pick-up">Pick Up</T>} label={`Pick Up ${task.title}`} onClick={() => void run("claim")} />}
+    {kind === "drop" && <RowIcon tone="drop" icon={<UserMinus size={15} aria-hidden="true" />} disabled={running}
+      name={<T id="task-lists.row-actions.drop">Drop</T>} label={`Drop ${task.title}`} onClick={() => void run("drop")} />}
+    {manage && remove && <RowIcon tone="delete" icon={<Trash2 size={15} aria-hidden="true" />} disabled={running} ownSound
+      name={<T id="task-lists.row-actions.delete">Delete</T>} label={`Delete ${task.title}`} onClick={() => void remove([task.id])} />}
   </div>;
 }
 
 // A task on a phone, as a card: the title, then its event and due
 // date (an overdue one says so in the warning colour, with no red row), and
-// Pick up / Drop with the list's own extra control on the right.
+// the row's icons with the list's own extra control on the right.
 function TaskCard({ task, overdue, action }: { task: TaskSummary; overdue: boolean; action: ReactNode }) {
   const due = instantParts(task.dueAt);
   return <>

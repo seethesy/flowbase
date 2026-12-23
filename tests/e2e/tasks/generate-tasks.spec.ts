@@ -37,13 +37,13 @@ test("Generate tasks lists the template's tasks unticked and creates only the ti
   const boxes = review.getByRole("checkbox", { name: /^Create / });
   await expect(boxes).toHaveCount(4);
   for (const box of await boxes.all()) await expect(box).not.toBeChecked();
-  const create = review.getByRole("button", { name: /^Create \d+ tasks?$/ });
+  const create = review.getByRole("button", { name: /^Create \d+ Tasks?$/ });
   await expect(create).toBeDisabled();
   await expect(review).toContainText("0 of 4 ticked");
 
   for (const title of ["Order linens", "Print menus", "Seat plan"]) await review.getByRole("checkbox", { name: `Create ${title}` }).check();
   await expect(review).toContainText("3 of 4 ticked");
-  const button = review.getByRole("button", { name: "Create 3 tasks" });
+  const button = review.getByRole("button", { name: "Create 3 Tasks" });
   // A double press creates each task once.
   await button.dblclick();
   await expect(review).toBeHidden();
@@ -68,13 +68,14 @@ test("Generate tasks keeps a row's own due date when the shared due changes, and
   await page.goto(`/#/events/${event.id}/operations`);
   await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
   const review = dialog(page, "Generate tasks");
-  await review.getByRole("button", { name: "Edit Order linens" }).click();
-  await review.getByLabel("Due: Order linens").fill("2027-03-01");
-  await review.getByRole("button", { name: "Done" }).click();
-  await choose(review.getByRole("combobox", { name: "Due", exact: true }), { label: "One date for every row" });
-  await review.getByLabel("Due: One date for every row").fill("2027-03-10");
-  await expect(review.getByRole("listitem").filter({ hasText: "Order linens" })).toContainText("Mar 1, 2027");
-  await expect(review.getByRole("listitem").filter({ hasText: "Print menus" })).toContainText("Mar 10, 2027");
+  const strip = review.getByRole("region", { name: "For All Rows" });
+  await choose(review.getByRole("combobox", { name: "Due: Order linens" }), { label: "Pick a date…" });
+  await review.getByLabel("Due: Order linens date").fill("2027-03-01");
+  await choose(strip.getByRole("combobox", { name: "Due", exact: true }), { label: "Pick a date…" });
+  await strip.getByLabel("Due date").fill("2027-03-10");
+  await expect(review.getByRole("combobox", { name: "Due: Order linens" })).toContainText("Mar 1, 2027");
+  await expect(review.getByRole("combobox", { name: "Due: Print menus" })).toContainText("Mar 10, 2027");
+  await expectNoCrowding(review.locator(".task-review__list"));
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("alertdialog", { name: "Discard these tasks?" })).toBeVisible();
   await page.getByRole("button", { name: "Keep editing" }).click();
@@ -89,13 +90,13 @@ test("Generate tasks is a full-screen sheet on a phone, with reachable buttons",
   await page.goto(`/#/events/${event.id}/operations`);
   await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
   const review = dialog(page, "Generate tasks");
-  await expect(review.getByRole("button", { name: "Edit Print menus" })).toBeVisible();
+  await expect(review.getByRole("checkbox", { name: "Create Print menus" })).toBeVisible();
   const box = (await review.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(389);
   expect(box.height).toBeGreaterThanOrEqual(843);
-  await review.getByRole("button", { name: "Edit Print menus" }).click();
-  await expect(review.getByLabel("Task", { exact: true })).toHaveValue("Print menus");
-  for (const name of ["Cancel", /^Create \d+ tasks?$/]) {
+  await expect(review.getByRole("textbox", { name: "Task", exact: true }).nth(1)).toHaveValue("Print menus");
+  await expectNoCrowding(review.locator(".task-review__list"));
+  for (const name of ["Cancel", /^Create \d+ Tasks?$/]) {
     const button = review.getByRole("button", { name });
     await expect(button).toBeInViewport();
   }

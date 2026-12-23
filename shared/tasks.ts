@@ -211,7 +211,8 @@ export function taskRowState(task: { status: TaskStatus; dueAt: string | null },
   return bucket === "upcoming" ? null : bucket;
 }
 
-// The task tables' and task page's Pick up / Drop button: an
+// The task page's Pick up / Drop button, and the task tables' icons (which
+// offer Pick Up only while nobody holds the task): an
 // assignee may drop an open task; anyone else who may write tasks picks it up
 // (joining the other assignees). A done task offers neither.
 export function claimButton(
