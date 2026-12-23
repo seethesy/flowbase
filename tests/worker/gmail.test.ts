@@ -6,7 +6,7 @@ import { emailProviderFromEnv } from "../../worker/notifications/email";
 
 const pdf = Uint8Array.from({ length: 100_000 }, (_, index) => index % 251);
 const message: EmailMessage = {
-  to: "alex@example.com, billing@example.com", cc: ["sam@example.com"], fromName: "Example Catering",
+  to: "alex@example.com, billing@example.com", cc: ["sam@example.com"], senderName: "Example Catering",
   subject: "Invoice INV-1231 for Example gala", text: "Hi Alex,\n\nIt is attached.", html: "<p>Hi Alex,</p>",
   attachments: [{ fileName: "INV-1231.pdf", contentType: "application/pdf", data: pdf }], idempotencyKey: "invoice:1",
 };
@@ -14,7 +14,7 @@ const unwrap = (value: string) => Buffer.from(value.replace(/\r\n/g, ""), "base6
 const headersOf = (mime: string) => mime.slice(0, mime.indexOf("\r\n\r\n"));
 
 describe("the message", () => {
-  const mime = mimeMessage(mailbox("office@example.com", message.fromName), message, "edge");
+  const mime = mimeMessage(mailbox("office@example.com", message.senderName), message, "edge");
   it("names who sends it, who gets it and who gets a copy", () => {
     expect(headersOf(mime).split("\r\n").slice(0, 4)).toEqual([
       'From: "Example Catering" <office@example.com>', "To: alex@example.com, billing@example.com", "Cc: sam@example.com",

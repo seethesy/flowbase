@@ -761,7 +761,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
         <AtAGlance source="staff" row={row}
           labels={{ mobile: <T id="staff.glance.phone">Phone</T>, status: <T id="staff.glance.status">Status</T> }}
           values={{
-            role: member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">No Flowbase account</T>,
+            role: member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">{"No {crmName} account"}</T>,
             // Names only, no counts.
             positions: member.positions.join(", ") || "—",
             mobile: mobileLabel(member.mobile),
@@ -825,7 +825,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
             <InfoItem label={<T id="staff.staff-form.role">Role</T>} editing input={input("role")}>{roleOf(member)}</InfoItem>
           ) : (
             <InfoItem label={<T id="staff.staff-form.role">Role</T>}>
-              <span className="staff-role">{member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">No Flowbase account</T>}</span>
+              <span className="staff-role">{member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">{"No {crmName} account"}</T>}</span>
             </InfoItem>
           )}
           {adminDraft && input("status") ? (

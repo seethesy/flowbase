@@ -59,16 +59,18 @@ import "./time-tracking.css";
 // Settings entry and the reports.
 
 import { trackingNoticeText } from "../../components/TrackingNotice";
+import { useCrmName } from "../../app/crm-name";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
 import { FilterItem, LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 
 // The time tracking section of the Settings screen.
 export function TimeTrackingSettings() {
+  const crmName = useCrmName();
   const idleMinutes = useBusinessSettings().defaults.idleCutoffMinutes;
   return (
     <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">Time tracking</T>} collapsible>
       <LayoutRow rowKey="time-tracking.status"><p>
-        <strong><T id="time-tracking.time-tracking-settings.time-tracking-is-on">Time tracking is on.</T></strong> {trackingNoticeText(idleMinutes)}
+        <strong><T id="time-tracking.time-tracking-settings.time-tracking-is-on">Time tracking is on.</T></strong> {trackingNoticeText(idleMinutes, crmName)}
       </p></LayoutRow>
       <LayoutRow rowKey="time-tracking.hint"><p>
         <T id="time-tracking.time-tracking-settings.time-is-credited-to-the">{"Time is credited to the lead, client, event, proposal or task on screen and to the kind of work the screen is for. Admin and Sales Managers see everyone's time in "}</T><Link to="/sales/time-tracking"><T id="time-tracking.time-tracking-settings.reports">Reports</T></Link><T id="time-tracking.time-tracking-settings.everyone-else-sees-only-their">; everyone else sees only their own.</T>
@@ -308,15 +310,15 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
         title={<T id="time-tracking.time-reports.time-tracking">Time tracking</T>}
         subtitle={
           data?.scope === "own"
-            ? <T id="time-tracking.time-reports.your-own-active-time-in">Your own active time in Flowbase.</T>
-            : <T id="time-tracking.time-reports.active-time-in-flowbase-per">Active time in Flowbase per booking and per person.</T>
+            ? <T id="time-tracking.time-reports.your-own-active-time-in">{"Your own active time in {crmName}."}</T>
+            : <T id="time-tracking.time-reports.active-time-in-flowbase-per">{"Active time in {crmName} per booking and per person."}</T>
         }
         eyebrow={<T id="time-tracking.time-reports.reports">Reports</T>}
       />}
       {/* the page and its sub-tab already say Time tracking. */}
       {embedded && <div><p className="settings-hint">{data?.scope === "own"
-          ? <T id="time-tracking.time-reports.your-own-active-time-in">Your own active time in Flowbase.</T>
-          : <T id="time-tracking.time-reports.active-time-in-flowbase-per">Active time in Flowbase per booking and per person.</T>}</p></div>}
+          ? <T id="time-tracking.time-reports.your-own-active-time-in">{"Your own active time in {crmName}."}</T>
+          : <T id="time-tracking.time-reports.active-time-in-flowbase-per">{"Active time in {crmName} per booking and per person."}</T>}</p></div>}
       <PageGrid pageKey="reports.time">
       {view === "people" && (
       <Block id="people" name="Time by person" h={16}>

@@ -169,7 +169,7 @@ async function sendByEmail(db: Db, actor: Actor, env: Partial<Bindings>, row: In
   const cc = copiesTo((await recipientOf(db, row)).salesperson, company.invoiceEmail.cc, email.to);
   const data = await currentInvoicePdf(db, env, row);
   const sent = await clientEmailProvider(env)!.send({
-    to: email.to.join(", "), cc, fromName: row.company.name, subject: email.subject, text: email.body,
+    to: email.to.join(", "), cc, senderName: row.company.name, subject: email.subject, text: email.body,
     html: email.body.split(/\n{2,}/).map((block) => `<p>${escapeHtml(block).replaceAll("\n", "<br>")}</p>`).join(""),
     attachments: [{ fileName: `${row.number}.pdf`, contentType: PDF_TYPE, data }],
     idempotencyKey: `invoice:${row.id}:${row.updatedAt.getTime()}`,

@@ -147,7 +147,7 @@ describe("vendor directory", () => {
     ]) {
       const result = await admin.call("/api/vendors", "POST", body);
       expect(result.status).toBe(400);
-      expect(result.json.error.message).toMatch(/never stores portal passwords/);
+      expect(result.json.error.message).toMatch(/Portal passwords are never stored/);
     }
     const created = await admin.create(imperio);
     const result = await admin.call(`/api/vendors/${created.id}`, "PUT", {

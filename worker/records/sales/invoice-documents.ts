@@ -5,6 +5,7 @@ import type { JobRegistry } from "../../jobs/queue";
 import { buildInvoiceModel } from "../../../shared/invoice-model";
 import { renderPdf, type FontLoader } from "../../../shared/doc-pdf";
 import type { DbLike } from "../../db/client";
+import { loadCrmName } from "../settings/crm-name";
 import { invoiceStatement, presentInvoice, receivedForInvoice, type InvoiceRow } from "./invoices";
 
 const fonts = {
@@ -20,7 +21,7 @@ export const pdfFonts: FontLoader = async (_family, style) => new Uint8Array((aw
 export const invoicePdfKey = (id: string, updatedAt: Date) => `invoices/${id}/${updatedAt.getTime()}.pdf`;
 
 const drawInvoice = async (db: DbLike, row: InvoiceRow) =>
-  (await renderPdf(buildInvoiceModel(presentInvoice(row, await receivedForInvoice(db, row.eventId)), await invoiceStatement(db, row.eventId)), pdfFonts, row.number)).bytes;
+  (await renderPdf(buildInvoiceModel(presentInvoice(row, await receivedForInvoice(db, row.eventId)), await invoiceStatement(db, row.eventId)), pdfFonts, await loadCrmName(db), row.number)).bytes;
 
 // The invoice's PDF as it stands: the stored one when it is of the current
 // data, else drawn now (its own render is still queued).

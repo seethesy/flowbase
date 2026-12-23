@@ -3,7 +3,7 @@ import { z } from "zod";
 import { id as uuid } from "../../../shared/schema-primitives";
 import {
   businessDefaultsSchema,
-  companyProfileSchema,
+  companyProfileInputSchema,
   listKeySchema,
   listValueInputSchema,
   listValueUpdateSchema,
@@ -68,7 +68,7 @@ export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: bo
     c.json(await record(c, (db) => settingsHistory(db))),
   );
   routes.put("/company", requirePermission("settings.manage"), async (c) => {
-    const input = await parseBody(c, companyProfileSchema);
+    const input = await parseBody(c, companyProfileInputSchema);
     return c.json(
       await record(c, (db, actor) =>
         updateSetting(db, actor, "company", input),

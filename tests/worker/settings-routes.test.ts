@@ -7,7 +7,7 @@ import type { Actor } from "../../shared/access";
 import type { StaffMember } from "../../shared/staff";
 import {
   businessDefaultsSchema,
-  companyProfileSchema,
+  companyProfileInputSchema,
   defaultBusinessDefaults,
   fallbackSettings,
 } from "../../shared/settings";
@@ -80,7 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   actor = admin;
   vi.mocked(getSettings).mockResolvedValue(fallbackSettings);
-  vi.mocked(updateSetting).mockImplementation(async (_db, _actor, _key, input) => input);
+  vi.mocked(updateSetting).mockImplementation(async (_db, _actor, _key, input) => input as never);
   vi.mocked(addListValue).mockResolvedValue(value);
   vi.mocked(renameListValue).mockResolvedValue(value);
   vi.mocked(orderListValues).mockResolvedValue([value]);
@@ -117,8 +117,12 @@ it("saves the company profile and defaults after validating them", async () => {
     expect.anything(),
     admin,
     "company",
-    companyProfileSchema.parse(company),
+    companyProfileInputSchema.parse(company),
   );
+  // The CRM's name is saved with the profile; a page without the field sends none.
+  expect(vi.mocked(updateSetting).mock.calls[0][3]).not.toHaveProperty("crmName");
+  expect((await send("/api/settings/company", "PUT", { ...company, crmName: " Harbor CRM " })).status).toBe(200);
+  expect(vi.mocked(updateSetting).mock.calls[1][3]).toMatchObject({ name: "Acme Catering", crmName: "Harbor CRM" });
   expect((await send("/api/settings/defaults", "PUT", { idleCutoffMinutes: 3 })).status).toBe(200);
   expect(updateSetting).toHaveBeenLastCalledWith(
     expect.anything(),
@@ -131,6 +135,9 @@ it("saves the company profile and defaults after validating them", async () => {
     { ...company, name: " " },
     { ...company, logo: "data:image/svg+xml;base64,PHN2Zz4=" },
     { ...company, logo: "https://example.com/logo.png" },
+    { ...company, crmName: " " },
+    { ...company, crmName: "x".repeat(41) },
+    { ...company, crmName: "Harbor\r\nBcc: x@example.com" },
   ])
     expect((await send("/api/settings/company", "PUT", body)).status).toBe(400);
   for (const body of [
@@ -145,7 +152,7 @@ it("saves the company profile and defaults after validating them", async () => {
     },
   ])
     expect((await send("/api/settings/defaults", "PUT", body)).status).toBe(400);
-  expect(updateSetting).toHaveBeenCalledTimes(2);
+  expect(updateSetting).toHaveBeenCalledTimes(3);
   expect(businessDefaultsSchema.parse({}).rentalBufferDaysBefore).toBe(1);
 });
 

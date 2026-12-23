@@ -106,7 +106,7 @@ export function gmailProvider(config: GmailConfig, fetcher: typeof fetch = (inpu
   return {
     name: "gmail",
     async send(message) {
-      const raw = base64(encode(mimeMessage(mailbox(config.sender, message.fromName), message)))
+      const raw = base64(encode(mimeMessage(mailbox(config.sender, message.senderName), message)))
         .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       const post = async () => fetcher(SEND_URL, {
         method: "POST",

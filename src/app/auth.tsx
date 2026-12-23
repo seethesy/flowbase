@@ -25,6 +25,7 @@ import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
 import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { entranceReady } from "./entrance";
+import { useCrmName } from "./crm-name";
 
 // Loads the roles and permissions matrix so `can` in the browser
 // answers like the API does, and which roles see each sidebar heading and tab,
@@ -306,6 +307,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (signOutError)
       setError("Sign-out could not be completed. Please retry.");
   };
+  const crmName = useCrmName();
   // Signed out: the dark logo screen crossfades into the sign-in page.
   useLayoutEffect(() => {
     if (!loading && !user) entranceReady("sign-in");
@@ -320,7 +322,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <h1>Sign in to Flowbase</h1>
+        <h1>Sign in to {crmName}</h1>
         <p>Use the Google account invited by your Admin.</p>
         {error && <p role="alert">{error}</p>}
         <Button

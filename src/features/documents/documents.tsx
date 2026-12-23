@@ -237,7 +237,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
           </div>
           {/* proposals and BEOs made in Flowbase have their own lists. */}
           {(madeProposals > 0 && (type === "" || type === "proposal") || madeBeos > 0 && (type === "" || type === "beo")) && <p className="document-made-note">
-            <T id="documents.library.made-note">Proposals and BEOs made in Flowbase are counted here and open from their own lists:</T>
+            <T id="documents.library.made-note">{"Proposals and BEOs made in {crmName} are counted here and open from their own lists:"}</T>
             {madeProposals > 0 && (type === "" || type === "proposal") && <Link to="/proposals"><T id="documents.library.made-proposals" values={{ count: madeProposals }}>{"Proposals ({count})"}</T></Link>}
             {madeBeos > 0 && (type === "" || type === "beo") && <Link to="/beos"><T id="documents.library.made-beos" values={{ count: madeBeos }}>{"BEOs ({count})"}</T></Link>}
           </p>}

@@ -8,6 +8,8 @@ import {
   listLabels,
   settingSchemas,
   type BusinessSettings,
+  type CompanyProfile,
+  type CompanyProfileInput,
   type ListKey,
   type ListValue,
   type SettingKey,
@@ -110,15 +112,20 @@ function settingSnapshot(value: Record<string, unknown>) {
     : value;
 }
 
+// A save that names no CRM name (a page loaded before the field existed) leaves
+// the saved one.
+const keepingCrmName = (input: CompanyProfileInput, before: CompanyProfile): CompanyProfile =>
+  ({ ...input, crmName: input.crmName ?? before.crmName });
+
 export async function updateSetting<K extends SettingKey>(
   db: Db,
   actor: Actor,
   key: K,
-  value: BusinessSettings[K],
+  input: K extends "company" ? CompanyProfileInput : BusinessSettings[K],
 ): Promise<BusinessSettings[K]> {
   return saving(db.transaction(async (tx) => {
     if (key === "defaults") {
-      const managers = (value as BusinessSettings["defaults"]).defaultTaskManagers;
+      const managers = (input as BusinessSettings["defaults"]).defaultTaskManagers;
       if (managers.mode === "people" && managers.userIds.length) {
         const active = await tx.select({ id: users.id }).from(users).where(and(
           inArray(users.id, managers.userIds), eq(users.status, "active"), isNull(users.archivedAt),
@@ -133,6 +140,7 @@ export async function updateSetting<K extends SettingKey>(
       .where(eq(settings.key, key))
       .for("update");
     const before = current ? parseSetting(key, current.value) : defaults[key];
+    const value = (key === "company" ? keepingCrmName(input as CompanyProfileInput, before as CompanyProfile) : input) as BusinessSettings[K];
     const [row] = current
       ? await tx
           .update(settings)

@@ -1,4 +1,4 @@
 [
   { "kind": "New", "text": "Settings › App analytics shows Admins where work takes longest: time and clicks per booked job, the path from inquiry to booked, repeated hand work and each workflow.", "area": "Settings", "link": "/settings?view=analytics", "keys": ["FLOW-961", "FLOW-963", "FLOW-964"] },
-  { "kind": "Improved", "text": "The time tracking notice now also says Flowbase counts clicks, steps and errors, shows people as numbered codes and never keeps typing, notes or audio.", "area": "Help", "keys": ["FLOW-962"] }
+  { "kind": "Improved", "text": "The time tracking notice now also says {crmName} counts clicks, steps and errors, shows people as numbered codes and never keeps typing, notes or audio.", "area": "Help", "keys": ["FLOW-962"] }
 ]

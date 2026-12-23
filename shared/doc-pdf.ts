@@ -144,11 +144,13 @@ export async function prepare(model: DocModel, load: FontLoader) {
   return { pdf, fonts, layout: layoutDocument(model, fonts.metrics) };
 }
 
-export async function renderPdf(model: DocModel, load: FontLoader, title = "Proposal") {
+// `crmName` is what made the file, in its metadata; the company's name is on its
+// pages.
+export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal") {
   const { pdf, fonts, layout } = await prepare(model, load);
   pdf.setTitle(title);
-  pdf.setCreator("Flowbase");
-  pdf.setProducer("Flowbase");
+  pdf.setCreator(crmName);
+  pdf.setProducer(crmName);
   // Fixed dates, so the same input gives the same file.
   pdf.setCreationDate(new Date(0));
   pdf.setModificationDate(new Date(0));

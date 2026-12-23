@@ -19,6 +19,8 @@ import {
   sweepGoogleCalendars,
   syncUserCalendar,
 } from "../../../worker/records/events/google-calendar";
+import { updateSetting } from "../../../worker/records/settings/settings";
+import { defaultCompanyProfile } from "../../../shared/settings";
 import { setPolicyMatrix } from "../../../shared/role-permissions";
 
 // Per-user Google Calendar sync against Postgres and a fake Google:
@@ -66,9 +68,11 @@ let google: {
   codes: Map<string, Who>;
   refreshRefused: Set<Who>;
   calendars: Map<string, Who>;
+  names: Map<string, string>;
   events: Map<string, Map<string, Stored>>;
   primary: Record<Who, unknown[]>;
   revoked: string[];
+  renamesRefused: boolean;
   calls: string[];
 };
 let counter = 0;
@@ -103,7 +107,16 @@ const fakeGoogle = async (input: string, init: RequestInit = {}) => {
   if (path === "/calendars" && method === "POST") {
     const id = `cal-${who}-${++counter}`;
     google.calendars.set(id, who);
+    google.names.set(id, JSON.parse(String(init.body)).summary);
     google.events.set(id, new Map());
+    return json(200, { id });
+  }
+  const own = /^\/calendars\/([^/]+)$/.exec(path);
+  if (own && method === "PATCH") {
+    const id = decodeURIComponent(own[1]);
+    if (google.calendars.get(id) !== who) return json(404, { error: { message: "not found" } });
+    if (google.renamesRefused) return json(403, { error: { message: "rate limit" } });
+    google.names.set(id, JSON.parse(String(init.body)).summary);
     return json(200, { id });
   }
   if (path === "/calendars/primary/events") return json(200, { items: google.primary[who] });
@@ -191,12 +204,14 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(tables);
+  await db.delete(schema.settings).where(eq(schema.settings.key, "company"));
   resetGoogleCaches();
   setPolicyMatrix(null);
   google = {
     codes: new Map(),
     refreshRefused: new Set(),
     calendars: new Map(),
+    names: new Map(),
     events: new Map(),
     primary: {
       sam: [
@@ -207,6 +222,7 @@ beforeEach(async () => {
       sue: [{ id: "q1", summary: "Sue's yoga", start: { dateTime: "2026-12-03T23:00:00Z" }, end: { dateTime: "2026-12-04T00:00:00Z" } }],
     },
     revoked: [],
+    renamesRefused: false,
     calls: [],
   };
   setGoogleFetch(fakeGoogle);
@@ -214,6 +230,7 @@ beforeEach(async () => {
 afterEach(() => setGoogleFetch(null));
 afterAll(async () => {
   await db.execute(tables);
+  await db.delete(schema.settings).where(eq(schema.settings.key, "company"));
   await db.delete(schema.users).where(inArray(schema.users.id, Object.values(people)));
   setPolicyMatrix(null);
   await client.end();
@@ -235,7 +252,9 @@ describe("Google Calendar sync", () => {
     expect(row.refreshTokenCipher).toBeTruthy();
     expect(row.refreshTokenCipher).not.toContain("refresh-sam");
     expect(await decryptToken(tokenKey, row.refreshTokenCipher!)).toBe("refresh-sam");
-    // The "Flowbase events" calendar is made in Sam's account and a sync queued.
+    // A calendar named after the CRM is made in Sam's account and a sync queued.
+    expect(google.names.get(row.calendarId!)).toBe("Flowbase events");
+    expect(row.calendarName).toBe("Flowbase events");
     expect(google.calls).toContain("POST /calendar/v3/calendars");
     expect(google.calendars.get(row.calendarId!)).toBe("sam");
     const queued = await db.select().from(schema.jobs).where(eq(schema.jobs.type, GOOGLE_SYNC_JOB));
@@ -352,6 +371,39 @@ describe("Google Calendar sync", () => {
     expect(copiesOf("sam")).toEqual([]);
     const [connection] = await db.select().from(schema.googleCalendarConnections);
     expect(connection.lastSyncedAt).not.toBeNull();
+  });
+
+  it("renames the same calendar and rewrites its entries when the CRM Name changes", async () => {
+    const actor: Actor = { userId: people.sam, role: "admin" };
+    const name = (crmName: string) => updateSetting(db, actor, "company", { ...defaultCompanyProfile, crmName });
+    await connect("sam");
+    const gala = await event("Gala", "pending", "sam");
+    await syncUserCalendar(db, env, people.sam);
+    const [calendarId] = [...google.calendars.keys()];
+    await name("Harbor CRM");
+    expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 1, removed: 0, more: false });
+    expect([...google.names]).toEqual([[calendarId, "Harbor CRM events"]]);
+    expect(copiesOf("sam").map((copy) => copy.body.description)).toEqual([`Open in Harbor CRM: https://flowbase.example/#/events/${gala.id}`]);
+    // Renamed once: the next sync has nothing to send.
+    const before = google.calls.length;
+    expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 0, removed: 0, more: false });
+    expect(google.calls.slice(before)).toEqual([]);
+    // A connection from before names were kept is found by its id too, and
+    // reconnecting makes no second calendar.
+    await db.update(schema.googleCalendarConnections).set({ calendarName: null });
+    google.names.set(calendarId, "An older name");
+    await connect("sam");
+    await syncUserCalendar(db, env, people.sam);
+    expect([...google.names]).toEqual([[calendarId, "Harbor CRM events"]]);
+    // A rename Google refuses doesn't hold the entries back, and is tried again.
+    google.renamesRefused = true;
+    await name("Lantern CRM");
+    expect(await syncUserCalendar(db, env, people.sam)).toMatchObject({ upserted: 1 });
+    expect(google.names.get(calendarId)).toBe("Harbor CRM events");
+    google.renamesRefused = false;
+    await syncUserCalendar(db, env, people.sam);
+    expect(google.names.get(calendarId)).toBe("Lantern CRM events");
+    expect(google.calls.filter((call) => call === "POST /calendar/v3/calendars")).toHaveLength(1);
   });
 
   it("makes a new copy when the person deleted one in Google", async () => {

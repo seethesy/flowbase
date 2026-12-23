@@ -20,6 +20,7 @@ it("validates the company profile, accepting only small inline raster logos", ()
   const profile = { name: " Acme Catering ", website: "acme.example" };
   expect(companyProfileSchema.parse(profile)).toEqual({
     name: "Acme Catering",
+    crmName: "Flowbase",
     website: "acme.example",
     salesContact: "",
     logo: null,
