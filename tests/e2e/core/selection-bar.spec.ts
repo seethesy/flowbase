@@ -21,7 +21,8 @@ test.beforeEach(async ({ page }) => {
   await seedLeads(Array.from({ length: 30 }, (_, index) => lead({ name: `Inquiry ${index + 1}` })));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
-  await expect(rows(page)).toHaveCount(30);
+  // The first page: 25 rows, unless a person picks another size.
+  await expect(rows(page)).toHaveCount(25);
 });
 
 test("selecting rows floats the bar over the page without moving the table, and Clear Selection removes it", async ({ page }) => {
