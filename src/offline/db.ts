@@ -7,13 +7,19 @@ import { CopyError, removeEndedCopies, type CopyStore, type SavedBeo, type Saved
 // what the signed-in person's role may see (the API already projects it), are
 // brought up to date each time Flowbase opens online, and are removed on sign-out.
 
+// A file is kept as its bytes: Safari can't keep a Blob in a private window. Older
+// copies hold one.
+type StoredFile = { key: string } & ({ bytes: ArrayBuffer; type: string } | { blob: Blob });
+const blobOf = (file: StoredFile) => ("blob" in file ? file.blob : new Blob([file.bytes], { type: file.type }));
+const storedFile = async ({ key, blob }: SavedFile): Promise<StoredFile> => ({ key, bytes: await blob.arrayBuffer(), type: blob.type });
+
 type OfflineDb = Dexie & {
   beos: EntityTable<SavedBeo, "eventId">;
   // The photo lists of a copy saved before BEOs were kept by choice; its photos
   // are in `images`, one per size.
   attachmentLists: EntityTable<{ key: string; items: Attachment[] }, "key">;
   // The PDF and pictures of the copies.
-  images: EntityTable<SavedFile, "key">;
+  images: EntityTable<StoredFile, "key">;
   meta: EntityTable<{ key: string; value: string }, "key">;
   profile: EntityTable<{ key: string; user: User }, "key">;
 };
@@ -99,15 +105,17 @@ export const copyStore: CopyStore = {
   list: () => stored(() => offlineDb().beos.toArray()),
   files: (keys) => stored(async () => {
     const found = await offlineDb().images.bulkGet(keys);
-    return new Map(found.flatMap((file) => (file ? [[file.key, file.blob] as const] : [])));
+    return new Map(found.flatMap((file) => (file ? [[file.key, blobOf(file)] as const] : [])));
   }),
   put: (userId, copy, files, update) => stored(async () => {
     const db = offlineDb();
+    // Read before the transaction, which would end while it waits for them.
+    const kept = await Promise.all(files.map(storedFile));
     await db.transaction("rw", [db.beos, db.attachmentLists, db.images, db.meta], async () => {
       // Signed out, or someone else signed in, while it was being made.
       if ((await db.meta.get("user"))?.value !== userId) throw new CopyError("gone");
       if (update && !(await db.beos.get(copy.eventId))) return;
-      await db.images.bulkPut(files);
+      await db.images.bulkPut(kept);
       await db.beos.put(copy);
       await prune(db);
     });
@@ -126,14 +134,18 @@ export const cachedBeo = (eventId: string) => safely(() => offlineDb().beos.get(
 export const cachedBeos = () =>
   safely(async () => (await removeEndedCopies(copyStore)).sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt)), []);
 export const anyCachedBeo = () => safely(async () => (await offlineDb().beos.count()) > 0, false);
-export const cachedFile = (key: string) => safely(() => offlineDb().images.get(key), undefined);
+export const cachedFile = (key: string): Promise<SavedFile | undefined> => safely(async () => {
+  const file = await offlineDb().images.get(key);
+  return file && { key, blob: blobOf(file) };
+}, undefined);
 // The photos of an area on an older copy, each with the size its pages show.
 export const cachedAreaPhotos = (areaId: string) => safely(async () => {
   const db = offlineDb();
   const list = await db.attachmentLists.get(areaListKey(areaId));
-  return Promise.all((list?.items ?? []).filter((file) => file.kind === "photo").map(async (file) => ({
-    file, blob: (await db.images.get(imageKey(file.id, "display")) ?? await db.images.get(imageKey(file.id, "original")))?.blob,
-  })));
+  return Promise.all((list?.items ?? []).filter((file) => file.kind === "photo").map(async (file) => {
+    const photo = await db.images.get(imageKey(file.id, "display")) ?? await db.images.get(imageKey(file.id, "original"));
+    return { file, blob: photo && blobOf(photo) };
+  }));
 }, []);
 
 // Signing out (or changing user) removes every cached BEO, file and the profile.
