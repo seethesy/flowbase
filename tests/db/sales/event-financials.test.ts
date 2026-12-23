@@ -8,6 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { HistoryEntry } from "../../../shared/audit";
+import type { EventActivity } from "../../../shared/event-activity";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import type { EventHub } from "../../../shared/event-hub";
 import { financialTotals, type EventFinancials } from "../../../shared/event-financials";
@@ -214,5 +215,28 @@ describe("revenue, cost and profit", () => {
       { revenueCents: { before: null, after: 1_200_000 } },
     ]);
     expect(await history(kit)).toEqual([]);
+  });
+
+  it("keeps every entry about the event's payments from the people who can't see them, whichever list they ask for", async () => {
+    const eventId = await newEvent();
+    await sam.send("PUT", pathOf(eventId), { revenueCents: 1_200_000 });
+    const [event] = await db.select().from(schema.events).where(eq(schema.events.id, eventId));
+    const entry = { entityType: "event", entityId: eventId, action: "update" as const, createdBy: people.sam };
+    await db.insert(schema.auditLog).values([
+      { ...entry, changes: { paymentMethod: { before: null, after: "check" } } },
+      { ...entry, changes: { invoice: { before: null, after: "Synthetic invoice 12" } } },
+      { ...entry, changes: { paymentMethod: { before: "check", after: "cash" }, dressCode: { before: "", after: "Synthetic black tie" } } },
+    ]);
+    const fields = (entries: { changes: Record<string, unknown> }[]) => [...new Set(entries.flatMap((one) => Object.keys(one.changes)))].sort();
+    const activity = (who: typeof sam, filter: string) => who.send<EventActivity[]>("GET", `/api/events/${eventId}/activity?filter=${filter}`);
+    const history = (who: typeof sam) => who.send<HistoryEntry[]>("GET", `/api/events/${eventId}/history`);
+    expect(fields(await activity(sam, "all"))).toEqual(expect.arrayContaining(["dressCode", "invoice", "paymentMethod", "revenueCents"]));
+    expect(fields(await history(sam))).toEqual(expect.arrayContaining(["invoice", "paymentMethod", "revenueCents"]));
+    expect((await activity(kit, "all")).map((one) => one.kind)).not.toContain("payments");
+    for (const entries of [await activity(kit, "all"), await activity(kit, "details"), await history(kit)]) expect(fields(entries)).toEqual(["dressCode"]);
+    expect(await activity(kit, "payments")).toEqual([]);
+    // The field itself is the event's, for everyone who opens it.
+    await db.update(schema.events).set({ paymentMethod: "cash" }).where(eq(schema.events.id, event.id));
+    expect((await kit.send<{ paymentMethod: string | null }>("GET", `/api/events/${eventId}`)).paymentMethod).toBe("cash");
   });
 });
