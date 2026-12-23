@@ -47,17 +47,18 @@ test("the Lists card's deleted Restore leaves the archived rows and comes back f
   await browserDb((db) => db.insert(uiLayout).values({ pageKey: "settings.lists", layout: doc }));
   await page.goto("/#/company-settings/lists");
   const lists = page.locator('[data-block-id="lists"]').first();
-  await lists.locator("summary").click();
+  await lists.getByRole("button", { name: /^Archived/ }).click();
   await expect(lists.getByText("Retired position")).toBeVisible();
-  await expect(lists.getByRole("button", { name: "Restore", exact: true })).toHaveCount(0);
+  await expect(lists.getByRole("button", { name: "Delete Retired position", exact: true })).toBeVisible();
+  await expect(lists.getByRole("button", { name: "Restore Retired position", exact: true })).toHaveCount(0);
 
   await startEditing(page);
   const tray = await openPanel(page, "Deleted");
   await tray.getByRole("button", { name: /^Restore / }).first().click();
   await saveAndExit(page);
   await expect((await storedOf("settings.lists"))?.rows?.["lists.archived-row"]?.items?.["settings.list-settings.restore"]?.deleted).toBeUndefined();
-  await lists.locator("summary").click();
-  await expect(lists.getByRole("button", { name: "Restore", exact: true })).toBeVisible();
+  await lists.getByRole("button", { name: /^Archived/ }).click();
+  await expect(lists.getByRole("button", { name: "Restore Retired position", exact: true })).toBeVisible();
 });
 
 test("an Event's Upload moves into the Content and Files card and stays after reload", async ({ page }) => {

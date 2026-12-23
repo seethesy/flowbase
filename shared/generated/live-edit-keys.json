@@ -4669,11 +4669,35 @@
     "settings.history.title": [],
     "settings.imports.title": [],
     "settings.inventory.title": [],
-    "settings.list-settings.add": [],
-    "settings.list-settings.archive": [],
-    "settings.list-settings.archived": [
-      "archivedCount"
+    "settings.list-picker.none": [],
+    "settings.list-picker.search": [],
+    "settings.list-rows.archive": [
+      "name"
     ],
+    "settings.list-rows.archived": [],
+    "settings.list-rows.archived-count": [
+      "count"
+    ],
+    "settings.list-rows.delete": [
+      "name"
+    ],
+    "settings.list-rows.delete-all": [],
+    "settings.list-rows.delete-all-title.one": [],
+    "settings.list-rows.delete-all-title.other": [
+      "count"
+    ],
+    "settings.list-rows.delete-all-yes": [],
+    "settings.list-rows.delete-title": [
+      "name"
+    ],
+    "settings.list-rows.delete-yes": [],
+    "settings.list-rows.rename": [
+      "name"
+    ],
+    "settings.list-rows.restore": [
+      "name"
+    ],
+    "settings.list-settings.add": [],
     "settings.list-settings.bar-categories-are-built-in": [],
     "settings.list-settings.built-in-hint": [],
     "settings.list-settings.cancel": [],
@@ -4682,11 +4706,12 @@
     "settings.list-settings.lists": [],
     "settings.list-settings.new-value.placeholder": [],
     "settings.list-settings.no-values-yet": [],
-    "settings.list-settings.rename": [],
-    "settings.list-settings.restore": [],
     "settings.list-settings.save": [],
-    "settings.list-settings.skills": [],
     "settings.list-settings.the-choices-offered-in-forms": [],
+    "settings.list-used-in.none": [],
+    "settings.list-used-in.title": [],
+    "settings.list-values.delete-all-body": [],
+    "settings.list-values.delete-body": [],
     "settings.lists.title": [],
     "settings.my-settings.title": [],
     "settings.navigation.title": [],
@@ -4703,30 +4728,41 @@
     "settings.settings-page.how-flowbase-works-for-the": [],
     "settings.settings-page.how-flowbase-works-for-you": [],
     "settings.settings-page.settings": [],
+    "settings.skills.add": [],
     "settings.skills.add-category": [],
-    "settings.skills.add-skill": [],
-    "settings.skills.archive": [],
-    "settings.skills.archived": [
-      "archivedCount"
+    "settings.skills.category-count.one": [
+      "count"
     ],
-    "settings.skills.archived-category": [
-      "name"
+    "settings.skills.category-count.other": [
+      "count"
     ],
-    "settings.skills.cancel": [],
+    "settings.skills.category-tag": [],
+    "settings.skills.collapse-all": [],
+    "settings.skills.delete-all-body": [],
+    "settings.skills.delete-body": [],
+    "settings.skills.delete-category-body": [],
+    "settings.skills.expand-all": [],
     "settings.skills.hint": [],
+    "settings.skills.kept": [
+      "names"
+    ],
     "settings.skills.new-category.placeholder": [],
-    "settings.skills.new-skill.placeholder": [],
+    "settings.skills.new-skill-in.placeholder": [
+      "category"
+    ],
     "settings.skills.no-skills": [],
-    "settings.skills.people": [
+    "settings.skills.total-categories.one": [
       "count"
     ],
-    "settings.skills.rename": [],
-    "settings.skills.restore": [],
-    "settings.skills.save": [],
-    "settings.skills.suggested-count": [
+    "settings.skills.total-categories.other": [
       "count"
     ],
-    "settings.skills.suggested-none": [],
+    "settings.skills.total-skills.one": [
+      "count"
+    ],
+    "settings.skills.total-skills.other": [
+      "count"
+    ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
     "settings.sounds.effects": [],
@@ -4904,6 +4940,14 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
+    "shared.reorder.handle": [
+      "name"
+    ],
+    "shared.reorder.moved": [
+      "count",
+      "name",
+      "position"
+    ],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -6314,6 +6358,8 @@
     "settings.deleted-records.",
     "settings.events.",
     "settings.import-log.",
+    "settings.list-places.",
+    "settings.list-sections.",
     "settings.locations.",
     "settings.settings-history.",
     "settings.staff-access.",

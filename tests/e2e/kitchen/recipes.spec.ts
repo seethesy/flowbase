@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { choose } from "../dropdown";
+import { chooseList } from "../lists";
 import { test, expect } from "../auth-fixture";
 import { consumableDetailsInputSchema } from "../../../shared/inventory";
 import { tuscanIngredients } from "../../fixtures/tuscan-chicken";
@@ -152,9 +153,9 @@ test("an allergen and a category added in Settings are used on a recipe", async 
   await page.goto("/#/company-settings/lists");
   for (const [list, value] of [
     ["Allergens", "Coconut"],
-    ["Recipe categories", "Brunch"],
+    ["Recipe Categories", "Brunch"],
   ]) {
-    await choose(page.getByLabel(/^List/), { label: list });
+    await chooseList(page, list);
     await page.getByLabel(`Add to ${list}`).fill(value);
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByText(`${value} added.`, { exact: true })).toBeVisible();
@@ -191,8 +192,8 @@ test("an allergen and a category added in Settings are used on a recipe", async 
 
 test("an archived dietary tag stays marked on a recipe but leaves the new recipe picker", async ({ page }) => {
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Dietary tags" });
-  await page.getByLabel("Add to Dietary tags").fill("Nut-free");
+  await chooseList(page, "Dietary Tags");
+  await page.getByLabel("Add to Dietary Tags").fill("Nut-free");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Nut-free added.", { exact: true })).toBeVisible();
 
@@ -207,8 +208,8 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   const recipeUrl = page.url();
 
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Dietary tags" });
-  await page.getByRole("list", { name: "Dietary tags" })
+  await chooseList(page, "Dietary Tags");
+  await page.getByRole("list", { name: "Dietary Tags" })
     .getByRole("listitem").filter({ hasText: "Nut-free" })
     .getByRole("button", { name: "Archive" }).click();
   await expect(page.getByText("Nut-free archived.", { exact: true })).toBeVisible();

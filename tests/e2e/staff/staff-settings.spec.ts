@@ -1,4 +1,5 @@
 import { choose, optionTexts } from "../dropdown";
+import { chooseList } from "../lists";
 import { readFile } from "node:fs/promises";
 import { eq, inArray } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
@@ -62,12 +63,12 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
 }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Service types" });
-  await page.getByLabel("Add to Service types").fill("Drop-off");
+  await chooseList(page, "Service Types");
+  await page.getByLabel("Add to Service Types").fill("Drop-off");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Drop-off added.", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("list", { name: "Service types" }).getByText("Drop-off"),
+    page.getByRole("list", { name: "Service Types" }).getByText("Drop-off"),
   ).toBeVisible();
 
   await openEventWithRecordCard(page, fallGala().id, "Service", ["serviceType"]);
@@ -76,9 +77,9 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
   await cancelEvent(page);
 
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Service types" });
+  await chooseList(page, "Service Types");
   await page
-    .getByRole("list", { name: "Service types" })
+    .getByRole("list", { name: "Service Types" })
     .getByRole("listitem")
     .filter({ hasText: "Drop-off" })
     .getByRole("button", { name: "Archive" })

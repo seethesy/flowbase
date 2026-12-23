@@ -13,6 +13,8 @@ import {
 } from "../../shared/settings";
 import {
   addListValue,
+  deleteArchivedListValues,
+  deleteListValue,
   getSettings,
   orderListValues,
   renameListValue,
@@ -34,6 +36,8 @@ vi.mock("../../worker/records/settings/settings", async (original) => ({
   renameListValue: vi.fn(),
   orderListValues: vi.fn(),
   setListValueArchived: vi.fn(),
+  deleteListValue: vi.fn(),
+  deleteArchivedListValues: vi.fn(),
   settingsHistory: vi.fn(),
 }));
 vi.mock("../../worker/records/staff/staff", async (original) => ({
@@ -95,11 +99,15 @@ it("lets every signed-in role read the settings, but only Admin change them", as
     [`/api/settings/values/${valueId}`, "PATCH", { label: "Gala" }],
     [`/api/settings/values/${valueId}/archive`, "POST", {}],
     [`/api/settings/values/${valueId}/restore`, "POST", {}],
+    [`/api/settings/values/${valueId}`, "DELETE", undefined],
+    ["/api/settings/lists/event_type/archived", "DELETE", undefined],
     ["/api/settings/history", "GET", undefined],
   ] as const)
     expect((await send(path, method, body)).status, `${method} ${path}`).toBe(403);
   expect(updateSetting).not.toHaveBeenCalled();
   expect(addListValue).not.toHaveBeenCalled();
+  expect(deleteListValue).not.toHaveBeenCalled();
+  expect(deleteArchivedListValues).not.toHaveBeenCalled();
 });
 
 it("saves the company profile and defaults after validating them", async () => {
@@ -153,6 +161,18 @@ it("adds, renames, orders, archives and restores list values", async () => {
   expect(setListValueArchived).toHaveBeenLastCalledWith(expect.anything(), admin, valueId, true);
   expect((await send(`/api/settings/values/${valueId}/restore`, "POST", {})).status).toBe(200);
   expect(setListValueArchived).toHaveBeenLastCalledWith(expect.anything(), admin, valueId, false);
+});
+
+it("deletes an archived value, or all of a list's, for good", async () => {
+  vi.mocked(deleteArchivedListValues).mockResolvedValue({ deleted: 3 });
+  const one = await send(`/api/settings/values/${valueId}`, "DELETE");
+  expect([one.status, await one.json()]).toEqual([200, null]);
+  expect(deleteListValue).toHaveBeenCalledWith(expect.anything(), admin, valueId);
+  const all = await send("/api/settings/lists/event_type/archived", "DELETE");
+  expect([all.status, await all.json()]).toEqual([200, { deleted: 3 }]);
+  expect(deleteArchivedListValues).toHaveBeenCalledWith(expect.anything(), admin, "event_type");
+  expect((await send("/api/settings/values/not-a-uuid", "DELETE")).status).toBe(404);
+  expect((await send("/api/settings/lists/tax_rate/archived", "DELETE")).status).toBe(404);
 });
 
 it("rejects unknown lists, bad ids and empty labels before writing", async () => {

@@ -24,6 +24,8 @@ import {
 } from "../../hono";
 import {
   addListValue,
+  deleteArchivedListValues,
+  deleteListValue,
   getCachedSettings,
   getSettings,
   orderListValues,
@@ -115,6 +117,16 @@ export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: bo
       );
     },
   );
+  // Delete for good: archived values only.
+  routes.delete("/values/:id", requirePermission("settings.manage"), async (c) => {
+    const id = idParam(c, "List value");
+    await record(c, (db, actor) => deleteListValue(db, actor, id));
+    return c.json(null);
+  });
+  routes.delete("/lists/:key/archived", requirePermission("settings.manage"), async (c) => {
+    const key = listKey(c);
+    return c.json(await record(c, (db, actor) => deleteArchivedListValues(db, actor, key)));
+  });
   archiveRoutes(routes, record, { path: "/values/:id", what: "List value", guard: requirePermission("settings.manage"), set: setListValueArchived });
   return routes;
 }
