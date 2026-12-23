@@ -29,6 +29,8 @@ In-app and email notifications (ADR-12; catalog in `shared/notifications.ts`, fa
 
 **Links:** a notification's `link` is an app path; its email opens `${APP_URL}/#<link>` (`notificationEmail` in `worker/notifications/email.ts`), so no email template stores an address of its own. Migration 0149 moved stored notification and approval links, and saved Button page links in page layouts, off the removed old addresses onto the page each forwarded to.
 
+**Email to clients** doesn't go through Resend: invoices are sent from the business Gmail through the same `EmailProvider` interface (`worker/notifications/gmail.ts`; [Sending an invoice](printable-documents.md)).
+
 **Email setup (production):** `npx wrangler secret put EMAIL_API_KEY --env production` (the Resend API key), and set `EMAIL_FROM` (the verified sender, e.g. `Flowbase <notifications@notifications.eventsbydmvcater.com>`) as a production var in `wrangler.jsonc` or a secret. `APP_URL` must be set for emails to link into the app.
 - **Bell and Email settings:** the bell has no Email settings button. Its notifications hide their date and time until **View date & time** (which becomes **Hide date & time**); they are hidden again each time the bell opens. Settings has an **Email settings** card (`EmailSettings` in `src/features/home/notifications.tsx`, folding like the other Settings cards) with each person's own email and SMS choices; the profile page keeps the same preferences.
 

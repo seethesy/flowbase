@@ -371,6 +371,8 @@ export const liveEditRenames: LiveEditRenames = {
       // Help's Shortcuts card lists every shortcut by its action's name.
       "help.shortcuts.close",
       "help.shortcuts.search",
+      // Invoices can be sent, so nothing says they can't.
+      "invoices.send-unavailable",
       // New task's Add Many tab took the place of its Add several button, and
       // the review list's rows are edited in place, with a blank row at the end.
       "task-lists.new-task-drawer.add-several",

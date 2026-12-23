@@ -93,6 +93,8 @@
         "src/services/invoices.ts",
         "shared/invoices.ts",
         "shared/invoice-model.ts",
+        "shared/invoice-email.ts",
+        "shared/qr-image.ts",
         "shared/tiptap-doc.ts",
         "src/services/pricing.ts",
         "shared/communications.ts",

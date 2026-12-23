@@ -2646,6 +2646,7 @@
     "invoices.amount": [],
     "invoices.back": [],
     "invoices.cancel": [],
+    "invoices.cancels-square": [],
     "invoices.client": [],
     "invoices.date": [],
     "invoices.description": [],
@@ -2679,10 +2680,18 @@
     "invoices.history": [],
     "invoices.history.created": [],
     "invoices.history.edited": [],
+    "invoices.history.emailed": [
+      "to"
+    ],
     "invoices.history.payment": [
       "amount",
       "method"
     ],
+    "invoices.history.square": [
+      "to"
+    ],
+    "invoices.history.square-canceled": [],
+    "invoices.history.square-withdrawn": [],
     "invoices.label": [],
     "invoices.label-column": [],
     "invoices.line-items": [],
@@ -2708,7 +2717,32 @@
     "invoices.search": [],
     "invoices.section": [],
     "invoices.send": [],
-    "invoices.send-unavailable": [],
+    "invoices.send-dialog.attached": [
+      "file"
+    ],
+    "invoices.send-dialog.by-square": [],
+    "invoices.send-dialog.cc": [
+      "addresses"
+    ],
+    "invoices.send-dialog.message": [],
+    "invoices.send-dialog.resend-title": [
+      "number"
+    ],
+    "invoices.send-dialog.sending": [],
+    "invoices.send-dialog.square-details": [
+      "amount",
+      "date",
+      "to"
+    ],
+    "invoices.send-dialog.subject": [],
+    "invoices.send-dialog.title": [
+      "number"
+    ],
+    "invoices.send-dialog.to": [],
+    "invoices.send-dialog.to-hint": [],
+    "invoices.send-needs-lines": [],
+    "invoices.send-nothing-owed": [],
+    "invoices.send-while-editing": [],
     "invoices.sent-on": [],
     "invoices.status.paid": [],
     "invoices.status.pending": [],
@@ -4522,6 +4556,15 @@
     "settings.company-settings.company-phone": [],
     "settings.company-settings.company-profile": [],
     "settings.company-settings.e-g-sales-sales-phone": [],
+    "settings.company-settings.invoice-due-days": [],
+    "settings.company-settings.invoice-due-days-hint": [],
+    "settings.company-settings.invoice-email-cc": [],
+    "settings.company-settings.invoice-email-cc-hint": [],
+    "settings.company-settings.invoice-email-fields": [
+      "fields"
+    ],
+    "settings.company-settings.invoice-email-message": [],
+    "settings.company-settings.invoice-email-subject": [],
     "settings.company-settings.invoices": [],
     "settings.company-settings.logo": [],
     "settings.company-settings.no-access": [],

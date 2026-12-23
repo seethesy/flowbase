@@ -21,8 +21,10 @@ import { eventDocumentValuesFor } from "./proposal-drafts";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { proposalsOfEvents } from "./proposal-lead";
 import { hasSalesperson } from "./salespeople";
+import { openSquareInvoice, releaseSquareInvoice } from "./square-invoices";
 
-type Row = typeof invoices.$inferSelect;
+export type InvoiceRow = typeof invoices.$inferSelect;
+type Row = InvoiceRow;
 export async function receivedForInvoice(db: DbLike, eventId: string) {
   const [row] = await db.select({ amount: sql<number>`coalesce(sum(${payments.amountCents}), 0)::int` }).from(payments)
     .where(and(eq(payments.eventId, eventId), isNull(payments.archivedAt)));
@@ -32,7 +34,10 @@ export async function receivedForInvoice(db: DbLike, eventId: string) {
 // page and Mark paid): the total minus the payments recorded now, never a
 // stored figure that may be out of date.
 export function presentInvoice(row: Row, received: number): Invoice {
-  return { ...row, paidToDate: received, balanceDue: invoiceBalance(row.amountTotal, received), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), sentAt: row.sentAt?.toISOString() ?? null, paidAt: row.paidAt?.toISOString() ?? null };
+  // What only sending needs stays here.
+  const { sendingAt: _sending, squareSends: _sends, gmailMessageId: _message, ...shown } = row;
+  void [_sending, _sends, _message];
+  return { ...shown, paidToDate: received, balanceDue: invoiceBalance(row.amountTotal, received), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), sentAt: row.sentAt?.toISOString() ?? null, paidAt: row.paidAt?.toISOString() ?? null };
 }
 // The statement PDF's customer, event details, accepted payment
 // methods and payments, read fresh at each render.
@@ -110,15 +115,22 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
   await queueInvoicePdf(db, row);
   return row;
 }
+// A send that was cut off is given up on after this long.
+const SENDING_MS = 2 * 60_000;
+export const isSending = (row: Row) => row.sendingAt !== null && Date.now() - row.sendingAt.getTime() < SENDING_MS;
 async function authorize(db: DbLike, actor: Actor, eventId: string) {
   if (!can(actor, "payments.record")) throw forbidden();
   const event = await findVisibleEvent(db, actor, eventId);
   if (!canSeePayments(actor, event)) throw forbidden();
 }
-export async function getInvoice(db: DbLike, actor: Actor, id: string) {
+export async function findInvoice(db: DbLike, actor: Actor, id: string): Promise<Row> {
   const [row] = await db.select().from(invoices).where(and(eq(invoices.id, id), isNull(invoices.archivedAt)));
   if (!row) throw notFound("Invoice");
   await authorize(db, actor, row.eventId);
+  return row;
+}
+export async function getInvoice(db: DbLike, actor: Actor, id: string) {
+  const row = await findInvoice(db, actor, id);
   return presentInvoice(row, await receivedForInvoice(db, row.eventId));
 }
 // The invoice's own history: made, and each edit of its lines, fees
@@ -188,6 +200,7 @@ export async function editInvoice(db: Db, actor: Actor, id: string, input: z.inf
     await tx.select({ id: events.id }).from(events).where(eq(events.id, invoice.eventId)).for("update");
     const [before] = await tx.select().from(invoices).where(eq(invoices.id, id)).for("update");
     if (before.status !== "pending") throw new ApiError(409, "INVOICE_SENT", "Only Pending invoices can be edited.");
+    if (isSending(before)) throw new ApiError(409, "INVOICE_SENT", "This invoice is being sent. Reload the page in a moment.");
     if (before.updatedAt.toISOString() !== input.updatedAt) throw new ApiError(409, "STALE", "This invoice changed. Reload before saving.");
     const amountTotal = invoiceTotal(input.content);
     const [after] = await tx.update(invoices).set({ content: input.content, amountTotal, balanceDue: invoiceBalance(amountTotal, await receivedForInvoice(tx, before.eventId)), needsLines: !input.content.lines.length, updatedBy: actor.userId }).where(eq(invoices.id, id)).returning();
@@ -196,11 +209,22 @@ export async function editInvoice(db: Db, actor: Actor, id: string, input: z.inf
   });
   return getInvoice(db, actor, id);
 }
+// Keeps the invoice in step with the event's payments. A Square invoice that no
+// longer asks for the balance due (a payment recorded by hand, or one taken
+// back) is canceled there, and what is still owed waits to be sent again.
 export async function syncInvoicePayments(db: DbLike, eventId: string, receivedOn?: string) {
   const [row] = await db.select().from(invoices).where(eq(invoices.eventId, eventId)).for("update");
   if (!row) return;
   const balanceDue = invoiceBalance(row.amountTotal, await receivedForInvoice(db, eventId));
-  const status = balanceDue === 0 && !row.needsLines ? "paid" : row.sentAt ? "sent" : "pending";
-  const [after] = await db.update(invoices).set({ balanceDue, status, paidAt: status === "paid" ? row.paidAt ?? new Date(`${receivedOn ?? utcToBusinessTime(new Date()).date}T12:00:00Z`) : null }).where(eq(invoices.id, row.id)).returning();
+  const open = await openSquareInvoice(db, row.id);
+  const outdated = open !== undefined && open.amountCents - open.paidCents !== balanceDue;
+  if (outdated) await releaseSquareInvoice(db, open);
+  const delivered = row.sentAt !== null && (row.gmailMessageId !== null || (row.squareInvoiceId !== null && !outdated));
+  const status = balanceDue === 0 && !row.needsLines ? "paid" : delivered ? "sent" : "pending";
+  const [after] = await db.update(invoices).set({
+    balanceDue, status, sentAt: status === "pending" ? null : row.sentAt,
+    ...(outdated && { squareInvoiceId: null, squareInvoiceUrl: null }),
+    paidAt: status === "paid" ? row.paidAt ?? new Date(`${receivedOn ?? utcToBusinessTime(new Date()).date}T12:00:00Z`) : null,
+  }).where(eq(invoices.id, row.id)).returning();
   await queueInvoicePdf(db, after);
 }

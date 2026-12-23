@@ -3,7 +3,8 @@ import { id, isLocalDate, localDate, text, timestamp } from "./schema-primitives
 
 // Payments: what each client owes and has paid. Payments
 // are taken outside Flowbase (Square, Zelle, ACH, wire, check or cash) and recorded
-// by hand. Money is integer cents. No card numbers are ever stored (design
+// by hand, except those on a card invoice sent through Square, which its webhook
+// records. Money is integer cents. No card numbers are ever stored (design
 // principle 9). Only FT+ users who may see financials read any of it.
 
 export const paymentMethods = ["card", "zelle", "ach", "wire", "check", "cash"] as const;

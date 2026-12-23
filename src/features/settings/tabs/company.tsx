@@ -1,5 +1,6 @@
 import { paymentMethods, paymentMethodLabels } from "../../../../shared/payments";
 import { useEffect, useState, type FormEvent } from "react";
+import { invoiceEmailFields } from "../../../../shared/invoice-email";
 import { companyProfileSchema, MAX_LOGO_LENGTH, type CompanyProfile } from "../../../../shared/settings";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
@@ -86,6 +87,23 @@ function CompanySettings() {
     { id: "invoice-payment-text", content: <div className="invoice-payment-settings"><h3><T id="settings.company-settings.invoices">Invoices</T></h3>
       {paymentMethods.map((method) => <FormField key={method} label={paymentMethodLabels[method]}><textarea value={draft.invoicePaymentText[method]} onChange={(e) => set("invoicePaymentText", { ...draft.invoicePaymentText, [method]: e.target.value })} maxLength={4000} /></FormField>)}
     </div> },
+    { id: "invoice-email", content: <div className="invoice-email-settings">
+      <FormField label={<T id="settings.company-settings.invoice-email-subject">Invoice email subject</T>}>
+        <input value={draft.invoiceEmail.subject} maxLength={200} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, subject: e.target.value })} />
+      </FormField>
+      <FormField label={<T id="settings.company-settings.invoice-email-message">Invoice email message</T>}
+        hint={<T id="settings.company-settings.invoice-email-fields" values={{ fields: invoiceEmailFields.map((field) => `{${field}}`).join(", ") }}>{"Filled in from the invoice: {fields}"}</T>}>
+        <textarea rows={7} value={draft.invoiceEmail.body} maxLength={8000} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, body: e.target.value })} />
+      </FormField>
+      <FormField label={<T id="settings.company-settings.invoice-email-cc">Copy every emailed invoice to</T>}
+        hint={<T id="settings.company-settings.invoice-email-cc-hint">The event's salesperson always gets a copy.</T>}>
+        <input type="email" value={draft.invoiceEmail.cc} maxLength={254} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, cc: e.target.value })} />
+      </FormField>
+    </div> },
+    { id: "invoice-due-days", content: <FormField label={<T id="settings.company-settings.invoice-due-days">Days to pay a card invoice</T>}
+      hint={<T id="settings.company-settings.invoice-due-days-hint">Square shows this due date to the client.</T>}>
+      <input type="number" min={0} max={365} step={1} value={Number.isNaN(draft.invoiceDueDays) ? "" : draft.invoiceDueDays} onChange={(e) => set("invoiceDueDays", e.target.valueAsNumber)} />
+    </FormField> },
     { id: "logo", content: <><UploadField heading={<T id="settings.company-settings.logo">Logo</T>} label="Logo"
       hint={<T id="settings.company-settings.png-jpeg-or-webp-resized">PNG, JPEG or WebP; resized before saving.</T>}
       accept="image/png,image/jpeg,image/webp" onFiles={([file]) => {
