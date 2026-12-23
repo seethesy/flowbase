@@ -16,7 +16,6 @@ import {
   ArrowUpDown,
   ChevronDown,
   ChevronRight,
-  FileText,
   ArrowUpRight,
   Download,
   Info,
@@ -1503,26 +1502,6 @@ export function Tabs({
         >
           <T id={`${copyKey}.tab.${copySlug(t)}`}>{t}</T>
         </button>
-      ))}
-    </div>
-  );
-}
-export function FileList() {
-  return (
-    <div className="file-list">
-      {[
-        ["Event brief.pdf", "246 KB"],
-        ["Service agreement.pdf", "182 KB"],
-        ["Reference menu.pdf", "94 KB"],
-      ].map(([name, size]) => (
-        <div key={name}>
-          <FileText size={22} />
-          <div>
-            <strong><T id={`shared.file-list.${copySlug(name)}`}>{name}</T></strong>
-            <small><T id="shared.file-list.sample-attachment-preview-only" values={{ size }}>{"{size} · Sample attachment · preview only"}</T></small>
-          </div>
-          <span className="badge neutral"><T id="shared.file-list.demo-file">Demo file</T></span>
-        </div>
       ))}
     </div>
   );

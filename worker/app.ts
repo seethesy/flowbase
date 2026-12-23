@@ -4,7 +4,6 @@ import { canonicalOrigin, canonicalRedirect, retiredServiceWorker, withPageCachi
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
-import { recordSchemas } from "../shared/records";
 import {
   connectionCheckInputSchema,
   healthSchema,
@@ -93,7 +92,6 @@ import { vendorRoutes } from "./routes/inventory/vendors";
 import { deletionRoutes } from "./routes/settings/deletions";
 import { orderListRoutes } from "./routes/inventory/order-lists";
 import { announceChanges, publishPing, type Publish } from "./realtime";
-import * as fixtures from "../shared/demo-fixtures";
 import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from "./records/settings/usage";
 import { requestDb } from "./db/request";
 import { productionScanJob } from "./jobs/production-scan";
@@ -355,29 +353,6 @@ export function createApp(options: Options = {}) {
       throw error;
     }
   });
-  // Temporary demo adapters. Writes validate and echo, without database storage.
-  for (const resource of ["clients", "proposals", "inventory"] as const) {
-    const schema = recordSchemas[resource];
-    app.get(`/api/demo/${resource}`, (c) =>
-      c.json(schema.array().parse(fixtures[resource])),
-    );
-    app.put(`/api/demo/${resource}/:id`, async (c) => {
-      const parsed = schema.safeParse(await c.req.json().catch(() => null));
-      if (!parsed.success || parsed.data.id !== c.req.param("id"))
-        return c.json(
-          {
-            error: {
-              code: "INVALID_RECORD",
-              message: "Invalid record.",
-              requestId: c.get("requestId"),
-            },
-          },
-          400,
-        );
-      return c.json(parsed.data);
-    });
-    app.delete(`/api/demo/${resource}/:id`, (c) => c.body(null, 204));
-  }
   app.route("/api/admin", adminRoutes(options));
   app.route("/api/inventory", inventoryRoutes(options));
   app.route(

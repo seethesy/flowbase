@@ -20,16 +20,16 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 **A request.** A screen loads with `useResource(key, service)`; the service calls `/api/...` through `send`; `worker/app.ts` resolves the signed-in user; the route checks the action and parses the body with a `shared/` schema; the record function checks the row, writes in one transaction (audit row and jobs included) and answers. The answer's `X-Changed-Areas` header and the Realtime ping refresh the screens that show those areas (ADR-11 freshness below).
 
-**Dependency directions.** `src/` and `worker/` import `shared/`; `shared/` imports only `shared/`, Zod, `@tiptap/core` (types), `pdf-lib`, `@pdf-lib/fontkit` and `package.json`; `src/` never imports `worker/`, and `worker/` never imports `src/`: what both need (the document model and PDF renderer the invoice PDFs use, the demo fixtures) lives in `shared/`. What tests do enforce: the Worker imports nothing from `src/` (`tests/worker/import-boundaries.test.ts`), every API endpoint has policy middleware (`tests/worker/policy.test.ts`), every routed page has a `PageGrid` (`tests/settings/page-layout-coverage.test.ts`), and the lint rules in `eslint.config.js` (screen text, `confirm()`, raw `z-index`, colour literals outside `tokens.css`).
+**Dependency directions.** `src/` and `worker/` import `shared/`; `shared/` imports only `shared/`, Zod, `@tiptap/core` (types), `pdf-lib`, `@pdf-lib/fontkit` and `package.json`; `src/` never imports `worker/`, and `worker/` never imports `src/`: what both need (the document model and PDF renderer the invoice PDFs use, the seed's sample records) lives in `shared/`. What tests do enforce: the Worker imports nothing from `src/` (`tests/worker/import-boundaries.test.ts`), every API endpoint has policy middleware (`tests/worker/policy.test.ts`), every routed page has a `PageGrid` (`tests/settings/page-layout-coverage.test.ts`), and the lint rules in `eslint.config.js` (screen text, `confirm()`, raw `z-index`, colour literals outside `tokens.css`).
 
 ## Architecture decisions (ADRs) — binding for every FLOW issue
 
 | ADR | Decision |
 | --- | --- |
 | ADR-01 | Frontend: the existing Vite + React 19 + strict TypeScript SPA. Keep current libs (Tailwind 4, Radix/shadcn-style, React Router, TanStack Table, Recharts, dnd-kit); add TanStack Query and Zod. Server data goes through TanStack Query: one client (`src/app/queryClient.ts`), used by screens through `useResource(key, load)` and `usePagedList(key, load)`; data with the same key is fetched once and shared, reference lists (pickers, sections) are reused for 5 minutes, every save marks cached data stale, and the cache is cleared when the signed-in user changes. Forms stay on React state; React Hook Form is not adopted. |
-| ADR-02 | Hosting: one Cloudflare Worker (Workers Free) serves the SPA as static assets and the API on the same origin. Deploys run in **Cloudflare Workers Builds** from `main` (Free: 3,000 build minutes/month). |
+| ADR-02 | Hosting: one Cloudflare Worker (Workers Free) serves the SPA as static assets and the API on the same origin. Production is the Worker `flowbase`, deployed by **Cloudflare Workers Builds** from the `production` branch (Free: 3,000 build minutes/month), which only the Release workflow (`.github/workflows/release.yml`) fast-forwards. `main` deploys the dev site, the separate Worker `flowbase-dev`, from CI after every green full run ([Deploy](development.md#deploy)). |
 | ADR-03 | API: Hono on the Worker; Zod schemas/types shared between app and API. |
-| ADR-04 | Database: Supabase Free Postgres (prod + dev projects). Drizzle ORM + drizzle-kit is the only migration path. RLS on for every table with no browser-facing policies; the browser never queries the database directly. |
+| ADR-04 | Database: Supabase Postgres (prod + dev projects; the plan is Pro, ADR-28). Drizzle ORM + drizzle-kit is the only migration path. RLS on for every table with no browser-facing policies; the browser never queries the database directly. |
 | ADR-05 | DB connection: Worker → Hyperdrive (Free, 100k queries/day) with caching disabled. Use Supabase's direct connection if reachable (IPv6), else the session pooler (IPv4). Never buy the IPv4 add-on. |
 | ADR-06 | Sign-in: Supabase Auth, Google only, invite-only allowlist; the Worker verifies the Supabase JWT on every API request. |
 | ADR-07 | Authorization: one TypeScript policy module (role, employment type, record assignment, field visibility), enforced in the API and tested per role. Admin can do everything. |
@@ -37,7 +37,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 | ADR-09 | CPU budget: Workers Free = 10 ms CPU per request and per cron run. Heavy work runs in the browser (proposal .docx parsing, image resizing, CSV/XLSX parsing, printable documents). API requests validate and write; cron runs process small batches. The exceptions are three bounded PDF snapshots made on the Worker with `pdf-lib`, where no browser is open or the browser must not see the data: the invoice PDF (job `invoice.render`), the approved BEO PDF, drawn from the least-privileged BEO view so it holds no contact details (job `event:beo.approved`), and the client recipe book (`POST /api/recipes/client-book`). Each is one record's document in a fixed layout; the PDF is drawn and stored before any database lock is taken, and recording it in Documents is a short transaction afterwards. |
 | ADR-10 | Scheduled jobs: Workers Cron Triggers (max 5 per account) + a `jobs` outbox table. |
 | ADR-11 | Realtime: Supabase Realtime broadcast "changed" pings (no data, only the names of the areas changed); clients refetch the affected screens via the API; 30 s polling fallback. |
-| ADR-12 | Outbound email: a free provider (decided in the notifications ticket). |
+| ADR-12 | Outbound email: Resend's free transactional tier, behind the provider interface in `worker/notifications/email.ts`; the jobs outbox sends it ([Notifications](features/notifications.md)). |
 | ADR-13 | Lead intake: official channels where they exist (Thumbtack lead webhooks, Shopify webhooks, the website form). For Bark, Perfect Venue, WeddingPro and Eventective the collector reads the sites' new-lead notification emails from the lead mailbox through the Gmail API, read-only; the Playwright scrapers stay in the code but are off unless `COLLECTOR_BROWSER_SITES=on`. Clients' own email conversations are not read. No AI. |
 | ADR-14 | Lead collector: Node + Playwright code in `collector/` (Flowbase repo). It runs on a schedule in the **ops repo** (every 2 h, 8am–8pm ET, ≤5 min per run): the ops workflow checks out Flowbase `main` read-only and posts to the Worker ingestion endpoint with a service token. Read-only; stops and alerts on 2FA/CAPTCHA/blocks and never tries to bypass them. |
 | ADR-15 | SMS: provider interface with a stub provider (dev outbox) now; Twilio adapter is deferred (it costs money). |
@@ -55,7 +55,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 | ADR-27 | Public repository: `seethesy/Flowbase` stays public so its CI runs free (ADR-21). Making it private would put Flowbase CI (about 1,500–2,400 minutes/month in Oct–Nov 2026) on the same 2,000-minute allowance as the ops schedules. Everything committed is public, so the repo never holds secrets (ADR-26), real business data or client details. Real business files (inventory, ingredient, bar and recipe sheets, BEOs, proposals, lead sheets) live in the private **data repo** `seethesy/Flowbase-Data`, cloned beside the worktrees as `Flowbase-Data`. Agents may read it to write importers and template rules, but never copy its files or rows into Flowbase. Tests use synthetic fixtures that reproduce each file's layout and quirks with invented values. Identifiers that are not credentials (Supabase project refs, Cloudflare account and resource ids, the Worker URL, the Linear workspace) may stay public: access depends on keys held in Cloudflare and Supabase, RLS and the Worker's sign-in. The repo uses GitHub secret scanning with push protection, a ruleset on `main` and approval for workflow runs from outside contributors. |
 | ADR-28 | File storage and backups: Supabase Storage on the Pro plan. Files live in the private `files` bucket of each environment's Supabase project, uploaded and downloaded through short-lived presigned S3 URLs (the browser resizes images before upload; uploads and downloads never pass through the Worker). The Worker writes file bytes itself only for the PDF snapshots it makes (ADR-09: invoices, approved BEOs, the client recipe book), with `env.FILES.put`, and copies or deletes stored objects server-side. Production is dumped nightly from the ops repo, encrypted, to the private `backups` bucket of `flowbase-prod` with 30-day retention, with an off-site copy of the dumps and uploaded files in a separate, bucket-locked Cloudflare bucket ([restore.md](restore.md)). Replaces ADR-08 (files in R2) and ADR-22 (dumps to R2); the R2 file store is gone. |
 
-**Cost rule:** everything runs on free tiers ($0/month). Anything that would cost money must be raised to the developer as a question before it's added.
+**Cost rule:** everything runs on free tiers except Supabase, which is on the paid Pro plan for file storage, backups and the database disk (ADR-28). Anything else that would cost money, and any Supabase use beyond what Pro includes, must be raised to the developer as a question before it's added.
 
 ## Design principles
 
@@ -68,7 +68,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 7. Automations suggest; humans confirm. Automations are idempotent; "Regenerate" shows a diff and never duplicates.
 8. Money in integer cents; times stored in UTC, shown in America/New_York.
 9. Card data never touches Flowbase (at most "card on file: yes/no" + last 4).
-10. Stay on free tiers: heavy work in the browser; every request within 10 ms CPU.
+10. Stay on free tiers (Supabase Pro is the one paid plan, ADR-28): heavy work in the browser; every request within 10 ms CPU.
 
 ## Terms
 
@@ -91,8 +91,8 @@ functions check the parent record's visibility and write permission. Time report
 retain their own-user scope except for Admin and Sales Manager. The route audit in
 `tests/worker/policy.test.ts` inspects actual Hono handlers and fails for an endpoint
 without policy middleware, even beneath a resource that already requires sign-in.
-The audit exempts health, public Auth configuration, demo fixtures, environment-gated
-dev routes and service-authenticated ingestion. Demo and dev routes retain their
+The audit exempts health, public Auth configuration, environment-gated
+dev routes and service-authenticated ingestion. Dev routes retain their
 existing sign-in requirement. Wildcard middleware and the API 404 fallback are not
 record endpoints.
 
@@ -141,7 +141,7 @@ An open screen shows another user's committed change without navigating.
   Realtime channel `flowbase-changes` (`shared/realtime.ts`). Only active staff
   sessions may join it and only the Worker's secret key sends (policy on
   `realtime.messages` in `drizzle/0142`, browsers join with their access token). A failed or rolled-back write
-  answers with an error and sends nothing. Demo, dev, sign-in and a person's own
+  answers with an error and sends nothing. Dev, sign-in and a person's own
   notification writes are skipped, and so are writes that change nothing shared
  : the activity tracker's `POST /api/time/sessions`, the read-only
   regeneration previews, and saves whose handler calls `unchanged(c)` (resetting
@@ -153,7 +153,9 @@ An open screen shows another user's committed change without navigating.
   settings, layout, copy, …). `ROUTE_AREAS` in `worker/realtime.ts` gives each
   router's mount path its areas (sub-paths that also change other areas come
   first); a handler adds more with `touches(c, …)`. A write no rule covers pings
-  without areas. The write's response also carries `X-Changed-Areas`, so the
+  without areas, and `tests/worker/realtime.test.ts` fails for a write route or a
+  mount in `worker/app.ts` that has no rule and isn't on its short list of routers
+  that ping nobody or only read. The write's response also carries `X-Changed-Areas`, so the
   browser that saved marks only those areas' cached data stale (`send` in
   `src/services/core.ts`); without the header it marks everything stale.
 - **One person's changes.** A write only its author may hear of (a personal
@@ -167,7 +169,8 @@ An open screen shows another user's committed change without navigating.
   queries still marked stale and not already loading, instead of every query the
   areas cover. Other tabs treat the ping as before.
 - **No data.** The payload is only `{ at, areas, origin? }`, area names and a
-  random tab id, never record ids or fields: the channel is a public broadcast channel. Browsers read records only
+  random tab id, never record ids or fields: every
+  active staff session hears the channel, whatever its role. Browsers read records only
   through the Worker API, which applies the reader's role and assignment scope.
 - **Client.** `src/app/liveUpdates.ts` holds one subscription and at most one timer
   for the whole app (reference-counted; AuthGate mounts it while someone is signed
@@ -208,7 +211,7 @@ An open screen shows another user's committed change without navigating.
   waits for its turn and then runs once. The tab's own save is never held back.
   Requests that change nothing anyone else sees send no ping (`NO_PING` in
   `worker/realtime.ts`: tracker sessions, a person's Dashboard arrangement,
-  previews and the document editors' locks).
+  an import's dry run, previews and the document editors' locks).
 - **Refetch log.** A diagnostic, off by default, lists each refetch with its
   time, cause and request (path and parameter names, never values or record
   content) in the browser console. In a browser's DevTools console:

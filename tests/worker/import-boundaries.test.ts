@@ -4,7 +4,7 @@ import path from "node:path";
 import { expect, it } from "vitest";
 
 // The Worker builds on shared/ only: what it needs from the app (the invoice
-// model, the PDF renderer, the demo fixtures) lives in shared/.
+// model, the PDF renderer, the seed's sample records) lives in shared/.
 const specifiers = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
 const srcImports = (file: string, text: string) =>
   [...text.matchAll(specifiers)]

@@ -1187,19 +1187,6 @@ td[data-actions] > * {
   align-items: center;
   gap: 7px;
 }
-.module-summary > div {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.module-summary strong {
-  font-size: 23px;
-  letter-spacing: -0.7px;
-}
-.module-summary span {
-  font-size: 11px;
-  color: var(--muted);
-}
 .filter-bar {
   display: flex;
   align-items: center;
@@ -2190,32 +2177,6 @@ dl > div > dd,
   z-index: var(--z-toast);
   max-width: 90vw;
 }
-.file-list > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px;
-  margin-bottom: 10px;
-}
-.file-list svg {
-  color: var(--file-list-icon);
-  flex-shrink: 0;
-}
-.file-list strong {
-  font-size: 11px;
-}
-.file-list small {
-  display: block;
-  font-size: 9px;
-  color: var(--muted);
-  margin-top: 3px;
-}
-.file-list .badge {
-  margin-left: auto;
-  font-size: 8px;
-}
 .note {
   border-top: 1px solid var(--border);
   padding: 18px 0;
@@ -2229,29 +2190,6 @@ dl > div > dd,
   display: block;
   margin-top: 9px;
   font-size: 10px;
-}
-.view-toggle .btn {
-  min-height: 29px;
-  padding: 5px 9px;
-  font-size: 10px;
-}
-.view-toggle .btn-primary {
-  background: var(--view-toggle-active-bg);
-  color: var(--primary-text);
-}
-.kanban-heading > div {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.kanban-heading h2 {
-  font-size: 11px;
-}
-.kanban-heading > span {
-  font-size: 10px;
-  color: var(--muted);
-  display: block;
-  margin: 6px 0 0 13px;
 }
 .count {
   margin-left: auto;
@@ -2273,37 +2211,8 @@ dl > div > dd,
 .stage-Lost {
   background: var(--stage-lost-bg);
 }
-.proposal-card-top > div {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
 .priority {
   color: var(--priority-fg);
-}
-.proposal-card p {
-  color: var(--muted);
-  font-size: 10px;
-  margin-bottom: 17px;
-}
-.proposal-card > strong {
-  font-size: 15px;
-  letter-spacing: -0.3px;
-}
-.proposal-card-footer {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border-top: 1px solid var(--proposal-card-footer-border);
-  margin-top: 13px;
-  padding-top: 10px;
-}
-.proposal-card-footer > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 9px;
-  color: var(--muted);
 }
 .tiny {
   width: 23px;
@@ -2506,10 +2415,6 @@ dl > div > dd,
   }
   .panel {
     padding: 17px;
-  }
-  .module-summary span {
-    display: block;
-    margin-top: 4px;
   }
   .record-heading {
     flex-wrap: wrap;
@@ -2782,9 +2687,6 @@ dl > div > dd,
     display: block;
     font-size: 8px;
   }
-  .module-summary strong {
-    font-size: 21px;
-  }
   .filter-bar {
     gap: 8px;
   }
@@ -2872,16 +2774,6 @@ dl > div > dd,
   }
   .drawer-foot.form-actions {
     padding: 14px 20px;
-  }
-  .file-list > div {
-    gap: 8px;
-    padding: 12px;
-  }
-  .file-list small {
-    font-size: 8px;
-  }
-  .file-list .badge {
-    font-size: 7px;
   }
   .info-grid {
     gap: 21px 15px;

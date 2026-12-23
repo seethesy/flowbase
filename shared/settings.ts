@@ -295,7 +295,7 @@ export const businessSettingsSchema = z.object({
 });
 export type BusinessSettings = z.infer<typeof businessSettingsSchema>;
 
-// Built-in settings for when the API can't be reached (demo, first load errors).
+// Built-in settings for when the API can't be reached (first load errors).
 export const fallbackSettings: BusinessSettings = {
   company: defaultCompanyProfile,
   defaults: defaultBusinessDefaults,

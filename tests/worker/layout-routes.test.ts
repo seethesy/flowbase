@@ -284,4 +284,9 @@ it("filters a paged list by the viewer's picked table filters", async () => {
   expect(await (await paged.request(`/api/leads?tableWhere=${where([])}`)).json()).toEqual(leadRows);
   expect((await paged.request(`/api/leads?tableWhere=${where([{ field: "nope", text: "x" }])}`)).status).toBe(400);
   expect((await paged.request("/api/leads?tableWhere=not-json")).status).toBe(400);
+  // With fields= too: filtered on the whole row, then only the asked-for fields.
+  const both = await paged.request(`/api/leads?fields=email&tableWhere=${where([{ field: "name", text: "bla" }])}`);
+  expect(await both.json()).toEqual([{ id: leadRows[1].id, email: leadRows[1].email }]);
+  expect(both.headers.get("X-Next-Cursor")).toBe("next-page");
+  expect((await paged.request(`/api/leads?fields=nope&tableWhere=${where([])}`)).status).toBe(400);
 });

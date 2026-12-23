@@ -21,7 +21,7 @@ Each **area** (the keys of `tests/e2e/areas.json`) uses the same folder name in 
 | `src/components/` | Shared screen components (`shared/`, `ui/`, `print/`, `rich-text/`, layout tables and cards) |
 | `src/services/` | Typed API clients, one file per resource |
 | `src/offline/` | Offline BEO cache |
-| `shared/` | Zod schemas, types and rules used by both the app and the Worker, and the code both run: the document model, layout and PDF renderer (`doc-model.ts`, `doc-layout.ts`, `doc-pdf.ts`), the invoice model and the demo fixtures; `shared/generated/` is generated |
+| `shared/` | Zod schemas, types and rules used by both the app and the Worker, and the code both run: the document model, layout and PDF renderer (`doc-model.ts`, `doc-layout.ts`, `doc-pdf.ts`), the invoice model and the development seed's sample records; `shared/generated/` is generated |
 | `worker/app.ts`, `worker/routes/<area>/` | API middleware and mounts; HTTP handlers |
 | `worker/records/<area>/` | Business rules, row scope and queries |
 | `worker/db/schema/`, `drizzle/` | Tables (`<area>.ts` plus shared files, re-exported by `worker/db/schema/index.ts`); generated migrations (never edit them by hand) |

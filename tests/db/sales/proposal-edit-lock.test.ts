@@ -20,6 +20,9 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
+// A second connection, for two people opening a proposal at the same moment.
+const otherClient = postgres(url, { max: 1 });
+const otherDb = drizzle(otherClient, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
 const env = { ASSETS: { fetch } };
 const people: Record<"sam" | "mia" | "kit", Actor> = {
@@ -54,6 +57,7 @@ afterAll(async () => {
   await db.execute(tables);
   await db.delete(users).where(sql`${users.id} in (${people.sam.userId}, ${people.mia.userId})`);
   await client.end();
+  await otherClient.end();
 });
 
 const setup = async () => {
@@ -86,6 +90,46 @@ describe("one editor at a time", () => {
     expect(await db.select().from(proposalEditLocks)).toEqual([]);
     expect((await sam<ProposalEditLock>("POST", lockPath(proposal.id), {})).mine).toBe(true);
   });
+
+  it("gives the lock to one of two people who open it at the same moment", async () => {
+    const proposal = await setup();
+    for (let round = 0; round < 5; round += 1) {
+      const locks = await Promise.all([
+        takeProposalEditLock(db, people.sam, proposal.id, { takeOver: false }),
+        takeProposalEditLock(otherDb, people.mia, proposal.id, { takeOver: false }),
+      ]);
+      const [row] = await db.select().from(proposalEditLocks);
+      expect(locks.map((lock) => lock.mine).sort()).toEqual([false, true]);
+      expect(locks.map((lock) => lock.holder?.id)).toEqual([row.userId, row.userId]);
+      await db.delete(proposalEditLocks);
+    }
+  });
+
+  it.each([[false, "Mia Sample"], [true, "Sam Sample"]])(
+    "waits for a first lock being taken, then follows it (take over: %s)",
+    async (takeOver, holder) => {
+      const proposal = await setup();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let ready!: () => void;
+      const taken = new Promise<void>((resolve) => (ready = resolve));
+      // Mia's lock is written but not committed yet.
+      const mias = otherDb.transaction(async (tx) => {
+        await tx.insert(proposalEditLocks).values({ proposalId: proposal.id, userId: people.mia.userId, startedAt: new Date(), heartbeatAt: new Date() });
+        ready();
+        await gate;
+      });
+      await Promise.race([taken, mias]);
+      let settled = false;
+      const sams = takeProposalEditLock(db, people.sam, proposal.id, { takeOver }).finally(() => (settled = true));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(settled).toBe(false);
+      release();
+      await mias;
+      expect(await sams).toMatchObject({ mine: takeOver, holder: { name: holder } });
+      expect(await db.select().from(proposalEditLocks)).toHaveLength(1);
+    },
+  );
 
   it("frees a lock nobody renewed (a closed tab)", async () => {
     const proposal = await setup();
