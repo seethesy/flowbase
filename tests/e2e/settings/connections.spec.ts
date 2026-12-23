@@ -3,8 +3,9 @@ import { seedUsers } from "../../../worker/db/seed";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Company settings › Connections. The test Worker has none of the services'
-// secrets, so every card reads Not set up.
+// Company settings › Connections. The test Worker has only DocuSign's webhook
+// key (tests/e2e/wrangler.jsonc), so DocuSign, partly set up, reads Problem and
+// every other card Not set up.
 // In page order: three columns, read top to bottom.
 const services = ["DocuSign", "Bark", "Gmail lead mailbox", "Square", "Eventective", "Eventbrite", "ZoomInfo"];
 
@@ -15,7 +16,8 @@ test("an Admin sees a card per service with its status and setup steps", async (
   // System status, Collector, SMS outbox and Usage are sub-tabs.
   await expect(panel.getByRole("tab")).toHaveText(["Integrations", "System status", "Collector", "SMS outbox", "Usage"]);
   await expect(panel.locator("section.panel h2")).toHaveText(services);
-  await expect(panel.locator("[data-status='not_set_up']")).toHaveCount(7);
+  await expect(panel.locator("[data-status='not_set_up']")).toHaveCount(6);
+  await expect(panel.locator("[data-connection='docusign']").getByRole("status")).toHaveText("Problem");
   const square = panel.locator("[data-connection='square']");
   await expect(square.getByRole("status")).toHaveText("Not set up");
   await expect(square).toContainText("No webhooks received yet.");

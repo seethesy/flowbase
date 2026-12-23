@@ -3,6 +3,7 @@ import type { ZodType } from "zod";
 import { websiteHoneypotField, websiteInquirySchema } from "../../shared/website-inquiry";
 import { thumbtackRecordId } from "./thumbtack";
 import { backupRunSchema } from "../../shared/backup-runs";
+import { connectRecordId } from "../../shared/signatures";
 
 // Machine ingestion: how each outside system proves who it is and names
 // its records. Secrets are Worker secrets; a comma-separated value accepts several,
@@ -83,6 +84,28 @@ export const tokenAnywhere =
       secret(env),
     );
 
+// DocuSign Connect signs the raw body with each of the account's Connect keys
+// (HMAC-SHA256, base64), one X-DocuSign-Signature-<n> header per key; any
+// signature by a key set here is enough. The comparison is of digests, by the
+// Worker's own secret check.
+export const connectSignature = async (rawBody: Uint8Array, secret: string) => {
+  const key = await crypto.subtle.importKey("raw", encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signed = new Uint8Array(await crypto.subtle.sign("HMAC", key, Uint8Array.from(rawBody)));
+  return btoa(String.fromCharCode(...signed));
+};
+async function signedByConnect({ rawBody, headers, pathToken }: IngestRequest, env: Partial<Bindings>) {
+  if (pathToken) return false;
+  const expected = await Promise.all(secretsOf(env.DOCUSIGN_CONNECT_HMAC_KEY).map((secret) => connectSignature(rawBody, secret)));
+  let accepted = false;
+  // An account has at most 100 Connect keys; its headers are numbered from 1.
+  for (let index = 1; index <= 100; index += 1) {
+    const given = headers.get(`X-DocuSign-Signature-${index}`);
+    if (!given) break;
+    for (const signature of expected) accepted = (await sameSecret(given, signature)) || accepted;
+  }
+  return accepted;
+}
+
 const stringField = (json: unknown, field: string) => {
   if (typeof json !== "object" || json === null) return undefined;
   const value = (json as Record<string, unknown>)[field];
@@ -135,6 +158,14 @@ export const ingestSources = new Map<string, IngestSource>([
       authenticate: tokenAnywhere((env) => env.INGEST_TOKEN_THUMBTACK),
       authenticateBeforeBody: true,
       recordId: (_request, json) => thumbtackRecordId(json),
+    },
+  ],
+  // DocuSign Connect: one receipt per envelope and event.
+  [
+    "docusign",
+    {
+      authenticate: signedByConnect,
+      recordId: (_request, json) => connectRecordId(json),
     },
   ],
   // Website inquiry form: public; each submission names itself.

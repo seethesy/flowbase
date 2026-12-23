@@ -25,6 +25,7 @@ import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
 import { contractSchema } from "../../shared/contracts";
+import { signatureTicketSchema, type SignatureStartInput } from "../../shared/signatures";
 
 // Proposals and their versions.
 export const proposalsApi = {
@@ -95,6 +96,12 @@ export const proposalsApi = {
       "POST",
       {},
     ),
+  // Sending the current version for signature: startSignature answers where its
+  // PDF goes, sendSignature sends it.
+  startSignature: (id: string, input: SignatureStartInput) =>
+    request(signatureTicketSchema, at("proposals", id, "signatures"), "POST", input),
+  sendSignature: (id: string, signatureId: string) =>
+    request(proposalDetailSchema, `${at("proposals", id, "signatures")}/${encodeURIComponent(signatureId)}/send`, "POST", {}),
   // Removes a version whose files never reached storage.
   cancelUpload: (id: string, versionId: string) =>
     request(

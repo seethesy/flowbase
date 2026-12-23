@@ -21,3 +21,12 @@
    are none. */
 .proposal-pdf-instead { position: absolute; inset: 1px 1px auto; padding: 24px 16px; border-radius: 7px 7px 0 0; background: var(--paper); color: var(--text); }
 .proposal-pdf-page { display: block; max-width: 100%; background: var(--paper); box-shadow: 0 1px 3px var(--pdf-page-shadow); }
+/* Where the proposal's signing stands, over its pages. */
+.proposal-signature { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.proposal-signature p { margin: 0; }
+.proposal-signature__notice { padding: var(--space-2) var(--space-3); border-radius: 7px; background: var(--tone-warning-bg); color: var(--text); }
+.proposal-signature ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.proposal-signature li { display: grid; gap: var(--space-1); }
+.proposal-signature small { color: var(--muted); }
+.proposal-signature__what { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-control); }
+.proposal-signature__what a { display: inline-flex; align-items: center; gap: var(--space-1); }

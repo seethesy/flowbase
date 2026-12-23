@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Send for signature in a proposal's More menu emails it to the client to sign with DocuSign, and the page shows when it was sent, viewed, signed or declined.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-630"] },
+  { "kind": "New", "text": "When the client signs a proposal in DocuSign, its lead moves to Closed and the signed PDF is saved as its contract.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-630"] }
+]

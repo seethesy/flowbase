@@ -3748,7 +3748,33 @@
       "names"
     ],
     "proposal-page.retired.dismiss": [],
+    "proposal-page.send.confirm": [],
+    "proposal-page.send.done": [],
+    "proposal-page.send.replaces": [
+      "number"
+    ],
+    "proposal-page.send.title": [],
+    "proposal-page.send.to": [
+      "email",
+      "name",
+      "number"
+    ],
+    "proposal-page.signature.declined": [],
+    "proposal-page.signature.open-signed": [],
+    "proposal-page.signature.outdated": [
+      "number"
+    ],
+    "proposal-page.signature.request": [
+      "name",
+      "number"
+    ],
+    "proposal-page.signature.sending": [],
+    "proposal-page.signature.sent": [],
+    "proposal-page.signature.signed": [],
+    "proposal-page.signature.viewed": [],
+    "proposal-page.signature.voided": [],
     "proposal-page.toolbar.new-from-template": [],
+    "proposal-page.toolbar.send-for-signature": [],
     "proposal-page.toolbar.upload-new-version": [],
     "proposal-review.list-section.add-line": [
       "title"

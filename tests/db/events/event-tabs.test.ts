@@ -267,7 +267,7 @@ describe("the Menu card's tabs", () => {
       { eventId: shown.id, cardId: "kitchen-menu", shown: false },
       { eventId: shown.id, cardId: "staff", shown: false },
     ]);
-    await runMigration("0233_flow_1036_menu_tab_choices");
+    await runMigration("0234_flow_1036_menu_tab_choices");
     expect(await tabOf(event.id, "drinks")).toMatchObject({ on: false, rows: 2 });
     expect(await tabOf(event.id, "food")).toMatchObject({ on: true });
     expect(await barNeeds(event.id)).toEqual([]);
@@ -289,7 +289,7 @@ describe("the Menu card's tabs", () => {
       { eventId: shows.id, cardId: "kitchen-menu", shown: true },
       { eventId: former.id, cardId: "kitchen-menu", shown: true, archivedAt: new Date() },
     ]);
-    const left = await runMigrationWithDefaults("0233_flow_1036_menu_tab_choices", { hiddenEventCards: ["kitchen-menu", null, "staff"] });
+    const left = await runMigrationWithDefaults("0234_flow_1036_menu_tab_choices", { hiddenEventCards: ["kitchen-menu", null, "staff"] });
     expect(left).toEqual({ hiddenEventCards: [null, "staff"] });
     const choices = await tabChoices();
     for (const event of [usual, former, canceled, archived, internal]) expect(choices.get(event.id), event.title).toEqual({ food: false });
@@ -299,7 +299,7 @@ describe("the Menu card's tabs", () => {
   it.each([[null], [{}], [[]], ["kitchen-menu"], [{ hiddenEventCards: null }], [{ hiddenEventCards: "kitchen-menu" }], [{ hiddenEventCards: { "kitchen-menu": true } }]])(
     "leaves every event its Food tab when the stored defaults are %j", async (value) => {
       const event = await newEvent(20);
-      expect(await runMigrationWithDefaults("0233_flow_1036_menu_tab_choices", value)).toEqual(value);
+      expect(await runMigrationWithDefaults("0234_flow_1036_menu_tab_choices", value)).toEqual(value);
       expect((await tabChoices()).get(event.id)).toEqual({});
     });
 });
@@ -420,7 +420,7 @@ describe("the Pull List card's tabs", () => {
       { eventId: own.id, cardId: "rental-pull-list", shown: false },
       { eventId: own.id, cardId: "misc-pull-list", shown: true },
     ]);
-    expect(await runMigrationWithDefaults("0234_flow_1037_pull_list_tabs", { hiddenEventCards: ["misc-pull-list", "staff"] })).toEqual({ hiddenEventCards: ["staff"] });
+    expect(await runMigrationWithDefaults("0235_flow_1037_pull_list_tabs", { hiddenEventCards: ["misc-pull-list", "staff"] })).toEqual({ hiddenEventCards: ["staff"] });
     const choices = await tabChoices();
     expect(choices.get(own.id)).toEqual({ rental: false });
     expect(choices.get(usual.id)).toEqual({ misc: false });
@@ -454,7 +454,7 @@ describe("the Pull List card's tabs", () => {
     // 6 and 3 cups come with their kits; the service's 5 and the bar's 20 count.
     expect(await supplyNeeds(event.id)).toEqual([[cups.id, 25]]);
     await db.insert(schema.eventCardChoices).values({ eventId: event.id, cardId: "misc-pull-list", shown: false });
-    await runMigration("0234_flow_1037_pull_list_tabs");
+    await runMigration("0235_flow_1037_pull_list_tabs");
     expect(await tabOf(event.id, "misc")).toMatchObject({ on: false, rows: 3 });
     expect(await supplyNeeds(event.id)).toEqual([[cups.id, 20]]);
   });
