@@ -160,6 +160,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.operations", "history", ["communication-log"]),
   ...parts("events.operations", "files", ["files"]),
   ...parts("events.operations", "planning", ["timeline"]),
+  ...parts("events.operations", "mixed", ["tasks"]),
   ...parts("events.timeline", "planning", ["suggestions", "timeline"]),
   ...parts("events.trucks", "form", ["add-truck"]),
   ...parts("events.trucks", "planning", ["assignments", "pull-lines"]),

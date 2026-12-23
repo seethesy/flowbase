@@ -31,7 +31,8 @@ test("Generate tasks lists the template's tasks unticked and creates only the ti
   // The empty card counts what the template suggests.
   await expect(tasksCard(page)).toContainText("No tasks yet");
   await expect(tasksCard(page)).toContainText("4 suggested tasks from 1 template match this event.");
-  await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
+  await expect(tasksCard(page).getByRole("button", { name: "Generate tasks" })).toBeVisible();
+  await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
   const review = dialog(page, "Generate tasks");
   await expect(review.getByRole("region", { name: "Gala prep" })).toContainText("4 suggested");
   const boxes = review.getByRole("checkbox", { name: /^Create / });
@@ -48,11 +49,11 @@ test("Generate tasks lists the template's tasks unticked and creates only the ti
   await button.dblclick();
   await expect(review).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: "3 tasks created" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Event tasks" }).locator("tbody").getByRole("row")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Event tasks" }).getByRole("list", { name: "Open tasks" }).getByRole("listitem")).toHaveCount(3);
   expect((await eventTasks(event.id)).map((task) => task.title).sort()).toEqual(["Order linens", "Print menus", "Seat plan"]);
 
   // Opened again, the three are already on the event and only one is offered.
-  await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
+  await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
   const again = dialog(page, "Generate tasks");
   await expect(again.getByRole("checkbox", { name: /^Create / })).toHaveCount(1);
   const already = again.getByRole("region", { name: "Already on this event" });
@@ -66,7 +67,7 @@ test("Generate tasks keeps a row's own due date when the shared due changes, and
   await seedRecords({ clients: [juniper()], events: [event] });
   await seedTemplate(["Order linens", "Print menus"]);
   await page.goto(`/#/events/${event.id}/operations`);
-  await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
+  await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
   const review = dialog(page, "Generate tasks");
   const strip = review.getByRole("region", { name: "For All Rows" });
   await choose(review.getByRole("combobox", { name: "Due: Order linens" }), { label: "Pick a date…" });
@@ -88,7 +89,7 @@ test("Generate tasks is a full-screen sheet on a phone, with reachable buttons",
   await seedRecords({ clients: [juniper()], events: [event] });
   await seedTemplate(["Order linens", "Print menus"]);
   await page.goto(`/#/events/${event.id}/operations`);
-  await tasksCard(page).getByRole("button", { name: "Generate tasks" }).first().click();
+  await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
   const review = dialog(page, "Generate tasks");
   await expect(review.getByRole("checkbox", { name: "Create Print menus" })).toBeVisible();
   const box = (await review.boundingBox())!;
@@ -109,7 +110,7 @@ test("the event's Tasks card doesn't crowd at 1280×800 with the page editor ope
   await seedTemplate(["Order linens"]);
   await page.goto(`/#/events/${event.id}/operations`);
   await startEditing(page);
-  await expect(tasksCard(page).getByRole("button", { name: "Generate tasks" }).first()).toBeVisible();
+  await expect(tasksCard(page).getByRole("button", { name: "Generate", exact: true })).toBeVisible();
   await expectNoCrowding(tasksCard(page));
   await cancelEditing(page);
 });

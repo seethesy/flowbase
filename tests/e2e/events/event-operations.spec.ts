@@ -152,5 +152,5 @@ test("a production task nobody has is asked about on the Tasks card", async ({ p
     title: "Build balloon arch", type: "production", dueAt: new Date("2026-11-12T14:00:00.000Z") }));
   await page.reload();
   await expect(section(page, "tasks").getByRole("alert")).toContainText("Who is building the balloon arch?");
-  await expect(section(page, "tasks").getByRole("link", { name: "Build balloon arch" })).toBeVisible();
+  await expect(section(page, "tasks").getByRole("button", { name: "Build balloon arch", exact: true })).toBeVisible();
 });

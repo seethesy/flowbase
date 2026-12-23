@@ -1,4 +1,4 @@
-import { recordPages, settingsFieldCards, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
+import { builtinCardKey, builtinCards, layoutTables, recordPages, settingsFieldCards, tableOfKey, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
 import { pageDefaults, resetToDefault } from "../../../shared/page-layout-defaults";
 import { closeUp } from "../../../shared/page-grid";
 import { liveEditRenames, renameLayoutDoc } from "../../../shared/live-edit-renames";
@@ -27,6 +27,21 @@ function withoutDroppedFieldCards(pageKey: string, doc: LayoutDoc): LayoutDoc {
   const known = recordPages[pageKey]?.fieldCards ?? settingsFieldCards[pageKey] ?? [];
   if (Object.keys(doc.fieldBoxes).every((key) => known.includes(key))) return doc;
   return { ...doc, fieldBoxes: Object.fromEntries(Object.entries(doc.fieldBoxes).filter(([key]) => known.includes(key))) };
+}
+
+// The columns, filters and rows saved for a card that is no longer a table (an
+// event's Tasks card is a checklist) go too: the card draws as its code does,
+// and the layout can be saved again.
+function withoutDroppedTables(pageKey: string, doc: LayoutDoc): LayoutDoc {
+  const known = <V>(tables: Record<string, V>, table: (key: string) => string | null) =>
+    Object.fromEntries(Object.entries(tables).filter(([key]) => layoutTables[table(key) ?? ""]));
+  return {
+    ...doc,
+    blocks: doc.blocks.map((block) =>
+      block.kind === "builtin" && block.data && !builtinCards[builtinCardKey(pageKey, block.id)] ? { ...block, data: undefined } : block),
+    tables: known(doc.tables, (key) => tableOfKey(pageKey, key)),
+    ...(doc.tableFilters ? { tableFilters: known(doc.tableFilters, (key) => key) } : {}),
+  };
 }
 
 // On the pages listed here a built-in taken out for good (removed blocks in
@@ -62,7 +77,7 @@ function withOldPageReset(pageKey: string, doc: LayoutDoc): LayoutDoc {
 }
 
 // A saved layout as pages read it: renamed block and field-card ids
-// under their new ids, a rearranged page back at its default, removed fields and the built-ins and field cards the code
-// dropped left out.
+// under their new ids, a rearranged page back at its default, removed fields and the built-ins, field cards and tables
+// the code dropped left out.
 export const layoutAsRead = (pageKey: string, doc: LayoutDoc): LayoutDoc =>
-  withoutRemovedFields(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, withOldPageReset(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames))))));
+  withoutRemovedFields(pageKey, withoutDroppedTables(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, withOldPageReset(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames)))))));

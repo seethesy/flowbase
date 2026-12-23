@@ -1,0 +1,161 @@
+/* A record's tasks as a checklist (task-checklist.tsx) and the Task dialog. */
+.task-checklist { min-width: 0; }
+.task-checklist__progress { display: flex; align-items: center; gap: var(--gap-items); margin-bottom: var(--space-2); }
+.task-checklist__bar { flex: 1 1 auto; min-width: 40px; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.task-checklist__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width 0.16s ease-out; }
+.task-checklist__count { flex: none; color: var(--muted); font-size: 12px; font-weight: 600; }
+.task-checklist__rows { list-style: none; margin: 0; padding: 0; }
+.task-checklist .load-more { margin: var(--space-2) 0; }
+
+/* A row: the tick box, the name with its status, the chips on the right (under
+   the name when the card is narrow), and the trash can. */
+.task-check {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+  min-height: 44px;
+  padding: 6px 4px;
+  border-bottom: var(--hairline);
+  border-radius: 6px;
+}
+.task-check:hover:not(.task-check--add) { background: var(--soft); }
+.task-check > .round-check { flex: none; }
+.task-check__main { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.task-check__what { flex: 1 1 96px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.task-check__name {
+  min-width: 0;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.task-check:hover .task-check__name,
+.task-check__name:focus-visible { color: var(--primary-text); text-decoration: underline; }
+.task-check--done .task-check__name { color: var(--muted); text-decoration: line-through; }
+.task-check__chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.task-check__due { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.task-check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--tone-neutral-bg);
+  color: var(--tone-neutral-fg);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.task-check-chip svg { flex: none; }
+button.task-check-chip { cursor: pointer; }
+button.task-check-chip:hover,
+.task-check-chip:has(> .fb-select):hover { border-color: var(--border-dark); }
+.task-check-chip--overdue { background: var(--task-overdue-bg); color: var(--error); }
+.task-check-chip--person { border-color: var(--border); background: var(--surface); color: var(--text); }
+.task-check-chip--empty { border: 1px dashed var(--border-dark); background: transparent; color: var(--muted); }
+.task-check-chip .avatar { width: 18px; height: 18px; font-size: 8px; }
+.task-check-chip__name { overflow: hidden; text-overflow: ellipsis; }
+.task-check-chip__more { color: var(--muted); font-weight: 600; }
+.task-check-chip > .fb-select { min-width: 0; max-width: 100%; color: inherit; font: inherit; }
+.task-check-chip > .fb-select .fb-select__value { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.task-check-chip > .fb-select .fb-select__chevron { display: none; }
+.task-check-chip:has(> .fb-select:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
+.task-check-chip > .fb-select:focus-visible { outline: none; }
+
+/* The trash can: on hover, when the keyboard reaches it, and always where
+   there is no pointer to hover with. Its place is kept. */
+.task-check > .task-row-icon { opacity: 0; }
+.task-check:hover > .task-row-icon,
+.task-check > .task-row-icon:focus-visible { opacity: 1; }
+@media (hover: none) {
+  .task-check > .task-row-icon { opacity: 1; }
+}
+
+.task-check--add { margin-top: var(--space-2); border: 1px dashed var(--border-dark); border-radius: 8px; padding: 4px 8px; }
+.task-check__plus { flex: none; color: var(--muted); }
+.task-check__main > .task-check__new {
+  flex: 1 1 170px;
+  width: auto;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.task-checklist__fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: var(--space-2);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.task-checklist__fold svg { transition: transform 0.16s ease-out; }
+.task-checklist__fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+
+/* The due editor, under a row's date and time chips. */
+.task-due-editor {
+  z-index: var(--z-popover);
+  width: 270px;
+  max-width: calc(100vw - 16px);
+  padding: var(--space-3);
+  border: var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 20px var(--menu-shadow);
+  overflow: auto;
+}
+.task-due-editor form { display: grid; gap: var(--space-3); }
+.task-due-editor__field { display: grid; gap: var(--space-1); color: var(--muted); font-size: 11px; }
+.task-due-editor__field > input { width: 100%; }
+.task-due-editor .error-message { margin: 0; }
+.task-due-editor__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+/* The Task dialog. */
+.task-dialog .app-dialog-title { overflow-wrap: anywhere; }
+.task-dialog__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: var(--space-3); }
+.task-dialog__facts { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); padding: var(--space-3) 0; border-top: var(--hairline); }
+.task-dialog__facts > .task-dialog__part { flex: 1 1 130px; min-width: 0; padding: 0; border: 0; }
+.task-dialog__part { padding: var(--space-3) 0; border-top: var(--hairline); overflow-wrap: anywhere; }
+.task-dialog__part > h3 { margin: 0 0 var(--space-1); }
+.task-dialog__people { display: flex; flex-wrap: wrap; gap: 4px; }
+.task-dialog__checklist { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.task-dialog__checklist li { display: flex; align-items: flex-start; gap: var(--gap-control); }
+.task-dialog__checklist svg { flex: none; margin-top: 3px; color: var(--muted); }
+.task-dialog__checklist s { color: var(--muted); }
+.app-dialog-body > p.task-dialog__made { margin: 0; padding: var(--space-3) 0 0; border-top: var(--hairline); color: var(--muted); font-size: 12px; }
+.task-dialog .app-dialog-actions { align-items: center; }
+.task-dialog__hint { margin-right: auto; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 640px) {
+  /* The chips go under the name. */
+  .task-check__what,
+  .task-check__main > .task-check__new { flex-basis: 100%; }
+  .task-check-chip { min-height: 28px; }
+  .app-dialog.task-dialog { width: 100vw; height: 100%; max-height: 100%; border-radius: 0; }
+  .task-dialog .app-dialog-actions .btn { min-height: 44px; }
+}

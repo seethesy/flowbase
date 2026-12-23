@@ -190,6 +190,19 @@ describe("a saved Operations page layout with cards the page doesn't have", () =
     expect(layoutAsRead("events.operations", old).blocks.map((block) => block.id)).toEqual(standard);
   });
 
+  it("drops the columns, filters and rows saved for the Tasks card as a table, so it can be saved again", () => {
+    const old: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), operationsPage.columns),
+      tables: { "events.operations.tasks": { columns: [{ key: "title" }] } } } as LayoutDoc;
+    const tasks = old.blocks.find((block) => block.id === "tasks") as Extract<LayoutBlock, { kind: "builtin" }>;
+    tasks.data = { filters: [], limit: 5, display: { type: "table", columns: [{ key: "title" }] } };
+    expect(layoutProblems("events.operations", old)).toHaveLength(2);
+    const read = layoutAsRead("events.operations", old);
+    expect(read.tables).toEqual({});
+    expect(read.blocks.every((block) => block.kind !== "builtin" || !block.data)).toBe(true);
+    expect(read.grid).toEqual(old.grid);
+    expect(layoutProblems("events.operations", read)).toEqual([]);
+  });
+
   it("keeps a layout saved on the page as it is now", () => {
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["timeline", "at-a-glance", "files"], ["tasks", "event-notes", "communication-log"]] }) };
     expect(layoutAsRead("events.operations", now)).toEqual(now);

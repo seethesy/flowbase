@@ -5547,6 +5547,7 @@
     "task-lists.dashboard-table.tasks": [],
     "task-lists.dashboard-table.unassigned": [],
     "task-lists.event-tasks-section.add-task": [],
+    "task-lists.event-tasks-section.generate": [],
     "task-lists.event-tasks-section.generate-tasks": [],
     "task-lists.event-tasks-section.no-tasks-yet": [],
     "task-lists.event-tasks-section.production-list-pull-quantity-tbd": [],
@@ -5681,6 +5682,35 @@
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
+    "tasks.checklist.add.placeholder": [],
+    "tasks.checklist.assignee": [],
+    "tasks.checklist.clear-due": [],
+    "tasks.checklist.count": [
+      "done",
+      "total"
+    ],
+    "tasks.checklist.date": [],
+    "tasks.checklist.deleted": [],
+    "tasks.checklist.done": [
+      "count"
+    ],
+    "tasks.checklist.due": [],
+    "tasks.checklist.needs-delegation": [],
+    "tasks.checklist.set-due": [],
+    "tasks.checklist.time": [],
+    "tasks.checklist.time-needs-date": [],
+    "tasks.dialog.checklist": [],
+    "tasks.dialog.close": [],
+    "tasks.dialog.created": [
+      "date"
+    ],
+    "tasks.dialog.created-by": [
+      "date",
+      "name"
+    ],
+    "tasks.dialog.item-done": [],
+    "tasks.dialog.open": [],
+    "tasks.dialog.to-change": [],
     "tasks.generate-tasks.close": [],
     "tasks.generate-tasks.every-suggested": [],
     "tasks.generate-tasks.title": [],
@@ -6143,7 +6173,6 @@
     "event-activity.field.",
     "event-financials.revenue-source.",
     "events.event-table.",
-    "events.operations.tasks.",
     "fields.",
     "imports.dry-run-report.action.",
     "imports.row-table.column.",
@@ -7152,7 +7181,6 @@
     "clients.client-list",
     "documents.library",
     "events.event-table",
-    "events.operations.tasks",
     "inventory-lists.bar-list",
     "inventory-lists.ingredient-list",
     "inventory-lists.inventory-list",

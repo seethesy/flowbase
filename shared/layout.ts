@@ -733,8 +733,6 @@ export const layoutTables: Record<string, LayoutTable> = {
   // The Done check, the title and the Pick Up, Drop and Delete icons always
   // show (locked), whatever columns are saved; Managers is a code column.
   "tasks.dashboard.table": { title: "Tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
-  // An event's Tasks card on its Operations page.
-  "events.operations.tasks": { title: "Tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
   // Owner and Updated are Staffing › SOPs columns from code.
   "sops.library": { title: "SOPs", source: "sops", locked: [], code: ["owner", "updated"], deletable: "sop" },
   "recipes.recipe-list": { title: "Recipes", source: "recipes", locked: [], code: ["yield", "dietary", "perServing", "updated", "flags"], deletable: "recipe" },
@@ -866,7 +864,7 @@ export const builtinCards: Record<string, CardConfig> = {
     limit: 10,
     display: { type: "table", columns: [{ key: "date" }, { key: "title" }, { key: "venue" }, { key: "guestCount" }] },
   },
-  // The dashboard's task cards and an event's tasks.
+  // The dashboard's task cards.
   "dashboard.home/my-tasks": {
     title: "My Tasks",
     source: { type: "list", list: "tasks" },
@@ -883,15 +881,6 @@ export const builtinCards: Record<string, CardConfig> = {
     limit: 20,
     display: { type: "table", columns: [{ key: "title" }, { key: "assignees" }, { key: "dueAt" }, { key: "status" }] },
   },
-  "events.operations/tasks": {
-    title: "Tasks",
-    source: { type: "related", relation: "tasks" },
-    filters: [],
-    sort: { field: "dueAt", dir: "asc" },
-    limit: 20,
-    display: { type: "table", columns: [{ key: "title" }, { key: "status" }, { key: "assignees" }, { key: "dueAt" }] },
-  },
-
   "clients.detail/events": {
     title: "Events",
     source: { type: "related", relation: "events" },
