@@ -137,7 +137,8 @@ describe("the Financials card", () => {
       schedule: [
         scheduled(1, { paidCents: 150_000, remainingCents: 0 }),
         scheduled(2, { kind: "installment", label: "Second part", dueDate: "2026-11-01", paidCents: 50_000, remainingCents: 100_000, overdue: true }),
-        scheduled(3, { kind: "balance", amountCents: 200_000, remainingCents: 200_000, dueDate: "2026-12-01" }),
+        // Labelled with its own kind: said once.
+        scheduled(3, { kind: "balance", label: "Balance", amountCents: 200_000, remainingCents: 200_000, dueDate: "2026-12-01" }),
       ],
       payments: [received(4, { method: "wire", amountCents: 200_000, reference: "WR-81" })],
     };

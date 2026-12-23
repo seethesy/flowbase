@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { T } from "../../app/copy";
@@ -19,6 +19,13 @@ export function MediaViewer({ item, onStep, onClose, arrowKeys = true, children 
   arrowKeys?: boolean;
   children?: ReactNode;
 }) {
+  // What opened it gets the keyboard back when it closes.
+  const opener = useRef<HTMLElement | null>(null);
+  const [wasOpen, setWasOpen] = useState(false);
+  if (Boolean(item) !== wasOpen) {
+    setWasOpen(Boolean(item));
+    if (item && typeof document !== "undefined") opener.current = document.activeElement as HTMLElement | null;
+  }
   // On the window, not the dialog: a button that turns disabled while busy
   // drops focus to the body, and the keys must keep working.
   useEffect(() => {
@@ -37,7 +44,11 @@ export function MediaViewer({ item, onStep, onClose, arrowKeys = true, children 
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="dialog-overlay" />
         {item && (
-          <RadixDialog.Content className="content-lightbox" aria-describedby={undefined}>
+          <RadixDialog.Content className="content-lightbox" aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (opener.current?.isConnected) opener.current.focus();
+            }}>
             <div className="content-lightbox__stage">
               <Button variant="outline" aria-label="Previous item" onClick={() => onStep(-1)}><ChevronLeft size={18} /></Button>
               {!item.original ? <p><T id="content.lightbox.unavailable">This file can't be shown right now.</T></p>

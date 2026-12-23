@@ -16,6 +16,12 @@
   font-weight: 600;
 }
 .financials-facts p { margin: 0; }
+/* The payment method alone is one line. */
+.financials-facts--line > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.financials-facts--line h3 { margin: 0; }
+/* With nothing else to show, the card is as low as that line. */
+.page-grid > .grid-row:has(> [data-block-id="financials"] .financials-facts--line),
+.page-grid > .grid-row > [data-block-id="financials"]:has(.financials-facts--line) { min-height: 0 !important; }
 @container (max-width: 760px) {
   .financials-money { grid-template-columns: minmax(0, 1fr); }
 }
@@ -25,7 +31,6 @@
 .financials {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) minmax(0, 1fr);
-  align-items: start;
   gap: var(--space-4);
 }
 .financials-box {

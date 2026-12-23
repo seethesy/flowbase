@@ -4,7 +4,6 @@ import { T } from "../../app/copy";
 import { rowOpenProps } from "../../components/shared";
 import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
 import { DeleteProposalButton } from "../sales/delete-proposal";
-import { SalespersonName } from "./event-salesperson";
 import "./event-proposals.css";
 
 // A proposal of a lead, wherever its lead's proposals are listed: its title and
@@ -25,14 +24,14 @@ export function ProposalRow({
     <li className="proposal-row proposal-row--openable" aria-label={proposal.title}
       {...rowOpenProps(onOpen)}>
       <span className="proposal-row-title">
-        <button type="button" className="table-link proposal-row-open" onClick={onOpen}><strong>{proposal.title}</strong></button>
-        <small><SalespersonName id={proposal.assignedSalesperson?.id ?? null} name={proposal.assignedSalesperson?.name} /></small>
+        <button type="button" className="table-link proposal-row-open" onClick={onOpen}>{proposal.title}</button>
+        <small>{proposal.assignedSalesperson?.name ?? <T id="events.salesperson.unassigned">Unassigned</T>}</small>
         {proposal.active
           ? <span><ActiveProposalBadge /></span>
           : <MakeActiveButton proposal={proposal} onChanged={() => onActivated?.()} />}
       </span>
       <span className="proposal-row-side">
-        <span className="proposal-row-total">
+        <span className="card-chip card-chip--quiet proposal-row-total">
           {proposal.totalCents === null
             ? <T id="event-proposals.proposal-row.budget-not-set">Budget: Not Set</T>
             : <T id="event-proposals.proposal-row.budget" values={{ amount: formatCents(proposal.totalCents) }}>{"Budget: {amount}"}</T>}

@@ -89,9 +89,12 @@ test("position, person, shift and note each save on their own, without Edit, and
   await expect(roleRow(page, "Bartender").getByRole("button", { name: "Shift 6PM–10:30PM", exact: true })).toBeVisible();
 
   saved = roleSaved(page);
-  await roleRow(page, "Bartender").getByRole("textbox", { name: "Note", exact: true }).fill("Bring the ice");
-  await page.keyboard.press("Tab");
+  await roleRow(page, "Bartender").getByRole("button", { name: "Note", exact: true }).click();
+  const note = page.getByRole("dialog", { name: "Note", exact: true });
+  await note.getByRole("textbox", { name: "Note", exact: true }).fill("Bring the ice");
+  await note.getByRole("button", { name: "Save", exact: true }).click();
   expect((await saved).status()).toBe(200);
+  await expect(roleRow(page, "Bartender").locator(".event-staffing-note-text")).toHaveText("Bring the ice");
 
   saved = roleSaved(page);
   await choose(roleRow(page, "Bartender").getByRole("combobox", { name: "Position", exact: true }), { label: "Driver" });
@@ -259,11 +262,11 @@ test("on a phone each row wraps inside the card", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   // The row takes more than one line: its person sits under its position.
   const row = roleRow(page, "Server");
-  const [position, note] = await Promise.all([
+  const [position, name] = await Promise.all([
     row.getByRole("combobox", { name: "Position", exact: true }).boundingBox(),
-    row.getByRole("textbox", { name: "Note", exact: true }).boundingBox(),
+    person(row).boundingBox(),
   ]);
-  expect(note!.y).toBeGreaterThan(position!.y + position!.height - 1);
+  expect(name!.y).toBeGreaterThan(position!.y + position!.height - 1);
 });
 
 // The 1280×800 check with the page editor open: the card in its column and
@@ -289,7 +292,7 @@ test("the card doesn't crowd in its column or across the page, with the page edi
   const row1 = roleRow(page, "Server");
   const [position, note] = await Promise.all([
     row1.getByRole("combobox", { name: "Position", exact: true }).boundingBox(),
-    row1.getByRole("textbox", { name: "Note", exact: true }).boundingBox(),
+    row1.getByRole("button", { name: "Note", exact: true }).boundingBox(),
   ]);
   expect(note!.x).toBeGreaterThan(position!.x + position!.width);
   expect(Math.abs(note!.y + note!.height / 2 - (position!.y + position!.height / 2))).toBeLessThanOrEqual(4);
@@ -325,7 +328,7 @@ test("the Staffing add row and the status dropdown work without Edit", async ({ 
   // Neither needed the page's Edit.
   await expect(eventHeader(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await page.reload();
-  await expect(day(page, 20).locator("li.event-staffing-row").nth(2).getByRole("textbox", { name: "Note", exact: true })).toHaveValue("Bring the ice");
+  await expect(day(page, 20).locator("li.event-staffing-row").nth(2).locator(".event-staffing-note-text")).toHaveText("Bring the ice");
   await expect(card(page).getByTestId("staffing-filled")).toHaveText("2 of 4 Filled");
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "finished");
   const slots = await browserDb((db) => db.select().from(s.eventStaffSlots));

@@ -70,8 +70,9 @@ button.task-check-chip:hover,
 .task-check-chip .avatar { width: 18px; height: 18px; font-size: 8px; }
 .task-check-chip__name { overflow: hidden; text-overflow: ellipsis; }
 .task-check-chip__more { color: var(--muted); font-weight: 600; }
-.task-check-chip > .fb-select { min-width: 0; max-width: 100%; color: inherit; font: inherit; }
-.task-check-chip > .fb-select .fb-select__value { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.task-check-chip > .fb-select { min-width: 0; max-width: 100%; }
+.task-check-chip > .fb-select .fb-select__value { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; font-weight: 500; }
+.task-check-chip--empty > .fb-select .fb-select__value { color: var(--muted); }
 .task-check-chip > .fb-select .fb-select__chevron { display: none; }
 .task-check-chip:has(> .fb-select:focus-visible) { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
 .task-check-chip > .fb-select:focus-visible { outline: none; }
@@ -120,7 +121,7 @@ button.task-check-chip:hover,
 /* The due editor, under a row's date and time chips. */
 .task-due-editor {
   z-index: var(--z-popover);
-  width: 270px;
+  width: 300px;
   max-width: calc(100vw - 16px);
   padding: var(--space-3);
   border: var(--hairline);

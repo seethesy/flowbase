@@ -14,7 +14,9 @@
 .payments-overdue {
   padding: 8px 10px;
   border-radius: 6px;
-  margin: 8px 0;
+  margin: 0 0 12px;
+  background: var(--tone-error-bg);
+  color: var(--error);
   font-weight: 600;
 }
 .payments-table {
@@ -36,12 +38,16 @@
 }
 .payments-table td { border-bottom: 1px solid var(--table-divider); }
 .payments-table tr.overdue td { font-weight: 600; }
+.payments-table tr.overdue td:first-child { color: var(--error); }
+.payments-table tr.overdue .status-pill { margin-left: 4px; }
 .payments-table .payments-amount {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .payments-reference { display: block; font-weight: 400; }
 .payments-actions { white-space: nowrap; }
+.payments-actions > * { vertical-align: middle; }
+.payments-actions > * + * { margin-left: 6px; }
 .payments-table .payments-actions { text-align: right; }
 .payments-paid {
   list-style: none;

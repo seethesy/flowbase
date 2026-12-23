@@ -1,6 +1,7 @@
 /* The event page's Poster card. */
 .poster-card__input { display: none; }
 .poster-card__empty { margin: 0; }
+.btn.poster-card__upload { min-height: 32px; padding-block: 5px; }
 .poster-card__preview { display: grid; gap: 6px; margin: 0; }
 .poster-card__preview img { display: block; max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid var(--border); object-fit: contain; background: var(--surface-2); }
 .poster-card__file { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }

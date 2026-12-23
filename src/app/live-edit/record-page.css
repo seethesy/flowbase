@@ -17,7 +17,7 @@
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-col-label:nth-child(2) { left: calc(100% - 320px) !important; width: 320px !important; }
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-divider.is-col { left: calc(100% - 326px) !important; }
 @container (max-width: 680px) {
-  .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) !important; }
+  .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
   .record-default-layout .page-grid > .grid-row > .grid-stack { grid-column: 1 !important; }
   /* One column drawn: no column guides across it. */
   .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels { display: none; }

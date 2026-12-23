@@ -17,8 +17,24 @@ import "./record-boxes.css";
 // an Operations page is in Edit: the same on each, under the field's own label
 // in At a glance, each box with a small label of its own.
 
-export function EditBox({ label, children, hint }: { label: ReactNode; children: ReactNode; hint?: ReactNode }) {
-  return <div className="edit-box"><span className="edit-box__label">{label}</span>{children}{hint && <small className="edit-box__hint">{hint}</small>}</div>;
+export function EditBox({ label, children, hint, named = false, field, error }: {
+  label: ReactNode;
+  children: ReactNode;
+  hint?: ReactNode;
+  // The field's own label says the same, so this one isn't shown.
+  named?: boolean;
+  // The draft's name for the box, and what stops the save, under it.
+  field?: string;
+  error?: ReactNode;
+}) {
+  return (
+    <div className="edit-box" data-edit-field={field} data-missing={error ? "" : undefined}>
+      <span className={named ? "edit-box__label edit-box__label--named" : "edit-box__label"}>{label}</span>
+      {children}
+      {error && <small role="alert" className="edit-box__error">{error}</small>}
+      {hint && <small className="edit-box__hint">{hint}</small>}
+    </div>
+  );
 }
 
 // The Client field's part of a page's draft. `name`, `phone` and `email` are the
@@ -112,13 +128,19 @@ export function ClientBoxes({ draft, onChange, typed, picksContact = false, cont
 
 // "YYYY-MM-DD" and "HH:mm" as typed, "" for none.
 export type DateDraft = { date: string; startTime: string; endTime: string };
-export function DateBoxes({ draft, onChange, required = false }: { draft: DateDraft; onChange: (change: Partial<DateDraft>) => void; required?: boolean }) {
+export function DateBoxes({ draft, onChange, required = false, missing = {} }: {
+  draft: DateDraft;
+  onChange: (change: Partial<DateDraft>) => void;
+  required?: boolean;
+  // Why the page can't be saved, for the box it is about.
+  missing?: { date?: ReactNode; startTime?: ReactNode };
+}) {
   return <>
-    <EditBox label={<T id="record-boxes.date">Date</T>}>
-      <input aria-label="Date" type="date" required={required} value={draft.date} onChange={(event) => onChange({ date: event.target.value })} />
+    <EditBox named label={<T id="record-boxes.date">Date</T>} field="date" error={missing.date}>
+      <input aria-label="Date" type="date" required={required} aria-invalid={missing.date ? true : undefined} value={draft.date} onChange={(event) => onChange({ date: event.target.value })} />
     </EditBox>
     <div className="edit-box-pair">
-      <EditBox label={<T id="record-boxes.start">Start</T>}>
+      <EditBox label={<T id="record-boxes.start">Start</T>} field="startTime" error={missing.startTime}>
         <TimeInput aria-label="Start time" compact required={required} value={draft.startTime} onChange={(event) => onChange({ startTime: event.target.value })} />
       </EditBox>
       <EditBox label={<T id="record-boxes.end">End</T>}>

@@ -166,8 +166,8 @@ export function AddedTag({ by }: { by: string | null }) {
 // Quiet (grey, no red) where the removal can be undone.
 export function RemoveButton({ name, onRemove, quiet = false }: { name: string; onRemove: () => void; quiet?: boolean }) {
   return (
-    <Button variant={quiet ? "ghost" : "destructive-ghost"} className={quiet ? "prep-remove prep-remove--quiet" : "prep-remove"} aria-label={`Remove ${name}`} onClick={onRemove}>
-      <X size={14} aria-hidden />
+    <Button variant={quiet ? "ghost" : "destructive-ghost"} size="icon" className={quiet ? "prep-remove prep-remove--quiet" : "prep-remove"} aria-label={`Remove ${name}`} onClick={onRemove}>
+      {quiet ? <X size={14} aria-hidden /> : <Trash2 size={14} aria-hidden />}
     </Button>
   );
 }
@@ -301,9 +301,9 @@ function FoodTable({ event }: { event: FlowEvent }) {
           <thead>
             <tr>
               <th scope="col"><T id="event-preparation.event-menu-card.dish">Dish</T></th>
-              <th scope="col"><T id="event-preparation.event-menu-card.dietary">Dietary</T></th>
-              <th scope="col"><T id="event-preparation.event-menu-card.servings">Servings</T></th>
-              {data.canEdit && <th scope="col"><span className="sr-only"><T id="event-preparation.event-menu-card.remove">Remove</T></span></th>}
+              <th scope="col" className="menu-card-dietary"><T id="event-preparation.event-menu-card.dietary">Dietary</T></th>
+              <th scope="col" className="menu-card-servings"><T id="event-preparation.event-menu-card.servings">Servings</T></th>
+              {data.canEdit && <th scope="col" className="menu-card-end"><span className="sr-only"><T id="event-preparation.event-menu-card.remove">Remove</T></span></th>}
             </tr>
           </thead>
           <tbody>
@@ -311,9 +311,10 @@ function FoodTable({ event }: { event: FlowEvent }) {
               <tr key={line.id} data-tbd={line.tbd || undefined}>
                 <td>
                   <RecordBubble kind="recipe" id={line.recipeId}>{line.name}</RecordBubble>
+                  {line.dietaryTags.length > 0 && <small className="menu-card-under">{line.dietaryTags.join(", ")}</small>}
                 </td>
-                <td>{line.dietaryTags.join(", ")}</td>
-                <td>
+                <td className="menu-card-dietary">{line.dietaryTags.join(", ")}</td>
+                <td className="menu-card-servings">
                   {data.canEdit ? (
                     <input
                       className="pull-quantity"
@@ -334,7 +335,7 @@ function FoodTable({ event }: { event: FlowEvent }) {
                   )}
                 </td>
                 {data.canEdit && (
-                  <td>
+                  <td className="menu-card-end">
                     <RemoveButton quiet name={line.name} onRemove={() => void run(async () => {
                       setRemoved(null);
                       await removeKitchenLine(event.id, line.id);

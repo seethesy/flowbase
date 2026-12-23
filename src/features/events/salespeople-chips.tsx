@@ -37,7 +37,7 @@ export function SalespeopleChips({ people, onChange, disabled = false, empty }: 
         </span>
       ))}
       {onChange && (
-        <Dropdown variant="pill" searchable className="salespeople-add" aria-label={add} value="" disabled={disabled}
+        <Dropdown variant="add" searchable className="salespeople-add" aria-label={add} value="" disabled={disabled}
           summary={<><Plus size={12} aria-hidden="true" /> <T id="events.salespeople.add">Add</T></>}
           options={(owners.data ?? []).filter((person) => !ids.includes(person.id)).map((person) => ({ value: person.id, label: person.name, text: person.name }))}
           onValueChange={(id) => { if (id) onChange([...ids, id]); }} />

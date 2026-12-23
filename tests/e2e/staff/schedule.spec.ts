@@ -609,10 +609,10 @@ test("a note on a position: + Note in Edit, a line under the role in View, the N
   const lefts = await rowOf(page, gala).locator(".sheet-view-role .sheet-view-time").evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().left)));
   expect(new Set(lefts).size).toBe(1);
   await expect(rowOf(page, gala).locator(".sheet-view-note")).toHaveCount(1);
-  // The event page's Staffing card has it in the row's Note box.
+  // The event page's Staffing card has it under the row.
   await page.goto(`/#/events/${gala}`);
   const staffing = page.locator('[data-block-id="staff"]').first().locator("li.event-staffing-row").filter({ hasText: "Bartender" });
-  await expect(staffing.getByRole("textbox", { name: "Note", exact: true })).toHaveValue("float");
+  await expect(staffing.locator(".event-staffing-note-text")).toHaveText("float");
   // Emptying the box removes the note and its line.
   await page.goto("/#/staffing/schedule");
   await edit(page);

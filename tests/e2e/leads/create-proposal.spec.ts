@@ -5,7 +5,7 @@ import { browserDb, seedLeads, seedRecords } from "../database";
 import { openCreateProposal, proposalsCard, startCard, submitProposal } from "../create-proposal";
 import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { PDF_TYPE } from "../../../shared/proposals";
@@ -200,7 +200,9 @@ test("at 390px the four choices stack and the dialog scrolls inside the screen",
   await search.scrollIntoViewIfNeeded();
   await expect(search).toBeInViewport();
   await expect(dialog(page).getByRole("button", { name: "Create Proposal" })).toBeInViewport();
-  await expectNoCrowding(dialog(page));
+  // The dialog's body is what scrolls: it holds every choice, on screen or not.
+  await expectNoCrowding(dialog(page).locator(".drawer-body"));
+  await expectNoCrowdingInRow(dialog(page));
 });
 
 test("the dialog and the lead page's cards don't crowd at 1280×800", async ({ page }) => {

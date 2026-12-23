@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { ErrorText } from "../../components/shared";
 import { T, useCopy } from "../../app/copy";
@@ -39,6 +39,14 @@ export function EventCardsMenu({
   onClose?: () => void;
 }) {
   const [error, setError] = useState("");
+  // The list goes as it closes, so the keyboard returns to the More it came from.
+  const place = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const more = place.current?.closest(".record-more")?.querySelector<HTMLElement>("button");
+    return () => {
+      if (!document.activeElement || document.activeElement === document.body) more?.focus({ preventScroll: true });
+    };
+  }, []);
   // Why a greyed card can't be ticked.
   const hints: Record<string, string> = {
     "canva-designs": useCopy("events.event-cards-menu.canva-designs-hint", "Shows when a design is tagged with this event"),
@@ -56,7 +64,7 @@ export function EventCardsMenu({
   };
   const allShown = shown.length === available.length;
   return (
-    <span className="event-cards-menu">
+    <span className="event-cards-menu" ref={place}>
       <Dropdown
         multiple
         checkboxes

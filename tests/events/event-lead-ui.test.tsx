@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, createRoutesFromElements, Outlet, Route, RouterProvider, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import type { FlowEvent } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
@@ -87,14 +87,16 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
     if (path === "/api/layout-palette") return Response.json({ palette: null });
     return Response.json([]);
   });
+  const router = createMemoryRouter(createRoutesFromElements(
+    <Route element={<><Outlet /><ToastHost /></>}>
+      <Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} />
+      <Route path="/leads/:id" element={<LeadState />} />
+    </Route>,
+  ), { initialEntries: [`/events/${eventId}`] });
   render(
-    <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[`/events/${eventId}`]}>
-      <Routes>
-        <Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} />
-        <Route path="/leads/:id" element={<LeadState />} />
-      </Routes>
-      <ToastHost />
-    </MemoryRouter></TestAuth></QueryClientProvider>,
+    <QueryClientProvider client={queryClient}><TestAuth>
+      <RouterProvider router={router} />
+    </TestAuth></QueryClientProvider>,
   );
 }
 const statusPicker = () => screen.findByRole("combobox", { name: "Event status" });
@@ -253,6 +255,35 @@ it("has the event page's facts, Edit and Open Event on Operations, and no Docume
   for (const name of ["Notes", "Communication Log", "Tasks", "Timeline"]) expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
   for (const name of ["BEO", "Staffing", "Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns", "History", "Lead", "Salespeople"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
+});
+
+// What Save Changes found missing, as shown under the boxes.
+const problems = () => [...document.querySelectorAll(".record-title-error[role=alert], .edit-box__error[role=alert]")].map((line) => line.textContent);
+
+it("says what an empty name or date needs, each under its own box, and starts at the first", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed"), sections: ["details"] });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  const name = screen.getByRole("textbox", { name: "Event name" });
+  expect(name).toHaveFocus();
+  await user.clear(name);
+  await user.clear(screen.getByLabelText("Date"));
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(problems()).toEqual(["Enter the event's name.", "Choose the event's date."]);
+  expect(name).toHaveAttribute("aria-invalid", "true");
+  expect(name).toHaveFocus();
+  expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "PATCH")).toEqual([]);
+  // A name answers its own error only.
+  await user.type(name, "Autumn gala");
+  expect(problems()).toEqual(["Choose the event's date."]);
+});
+
+it("Cancel puts the keyboard back on Edit", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed"), sections: ["details"] });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
 });
 
 it("shows no Edit on Operations to someone who may not change the event", async () => {

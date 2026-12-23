@@ -82,6 +82,7 @@ export function PullAddRow({
 }) {
   const qtyPlaceholder = useCopy("event-pull-list.add.quantity.placeholder", "Quantity");
   const notesPlaceholder = useCopy("event-preparation.pull-add-row.notes.placeholder", "Notes");
+  const addLabel = useCopy("event-preparation.pull-add-row.add", "Add");
   const [quantity, setQuantity] = useState("");
   const [name, setName] = useState("");
   const [item, setItem] = useState<PullItemOption | null>(null);
@@ -142,10 +143,7 @@ export function PullAddRow({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={busy}>
-          <Plus size={14} />
-          <T id="event-preparation.pull-add-row.add">Add</T>
-        </Button>
+        <Button type="submit" variant="outline" size="icon" disabled={busy} aria-label={addLabel} title={addLabel}><Plus size={14} aria-hidden /></Button>
       </span>
     </form>
   );
@@ -242,6 +240,7 @@ function PullLineRow({
       )}
       {manage ? (
         <SaveOnBlur
+          grow
           className="pull-notes"
           aria-label={`Notes for ${line.name}`}
           maxLength={1000}
@@ -256,6 +255,7 @@ function PullLineRow({
         {manage && (
           <Button
             variant="ghost"
+            size="icon"
             aria-label={`More for ${line.name}`}
             aria-expanded={details}
             onClick={() => setDetails(!details)}
@@ -263,7 +263,7 @@ function PullLineRow({
             <Ellipsis size={14} />
           </Button>
         )}
-        {/* a remove × on each line; Generate brings a generated one back. */}
+        {/* Generate brings a removed generated line back. */}
         {line.canRemove && <RemoveButton name={line.name} onRemove={() => void remove(line)} />}
       </span>
       {manage && details && (

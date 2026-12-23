@@ -134,6 +134,8 @@ export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label
       aria-label={`Clear ${label}`} onClick={() => update({ hour: "", minute: "", period: "" })}>
       {compact ? <X size={14} aria-hidden /> : <T id="shared.time-input.clear">Clear</T>}
     </button>}
+    {/* The × keeps its place while the time is empty, so nothing moves as it is typed. */}
+    {compact && (joined === "" || disabled) && <span className="time-input__clear" aria-hidden="true" />}
     <datalist id={`${listId}-hours`}>{HOURS.map((hour) => <option key={hour} value={hour} />)}</datalist>
     <datalist id={`${listId}-minutes`} data-interval={interval}>{minutes.map((minute) => <option key={minute} value={minute} />)}</datalist>
     {showError && <small className="time-input__error" role="alert">

@@ -32,7 +32,7 @@ import { OWN_SOUND } from "../../app/sounds";
 // role="combobox"> that keeps focus and points at the active option with
 // aria-activedescendant; the list is role="listbox" with role="option" rows.
 
-export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary" | "button";
+export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary" | "button" | "add" | "quiet";
 
 export type DropdownOption = {
   value: string;

@@ -2,7 +2,7 @@ import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { emptyNavHidden } from "../../../shared/nav-visibility";
 import { saveNavHidden } from "../../../worker/records/settings/nav-visibility";
-import { juniper } from "../fixtures";
+import { fallGala, juniper } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 
@@ -50,6 +50,19 @@ test("as Staff, a client page is the no-access page with Back and the reference 
   await expectNoCrowding(panel);
   await panel.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/#\/sales\/network/);
+});
+
+test("as Staff, an event that isn't theirs is the no-access page on the event and on Operations", async ({ page }) => {
+  const event = fallGala();
+  await seedRecords({ clients: [juniper()], events: [event] });
+  await mockBrowserAuth(page, { userId: staff().id });
+  for (const path of [`/events/${event.id}`, `/events/${event.id}/operations`]) {
+    await page.goto(`/#${path}`);
+    const panel = page.getByTestId("no-access");
+    await expect(panel.getByRole("heading", { name: "You can't open this event" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Back" })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  }
 });
 
 test("a 500 on a record page still shows the error text", async ({ page }) => {

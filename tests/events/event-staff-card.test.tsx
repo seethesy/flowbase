@@ -92,8 +92,12 @@ describe("the Staffing card", () => {
     expect(await within(row(12)).findByText("already booked: Board brunch")).toBeInTheDocument();
     expect(within(row(11)).queryByText(/already booked/)).toBeNull();
 
-    await user.type(within(row(11)).getByRole("textbox", { name: "Note" }), "Lead server{Enter}");
+    await user.click(within(row(11)).getByRole("button", { name: "Note" }));
+    const note = await screen.findByRole("dialog", { name: "Note" });
+    await user.type(within(note).getByRole("textbox", { name: "Note" }), "Lead server");
+    await user.click(within(note).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent.at(-1)?.body).toEqual({ note: "Lead server" }));
+    expect(await within(row(11)).findByText("Lead server")).toBeInTheDocument();
 
     // The role's own time as a start and an end.
     await user.click(within(row(11)).getByRole("button", { name: "Shift 4PM–11PM" }));

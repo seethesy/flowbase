@@ -80,9 +80,10 @@ export function EventOperationsPage() {
   if (tab === "staff" || tab === "staffing") return <Navigate to={`/events/${id}?tab=staff`} replace />;
   // An address that names a lead opens the lead's page.
   if (hub.errorLeadId) return <Navigate to={leadPath(hub.errorLeadId)} replace state={keepTrailState} />;
-  // A 403 is the no-access page; other errors keep the error line.
+  // An event this person may not open is the no-access page; other errors keep
+  // the error line.
   if (hub.error)
-    return <RecordLoadError load={hub} backTo="/production" trail={back}
+    return <RecordLoadError unseen load={hub} backTo="/production" trail={back}
       title={<T id="events.operations.no-access">You can't open this event</T>} />;
   if (!hub.data) return <>{back}<RecordPlaceholder pageKey="events.operations" columns={operationsColumns} /></>;
   const { event: e, sections, canEdit, canChangeStatus } = hub.data;
@@ -108,7 +109,7 @@ export function EventOperationsPage() {
         <PageHeader pageKey="events.operations"
           eyebrowAside={edit.editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
           title={edit.titleInput ?? e.title}
-          titleAside={statusBand}>
+          titleAside={statusBand} belowTitle={edit.titleError}>
           <RecordHeaderActions
             edit={canEdit && <LayoutItem id="events.operations.edit" name="Edit"><EventEditButtons edit={edit} /></LayoutItem>}
             page={!edit.editing && <LayoutItem id="events.operations.open-event" name="Open Event">
