@@ -47,6 +47,12 @@ export function pressSave(): void {
   });
 }
 
+// Puts the keyboard on the action bar: the button that Tab would reach (useRovingFocus), on a page or in the
+// editor. The property, not the attribute: a bar nobody has used yet has none.
+export const focusBar = () =>
+  [...document.querySelectorAll<HTMLElement>("[data-action-bar] [data-bar-button], .edit-actions__main [data-bar-button]")]
+    .find((button) => button.tabIndex === 0)?.focus();
+
 // The page editor keeps Save and keep editing in a menu, so there is no button
 // to press: while it has changes it can save, Save does this.
 let editorSave: (() => void) | null = null;

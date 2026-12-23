@@ -24,7 +24,9 @@ test("an empty card stays in its place through folding, Collapse, Expand and a r
   await expect(page.locator(".at-a-glance")).toBeVisible();
   expect((await putLayout(page, KEY, rowsDoc([row([10000], 3000), row([10000], 3000)], ids.map((id, y) => builtin(id, 0, y))))).status).toBe(200);
   await page.reload();
-  // Payments itself starts folded with the event's other cards.
+  // Payments itself starts folded with the event's other cards. Some, such as
+  // the pull lists, come with their own load, and Expand opens only those there.
+  await page.waitForLoadState("networkidle");
   if (await all(page, "Expand").waitFor({ timeout: 10_000 }).then(() => true, () => false)) await all(page, "Expand").click();
   await openPayments(page);
   const empty = cardOf(page, "suggestions");

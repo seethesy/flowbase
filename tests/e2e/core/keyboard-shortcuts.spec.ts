@@ -158,7 +158,8 @@ test("Help and Show shortcuts fit at 1280×800 with the page editor open", async
   const list = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(list.locator(".shortcut-table")).toBeVisible();
   await expectNoCrowding(list);
-  await list.getByRole("button", { name: "Close" }).click();
+  // A press on its words would edit them, as on any words outside the page.
+  await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await cancelEditing(page);
 });
