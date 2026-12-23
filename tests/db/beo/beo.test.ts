@@ -349,6 +349,9 @@ describe("one BEO, always current", () => {
     expect(text).toContain("Cocktail");
     expect(text).toContain("120");
     expect(text).toContain("Vic Venue");
+    // Sections with nothing in them are left out of it too.
+    for (const heading of ["EVENT SUMMARY", "STAFF"]) expect(text).toContain(`"${heading}"`);
+    for (const heading of ["SETUP / DECOR", "ADDITIONAL NOTES"]) expect(text).not.toContain(heading);
     for (const contact of ["2025550100", "2025550111", "pat@juniper.example", "vic@atrium.example"]) expect(text).not.toContain(contact);
   });
 });

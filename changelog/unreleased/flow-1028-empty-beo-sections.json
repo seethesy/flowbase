@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "BEOs leave out sections with nothing in them, on the page, in the PDF and Word, in print and offline. The BEO editor marks those sections Not printing.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1028"] },
+  { "kind": "Improved", "text": "An event's kitchen menu page and its printout leave out Menu or Drinks when there is nothing to list.", "area": "Kitchen", "link": "/kitchen/overview", "keys": ["FLOW-1028"] }
+]
