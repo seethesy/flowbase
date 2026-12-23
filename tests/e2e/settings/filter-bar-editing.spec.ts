@@ -63,7 +63,7 @@ test("a Calendar filter deleted from the bar is off it for everyone and stops fi
   await choose(list.getByRole("combobox", { name: "Add filter" }), { label: "Status" });
   await expect(page.getByTestId("calendar-status")).toBeVisible();
   await saveAndExit(page);
-  await choose(page.getByTestId("calendar-status"), ["Preparation"]);
+  await choose(page.getByTestId("calendar-status"), ["Confirmed"]);
   await expect(event(page, "Garden dinner")).toHaveCount(0);
   await expect(event(page, "Fall gala")).toBeVisible();
 });
