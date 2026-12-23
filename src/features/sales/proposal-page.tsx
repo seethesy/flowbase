@@ -36,7 +36,9 @@ import "./proposal-page.css";
 // changed on the lead. Its details are edited in the document editor (/edit); the
 // title is also edited in the Sales tracker.
 
-// The page's cards, as its placeholder draws them.
+// The page's code-default rows, for its grid and its placeholder, and the cards
+// as the placeholder draws them.
+const proposalColumns = { above: ["at-a-glance", "notes"], columns: [["document"]] };
 const placeholderCards = [
   { id: "at-a-glance", name: "At a glance", h: 4, variant: "stat" as const },
   { id: "notes", name: "Notes", h: 8 },
@@ -106,7 +108,7 @@ function OneProposalPage({ id }: { id: string }) {
 
   const back = <TrailBackLink to={eventId ? `/events/${eventId}` : "/proposals"}><T id="proposal-page.back">← Back</T></TrailBackLink>;
   if (detail.error) return <>{back}<ErrorText message={detail.error} /></>;
-  if (!detail.data) return <RecordPlaceholder pageKey="proposals.detail" cards={placeholderCards} />;
+  if (!detail.data) return <RecordPlaceholder pageKey="proposals.detail" columns={proposalColumns} cards={placeholderCards} />;
   const p = detail.data;
   // Whoever writes proposals edits the document, unless its lead is Lost.
   const editable = canWrite && takesNewVersions(p.leadStatus);
@@ -165,7 +167,7 @@ function OneProposalPage({ id }: { id: string }) {
       )}
       <PageGrid pageKey="proposals.detail"
         record={{ source: "proposals", id: p.id, row: p as unknown as Record<string, unknown> }}
-        blockIds={["at-a-glance", "notes", "document"]}>
+        columns={proposalColumns} blockIds={["at-a-glance", "notes", "document"]}>
         <Block id="at-a-glance" name="At a glance" h={4}>
           {/* An Admin can choose other fields, the total, version and lead's status among them. */}
           <AtAGlance source="proposals" row={p as unknown as Record<string, unknown>} values={{

@@ -123,7 +123,8 @@ export function BeoPage() {
       {deleting && <DeleteBeoDialog beoId={data.id!} eventTitle={e.title} onClose={() => setDeleting(false)}
         onDeleted={() => navigate(`/events/${e.id}`, { replace: true })} />}
       <ErrorText message={error} />
-      <PageGrid pageKey="beo.detail" blockIds={["at-a-glance", "document", "change-log"]}>
+      <PageGrid pageKey="beo.detail" columns={{ above: ["at-a-glance"], columns: [["document"]], below: ["change-log"] }}
+        blockIds={["at-a-glance", "document", "change-log"]}>
         <Block id="at-a-glance" name="At a glance" h={4}><GlanceTiles tiles={tiles} /></Block>
         <Block id="document" name="Document" h={30}>
           <DocumentCard file={pdf} pages={layout?.pages.length ?? 0} onSeen={show}
