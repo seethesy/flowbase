@@ -133,7 +133,7 @@ export function TabNotes() {
     <Section title={<T id="tab-notes.title">Tab notes</T>}
       action={free.length > 0 && (
         <LayoutItem id="tab-notes.add" name="Add a note for a tab">
-          <Dropdown aria-label={addLabel} placeholder={addLabel} variant="filter" value=""
+          <Dropdown aria-label={addLabel} placeholder={addLabel} variant="button" value=""
             options={free.map((key) => ({ value: key, label: tabName(key), text: tabName(key) }))}
             onValueChange={(value) => start(value as AreaNoteKey)} />
         </LayoutItem>

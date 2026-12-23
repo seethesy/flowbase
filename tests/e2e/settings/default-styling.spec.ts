@@ -46,7 +46,8 @@ test.describe("every routed page (sweep)", () => {
       }
       for (const block of await reportBlocks(page)) {
         expect.soft(block.shortBy, `${path} ${block.id}: its card stops short of the cell`).toBeLessThanOrEqual(1);
-        expect.soft(block.folds, `${path} ${block.id}: no fold control`).toBe(true);
+        // At a glance is the page's facts, not a card, and never folds.
+        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance");
         expect.soft(block.overflow, `${path} ${block.id}: content past the card's right edge`).toEqual([]);
       }
       for (const table of await reportTables(page)) {

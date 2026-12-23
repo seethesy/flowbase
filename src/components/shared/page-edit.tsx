@@ -87,6 +87,9 @@ export function focusField(field: string, root: ParentNode = document) {
 export type PageEdit<D> = {
   // Whether this viewer may edit the record: no Edit button otherwise.
   canEdit: boolean;
+  // The record Edit starts from has loaded; until then its button waits,
+  // disabled, so no press is lost.
+  ready: boolean;
   editing: boolean;
   // The page's draft while editing, else null.
   draft: D | null;
@@ -222,6 +225,7 @@ export function usePageEdit<R extends { id: string }, D>({
     setDraftState((current) => (current ? { ...current, [key]: change(current[key]) } : current));
   return {
     canEdit,
+    ready: record !== undefined,
     editing,
     draft: editing ? draft : null,
     dirty,
@@ -246,10 +250,10 @@ export function usePageEdit<R extends { id: string }, D>({
 // The header's Edit, or Cancel and Save changes while editing, with the leave
 // guard. A page puts it in RecordHeaderActions' `edit`, inside its own
 // <LayoutItem id="<page key>.edit" name="Edit">, only when `edit.canEdit`.
-export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> }) {
+export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> & { ready?: boolean } }) {
   if (!edit.editing)
     return (
-      <Button onClick={edit.start}>
+      <Button disabled={edit.ready === false} onClick={edit.start}>
         <Pencil size={14} aria-hidden />
         <T id="shared.record-edit.edit">Edit</T>
       </Button>

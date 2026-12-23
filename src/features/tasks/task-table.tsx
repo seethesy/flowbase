@@ -152,7 +152,7 @@ function TaskRowActions({ task, manage, extra, onDone, onError }: {
     {kind === "pick-up" && <Button variant="outline" className="task-pick-up" disabled={running} aria-label={`Pick up ${task.title}`} onClick={() => void run("claim")}>
       <T id="task-lists.task-actions.pick-up">Pick up</T></Button>}
     {extra}
-    {menu.length > 0 && <Dropdown variant="filter" className="task-row-menu" aria-label={`More for ${task.title}`} value="" disabled={running}
+    {menu.length > 0 && <Dropdown variant="button" className="task-row-menu" aria-label={`More for ${task.title}`} value="" disabled={running}
       summary={<MoreHorizontal size={16} aria-hidden="true" />} options={menu}
       onValueChange={(choice) => {
         if (choice === "drop") void run("drop");

@@ -43,7 +43,8 @@ export const elementKinds = {
   "card-organizer": entry("Card", "card", organizer, gridActions),
   "note-organizer": entry("Note", "card", organizer, gridActions),
   fields: entry("Fields", "card", organizer, gridActions),
-  glance: entry("At a glance", "card", ["content", "layout", "style", "visibility"], gridActions),
+  // No Style tab: it has no card look to change.
+  glance: { ...entry("At a glance", "card", ["content", "layout", "visibility"], gridActions), styles: [] },
   "table-card": entry("Table", "card", full, gridActions),
   box: entry("Box", "box", full, gridActions),
   field: entry("Field box", "box", full, ["move", "lock", "hide", "forward", "back", "delete"]),
@@ -76,19 +77,22 @@ export const isCopyKey = (label: string) => /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i.tes
 export const elementName = (kind: ElementKind, label?: string) =>
   label && !isCopyKey(label) ? label : elementKinds[kind].name;
 export const blockElementKind = (block: LayoutBlock): ElementKind =>
-  block.kind === "builtin" && block.id === "at-a-glance" ? "glance" : block.kind === "text" ? block.variant
+  isGlance(block) ? "glance" : block.kind === "text" ? block.variant
   : block.kind === "card" ? (block.card.organizer === "card" ? "card-organizer" : block.card.organizer === "note" ? "note-organizer" : block.card.display.type === "boxes" ? "fields" : "card")
   : "block";
 // The kind of text an element is, or undefined when it has none.
 export const textKindOf = (kind: ElementKind) => describeElement(kind).text;
 export const boxElementKind = (box: LayoutBox): ElementKind => box.kind;
+// The facts row at the top of a record page. It sits straight on the page: no
+// title, no card look, it never folds, and its line is as tall as its facts.
+export const isGlance = (block: LayoutBlock) => block.kind === "builtin" && block.id === "at-a-glance";
 // Which organizer a page block is, so its Style tab and its look on
 // the page draw the presets for that kind: a custom card by its organizer kind,
 // a built-in by what it holds (a card config's display, or the
 // layout-aware tables and field cards in blockParts). Other built-ins are
 // Cards; a Divider is none.
 export function blockOrganizerKind(pageKey: string, block: LayoutBlock): OrganizerKind | null {
-  if (block.kind === "builtin" && block.id === "at-a-glance") return "fields";
+  if (isGlance(block)) return "fields";
   if (block.kind === "text") return null;
   if (block.kind === "card") return cardOrganizerKind(block.card);
   const display = block.data?.display ?? builtinCards[`${pageKey}/${block.id}`]?.display;

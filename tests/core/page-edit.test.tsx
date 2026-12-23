@@ -197,6 +197,22 @@ describe("page-wide Edit", () => {
   });
 });
 
+describe("Edit before the record has loaded", () => {
+  it("waits, disabled, then starts from the loaded record", () => {
+    function Loading({ loaded }: { loaded?: Rec }) {
+      const edit = usePageEdit<Rec, Draft>({ record: loaded, draftOf, save: async (base) => base, load: async () => record, onSaved: () => {}, what: "client" });
+      return <PageEditActions edit={edit} />;
+    }
+    const at = (loaded?: Rec) => <RouterProvider router={createMemoryRouter([{ path: "/", element: <Loading loaded={loaded} /> }])} />;
+    const waiting = render(at());
+    expect(screen.getByRole("button", { name: "Edit" }).hasAttribute("disabled")).toBe(true);
+    waiting.unmount();
+    render(at(record));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
+  });
+});
+
 describe("the page's checks", () => {
   it("answer the first problem in the order given", () => {
     const draft = { name: "", notes: "", contacts: [{ key: "a", name: "", email: "x" }] };
