@@ -65,7 +65,7 @@ test("none reported says who confirmed it, and leaving with unsaved tags asks fi
   await choose(card.getByRole("combobox", { name: "Add an allergy" }), { label: "Milk" });
   await expect(card.getByRole("checkbox", { name: "No restrictions reported by the client" })).not.toBeChecked();
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").first().click();
-  await answerDialog(page, "Stay");
+  await answerDialog(page, "Keep editing");
   await expect(card.locator('[data-tag-tone="allergy"]')).toHaveText(["Milk"]);
 });
 
