@@ -4,6 +4,7 @@ import {
   contentMoveSchema,
   contentStatusChangeSchema,
   contentStatusSchema,
+  contentUploadAction,
   contentUploadRequestSchema,
 } from "../../../shared/content";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
@@ -38,11 +39,11 @@ export function contentRoutes(options: { withDb?: RunWithDb; resolveActor?: Reso
     if (parsedStatus && !parsedStatus.success) throw new ApiError(400, "INVALID_FILTER", "Unknown status.");
     return c.json(await record(c, (db, actor) => listItems(db, actor, c.env ?? {}, album.data, parsedStatus?.data)));
   });
-  routes.post("/uploads", requirePermission("auth.read"), async (c) => {
+  routes.post("/uploads", requirePermission(contentUploadAction), async (c) => {
     const input = await parseBody(c, contentUploadRequestSchema);
     return c.json(await record(c, (db, actor) => startMediaUpload(db, actor, c.env ?? {}, input)), 201);
   });
-  routes.post("/uploads/:id/complete", requirePermission("auth.read"), async (c) =>
+  routes.post("/uploads/:id/complete", requirePermission(contentUploadAction), async (c) =>
     c.json(await record(c, (db, actor) => completeMediaUpload(db, actor, c.env ?? {}, idParam(c, "Upload")))));
   routes.post("/status", requirePermission("marketing.write"), async (c) => {
     const { ids, status } = await parseBody(c, contentStatusChangeSchema);

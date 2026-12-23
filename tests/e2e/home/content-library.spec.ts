@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
@@ -7,13 +9,18 @@ import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
-import { eventAlbumId, type ContentAlbum, type ContentItem } from "../../../shared/content";
+import { albumIdOf, eventAlbumId, MAX_MEDIA_BYTES, type ContentAlbum, type ContentItem } from "../../../shared/content";
 
 // Marketing › Content, the content library. Storage transport and
 // the library API are mocked with synthetic items; the app's own screens and
 // upload code run as they are.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+// Four 16×16 frames, a second in all, as WebM.
+const CLIP = Buffer.from(
+  "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAJ2EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggExTbuMU6uEHFO7a1OsggJg7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECPQAAAAAAAFlSua9SuAQAAAAAAAEvXgQFzxYhlRFtam30uEZyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhA7msoDgnLCBELqBEJqBAlWwkFWxgQVVuYEBVbeBAlW4gQISVMNn/HNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WIZURbWpt9LhFnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAxLjAwMDAwMDAwMAAfQ7Z1QKjngQCjtIEAAIAwAgCdASoQABAAAEcIhYWIhYSIAgICdPRvPID++NAJhhME6/+xm//6M3//Rm/rKACjo4EA+gCxAQABEBAAGAAwKC/0ACAA/uN3YwmknR/M34UfJ1AAo6SBAfQAsQEAARAQABgAMCgv9AAgAP7jd3XFzZEUfzN+FHydQACjooEC7gCxAQABEBAAGAAwKC/0ACAA/uN3CMNGv9Xfnb9T2wAcU7trkbuPs4EAt4r3gQHxggGy8IED",
   "base64",
 );
 const now = "2026-11-20T15:00:00.000Z";
@@ -53,10 +60,13 @@ function synthetic(overrides: Partial<ContentItem> & { id: string; title: string
 }
 
 // A stand-in for /api/content that keeps state in memory: albums are counted
-// from the items, statuses and moves change them, uploads add to them.
-async function mockContent(page: Page, items: ContentItem[]) {
+// from the items, statuses and moves change them, uploads add to them. `folders`
+// are the albums of no event, by id; New album adds to them. `uploads` lists the
+// files whose upload was started.
+async function mockContent(page: Page, items: ContentItem[], folders = new Map<string, string>()) {
+  const uploads: string[] = [];
   const archived = new Map<string, ContentItem>();
-  const pending = new Map<string, { album: string; fileName: string }>();
+  const pending = new Map<string, { album: string; fileName: string; variants: { name: string; contentType: string }[] }>();
   const albumsOf = (): ContentAlbum[] => {
     const events = [
       { id: galaId, name: "Synthetic gala", date: "2026-11-22" },
@@ -75,6 +85,7 @@ async function mockContent(page: Page, items: ContentItem[]) {
     return [
       album("general", "general", "General", null, null),
       ...events.map((event) => album(eventAlbumId(event.id), "event", event.name, event.id, event.date)).filter((entry) => entry.count > 0),
+      ...[...folders].map(([id, name]) => album(albumIdOf({ kind: "folder", id }), "folder", name, null, null)),
     ];
   };
   // Links are served from the app's own origin, which the CSP allows.
@@ -110,6 +121,7 @@ async function mockContent(page: Page, items: ContentItem[]) {
       const input = request.postDataJSON() as { album: string; fileName: string; variants: { name: "thumb" | "display" | "original"; contentType: string }[] };
       const attachmentId = randomUUID();
       pending.set(attachmentId, input);
+      uploads.push(input.fileName);
       return route.fulfill({
         status: 201,
         json: {
@@ -123,11 +135,26 @@ async function mockContent(page: Page, items: ContentItem[]) {
     }
     if (what === "uploads" && action === "complete" && pending.has(id)) {
       const input = pending.get(id)!;
-      const item = synthetic({ id, title: input.fileName.replace(/\.[^.]+$/, ""), fileName: input.fileName, album: input.album, uploaderName: "You" });
+      const item = synthetic({ id, title: input.fileName.replace(/\.[^.]+$/, ""), fileName: input.fileName, album: input.album, uploaderName: "You",
+        kind: input.variants.some((variant) => variant.contentType.startsWith("video/")) ? "video" : "photo" });
       items.unshift(item);
       return route.fulfill({ json: served(url.origin, [item])[0] });
     }
     return route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } });
+  });
+  await page.route(/\/api\/photos\/folders(\/[^/]+)?$/, (route) => {
+    const request = route.request();
+    const id = new URL(request.url()).pathname.split("/")[4];
+    if (request.method() === "DELETE") {
+      folders.delete(id);
+      return route.fulfill({ json: { id } });
+    }
+    const { name } = request.postDataJSON() as { name: string };
+    if ([...folders].some(([other, taken]) => other !== id && taken.toLowerCase() === name.toLowerCase()))
+      return route.fulfill({ status: 409, json: { error: { code: "DUPLICATE_FOLDER", message: "An album with that name already exists.", requestId: randomUUID() } } });
+    const folder = id ?? randomUUID();
+    folders.set(folder, name);
+    return route.fulfill({ status: id ? 200 : 201, json: { id: folder, name, createdAt: now } });
   });
   await page.route("**/api/photos/*/archive", (route) => {
     const id = new URL(route.request().url()).pathname.split("/")[3];
@@ -144,6 +171,7 @@ async function mockContent(page: Page, items: ContentItem[]) {
     archived.delete(id);
     return route.fulfill({ json: { id, restored: true } });
   });
+  return { uploads };
 }
 
 const sample = () => [
@@ -160,24 +188,41 @@ const albums = (page: Page) => page.getByRole("list", { name: "Albums" }).getByR
 const tiles = (page: Page) => page.getByRole("list", { name: "Photos and videos" }).getByRole("listitem");
 const statusFilter = (page: Page) => page.getByRole("group", { name: "Status", exact: true });
 // A tile's title is its image's alt text and its buttons' names, not text.
+const count = (page: Page) => page.locator(".content-count");
 const tileOf = (page: Page, title: string) => tiles(page).filter({ has: page.getByRole("button", { name: `Open ${title}`, exact: true }) });
 
-test("General first, then event albums newest first; All, New, Ready to post and Posted filters", async ({ page }) => {
+test("General first, then event albums newest first, all of them under every filter with their counts", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
   await expect(albums(page)).toHaveText([/General/, /Synthetic gala/, /Synthetic brunch/]);
-  await expect(albums(page).nth(0)).toContainText("Not tied to an event · 1 item");
-  await expect(albums(page).nth(1)).toContainText("Nov 22, 2026 · 5 items · 1 video");
-  await expect(albums(page).nth(2)).toContainText("1 ready to post");
+  // General says its count only; an event's album its date first.
+  await expect(albums(page).nth(0).locator(".content-album__meta")).toHaveText("1 item");
+  await expect(albums(page).nth(1).locator(".content-album__meta")).toHaveText("Nov 22, 2026 · 5 items");
+  await expect(albums(page).nth(2).locator(".content-album__badge")).toHaveText("1 ready to post");
+  await expect(count(page)).toHaveText("7 items in 3 albums");
   await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "New", "Ready to post", "Posted"]);
-  // The filter narrows the albums to those with such items.
+  // An album with nothing to post keeps its tile, which says so.
   await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
-  await expect(albums(page)).toHaveText([/Synthetic brunch/]);
+  await expect(albums(page)).toHaveText([/General/, /Synthetic gala/, /Synthetic brunch/]);
+  await expect(albums(page).nth(1)).toContainText("Nothing ready to post yet");
+  await expect(albums(page).nth(1).locator(".content-album__meta")).toHaveText("Nov 22, 2026 · 0 of 5 items");
+  await expect(albums(page).nth(1).locator(".content-album__badge")).toHaveCount(0);
+  await expect(albums(page).nth(2).locator(".content-album__meta")).toHaveText("Aug 16, 2026 · 1 of 1 item");
+  await expect(count(page)).toHaveText("1 ready to post in 1 of 3 albums");
   // New is where Marketing › Overview's Content to review card opens.
   await statusFilter(page).getByRole("button", { name: "New", exact: true }).click();
   await expect(page).toHaveURL(/status=new/);
-  await expect(albums(page)).toHaveText([/General/, /Synthetic gala/]);
+  await expect(count(page)).toHaveText("5 new in 2 of 3 albums");
+  await expect(albums(page).nth(2)).toContainText("Nothing new yet");
+  // Opening it keeps the filter, and the album says the same.
+  await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
+  await albums(page).nth(0).getByRole("link").click();
+  await expect(page.getByRole("heading", { name: "General", level: 1 })).toBeVisible();
+  await expect(statusFilter(page).getByRole("button", { name: "Ready to post" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".content-card .empty-state")).toHaveText("Nothing ready to post yet");
+  await expect(count(page)).toHaveText("0 of 1 item");
+  await expect(page.getByText("Not tied to an event")).toHaveCount(0);
 });
 
 test("select four items (shift-click for a range), Mark ready to post, then the filter lists them", async ({ page }) => {
@@ -200,7 +245,7 @@ test("select four items (shift-click for a range), Mark ready to post, then the 
   // Back to new takes them off the list; the album's back link returns to Content.
   await bar.getByRole("button", { name: "Back to new" }).click();
   await expect(tiles(page)).toHaveCount(0);
-  await expect(page.getByText("No photos or videos yet.")).toBeVisible();
+  await expect(page.locator(".content-card .empty-state")).toHaveText("Nothing ready to post yet");
   await page.getByRole("link", { name: "← Content" }).click();
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
 });
@@ -340,6 +385,7 @@ test("Content at 1280×800 with the editor open", async ({ page }) => {
   await startEditing(page);
   await expectNoCrowding(statusFilter(page));
   await expectNoCrowding(page.getByRole("list", { name: "Albums" }));
+  await expectNoCrowding(page.locator('[data-page-header="marketing.photos"]'));
   await cancelEditing(page);
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
   await expect(tiles(page)).toHaveCount(5);
@@ -348,4 +394,130 @@ test("Content at 1280×800 with the editor open", async ({ page }) => {
   await expectNoCrowding(page.getByRole("region", { name: "Selected items" }));
   await expectNoCrowding(statusFilter(page));
   await cancelEditing(page);
+});
+
+test("Content on a phone: the filters wrap and nothing scrolls sideways", async ({ page }) => {
+  await mockContent(page, sample());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/marketing?status=ready_to_post");
+  await expect(albums(page)).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  const card = (await page.locator(".content-card").boundingBox())!;
+  for (const part of [statusFilter(page), count(page), albums(page).nth(1)]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(card.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
+  }
+});
+
+test("the title, the filters and the albums share a left edge, and the card ends after the last row", async ({ page }) => {
+  await mockContent(page, sample());
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing");
+  await expect(albums(page)).toHaveCount(3);
+  const box = async (part: ReturnType<Page["locator"]>) => (await part.boundingBox())!;
+  const title = await box(page.getByRole("heading", { name: "Content", level: 1 }));
+  const filters = await box(statusFilter(page));
+  const list = await box(page.getByRole("list", { name: "Albums" }));
+  const card = await box(page.locator(".content-card"));
+  expect(Math.abs(title.x - filters.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(filters.x - list.x)).toBeLessThanOrEqual(1);
+  expect(list.y - (filters.y + filters.height)).toBeLessThanOrEqual(24);
+  expect(card.y + card.height - (list.y + list.height)).toBeLessThanOrEqual(24);
+  await expect(page.locator(".content-card").getByRole("button", { name: /^Fold/ })).toHaveCount(0);
+});
+
+test("New album: refuses a name in use, then lists the album, which can be renamed and deleted while empty", async ({ page }) => {
+  await mockContent(page, sample(), new Map([[randomUUID(), "Team"]]));
+  await page.goto("/#/marketing");
+  await page.getByRole("button", { name: "New album" }).click();
+  const form = page.getByRole("dialog", { name: "New album" });
+  const name = form.getByRole("textbox", { name: "Album name" });
+  await name.fill("team");
+  await form.getByRole("button", { name: "Create album" }).click();
+  await expect(name).toHaveAccessibleDescription("An album with that name already exists.");
+  await name.fill("Synthetic tasting");
+  await form.getByRole("button", { name: "Create album" }).click();
+  await expect(form).toHaveCount(0);
+  const tile = albums(page).filter({ hasText: "Synthetic tasting" });
+  await expect(tile.locator(".content-album__meta")).toHaveText("No items yet");
+
+  await tile.getByRole("link").click();
+  await expect(page.locator(".content-card .empty-state").getByRole("button", { name: "Upload" })).toBeVisible();
+  const more = page.locator('[data-page-header="marketing.photos"]').getByRole("combobox", { name: "More", exact: true });
+  await choose(more, { label: "Rename album" });
+  const rename = page.getByRole("dialog", { name: "Rename album" });
+  await rename.getByRole("textbox", { name: "Album name" }).fill("Synthetic menu tasting");
+  await rename.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByRole("heading", { name: "Synthetic menu tasting", level: 1 })).toBeVisible();
+  await choose(more, { label: "Delete album" });
+  await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Delete album" }).click();
+  await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
+  await expect(albums(page)).toHaveText([/General/, /Synthetic gala/, /Synthetic brunch/, /Team/]);
+});
+
+test("three photos and a video dropped into an album being viewed arrive as New", async ({ page }) => {
+  const folder = randomUUID();
+  await mockContent(page, sample(), new Map([[folder, "Synthetic tasting"]]));
+  await page.goto(`/#/marketing?album=${encodeURIComponent(`folder:${folder}`)}`);
+  await page.locator('[data-page-header="marketing.photos"]').getByRole("button", { name: "Upload" }).click();
+  const form = page.getByRole("dialog", { name: "Upload photos and videos" });
+  // The album being viewed is the one chosen.
+  await expect(form.getByRole("combobox", { name: "Album" })).toContainText("Synthetic tasting");
+  await form.getByLabel("Photos and videos", { exact: true }).setInputFiles([
+    { name: "one.png", mimeType: "image/png", buffer: PNG },
+    { name: "two.png", mimeType: "image/png", buffer: PNG },
+    { name: "three.png", mimeType: "image/png", buffer: PNG },
+    { name: "clip.webm", mimeType: "video/webm", buffer: CLIP },
+  ]);
+  await form.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByText("4 files uploaded")).toBeVisible();
+  await expect(tiles(page)).toHaveCount(4);
+  await expect(tiles(page).locator(".content-status")).toHaveText(["New", "New", "New", "New"]);
+  await expect(page.locator('.content-tile[data-kind="video"]')).toHaveCount(1);
+});
+
+test("a chosen folder becomes an album of its name and says how many files it skipped", async ({ page }, testInfo) => {
+  const folder = join(testInfo.outputPath(), "Synthetic rehearsal");
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "one.png"), PNG);
+  writeFileSync(join(folder, "clip.webm"), CLIP);
+  writeFileSync(join(folder, "menu.pdf"), "%PDF-1.4");
+  await mockContent(page, sample());
+  await page.goto("/#/marketing");
+  await page.getByRole("button", { name: "Upload" }).click();
+  const form = page.getByRole("dialog", { name: "Upload photos and videos" });
+  await form.getByLabel("A folder to upload").setInputFiles(folder);
+  await expect(form.getByRole("combobox", { name: "Album" })).toContainText("New album from folder: Synthetic rehearsal");
+  await expect(form.getByText("1 other file skipped")).toBeVisible();
+  await form.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  await expect(albums(page).filter({ hasText: "Synthetic rehearsal" }).locator(".content-album__meta")).toHaveText("2 items");
+});
+
+test("a file over 200 MB fails with its reason while the others finish; Retry failed leaves those alone", async ({ page }) => {
+  const { uploads } = await mockContent(page, sample());
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // A File reports a size without the bytes behind it.
+  await page.addInitScript((size) => {
+    const real = Object.getOwnPropertyDescriptor(Blob.prototype, "size")!;
+    Object.defineProperty(File.prototype, "size", { get(this: File) { return this.name === "huge.png" ? size : real.get!.call(this) as number; } });
+  }, MAX_MEDIA_BYTES + 1);
+  await page.goto("/#/marketing");
+  await page.getByRole("button", { name: "Upload" }).click();
+  const form = page.getByRole("dialog", { name: "Upload photos and videos" });
+  await form.getByLabel("Photos and videos", { exact: true }).setInputFiles([
+    { name: "one.png", mimeType: "image/png", buffer: PNG },
+    { name: "huge.png", mimeType: "image/png", buffer: PNG },
+    { name: "two.png", mimeType: "image/png", buffer: PNG },
+  ]);
+  const files = form.getByRole("list", { name: "Files to upload" }).getByRole("listitem");
+  await form.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(files).toHaveText([/one\.png\s*Done/, /huge\.png\s*Over 200 MB/, /two\.png\s*Done/]);
+  await expect(form.getByText("2 of 3 uploaded")).toBeVisible();
+  await expectNoCrowding(form);
+  await form.getByRole("button", { name: "Retry failed" }).click();
+  await expect(files.nth(1)).toContainText("Over 200 MB");
+  expect(uploads).toEqual(["one.png", "two.png"]);
 });

@@ -10,7 +10,7 @@ import {
   type ContentStatus,
   type ContentStatusChange,
 } from "../../shared/content";
-import { putToStorage } from "./attachments";
+import { putToStorage, uploadStopped } from "./attachments";
 import { query, request } from "./core";
 
 // The content library.
@@ -108,29 +108,34 @@ async function prepareVideo(file: File): Promise<{ variants: Prepared[]; seconds
 }
 
 // Checks the file, prepares its pictures, uploads every piece straight to
-// storage with its signed link, then marks the item ready. `onProgress` hears
-// each step for the per-file progress line.
+// storage with its signed link, then marks the item ready. `onPercent` hears how
+// much of the file is sent; `signal` stops it.
 export async function uploadMedia(
   file: File,
   album: string,
-  onProgress?: (step: "preparing" | "uploading" | "finishing") => void,
+  { onPercent, signal }: { onPercent?: (percent: number) => void; signal?: AbortSignal } = {},
 ) {
   const problem = checkMediaFile(file);
   if (problem) throw new Error(problem);
-  onProgress?.("preparing");
   const { variants, seconds } = isVideoType(file.type) ? await prepareVideo(file) : await preparePhoto(file);
+  if (signal?.aborted) throw uploadStopped();
   const ticket = await contentApi.startUpload({
     album,
     fileName: file.name,
     ...(seconds !== undefined && { seconds }),
     variants: variants.map(({ name, blob, type }) => ({ name, contentType: blob.type || type, size: blob.size })),
   });
-  onProgress?.("uploading");
+  const total = variants.reduce((sum, variant) => sum + variant.blob.size, 0);
+  let sent = 0;
   for (const upload of ticket.uploads) {
-    const variant = variants.find((candidate) => candidate.name === upload.name);
-    await putToStorage(upload.url, upload.headers, variant?.blob);
+    const blob = variants.find((candidate) => candidate.name === upload.name)?.blob;
+    const size = blob?.size ?? 0;
+    await putToStorage(upload.url, upload.headers, blob, {
+      onSent: (bytes) => onPercent?.(Math.min(99, Math.floor(((sent + Math.min(bytes, size)) / Math.max(1, total)) * 100))),
+      signal,
+    });
+    sent += size;
   }
-  onProgress?.("finishing");
   return contentApi.completeUpload(ticket.attachment.id);
 }
 

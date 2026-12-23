@@ -6,6 +6,7 @@ import {
   albumIdOf,
   eventAlbumId,
   GENERAL_ALBUM,
+  GENERAL_ALBUM_NAME,
   isVideoType,
   MAX_MEDIA_BYTES,
   MEDIA_NOT_SUPPORTED,
@@ -191,7 +192,7 @@ export async function listAlbums(db: Db, actor: Actor, env: Partial<Bindings>, n
       return {
         id: albumIdOf(ref),
         kind: ref.kind,
-        name: ref.kind === "general" ? "General" : ref.kind === "event" ? event?.title ?? "Event" : folderNames.get(ref.id) ?? "Folder",
+        name: ref.kind === "general" ? GENERAL_ALBUM_NAME : ref.kind === "event" ? event?.title ?? "Event" : folderNames.get(ref.id) ?? "Folder",
         eventId: ref.kind === "event" ? ref.id : null,
         date: event ? utcToBusinessTime(event.startsAt).date : null,
         count: rows.length,

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { clsx } from "clsx";
-import { CheckCircle2, ChevronLeft, ChevronRight, Download, FolderInput, Image, Image as ImageIcon, Play, Plus, Send, Trash2, Undo2, X } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Download, FolderInput, FolderPlus, Image, Image as ImageIcon, Play, Send, Trash2, Undo2, Upload, X } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
@@ -10,29 +10,29 @@ import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { TrailBackLink } from "../../app/navigation-trail";
-import { Button, EmptyState, ErrorText, FilterBar, FormDrawer, FormField, LoadingSkeleton, PageHeader, UploadDropZone } from "../../components/shared";
-import { Dialog } from "../../components/shared/dialog";
-import { Dropdown } from "../../components/ui/Dropdown";
+import { Button, EmptyState, ErrorText, FilterBar, LoadingSkeleton, PageHeader, UploadDropZone } from "../../components/shared";
+import { confirmDialog, Dialog } from "../../components/shared/dialog";
+import { MoreMenu } from "../../components/shared/record-header";
 import { RoundCheck } from "../../components/ui/round-check";
-import { contentApi, downloadOriginal, uploadMedia } from "../../services/content";
+import { contentApi, downloadOriginal } from "../../services/content";
+import { photosApi } from "../../services/photos";
 import {
-  checkMediaFile,
   albumStatusCount,
   albumTotals,
   contentStatusFilters,
   contentStatusLabels,
-  eventAlbumId,
+  contentUploadAction,
   filterByStatus,
   formatSeconds,
   GENERAL_ALBUM,
   MEDIA_TYPES,
+  parseAlbumId,
   type ContentAlbum,
   type ContentItem,
   type ContentStatus,
 } from "../../../shared/content";
 import { formatBusinessDate } from "../../../shared/time";
-import type { FlowEvent } from "../../../shared/core-records";
-import { EventPicker } from "../events/event-picker";
+import { AlbumChoice, ContentUpload, NewAlbumForm, RenameAlbumForm, type MadeAlbum, type PickedFiles } from "./content-upload";
 import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
 
@@ -40,8 +40,9 @@ import "./content-library.css";
 // their count and a tile per album (General first, then event albums newest
 // first, then folders), every album under every filter; inside an album a grid of photos and videos with a status badge, multi-select with a
 // bar (status, move, download), a lightbox that plays videos and downloads the
-// original, and upload by drag and drop or button. Everyone signed in opens
-// it; only marketing.write sets statuses, moves and deletes.
+// original, and upload by drag and drop or button. Everyone signed in opens it;
+// contentUploadAction uploads and keeps the albums of no event (New album,
+// Rename, Delete an empty one), marketing.write sets statuses, moves and deletes.
 
 const UNDO_MS = 10_000;
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
@@ -115,6 +116,7 @@ export function ContentLibraryPage() {
   const { can } = usePermissions();
   const canManage = can("marketing.write");
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const albumId = params.get("album") ?? "";
   const statusParam = params.get("status") ?? "";
   const status: ContentStatus | "" = (contentStatusFilters as readonly string[]).includes(statusParam) ? (statusParam as ContentStatus) : "";
@@ -124,15 +126,20 @@ export function ContentLibraryPage() {
     expiresAt: (list) => list.find((item) => item.urlsExpireAt)?.urlsExpireAt ?? undefined,
   });
   const album = albums.data?.find((entry) => entry.id === albumId);
+  const albumRef = parseAlbumId(albumId);
+  const folderId = albumRef?.kind === "folder" ? albumRef.id : "";
   const [selected, setSelected] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const canUpload = can(contentUploadAction);
+  // The upload form, with the files dropped on the page or chosen in New album
+  // (which uploads them at once, into the album it made: `start`).
+  const [upload, setUpload] = useState<{ picked: PickedFiles[]; start?: MadeAlbum } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [moving, setMoving] = useState(false);
   const [undo, setUndo] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Files dropped on the album open the upload form with them listed.
-  const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
   const lastPicked = useRef<string | null>(null);
 
   const shown = useMemo(() => filterByStatus(items.data ?? [], status), [items.data, status]);
@@ -148,9 +155,6 @@ export function ContentLibraryPage() {
     setSelected([]);
     lastPicked.current = null;
   }, [albumId]);
-  useEffect(() => {
-    if (pendingFiles) setUploadOpen(true);
-  }, [pendingFiles]);
   useEffect(() => {
     if (!undo) return;
     const timer = window.setTimeout(() => setUndo(null), UNDO_MS);
@@ -214,6 +218,20 @@ export function ContentLibraryPage() {
       for (const id of ids) await contentApi.restore(id);
       reload();
     });
+  const removeAlbum = async (id: string, name: string) => {
+    const ok = await confirmDialog({
+      title: <T id="content.delete-album.title" values={{ name }}>{"Delete the album {name}?"}</T>,
+      body: <T id="content.delete-album.body">It is empty, so no photos or videos are deleted.</T>,
+      confirmLabel: <T id="content.delete-album.confirm">Delete album</T>,
+      tone: "danger",
+    });
+    if (!ok) return;
+    await run(async () => {
+      await photosApi.deleteFolder(id);
+      navigate(`/marketing${status ? `?status=${status}` : ""}`, { replace: true });
+      albums.reload();
+    });
+  };
   // A click toggles one item; shift-click selects the range from the last one.
   const toggle = (id: string, event?: MouseEvent) => {
     const from = lastPicked.current;
@@ -304,9 +322,12 @@ export function ContentLibraryPage() {
 
   const grid = (
     <>
-      <UploadDropZone className="content-drop" label="Upload photos and videos to this album" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
-        prompt={<T id="content.drop.prompt">Drop photos or videos here, or choose files</T>}
-        onFiles={(files) => files.length > 0 && setPendingFiles(files)} />
+      {canUpload && (
+        <UploadDropZone className="content-drop" label="Upload photos and videos to this album" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
+          prompt={<T id="content.drop.prompt">Drop photos or videos here, or choose files</T>}
+          onFiles={(files) => files.length > 0 && setUpload({ picked: [{ files }] })}
+          onFolder={({ name, files }) => setUpload({ picked: [{ files, folder: name }] })} />
+      )}
       {picked.length > 0 && (
         <div className="bulk-bar content-bulk" role="region" aria-label="Selected items">
           <strong><Plural id="content.selected" count={picked.length} one="{count} selected" other="{count} selected" /></strong>
@@ -328,7 +349,8 @@ export function ContentLibraryPage() {
         </div>
       )}
       {items.loading && !items.data ? <LoadingSkeleton /> : shown.length === 0 ? (
-        <EmptyState icon={Image} title={status ? <NothingYet status={status} /> : <T id="content.empty.title">No photos or videos yet.</T>} />
+        <EmptyState icon={Image} title={status ? <NothingYet status={status} /> : <T id="content.empty.title">No photos or videos yet.</T>}
+          action={!status && canUpload ? { label: <T id="content.empty.upload">Upload</T>, onClick: () => setUpload({ picked: [] }) } : undefined} />
       ) : (
         <ul className="content-grid" aria-label="Photos and videos">
           {shown.map((item) => (
@@ -359,7 +381,21 @@ export function ContentLibraryPage() {
       <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow} foldAll={false}>
         {/* The tab's note on Marketing › Notes, its designs on Overview. */}
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="content" /></LayoutItem>
-        <Button onClick={() => setUploadOpen(true)}><Plus size={16} /><T id="content.page.upload">Upload</T></Button>
+        {canUpload && !inAlbum && (
+          <Button variant="outline" onClick={() => setCreating(true)}><FolderPlus size={16} /><T id="content.page.new-album">New album</T></Button>
+        )}
+        {canUpload && <Button onClick={() => setUpload({ picked: [] })}><Upload size={16} /><T id="content.page.upload">Upload</T></Button>}
+        {canUpload && folderId && album && (
+          <LayoutItem id="record-header.more" name="More">
+            <MoreMenu items={[
+              { id: "rename", text: "Rename album", label: <T id="content.album.rename">Rename album</T>, onSelect: () => setRenaming(true) },
+              {
+                id: "delete", kind: "destructive", text: "Delete album", label: <T id="content.album.delete">Delete album</T>,
+                disabled: album.count > 0, hint: "Only an empty album can be deleted.", onSelect: () => removeAlbum(folderId, album.name),
+              },
+            ]} />
+          </LayoutItem>
+        )}
       </PageHeader>
       <ErrorText message={error} />
       <ErrorText message={albums.error} />
@@ -436,114 +472,26 @@ export function ContentLibraryPage() {
           <button type="button" aria-label="Dismiss" className="undo-toast__close" onClick={() => setUndo(null)}><X size={14} /></button>
         </div>
       )}
-      {uploadOpen && (
-        <ContentUpload albums={albums.data ?? []} album={albumId || GENERAL_ALBUM} files={pendingFiles ?? []}
-          onClose={() => { setUploadOpen(false); setPendingFiles(null); }} onSaved={reload} />
+      {upload && (
+        <ContentUpload albums={albums.data ?? []} album={albumId || GENERAL_ALBUM} picked={upload.picked} start={upload.start}
+          onClose={() => setUpload(null)} onSaved={reload} />
+      )}
+      {creating && (
+        <NewAlbumForm albums={albums.data ?? []} onClose={() => setCreating(false)}
+          onCreated={(made, picked) => {
+            setCreating(false);
+            albums.reload();
+            if (picked.length) setUpload({ picked, start: made });
+          }} />
+      )}
+      {renaming && folderId && album && (
+        <RenameAlbumForm album={album} folderId={folderId} albums={albums.data ?? []} onClose={() => setRenaming(false)} onSaved={reload} />
       )}
       {moving && (
         <MoveDialog albums={albums.data ?? []} count={picked.length} busy={busy} error={error}
           onClose={() => setMoving(false)} onMove={(target) => void move(picked, target)} />
       )}
     </>
-  );
-}
-
-// The album choices for uploads and moves: General, the folders and the event
-// albums that exist, or any other event through the picker.
-function AlbumChoice({ albums, value, onChange }: { albums: ContentAlbum[]; value: string; onChange: (album: string) => void }) {
-  const [other, setOther] = useState(false);
-  const [event, setEvent] = useState<FlowEvent | null>(null);
-  const listed = albums.some((album) => album.id === value);
-  return (
-    <>
-      <FormField label={<T id="content.upload.album">Album</T>}>
-        <Dropdown aria-label="Album" value={other || !listed ? "other" : value}
-          onValueChange={(next) => {
-            if (next === "other") { setOther(true); if (event) onChange(eventAlbumId(event.id)); }
-            else { setOther(false); onChange(next); }
-          }}>
-          {albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}
-          <option value="other">Another event…</option>
-        </Dropdown>
-      </FormField>
-      {(other || !listed) && (
-        <EventPicker value={event} onChange={(next) => { setEvent(next); if (next) onChange(eventAlbumId(next.id)); }} />
-      )}
-    </>
-  );
-}
-
-type FileState = { file: File; state: "queued" | "preparing" | "uploading" | "finishing" | "done" | "failed"; error?: string };
-
-// Upload: picks the album, takes several files, refuses any over 200 MB with
-// a clear message and shows each file's progress.
-function ContentUpload({ albums, album: start, files: startFiles, onClose, onSaved }: {
-  albums: ContentAlbum[]; album: string; files: File[]; onClose: () => void; onSaved: () => void;
-}) {
-  const [album, setAlbum] = useState(start);
-  const [files, setFiles] = useState<FileState[]>(() => startFiles.map((file) => ({ file, state: "queued" })));
-  const [refused, setRefused] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const add = (picked: File[]) => {
-    const problems = picked.map((file) => ({ file, problem: checkMediaFile(file) })).filter((entry) => entry.problem);
-    setRefused(problems.map((entry) => `${entry.file.name}: ${entry.problem}`).join(" "));
-    setFiles((now) => [...now, ...picked.filter((file) => !checkMediaFile(file)).map((file) => ({ file, state: "queued" as const }))]);
-  };
-  const submit = async () => {
-    if (!files.some((entry) => entry.state === "queued" || entry.state === "failed")) {
-      setError("Choose at least one photo or video.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    let failed = 0;
-    for (const [i, entry] of files.entries()) {
-      if (entry.state === "done") continue;
-      const set = (state: FileState["state"], problem?: string) =>
-        setFiles((now) => now.map((item, j) => (j === i ? { ...item, state, error: problem } : item)));
-      try {
-        await uploadMedia(entry.file, album, (step) => set(step));
-        set("done");
-      } catch (cause) {
-        failed += 1;
-        set("failed", message(cause));
-      }
-    }
-    setBusy(false);
-    onSaved();
-    if (failed) setError(`${failed} ${failed === 1 ? "file" : "files"} couldn't be uploaded. Fix the problem and press Upload again.`);
-    else onClose();
-  };
-  return (
-    <FormDrawer onClose={onClose} onSubmit={submit} error={error} saving={busy}
-      title={<T id="content.upload.title">Upload photos and videos</T>}
-      description={<T id="content.upload.description">JPEG, PNG, WebP, HEIC, MP4, MOV or WebM, up to 200 MB each. Originals are kept at full size.</T>}
-      saveLabel={<T id="content.upload.upload">Upload</T>} cancelLabel={<T id="content.upload.cancel">Cancel</T>}>
-      <AlbumChoice albums={albums} value={album} onChange={setAlbum} />
-      <UploadDropZone label="Photos and videos" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
-        prompt={<T id="content.upload.choose">Choose or drop photos and videos</T>} onFiles={add} />
-      {refused && <p role="alert" className="error-message">{refused}</p>}
-      {files.length > 0 && (
-        <ul className="content-upload__files" aria-label="Files to upload">
-          {files.map((entry, i) => (
-            <li key={`${entry.file.name}-${i}`} data-state={entry.state}>
-              <span className="content-upload__name">{entry.file.name}</span>
-              <span className="content-upload__state">
-                {entry.state === "queued" ? <T id="content.upload.state-queued">Waiting</T>
-                  : entry.state === "done" ? <T id="content.upload.state-done">Done</T>
-                  : entry.state === "failed" ? entry.error ?? <T id="content.upload.state-failed">Failed</T>
-                  : <T id="content.upload.state-uploading">Uploading…</T>}
-              </span>
-              {!busy && entry.state !== "done" && (
-                <button type="button" className="content-upload__remove" aria-label={`Remove ${entry.file.name}`}
-                  onClick={() => setFiles((now) => now.filter((_, j) => j !== i))}><X size={12} /></button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </FormDrawer>
   );
 }
 

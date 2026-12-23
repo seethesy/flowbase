@@ -508,6 +508,8 @@ export const liveEditRenames: LiveEditRenames = {
       "content.album.videos.one",
       "content.album.videos.other",
       "content.albums.hint",
+      // An uploading file shows its percent.
+      "content.upload.state-uploading",
       "documents.page.no-file-hint",
       "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint",
       "events.event-notes.empty-hint",
