@@ -105,10 +105,11 @@ describe("revenue, cost and profit on the Financials card", () => {
     const complete = await screen.findByRole("checkbox", { name: "Costs complete" });
     expect(complete).not.toBeChecked();
     expect(box("cost")).toHaveTextContent("Reports count this event's profit once every cost is in.");
+    // The box shows the click at once, not when the card is drawn again.
     fireEvent.click(complete);
-    await waitFor(() => expect(complete).toBeChecked());
+    expect(complete).toBeChecked();
     fireEvent.click(complete);
-    await waitFor(() => expect(complete).not.toBeChecked());
+    expect(complete).not.toBeChecked();
     await waitFor(() => expect(sent.map((call) => [call.method, call.path, call.body])).toEqual([
       ["PUT", "/financials/costs-complete", { costsComplete: true }], ["PUT", "/financials/costs-complete", { costsComplete: false }],
     ]));
