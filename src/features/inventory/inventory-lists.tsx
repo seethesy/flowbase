@@ -4,7 +4,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Carrot, Layers, MapPin, Package, Plus, Wine } from "lucide-react";
+import { Carrot, Layers, Package, Plus, Wine } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   barCategories,
@@ -28,7 +28,7 @@ import {
   ErrorText,
   SelectionDropdown,
 } from "../../components/shared";
-import { SetVendor } from "./inventory-bulk";
+import { ChangeLocation, SetVendor } from "./inventory-bulk";
 import { ItemForm } from "./inventory-item-form";
 import { useListLabels } from "../common/list-fields";
 import {
@@ -231,8 +231,8 @@ function classificationColumns(
 // hand (the total; the item page shows each location), Par, Stock, Storage,
 // Vendor, Unit cost, how it's bought, Last counted and Last counted by, then the
 // item's other stored fields. On hand comes from counts and Unit cost
-// from receiving, so neither is edited here. Bulk: Move to storage and Set vendor
-// (stocked items), Delete (reserved items are skipped).
+// from receiving, so neither is edited here. Bulk: Change Location, Set vendor
+// (consumables), Delete (reserved items are skipped).
 export function InventoryList() {
   const navigate = useNavigate();
   const { actor, can } = usePermissions();
@@ -316,7 +316,7 @@ export function InventoryList() {
     {
       id: "storage",
       header: "Location",
-      accessorFn: (item) => item.consumable?.storageSectionName ?? item.stock.map((level) => level.sectionName).join(", "),
+      accessorFn: locationOf,
       meta: { edit: "select", canEdit: consumableEdit, editValue: (item) => item.consumable?.storageSectionId ?? "",
         editOptions: [{ value: "", label: "None" }, ...(storage.data ?? []).map((section) => ({ value: section.id, label: section.name }))],
         onEdit: (item, value) => save(item, "consumable.storageSectionId", value) },
@@ -366,10 +366,9 @@ export function InventoryList() {
     rowId: (row: InventoryItem) => row.id,
     ...deletable,
     actions: can("inventory.write")
-      ? (ids: string[], clear: () => void) => <>
-        <SelectionDropdown icon={MapPin} label={<T id="inventory-lists.inventory-list.move-to-storage">Move to Storage</T>}
-          options={(storage.data ?? []).map((section) => ({ value: section.id, label: section.name }))}
-          onChoose={(next) => void bulk(ids, clear, "consumable.storageSectionId", next)} />
+      ? (ids: string[], clear: () => void, fail: (reason: string) => void) => <>
+        <ChangeLocation kind="location" items={data} ids={ids} fail={fail}
+          onMoved={(skipped) => { setBulkError(skipped); clear(); items.reload(); }} />
         <SetVendor onSet={(name) => bulk(ids, clear, "consumable.preferredVendor", name)} />
       </>
       : undefined,
@@ -453,6 +452,9 @@ export function InventoryList() {
   );
 }
 
+// Where an item is kept: a consumable's own location, else wherever its stock is.
+const locationOf = (item: InventoryItem) =>
+  item.consumable?.storageSectionName ?? [...new Set(item.stock.map((level) => level.sectionName))].join(", ");
 const vendorOf = (item: InventoryItem) => item.consumable?.preferredVendor || item.rental?.vendorName || "";
 
 // The kitchen ingredient catalog: the Kitchen Ingredients
@@ -581,7 +583,7 @@ export function IngredientList() {
       cell: ({ row }) => <IngredientStockPill item={row.original} />,
     },
   ];
-  // Bulk on the Kitchen › Ingredients tab: Move to storage, Set vendor.
+  // Bulk on the Kitchen › Ingredients tab: Change Location, Set vendor.
   const applyBulk = (ids: string[], clear: () => void) => async (field: string, value: string) => {
     setBulkError("");
     const failed: string[] = [];
@@ -673,10 +675,9 @@ export function IngredientList() {
               rowId: (row) => row.id,
               ...deletable,
               actions: can("recipes.write")
-                ? (ids, clear) => <>
-                  <SelectionDropdown icon={MapPin} label={<T id="inventory-lists.inventory-list.move-to-storage">Move to Storage</T>}
-                    options={(storageSections.data ?? []).map((section) => ({ value: section.id, label: section.name }))}
-                    onChoose={(next) => void applyBulk(ids, clear)("consumable.storageSectionId", next)} />
+                ? (ids, clear, fail) => <>
+                  <ChangeLocation kind="storage" items={data} ids={ids} fail={fail}
+                    onMoved={(skipped) => { setBulkError(skipped); clear(); items.reload(); }} />
                   <SetVendor onSet={(name) => applyBulk(ids, clear)("consumable.preferredVendor", name)} />
                 </>
                 : undefined,
@@ -704,8 +705,8 @@ export function IngredientList() {
 }
 
 // Bar stock: the Bar Inventory list, counted, flagged below
-// par and costed like ingredients. Bar stock is kept at locations, but no bar
-// screen shows them.
+// par and costed like ingredients. Bar stock is kept at locations, which no bar
+// screen shows unless Columns turns Location on here.
 export function BarList() {
   const searchNameOrBrandPlaceholder = useCopy("inventory-lists.bar-list.search-name-or-brand.placeholder", "Search name or brand…");
   const distributorPlaceholder = useCopy("inventory-lists.bar-list.distributor.placeholder", "Distributor");
@@ -859,8 +860,9 @@ export function BarList() {
       accessorFn: (item) => stockLabel(stockState(item)),
       cell: ({ row }) => <StockPill state={stockState(row.original)} />,
     },
+    { id: "storage", header: "Location", accessorFn: locationOf, meta: { defaultHidden: true } },
   ];
-  // Bulk: Set tier.
+  // Bulk: Change Location, Set tier.
   const [bulkError, setBulkError] = useState("");
   const setTiers = async (ids: string[], clear: () => void, value: string) => {
     setBulkError("");
@@ -952,9 +954,13 @@ export function BarList() {
               rowId: (row) => row.id,
               ...deletable,
               actions: can("inventory.write")
-                ? (ids, clear) => <SelectionDropdown icon={Layers} label={<T id="inventory-lists.bar-list.set-tier">Set Tier</T>}
-                  options={barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))}
-                  onChoose={(next) => void setTiers(ids, clear, next)} />
+                ? (ids, clear, fail) => <>
+                  <ChangeLocation kind="location" items={data} ids={ids} fail={fail}
+                    onMoved={(skipped) => { setBulkError(skipped); clear(); items.reload(); }} />
+                  <SelectionDropdown icon={Layers} label={<T id="inventory-lists.bar-list.set-tier">Set Tier</T>}
+                    options={barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))}
+                    onChoose={(next) => void setTiers(ids, clear, next)} />
+                </>
                 : undefined,
             }}
             data={data}

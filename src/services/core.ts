@@ -46,6 +46,8 @@ import {
   type MovementInput,
   type SectionKind,
   type TransferInput,
+  locationChangeResultSchema,
+  type LocationChange,
   type InventoryList,
 } from "../../shared/inventory";
 import {
@@ -356,6 +358,9 @@ export const inventoryApi = {
     ),
   transfer: (id: string, input: TransferInput) =>
     request(itemSchema, at("inventory/items", id, "transfers"), "POST", input),
+  // Several items' stock to one location, whatever places it is in.
+  changeLocation: (itemIds: string[], sectionId: string) =>
+    request(locationChangeResultSchema, "/api/inventory/items/location", "POST", { itemIds, sectionId } satisfies LocationChange),
   count: (id: string, input: CountInput) =>
     request(itemSchema, at("inventory/items", id, "counts"), "POST", input),
   movements: (id: string, cursor?: string) =>

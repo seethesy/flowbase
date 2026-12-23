@@ -90,6 +90,7 @@ import {
   stockCountSummarySchema,
   inventoryCategorySchema,
   inventoryTypeSchema,
+  locationChangeResultSchema,
 } from "../../shared/inventory";
 import {
   leadSchema,
@@ -335,6 +336,7 @@ export function responseSchema(
       : inventoryCategorySchema;
     if (id === "types") return inventoryTypeSchema;
     if (id === "items" && action === "changes") return inventoryChangeResultSchema;
+    if (id === "items" && action === "location") return locationChangeResultSchema;
     if (id === "items" && action === "pending") return pendingInventoryChangeSchema.array();
     if (id === "sections")
       return !action && method === "GET"

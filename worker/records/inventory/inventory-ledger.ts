@@ -18,6 +18,7 @@ import {
   inventoryRentalDetails,
   inventoryStock,
   stockMovements,
+  users,
 } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -220,7 +221,7 @@ export async function listMovements(
   page: PageRequest = {},
 ): Promise<Page<StockMovement>> {
   await findItem(db, itemId);
-  type Row = { movement: typeof stockMovements.$inferSelect; sectionName: string };
+  type Row = { movement: typeof stockMovements.$inferSelect; sectionName: string; createdByName: string | null };
   const paging = keyset<Row>(
     [
       { column: stockMovements.createdAt, type: "timestamp", desc: true, of: (row) => row.movement.createdAt },
@@ -230,12 +231,13 @@ export async function listMovements(
     page,
   );
   const rows = await db
-    .select({ movement: stockMovements, sectionName: inventoryLocations.name })
+    .select({ movement: stockMovements, sectionName: inventoryLocations.name, createdByName: users.name })
     .from(stockMovements)
     .innerJoin(
       inventoryLocations,
       eq(stockMovements.sectionId, inventoryLocations.id),
     )
+    .leftJoin(users, eq(users.id, stockMovements.createdBy))
     .where(and(eq(stockMovements.itemId, itemId), paging.where))
     .orderBy(...paging.orderBy)
     .limit(paging.limit);
@@ -256,7 +258,7 @@ export async function listMovements(
       list.push(correction.id);
       correctedBy.set(correction.correctsId, list);
     }
-    return kept.map(({ movement: m, sectionName }) => ({
+    return kept.map(({ movement: m, sectionName, createdByName }) => ({
       id: m.id,
       itemId: m.itemId,
       sectionId: m.sectionId,
@@ -270,6 +272,7 @@ export async function listMovements(
       correctedBy: correctedBy.get(m.id) ?? [],
       link: m.linkType && m.linkId ? { type: m.linkType, id: m.linkId } : null,
       createdBy: m.createdBy,
+      createdByName,
       createdAt: m.createdAt.toISOString(),
     }));
   });

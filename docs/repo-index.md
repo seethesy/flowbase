@@ -44,10 +44,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/inventory/`: approval-queue, associated-items-section, inventory-bulk, inventory-categories, inventory-detail, inventory-glance, inventory-histories, inventory-includes, inventory-item-classification, inventory-item-consumable, inventory-item-edit, inventory-item-form-parts, inventory-item-form, inventory-item-input, inventory-item-rental, inventory-item-service, inventory-labels, inventory-lists, inventory-order, inventory-planning, inventory-screen, inventory-sections, inventory-stock-forms, inventory, order-lists, purchasing, stock-counts, vendor-handles, vendors
 - `worker/routes/inventory/`: approvals, drink-packages, food-packages, inventory, order-lists, vendors
-- `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, food-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
+- `worker/records/inventory/`: allocations, approvals, associated-items, catalog, change-location, drink-packages, food-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
-- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (18)
+- Tests: `tests/inventory/` (15), `tests/db/inventory/` (15), `tests/e2e/inventory/` (19)
 
 ### kitchen
 

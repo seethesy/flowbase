@@ -726,7 +726,7 @@ export const layoutTables: Record<string, LayoutTable> = {
     title: "Bar",
     source: "inventory",
     locked: [],
-    code: ["brand", "categoryId", "typeId", "container", "pack", "purchase", "packCount", "eachSize", "eachUnit", "distributor", "cost", "onHand"],
+    code: ["brand", "categoryId", "typeId", "container", "pack", "purchase", "packCount", "eachSize", "eachUnit", "distributor", "cost", "onHand", "storage"],
     deletable: "inventory_item",
   },
   // Every other data table, so an Admin can resize its columns.

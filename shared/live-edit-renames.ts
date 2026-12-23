@@ -192,7 +192,6 @@ export const liveEditRenames: LiveEditRenames = {
     "content.selected.one": "shared.table-selection.selected.one",
     "content.selected.other": "shared.table-selection.selected.other",
     "kitchen-screen.bulk.set-vendor": "inventory-lists.bulk-vendor.set-vendor",
-    "kitchen-screen.bulk.move-to-storage": "inventory-lists.inventory-list.move-to-storage",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -212,6 +211,9 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Change Location moves the selected items of every inventory list.
+      "inventory-lists.inventory-list.move-to-storage",
+      "kitchen-screen.bulk.move-to-storage",
       // The lead tables' selection has a Salespeople panel with no button to save.
       "leads.inbox.assign-selected",
       "leads.inbox.assign-selected-to",

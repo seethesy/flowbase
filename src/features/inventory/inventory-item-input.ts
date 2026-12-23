@@ -144,13 +144,15 @@ export type ItemFormState = {
   // consumable's hidden cost is left alone.
   rentalCostsVisible: boolean;
   costHidden: boolean;
+  // Where a saved bar item is kept. The form doesn't show it, so a save sends
+  // it back as it was.
+  barSectionId?: string | null;
 };
 
 export function buildItemInput(state: ItemFormState): ItemInput {
   const { kind, subtype, fields, includes, addons, quoted, rentalCostsVisible } = state;
   const isBar = kind === "consumable" && subtype === "bar";
-  // Bar stock has no storage on screen.
-  const storageSectionId = isBar ? "" : fields.storageSectionId;
+  const storageSectionId = isBar ? state.barSectionId : fields.storageSectionId;
   const ratioQuantity = toNumber(fields.ratioQuantity);
   return {
     kind,

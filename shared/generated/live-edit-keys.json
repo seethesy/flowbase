@@ -2313,6 +2313,7 @@
     "inventory-histories.cost-history.was": [],
     "inventory-histories.cost-history.when": [],
     "inventory-histories.movement-history.actions": [],
+    "inventory-histories.movement-history.by": [],
     "inventory-histories.movement-history.change": [],
     "inventory-histories.movement-history.correct": [],
     "inventory-histories.movement-history.corrected": [],
@@ -2459,6 +2460,35 @@
     "inventory-lists.bulk-vendor.set": [],
     "inventory-lists.bulk-vendor.set-vendor": [],
     "inventory-lists.bulk-vendor.vendor-name.placeholder": [],
+    "inventory-lists.change-location.already": [
+      "location"
+    ],
+    "inventory-lists.change-location.change-location": [],
+    "inventory-lists.change-location.items.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.items.other": [
+      "count"
+    ],
+    "inventory-lists.change-location.move": [],
+    "inventory-lists.change-location.moved": [
+      "location"
+    ],
+    "inventory-lists.change-location.question.one": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.question.other": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.scattered-item": [],
+    "inventory-lists.change-location.scattered.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.scattered.other": [
+      "count"
+    ],
     "inventory-lists.ingredient-list.below-par": [],
     "inventory-lists.ingredient-list.below-par-only": [],
     "inventory-lists.ingredient-list.empty": [],
@@ -2474,7 +2504,6 @@
     "inventory-lists.inventory-list.click-a-cell-to-edit": [],
     "inventory-lists.inventory-list.empty": [],
     "inventory-lists.inventory-list.items-3": [],
-    "inventory-lists.inventory-list.move-to-storage": [],
     "inventory-lists.inventory-list.new-item": [],
     "inventory-lists.inventory-list.rental": [],
     "inventory-lists.inventory-list.show-archived": [],
