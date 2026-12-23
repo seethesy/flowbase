@@ -19,6 +19,8 @@ const withoutAddresses = (text: string) => text.replace(/\b(?:https?:\/\/|www\.)
 
 type Found = { where: string; text: string };
 function namesIn(path: string, source: string): Found[] {
+  // Reading a file's strings is slow, and most files don't have the name at all.
+  if (!written.test(source)) return [];
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const found: Found[] = [];
   const visit = (node: ts.Node) => {
