@@ -572,7 +572,15 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
         made = leadDraftOf(updated);
         void queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
       } else if (event.data) {
-        const typed = rebased(next, base, eventDraftOf(event.data));
+        const current = eventDraftOf(event.data);
+        const typed = rebased(next, base, current);
+        // The value changed here was changed elsewhere too: show the current one.
+        if (!typed) {
+          saved.current = JSON.stringify(current);
+          setDraft(current);
+          onError("This event changed since you opened it, so your change wasn't saved. The details now show the current version: make your change again.");
+          return;
+        }
         const updated = await eventsApi.update(eventId ?? "", {
           ...typed,
           clientId: typed.clientId || null,

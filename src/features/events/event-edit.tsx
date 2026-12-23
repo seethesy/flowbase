@@ -47,7 +47,7 @@ const openOn = (event: FlowEvent): OpenEdit => ({ base: event, draft: editDraftO
 
 // The values kept as they were follow the event when a card of the page saves
 // it; what was typed stays. Null when a value typed over has changed too.
-const rebased = <D extends object>(draft: D, from: D, to: D): D | null => {
+export const rebased = <D extends object>(draft: D, from: D, to: D): D | null => {
   const keys = Object.keys({ ...to, ...draft }) as (keyof D)[];
   if (keys.some((key) => !same(draft[key], from[key]) && !same(from[key], to[key]) && !same(draft[key], to[key]))) return null;
   return Object.fromEntries(keys.map((key) => [key, same(draft[key], from[key]) ? to[key] : draft[key]])) as D;
