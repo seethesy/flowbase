@@ -21,17 +21,20 @@ import { useResource } from "../../../app/useResource";
 import { Button, ConfirmationDialog, ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { Dialog } from "../../../components/shared/dialog";
 import { TimeInput } from "../../../components/shared/time-input";
+import { isStale } from "../../../components/stale-reload";
 import { usePhone } from "../../../components/shared/use-phone";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { allPages, eventsApi, venuesApi } from "../../../services/core";
 import { attachmentsApi } from "../../../services/attachments";
 import { leadsApi } from "../../../services/leads";
-import { leadDraftOf, leadInputOf } from "../lead-draft";
+import { leadChangesOf, leadDraftOf } from "../lead-draft";
 import { uploadPhoto } from "../../../services/photos";
 import { proposalsApi, uploadProposalVersion } from "../../../services/proposals";
 import { useUploadError } from "../../common/upload-error";
 import { ListSelect } from "../../common/list-fields";
+import { withVenue } from "../../common/record-boxes";
 import { EventClientInput } from "../../events/event-client-input";
+import { rebased } from "../../events/event-edit";
 import { countOf, draftOf, type EventDraft } from "../../events/event-form";
 import { DownloadMenu } from "../../documents/export/download-menu";
 import { saveBlob } from "../../documents/export/download";
@@ -551,25 +554,30 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
     saved.current = latest;
     setDraft(loaded);
   }
-  // Writes the lead or the event when the draft differs from what was saved.
+  // Writes the lead or the event when the draft differs from what was saved: only
+  // what was typed, so a value changed elsewhere meanwhile stays.
   const commit = async (next: EventDraft) => {
     if (!loaded || JSON.stringify(next) === saved.current) return;
     if (leadId ? !next.title.trim() : !next.title.trim() || !next.date || !next.startTime)
       return onError(leadId ? "The event's name is required." : "The event's name, date and start time are required.");
+    const base = JSON.parse(saved.current) as EventDraft;
+    const changes = leadId ? leadChangesOf(base, next) : null;
+    if (leadId && !changes) return;
     setSaving(true);
     try {
       let made: EventDraft;
-      if (leadId) {
-        const updated = await leadsApi.update(leadId, leadInputOf(next));
+      if (leadId && changes) {
+        const updated = await leadsApi.update(leadId, changes);
         lead.replace(updated);
         made = leadDraftOf(updated);
         void queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
       } else if (event.data) {
+        const typed = rebased(next, base, eventDraftOf(event.data));
         const updated = await eventsApi.update(eventId ?? "", {
-          ...next,
-          clientId: next.clientId || null,
-          guestCount: countOf(next.guestCount),
-          servingsCount: countOf(next.servingsCount),
+          ...typed,
+          clientId: typed.clientId || null,
+          guestCount: countOf(typed.guestCount),
+          servingsCount: countOf(typed.servingsCount),
           updatedAt: event.data.updatedAt,
         });
         event.replace(updated);
@@ -582,6 +590,16 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
       await onEventSaved();
     } catch (cause) {
       onError((cause as Error).message);
+      // The value changed here was changed elsewhere too: show the current one.
+      if (leadId && isStale(cause)) {
+        const current = await leadsApi.get(leadId).catch(() => null);
+        if (current) {
+          lead.replace(current);
+          saved.current = JSON.stringify(leadDraftOf(current));
+          setDraft(leadDraftOf(current));
+          onError("This lead changed since you opened it, so your change wasn't saved. The details now show the current version: make your change again.");
+        }
+      }
     } finally {
       setSaving(false);
     }
@@ -605,7 +623,11 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
       case "location":
         return (
           <span className="info-item-inputs">
-            <Dropdown aria-label="Venue" value={draft.venueId ?? ""} disabled={disabled} onChange={(change) => set({ venueId: change.target.value || null }, true)}>
+            <Dropdown aria-label="Venue" value={draft.venueId ?? ""} disabled={disabled} onChange={(change) => {
+              // Its address comes along, as on the lead's and the event's page.
+              const picked = withVenue({ venueId: draft.venueId ?? "", address: draft.address ?? "" }, change.target.value, venues.data ?? []);
+              set({ venueId: picked.venueId || null, address: picked.address }, true);
+            }}>
               <option value="">No venue (use the address)</option>
               {(venues.data ?? []).map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
             </Dropdown>
