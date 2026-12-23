@@ -679,14 +679,13 @@ export async function createEvent(
 
 // `clientContact` changes the client's record and `leadContact` who inquired, in
 // the same save. An edit that comes from the event's lead (`fromLead`) isn't
-// written back to it; `dated` says it names the date, so one with no date yet
-// has it now.
+// written back to it.
 export async function updateEvent(
   db: Db,
   actor: Actor,
   id: string,
-  input: EventInput & Partial<Version> & Pick<z.output<typeof eventUpdateSchema>, "clientContact" | "leadContact">,
-  { fromLead = false, dated = false }: { fromLead?: boolean; dated?: boolean } = {},
+  input: EventInput & Partial<Version> & Pick<z.output<typeof eventUpdateSchema>, "clientContact" | "leadContact" | "dated">,
+  { fromLead = false }: { fromLead?: boolean } = {},
 ): Promise<FlowEvent> {
   // input.status is ignored here: status changes go through overrideEventStatus.
   // So is input.eventNotes: an event's notes are changed in the notes store.
@@ -715,9 +714,9 @@ export async function updateEvent(
         ...values,
         internal,
         address: resolved.address,
-        // A record with no date yet keeps that until its date or start
-        // time is changed.
-        dateTbd: current.dateTbd && !dated && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
+        // A record with no date yet keeps that until it is given one; a new
+        // start time alone gives none.
+        dateTbd: current.dateTbd && !input.dated && input.date === utcToBusinessTime(current.startsAt).date,
       })
       .where(eq(events.id, id));
     // The lead it was made from has the same details, saved together.

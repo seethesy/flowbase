@@ -409,6 +409,30 @@ describe("details a lead and its event share", () => {
     expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: event.date, dateTbd: false });
   });
 
+  it("a start time alone gives an event with no date yet no date, from its lead's page or its own", async () => {
+    const { lead, id, event } = await pair({ eventDate: null });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { eventTime: "17:30", was: { eventTime: null } });
+    const timed = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    expect(timed).toMatchObject({ date: event.date, startTime: "17:30", dateTbd: true });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: null, startTime: "17:30" });
+    // The list sends the event's date back as it is.
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(timed, { startTime: "18:00" }));
+    const retimed = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    expect(retimed).toMatchObject({ startTime: "18:00", dateTbd: true });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: null, startTime: "18:00" });
+    // The event page says when the date was filled in, with the stand-in date too.
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(retimed, { dated: true }));
+    expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: event.date, dateTbd: false });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: event.date, startTime: "18:00" });
+  });
+
+  it("another date is the date of an event with none yet, and its lead's", async () => {
+    const { lead, id, event } = await pair({ eventDate: null });
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(event, { date: "2027-05-02" }));
+    expect(await admin.send<FlowEvent>("GET", `/api/events/${id}`)).toMatchObject({ date: "2027-05-02", dateTbd: false });
+    expect(await leadRow(lead.id)).toMatchObject({ eventDate: "2027-05-02" });
+  });
+
   it("writes the guests and address of the proposal's mapping on the lead too, when the event is made", async () => {
     const lead = await newLead();
     const { proposal } = await sentProposal(lead);

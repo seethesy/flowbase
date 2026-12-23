@@ -312,6 +312,7 @@ export async function writeLeadToEvent(tx: DbLike, actor: Actor, leadId: string,
     status: event.status,
     ...changes,
     updatedAt: event.updatedAt,
-  }, { fromLead: true, dated: changes.date !== undefined });
+  }, { fromLead: true });
   await syncBeoAfterEdit(db, actor, row.id);
 }
+    dated: changes.date !== undefined,

@@ -153,6 +153,8 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     return eventsApi.update(event.id, {
       ...values,
       date: draft.date || base.date,
+      // The date box was filled in, with the stand-in date too.
+      ...(base.dateTbd && draft.date && { dated: true }),
       clientId: internal ? null : draft.clientId || null,
       pocContactId: internal ? null : draft.pocContactId ?? null,
       guestCount: countOf(draft.guestCount),
