@@ -166,7 +166,7 @@ function OneProposalPage({ id }: { id: string }) {
       <PageGrid pageKey="proposals.detail"
         record={{ source: "proposals", id: p.id, row: p as unknown as Record<string, unknown> }}
         blockIds={["at-a-glance", "notes", "document"]}>
-        <Block id="at-a-glance" name="At a glance" h={4} fold={false}>
+        <Block id="at-a-glance" name="At a glance" h={4}>
           {/* An Admin can choose other fields, the total, version and lead's status among them. */}
           <AtAGlance source="proposals" row={p as unknown as Record<string, unknown>} values={{
             event: facts.event.value,

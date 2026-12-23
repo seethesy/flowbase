@@ -414,7 +414,9 @@ export const liveEditRenames: LiveEditRenames = {
       "structured-beo.head.not-saved",
       "structured-beo.head.request-approval",
       "structured-beo.head.save",
+      "structured-beo.head.unsaved",
       "structured-beo.head.version",
+      "structured-beo.phone.draft",
       "structured-beo.phone.save",
       // A note saves by itself and is titled in place, its History lists only
       // saved versions, and an empty space of notes has its own words.

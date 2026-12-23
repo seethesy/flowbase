@@ -166,8 +166,7 @@ test("Lost from the lead page asks why first, and keeps the reason", async ({ pa
   await expect(ask).toHaveCount(0);
   expect((await leadRow(maya.id)).status).toBe("pitching");
   await choose(status, { label: "Lost" });
-  await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
-  await expect(ask.getByRole("alert")).toHaveText("Enter why it was lost.");
+  await expect(ask.getByRole("button", { name: "Mark lost", exact: true })).toBeDisabled();
   expect((await leadRow(maya.id)).status).toBe("pitching");
   await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Chose a smaller venue");
   await ask.getByRole("button", { name: "Mark lost", exact: true }).click();

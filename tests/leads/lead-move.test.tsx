@@ -197,9 +197,7 @@ it("Lost needs why", async () => {
   const { onSave } = start({ to: "lost" });
   await press("Move");
   await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
-  await press("Mark lost");
-  expect(await screen.findByText("Enter why it was lost.")).toBeVisible();
-  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Mark lost" })).toBeDisabled();
   fireEvent.change(screen.getByRole("textbox", { name: "Why was it lost?" }), { target: { value: "Booked elsewhere" } });
   await press("Mark lost");
   await waitFor(() => expect(onSave).toHaveBeenCalledWith({ reason: "Booked elsewhere" }));
@@ -212,15 +210,21 @@ it("other statuses ask nothing", async () => {
   expect(proposalsApi.listForLead).not.toHaveBeenCalled();
 });
 
-it("an event's Confirmed asks what its lead's Closed asks; an internal event, or a lead there already, nothing", async () => {
+it("an event's Confirmed asks what its lead's Closed asks, and nothing when the lead is there already or stays Lost", async () => {
+  const leadAt = (status: LeadStatus) => vi.spyOn(leadsApi, "get")
+    .mockResolvedValue({ id: LEAD, status, event: { id: EVENT, canceled: false } } as never);
+  leadAt("closing");
   const first = start({ event: "preparation" });
   await press("Move");
   await screen.findByRole("dialog", { name: "Record signed contract" });
   await press("Cancel");
   expect(first.onSave).not.toHaveBeenCalled();
-  vi.spyOn(leadsApi, "get").mockResolvedValue({ id: LEAD, status: "closed", event: { id: EVENT, canceled: false } } as never);
-  await press("Move");
-  await waitFor(() => expect(first.onSave).toHaveBeenCalledWith({}));
+  for (const [times, status] of (["closed", "lost"] as const).entries()) {
+    leadAt(status);
+    await press("Move");
+    await waitFor(() => expect(first.onSave).toHaveBeenCalledTimes(times + 1));
+    expect(first.onSave).toHaveBeenLastCalledWith({});
+  }
 });
 
 it("an internal event's status asks nothing", async () => {

@@ -231,6 +231,7 @@ const MOUNTS_WITHOUT_AREAS: Record<string, "reads only" | "pings nobody"> = {
   "/api/home": "pings nobody",
   "/api/messages": "pings nobody",
   "/api/notifications": "pings nobody",
+  "/api/offline-beos": "pings nobody",
   "/api/transcribe": "pings nobody",
 };
 function unmapped(app: ReturnType<typeof createApp>) {

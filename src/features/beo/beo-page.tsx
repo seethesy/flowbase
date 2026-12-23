@@ -124,7 +124,7 @@ export function BeoPage() {
         onDeleted={() => navigate(`/events/${e.id}`, { replace: true })} />}
       <ErrorText message={error} />
       <PageGrid pageKey="beo.detail" blockIds={["at-a-glance", "document", "change-log"]}>
-        <Block id="at-a-glance" name="At a glance" h={4} fold={false}><GlanceTiles tiles={tiles} /></Block>
+        <Block id="at-a-glance" name="At a glance" h={4}><GlanceTiles tiles={tiles} /></Block>
         <Block id="document" name="Document" h={30}>
           <DocumentCard file={pdf} pages={layout?.pages.length ?? 0} onSeen={show}
             edit={data.id && data.canEdit && <LayoutItem id="beo-page.open-editor" name="Edit">

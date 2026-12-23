@@ -40,6 +40,10 @@ async function answerWithReason(page: Page, reason: string) {
   await expect(ask).toHaveCount(0);
 }
 
+// Confirmed moves the event's lead to Closed, which asks about the missing
+// payment first.
+const answerUnpaid = (page: Page) => page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
+
 test("a client event and an internal one offer the same four statuses on their pages, uncrowded with the editor open", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [gala(), training()] });
@@ -85,6 +89,7 @@ test("the status changed in the Events table shows in the row, on the calendar a
     await expect(status).toHaveText("Pending");
     expect(await optionTexts(status)).toEqual(four);
     await choose(status, "preparation");
+    if (!event.internal) await answerUnpaid(page);
     await expect(status).toHaveText("Confirmed");
     await expect(page.locator(".calendar-event", { hasText: event.title })).toHaveClass(/calendar-status-preparation/);
     // Neither opening the menu nor picking opens the event.
@@ -126,6 +131,7 @@ test("the table's status menu works from the keyboard, and on a phone", async ({
   await expect(status).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
+  await answerUnpaid(page);
   await expect(status).toHaveText("Confirmed");
   await expect(page).toHaveURL(/#\/events\/overview/);
 

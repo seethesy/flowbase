@@ -339,8 +339,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   as for a consumable's rental price), leaves its tile out and the rest share
   the row. The BEO, invoice and order list pages have no field source: their
   tiles are `GlanceTiles`, a fixed list in code. On the BEO and proposal pages
-  each tile is as wide as what it says, and the card has no fold arrow
-  (`<Block fold={false}>`). On a phone (640px and narrower) the tiles are a
+  each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
 
