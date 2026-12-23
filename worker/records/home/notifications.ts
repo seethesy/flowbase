@@ -1,24 +1,27 @@
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNull, notInArray, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   NOTIFICATION_INBOX_SIZE,
   notificationCatalog,
-  notificationTypes,
+  offeredNotificationTypes,
   type Notification,
   type NotificationInbox,
-  type NotificationPreference,
+  type NotificationPreferences,
   type NotificationPreferencesInput,
+  type NotificationType,
 } from "../../../shared/notifications";
-import { businessDefaultsSchema } from "../../../shared/settings";
+import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
 import type { Db, DbLike } from "../../db/client";
-import { notificationPreferences, notifications, settings } from "../../db/schema";
-import { notFound } from "../../hono";
+import { notificationPreferences, notifications, settings, users } from "../../db/schema";
+import { ApiError, notFound } from "../../hono";
+import { mayBeTold } from "../../notifications/audience";
 
 // The proposed value in an upsert's ON CONFLICT DO UPDATE.
 const excluded = (column: string) => sql.raw(`excluded."${column}"`);
 
-// The signed-in user's notification center and email preferences.
-// Everyone sees only their own notifications.
+// The signed-in user's notification center and email and text preferences.
+// Everyone sees only their own notifications, and chooses only for the types
+// their role is told about (worker/notifications/audience.ts).
 
 type NotificationRow = typeof notifications.$inferSelect;
 // The type a stored notification counts as: "Proposal approved" is retired and
@@ -34,8 +37,14 @@ const toNotification = (row: NotificationRow): Notification => ({
   createdAt: row.createdAt.toISOString(),
 });
 
-const mine = (actor: Actor) =>
-  and(eq(notifications.userId, actor.userId), isNull(notifications.archivedAt));
+// Notices about what only some roles may see leave the bell of someone who no
+// longer has such a role.
+const restrictedTypes: NotificationType[] = ["collector_failure", "system_health"];
+const mine = (actor: Actor) => {
+  const hidden = restrictedTypes.filter((type) => !mayBeTold(actor, type));
+  return and(eq(notifications.userId, actor.userId), isNull(notifications.archivedAt),
+    hidden.length ? notInArray(notifications.type, hidden) : undefined);
+};
 
 export async function getInbox(db: DbLike, actor: Actor): Promise<NotificationInbox> {
   const rows = await db
@@ -74,20 +83,21 @@ export async function markAllRead(db: DbLike, actor: Actor) {
   return getInbox(db, actor);
 }
 
-// Types marked urgent in business settings (defaults).
-async function urgentTypes(db: DbLike) {
+// What the business settings say about texts (defaults).
+async function textSettings(db: DbLike) {
   const [row] = await db
     .select({ value: settings.value })
     .from(settings)
     .where(eq(settings.key, "defaults"));
   const parsed = businessDefaultsSchema.safeParse(row?.value ?? {});
-  return new Set(parsed.success ? parsed.data.urgentNotificationTypes : []);
+  const { urgentNotificationTypes, monthlySmsCap } = parsed.success ? parsed.data : defaultBusinessDefaults;
+  return { urgent: new Set(urgentNotificationTypes), off: monthlySmsCap === 0 || !urgentNotificationTypes.length };
 }
 
 export async function getPreferences(
   db: DbLike,
   actor: Actor,
-): Promise<NotificationPreference[]> {
+): Promise<NotificationPreferences> {
   const rows = await db
     .select()
     .from(notificationPreferences)
@@ -97,51 +107,55 @@ export async function getPreferences(
         isNull(notificationPreferences.archivedAt),
       ),
     );
-  const email = new Map(rows.map((row) => [row.type, row.email]));
-  const sms = new Map(rows.map((row) => [row.type, row.sms]));
-  const urgent = await urgentTypes(db);
-  return notificationTypes.map((type) => ({
-    type,
-    label: notificationCatalog[type].label,
-    description: notificationCatalog[type].description,
-    email: email.get(type) ?? type === "system_health",
-    sms: sms.get(type) ?? false,
-    urgent: urgent.has(type),
-  }));
+  const saved = new Map(rows.map((row) => [row.type as string, row]));
+  const texts = await textSettings(db);
+  const [person] = await db.select({ mobile: users.mobile }).from(users).where(eq(users.id, actor.userId));
+  return {
+    textsOff: texts.off ? "company" : person?.mobile.trim() ? null : "no_mobile",
+    preferences: offeredNotificationTypes.filter((type) => mayBeTold(actor, type)).map((type) => {
+      const { section, label, description, emailDefault } = notificationCatalog[type];
+      return {
+        type,
+        section: section!,
+        label,
+        description,
+        email: saved.get(type)?.email ?? emailDefault === true,
+        sms: saved.get(type)?.sms ?? false,
+        urgent: texts.urgent.has(type),
+      };
+    }),
+  };
 }
 
-// Sets email on or off for the given types; types left out keep their setting.
+// Turns email or text on or off for the given types; what is left out keeps its
+// setting. Each channel is written on its own, so two changes saved at the same
+// moment never undo each other.
 export async function setPreferences(
   db: Db,
   actor: Actor,
   input: NotificationPreferencesInput,
 ) {
-  const types = [...new Set([...Object.keys(input.email), ...Object.keys(input.sms)])] as (keyof typeof notificationCatalog)[];
-  if (types.length) {
-    const existing = await getPreferences(db, actor);
-    const byType = new Map(existing.map((row) => [row.type, row]));
-    await db
-      .insert(notificationPreferences)
-      .values(
-        types.map((type) => ({
-          userId: actor.userId,
-          type,
-          email: input.email[type] ?? byType.get(type)?.email ?? false,
-          sms: input.sms[type] ?? byType.get(type)?.sms ?? false,
-          createdBy: actor.userId,
-          updatedBy: actor.userId,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [notificationPreferences.userId, notificationPreferences.type],
-        set: {
-          email: excluded("email"),
-          sms: excluded("sms"),
-          updatedBy: actor.userId,
-          updatedAt: new Date(),
-          archivedAt: null,
-        },
-      });
-  }
+  const changed = (["email", "sms"] as const).flatMap((channel) =>
+    (Object.entries(input[channel]) as [NotificationType, boolean][]).map(([type, on]) => ({ channel, type, on })));
+  if (changed.some(({ type }) => notificationCatalog[type].section === null || !mayBeTold(actor, type)))
+    throw new ApiError(403, "NOTIFICATION_NOT_OFFERED", "Your role doesn't get one of these notifications.");
+  await db.transaction(async (tx) => {
+    for (const channel of ["email", "sms"] as const) {
+      const values = changed.filter((change) => change.channel === channel).map(({ type, on }) => ({
+        userId: actor.userId,
+        type,
+        email: notificationCatalog[type].emailDefault === true,
+        sms: false,
+        [channel]: on,
+        createdBy: actor.userId,
+        updatedBy: actor.userId,
+      }));
+      if (values.length)
+        await tx.insert(notificationPreferences).values(values).onConflictDoUpdate({
+          target: [notificationPreferences.userId, notificationPreferences.type],
+          set: { [channel]: excluded(channel), updatedBy: actor.userId, updatedAt: new Date(), archivedAt: null },
+        });
+    }
+  });
   return getPreferences(db, actor);
 }

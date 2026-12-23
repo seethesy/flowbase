@@ -1,7 +1,7 @@
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { T } from "../../../app/copy";
 import { generalCard } from "../../../../shared/page-layout-defaults";
-import { EmailSettings } from "../../home/notifications";
+import { EmailSettings } from "../../home/notification-settings";
 import { GeneralCard } from "./general";
 
 // Settings › Settings: each person's own switches in one card, whose title
@@ -13,7 +13,7 @@ export function MySettingsPage() {
   return <PageGrid pageKey="settings.notifications" columns={columns}>
     <Block id="general" name="General" h={generalCard.h} titleHidden={generalCard.titleHidden} fold={false}><GeneralCard /></Block>
     <Block id="email-settings" name="My notifications" h={14}>
-      <EmailSettings guard collapsible title={<T id="settings.settings-page.email-settings">My notifications</T>} />
+      <EmailSettings collapsible title={<T id="settings.settings-page.email-settings">My notifications</T>} />
     </Block>
   </PageGrid>;
 }

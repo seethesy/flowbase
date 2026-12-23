@@ -207,6 +207,10 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Each notification choice saves as it is made, and the SMS column is named Text.
+      "notifications.settings.save",
+      "notifications.settings.saving",
+      "notifications.settings.sms",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",

@@ -1,6 +1,6 @@
 ## Notifications
 
-In-app and email notifications (ADR-12; catalog in `shared/notifications.ts`, fan-out in `worker/notifications/fanout.ts`, API `worker/routes/home/notifications.ts`). Each notification type subscribes to one domain event through the job registry:
+In-app, email and text notifications (ADR-12; catalog in `shared/notifications.ts`, fan-out in `worker/notifications/fanout.ts`, who may be told in `worker/notifications/audience.ts`, API `worker/routes/home/notifications.ts`). Each notification type subscribes to one domain event through the job registry:
 
 | Type | Domain event | Who is told |
 | --- | --- | --- |
@@ -14,22 +14,41 @@ In-app and email notifications (ADR-12; catalog in `shared/notifications.ts`, fa
 | `pickup_ready` | `marketing.pickup_ready` | The same person when the order's status becomes Ready for pickup |
 | `availability_conflict` | `staff.unavailable_for_shift` (an Unavailable entry or usual-week change, `worker/records/staff/availability.ts`) | Admin and Sales Manager, except whoever made the change: one notice naming the person and the shifts they can't work (`notifyPayloadSchema`) |
 | `announcement` | `messages.announcement_posted` (see [Messages](messages.md)) | Every active user except the posting Admin: the first line of the announcement, linking to the channel |
-| `approval_requested`, `approval_decided`, `inventory_conflict`, `production_alert`, `payment_due`, `payment_overdue`, `collector_failure` | `approval.requested`, `approval.decided`, `inventory.conflict_detected`, `production.alert_raised`, `payment.due`, `payment.overdue`, `collector.failed` | The producing module decides: its event's data carries `recipientIds`, `title`, `body` and an in-app `link` (`notifyPayloadSchema`). A payload without them fails the job so an admin sees it |
+| `collector_failure`, `system_health` | `collector.failed`, `system.health_alert` | Active Software Engineers |
+| `approval_requested`, `approval_decided`, `inventory_conflict`, `production_alert`, `payment_due`, `payment_overdue` | `approval.requested`, `approval.decided`, `inventory.conflict_detected`, `production.alert_raised`, `payment.due`, `payment.overdue` | The producing module decides: its event's data carries `recipientIds`, `title`, `body` and an in-app `link` (`notifyPayloadSchema`). A payload without them fails the job so an admin sees it |
 
 - **Exactly once:** each notification stores its event job's idempotency key, and `(source_key, user_id)` is unique, so a retried or reclaimed job notifies nobody twice. Only active staff are notified.
-- **Email:** in-app is always on. Unless the person turned email off for that type (`notification_preferences`; no row means on), each notification queues its own `notification.email` job in the same transaction. That job sends through the `EmailProvider` interface (`worker/notifications/email.ts`; Resend's free tier) with the job's key as Resend's `Idempotency-Key`, so a retry after a successful send emails nobody twice. A failed send logs `notification_email_failed` (no recipient address) and is retried by the jobs system with its usual backoff; preferences are checked again at send time. Without `EMAIL_API_KEY` and `EMAIL_FROM` emails are skipped and logged (`notification_email_skipped`), which is the case in dev and CI.
-- **Urgent:** business settings mark types as urgent (Settings → Defaults, one checkbox per type); the SMS channel reads that flag.
-- **In the app:** the header bell shows the unread count and the 50 newest notifications; opening one marks it read and goes to its record. The bell checks every minute while the page is visible, because the cron sends no "changed" ping. Reading notifications and changing preferences send no ping either (`worker/realtime.ts`). Email settings are on Settings, on its Settings and Profile tabs.
+- **Who may be told:** each type has an audience, a rule on the person's role and permissions (`notificationAudience`), so a custom role follows its base role and its own levels. A person outside it finds no such row in their settings, can't save a choice for it (403), and is never told, emailed or texted about it, whatever they ticked before; the audience is checked again when a queued email goes out. The one exception is in the app: an event's own salesperson and Production Leads read its inventory conflicts and production alerts in the bell whatever their role is (`toldInAppAnyway`). The Developer types also leave the bell of someone who stops being a Software Engineer.
+
+| Settings section | Notifications | Whose settings list them |
+| --- | --- | --- |
+| Tasks | Task Assigned, Task Due Soon, Task Overdue, Task Completed | Everyone |
+| My Schedule | Event Staff Assignment, Removed From Event Staff | Everyone |
+| Sales | Lead Assigned | Roles that can be a salesperson and read leads |
+| | Unsigned Addendum | Roles that can be a salesperson and read proposals |
+| | Payment Due, Payment Overdue | Roles that can be a salesperson and see their events' payments |
+| Operations | Approval Decided, Order Ready for Pickup | Everyone |
+| | Approval Requested | Admin and Sales Manager |
+| | Inventory Conflict | Roles that change inventory (`inventory.write`) |
+| | Production Alert | Roles that see every production list, and Kitchen Lead |
+| Messages | Announcement | Everyone |
+| Developer | Lead Collector Failure, System Health | Software Engineer (`developer.read`) |
+
+- **Email:** the in-app notice is always on; email goes to a person who ticked it for that type (`notification_preferences`; no row means the type's default: off, but on for System Health). Each notification to email queues its own `notification.email` job in the same transaction. That job sends through the `EmailProvider` interface (`worker/notifications/email.ts`; Resend's free tier) with the job's key as Resend's `Idempotency-Key`, so a retry after a successful send emails nobody twice. A failed send logs `notification_email_failed` (no recipient address) and is retried by the jobs system with its usual backoff; the choice is checked again at send time. Without `EMAIL_API_KEY` and `EMAIL_FROM` emails are skipped and logged (`notification_email_skipped`), which is the case in dev and CI. A change of an account's email address (`account_email_changed`) is always emailed and is not listed in anyone's settings.
+- **Text:** a text goes out when the person ticked Text for the type, has a mobile number, opted in to work texts on their profile, and the company marks the type for texts (Company settings › Company › SMS, where such a type is called urgent). Over the monthly cap it falls back to email. The provider is a stub that records the text in the SMS outbox.
+- **Settings:** the **My notifications** card on Settings, and the same card on the Profile tab (`EmailSettings` in `src/features/home/notification-settings.tsx`), list the person's types by section, each with its description, an **Urgent** marker when the company texts it, and an Email and a Text box. A section with nothing in it isn't drawn. There is no Save: a press saves at once and a toast says Saved; one that can't be saved goes back, with the reason on its row. **Select All Email**, **Unselect All Email**, **Select All Text** and **Unselect All Text** change every box in that column. The Text column is unavailable, with the reason, while the person has no mobile number or the company sends no texts (a cap of 0, or no type marked).
+- **In the app:** the header bell shows the unread count and the 50 newest notifications; opening one marks it read and goes to its record. The bell checks every minute while the page is visible, because the cron sends no "changed" ping. Reading notifications and changing preferences send no ping either (`worker/realtime.ts`).
 
 | Route | Purpose |
 | --- | --- |
 | `GET /api/notifications` | `{unreadCount, notifications}` for the caller |
 | `POST /api/notifications/<id>/read`, `POST /api/notifications/read-all` | Mark one or all read |
-| `GET /api/notifications/preferences`, `PUT …` `{email: {<type>: boolean}}` | Email on or off per type, with the urgent flag |
+| `GET /api/notifications/preferences` | `{textsOff, preferences}`: why texts are unavailable (`no_mobile`, `company` or null), and the person's types with their section, choices and urgent flag |
+| `PUT /api/notifications/preferences` `{email: {<type>: boolean}, sms: {<type>: boolean}}` | Changes only the boxes sent; 403 when one is for a type the person isn't told about |
 
 **Links:** a notification's `link` is an app path; its email opens `${APP_URL}/#<link>` (`notificationEmail` in `worker/notifications/email.ts`), so no email template stores an address of its own. Migration 0149 moved stored notification and approval links, and saved Button page links in page layouts, off the removed old addresses onto the page each forwarded to.
 
 **Email setup (production):** `npx wrangler secret put EMAIL_API_KEY --env production` (the Resend API key), and set `EMAIL_FROM` (the verified sender, e.g. `Flowbase <notifications@notifications.eventsbydmvcater.com>`) as a production var in `wrangler.jsonc` or a secret. `APP_URL` must be set for emails to link into the app.
-- **Bell and Email settings:** the bell has no Email settings button. Its notifications hide their date and time until **View date & time** (which becomes **Hide date & time**); they are hidden again each time the bell opens. Settings has an **Email settings** card (`EmailSettings` in `src/features/home/notifications.tsx`, folding like the other Settings cards) with each person's own email and SMS choices; the Profile tab keeps the same preferences.
+- **Bell:** its notifications hide their date and time until **View date & time** (which becomes **Hide date & time**); they are hidden again each time the bell opens. The settings are on Settings, not in the bell.
 
-- **System health:** active Admin and Software Engineer accounts receive `system_health` notices for terminal job failures, missed nightly backups and failed restore checks, linked to Developer › Connections, which only a Software Engineer opens. In-app is always on; email defaults on for this type only and respects its preference again at send time. Other types retain their existing defaults. A demoted Admin is not emailed a queued system-health notice.
+- **System health:** active Software Engineers receive `system_health` notices for terminal job failures, missed nightly backups and failed restore checks, linked to Developer › Connections. Email is on until they untick it.

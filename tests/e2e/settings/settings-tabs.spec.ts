@@ -209,9 +209,10 @@ test("Company profile, Defaults, SMS and My notifications each save on their own
   await page.getByRole("button", { name: "Save SMS settings" }).click();
   await expect(page.getByRole("status").filter({ hasText: "SMS settings saved." })).toBeVisible();
   await page.goto("/#/settings");
-  await expect(page.locator("#record-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
-  await page.getByRole("button", { name: "Save notification settings" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Notification settings saved." })).toBeVisible();
+  // My notifications has no Save: a tick saves itself.
+  await page.getByRole("checkbox", { name: "Task Overdue Email" }).check();
+  await expect(page.getByRole("status").filter({ hasText: "Task Overdue" })).toBeVisible();
+  await expect(page.locator("#record-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(0);
   await page.goto("/#/company-settings/company");
   await expect(page.getByLabel("Company name *")).toHaveValue("Example Catering");
   await page.goto("/#/company-settings/company?tab=sms");

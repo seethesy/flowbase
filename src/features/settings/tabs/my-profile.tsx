@@ -1,7 +1,7 @@
 import { useAuth } from "../../../app/auth";
 import { T } from "../../../app/copy";
 import { Button } from "../../../components/shared";
-import { NotificationSettings } from "../../home/notifications";
+import { NotificationSettings } from "../../home/notification-settings";
 import { StaffProfile } from "../../staff/staff";
 
 // Settings › Profile: the signed-in person's own staff details, with the cards

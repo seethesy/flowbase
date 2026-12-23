@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "Settings groups your notifications under headings and lists only the ones your role gets. Each tick saves at once, and four buttons turn a whole Email or Text column on or off.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1081"] },
+  { "kind": "Improved", "text": "Lead Collector Failure and System Health notifications go only to Software Engineers.", "area": "Settings", "keys": ["FLOW-1081"] }
+]

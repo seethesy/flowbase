@@ -130,7 +130,7 @@ import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
 import {
   notificationInboxSchema,
-  notificationPreferenceSchema,
+  notificationPreferencesSchema,
   notificationSchema,
 } from "../../shared/notifications";
 import {
@@ -545,7 +545,7 @@ export function responseSchema(
   }
   // Notification center and email settings.
   if (resource === "notifications") {
-    if (id === "preferences") return notificationPreferenceSchema.array();
+    if (id === "preferences") return notificationPreferencesSchema;
     if (action === "read") return notificationSchema;
     return notificationInboxSchema;
   }

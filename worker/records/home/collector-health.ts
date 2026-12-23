@@ -1,5 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
-import { adminRoles } from "../../../shared/access";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { developerLink } from "../../../shared/settings-tabs";
 import type { Db, DbLike } from "../../db/client";
 import { collectorRuns, collectorSites, users } from "../../db/schema";
@@ -81,11 +80,11 @@ export async function scanCollectorHealth(db: Db, now = new Date()) {
       if (reason === locked.alertState) return;
       await tx.update(collectorSites).set({ alertState: reason }).where(eq(collectorSites.id, site.id));
       if (reason === "ok") return;
-      const admins = await tx.select({ id: users.id }).from(users)
-        .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), isNull(users.archivedAt)));
-      if (!admins.length) return;
+      const engineers = await tx.select({ id: users.id }).from(users)
+        .where(and(eq(users.role, "software_engineer"), eq(users.status, "active"), isNull(users.archivedAt)));
+      if (!engineers.length) return;
       await emitDomainEvent(tx, { name: "collector.failed", entityId: site.id,
-        data: { recipientIds: admins.map((admin) => admin.id),
+        data: { recipientIds: engineers.map((engineer) => engineer.id),
           title: `Collector ${site.site}: ${reason.replaceAll("_", " ")}`,
           body: `Check collector health and re-login instructions for ${site.site}.`,
           link: developerLink("connections", "collector") },

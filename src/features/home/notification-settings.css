@@ -1,0 +1,81 @@
+/* The notification settings: sections of rows with an Email and a Text box, in
+   two columns where the card is wide enough. */
+.notification-settings__all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.notification-settings__sections {
+  columns: 2 340px;
+  column-gap: 32px;
+}
+.notification-settings section {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+.notification-settings__heading,
+.notification-settings li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 40px;
+  column-gap: 6px;
+  align-items: center;
+}
+.notification-settings__heading {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-dark);
+}
+.notification-settings__heading h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.notification-settings__heading span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.notification-settings ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notification-settings li {
+  border-bottom: 1px solid var(--border);
+}
+.notification-settings li > p {
+  grid-column: 1 / -1;
+  margin: 0 0 8px;
+}
+.notification-settings__text {
+  display: grid;
+  gap: 2px;
+  padding: 8px 4px 8px 0;
+}
+.notification-settings__text small {
+  color: var(--muted);
+}
+.notification-settings label {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 44px;
+  cursor: pointer;
+}
+.notification-settings label:has(input:disabled) {
+  cursor: not-allowed;
+}
+.notification-urgent {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--notification-urgent-bg);
+  color: var(--notification-urgent-fg);
+  font-size: 10px;
+  font-weight: 600;
+}
+.notification-hint {
+  margin: 0 0 12px;
+  color: var(--muted);
+}

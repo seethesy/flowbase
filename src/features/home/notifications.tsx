@@ -1,32 +1,26 @@
-import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import type {
   Notification,
   NotificationInbox,
-  NotificationPreference,
 } from "../../../shared/notifications";
 import { queryClient } from "../../app/queryClient";
-import { useResource } from "../../app/useResource";
-import { Button, DetailDrawer, LoadingSkeleton, Section, ErrorText, UnsavedLeaveGuard } from "../../components/shared";
+import { Button, DetailDrawer, LoadingSkeleton, ErrorText } from "../../components/shared";
 import { notificationsApi } from "../../services/notifications";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import "./notifications.css";
-import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
-import { LayoutRow } from "../../app/live-edit/layout-row";
 
-// Notification center and email preferences. The bell shows the unread
-// count; opening a notification marks it read and goes to its record.
+// The notification center. The bell shows the unread count; opening a
+// notification marks it read and goes to its record. Each person's email and
+// text choices are in notification-settings.tsx.
 
 const INBOX_KEY = ["notifications", "inbox"];
 // Notifications are created by the cron, which sends no "changed" ping, so the
 // bell also checks on its own while the page is visible.
 const POLL_MS = 60_000;
-// The two channels as the settings list names them.
-const channelNames = { email: "Email", sms: "SMS" } as const;
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
@@ -111,9 +105,8 @@ export function NotificationBell() {
                   <T id="notifications.notification-bell.mark-all-as-read">Mark all as read</T>
                 </Button>
               )}
-              {/* dates and times are hidden until asked for; email
-                  preferences moved to Company settings › Email settings. */}
-              {/* no toggle when there is nothing to show. */}
+              {/* Dates and times are hidden until asked for; no toggle when
+                  there is nothing to show. */}
               {inbox.data.notifications.length > 0 && <Button variant="ghost" aria-pressed={showTimes} onClick={() => setShowTimes((shown) => !shown)}>
                 {showTimes
                   ? <T id="notifications.notification-bell.hide-date-time">Hide date & time</T>
@@ -150,105 +143,5 @@ export function NotificationBell() {
         )}
       </DetailDrawer>
     </>
-  );
-}
-
-// Email on or off per notification type, on the profile page. In-app
-// notifications are always on.
-export function NotificationSettings() {
-  return (
-    <PageGrid pageKey="notifications.settings">
-    <Block id="preferences" name="Notification preferences" h={18}>
-      <EmailSettings title={<T id="notifications.settings.title">Notifications</T>} />
-    </Block>
-    </PageGrid>
-  );
-}
-
-// The same preferences as a folding card of their own: Settings' Email
-// settings card, which replaced the bell's Email settings button.
-// `guard` (Settings): leaving with unsaved choices asks first.
-export function EmailSettings({ title, collapsible = false, guard = false }: { title: ReactNode; collapsible?: boolean; guard?: boolean }) {
-  const preferences = useResource(["notifications", "preferences"], () =>
-    notificationsApi.preferences(),
-  );
-  const [draft, setDraft] = useState<Record<string, { email: boolean; sms: boolean }>>({});
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (preferences.data)
-      setDraft(
-        Object.fromEntries(preferences.data.map((p) => [p.type, { email: p.email, sms: p.sms }])),
-      );
-  }, [preferences.data]);
-  if (preferences.error) return <ErrorText message={preferences.error} />;
-  if (!preferences.data) return <LoadingSkeleton />;
-  const dirty = preferences.data.some((p) => draft[p.type] && (draft[p.type].email !== p.email || draft[p.type].sms !== p.sms));
-  const save = async () => {
-    setSaving(true);
-    setError("");
-    setNotice("");
-    try {
-      preferences.replace(await notificationsApi.setPreferences({
-        email: Object.fromEntries(Object.entries(draft).map(([type, value]) => [type, value.email])),
-        sms: Object.fromEntries(Object.entries(draft).map(([type, value]) => [type, value.sms])),
-      }));
-      setNotice("Notification settings saved.");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <Section title={title} collapsible={collapsible}>
-        <form
-          className="notification-settings"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          {guard && dirty && <UnsavedLeaveGuard dirty />}
-          <LayoutRow rowKey="email-settings.hint"><p className="notification-hint">
-            <T id="notifications.settings.hint">Notifications always appear in the app. Choose Email and SMS for each update.</T>
-          </p></LayoutRow>
-          <ErrorText message={error} />
-          {notice && <p role="status">{notice}</p>}
-          <ul>
-            {preferences.data.map((preference: NotificationPreference) => (
-              <li key={preference.type}>
-                  <span className="notification-settings__text">
-                    <strong>
-                      {preference.label}
-                      {preference.urgent && (
-                        <span className="notification-urgent"><T id="notifications.notification-settings.urgent">Urgent</T></span>
-                      )}
-                    </strong>
-                    <small>{preference.description}</small>
-                  </span>
-                <span className="notification-settings__channels">
-                  {/* check boxes (both can be on), labelled Email and SMS. */}
-                  {(["email", "sms"] as const).map((channel) => <label key={channel}>
-                    <RoundCheck aria-label={`${preference.label} ${channelNames[channel]}`}
-                      checked={draft[preference.type]?.[channel] ?? preference[channel]}
-                      onChange={(event) => setDraft((current) => ({ ...current,
-                        [preference.type]: { ...(current[preference.type] ?? { email: preference.email, sms: preference.sms }), [channel]: event.target.checked },
-                      }))} />
-                    <T id={`notifications.settings.${channel}`}>{channelNames[channel]}</T>
-                  </label>)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="form-actions">
-            <LayoutRow rowKey="email-settings.actions"><Button type="submit" disabled={saving}>
-              {saving ? <T id="notifications.settings.saving">Saving…</T> : <T id="notifications.settings.save">Save notification settings</T>}
-            </Button></LayoutRow>
-          </div>
-        </form>
-    </Section>
   );
 }

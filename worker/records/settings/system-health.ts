@@ -1,7 +1,6 @@
 import { connectionStatuses } from "../../../shared/connections";
 import { readConnectionActivity } from "./connections";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { adminRoles } from "../../../shared/access";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db, DbLike } from "../../db/client";
 import type { Bindings } from "../../bindings";
 import { backupRuns, jobs, notifications, systemHealth, users } from "../../db/schema";
@@ -45,13 +44,13 @@ export async function scanSystemHealth(db: Db, now = new Date()) {
     const states = await tx.select().from(systemHealth);
     for (const state of states) if (state.active && !problems.has(state.key))
       await tx.update(systemHealth).set({ active: false }).where(eq(systemHealth.id, state.id));
-    const admins = await tx.select({ id: users.id }).from(users)
-      .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
+    const engineers = await tx.select({ id: users.id }).from(users)
+      .where(and(eq(users.role, "software_engineer"), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
     for (const [key, problem] of problems) {
       const old = states.find((state) => state.key === key);
       if (old?.active) continue;
       const capped = problem.daily && old?.lastNotifiedAt?.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
-      const notify = !capped && admins.length > 0;
+      const notify = !capped && engineers.length > 0;
       await tx.insert(systemHealth).values({ key, active: true, lastNotifiedAt: notify ? now : old?.lastNotifiedAt })
         .onConflictDoUpdate({ target: systemHealth.key, set: { active: true, ...(notify ? { lastNotifiedAt: now } : {}) } });
       if (!notify) continue;
@@ -60,7 +59,7 @@ export async function scanSystemHealth(db: Db, now = new Date()) {
       const event = await enqueueJob(tx, { type: "event:system.health_alert", payload: {},
         idempotencyKey: `system-health:${key}:${crypto.randomUUID()}` });
       if (event) {
-        await deliver(tx, event, "system_health", admins.map(({ id }) => ({
+        await deliver(tx, event, "system_health", engineers.map(({ id }) => ({
           userId: id, title: problem.title, body: problem.body, link: developerLink("connections"),
         })));
         await tx.update(jobs).set({ status: "succeeded", completedAt: now }).where(eq(jobs.id, event.id));

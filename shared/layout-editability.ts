@@ -227,7 +227,7 @@ export const partBlocks: Record<string, PartKind> = {
   // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
-  ...parts("notifications.settings", "form", ["preferences"]),
+  ...parts("notifications.settings", "controls", ["preferences"]),
   // Help & resources and Page not found.
   ...parts("help.page", "no-source", ["how-to", "contact", "whats-new", "tracking"]),
   // Every released version, from the changelog file.

@@ -1,11 +1,9 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { adminRoles, isAdminRole } from "../../shared/access";
 import { shiftKindLabels } from "../../shared/event-staff";
 import {
   notificationCatalog,
   notificationTypes,
   notifyPayloadSchema,
-  type Notification,
   type NotificationType,
 } from "../../shared/notifications";
 import { utcToBusinessTime } from "../../shared/time";
@@ -34,6 +32,7 @@ import {
   type EmailProvider,
 } from "./email";
 import { liveType } from "../records/home/notifications";
+import { toldInAppAnyway, withAudience } from "./audience";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -68,8 +67,8 @@ const ids = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 const payloadOf = (job: JobRow) => (job.payload ?? {}) as Record<string, unknown>;
 
-// Email is opt-in except system health, which defaults on.
-async function emailOn(db: DbLike, userIds: string[], type: Notification["type"]) {
+// The person's saved choice, or the type's default (notificationCatalog).
+async function emailOn(db: DbLike, userIds: string[], type: NotificationType) {
   if (!userIds.length) return new Set<string>();
   const rows = await db
     .select({ userId: notificationPreferences.userId, email: notificationPreferences.email })
@@ -82,11 +81,12 @@ async function emailOn(db: DbLike, userIds: string[], type: Notification["type"]
       ),
     );
   const preferences = new Map(rows.map((row) => [row.userId, row.email]));
-  return new Set(userIds.filter((id) => preferences.get(id) ?? type === "system_health"));
+  return new Set(userIds.filter((id) => preferences.get(id) ?? notificationCatalog[type].emailDefault === true));
 }
 
 // Stores the notifications for one event and queues their emails, in one
-// transaction. Returns how many notifications were new.
+// transaction. Nobody outside the type's audience (audience.ts) is told, emailed
+// or texted. Returns how many notifications were new.
 export async function deliver(
   db: DbLike,
   job: JobRow,
@@ -95,26 +95,27 @@ export async function deliver(
 ): Promise<number> {
   const byUser = new Map(recipients.map((r) => [r.userId, r]));
   if (!byUser.size) return 0;
-  return db.transaction(async (tx) => {
+  return withAudience(db, (told) => db.transaction(async (tx) => {
     // Only active staff are notified, and never staff without a Flowbase
     // account: no notification row, so no email or SMS either.
     const active = await tx
-      .select({ id: users.id })
+      .select({ id: users.id, role: users.role })
       .from(users)
       .where(
         and(
           inArray(users.id, [...byUser.keys()]),
           eq(users.status, "active"),
           eq(users.hasAccount, true),
-          type === "system_health" ? inArray(users.role, adminRoles) : undefined,
           isNull(users.archivedAt),
         ),
       );
-    if (!active.length) return 0;
+    const audience = new Set(active.filter((person) => told(person, type)).map((person) => person.id));
+    const shown = active.filter((person) => audience.has(person.id) || toldInAppAnyway.has(type));
+    if (!shown.length) return 0;
     const created = await tx
       .insert(notifications)
       .values(
-        active.map(({ id }) => {
+        shown.map(({ id }) => {
           const recipient = byUser.get(id)!;
           return {
             userId: id,
@@ -131,23 +132,25 @@ export async function deliver(
       })
       .returning({ id: notifications.id, userId: notifications.userId,
         title: notifications.title, body: notifications.body });
-    const fallback = await routeSms(tx, type, created.filter((row) =>
+    const reachable = created.filter((row) => audience.has(row.userId));
+    const fallback = await routeSms(tx, type, reachable.filter((row) =>
       !smsGated.has(type) || byUser.get(row.userId)?.smsEligible === true));
-    // Account email changes are transactional notices; other email is opt-in.
     const on = await emailOn(
       tx,
-      created.map((row) => row.userId),
+      reachable.map((row) => row.userId),
       type,
     );
-    for (const row of created)
-      if (type === "account_email_changed" || on.has(row.userId) || fallback.has(row.id))
+    // One nobody chooses (an account's email change) is always emailed.
+    const always = notificationCatalog[type].section === null;
+    for (const row of reachable)
+      if (always || on.has(row.userId) || fallback.has(row.id))
         await enqueueJob(tx, {
           type: EMAIL_JOB,
-          payload: { notificationId: row.id, force: type === "account_email_changed" || fallback.has(row.id) },
+          payload: { notificationId: row.id, force: always || fallback.has(row.id) },
           idempotencyKey: `${EMAIL_JOB}:${row.id}`,
         });
     return created.length;
-  });
+  }));
 }
 
 type Subscriber = (job: JobRow, db: Db) => Promise<Recipient[]>;
@@ -392,11 +395,13 @@ export type NotificationOptions = {
   emailProvider?: (env: Bindings | undefined) => EmailProvider | undefined;
 };
 
+const isLiveType = (type: string): type is NotificationType => Object.hasOwn(notificationCatalog, type);
+
 const log = (event: string, fields: Record<string, unknown>) =>
   console.log(JSON.stringify({ event, ...fields }));
 
-// Sends one notification's email. Skips it when the person turned email off
-// since, is no longer active, or it was already sent. A failed send is logged and
+// Sends one notification's email. Skips it when the person turned email off or
+// left the type's audience since, is no longer active, or it was already sent. A failed send is logged and
 // thrown, so the jobs system retries it with backoff.
 export async function sendNotificationEmail(
   job: JobRow,
@@ -418,8 +423,12 @@ export async function sendNotificationEmail(
     .where(eq(notifications.id, notificationId));
   if (!row || row.notification.emailedAt || row.notification.archivedAt) return;
   if (row.status !== "active" || row.archivedAt) return;
-  if (row.notification.type === "system_health" && !isAdminRole(row.role)) return;
-  const on = await emailOn(db, [row.notification.userId], liveType(row.notification.type));
+  const type = liveType(row.notification.type);
+  if (!isLiveType(type) || !(await withAudience(db, async (told) => told({ id: row.notification.userId, role: row.role }, type)))) {
+    log("notification_email_skipped", { notificationId, reason: "not_for_this_person" });
+    return;
+  }
+  const on = await emailOn(db, [row.notification.userId], type);
   if (!on.size && payloadOf(job).force !== true) {
     log("notification_email_skipped", { notificationId, reason: "turned_off" });
     return;
