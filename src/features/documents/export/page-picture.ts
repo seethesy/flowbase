@@ -82,6 +82,7 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
   const rules: string[] = [];
   const origin = page.getBoundingClientRect();
   let piece: Piece;
+  let corner = { left: 0, top: 0 };
 
   const declarations = (style: CSSStyleDeclaration, text: boolean) => {
     const said: string[] = [];
@@ -132,14 +133,16 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
       if (kept(localName)) piece.markup.push(encoded(` ${localName}="`), value.startsWith("data:") ? value : encoded(escaped(value)), encoded('"'));
   };
 
-  function* children(element: Element, within: string): Generator<void> {
+  // `held`: something in this piece is already what a box put at a place of its own
+  // (a text box) is placed from.
+  function* children(element: Element, within: string, held: boolean): Generator<void> {
     for (const child of element.childNodes) {
       if (child instanceof Text) piece.markup.push(encoded(escaped(child.data)));
-      else if (child instanceof Element) yield* write(child, within);
+      else if (child instanceof Element) yield* write(child, within, held);
     }
   }
   // `box` puts a piece at its place on the page; the rest flows inside it.
-  function* write(element: Element, within: string, box = ""): Generator<void> {
+  function* write(element: Element, within: string, held: boolean, box = ""): Generator<void> {
     const space = element.namespaceURI ?? HTML;
     const tag = element.localName;
     if (tag === "style" || tag === "script") return;
@@ -149,7 +152,7 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
       piece.markup.push(encoded(`<${tag}${named}`));
       attributes(element, (name) => !/^(class|id|xmlns|on.*)$/.test(name));
       piece.markup.push(encoded(">"));
-      yield* children(element, space);
+      yield* children(element, space, true);
       piece.markup.push(encoded(`</${tag}>`));
       return;
     }
@@ -164,7 +167,11 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
     const before = generated(element, "::before");
     if (before) count(before.style);
     const inline = display === "inline" && tag !== "img" && tag !== "svg";
-    const size = inline ? "" : `width:${style.getPropertyValue("width")};height:${style.getPropertyValue("height")};`;
+    const positioned = style.getPropertyValue("position");
+    // Placed from the page here, but from its piece in the picture.
+    const moved = held || box || positioned !== "absolute" ? ""
+      : `left:${px(pixels(style.getPropertyValue("left")) - corner.left)};top:${px(pixels(style.getPropertyValue("top")) - corner.top)};right:auto;bottom:auto;`;
+    const size = moved + (inline ? "" : `width:${style.getPropertyValue("width")};height:${style.getPropertyValue("height")};`);
     const after = generated(element, "::after");
     const name = classFor(declarations(style, true), before?.css ?? "", after?.css ?? "");
     piece.markup.push(encoded(`<${tag}${named} class="${name}"${size || box ? ` style="${escaped(size + box)}"` : ""}`));
@@ -173,11 +180,11 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
     const picture = tag === "img" ? pictures.get(element) ?? element.getAttribute("src") ?? "" : "";
     if (picture) piece.markup.push(encoded(' src="'), picture.startsWith("data:") ? picture : encoded(escaped(picture)), encoded('"'));
     // What hangs out of its piece still belongs to it.
-    if (tag === "img" || tag === "svg" || style.getPropertyValue("position") !== "static") reach(element);
+    if (tag === "img" || tag === "svg" || positioned !== "static") reach(element);
     if (tag === "img") piece.markup.push(encoded("/>"));
     else {
       piece.markup.push(encoded(">"));
-      yield* children(element, space);
+      yield* children(element, space, held || positioned !== "static");
       piece.markup.push(encoded(`</${tag}>`));
     }
     if (after) count(after.style);
@@ -193,6 +200,14 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
     return `position:absolute;margin:0;float:none;right:auto;bottom:auto;left:${px(box.left - origin.left)};top:${px(box.top - origin.top)}${layer && layer !== "auto" ? `;z-index:${layer}` : ""}`;
   };
 
+  // How far the inside of a piece is from what its own boxes are placed from here.
+  const cornerOf = (element: Element) => {
+    let from = element.parentElement ?? page;
+    while (from !== page && getComputedStyle(from).getPropertyValue("position") === "static") from = from.parentElement ?? page;
+    const [inner, outer] = [element.getBoundingClientRect(), from.getBoundingClientRect()];
+    return { left: inner.left + element.clientLeft - outer.left - from.clientLeft, top: inner.top + element.clientTop - outer.top - from.clientTop };
+  };
+
   const pieces: Piece[] = [];
   const start = () => {
     piece = { top: Infinity, bottom: -Infinity, markup: [], counts: [] };
@@ -201,7 +216,8 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
   function* add(element: Element, layer: string): Generator<void> {
     start();
     reach(element);
-    yield* write(element, HTML, place(element, layer));
+    corner = cornerOf(element);
+    yield* write(element, HTML, false, place(element, layer));
   }
   // The sheet itself, empty: its paper and borders.
   start();

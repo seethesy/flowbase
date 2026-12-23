@@ -40,7 +40,7 @@ it("opens every BEO as it was and closes the requests that were waiting", async 
 
     const id = (kind: number, n: number) => `d9900000-0000-4000-800${kind}-00000000000${n}`;
     const user = id(9, 1);
-    await client`insert into users (id, email, name, role, status) values (${user}, 'admin@beo-upgrade.example', 'Synthetic Admin', 'admin', 'active')`;
+    await client`insert into users (id, email, name, mobile, role, status) values (${user}, 'admin@beo-upgrade.example', 'Synthetic Admin', '2025550100', 'admin', 'active')`;
     const statuses = ["working_on", "pending_approval", "approved"];
     for (const [index, status] of statuses.entries()) {
       const n = index + 1;

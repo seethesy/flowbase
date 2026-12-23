@@ -38,6 +38,7 @@ test("sales tracker filters, saved views, export and the lead's live status", as
   // A proposal's row shows its lead's status.
   await browserDb((db) => db.update(leads).set({ status: "negotiation" }).where(eq(leads.id, leadIdOf(fallGala().id))));
   await page.goto("/#/sales/analytics");
+  await page.reload();
   await expect(page.getByRole("row", { name: /Gala proposal/ })).toContainText("Negotiation");
 });
 

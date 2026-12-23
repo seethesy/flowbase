@@ -11,8 +11,7 @@ import { T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
 import { useUploadError } from "../common/upload-error";
 
-// New proposal on the Proposals library: pick the event, then the same
-// title and notes as the event's New proposal. The library lists proposal files,
+// New proposal on the Proposals library: pick the event, then the title. The library lists proposal files,
 // so the first version's .docx (and an optional PDF) can come with it; without a
 // file the proposal shows on its event until a version is uploaded there.
 export function NewProposalButton({ onCreated }: { onCreated: () => void }) {

@@ -77,7 +77,7 @@ function subjectOf(type: string) {
 
 // Records that need no approval: their stored requests are history, shown and
 // decided nowhere.
-const needsApproval = notInArray(approvalRequests.subjectType, ["proposal_version"]);
+const needsApproval = notInArray(approvalRequests.subjectType, ["proposal_version", "beo"]);
 
 // Requests the actor made, requests their role approves, and everything for Admin.
 export function visibleApprovals(actor: Actor): SQL | undefined {

@@ -275,7 +275,12 @@ test("event table changes an event's status with the pill dropdown", async ({ pa
   // A client's Events card (the calendar's table is read-only). The seeded
   // event has the lead it was made from, so its picker offers Pending.
   await page.goto(`/#/clients/${juniper().id}`);
-  await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Pending", `/api/events/${event.id}/status`, "POST");
+  await page.getByRole("combobox", { name: "Status for Fall gala" }).click();
+  await page.getByRole("listbox").last().getByRole("option", { name: "Pending", exact: true }).click();
+  // Its lead moves back to Closing, which asks for a payment method.
+  const saved = page.waitForResponse((response) => response.url().includes(`/api/events/${event.id}/status`) && response.request().method() === "POST");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
+  expect((await saved).ok()).toBeTruthy();
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Status for Fall gala" })).toHaveAttribute("data-value", "pending");
 });

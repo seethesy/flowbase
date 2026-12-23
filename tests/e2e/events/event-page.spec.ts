@@ -145,7 +145,8 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   await page.goto(`/#/events/${fallGala().id}`);
   const proposals = card(page, "Proposals");
   await expect(proposals).toContainText("Gala proposal");
-  await expect(proposals.locator(".status-pill").filter({ hasText: "Negotiation" })).toBeVisible();
+  // A proposal has no status of its own.
+  await expect(proposals.locator(".proposal-row .status-pill")).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
   await proposals.getByRole("link", { name: "Open proposal" }).click();
@@ -183,7 +184,8 @@ test("picking Preparation on a Pending event moves it, and its lead to Closed", 
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closing");
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Preparation", exact: true }).click();
-  // Nothing is asked: the event's statuses need no proposal or payment check.
+  // Its lead moves to Closed, which asks about the missing payment first.
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");

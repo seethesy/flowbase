@@ -130,6 +130,23 @@ describe("the picture of a page", () => {
     });
   });
 
+  it("keeps a box placed from the page where it is, though its paragraph is drawn on its own", async () => {
+    const page = document.createElement("section");
+    page.style.position = "relative";
+    page.innerHTML = '<article><p>First</p><p>Second<span style="position:absolute;left:400px;top:130px">Box<b style="position:absolute;left:5px;top:6px">inside</b></span></p></article>';
+    document.body.append(page);
+    // jsdom leaves the usual position unsaid.
+    for (const element of page.querySelectorAll<HTMLElement>("article, p")) element.style.position = "static";
+    place(page, 0, 1056);
+    for (const element of page.querySelectorAll("*")) place(element, 0, 50);
+    place(page.querySelectorAll("p")[1], 100, 50);
+    const picture = drawing(pictureAddress(await inSteps(pictureOf(page, new Map(), new Map())), 0, 1056));
+    page.remove();
+    // From its own paragraph, 100 pixels down the page.
+    expect(picture.querySelector("span")!.getAttribute("style")).toContain("left:400px;top:30px;right:auto;bottom:auto");
+    expect(picture.querySelector("b")!.getAttribute("style") ?? "").not.toContain("top:");
+  });
+
   it("escapes what the document says, and leaves out what a picture can't hold", async () => {
     const page = document.createElement("section");
     page.innerHTML = '<article><p id="x" onclick="1">Fish &amp; chips &lt;b&gt; <a href="https://example.com">here</a>\u0007</p></article>';

@@ -301,7 +301,7 @@ describe("proposal sending, revision, booking and addendum", () => {
     expect(await jobsOf("event:lead.status_changed")).toHaveLength(1);
     expect((await jobTypes()).filter((type) => type.includes("stage_changed"))).toEqual([]);
     const [audit] = (await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, plated.id))).filter((row) => "sentAt" in row.changes);
-    expect(audit).toMatchObject({ action: "update", actorId: people.sam });
+    expect(audit).toMatchObject({ action: "update", createdBy: people.sam });
   });
 
   it("a lead with no proposal moves to P Sent and Closed with nothing recorded, and a proposal with no version refuses a sent date", async () => {

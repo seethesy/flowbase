@@ -87,6 +87,7 @@
     "tests/e2e/sales/past-events.spec.ts": 3.5,
     "tests/e2e/sales/pricing.spec.ts": 3.5,
     "tests/e2e/sales/proposal-delete.spec.ts": 3.9,
+    "tests/e2e/sales/proposal-downloads.spec.ts": 2.8,
     "tests/e2e/sales/proposal-editor.spec.ts": 9.3,
     "tests/e2e/sales/proposal-library.spec.ts": 14.6,
     "tests/e2e/sales/proposal-page.spec.ts": 17,

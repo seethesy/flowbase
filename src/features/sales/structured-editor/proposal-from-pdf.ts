@@ -128,6 +128,8 @@ class Reader {
   private readonly usedItems = new Set<string>();
   private readonly packs: Pack[] = [];
   private readonly breakdowns: Breakdown[] = [];
+  // The printed total when the template has no breakdown to put it in.
+  private loneTotal: number | null = null;
   // Section totals printed with a section's heading or under its table.
   private readonly stated: (Row & { section: PricedSection })[] = [];
   private rows: Row[] = [];
@@ -218,6 +220,7 @@ class Reader {
       this.breakdowns[this.breakdowns.length - 1].rows.push(charge);
       return;
     }
+    if (charge && totalRow.test(charge.label) && !itsTotal && charge.cents !== null) this.loneTotal = charge.cents;
     if (this.area === "breakdown") {
       if (cells && isHeaderRow(cells)) this.place(block, block.text);
       else if (block.kind === "heading") this.area = "other";
@@ -587,7 +590,8 @@ class Reader {
     document.adjustments = adjustments;
     const { totalCents } = estimatedBreakdown(document, adjustments, pricedSectionLabels, guestCount);
     const printed = this.rows.findLast((row) => totalRow.test(row.label) && row.cents !== null);
-    document.pdfTotalCents = printed && printed.cents !== totalCents ? printed.cents : null;
+    const total = printed ? printed.cents : this.loneTotal;
+    document.pdfTotalCents = total === totalCents ? null : total;
     if (printed?.cents === totalCents) this.place(printed.block, printed.label, printed.raw);
   }
 
