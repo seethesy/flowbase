@@ -6,7 +6,7 @@ import { kitchenDisplaySchema } from "./kitchen-menu";
 import { units, unitLabel, type Unit } from "./units";
 
 // Kitchen › Overview: every event from today through the
-// next 14 days (New York time) that is Pending, in Preparation or Finished.
+// next 14 days (New York time) that is Pending, Confirmed or Finished.
 export const KITCHEN_OVERVIEW_DAYS = 14;
 
 // Progress of a menu item; a new line starts at Not started.

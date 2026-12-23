@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { roles, type Role } from "./access";
-import { eventStatusSchema, type EventStatus } from "./core-records";
+import { eventStatusLabels, eventStatusSchema, type EventStatus } from "./core-records";
 import { shiftKindSchema } from "./event-staff";
 import type { Action } from "./policy";
 import { id, localDate, timestamp } from "./schema-primitives";
@@ -31,7 +31,7 @@ export type CalendarRange = z.infer<typeof calendarRangeSchema>;
 
 const wallClock = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
-// The calendar shows events that are Pending, in Preparation or Finished.
+// The calendar shows events that are Pending, Confirmed or Finished.
 // Canceled events stay off the grid.
 export const calendarEventStatuses = ["pending", "preparation", "finished"] as const satisfies readonly EventStatus[];
 export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
@@ -44,10 +44,10 @@ export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
 export const calendarStatusGroups = ["pending", "confirmed", "done", "lost"] as const;
 export type CalendarStatusGroup = (typeof calendarStatusGroups)[number];
 export const calendarStatusGroupLabels: Record<CalendarStatusGroup, string> = {
-  pending: "Pending",
-  confirmed: "Preparation",
-  done: "Finished",
-  lost: "Canceled",
+  pending: eventStatusLabels.pending,
+  confirmed: eventStatusLabels.preparation,
+  done: eventStatusLabels.finished,
+  lost: eventStatusLabels.canceled,
 };
 export const calendarGroupStatuses: Record<CalendarStatusGroup, readonly EventStatus[]> = {
   pending: ["pending"],
@@ -57,7 +57,7 @@ export const calendarGroupStatuses: Record<CalendarStatusGroup, readonly EventSt
 };
 export const calendarListStatuses = [...calendarEventStatuses, "canceled"] as const satisfies readonly EventStatus[];
 // The event statuses the events table asks for: those of the groups the status
-// filter has ticked, or Pending, Preparation and Finished with none ticked.
+// filter has ticked, or Pending, Confirmed and Finished with none ticked.
 export const calendarListStatusesFor = (groups: readonly CalendarStatusGroup[]): EventStatus[] =>
   groups.length ? groups.flatMap((group) => [...calendarGroupStatuses[group]]) : [...calendarEventStatuses];
 // The calendar status an event shows as; null for statuses the calendar leaves out.

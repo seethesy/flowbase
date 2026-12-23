@@ -338,7 +338,7 @@ export async function evaluateItems(tx: DbLike, itemIds: Iterable<string>) {
 }
 
 // Brings an event's holds in line with the event: status follows the
-// event's status (tentative → confirmed at Preparation, released at Canceled) and the window
+// event's status (tentative → confirmed at Confirmed, released at Canceled) and the window
 // follows its dates. Items whose holds changed are re-evaluated (on every
 // event date change). Call it inside the transaction that changed the event;
 // `reevaluateAll` also re-evaluates unchanged ones, for archive and restore.

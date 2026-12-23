@@ -722,6 +722,16 @@ export const liveEditRenames: LiveEditRenames = {
       // Preparation is gone, so these named it and were reworded
       // under new keys (a saved edit would bring "Preparation" back).
       "event-closeout.event-closeout-section.an-event-can-be-closed",
+      // The event status Preparation reads Confirmed, on internal events too, so
+      // these were reworded under new keys.
+      "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked",
+      "event-planning.need-row.allocated-once-the-event-is",
+      "events-screen.calendar.events-at-negotiation-or-later-by-date",
+      "events.new-event.later",
+      "events.new-event.later-internal",
+      // Canceling an event asks about its lead too, under its own title.
+      "events.confirm-canceled.body",
+      "events.confirm-canceled.title",
       // Closeout is offered on Finished events too, so this one was reworded.
       "event-closeout.event-closeout-section.an-event-can-be-closed-once-closed",
       "imports.files.beos-subtitle-2",

@@ -8,7 +8,7 @@ import { useSearchParams } from "react-router-dom";
 import { ErrorText, FilterBar, PageHeader, Tabs } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
-import type { EventPeriod } from "../../../shared/core-records";
+import { eventStatuses, pastEventStatuses, type EventPeriod, type EventStatus } from "../../../shared/core-records";
 import { MarketingAnalytics, NothingYet } from "../home/heading-overview";
 import { useMarketingAnalyticsShown } from "../home/marketing-analytics";
 import { EventTable } from "../events/event-list";
@@ -23,9 +23,11 @@ import { SalesReports, SalesTracker } from "./sales";
 // layouts and wording of those pages still apply.
 
 // Events dated before today, newest first, split like this:
-// Past reached Closed (Closed or Finished); Lost never did or was
-// marked Lost. The API applies the rule and the viewer's event scope
+// Past was booked (Confirmed or Finished); Lost never was, or was
+// canceled. The API applies the rule and the viewer's event scope
 // (`?period=`). Each view has its own page key (the generator needs it literal).
+const periodStatuses = (period: EventPeriod): readonly EventStatus[] =>
+  period === "past" ? pastEventStatuses : eventStatuses.filter((status) => !(pastEventStatuses as readonly EventStatus[]).includes(status));
 function PeriodEvents({ period }: { period: EventPeriod }) {
   // The Search box searches every past (or lost) event on the server.
   const { search, term } = usePagedSearch();
@@ -33,7 +35,7 @@ function PeriodEvents({ period }: { period: EventPeriod }) {
   return events.error ? <ErrorText message={events.error} />
     : <>
       <EventTable loading={!events.data} events={events.data ?? []} exportName={`${period}-events`} exportAll={events.loadAll}
-        onSaved={() => events.reload()} paging={events} search={search} />
+        listed={periodStatuses(period)} onSaved={() => events.reload()} paging={events} search={search} />
     </>;
 }
 

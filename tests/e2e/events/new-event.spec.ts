@@ -14,8 +14,8 @@ import { choose } from "../dropdown";
 
 // A Required box (Title, Date, Start time) and an Optional group
 // (Event type, Client, End time, Venue, Address); a new event starts at
-// Preparation.
-test("New event creates an event in Preparation from the required fields, picking the client by a contact's name", async ({ page }) => {
+// Confirmed.
+test("New event creates a Confirmed event from the required fields, picking the client by a contact's name", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -54,7 +54,7 @@ test("New event creates an event in Preparation from the required fields, pickin
   await form.getByRole("button", { name: "Create event" }).click();
 
   await expect(page.getByRole("heading", { name: "Walk-in luncheon", level: 1 })).toBeVisible();
-  await expect(page.locator(".record-heading-meta .status-pill").first()).toHaveText("Preparation");
+  await expect(page.locator(".record-heading-meta .status-pill").first()).toHaveText("Confirmed");
   const [row] = await browserDb((db) => db.select().from(events).where(eq(events.title, "Walk-in luncheon")));
   expect(row.leadId).toBeNull();
   expect(row.status).toBe("preparation");

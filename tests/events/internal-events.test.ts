@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   clientEventType,
-  eventStatusLabelFor,
   internalArchiveText,
   internalArchiveTotal,
-  internalStatusFor,
   isInternalEventType,
-  isInternalStatus,
 } from "../../shared/core-records";
 import { fallbackSettings, isBuiltInListValue } from "../../shared/settings";
 
-// An internal event is one whose type is the built-in Internal: its statuses
-// and the sales records that archive when the type changes to Internal.
+// An internal event is one whose type is the built-in Internal. The sales
+// records that archive when the type changes to Internal are named first.
 describe("the Internal event type", () => {
   it("is Internal in any case or spacing, and nothing else", () => {
     expect(isInternalEventType("Internal")).toBe(true);
@@ -32,23 +29,6 @@ describe("the Internal event type", () => {
     const types = fallbackSettings.lists.event_type;
     expect(types.at(-1)).toMatchObject({ label: "Internal", builtIn: true });
     expect(types.filter((value) => value.builtIn)).toHaveLength(1);
-  });
-});
-
-describe("internal event statuses", () => {
-  it("shows Scheduled, Done and Canceled for an internal event only", () => {
-    expect(eventStatusLabelFor({ internal: true, status: "preparation" })).toBe("Scheduled");
-    expect(eventStatusLabelFor({ internal: true, status: "finished" })).toBe("Done");
-    expect(eventStatusLabelFor({ internal: true, status: "canceled" })).toBe("Canceled");
-    expect(eventStatusLabelFor({ internal: false, status: "preparation" })).toBe("Preparation");
-  });
-
-  it("moves any other status to Scheduled when Internal is turned on", () => {
-    expect(internalStatusFor("pending")).toBe("preparation");
-    expect(internalStatusFor("preparation")).toBe("preparation");
-    expect(internalStatusFor("finished")).toBe("finished");
-    expect(internalStatusFor("canceled")).toBe("canceled");
-    expect(isInternalStatus("pending")).toBe(false);
   });
 });
 

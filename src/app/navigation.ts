@@ -543,6 +543,18 @@ function placeCrumbs({ group, tab }: NavMatch, actor: Actor | null, below: boole
   return [heading, { copyId: tab.copyId, label: tab.name, to: tab.to, ...(tab.custom ? { plain: true } : {}) }];
 }
 
+// Tab pages whose address also opens one of their records, by the query key
+// that names it: an album of Marketing › Content is /marketing?album=<id>.
+const recordKeys: Record<string, string> = { "/marketing": "album" };
+// The page below its tab that such an address shows, without the filters beside
+// it; null for every other address (the tab's own page included).
+export function pageBelowTab(address: string): string | null {
+  const [pathname, query = ""] = address.split("?");
+  const key = Object.hasOwn(recordKeys, pathname) ? recordKeys[pathname] : null;
+  const record = key && new URLSearchParams(query).get(key);
+  return record ? `${pathname}?${key}=${encodeURIComponent(record)}` : null;
+}
+
 // A record's name in a crumb: at most 40 characters, cut with an ellipsis (the
 // crumb shows the full name on hover).
 export const CRUMB_NAME_MAX = 40;

@@ -16,6 +16,7 @@ import {
   calendarLayerPermissions,
   calendarLayers,
   calendarStatusGroup,
+  calendarGroupStatuses,
   calendarStatusGroupLabels,
   calendarStatusGroups,
   emptyCalendarFilter,
@@ -34,6 +35,7 @@ import type { GoogleEvent } from "../../../shared/google-calendar";
 import { GoogleReconnectNotice } from "./google-reconnect-notice";
 import { leadsApi } from "../../services/leads";
 import { useResource } from "../../app/useResource";
+import { queryClient } from "../../app/queryClient";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
 import { Button, FilterBar, ErrorText, Section, RecordBubble } from "../../components/shared";
@@ -41,6 +43,7 @@ import type { CodeColumns } from "../../app/live-edit/layout-state";
 import { openInNewTab, rowLinkProps } from "../../components/shared/row-link";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { T, LabelT, Plural } from "../../app/copy";
+import { EventStatusName } from "../../components/ui/status-pill";
 import { calendarRange, calendarScrollTime, calendarWhenParts, toCalendarEntries, type CalendarView } from "./calendar-entries";
 import { useMonthCells } from "./calendar-month";
 import { CalendarDayPanel, CalendarSchedule } from "./calendar-day-panel";
@@ -56,9 +59,9 @@ import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 import { filterCount, type FilterState } from "../../components/filter-row";
 import "./calendar.css";
 
-// The Events screen's Overview tab (ADR-19). It shows Pending, Preparation
+// The Events screen's Overview tab (ADR-19). It shows Pending, Confirmed
 // and Finished events (the API leaves out Canceled ones unless the status
-// filter asks for them). Confirmed events (Preparation, Finished) are filled
+// filter asks for them). Booked events (Confirmed, Finished) are filled
 // chips in the status color; Pending ones are a colored dot before the time
 // and name. Month,
 // Week and Day on FullCalendar's free day and time grids; Schedule lists the
@@ -373,7 +376,7 @@ export function CalendarPage() {
           placeholder={<T id="calendar.calendar-page.all-statuses">All statuses</T>}
           options={calendarStatusGroups.map((value) => ({
             value,
-            label: <LabelT id="labels.calendar-status" value={value}>{calendarStatusGroupLabels[value]}</LabelT>,
+            label: <EventStatusName status={calendarGroupStatuses[value][0]} />,
             text: calendarStatusGroupLabels[value],
           }))}
           onValueChange={(next) => setFilter("status", next)}
@@ -565,7 +568,7 @@ export function CalendarPage() {
         <p className="calendar-legend" data-testid="calendar-legend">
           {calendarStatusGroups.filter((group) => group !== "lost").map((group) => (
             <span key={group} className={`status-pill status-pill--calendar-${group}`}>
-              <LabelT id="labels.calendar-status" value={group}>{calendarStatusGroupLabels[group]}</LabelT>
+              <EventStatusName status={calendarGroupStatuses[group][0]} />
             </span>
           ))}
         </p>
@@ -654,7 +657,7 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
                       <td>
                         {group && (
                           <span className={`status-pill status-pill--calendar-${group}`}>
-                            <LabelT id="labels.calendar-status" value={group}>{calendarStatusGroupLabels[group]}</LabelT>
+                            <EventStatusName status={calendarGroupStatuses[group][0]} />
                           </span>
                         )}
                       </td>
@@ -691,7 +694,7 @@ function CalendarList({
   staffOf: CalendarEvent[];
   owners: { id: string; name: string }[];
 }) {
-  // The ticked statuses, or Pending, Preparation and Finished with none
+  // The ticked statuses, or Pending, Confirmed and Finished with none
   // ticked: a Canceled event is listed only when the filter names Canceled.
   const statuses = calendarListStatusesFor(filter.status);
   // The Search box searches every event in the range on the server.
@@ -715,7 +718,8 @@ function CalendarList({
       userId,
     ),
   );
-  // read-only; a row opens the event's page.
+  // The status is changed here, everything else on the event's page, which a
+  // row opens.
   return (
     <div className="calendar-events-table">
       <EventTable
@@ -726,7 +730,12 @@ function CalendarList({
         exportName="events"
         paging={list}
         search={search}
-        onSaved={() => list.reload()}
+        listed={statuses}
+        // The month above and the week cards show the changed status too.
+        onSaved={() => {
+          list.reload();
+          void queryClient.invalidateQueries({ queryKey: ["calendar"] });
+        }}
       />
     </div>
   );

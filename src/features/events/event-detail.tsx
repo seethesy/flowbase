@@ -8,7 +8,7 @@ import { PageHeader } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
 import { TimeInput, focusInvalidTime } from "../../components/shared/time-input";
 import { formatPhone } from "../../../shared/phone";
-import { TrailBackLink } from "../../app/navigation-trail";
+import { TrailBackLink, useTrailState } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { contactRoleLabels, isInternalEventType, type Client, type FlowEvent } from "../../../shared/core-records";
@@ -42,11 +42,12 @@ import { fieldAvailable } from "../../../shared/field-availability";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { refreshCards } from "../../components/custom-card";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
+import { EventStatusName } from "../../components/ui/status-pill";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { copySlug } from "../../../shared/copy";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
-import { statusLabels, when } from "./event-list";
+import { when } from "./event-list";
 import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
 import { PosterCard } from "./poster-card";
 import { EventStatusBand } from "./event-status";
@@ -208,6 +209,7 @@ export function EventDetail() {
   // More › Email's draft card.
   const [emailing, setEmailing] = useState(false);
   const navigate = useNavigate();
+  const trailState = useTrailState();
   // Edit mode: one Edit for the page turns the name, the
   // line under it and Event details into one form, saved together.
   // Null when not editing.
@@ -481,7 +483,7 @@ export function EventDetail() {
             .map((member) => ({ value: member.id, label: member.name, text: member.name }))}
           onValueChange={(value) => setLeads({ ...leads, assistantLeadIds: value })} />
       ) : undefined },
-    { label: "Status", value: <LabelT id="labels.event-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
+    { label: "Status", value: <EventStatusName status={e.status} /> },
   ];
   // Edit mode keeps the page's layout; each shown field box (in this
   // card or a "This record" card) becomes its input, from the facts above.
@@ -698,9 +700,9 @@ export function EventDetail() {
           more={[
             { id: "operations", kind: "navigate", label: <T id="events.navigation.operations">Operations</T>, text: "Operations",
               onSelect: () => navigate(`/events/${id}/operations`) },
-            // This event's album in the content library.
+            // This event's album in the content library; its back arrow returns here.
             !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
-              text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`) },
+              text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`, { state: trailState() }) },
             // Draft an email to the client from a template.
             !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
               text: "Email", onSelect: () => setEmailing(true) },

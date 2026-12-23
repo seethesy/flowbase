@@ -43,7 +43,7 @@ test("draws events as chips at their New York times, month by month, and never a
   const status = page.getByRole("combobox", { name: "Status", exact: true });
   await status.click();
   const options = page.getByRole("listbox").last().getByRole("option");
-  await expect(options).toHaveText(["Pending", "Preparation", "Finished", "Canceled"]);
+  await expect(options).toHaveText(["Pending", "Confirmed", "Finished", "Canceled"]);
   await expect(options.and(page.locator('[aria-selected="true"]'))).toHaveCount(0);
   await page.keyboard.press("Escape");
   await choose(status, ["Canceled"]);
@@ -198,7 +198,7 @@ test("the events table lists the events in view and follows navigation and filte
 
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(table.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
-  await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending", "Preparation"]);
+  await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending", "Confirmed"]);
   await expect(row).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Owner", exact: true }), [salesperson.id]);
   await expect(row).toBeVisible();
@@ -677,7 +677,7 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
 // The calendar names each event by its status, in the status pills'
 // colours; a lead with no event never shows, and a Canceled event only in the
 // table, when the filter asks.
-test("shows events as Pending, Preparation and Finished, in the status pills' colours", async ({ page }) => {
+test("shows events as Pending, Confirmed and Finished, in the status pills' colours", async ({ page }) => {
   const at = (n: number, title: string, status: "inquiry" | "p_sent" | "negotiation" | "pending" | "closing" | "finished" | "canceled") =>
     ({ ...gala(), id: `e0000000-0000-4000-8000-0000000004f${n}`, title, status });
   await seedRecords({
@@ -691,12 +691,12 @@ test("shows events as Pending, Preparation and Finished, in the status pills' co
   await page.goto("/#/events/overview?date=2026-09-17");
   // The status legend under the month grid.
   const legend = page.getByTestId("calendar-legend");
-  await expect(legend.locator(".status-pill")).toHaveText(["Pending", "Preparation", "Finished"]);
+  await expect(legend.locator(".status-pill")).toHaveText(["Pending", "Confirmed", "Finished"]);
   const grid = (await page.locator(".calendar-panel.calendar-month").boundingBox())!;
   expect((await legend.boundingBox())!.y).toBeGreaterThanOrEqual(grid.y + grid.height - 1);
   const statuses = page.locator(".calendar-events-table");
   await expect(statuses.getByRole("row", { name: /Closing lunch/ }).locator(".status-pill")).toHaveText("Pending");
-  await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveText("Preparation");
+  await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveText("Confirmed");
   await expect(statuses.getByRole("row", { name: /Finished brunch/ }).locator(".status-pill")).toHaveText("Finished");
   await expect(statuses.getByRole("row", { name: /Canceled tasting/ })).toHaveCount(0);
   // No lead before Closing anywhere in the Events tab.
@@ -714,7 +714,7 @@ test("shows events as Pending, Preparation and Finished, in the status pills' co
     await expect(chip).toHaveClass(/calendar-group-pending/);
     await expect(chip.locator(".calendar-dot")).toHaveCSS("background-color", "rgb(217, 165, 20)");
   }
-  // Preparation and Finished chips are filled in their pill's colour.
+  // Confirmed and Finished chips are filled in their pill's colour.
   await expect(page.locator(".calendar-event", { hasText: "Fall gala" })).toHaveCSS("background-color", "rgb(243, 217, 213)");
   const done = page.locator(".calendar-event", { hasText: "Finished brunch" });
   await expect(done).toHaveClass(/calendar-group-done/);
@@ -732,14 +732,15 @@ test("shows events as Pending, Preparation and Finished, in the status pills' co
   await expect(table.getByRole("row", { name: /Proposal sent social/ })).toHaveCount(0);
   await expect(page.locator(".calendar-event", { hasText: "Fall gala" })).toHaveCount(0);
   await expect(page.locator(".calendar-event", { hasText: "Closing lunch" })).toBeVisible();
-  // The table is read-only (its pager's Rows per page aside).
-  await expect(table.locator("tbody").getByRole("combobox")).toHaveCount(0);
+  // Only the status is changed in the table.
+  await expect(table.locator("tbody").getByRole("combobox")).toHaveCount(2);
+  await expect(table.locator("tbody").getByRole("combobox", { name: /^Status for / })).toHaveCount(2);
   await expect(table.locator(".table-edit-trigger")).toHaveCount(0);
 });
 
-// Date & Time, then Event Type; read-only. Venue only,
+// Date & Time, then Event Type. Venue only,
 // the address on hover.
-test("the upcoming events table shows Event Type and Venue and can't be edited", async ({ page }) => {
+test("the upcoming events table shows Event Type and Venue, and its cells aren't edited in place", async ({ page }) => {
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17");
   const table = page.locator(".calendar-events-table");

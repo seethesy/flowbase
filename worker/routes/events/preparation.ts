@@ -111,7 +111,7 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getPlanningProgress(db, actor, id)));
   });
-  // The steps start on their own when the event reaches Preparation; the
+  // The steps start on their own when the event reaches Confirmed; the
   // Admin retries one that failed (from the event's History).
   routes.post("/:id/planning/steps/:step/retry", read, async (c) => {
     const id = idParam(c, "Event");

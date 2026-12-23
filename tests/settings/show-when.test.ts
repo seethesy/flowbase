@@ -13,11 +13,11 @@ const docWith = (block: Record<string, unknown>): LayoutDoc =>
 
 describe("event status", () => {
   const atOrAfterPreparation: Condition = { field: "status", op: "at_or_after", value: "preparation" };
-  it("orders the statuses Pending, Preparation, Finished, with Canceled apart", () => {
+  it("orders the statuses Pending, Confirmed, Finished, with Canceled apart", () => {
     expect(pipelineOrder(fieldDef("events", "status")!)).toEqual(["pending", "preparation", "finished"]);
     expect(conditionKind(fieldDef("events", "status")!)).toBe("pipeline");
   });
-  it("hides Payments on a Pending event, shows it in Preparation and still at Finished", () => {
+  it("hides Payments on a Pending event, shows it once Confirmed and still at Finished", () => {
     expect(met(event({ status: "pending" }), atOrAfterPreparation)).toBe(false);
     expect(met(event({ status: "preparation" }), atOrAfterPreparation)).toBe(true);
     expect(met(event({ status: "finished" }), atOrAfterPreparation)).toBe(true);
@@ -92,7 +92,7 @@ describe("combining and reading rules", () => {
     expect(conditionsMet("events", event({ status: "finished", guestCount: 80 }), rule)).toBe(false);
     expect(conditionsMet("events", event({ status: "pending", guestCount: 150 }), rule)).toBe(false);
     expect(conditionsMet("events", event({}), [])).toBe(true);
-    expect(conditionsText("events", rule)).toBe("Status is at or after Preparation and Guests > 100");
+    expect(conditionsText("events", rule)).toBe("Status is at or after Confirmed and Guests > 100");
   });
   it("counts a field the viewer can't read as empty", () => {
     const partTime: Actor = { userId: "74000000-0000-4000-8000-000000000002", role: "part_time_staff" };

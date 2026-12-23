@@ -8,6 +8,7 @@ import {
   builtInCalendarView,
   calendarEventStatuses,
   calendarFilterFromParams,
+  calendarFilterSchema,
   calendarFilterToParams,
   emptyCalendarFilter,
   hasCalendarFilterParams,
@@ -115,7 +116,7 @@ describe("event chips and the side panel", () => {
     expect(entry).toMatchObject({
       title: "Fall gala",
       display: "block",
-      // Preparation is confirmed: a filled chip.
+      // A Confirmed event is a filled chip.
       classNames: ["calendar-event", "calendar-status-preparation", "calendar-group-confirmed", "calendar-confirmed"],
       extendedProps: { eventId: galaId, status: "preparation", group: "confirmed", pending: false },
     });
@@ -373,9 +374,9 @@ describe("where Week and Day open", () => {
 });
 
 describe("calendar statuses", () => {
-  it("are Pending, Preparation, Finished and Canceled, in that order", () => {
+  it("are Pending, Confirmed, Finished and Canceled, in that order", () => {
     expect(calendarStatusGroups.map((group) => calendarStatusGroupLabels[group])).toEqual([
-      "Pending", "Preparation", "Finished", "Canceled",
+      "Pending", "Confirmed", "Finished", "Canceled",
     ]);
   });
 
@@ -387,6 +388,12 @@ describe("calendar statuses", () => {
     expect(calendarFilterFromParams(new URLSearchParams("status=preparation,done")).status).toEqual(["confirmed", "done"]);
     expect(calendarStatusGroup("finished")).toBe("done");
     expect(calendarStatusGroup("canceled")).toBe("lost");
+  });
+
+  it("lists Confirmed events for a view saved with the status Preparation", () => {
+    const { status } = calendarFilterSchema.parse({ status: ["preparation", "confirmed"] });
+    expect(status).toEqual(["confirmed"]);
+    expect(calendarListStatusesFor(status)).toEqual(["preparation"]);
   });
 
   it("leaves every lead status out of the calendar", () => {

@@ -134,7 +134,7 @@ export async function getCalendar(
     db,
     actor,
     and(
-      // Pending, in Preparation or Finished; never Canceled.
+      // Pending, Confirmed or Finished; never Canceled.
       inArray(events.status, [...calendarEventStatuses]),
       // Overlaps the range: starts before its end and ends (or, without an end
       // time, starts) on or after its start. Compared column by column, so each

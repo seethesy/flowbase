@@ -191,7 +191,7 @@ test("pinning a lead, then opening the menu from its event's page, shows the sam
   expect(onEvent).toEqual(onLead);
   await expect(menuRow(page, "event")).toHaveAttribute("aria-current", "page");
   await expect(menuRow(page, "lead")).not.toHaveAttribute("aria-current", "page");
-  await expect(menuRow(page, "event").locator(".status-pill")).toHaveText("Preparation");
+  await expect(menuRow(page, "event").locator(".status-pill")).toHaveText("Confirmed");
 
   // Unpin empties the bar's pin.
   await pinMenu(page).getByRole("menuitem", { name: "Unpin" }).click();

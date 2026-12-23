@@ -68,7 +68,7 @@ test("a lead moved past Pitching in its row leaves Leads › Overview for Sales 
   await expect(page).toHaveURL(new RegExp(`#/leads/${target.id}$`));
 });
 
-test("a Closed lead shows its event with a Preparation pill, and the bubble opens the event", async ({ page }) => {
+test("a Closed lead shows its event with a Confirmed pill, and the bubble opens the event", async ({ page }) => {
   const booked = record(1, "Okafor wedding", "preparation");
   await seedRecords({ events: [booked, record(2, "Park Ave gala", "negotiation")] });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -79,7 +79,7 @@ test("a Closed lead shows its event with a Preparation pill, and the bubble open
   const row = rowOf(page, "Okafor wedding");
   await expect(row.getByRole("combobox")).toHaveAttribute("data-value", "closed");
   const event = row.locator(".lead-event");
-  await expect(event.locator(".status-pill")).toHaveText("Preparation");
+  await expect(event.locator(".status-pill")).toHaveText("Confirmed");
   await expect(event.locator(".status-pill")).toHaveClass(/status-pill--preparation/);
   // A lead with no event yet has an empty Event cell.
   await expect(rowOf(page, "Park Ave gala").locator(".lead-event")).toHaveCount(0);

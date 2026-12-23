@@ -887,7 +887,7 @@
     "event-beo.structured.open-editor": [],
     "event-beo.structured.saved-pdf": [],
     "event-beo.tbd.tbd": [],
-    "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked": [],
+    "event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed": [],
     "event-closeout.event-closeout-section.by": [
       "closedByName"
     ],
@@ -1131,7 +1131,7 @@
     "event-planning.hold-row.warning-short": [
       "number"
     ],
-    "event-planning.need-row.allocated-once-the-event-is": [],
+    "event-planning.need-row.allocated-once-confirmed": [],
     "event-planning.need-row.covered": [],
     "event-planning.need-row.needs": [
       "number",
@@ -1483,11 +1483,15 @@
     "event-trucks.event-truck-section.unassigned": [],
     "events-screen.beos.every-events-beo": [],
     "events-screen.beos.title": [],
-    "events-screen.calendar.events-at-negotiation-or-later-by-date": [],
     "events-screen.calendar.new-event": [],
+    "events-screen.calendar.pending-confirmed-finished-by-date": [],
     "events-screen.events-heading.events": [],
     "events-screen.production.title": [],
     "events-screen.production.upcoming-work-across-events": [],
+    "events.cancel-event.body": [],
+    "events.cancel-event.loses-lead": [],
+    "events.cancel-event.reason": [],
+    "events.cancel-event.title": [],
     "events.client.internal": [],
     "events.client.internal-no-client": [],
     "events.closing-confirm.cancel": [],
@@ -1500,12 +1504,8 @@
     "events.confirm-archive.title": [
       "name"
     ],
-    "events.confirm-canceled.body": [],
     "events.confirm-canceled.confirm": [],
     "events.confirm-canceled.keep": [],
-    "events.confirm-canceled.title": [
-      "name"
-    ],
     "events.confirm-client-event.body": [],
     "events.confirm-client-event.cancel": [],
     "events.confirm-client-event.confirm": [],
@@ -1643,11 +1643,11 @@
     "events.new-event.date-missing": [],
     "events.new-event.end-time": [],
     "events.new-event.event-created": [],
-    "events.new-event.later": [],
-    "events.new-event.later-internal": [],
     "events.new-event.salespeople-hint": [],
     "events.new-event.start-time": [],
     "events.new-event.start-time-missing": [],
+    "events.new-event.starts-confirmed": [],
+    "events.new-event.starts-confirmed-internal": [],
     "events.new-event.title": [],
     "events.new-event.title-missing": [],
     "events.new-event.venue.placeholder": [],
@@ -1700,6 +1700,14 @@
     "events.salespeople.none": [],
     "events.salesperson.unassigned": [],
     "events.salesperson.unknown": [],
+    "events.status-change.lead-still": [
+      "status"
+    ],
+    "events.status-change.left-list": [],
+    "events.status-change.now": [
+      "name",
+      "status"
+    ],
     "events.unsent-alert.already-sent": [],
     "events.unsent-alert.dismiss": [],
     "events.unsent-alert.payment": [],
@@ -6183,7 +6191,6 @@
     "labels.beo-status.",
     "labels.calendar-internal.",
     "labels.calendar-layer.",
-    "labels.calendar-status.",
     "labels.client-kind.",
     "labels.communication-kind.",
     "labels.conflict-state.",
@@ -6196,7 +6203,6 @@
     "labels.hold-status.",
     "labels.import-new-lead.",
     "labels.import-outcome.",
-    "labels.internal-status.",
     "labels.item-kind.",
     "labels.jurisdiction.",
     "labels.kitchen-display.",

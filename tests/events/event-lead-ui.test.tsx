@@ -7,13 +7,13 @@ import type { FlowEvent } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
 import { queryClient } from "../../src/app/queryClient";
 import { EventDetail } from "../../src/features/events/event-detail";
-import { statusOptionsFor } from "../../src/features/events/internal-event";
 import { EventOperationsPage } from "../../src/features/events/event-operations";
+import { ToastHost } from "../../src/components/shared/toast";
 import { TestAuth } from "../auth-provider";
 import { choose, optionTexts } from "../dropdown-helpers";
 
 // An event and its lead on the event page: one read-only Lead card, the lead's
-// proposals read-only, and a status picker that keeps to the event's statuses.
+// proposals read-only, and one status picker, the same four on every event.
 const now = "2026-10-22T09:00:00.000Z";
 const eventId = "e0000000-0000-4000-8000-000000000001";
 const leadId = "e0000000-0000-4000-9000-000000000001";
@@ -69,6 +69,7 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
       full.event = { ...full.event, status: (JSON.parse(String(init.body)) as Pick<FlowEvent, "status">).status };
       return Response.json(full.event);
     }
+    if (path === `/api/events/${eventId}`) return Response.json(full.event);
     if (path === `/api/proposals?eventId=${eventId}`) return Response.json(full.event.leadId ? [proposal] : []);
     if (path.startsWith("/api/communications?")) return Response.json(communications);
     if (path.startsWith("/api/layout/")) return Response.json(null);
@@ -78,15 +79,20 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
   render(
     <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[`/events/${eventId}`]}>
       <Routes><Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} /></Routes>
+      <ToastHost />
     </MemoryRouter></TestAuth></QueryClientProvider>,
   );
 }
 const statusPicker = () => screen.findByRole("combobox", { name: "Event status" });
 
-it("offers Pending only to an event with a lead, and an internal event its own three", () => {
-  expect(statusOptionsFor({ leadId })).toEqual(["pending", "preparation", "finished"]);
-  expect(statusOptionsFor({ leadId: null })).toEqual(["preparation", "finished"]);
-  expect(statusOptionsFor({ internal: true })).toEqual(["preparation", "finished", "canceled"]);
+it.each([
+  ["with a lead", withLead("pending", "closing")],
+  ["made without a lead", event],
+  ["that is internal", { ...event, internal: true, eventType: "Internal" }],
+])("offers Pending, Confirmed, Finished and Canceled on an event %s", async (_, shown) => {
+  const user = userEvent.setup();
+  mount({ event: shown });
+  expect(await optionTexts(user, await statusPicker())).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
 });
 
 it("shows one Lead card with Open lead on an event made from a lead, and none of the lead's own cards", async () => {
@@ -107,21 +113,17 @@ it("shows one Lead card with Open lead on an event made from a lead, and none of
   expect(within(proposals).queryByRole("link", { name: /New from template/ })).not.toBeInTheDocument();
 });
 
-it("shows no Lead card and no Proposals card on an event made without a lead; its status is Preparation or Finished", async () => {
-  const user = userEvent.setup();
+it("shows no Lead card and no Proposals card on an event made without a lead", async () => {
   mount({ event });
-  expect(await optionTexts(user, await statusPicker())).toEqual(["Preparation", "Finished"]);
-  expect(screen.getByRole("heading", { name: "Event details" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Event details" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Proposals" })).not.toBeInTheDocument();
 });
 
-it("moves a Pending event with a lead to Preparation without asking anything", async () => {
+it("moves a Pending event with a lead to Confirmed without asking anything", async () => {
   const user = userEvent.setup();
   mount({ event: withLead("pending", "closing") });
   const status = await statusPicker();
-  expect(await optionTexts(user, status)).toEqual(["Pending", "Preparation", "Finished"]);
-  await user.keyboard("{Escape}");
   await choose(user, status, "preparation");
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "preparation"));
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -129,25 +131,69 @@ it("moves a Pending event with a lead to Preparation without asking anything", a
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "preparation", reason: "" });
 });
 
-it("shows a Canceled event's pill and why, with Open lead and no picker, on both of its pages", async () => {
+it("says why an event with a lead is Canceled, with Open lead and the picker, on both of its pages", async () => {
   for (const operations of [false, true]) {
     mount({ event: withLead("canceled", "lost") }, { operations });
     const note = await screen.findByRole("note");
     expect(note).toHaveTextContent("Its lead moved back or was lost");
     expect(within(note).getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/leads/${leadId}`);
-    const meta = document.querySelector(".record-heading-meta") as HTMLElement;
-    expect(within(meta).getByText("Canceled")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Event status" })).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "canceled");
     document.body.innerHTML = "";
     queryClient.clear();
   }
 });
 
-it("keeps Scheduled, Done and Canceled for an internal event, and shows no Lead card for the lead it once had", async () => {
-  const user = userEvent.setup();
+it("shows no Lead card on an internal event for the lead it once had", async () => {
   mount({ event: { ...withLead("preparation", "closed"), internal: true, eventType: "Internal" }, sections: ["details"] });
-  expect(await optionTexts(user, await statusPicker())).toEqual(["Scheduled", "Done", "Canceled"]);
+  await statusPicker();
   expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
+});
+
+const statusPosts = () => vi.mocked(fetch).mock.calls
+  .filter(([url, init]) => String(url) === `/api/events/${eventId}/status` && init?.method === "POST")
+  .map(([, init]) => JSON.parse(String(init!.body)));
+
+it("asks for the reason before canceling an event with a lead, and changes nothing when backed out of", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed") });
+  await choose(user, await statusPicker(), "canceled");
+  let ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
+  expect(ask).toHaveTextContent("Its lead moves to Lost.");
+  expect(within(ask).getByRole("button", { name: "Mark canceled" })).toBeDisabled();
+  await user.click(within(ask).getByRole("button", { name: "Keep it" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  expect(statusPosts()).toEqual([]);
+  expect(await statusPicker()).toHaveAttribute("data-value", "preparation");
+
+  await choose(user, await statusPicker(), "canceled");
+  ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
+  await user.type(within(ask).getByRole("textbox", { name: "Reason" }), "Client moved away");
+  await user.click(within(ask).getByRole("button", { name: "Mark canceled" }));
+  await waitFor(async () => expect(await statusPicker()).toHaveAttribute("data-value", "canceled"));
+  expect(statusPosts()).toEqual([{ status: "canceled", reason: "Client moved away" }]);
+});
+
+it.each([
+  ["made without a lead", event],
+  ["whose lead is already Lost", withLead("finished", "lost")],
+])("asks only about the event when canceling one %s", async (_, shown) => {
+  const user = userEvent.setup();
+  mount({ event: shown });
+  await choose(user, await statusPicker(), "canceled");
+  const ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
+  expect(ask).not.toHaveTextContent("lead");
+  expect(within(ask).queryByRole("textbox")).not.toBeInTheDocument();
+  await user.click(within(ask).getByRole("button", { name: "Mark canceled" }));
+  await waitFor(() => expect(statusPosts()).toEqual([{ status: "canceled", reason: "" }]));
+});
+
+it("says a canceled event brought back leaves its lead Lost", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("canceled", "lost") });
+  await choose(user, await statusPicker(), "preparation");
+  const toast = await screen.findByText(/Its lead is still/);
+  expect(toast).toHaveTextContent("Fall gala is now Confirmed · Its lead is still Lost.");
+  expect(within(toast.closest("[role='status']") as HTMLElement).getByRole("link", { name: "Open" })).toHaveAttribute("href", `/leads/${leadId}`);
 });
 
 it("has no lead cards and no Edit on Operations, and marks the lead's conversations On lead", async () => {
