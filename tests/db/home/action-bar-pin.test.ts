@@ -120,6 +120,8 @@ it("pinning the lead or its event gives the same rows, with each page's address 
   await sue.pin("event", ids.gala);
   const byEvent = await sue.get();
   expect(byEvent?.rows).toEqual(byLead?.rows);
+  // The lead opens its event, so it has no row of its own.
+  expect(keys(byEvent)).toEqual(["proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
   expect(byEvent).toMatchObject({ name: "Example harbor gala", leadId: ids.closedLead, eventId: ids.gala, proposalIds: [ids.proposal] });
   expect(row(byEvent, "proposal")).toMatchObject({ to: `/proposals/${ids.proposal}`, version: 2, sent: true });
   expect(row(byEvent, "event")).toMatchObject({ to: `/events/${ids.gala}`, status: "preparation" });
@@ -129,6 +131,22 @@ it("pinning the lead or its event gives the same rows, with each page's address 
   expect(row(byEvent, "kitchen_menu")).toMatchObject({ to: `/kitchen/events/${ids.gala}` });
   // A person has one pin: the second replaced the first.
   expect(await db.select().from(schema.actionBarPins)).toHaveLength(1);
+});
+
+it("a lead has no row while it has an event the person can open, a Canceled one too", async () => {
+  await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, ids.gala));
+  await sue.pin("lead", ids.closedLead);
+  const pin = await sue.get();
+  expect(row(pin, "lead")).toBeUndefined();
+  expect(row(pin, "event")).toMatchObject({ to: `/events/${ids.gala}`, status: "canceled" });
+});
+
+it("a lead whose event the person can't open keeps its row, and shows none of the event's", async () => {
+  await sue.pin("lead", ids.closedLead);
+  await db.update(schema.events).set({ assignedSalespersonId: people.ada.id }).where(eq(schema.events.id, ids.gala));
+  const pin = await sue.get();
+  expect(row(pin, "lead")).toMatchObject({ to: `/leads/${ids.closedLead}`, status: "closed" });
+  expect(row(pin, "event")).toBeUndefined();
 });
 
 it("a proposal pins its lead", async () => {
@@ -201,6 +219,7 @@ it("a pinned lead whose event was archived shows No event yet", async () => {
   const pin = await sue.get();
   expect(pin?.eventId).toBeNull();
   expect(row(pin, "event")).toMatchObject({ missing: "no_event" });
+  expect(row(pin, "lead")).toMatchObject({ to: `/leads/${ids.closedLead}` });
 });
 
 it("goes with the person", async () => {

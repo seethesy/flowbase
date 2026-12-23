@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { leadIdOf } from "./database";
 import { choose } from "./dropdown";
 
 // The event page has one Edit, in its header left of Operations. It turns the
@@ -27,6 +28,13 @@ export async function saveEvent(page: Page, header = eventHeader(page)) {
 
 export async function cancelEvent(page: Page) {
   await eventHeader(page).getByRole("button", { name: "Cancel", exact: true }).click();
+}
+
+// The lead page of a lead that has an event: from the event's Lead chip, its one way in.
+export async function openLeadPage(page: Page, eventId: string, operations = false) {
+  await page.goto(`/#/events/${eventId}${operations ? "/operations" : ""}`);
+  await glanceTile(page, "lead").getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(eventId)}$`));
 }
 
 // Opens a tab of the Menu or Pull List card.

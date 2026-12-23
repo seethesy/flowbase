@@ -1,6 +1,6 @@
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { glanceTile } from "../event-page";
+import { glanceTile, openLeadPage } from "../event-page";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { createProposal, openCreateProposal, proposalsCard, submitProposal } from "../create-proposal";
 import { proposals } from "../../../worker/db/schema";
@@ -13,7 +13,7 @@ import { DOCX_TYPE, docxExportHint } from "../../../shared/proposals";
 
 test("makes a proposal with no status of its own, and refuses a file it can't read", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toBeVisible();
   await expect(page.getByText("No proposal yet.")).toBeVisible();
 
@@ -61,7 +61,7 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles"])
       await expect(page.locator(`${part} ${status}`)).toHaveCount(0);
     // The lead's proposal card and the event's At a glance.
-    await page.goto(`/#/leads/${leadId}`);
+    await openLeadPage(page, fallGala().id);
     const card = proposalsCard(page);
     await expect(card).toContainText("Gala proposal");
     await expect(card.locator(status)).toHaveCount(0);
@@ -94,7 +94,7 @@ test("a version upload that can't reach storage shows the storage message", asyn
         uploads: [{ name: "docx", url: `${url.origin}/storage-mock/proposal.docx`, headers: { "Content-Type": DOCX_TYPE } }] } });
     return route.fulfill({ json: { id: versionId, cancelled: true } });
   });
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   await createProposal(page, "Storage check");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const drawer = page.locator("#main-content");

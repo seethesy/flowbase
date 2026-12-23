@@ -1,3 +1,4 @@
+import { leadPath } from "../../../shared/leads";
 import { proposalPath } from "../../../shared/proposals";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -92,7 +93,7 @@ const hours = (seconds: number) => (seconds / 3600).toFixed(2);
 const recordPath = (row: Pick<RecordRow, "recordId" | "recordType" | "what" | "activity">) => {
   if (!row.recordId || row.what === activityLabels[row.activity]) return null;
   if (row.recordType === "event") return `/events/${row.recordId}`;
-  if (row.recordType === "lead") return `/leads/${row.recordId}`;
+  if (row.recordType === "lead") return leadPath(row.recordId);
   if (row.recordType === "proposal") return proposalPath(row.recordId);
   if (row.recordType === "task") return `/tasks/${row.recordId}`;
   if (row.recordType === "client") return `/clients/${row.recordId}`;

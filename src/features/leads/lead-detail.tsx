@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { TriangleAlert } from "lucide-react";
-import { assignedElsewhereMessage, leadStatusSchema, type Lead } from "../../../shared/leads";
+import { assignedElsewhereMessage, leadOpens, leadPath, leadStatusSchema, type Lead } from "../../../shared/leads";
 import { leadPage } from "../../../shared/page-layout-defaults";
 import { pipelineStatuses } from "../../../shared/pipeline";
 import { mayOverrideLeadStatus } from "../../../shared/policy";
@@ -9,7 +9,7 @@ import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
-import { TrailBackLink } from "../../app/navigation-trail";
+import { keepTrailState, TrailBackLink, useOpensInstead } from "../../app/navigation-trail";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { usageStep } from "../../app/usage";
@@ -26,6 +26,7 @@ import { useLeadCards } from "./lead-cards";
 import { LeadHistorySection } from "./lead-history";
 import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
 import { LeadGlance } from "./lead-glance";
+import { asksForLeadPage } from "./lead-page-state";
 import { LeadProposalsSection } from "./lead-proposals";
 import { leadEventTitle } from "./lead-shared";
 import { useLeadStatusChange } from "./lead-status-change";
@@ -33,14 +34,19 @@ import "./leads.css";
 
 // The lead page, /leads/:id, titled with the lead's Event Name: At a glance,
 // then Notes and Communication Log beside Details and Proposals, then the
-// folded History and Source payload. The lead's status changes beside its name;
-// once the lead has an event, the back link above the title leads to it.
+// folded History and Source payload. The lead's status changes beside its name.
+// A lead that has an event opens the event instead, except from that event's
+// Lead chip (lead-page-state.ts); the back link above the title then leads back
+// to it. A lead that gets its event while its page is open stays on it.
 const { columns: leadColumns, heights } = leadPage;
 
 export function LeadDetail() {
   const { id = "" } = useParams();
   const { actor, can } = usePermissions();
-  const lead = useResource(["leads", id], () => leadsApi.get(id));
+  // Which page opens depends on the event, so a copy known to be out of date
+  // never decides it.
+  const lead = useResource(["leads", id], () => leadsApi.get(id), { skipOutdated: true });
+  const here = asksForLeadPage(useLocation().state);
   // Edit turns the cards' fields into inputs, saved together.
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -55,6 +61,11 @@ export function LeadDetail() {
     setCreating(false);
   }
   const l = lead.data;
+  // The lead this page is open on, once it has loaded and stays here.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const stays = l && l.id === id && (openOn === id || here || leadOpens(l) === leadPath(id));
+  if (stays && openOn !== id) setOpenOn(id);
+  useOpensInstead(leadPath(id), stays ? leadOpens(l) : null);
   const saved = (next: Lead) => lead.replace(next);
   const cards = useLeadCards(l, { onSaved: saved, reload: lead.reload, pageEditing: editing });
   const status = useLeadStatusChange({ onSaved: saved, onError: setStatusError });
@@ -75,8 +86,9 @@ export function LeadDetail() {
     return <RecordLoadError load={lead} backTo="/leads" trail={back}
       title={<T id="lead-detail.lead-detail.no-access">You can't open this lead</T>} />;
   if (!l || !cards) return <RecordPlaceholder pageKey="leads.detail" columns={leadColumns} />;
-  // The address of a lead merged into another opens the lead that was kept.
-  if (l.id !== id) return <Navigate to={`/leads/${l.id}`} replace />;
+  // The address of a lead merged into another opens the lead that was kept, and
+  // a lead that has an event opens the event.
+  if (!stays) return <Navigate to={leadOpens(l)} replace state={keepTrailState} />;
   const canEdit = can("leads.update");
   // Email drafts to the lead's client, as Email on an event does.
   const emails = can(emailPermission({ leadId: l.id }));

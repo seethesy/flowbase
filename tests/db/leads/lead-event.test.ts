@@ -182,6 +182,28 @@ describe("making the event", () => {
     expect(event).toMatchObject({ title: "Jordan Example", dateTbd: true, status: "pending" });
   });
 
+  it("says whether the person can open the event: not one of someone else's, nor a deleted one", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const opens = async (who: typeof sam) => (await who.send<Lead>("GET", `/api/leads/${lead.id}`)).event?.opens;
+    expect(await opens(sam)).toBe(true);
+    // The Leads table's rows and the Dashboard say the same.
+    expect((await sam.send<Lead[]>("GET", "/api/leads")).find((row) => row.id === lead.id)?.event).toMatchObject({ id: event.id, opens: true });
+    await db.update(schema.leads).set({ status: "p_sent" }).where(eq(schema.leads.id, lead.id));
+    const mine = async () => (await sam.send<{ myLeads: { id: string; eventId: string | null }[] }>("GET", "/api/home/dashboard/leads")).myLeads.find((row) => row.id === lead.id)?.eventId;
+    expect(await mine()).toBe(event.id);
+    await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, event.id));
+    expect(await opens(sam)).toBe(true);
+    await db.delete(schema.eventSalespeople).where(eq(schema.eventSalespeople.eventId, event.id));
+    await db.update(schema.events).set({ assignedSalespersonId: people.admin }).where(eq(schema.events.id, event.id));
+    expect(await opens(sam)).toBe(false);
+    expect(await mine()).toBeNull();
+    expect(await opens(admin)).toBe(true);
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, event.id));
+    expect(await opens(admin)).toBe(false);
+  });
+
   it("uses the client the lead already has", async () => {
     const owner = await sam.send<{ id: string }>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] }, 201);
     const lead = await newLead();

@@ -1,13 +1,14 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes, useLocation, type InitialEntry } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import type { Lead } from "../../shared/leads";
 import { queryClient } from "../../src/app/queryClient";
 import { ToastHost } from "../../src/components/shared/toast";
 import { EventDetail } from "../../src/features/events/event-detail";
 import { LeadDetail } from "../../src/features/leads/lead-detail";
+import { leadPageState } from "../../src/features/leads/lead-page-state";
 import { LeadProposalRedirect } from "../../src/features/leads/lead-proposal-redirect";
 import { TestAuth } from "../auth-provider";
 import { choose, optionTexts } from "../dropdown-helpers";
@@ -90,7 +91,7 @@ type Api = {
   assign?: (body: Record<string, unknown>) => Response;
   owners?: unknown[];
 };
-function mount(api: Api, at = `/leads/${leadId}`) {
+function mount(api: Api, at: InitialEntry = `/leads/${leadId}`) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
     if (path === `/api/leads/${leadId}` && init?.method !== "PUT") return api.lead();
@@ -261,7 +262,7 @@ it("offers every lead status, and Closing makes the event: a toast with Open, th
     proposals: [],
     status: (body) => {
       asked.push(body);
-      const event = { id: eventId, name: "Ortiz wedding", status: "pending", canceled: false, startsAt: "2026-11-14T22:30:00.000Z" };
+      const event = { id: eventId, name: "Ortiz wedding", status: "pending", canceled: false, opens: true, startsAt: "2026-11-14T22:30:00.000Z" };
       return Response.json({ ...lead, status: "closing", event, eventCreated: { id: eventId, name: "Ortiz wedding" } });
     },
   });
@@ -278,11 +279,22 @@ it("offers every lead status, and Closing makes the event: a toast with Open, th
   expect(await screen.findByRole("link", { name: "← Ortiz wedding" })).toHaveAttribute("href", `/events/${eventId}`);
 });
 
-it("keeps the back link to a canceled event", async () => {
-  mount({
-    lead: () => Response.json({ ...lead, status: "lost", event: { id: eventId, name: "Ortiz wedding", status: "canceled", canceled: true, startsAt: "2026-11-14T22:30:00.000Z" } }),
-    proposals: [],
-  });
+const linked = (extra: Record<string, unknown> = {}) => () => Response.json({ ...lead, status: "closed",
+  event: { id: eventId, name: "Ortiz wedding", status: "preparation", canceled: false, opens: true, startsAt: "2026-11-14T22:30:00.000Z", ...extra } });
+
+it.each([["Confirmed", {}], ["Canceled", { status: "canceled", canceled: true }]])("the lead's address opens its %s event", async (_, extra) => {
+  mount({ lead: linked(extra), proposals: [] });
+  await waitFor(() => expect(where()).toBe(`/events/${eventId}`));
+});
+
+it("a lead whose event the person can't open stays on its own page", async () => {
+  mount({ lead: linked({ opens: false }), proposals: [] });
+  expect(await screen.findByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeInTheDocument();
+  expect(where()).toBe(`/leads/${leadId}`);
+});
+
+it("opened from its event's Lead chip, the lead page shows, with the back link to the event", async () => {
+  mount({ lead: linked({ status: "canceled", canceled: true }), proposals: [] }, { pathname: `/leads/${leadId}`, state: leadPageState });
   expect(await screen.findByRole("link", { name: "← Ortiz wedding" })).toHaveAttribute("href", `/events/${eventId}`);
 });
 

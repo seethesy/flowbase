@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
+import { leadPath } from "../../../shared/leads";
 import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { operationsPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
@@ -10,7 +11,7 @@ import { eventsApi } from "../../services/core";
 import { useOpenEvent } from "./open-event";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { TrailBackLink } from "../../app/navigation-trail";
+import { keepTrailState, TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordEditing } from "../../app/live-edit/record-editing";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -72,7 +73,7 @@ export function EventOperationsPage() {
   if (tab === "history" || tab === "activity") return <Navigate to={`/events/${id}?tab=history`} replace />;
   if (tab === "staff" || tab === "staffing") return <Navigate to={`/events/${id}?tab=staff`} replace />;
   // An address that names a lead opens the lead's page.
-  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
+  if (hub.errorLeadId) return <Navigate to={leadPath(hub.errorLeadId)} replace state={keepTrailState} />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/production" trail={back}

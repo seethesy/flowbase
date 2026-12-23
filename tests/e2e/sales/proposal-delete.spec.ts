@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { glanceTile } from "../event-page";
+import { glanceTile, openLeadPage } from "../event-page";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -30,7 +30,7 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
 
   // The row's Delete is outlined red (red text and border, no fill).
   await expect(table.getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Proposal" })).toHaveClass(/btn-danger-ghost/);
   await page.goto("/#/proposals");
   await table.getByRole("button", { name: "Delete Gala proposal" }).click();

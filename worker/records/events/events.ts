@@ -317,6 +317,15 @@ export async function listEvents(
 
 // The row carries its salespeople's ids too, so a visibility rule
 // on the row (canSeePayments) counts every salesperson.
+// Of these events, the ones the person can open: what opening their leads opens.
+// A deleted event isn't one, whatever its status was.
+export async function openableEvents(db: DbLike, actor: Actor, ids: readonly (string | null)[]): Promise<Set<string>> {
+  const wanted = ids.filter((id) => id !== null);
+  if (!wanted.length || !can(actor, "events.read") || eventScope(actor) === "none") return new Set();
+  const rows = await db.select({ id: events.id }).from(events)
+    .where(and(inArray(events.id, wanted), isNull(events.archivedAt), visibleEvents(actor)));
+  return new Set(rows.map((row) => row.id));
+}
 export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   const [row] = await db
     .select({ ...getTableColumns(events), salespersonIds: salespersonIdsSql })

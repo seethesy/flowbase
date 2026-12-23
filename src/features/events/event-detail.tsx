@@ -1,10 +1,11 @@
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { EventGlance } from "./event-glance";
 import "./event-detail.css";
-import { TrailBackLink } from "../../app/navigation-trail";
+import { keepTrailState, TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
+import { leadPath } from "../../../shared/leads";
 import type { EventTabState } from "../../../shared/event-tabs";
 import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
@@ -109,7 +110,7 @@ export function EventDetail() {
   if (tab && operationsTabs.includes(tab)) return <Navigate to={`/events/${id}/operations?${params}`} replace />;
   // An address that names a lead (an old link to a record that is a lead)
   // opens the lead's page.
-  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
+  if (hub.errorLeadId) return <Navigate to={leadPath(hub.errorLeadId)} replace state={keepTrailState} />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}

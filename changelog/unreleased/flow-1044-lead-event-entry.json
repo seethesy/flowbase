@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "Opening a lead that has an event now opens the event page, from every list, search and link; the Lead chip in the event's At a glance opens the lead page.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-1044"] }
+]

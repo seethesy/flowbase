@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { expect, signedInUser, test, type Page } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
-import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import { openLeadPage } from "../event-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { block } from "../record-page";
@@ -150,7 +151,6 @@ test("a client's page and Event Operations have the same card", async ({ page })
 
 test("a lead and its event share one log, whichever page the conversation was logged on", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  const leadId = leadIdOf(fallGala().id);
   await page.clock.setFixedTime(now);
   const add = async (summary: string) => {
     await form(page).getByLabel("Summary").fill(summary);
@@ -159,7 +159,7 @@ test("a lead and its event share one log, whichever page the conversation was lo
   };
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await add("Confirmed load-in.");
-  await page.goto(`/#/leads/${leadId}`);
+  await openLeadPage(page, fallGala().id);
   await expect(entry(page, "Confirmed load-in.")).toBeVisible();
   await add("Asked about parking.");
   await page.goto(`/#/events/${fallGala().id}/operations`);

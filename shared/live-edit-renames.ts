@@ -189,6 +189,8 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A lead that has an event opens it; the Lead chip in At a glance is the way to the lead page.
+      "events.event-status.open-lead",
       // A lead and its event share one Communication Log, with no mark for where an entry was logged.
       "communications.communication-log.on-lead",
       // An event's Operations page: its BEO opens from At a glance, Staffing is a card of the event page, and the notes are the shared Notes card.

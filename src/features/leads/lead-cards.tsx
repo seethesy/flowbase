@@ -9,6 +9,7 @@ import {
   isOpenLeadStatus,
   leadDuplicateReasonLabels,
   leadEventTypeOptions,
+  leadOpens,
   type Lead,
 } from "../../../shared/leads";
 import { allPages, venuesApi } from "../../services/core";
@@ -119,13 +120,13 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
       setBusy(false);
     }
   };
-  // A merge keeps one record: when it isn't this one, its page opens.
+  // A merge keeps one record: when it isn't this one, it opens.
   const resolve = async (run: () => Promise<Lead | null>) => {
     setBusy(true);
     setError("");
     try {
       const kept = await run();
-      if (kept && kept.id !== l.id) navigate(`/leads/${kept.id}`);
+      if (kept && kept.id !== l.id) navigate(leadOpens(kept));
       else if (kept) saved(kept);
       else reload();
     } catch (e) {

@@ -11,6 +11,7 @@ import { productionApi } from "../../services/production";
 import { proposalsApi } from "../../services/proposals";
 import { useRecordFacts } from "../common/record-facts";
 import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
+import { leadPageState } from "../leads/lead-page-state";
 import { useEventDocs } from "./event-docs";
 
 const none = <span className="not-set"><T id="events.glance.none">None</T></span>;
@@ -47,7 +48,7 @@ export function EventGlance({ event }: { event: FlowEvent }) {
           client: event.internal ? null : client.value,
           date: date.value,
           venue: venue.value,
-          lead: event.internal ? null : !lead ? none : can("leads.read") ? <RecordBubble kind="lead" id={lead.id}>{lead.name}</RecordBubble> : lead.name,
+          lead: event.internal ? null : !lead ? none : can("leads.read") ? <RecordBubble kind="lead" id={lead.id} state={leadPageState}>{lead.name}</RecordBubble> : lead.name,
           proposal: event.internal ? null
             : active ? <RecordBubble kind="proposal" id={active.id}>{active.title}</RecordBubble>
             : lead && !proposals.data && !proposals.error ? "—"

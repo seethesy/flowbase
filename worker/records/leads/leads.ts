@@ -45,6 +45,7 @@ import { beos, clientContacts, clients, events, leads, leadStatusHistory, propos
 import { ApiError, forbidden, notFound } from "../../hono";
 import { leadNotLost } from "../sales/proposal-lead";
 import { emitDomainEvent } from "../../jobs/queue";
+import { openableEvents } from "../events/events";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
 import { businessToday } from "../../../shared/time";
 import { changeLeadStatusTx, mayOverrideLeadStatus, type LeadEventCreated } from "./lead-status";
@@ -85,20 +86,21 @@ function requireLeadAccess(actor: Actor): Scope {
 
 // Each lead's event (Canceled ones too), by lead id.
 type LinkedEvent = LeadEvent & { foodServiceStyle: string };
-async function eventsOfLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LinkedEvent>> {
+async function eventsOfLeads(db: DbLike, actor: Actor, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LinkedEvent>> {
   const ids = rows.flatMap((row) => (row.eventId ? [row.eventId] : []));
   if (!ids.length) return new Map();
+  const opens = await openableEvents(db, actor, ids);
   const found = await db
     .select({ id: events.id, name: events.title, status: events.status, startsAt: events.startsAt, leadId: events.leadId, foodServiceStyle: events.foodServiceStyle })
     .from(events)
     .where(inArray(events.id, ids));
   return new Map(found.flatMap((event) => event.leadId
-    ? [[event.leadId, { id: event.id, name: event.name, status: event.status, canceled: event.status === "canceled", startsAt: event.startsAt.toISOString(), foodServiceStyle: event.foodServiceStyle }] as const]
+    ? [[event.leadId, { id: event.id, name: event.name, status: event.status, canceled: event.status === "canceled", startsAt: event.startsAt.toISOString(), opens: opens.has(event.id), foodServiceStyle: event.foodServiceStyle }] as const]
     : []));
 }
 
 function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], linked: LinkedEvent | null = null, notes: Lead["notes"] = null): Lead {
-  const event: LeadEvent | null = linked && { id: linked.id, name: linked.name, status: linked.status, canceled: linked.canceled, startsAt: linked.startsAt };
+  const event: LeadEvent | null = linked && { id: linked.id, name: linked.name, status: linked.status, canceled: linked.canceled, startsAt: linked.startsAt, opens: linked.opens };
   const live = event && !event.canceled ? event : null;
   return serializeFields<Lead>(actor, "lead", {
     id: row.id,
@@ -527,7 +529,7 @@ export async function listLeads(
     .limit(paging.limit)
     .offset(paging.offset);
   const ids = rows.map((row) => row.id);
-  const linked = await eventsOfLeads(db, rows);
+  const linked = await eventsOfLeads(db, actor, rows);
   const liveEventId = (leadId: string) => {
     const event = linked.get(leadId);
     return event && !event.canceled ? event.id : null;
@@ -652,7 +654,7 @@ export async function getLead(
   );
   const warnings = (await leadWarnings(db, [row])).get(row.id) ?? [];
   return {
-    ...toLead(row, actor, true, (await leadSalespeopleOf(db, [row.id])).get(row.id), (await eventsOfLeads(db, [row])).get(row.id) ?? null,
+    ...toLead(row, actor, true, (await leadSalespeopleOf(db, [row.id])).get(row.id), (await eventsOfLeads(db, actor, [row])).get(row.id) ?? null,
       (await latestLeadNotes(db, [row.id])).get(row.id) ?? null),
     activeProposal: activeProposals(actor, await proposalsOfLeads(db, [row.id])).get(row.id) ?? null,
     ...warningFlags(warnings),
@@ -740,7 +742,7 @@ export async function bulkAssignLeads(
     .orderBy(desc(leads.receivedAt));
   const warnings = await leadWarnings(db, rows);
   const salespeople = await leadSalespeopleOf(db, updated);
-  const linked = await eventsOfLeads(db, rows);
+  const linked = await eventsOfLeads(db, actor, rows);
   const notes = await latestLeadNotes(db, updated);
   return rows.map((row) => ({ ...toLead(row, actor, false, salespeople.get(row.id), linked.get(row.id) ?? null, notes.get(row.id) ?? null), ...warningFlags(warnings.get(row.id)) }));
 }

@@ -1,6 +1,7 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { openLeadPage } from "../event-page";
 import { invoices, proposals, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -368,7 +369,7 @@ test.describe("rows and card heads wrap inside the card", () => {
     await browserDb(async (db) => {
       await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
     });
-    await saveCodeLayout(page, `/leads/${leadIdOf(fallGala().id)}`);
+    await saveCodeLayout(page, "the lead page", () => openLeadPage(page, fallGala().id));
     await startEditing(page);
     const card = page.locator('[data-grid-key="page:leads.detail"] section.panel').filter({ has: page.getByRole("heading", { name: "Proposals", exact: true }) }).first();
     await expect(card.locator(".proposal-row").first()).toBeVisible();

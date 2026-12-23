@@ -294,8 +294,19 @@ export const leadEventSchema = z.object({
   status: eventStatusSchema,
   canceled: z.boolean(),
   startsAt: timestamp,
+  // Whether opening the lead opens this event: one the person can open, not
+  // deleted, whatever its status.
+  opens: z.boolean(),
 });
 export type LeadEvent = z.infer<typeof leadEventSchema>;
+
+// The page a lead opens, wherever it is opened from: the page of its event that
+// the person can open (`eventId`), else its own. A link that knows only the
+// lead's id leads to /leads/:id, which moves on to the event by the same rule.
+export const leadPath = (leadId: string, eventId?: string | null) =>
+  eventId ? `/events/${encodeURIComponent(eventId)}` : `/leads/${encodeURIComponent(leadId)}`;
+export const leadOpens = (lead: { id: string; event?: Pick<LeadEvent, "id" | "opens"> | null }) =>
+  leadPath(lead.id, lead.event?.opens ? lead.event.id : null);
 
 export const leadSchema = z.object({
   id,
