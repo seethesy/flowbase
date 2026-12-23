@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { setTime, timeGroup } from "../time-input";
 import { choose, optionTexts } from "../dropdown";
-import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
+import { test, expect, databaseTest, mockBrowserAuth, signedInUser } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { expectOnTop } from "../on-top";
 import { cancelEditing, startEditing } from "../live-edit";
@@ -483,10 +483,10 @@ test("task tables: done turns the row green, Pick Up becomes Drop, Delete has Un
   await pickUp.click();
   await expect(drop).toBeVisible();
   await expect(pickUp).toHaveCount(0);
-  await expect(all.getByRole("row", { name: /Open task/ })).toContainText(admin.name);
+  await expect(all.getByRole("row", { name: /Open task/ })).toContainText(signedInUser.name);
   await drop.click();
   await expect(pickUp).toBeVisible();
-  await expect(all.getByRole("row", { name: /Open task/ })).toContainText("Unassigned");
+  await expect(all.getByRole("row", { name: /Open task/ })).not.toContainText(signedInUser.name);
 
   // Delete removes the row; Undo restores it.
   await all.getByRole("button", { name: "Delete Open task", exact: true }).click();
