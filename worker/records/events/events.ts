@@ -484,6 +484,9 @@ async function resolveReferences(
   actor: Actor,
   input: EventInput,
   current?: EventRow,
+  // The address as it is, for an edit that comes from the event's lead: the two
+  // have the same one.
+  fromLead = false,
 ) {
   // Locked for share: the client can't be reassigned away from the
   // actor between this check and the event's commit.
@@ -538,8 +541,11 @@ async function resolveReferences(
     else if (input.assignedSalespersonId !== undefined) salespeople = input.assignedSalespersonId ? [input.assignedSalespersonId] : [];
     else if (!current) salespeople = client?.assignedSalespersonId ? [client.assignedSalespersonId] : [];
   } else if (!current) salespeople = [actor.userId];
+  // An empty address is the venue's, but a save that leaves both as they are
+  // fills nothing in.
+  const asGiven = fromLead || (current && !venueChanged && (input.address ?? "") === current.address);
   return {
-    address: input.address || venue?.address || "",
+    address: input.address || (!asGiven && venue?.address) || "",
     areas,
     salespeople,
     // Picks named by the form are checked against who may be a salesperson.
@@ -705,7 +711,7 @@ export async function updateEvent(
     if (input.clientContact) await updateShownContact(tx, actor, input, input.clientContact);
     if (input.leadContact && (input.clientId || internal || !current.leadId))
       throw new ApiError(400, "INVALID_REQUEST", "Only an event with a lead and no client record keeps a name, phone or email on its lead.");
-    const resolved = await resolveReferences(tx, actor, input, current);
+    const resolved = await resolveReferences(tx, actor, input, current, fromLead);
     const before = await eventSnapshot(tx, id);
     const values = eventValues(input, actor);
     await tx

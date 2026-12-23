@@ -433,6 +433,25 @@ describe("details a lead and its event share", () => {
     expect(await leadRow(lead.id)).toMatchObject({ eventDate: "2027-05-02" });
   });
 
+  it("leaves an empty address empty when something else is saved, and takes a picked venue's", async () => {
+    const venue = await newVenue("Synthetic Loft", "7 Loft Lane");
+    const { lead, id } = await pair({ location: "" });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { venueId: venue.id });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ venueId: venue.id, address: "" });
+    const open = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(open, { guestCount: 95 }));
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 95, address: "" });
+    expect(await leadRow(lead.id)).toMatchObject({ guestCount: 95, location: "" });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { guestCount: 100 });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 100, address: "" });
+
+    const other = await newVenue("Synthetic Pavilion", "8 Pavilion Way");
+    const again = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(again, { venueId: other.id }));
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ venueId: other.id, address: "8 Pavilion Way" });
+    expect(await leadRow(lead.id)).toMatchObject({ venueId: other.id, location: "8 Pavilion Way" });
+  });
+
   it("writes the guests and address of the proposal's mapping on the lead too, when the event is made", async () => {
     const lead = await newLead();
     const { proposal } = await sentProposal(lead);
