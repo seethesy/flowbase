@@ -15,6 +15,8 @@ const ctrlSelect = async (page: Page, count: number) => {
   for (let index = 0; index < count; index += 1)
     await rows(page).nth(index).getByRole("cell").nth(2).click({ modifiers: ["ControlOrMeta"] });
 };
+// The bar slides in: its place is measured once it has stopped.
+const settled = (page: Page) => expect.poll(() => bar(page).evaluate((element) => element.getAnimations().length)).toBe(0);
 const top = async (page: Page) => (await page.locator(".table-card").first().boundingBox())!.y;
 
 test.beforeEach(async ({ page }) => {
@@ -31,6 +33,7 @@ test("selecting rows floats the bar over the page without moving the table, and 
   await expect(bar(page)).toContainText("2 Selected");
   expect(await top(page)).toBe(before);
   // Centred over the page area, beside the sidebar.
+  await settled(page);
   const box = (await bar(page).boundingBox())!;
   const area = (await page.locator("main").first().boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - (area.x + area.width / 2))).toBeLessThanOrEqual(1);
@@ -55,6 +58,7 @@ test("the bar's controls have room at 1280×800 with the editor open", async ({ 
   await expect(bar(page)).toContainText("3 Selected");
   await expectNoCrowding(bar(page));
   // Clear of the editor's own bar.
+  await settled(page);
   const editor = (await page.getByRole("toolbar", { name: "Page editor" }).boundingBox())!;
   expect((await bar(page).boundingBox())!.y).toBeGreaterThanOrEqual(editor.y + editor.height);
   await cancelEditing(page);
