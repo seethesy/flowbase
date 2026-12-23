@@ -116,6 +116,7 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
       saveLabel={<T id="create-proposal.save">Create Proposal</T>}
       cancelLabel={<T id="create-proposal.cancel">Cancel</T>}
+      className="create-proposal"
     >
       <StartChoices value={from} refusals={refusals} onPick={pick} />
       <AddField label={<T id="create-proposal.proposal-title">Title</T>} htmlFor="create-proposal-title" required errorId="create-proposal-title-error"
@@ -153,6 +154,7 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
 
 // The four starts as cards, one picked. A radio group: arrow keys move between
 // the ones that can be used, and one that can't says why in place of its line.
+// The dialog opens on the picked one.
 function StartChoices({ value, refusals, onPick }: { value: From; refusals: Partial<Record<From, ReactNode>>; onPick: (from: From) => void }) {
   const label = useCopy("create-proposal.how", "How to start");
   const open = proposalStarts.filter((from) => !refusals[from]);
@@ -170,7 +172,7 @@ function StartChoices({ value, refusals, onPick }: { value: From; refusals: Part
         const Icon = icons[from];
         return (
           <button key={from} type="button" role="radio" className="start-choice" data-start={from} aria-checked={value === from}
-            tabIndex={value === from ? 0 : -1} disabled={Boolean(refusals[from])} onClick={() => onPick(from)}>
+            tabIndex={value === from ? 0 : -1} autoFocus={value === from} disabled={Boolean(refusals[from])} onClick={() => onPick(from)}>
             <Icon size={18} aria-hidden />
             <strong>{names[from]}</strong>
             <small>{refusals[from] ?? hints[from]}</small>
@@ -201,13 +203,15 @@ function CopyFrom({ leadId, own, picked, value, onPick }: {
     <li key={choice.id}>
       <label className="copy-choice">
         <input type="radio" name="copy-from" aria-label={choice.title} value={choice.id} checked={value === choice.id} disabled={Boolean(choice.refusal)} onChange={() => onPick(choice)} />
-        <strong>{choice.title}</strong>
-        <small>
-          {where}{" · "}
-          {choice.refusal === "file" ? <T id="create-proposal.is-file">An uploaded file, which can't be copied</T>
-            : choice.refusal === "empty" ? <T id="create-proposal.is-empty">No version to copy yet</T>
-              : choice.totalCents === null ? <T id="create-proposal.no-total">No total yet</T> : formatCents(choice.totalCents)}
-        </small>
+        <span>
+          <strong>{choice.title}</strong>
+          <small>
+            {where}{" · "}
+            {choice.refusal === "file" ? <T id="create-proposal.is-file">An uploaded file, which can't be copied</T>
+              : choice.refusal === "empty" ? <T id="create-proposal.is-empty">No version to copy yet</T>
+                : choice.totalCents === null ? <T id="create-proposal.no-total">No total yet</T> : formatCents(choice.totalCents)}
+          </small>
+        </span>
       </label>
     </li>
   );
