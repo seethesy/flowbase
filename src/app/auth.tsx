@@ -21,7 +21,7 @@ import { roleInfoSchema, setRoles, storedRoles } from "../../shared/access";
 import { fieldAvailability, normalizeFieldAvailability, setFieldAvailability } from "../../shared/field-availability";
 import { authClient, authFetch, configureAuthRequest } from "../services/auth";
 import { Button } from "../components/shared";
-import { queryClient } from "./queryClient";
+import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
 import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { entranceReady } from "./entrance";
@@ -76,7 +76,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // Cached data belongs to the signed-in user: drop it whenever
   // the user changes, including sign-out and an expired session.
-  useEffect(() => () => queryClient.clear(), [user?.id]);
+  useEffect(() => clearLoaded, [user?.id]);
   // It also depends on what they may see: when an Admin changes
   // their role or employment type, empty every screen and load it again.
   const shownUser = useRef<User | null>(null);
@@ -89,7 +89,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       previous.id === user.id &&
       previous.role !== user.role
     )
-      void queryClient.resetQueries();
+      reloadAll();
   }, [user]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -235,7 +235,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             void refreshPolicy().then((changed) => {
               if (changed && active && current === revision) {
                 setUser((shown) => (shown ? { ...shown } : shown));
-                void queryClient.resetQueries();
+                reloadAll();
               }
             });
           if (!recheck.profile) return;
@@ -259,7 +259,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         const onPolicyChanged = () => {
           if (!active) return;
           setUser((shown) => (shown ? { ...shown } : shown));
-          void queryClient.resetQueries();
+          reloadAll();
         };
         window.addEventListener("flowbase:policy-changed", onPolicyChanged);
         unsubscribe = () => {

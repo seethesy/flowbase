@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { FilePenLine, FilePlus2, FileText, Upload } from "lucide-react";
 import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";
@@ -19,6 +19,7 @@ import { beoApi } from "../../services/beo";
 import { useUploadError } from "../common/upload-error";
 import { GenerateBeoButton, useGenerateBeo } from "../beo/generate-from-proposal";
 import { leadsApi } from "../../services/leads";
+import { keptProposals, proposalKey } from "./kept-proposals";
 import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { NotesCard } from "../notes/notes-card";
 import { useProposalMore } from "./proposal-more";
@@ -42,16 +43,27 @@ const placeholderCards = [
   { id: "document", name: "Document", h: 30 },
 ];
 
+// Each proposal has a page of its own, never one that changes from another's.
 export function ProposalPage() {
   const { id = "" } = useParams();
+  return <OneProposalPage key={id} id={id} />;
+}
+
+function OneProposalPage({ id }: { id: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { can } = usePermissions();
   const canWrite = can("proposals.write");
-  const detail = useResource(["proposal", id], () => proposalsApi.get(id), {
+  const detail = useResource(proposalKey(id), () => proposalsApi.get(id), {
     // Download links expire; renew them before they do.
     expiresAt: (data) => data.urlsExpireAt,
+    // A new version shows, never the one before it.
+    skipOutdated: true,
   });
+  // The last two proposals opened stay loaded.
+  const opened = Boolean(detail.data);
+  useEffect(() => { if (opened) keptProposals.open(id); }, [id, opened]);
+  useLayoutEffect(() => () => keptProposals.leave(id), [id]);
   // The proposal's lead, and the lead's event once it has one.
   const leadId = detail.data?.leadId ?? "";
   const lead = useResource(["lead", leadId], () => leadsApi.get(leadId), { enabled: Boolean(leadId) && can("leads.read") });
@@ -60,11 +72,12 @@ export function ProposalPage() {
   const eventTitle = event.data?.title ?? (lead.data?.eventName || lead.data?.name) ?? detail.data?.title ?? "Proposal";
   const facts = useDocumentFacts({ event: event.data, lead: lead.data, clientId: detail.data?.clientId });
   const currentVersion = detail.data?.versions.find((version) => version.current);
-  // The document loads once its card scrolls into view.
+  // The document loads once its card scrolls into view, or is there already.
   const [seen, setSeen] = useState(false);
+  const wanted = currentVersion && (seen || keptProposals.file(id, currentVersion.id)) ? currentVersion : undefined;
   const show = useCallback(() => setSeen(true), []);
   const [pages, setPages] = useState(0);
-  const pdf = useProposalPdf(seen ? currentVersion : undefined);
+  const pdf = useProposalPdf(wanted, id);
   // The event's BEO, for whoever may see BEOs.
   const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && can("beos.read") });
   const [error, setError] = useState("");
