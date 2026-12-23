@@ -68,9 +68,11 @@ export async function withDocxPages<Result>(file: Blob, signal: AbortSignal | un
 
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
-  // Paper in every mode: the light colours, whatever the person's appearance.
+  // Paper in every mode: the light colours, whatever the person's appearance. Text
+  // with no font of its own is in Word's: the app's is a web font, which a picture
+  // of the page doesn't have, so its text would be drawn wider than it is laid out.
   host.className = "theme-light";
-  Object.assign(host.style, { position: "fixed", left: "-20000px", top: "0", width: "816px", background: "#fff", pointerEvents: "none", contain: "layout" });
+  Object.assign(host.style, { fontFamily: '"Times New Roman", Times, serif', position: "fixed", left: "-20000px", top: "0", width: "816px", background: "#fff", pointerEvents: "none", contain: "layout" });
   document.body.appendChild(host);
   try {
     await turn(signal);

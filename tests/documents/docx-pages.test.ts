@@ -51,6 +51,13 @@ describe("a Word file laid out", () => {
     expect(pages).toEqual(await plainly(bytes));
   });
 
+  // The picture of a page has only the fonts of the device, so a web font would be
+  // measured here and another one drawn.
+  it("lays text with no font of its own out in Word's, not in the app's web font", async () => {
+    const font = await withDocxPages(file(syntheticLongProposal()), undefined, async ({ pages }) => pages[0].parentElement!.style.fontFamily);
+    expect(font).toContain("Times New Roman");
+  });
+
   it("leaves nothing on the page afterwards", async () => {
     await withDocxPages(file(syntheticProposalTemplate()), undefined, async ({ pages }) => {
       expect(pages[0].isConnected).toBe(true);
@@ -145,6 +152,20 @@ describe("the picture of a page", () => {
     // From its own paragraph, 100 pixels down the page.
     expect(picture.querySelector("span")!.getAttribute("style")).toContain("left:400px;top:30px;right:auto;bottom:auto");
     expect(picture.querySelector("b")!.getAttribute("style") ?? "").not.toContain("top:");
+  });
+
+  // Text drawn smaller than it is laid out would pull the prices at a tab stop to the left.
+  it("draws text as big as it is laid out, to a fraction of a pixel", async () => {
+    const page = document.createElement("section");
+    page.innerHTML = '<article><p style="font-size:14.667px">Mock crostini</p></article>';
+    document.body.append(page);
+    for (const element of [page, ...page.querySelectorAll("*")]) place(element, 0, 50);
+    const picture = drawing(pictureAddress(await inSteps(pictureOf(page, new Map(), new Map())), 0, 50));
+    page.remove();
+    const name = picture.querySelector("p")!.getAttribute("class");
+    const size = Number(new RegExp(`\\.${name}\\{[^}]*font-size:([\\d.]+)px`).exec(picture.querySelector("style")!.textContent!)?.[1]);
+    expect(size).toBeLessThan(14.667);
+    expect(size).toBeGreaterThan(14.6);
   });
 
   it("escapes what the document says, and leaves out what a picture can't hold", async () => {

@@ -35,6 +35,8 @@ const DETAILS: [when: string, unless: string, properties: string[]][] = [
   ["transform", "none", ["transform", "transform-origin"]],
 ];
 
+const TEXT_SCALE = 0.998;
+
 const NAMED: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 // Characters XML can't hold would leave the whole page undrawn.
 // eslint-disable-next-line no-control-regex
@@ -88,9 +90,9 @@ export function* pictureOf(page: HTMLElement, counters: Counters, pictures: Map<
     const said: string[] = [];
     for (const property of PROPERTIES) {
       const value = style.getPropertyValue(property);
-      // Text a little smaller than it is laid out, so that no line of a fixed width
-      // wraps for a fraction of a pixel.
-      if (property === "font-size" && text && value) said.push(`font-size:${px(Math.floor(parseFloat(value)) - 0.1)}`);
+      // Text a hair smaller than it is laid out, so that no line of a fixed width
+      // wraps for a fraction of a pixel, and what is at a tab stop stays there.
+      if (property === "font-size" && text && value) said.push(`font-size:${px(parseFloat(value) * TEXT_SCALE)}`);
       // The colour is always said: what it starts from depends on the person's mode.
       else if (value && (property === "color" || value !== initial.get(property))) said.push(`${property}:${value}`);
     }
