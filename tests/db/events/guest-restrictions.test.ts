@@ -120,7 +120,7 @@ describe("an event's guest restrictions", () => {
 
 describe("the event's BEO", () => {
   it("has them in its document as they are now, keeps none of its own and logs a change", async () => {
-    await admin("POST", `/api/events/${eventId}/beo`, {});
+    await admin("POST", `/api/events/${eventId}/beo`, {}, 201);
     const document = async () => (await admin<StructuredBeo>("GET", `/api/events/${eventId}/beo/structured`)).context.document.beo!;
     expect((await document()).restrictions).toEqual(await read());
     const logged = async () => (await admin<BeoView>("GET", `/api/events/${eventId}/beo`)).changes.filter((change) => change.fieldKey === "guest_restrictions");
