@@ -57,8 +57,17 @@ export async function removedTabsOf(db: DbLike, eventId: string): Promise<Set<Ev
   return new Set((Object.entries(row?.tabs ?? {}) as [EventTab, boolean][]).filter(([, on]) => !on).map(([tab]) => tab));
 }
 
-// A new row can't go on a removed tab, where nobody would see it.
-export async function requireTab(db: DbLike, eventId: string, tab: EventTab) {
-  if ((await removedTabsOf(db, eventId)).has(tab))
+// Holds the event's tabs as they are until the caller's transaction ends: adding
+// or removing one waits for it. Call it before locking any of the tab's rows,
+// the order in which a status change takes them.
+export async function lockTabs(tx: DbLike, eventId: string) {
+  await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId)).for("no key update");
+}
+
+// Nothing is written on a removed tab, where nobody would see it. Inside the
+// transaction that writes the row, so the tab can't go in between.
+export async function requireTab(tx: DbLike, eventId: string, tab: EventTab) {
+  await lockTabs(tx, eventId);
+  if ((await removedTabsOf(tx, eventId)).has(tab))
     throw new ApiError(409, "TAB_REMOVED", `This event has no ${eventTabLabels[tab]} tab. Add it on the event page first.`);
 }

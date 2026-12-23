@@ -53,7 +53,7 @@ import { findVisibleEvent } from "./events";
 import { replaceRequirements, requestEventRecompute } from "../inventory/allocations";
 import { clearPlanningStale } from "./planning-stale";
 import { loadCatalog } from "../inventory/catalog";
-import { eventTabsOf, pullLineKept, removedTabsOf, requireTab } from "./event-tabs";
+import { eventTabsOf, lockTabs, pullLineKept, removedTabsOf, requireTab } from "./event-tabs";
 import { groupBy, indexBy } from "../core/paging";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
 import { decidingFirst, eventOfProposalSql, leadNotLost, proposalsOfEvents } from "../sales/proposal-lead";
@@ -480,6 +480,7 @@ export async function regeneratePullList(
   requireEdit(actor);
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    await lockTabs(tx, eventId);
     await generatePullList(tx, actor, eventId, mode.discardEdits, mode.restoreRemoved);
     await clearPlanningStale(tx, eventId, "pull_list");
   });
@@ -786,6 +787,7 @@ export async function updatePullLine(
   requireManage(actor);
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    if (input.list !== undefined) await lockTabs(tx, eventId);
     const before = await findLine(tx, eventId, lineId);
     if (input.sectionId !== undefined) await assertSection(tx, input.sectionId);
     if (input.list !== undefined && input.list !== before.list) await requireTab(tx, eventId, input.list);

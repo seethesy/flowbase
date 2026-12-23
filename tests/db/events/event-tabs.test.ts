@@ -189,6 +189,24 @@ describe("the Menu card's tabs", () => {
     expect((await menu()).courses.flatMap((course) => course.lines).map((line) => line.name)).toEqual(["Synthetic tart"]);
   });
 
+  it("refuses a change to a removed Food tab's dishes", async () => {
+    const event = await newEvent(20);
+    const lineOf = (menu: KitchenMenu, name: string) => menu.courses.flatMap((course) => course.lines).find((line) => line.name === name)!.id;
+    const tart = lineOf(await addDish(event.id, "Synthetic flan"), "Synthetic flan");
+    const gone = lineOf(await addDish(event.id, "Synthetic blancmange"), "Synthetic blancmange");
+    const at = (lineId: string) => `/api/events/${event.id}/kitchen-menu/lines/${lineId}`;
+    await admin.send("POST", `${at(gone)}/archive`, {});
+    await setTab(event.id, "food", false);
+    const stored = () => db.select().from(schema.kitchenMenuLines).where(inArray(schema.kitchenMenuLines.id, [tart, gone])).orderBy(schema.kitchenMenuLines.createdAt);
+    const before = await stored();
+    for (const [method, path, body] of [["PATCH", at(tart), { notes: "Synthetic note" }], ["POST", `${at(tart)}/archive`, {}], ["POST", `${at(gone)}/restore`, {}]] as const) {
+      const refused = await admin.call(method, path, body);
+      expect(refused.status, path).toBe(409);
+      expect(await refused.json()).toMatchObject({ error: { code: "TAB_REMOVED" } });
+    }
+    expect(await stored()).toEqual(before);
+  });
+
   it("records each change once in the event's History and leaves an open edit's version alone", async () => {
     const { event } = await withDrinks();
     const before = await admin.send<FlowEvent>("GET", `/api/events/${event.id}`);
@@ -284,6 +302,40 @@ describe("the Menu card's tabs", () => {
       expect(await runMigrationWithDefaults("0233_flow_1036_menu_tab_choices", value)).toEqual(value);
       expect((await tabChoices()).get(event.id)).toEqual({});
     });
+});
+
+describe("a row added while its tab is being removed", () => {
+  const dishIds: string[] = [];
+  afterAll(async () => { if (dishIds.length) await db.delete(schema.recipes).where(inArray(schema.recipes.id, dishIds)); });
+
+  it.each(["food", "drinks", "misc"] as const)("waits for the change and is refused (%s)", async (tab) => {
+    const { event } = await withDrinks();
+    const [dish] = await db.insert(schema.recipes).values({ name: `Synthetic ${tab} dish`, category: "Dessert" }).returning();
+    dishIds.push(dish.id);
+    const add = {
+      food: () => admin.call("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: dish.id }),
+      drinks: () => admin.call("PUT", `/api/events/${event.id}/drinks`, { packages: [] }),
+      misc: () => admin.call("POST", `/api/events/${event.id}/pull-list/lines`, { list: "misc", name: "Synthetic late line", quantity: 1 }),
+    }[tab];
+    // Someone else's removal, not committed until the add is waiting for it.
+    const other = postgres(url, { max: 2 });
+    try {
+      let adding!: Promise<Response>;
+      await other.begin(async (tx) => {
+        await tx`update events set card_tabs = card_tabs || ${tx.json({ [tab]: false })} where id = ${event.id}`;
+        adding = Promise.resolve(add());
+        for (let tries = 0; tries < 100; tries += 1) {
+          const [{ waiting }] = await other<{ waiting: number }[]>`select count(*)::int as waiting from pg_locks where not granted`;
+          if (waiting) break;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+      });
+      expect((await adding).status).toBe(409);
+    } finally {
+      await other.end();
+    }
+    expect(await tabOf(event.id, tab)).toMatchObject({ on: false, rows: tab === "drinks" ? 2 : 0 });
+  });
 });
 
 describe("the Pull List card's tabs", () => {
