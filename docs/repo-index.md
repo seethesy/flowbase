@@ -34,7 +34,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### home
 
-- `src/features/home/`: action-bar-button, action-bar, changelog-data, collector-health, content-library, dashboard-columns, dashboard, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, pinned-record, search, selected-text, tab-notes, taskify, voice-capture, voice-panel, whats-new
+- `src/features/home/`: action-bar-button, action-bar, changelog-data, collector-health, content-library, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, pinned-record, search, selected-text, tab-notes, taskify, voice-capture, voice-panel, whats-new
 - `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
 - `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
@@ -100,7 +100,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/tasks/`: create-many, sops, task-templates, task-views, tasks
 - Tables: `worker/db/schema/tasks.ts`
 - Also owns: `src/services/sops.ts`, `src/services/tasks.ts`, `shared/sops.ts`, `shared/tasks.ts`
-- Tests: `tests/tasks/` (6), `tests/db/tasks/` (4), `tests/e2e/tasks/` (7)
+- Tests: `tests/tasks/` (7), `tests/db/tasks/` (4), `tests/e2e/tasks/` (7)
 
 ### core (no area)
 

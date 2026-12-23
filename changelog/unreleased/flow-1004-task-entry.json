@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "New task has two tabs, Add One and Add Many. Add Many takes a pasted list, one task per line, with the due date and people set for all rows or row by row.", "area": "Other", "link": "/tasks", "keys": ["FLOW-923", "FLOW-1005"] },
+  { "kind": "Improved", "text": "Taskify reads a heading such as 12/17, Tomorrow or This Week's To-Do and gives every line under it that due date.", "area": "Other", "keys": ["FLOW-1004"] },
+  { "kind": "Improved", "text": "Task lists show Pick Up, Drop and Delete as small icons at the end of each row, with their names when you point at them.", "area": "Other", "link": "/tasks", "keys": ["FLOW-1006"] }
+]

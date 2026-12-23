@@ -4,6 +4,7 @@ import { T, useCopy } from "../../app/copy";
 import { Button } from "../../components/ui/button";
 import { showToast } from "../../components/shared/toast";
 import { BarButton } from "./action-bar-button";
+import { DICTATE_ON } from "./dictate-switch";
 import { currentTarget, insertText, type TextTarget } from "./insert-text";
 import type { VoiceCapture } from "./voice-capture";
 import { TranscriptPanel } from "./voice-panel";
@@ -11,7 +12,8 @@ import { TranscriptPanel } from "./voice-panel";
 // Dictate: speak a short note or a field's text. Records up to a minute,
 // shows the transcript to edit, and puts it into the field that had focus
 // when Dictate was pressed only on Insert (or Copy with no field). Nothing
-// is inserted, saved or sent anywhere else before that.
+// is inserted, saved or sent anywhere else before that. The button is the
+// only way in, and shows only while DICTATE_ON is true.
 
 export const DICTATE = "dictate";
 
@@ -47,8 +49,8 @@ export function useDictate(voice: VoiceCapture) {
     }
   };
 
-  // A browser that can't record shows no Dictate button.
-  const button = voice.supported ? (
+  // Switched off, or in a browser that can't record, there is no button.
+  const button = DICTATE_ON && voice.supported ? (
     <BarButton label={voice.online ? label : offlineLabel} onPress={begin} data-bar-slot="dictate"
       disabled={!voice.online}>
       <Mic size={18} aria-hidden="true" />

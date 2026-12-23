@@ -163,4 +163,23 @@ test.describe("by voice", () => {
     await expect.poll(async () => (await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.leadId, rivera.id)))).map((task) => task.title))
       .toEqual(["Send the tasting menu"]);
   });
+
+  test("the recording strip isn't crowded, and on a phone the transcript is a bottom sheet above the bar with 44px buttons", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/#/tasks/all");
+    await host(page).locator("[data-bar-slot='taskify-menu']").click();
+    await menu(page).getByRole("menuitem", { name: /Say the tasks/ }).click();
+    const stop = host(page).locator(".voice-strip__stop");
+    await expect(stop).toBeEnabled();
+    await expectNoCrowding(host(page).locator(".action-bar"));
+    await page.waitForTimeout(600);
+    await stop.click();
+    await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
+    for (const button of await panel(page).locator("button").all())
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const sheet = (await panel(page).boundingBox())!;
+    const bar = (await host(page).locator(".action-bar").boundingBox())!;
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual(bar.y);
+    await expectNoCrowding(panel(page));
+  });
 });

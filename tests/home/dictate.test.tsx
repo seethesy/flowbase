@@ -11,7 +11,14 @@ import type { RichTextDoc } from "../../src/components/rich-text/extensions";
 
 // Dictate on the action bar: record, check the transcript, then insert it
 // into the field or copy it. The microphone and the speech-to-text endpoint
-// are mocked. Invented speech only.
+// are mocked, and Dictate is switched on except where a test turns it off.
+// Invented speech only.
+const dictateSwitch = vi.hoisted(() => ({ on: true }));
+vi.mock("../../src/features/home/dictate-switch", () => ({
+  get DICTATE_ON() {
+    return dictateSwitch.on;
+  },
+}));
 const SPOKEN = "Check the west entrance before the truck arrives.";
 
 let tracks: { stop: ReturnType<typeof vi.fn> }[];
@@ -63,6 +70,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  dictateSwitch.on = true;
   Reflect.deleteProperty(navigator, "mediaDevices");
   Reflect.deleteProperty(navigator, "onLine");
   vi.useRealTimers();
@@ -107,11 +115,33 @@ async function record() {
   return screen.findByRole("textbox", { name: "Transcript" });
 }
 
+const slots = () => [...screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll("[data-bar-slot]")].map((button) => button.getAttribute("data-bar-slot"));
+const dividers = () => screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll(".action-bar__divider").length;
+
+describe("the Dictate switch", () => {
+  it("is off in the app", async () => {
+    const actual = await vi.importActual<typeof import("../../src/features/home/dictate-switch")>("../../src/features/home/dictate-switch");
+    expect(actual.DICTATE_ON).toBe(false);
+  });
+
+  it("off, the bar has no Dictate and closes the gap, and on, the button is back and records", async () => {
+    dictateSwitch.on = false;
+    const { unmount } = mount();
+    expect(slots()).toEqual(["taskify", "taskify-menu", "pin", "collapse"]);
+    expect(dividers()).toBe(2);
+    unmount();
+    dictateSwitch.on = true;
+    mount();
+    expect(slots()).toEqual(["taskify", "taskify-menu", "dictate", "pin", "collapse"]);
+    expect(dividers()).toBe(3);
+    expect(await record()).toHaveValue(SPOKEN);
+  });
+});
+
 describe("Dictate", () => {
   it("comes after Taskify on the bar, and is not drawn where the browser can't record", () => {
     const { unmount } = mount();
-    const slots = [...screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll("[data-bar-slot]")].map((button) => button.getAttribute("data-bar-slot"));
-    expect(slots).toEqual(["taskify", "taskify-menu", "dictate", "pin", "collapse"]);
+    expect(slots()).toEqual(["taskify", "taskify-menu", "dictate", "pin", "collapse"]);
     unmount();
     vi.stubGlobal("MediaRecorder", undefined);
     mount();

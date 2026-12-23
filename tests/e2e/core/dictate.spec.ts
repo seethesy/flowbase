@@ -1,121 +1,91 @@
-import { test, expect, type Page } from "../auth-fixture";
+import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { fallGala, juniper } from "../fixtures";
+import { seedRecords } from "../database";
 import { expectNoCrowding } from "../no-crowding";
-import { newTabNote } from "../notes-card";
-import { TEST_TRANSCRIPT } from "../../../worker/records/home/transcription";
+import { startEditing } from "../live-edit";
+import { seedUsers } from "../../../worker/db/seed";
 
-// Dictate on the action bar: record, check the transcript, then insert it at
-// the cursor of the field that had focus. The microphone is a fake stream (a
-// tone) and the Worker runs the test speech engine, which answers a fixed
-// sentence. Invented text only.
+// Dictate is switched off (src/features/home/dictate-switch.ts): the action bar
+// has no Dictate button on any page or for any role, no key or menu starts a
+// dictation, and Help doesn't name it. Invented records.
 const host = (page: Page) => page.locator("[data-action-bar]");
-const dictate = (page: Page) => host(page).locator("[data-bar-slot='dictate']");
-const stop = (page: Page) => host(page).locator(".voice-strip__stop");
-const panel = (page: Page) => host(page).locator(".voice-panel");
-const transcript = (page: Page) => panel(page).locator("textarea");
-// By text: an open form hides the rest of the page, bar included, from role queries.
-const panelButton = (page: Page, name: string) => panel(page).locator("button", { hasText: new RegExp(`^${name}$`) });
+const slots = (page: Page) => host(page).locator("[data-bar-slot]").evaluateAll((buttons) => buttons.map((button) => (button as HTMLElement).dataset.barSlot));
+const gala = fallGala();
 
-test.beforeEach(async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "The fake microphone stream is Chromium's.");
+// Counts every time the page asks for the microphone.
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      const audio = new AudioContext();
-      const tone = audio.createOscillator();
-      const out = audio.createMediaStreamDestination();
-      tone.connect(out);
-      tone.start();
-      return out.stream;
-    };
+    const counted = window as unknown as { microphoneAsks: number };
+    counted.microphoneAsks = 0;
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async () => {
+        counted.microphoneAsks++;
+        throw new DOMException("denied", "NotAllowedError");
+      } },
+    });
   });
 });
+const microphoneAsks = (page: Page) => page.evaluate(() => (window as unknown as { microphoneAsks: number }).microphoneAsks);
 
-async function speak(page: Page) {
-  await dictate(page).click();
-  await expect(stop(page)).toBeEnabled();
-  await expect(host(page).locator(".voice-strip__time")).toContainText("of 1:00");
-  await page.waitForTimeout(600);
-  await stop(page).click();
-  await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
-}
+test("no page shows a Dictate button, and Taskify and the pinned record close the gap", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [gala] });
+  for (const path of ["/#/", "/#/tasks/all", "/#/leads", `/#/events/${gala.id}`, "/#/documents"]) {
+    await page.goto(path);
+    await expect(host(page).locator("[data-bar-slot='collapse']")).toBeVisible();
+    await expect.poll(() => slots(page), path).toEqual(["taskify", "taskify-menu", "pin", "collapse"]);
+    await expect(host(page).locator(".action-bar__divider")).toHaveCount(2);
+    await expectNoCrowding(host(page).locator(".action-bar"));
+  }
+});
 
-test("in a New lead form, Dictate, Stop and Insert put the edited transcript into Notes as a normal edit, and the form has unsaved changes", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Checked on desktop; the phone sheet has its own test.");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const card = page.getByRole("dialog", { name: "New lead" });
-  const notes = card.getByLabel("Notes", { exact: true });
-  await notes.click();
-  await dictate(page).click();
-  // The recording strip: level, time, Stop and Discard, nothing crowded;
-  // focus stays in Notes.
-  await expect(stop(page)).toBeEnabled();
-  await expectNoCrowding(host(page).locator(".action-bar"));
-  await expect(notes).toBeFocused();
-  await page.waitForTimeout(600);
-  await stop(page).click();
-  await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
-  await expect(panel(page).locator(".voice-panel__tag")).toHaveText("Into: Notes");
-  await expectNoCrowding(panel(page));
-  // The transcript can be edited first, inside the open form; the edited text goes in.
-  await transcript(page).fill("Bring the ramp for the side door");
-  await expect(transcript(page)).toBeFocused();
-  await expect(card).toBeVisible();
-  await panelButton(page, "Insert").click();
-  await expect(panel(page)).toHaveCount(0);
-  await expect(notes).toHaveValue("Bring the ramp for the side door");
-  // A normal edit: undo takes it back out.
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(notes).toHaveValue("");
-  // The form counts it as a change: closing asks first.
+for (const role of ["sales_manager", "kitchen_lead", "staff", "part_time_staff"] as const)
+  test(`the bar has no Dictate button for the ${role.replaceAll("_", " ")} role`, async ({ page }) => {
+    await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === role)!.id });
+    await page.goto("/#/tasks");
+    await expect(host(page).locator("[data-bar-slot='pin']")).toBeVisible();
+    expect(await slots(page)).not.toContain("dictate");
+  });
+
+test("no key or menu starts a dictation, and Taskify and the pin menu work as before", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [gala] });
+  await page.goto(`/#/events/${gala.id}`);
+  const pin = host(page).locator("[data-bar-slot='pin']");
+  await pin.click();
+  await expect(pin).toHaveAccessibleName("Pinned: Fall gala");
+  await pin.click();
+  const pinMenu = page.getByRole("menu");
+  await expect(pinMenu.locator(".pin-menu__head")).toHaveText("Fall gala");
+  await expect(pinMenu.getByText(/dictat/i)).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("alertdialog", { name: "Discard your unsaved changes?" })).toBeVisible();
-});
+  await host(page).locator("[data-bar-slot='taskify']").click();
+  const taskifyMenu = host(page).getByRole("menu", { name: "Taskify" });
+  await expect(taskifyMenu).toContainText("From selection");
+  await expect(taskifyMenu.getByText(/dictat/i)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(taskifyMenu).toHaveCount(0);
 
-test("Insert in the rich-text editor goes in at the cursor and keeps the formatting around it", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Checked on desktop.");
-  await newTabNote(page, "documents", "Tasting plan");
-  const editor = page.locator(".rich-text-editor").first();
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+b");
-  await page.keyboard.type("Menu:");
-  await page.keyboard.press("ControlOrMeta+b");
-  await page.keyboard.type(" three courses");
-  for (let i = 0; i < " courses".length; i++) await page.keyboard.press("ArrowLeft");
-  await speak(page);
-  await expect(panel(page).locator(".voice-panel__tag")).toHaveText(/^Into: /);
-  await panelButton(page, "Insert").click();
-  await expect(editor).toHaveText(`Menu: three ${TEST_TRANSCRIPT} courses`);
-  await expect(editor.locator("strong")).toHaveText("Menu:");
-  // It is typing like any other: the note saves it, a moment later.
-  await expect(page.locator(".note-doc-status")).toHaveText(/^Saved at \d/);
-  await page.reload();
-  await expect(editor).toHaveText(`Menu: three ${TEST_TRANSCRIPT} courses`);
-});
-
-test("Discard inserts nothing, and with no field in focus the panel offers Copy", async ({ page, context, isMobile }) => {
-  test.skip(isMobile, "Checked on desktop.");
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/#/tasks/all");
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await speak(page);
-  await expect(panelButton(page, "Insert")).toHaveCount(0);
-  await panelButton(page, "Copy").click();
-  await expect(panel(page)).toHaveCount(0);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(TEST_TRANSCRIPT);
-  await speak(page);
-  await panelButton(page, "Discard").click();
-  await expect(panel(page)).toHaveCount(0);
+  for (const key of ["d", "m", "ControlOrMeta+Shift+d", "ControlOrMeta+Shift+m", "Alt+d"]) await page.keyboard.press(key);
+  await expect(host(page).locator(".voice-strip__stop, .voice-panel")).toHaveCount(0);
+  expect(await microphoneAsks(page)).toBe(0);
 });
 
-test("on a phone the transcript is a bottom sheet above the bar with 44px buttons", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "The phone layout.");
-  await page.goto("/#/tasks/all");
-  await speak(page);
-  for (const button of await panel(page).locator("button").all())
-    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const sheet = (await panel(page).boundingBox())!;
-  const bar = (await host(page).locator(".action-bar").boundingBox())!;
-  expect(sheet.y + sheet.height).toBeLessThanOrEqual(bar.y);
-  await expectNoCrowding(panel(page));
+test("Help has no Dictate entry", async ({ page }) => {
+  await page.goto("/#/help");
+  await expect(page.locator("#main-content .help-shortcuts")).toBeVisible();
+  await expect(page.locator("#main-content").getByText(/\bdictat/i)).toHaveCount(0);
+});
+
+test("at 1280×800 the Dashboard has no crowding with the page editor open", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The editor is a desktop tool.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/");
+  await expect(host(page).locator(".action-bar")).toBeVisible();
+  await expectNoCrowding(host(page).locator(".action-bar"));
+  await startEditing(page);
+  await expect(host(page)).toHaveCount(0);
+  await expect(page.locator(".dashboard-cards [data-placeholder='card']")).toHaveCount(0);
+  await expectNoCrowding(page.locator("[data-page-header='dashboard.home']"));
+  await expectNoCrowding(page.locator(".dashboard-cards"));
 });
