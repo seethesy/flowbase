@@ -4,7 +4,9 @@ import { breadcrumbTrail, matchNavigation, pageBelowTab, pageHiddenFrom } from "
 import { usePermissions } from "./permissions";
 import { FOLD_ALL_RANK, FoldAllSlot } from "../components/shared/card-fold";
 
-export type TrailEntry = { to: string; label: string };
+// `state` is what the link to the page left on its history entry, so a link back
+// to it opens the same page (a lead's own page, from its event's Lead chip).
+export type TrailEntry = { to: string; label: string; state?: Record<string, unknown> };
 const storageKey = "flowbase.navigation-trail";
 // How long a click's source page waits for the navigation it may cause.
 export const PENDING_TRAIL_MS = 10_000;
@@ -74,6 +76,13 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
       window.history.replaceState({ ...entry, usr }, "");
     }
   }, [path, entries, location.state]);
+  // What the page's own link said, without what the trail added to it.
+  const linkState = () => {
+    const state = { ...(location.state as Record<string, unknown> | null) };
+    delete state.navigationTrail;
+    delete state.keepTrail;
+    return Object.keys(state).length ? { state } : {};
+  };
   // A creation form ("…/new") is left behind once saved: it never becomes a
   // page to go back to, so the trail stays as it was before it.
   const creating = /\/new$/.test(location.pathname);
@@ -89,7 +98,7 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     const heading = document.querySelector("#main-content h1");
     const label = match?.tab.to === location.pathname && !below ? match.tab.name
       : heading?.textContent?.trim() || heading?.querySelector("input")?.value.trim() || fallback;
-    return [...base, { to: path, label }];
+    return [...base, { to: path, label, ...linkState() }];
   };
   const capture = (event: MouseEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -152,7 +161,7 @@ export function TrailBackLink({ to, children, actions, className = "back-link", 
   const previous = fixed ? undefined : trail.at(-1);
   // The back arrow's row also holds the fold-all control, at its right end.
   return <div className="page-top-row">
-    <Link className={className} to={previous?.to ?? to} data-usage={usage}>{previous ? `← ${previous.label}` : children}</Link>
+    <Link className={className} to={previous?.to ?? to} state={previous?.state} data-usage={usage}>{previous ? `← ${previous.label}` : children}</Link>
     {actions && <span className="page-top-row-actions">{actions}</span>}
     <FoldAllSlot rank={FOLD_ALL_RANK.backLink} />
   </div>;

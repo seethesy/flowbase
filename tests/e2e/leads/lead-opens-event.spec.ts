@@ -84,7 +84,7 @@ test("a lead with no event opens its own page from each of those places", async 
 });
 
 for (const operations of [false, true])
-  test(`the Lead chip on ${operations ? "Operations" : "the event page"} opens the lead page, which a reload and Back keep, and its back link returns to the event`, async ({ page }) => {
+  test(`the Lead chip on ${operations ? "Operations" : "the event page"} opens the lead page, which a reload, a back arrow and Back keep, and its back link returns to the event`, async ({ page }) => {
     await seedRecords({ clients: [juniper()], events: [gala] });
     await openLeadPage(page, gala.id, operations);
     const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
@@ -92,9 +92,17 @@ for (const operations of [false, true])
     await page.reload();
     await expect(page).toHaveURL(leadUrl);
     await expect(status).toBeVisible();
-    // Another page and the browser's Back keep it too.
-    await page.locator('[data-glance="name"]').getByRole("link", { name: juniper().name }).click();
-    await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
+    // Another page's back arrow and the browser's Back open it too.
+    const openClient = async () => {
+      await page.locator('[data-glance="name"]').getByRole("link", { name: juniper().name }).click();
+      await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
+    };
+    await openClient();
+    await expect(backLink(page)).toHaveText("← Fall gala");
+    await backLink(page).click();
+    await expect(page).toHaveURL(leadUrl);
+    await expect(status).toBeVisible();
+    await openClient();
     await page.goBack();
     await expect(page).toHaveURL(leadUrl);
     await expect(status).toBeVisible();

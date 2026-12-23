@@ -24,7 +24,7 @@ import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
 import { DetailDrawer, ErrorText, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
-import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
+import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail, type TrailEntry } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
 import { UpdateNote } from "../UpdateNote";
 import { AppUpdateNotice } from "../AppUpdateNotice";
@@ -131,17 +131,17 @@ export function Breadcrumbs() {
     const visited = trail.filter((entry) => {
       const match = matchNavigation(entry.to);
       return !match || !pageHiddenFrom(match, actor);
-    }).map((entry): Crumb => ({ label: entry.label, copyId: "trail", to: entry.to }));
+    }).map((entry): Crumb & Pick<TrailEntry, "state"> => ({ label: entry.label, copyId: "trail", to: entry.to, state: entry.state }));
     // An album is a page below its tab: from a direct address its arrow goes to
     // the tab's own page.
     const below = pageBelowTab(`${pathname}${search}`) !== null;
-    const steps = visited.length ? [...visited, crumbs.at(-1)!]
+    const steps: (Crumb & Pick<TrailEntry, "state">)[] = visited.length ? [...visited, crumbs.at(-1)!]
       : below ? [...crumbs.slice(0, -1), { ...crumbs.at(-1)!, to: pathname }, crumbs.at(-1)!] : crumbs;
     const back = steps.slice(0, -1).reverse().find((crumb) => crumb.to && (below || crumb.to !== pathname));
     const page = crumbs.length > 2 && crumbs.at(-2)?.to === pathname ? crumbs.at(-2)! : crumbs.at(-1)!;
     return (
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
-        {back?.to && <Link className="phone-back" to={back.to} state={preferredGroup ? { navGroup: preferredGroup } : undefined}
+        {back?.to && <Link className="phone-back" to={back.to} state={preferredGroup ? { ...back.state, navGroup: preferredGroup } : back.state}
           aria-label={backLabel} title={back.label}><ArrowLeft size={20} aria-hidden="true" /></Link>}
         <span className="phone-page-name" aria-current="page"><CrumbText crumb={page} name={name} /></span>
       </nav>
