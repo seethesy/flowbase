@@ -153,7 +153,7 @@ test("with unsaved changes, leaving the page or Cancel asks first", async ({ pag
   expect(await heldSkillNames(staffUser.id)).toEqual([]);
 });
 
-test("the staff page and My profile don't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
+test("the staff page and Settings › Profile don't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const cards = ["staff-skills", "staff-facts", "staff-positions", "staff-proposal", "staff-details", "staff-notes"];
   await page.goto(`/#/staff/${staffUser.id}`);
@@ -166,7 +166,7 @@ test("the staff page and My profile don't crowd at 1280×800, in Edit and with t
   for (const id of cards) await expectNoCrowding(block(page, id));
   await cancelEditing(page);
 
-  // My profile has no record header: Edit sits above the cards, at the right.
+  // Settings › Profile has no record header: Edit sits above the cards, at the right.
   await page.goto("/#/profile");
   const bar = page.locator(".staff-profile-actions");
   await bar.getByRole("button", { name: "Edit", exact: true }).click();

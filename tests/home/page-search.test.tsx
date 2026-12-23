@@ -34,6 +34,7 @@ describe("finding a page by its name", () => {
     expect(find("venues")).toEqual(["Venues · Sales"]);
     expect(find("connections")).toEqual(["Connections · Company settings"]);
     expect(find("help")).toEqual(["Help & resources · Workspace"]);
+    expect(find("profile")).toEqual(["Profile · Settings"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);
   });
 

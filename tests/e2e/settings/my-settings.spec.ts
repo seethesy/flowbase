@@ -1,4 +1,4 @@
-import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import type { GoogleCalendarStatus } from "../../../shared/google-calendar";
 import { eq } from "drizzle-orm";
@@ -6,11 +6,11 @@ import { uiLayout } from "../../../worker/db/schema";
 import type { LayoutDoc } from "../../../shared/layout";
 import { browserDb } from "../database";
 import { cancelEditing, saveAndExit, startEditing } from "../live-edit";
-import { boxOf, builtin, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
+import { boxOf, builtin, editBlock, editGrid, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
 import { expectNoCrowding } from "../no-crowding";
 
-// Settings: everyone's own settings, the Admin's included, with
-// My notifications, Google Calendar and Appearance. Google itself is never reached: the
+// Settings: each person's own page, the Admin's included, with the tabs
+// Settings and Profile. Google itself is never reached: the
 // status and connect answers are stubbed, the rest is the real Worker.
 const notConnected: GoogleCalendarStatus = { configured: true, connected: false, needsReconnect: false, lastSyncedAt: null };
 
@@ -27,12 +27,20 @@ const cards = (page: Page) => page.locator("#record-panel section.panel h2");
 // The gear at the bottom of the sidebar.
 const gear = (page: Page) => page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true });
 
-test("the gear opens an Admin's own settings with no tab row, and the old addresses open it too", async ({ page }) => {
+const strip = (page: Page) => page.getByRole("tablist", { name: "Your settings" });
+const openTab = (page: Page) => strip(page).getByRole("tab", { selected: true });
+const profileMenu = async (page: Page) => {
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  return page.locator(".profile-dropdown");
+};
+
+test("the gear opens Settings on its first tab, and the old addresses open it too", async ({ page }) => {
   await page.goto("/#/tasks");
   await gear(page).click();
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(strip(page).getByRole("tab")).toHaveText(["Settings", "Profile"]);
+  await expect(openTab(page)).toHaveText("Settings");
   await expect(page.locator(".section-tabs")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*$/);
   // The test Worker has no Google secrets, so the card is hidden.
@@ -41,6 +49,70 @@ test("the gear opens an Admin's own settings with no tab row, and the old addres
     await page.goto(`/#${old}`);
     await expect(page, old).toHaveURL(/#\/settings$/);
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  }
+});
+
+test("the profile menu is the name and role, Profile and Sign out, and Profile opens the person's own details", async ({ page }) => {
+  await page.goto("/#/tasks");
+  const menu = await profileMenu(page);
+  await expect(menu.locator("> *")).toHaveText(["Test Admin", "Admin", "Profile", "Sign out"]);
+  await expect(menu.getByRole("switch")).toHaveCount(0);
+  await menu.getByRole("link", { name: "Profile" }).click();
+  await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
+  await expect(menu).toHaveCount(0);
+  await expect(openTab(page)).toHaveText("Profile");
+  await expect(page.getByRole("heading", { name: "Test Admin", level: 1 })).toBeVisible();
+  await expect(viewBlock(page, "staff.detail", "at-a-glance")).toContainText(signedInUser.email);
+  // A reload stays on the tab, and Back returns to the one before.
+  await page.reload();
+  await expect(openTab(page)).toHaveText("Profile");
+  await expect(viewBlock(page, "staff.detail", "staff-facts")).toBeVisible();
+  await strip(page).getByRole("tab", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(viewBlock(page, "staff.detail", "staff-facts")).toHaveCount(0);
+  await page.goBack();
+  await expect(openTab(page)).toHaveText("Profile");
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/tasks$/);
+});
+
+test("the old profile address opens the Profile tab, and a colleague's profile stays on their own page", async ({ page }) => {
+  await page.goto("/#/profile");
+  await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
+  await expect(openTab(page)).toHaveText("Profile");
+  const colleague = seedUsers.find((user) => user.role === "staff")!;
+  await page.goto("/#/staff");
+  await page.getByRole("link", { name: colleague.name }).first().click();
+  await expect(page).toHaveURL(new RegExp(`#/staff/${colleague.id}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(colleague.name);
+  await expect(strip(page)).toHaveCount(0);
+});
+
+test("the Profile tab fits at 1280×800 with the editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings?tab=profile");
+  await expect(viewBlock(page, "staff.detail", "staff-facts")).toBeVisible();
+  await startEditing(page);
+  await expect(editGrid(page, "staff.detail")).toBeVisible();
+  await expect(editGrid(page, "notifications.settings")).toBeVisible();
+  await expectNoCrowding(page.locator(".fixed-page-header"));
+  await expectNoCrowding(strip(page));
+  for (const id of ["staff-facts", "staff-availability"]) await expectNoCrowding(editBlock(page, "staff.detail", id));
+  await cancelEditing(page);
+});
+
+test("on a phone the tabs fit their strip and the page doesn't scroll sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const address of ["/settings", "/settings?tab=profile"]) {
+    await page.goto(`/#${address}`);
+    await expect(openTab(page)).toBeVisible();
+    // One line of tabs, however many there are.
+    const tops = await strip(page).getByRole("tab").evaluateAll((tabs) => tabs.map((tab) => Math.round(tab.getBoundingClientRect().top)));
+    expect(new Set(tops).size, address).toBe(1);
+    const box = (await strip(page).boundingBox())!;
+    expect(box.x, address).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, address).toBeLessThanOrEqual(390);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(390);
   }
 });
 
@@ -69,7 +141,7 @@ test("a failed or replayed callback shows the failure on Settings, and a refused
   await expect(card.getByRole("button", { name: "Reconnect Google Calendar" })).toBeVisible();
 });
 
-test("part-time staff open the same Settings from the gear, with no tab row and no Company settings heading", async ({ browser }) => {
+test("part-time staff open the same Settings from the gear, with no Company settings heading", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
@@ -79,7 +151,7 @@ test("part-time staff open the same Settings from the gear, with no tab row and 
     await page.goto("/#/tasks");
     await gear(page).click();
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-    await expect(page.getByRole("tab")).toHaveCount(0);
+    await expect(strip(page).getByRole("tab")).toHaveText(["Settings", "Profile"]);
     await expect(page.locator(".section-tabs")).toHaveCount(0);
     await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations"]);
     await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toBeVisible();

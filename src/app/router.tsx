@@ -121,9 +121,6 @@ const StaffDirectory = lazy(() =>
 const PayrollPage = lazy(() =>
   import("../features/staff/payroll").then((module) => ({ default: module.PayrollPage })),
 );
-const StaffProfile = lazy(() =>
-  import("../features/staff/staff").then((module) => ({ default: module.StaffProfile })),
-);
 const InventoryList = lazy(() =>
   import("../features/inventory/inventory").then((module) => ({ default: module.InventoryList })),
 );
@@ -156,11 +153,7 @@ const KitchenEventMenuPrint = lazy(() => import("../features/kitchen/kitchen-eve
 const MenusPage = lazy(() => import("../features/kitchen/kitchen-screen").then((module) => ({ default: module.MenusPage })));
 const PackagesPage = lazy(() => import("../features/kitchen/packages").then((module) => ({ default: module.PackagesPage })));
 const KitchenRecipePrint = lazy(() => import("../features/kitchen/recipe-books").then((module) => ({ default: module.KitchenRecipePrint })));
-import { Button, PageHeader } from "../components/shared";
-import { useAuth } from "./auth";
-const NotificationSettings = lazy(() =>
-  import("../features/home/notifications").then((module) => ({ default: module.NotificationSettings })),
-);
+import { PageHeader } from "../components/shared";
 // FullCalendar lives in this chunk only.
 const CalendarPage = lazy(() =>
   import("../features/events/calendar").then((module) => ({ default: module.CalendarPage })),
@@ -211,21 +204,6 @@ function CustomTabPage() {
     <>
       <PageHeader pageKey={customTabPageKey(group, tab)} title={<T id={`page-header.custom.${group}.${tab}.title`}>{page.name}</T>} />
       <PageGrid pageKey={customTabPageKey(group, tab)}>{null}</PageGrid>
-    </>
-  );
-}
-function Profile() {
-  const auth = useAuth();
-  const user = auth?.user;
-  return (
-    <>
-      <PageHeader pageKey="notifications.settings"
-        title={user?.name ?? "Employee profile"}
-        subtitle="Your profile and how Flowbase reaches you"
-      />
-      {user && <StaffProfile id={user.id} heading={false} />}
-      {user && <NotificationSettings />}
-      <Button onClick={() => void auth?.signOut()}>Sign out</Button>
     </>
   );
 }
@@ -344,7 +322,8 @@ export const getRouter = () =>
         { path: "/documents/templates", element: <TemplatesPage /> },
         { path: "/documents/beos", element: <BeoLibrary /> },
         { path: "/documents/:id", element: <DocumentPage /> },
-        { path: "/profile", element: <Profile /> },
+        // A person's own profile is a tab of Settings.
+        { path: "/profile", element: <Navigate replace to="/settings?tab=profile" /> },
         { path: "/tasks", element: <TaskDashboardPage /> },
         { path: "/tasks/all", element: <TaskList /> },
         { path: "/tasks/templates", element: <TaskTemplates /> },

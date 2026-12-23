@@ -346,11 +346,10 @@ export function arrangedGroups(removed = false): NavGroup[] {
   });
 }
 
-// Pages outside the headings: the bottom of the sidebar and the profile link.
+// Pages outside the headings: the bottom of the sidebar.
 export const otherPages: Record<string, NavLabel> = {
   "/settings": { copyId: "settings", label: "Settings" },
   "/help": { copyId: "help-resources", label: "Help & resources" },
-  "/profile": { copyId: "employee-profile", label: "Employee profile" },
 };
 
 // Pages below a tab that aren't records.

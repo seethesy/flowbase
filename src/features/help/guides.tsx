@@ -196,7 +196,7 @@ const draftOf = (guide: Guide | undefined): Draft => guide
 // The pages a guide can be about: every page in the navigation, with or without a tab, and the pages
 // outside it people reach from the sidebar's foot.
 function usePageOptions(current: string) {
-  const profile = useCopy("help.editor.page.profile", "Employee profile");
+  const profile = useCopy("help.editor.page.profile", "Profile");
   return useMemo(() => {
     const seen = new Set<string>();
     const options = arrangedGroups().flatMap((group) => groupPlaces(group).flatMap((tab) => {

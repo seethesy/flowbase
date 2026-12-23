@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "Settings has tabs: Settings, and Profile with your own staff details. The menu under your picture is just Profile and Sign out; the sound switches are on Settings.", "area": "Settings", "link": "/settings?tab=profile", "keys": ["FLOW-1078"] }
+]

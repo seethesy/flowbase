@@ -2,11 +2,13 @@ import type { Actor } from "../../shared/access";
 import { can } from "../../shared/policy";
 import { copySlug, type CopyOverrides } from "../../shared/copy";
 import { SEARCH_MIN_LENGTH } from "../../shared/search";
+import { myProfileLink } from "../../shared/settings-tabs";
 import { arrangedGroups, navKey, otherPages, visiblePlaces } from "./navigation";
 
 // The app's pages, as search offers them: every tab the person sees, every page
-// they may open that has no tab, Clients and Venues (views of Network), and the
-// pages at the foot of the sidebar. Names are the ones on screen, an Admin's changes included.
+// they may open that has no tab, Clients and Venues (views of Network), the
+// pages at the foot of the sidebar, and Settings' other tabs. Names are the
+// ones on screen, an Admin's changes included.
 
 export type SearchPage = {
   to: string;
@@ -39,6 +41,8 @@ export function searchablePages(actor: Actor | null, names: CopyOverrides): Sear
   }
   const workspace = named("workspace", "Workspace");
   for (const [to, { copyId, label }] of Object.entries(otherPages)) pages.push({ to, name: named(copyId, label), place: workspace });
+  const settings = named("settings", "Settings");
+  pages.push({ to: myProfileLink, name: viewName("settings.my-settings", "Profile") ?? "Profile", place: settings });
   return pages;
 }
 

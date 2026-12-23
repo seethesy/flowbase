@@ -1,13 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import { can as roleCan, type Action } from "../../shared/policy";
+import { myProfileLink } from "../../shared/settings-tabs";
 import { googleConnectResultPath, googleConnectResults } from "../../shared/google-calendar";
 
-// Settings is each person's own settings, with no tabs; Company settings is one
-// page per tab, opened by the people who see that tab.
+// Settings is each person's own page, its tabs in the address; Company settings
+// is one page per tab, opened by the people who see that tab.
 let role: Role = "admin";
 vi.mock("../../src/app/permissions", () => ({
   usePermissions: () => {
@@ -15,6 +16,7 @@ vi.mock("../../src/app/permissions", () => ({
     return { actor, can: (action: Action) => roleCan(actor, action) };
   },
 }));
+vi.mock("../../src/app/auth", () => ({ useAuth: () => ({ user: { id: "81400000-0000-4000-8000-000000000001", name: "Test User", role } }) }));
 vi.mock("../../src/components/shared", async (original) => ({
   ...(await original<typeof import("../../src/components/shared")>()),
   PageHeader: ({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) => <header><h1>{title}</h1><p>{subtitle}</p></header>,
@@ -22,6 +24,7 @@ vi.mock("../../src/components/shared", async (original) => ({
 const stub = (name: string) => () => <p>{name} page</p>;
 vi.mock("../../src/features/settings/tabs/company", () => ({ CompanyTab: stub("Company") }));
 vi.mock("../../src/features/settings/tabs/my-settings", () => ({ MySettingsPage: stub("My settings") }));
+vi.mock("../../src/features/settings/tabs/my-profile", () => ({ MyProfile: stub("My profile") }));
 vi.mock("../../src/features/settings/tabs/staff", () => ({ StaffTab: stub("Staff") }));
 vi.mock("../../src/features/settings/tabs/records", () => ({
   EventsSettingsTab: stub("Events"), ImportsTab: stub("Imports"), InventorySettingsTab: stub("Inventory"), ListsTab: stub("Lists"),
@@ -52,12 +55,35 @@ const open = (path: string, as: Role) => {
 const address = () => screen.getByTestId("address").textContent;
 
 describe("Settings", () => {
-  it.each(["admin", "salesperson", "part_time_staff"] as const)("is a person's own settings with no tabs for %s", (as) => {
+  const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+  const openTab = () => screen.getByRole("tab", { selected: true }).textContent;
+
+  it.each(["admin", "salesperson", "part_time_staff"] as const)("is a person's own page for %s, with Settings open and Profile beside it", (as) => {
     open("/settings", as);
     expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
     expect(screen.getByText("How Flowbase works for you.")).toBeTruthy();
     expect(screen.getByText("My settings page")).toBeTruthy();
-    expect(screen.queryAllByRole("tab")).toEqual([]);
+    expect(tabs()).toEqual(["Settings", "Profile"]);
+    expect(openTab()).toBe("Settings");
+  });
+
+  it("opens the tab its address names, under the person's name on Profile", async () => {
+    open(myProfileLink, "staff");
+    expect(openTab()).toBe("Profile");
+    expect(screen.getByRole("heading", { name: "Test User" })).toBeTruthy();
+    expect(await screen.findByText("My profile page")).toBeTruthy();
+    expect(screen.queryByText("My settings page")).toBeNull();
+  });
+
+  it("keeps the open tab in the address, and opens Settings for a tab there isn't", async () => {
+    open("/settings?tab=nothing-here", "staff");
+    expect(openTab()).toBe("Settings");
+    fireEvent.click(screen.getByRole("tab", { name: "Profile" }));
+    expect(address()).toBe("/settings?tab=profile");
+    expect(await screen.findByText("My profile page")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(address()).toBe("/settings");
+    expect(screen.getByText("My settings page")).toBeTruthy();
   });
 
   it.each(["/settings?view=notifications", "/settings?view=company&tab=notifications"])("opens for the old address %s", (path) => {

@@ -32,10 +32,12 @@ export const recordsTabs: readonly RecordsTab[] = [
 // Cards a tab got after the split, which no saved Records layout holds.
 export const addedRecordsCards: readonly string[] = ["cost-categories"];
 
-// Settings (the gear): each person's own settings (notifications, Google
-// Calendar, appearance), for everyone, the Admin included. Its page layout is
-// still settings.notifications, the page it grew from, so a saved layout applies.
+// Settings (the gear): each person's own page, for everyone, the Admin
+// included, with its tabs in the address (?tab=, Settings when absent). The
+// Settings tab's page layout is settings.notifications, the page it grew from,
+// so a saved layout applies.
 export const mySettingsLink = "/settings";
+export const myProfileLink = "/settings?tab=profile";
 
 // Company settings: how the business works, a sidebar heading with one tab per
 // view (src/app/navigation.ts). A view's page keys (settings.<view>) and its

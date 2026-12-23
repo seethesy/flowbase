@@ -377,7 +377,7 @@ describe("breadcrumbs name where a page lives", () => {
     const pages = [
       ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
       ...recordPages.map(([path]) => path),
-      "/settings", "/help", "/help/changelog", "/profile",
+      "/settings", "/help", "/help/changelog",
       "/inventory/counts/c-1", "/leads/dashboard", "/tasks/all", "/recipes/client", "/inventory/order/approvals",
     ];
     for (const path of pages) {

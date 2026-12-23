@@ -154,7 +154,7 @@ function AppearanceCard() {
 // Sounds: Sound effects (presses, saves, deletes, errors, page changes and the
 // first load; off by default) and Message sounds (on by default). Like
 // Appearance each switches at once, is remembered in this browser and saved on
-// the person's user. The profile menu has the same two switches.
+// the person's user.
 function SoundsCard() {
   const sounds = useSounds();
   const [error, setError] = useState("");

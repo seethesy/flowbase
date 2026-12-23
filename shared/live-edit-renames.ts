@@ -380,8 +380,14 @@ export const liveEditRenames: LiveEditRenames = {
       "tasks.review-list.one-date",
       "tasks.review-list.record.placeholder",
       "tasks.review-list.untitled",
-      // Sound effects and Message sounds each have a switch of their own.
+      // Sound effects and Message sounds each have a switch of their own, on
+      // Settings. The profile menu is Profile (a tab of Settings) and Sign out.
+      "app-shell.top-header.employee-profile",
+      "app-shell.top-header.manage-users",
+      "app-shell.top-header.message-sounds",
+      "app-shell.top-header.sound-effects",
       "app-shell.top-header.sounds",
+      "nav.employee-profile",
       "settings.sounds.switch",
       // The sample-data proposal pipeline, its forms and its sample attachments.
       "forms.record-form.account-owner",
