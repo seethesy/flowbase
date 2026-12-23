@@ -547,7 +547,7 @@ export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, ev
 
 // Whether the Admin has uploaded a proposal template (Word
 // drafts). Whether a default structured proposal template exists
-// (Settings › Templates), which the proposal editor starts from.
+// (Company settings › Templates), which the proposal editor starts from.
 export async function proposalTemplateStatus(db: Db) {
   return { exists: (await findProposalTemplate(db)) !== null, structured: await hasDefaultTemplate(db, "proposal") };
 }
@@ -1017,7 +1017,7 @@ export async function cancelProposalUpload(
   return { id: versionId, cancelled: true as const };
 }
 
-// Deleting a proposal (through Settings › Deletions). Its
+// Deleting a proposal (through Company settings › Deletions). Its
 // label, read through the proposal's visibility; only the Admin and the record's
 // salesperson may delete it, anyone else is refused (403).
 export async function proposalDeleteName(db: DbLike, actor: Actor, id: string) {

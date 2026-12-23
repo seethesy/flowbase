@@ -10,7 +10,7 @@ import {
   templateInput,
 } from "../../src/features/settings/automatic-tasks-draft";
 
-// Settings › Events › Suggested tasks: a template card's draft, and the
+// Company settings › Events › Suggested tasks: a template card's draft, and the
 // items' due wording.
 const itemId = "a0000000-0000-4000-8000-000000000011";
 const person = "a0000000-0000-4000-8000-000000000021";

@@ -93,6 +93,9 @@ const NoteDocPage = lazy(() => import("../features/notes/notes-pages").then((mod
 const StaffingSchedulePage = lazy(() => import("../features/staff/schedule").then((module) => ({ default: module.StaffingSchedulePage })));
 const MySchedulePage = lazy(() => import("../features/staff/my-schedule").then((module) => ({ default: module.MySchedulePage })));
 const DocumentsOverview = lazy(() => import("../features/home/heading-overview").then((module) => ({ default: module.DocumentsOverview })));
+const CompanySettingsPage = lazy(() =>
+  import("../features/settings/company-settings").then((module) => ({ default: module.CompanySettingsPage })),
+);
 const SettingsPage = lazy(() =>
   import("../features/settings/settings").then((module) => ({ default: module.SettingsPage })),
 );
@@ -346,18 +349,22 @@ export const getRouter = () =>
         { path: "/tasks/:id", element: <TaskDetail /> },
         { path: "/sops", element: <SopLibrary /> },
         { path: "/sops/:id", element: <SopDetail /> },
-        // Imports are on Settings; their list is the Imports
+        // Imports are on Company settings; their list is the Imports
         // tab's card.
         { path: "/settings/imports/files/proposals", element: <ProposalFileImport /> },
         { path: "/settings/imports/files/beos", element: <BeoFileImport /> },
         // One import's page, with its record.
         { path: "/settings/imports/log/:id", element: <ImportLogPage /> },
         { path: "/settings/imports/:module", element: <ImportPage /> },
+        // Each person's own settings; an old ?view= address opens its new place.
         { path: "/settings", element: <SettingsPage /> },
-        // These pages are Settings › Connections' sub-tabs now.
-        { path: "/settings/collector", element: <Navigate replace to="/settings?view=connections&tab=collector" /> },
-        { path: "/settings/usage", element: <Navigate replace to="/settings?view=connections&tab=usage" /> },
-        { path: "/settings/operations", element: <Navigate replace to="/settings?view=connections&tab=status" /> },
+        // Company settings' tabs; with none named, the first the person may open.
+        { path: "/company-settings", element: <CompanySettingsPage /> },
+        { path: "/company-settings/:view", element: <CompanySettingsPage /> },
+        // These pages are Company settings › Connections' sub-tabs now.
+        { path: "/settings/collector", element: <Navigate replace to="/company-settings/connections?tab=collector" /> },
+        { path: "/settings/usage", element: <Navigate replace to="/company-settings/connections?tab=usage" /> },
+        { path: "/settings/operations", element: <Navigate replace to="/company-settings/connections?tab=status" /> },
         // The Admin's own tabs.
         { path: "/:group/p/:tab", element: <CustomTabPage /> },
         // Help & resources. No old address forwards any

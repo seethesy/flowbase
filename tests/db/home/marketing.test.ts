@@ -68,7 +68,7 @@ describe("social links", () => {
     expect(read).toMatchObject({ links: { fever: "https://feverup.com/example", facebook: "" }, custom: [{ name: "Threads" }] });
     // marketing.read alone may not change them.
     expect((await staff.call("PUT", "/api/marketing/socials", { links: noLinks, custom: [] })).status).toBe(403);
-    // The change is in Settings › History's Recent changes.
+    // The change is in Company settings › History's Recent changes.
     const history = await admin.send<{ subject: string }[]>("GET", "/api/settings/history");
     expect(history.map((entry) => entry.subject)).toContain("Marketing social links");
   });

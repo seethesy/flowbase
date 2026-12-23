@@ -24,3 +24,20 @@ test("a refresh plays the first-load sound once, with the animation", async ({ p
   await page.waitForTimeout(400);
   expect(await heard(page)).toEqual(["entrance"]);
 });
+
+test("with animations off a refresh plays no first-load sound", async ({ page }) => {
+  await recordRealSounds(page);
+  await setSounds(seedUsers[0], { soundEffects: true });
+  await page.goto("/#/settings");
+  await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
+  const animations = page.locator("section.panel", { has: page.getByRole("heading", { name: "Animations", exact: true }) })
+    .getByRole("switch", { name: "Show animations" });
+  const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/animations") && response.request().method() === "PUT" && response.ok());
+  await animations.click();
+  await saved;
+  await page.reload();
+  await expect(animations).not.toBeChecked();
+  await expect(page.locator("#splash")).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(await heard(page)).toEqual([]);
+});

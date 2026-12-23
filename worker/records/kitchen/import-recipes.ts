@@ -27,7 +27,7 @@ import { defineImportModule } from "../settings/imports";
 import { createRecipe, getRecipe, updateRecipe } from "./recipes";
 
 // The Recipes importer: the recipe book's Menu tab, one dish per row,
-// on Settings › Imports (Admin) and from Kitchen › Recipes' Import recipes. Each
+// on Company settings › Imports (Admin) and from Kitchen › Recipes' Import recipes. Each
 // ingredient line is matched to the catalog: a line whose name is a catalog
 // consumable's is matched; any other must be matched to a suggestion or marked
 // to create a new kitchen ingredient in the dry-run review. Allergens map
@@ -218,7 +218,7 @@ const owned = (recipe: Pick<RecipeInputParsed, "name" | "category" | "subcategor
 export const recipesImporter = defineImportModule<RecipeImportRow>({
   key: "recipes",
   label: "Recipes",
-  // Settings › Imports is Admin only.
+  // Company settings › Imports is Admin only.
   permission: "imports.run",
   fields: recipeImportFields,
   transforms: [{ type: "recipe_rows" }],
@@ -230,7 +230,7 @@ export const recipesImporter = defineImportModule<RecipeImportRow>({
     // asks for it (a choice), and the import refuses the row without one.
     const errors: string[] = [];
     const inactive = await inactiveAllergens(db, row.allergens);
-    if (inactive.length) errors.push(`${inactive.join(", ")} isn't an active allergen in Settings.`);
+    if (inactive.length) errors.push(`${inactive.join(", ")} isn't an active allergen in Company settings.`);
     return errors;
   },
   // The import makes and updates recipes only, never a menu item of the same name.

@@ -19,7 +19,7 @@ import {
   type Level,
   type Matrix,
 } from "../../shared/role-permissions";
-import { setNavHidden, type NavHidden } from "../../shared/nav-visibility";
+import { adminAlwaysSees, setNavHidden, type NavHidden } from "../../shared/nav-visibility";
 import { navVisibilitySchema } from "../../shared/nav-visibility-schema";
 import { layoutApi } from "../services/layout";
 import { request } from "../services/core";
@@ -36,7 +36,7 @@ import { RoundCheck } from "../components/ui/round-check";
 import "./roles-permissions.css";
 import { RoleManager } from "./role-manager";
 
-// Roles & permissions, cards on Settings › Staff since a
+// Roles & permissions, cards on Company settings › Staff since a
 // grid of areas × roles, each cell a colored pill dropdown (None / Read / Own /
 // Write), a grid for which roles see each dashboard and custom card, and one for
 // the sidebar. The three grids share one draft (PermissionsEditor, around the
@@ -329,26 +329,27 @@ export function NavigationVisibilityCard() {
 function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onChange: (next: NavHidden) => void }) {
   const cell = (hidden: NavHidden, group: NavGroup, tab: NavTab | undefined, role: Role) => {
     const name = tab ? `${group.name} › ${tab.name}` : group.name;
-    const headingOff = !!tab && (hidden[role] ?? []).includes(group.copyId);
+    const always = adminAlwaysSees(role, keyOf(group, tab));
+    const headingOff = !always && !!tab && (hidden[role] ?? []).includes(group.copyId);
     const blocked = headingOff ? `${group.name} is hidden` : tab ? tabBlocked(group, tab, role) : headingBlocked(group, role);
     const shown = !headingOff && !(hidden[role] ?? []).includes(keyOf(group, tab));
     return (
-      <span className="perm-nav-cell" title={blocked ?? undefined}>
+      <span className="perm-nav-cell" title={always ? "Always shown to Admin" : (blocked ?? undefined)}>
         <RoundCheck
           aria-label={`${name} for ${roleLabel(role)}`}
           checked={shown && !blocked}
-          disabled={!!blocked}
+          disabled={always || !!blocked}
           onChange={(event) => onChange(withCell(hidden, role, keyOf(group, tab), event.target.checked))}
         />
         {/* the reason is the cell's tip (and read aloud), so the
             grid keeps every role's column in view at 1280px. */}
-        {blocked && <small className="sr-only">{blocked}</small>}
+        {(always || blocked) && <small className="sr-only">{always ? "Always shown to Admin" : blocked}</small>}
       </span>
     );
   };
   return (
     <Section title={<T id="roles-permissions.navigation.navigation">Navigation</T>} collapsible>
-      <LayoutRow rowKey="navigation.hint"><p className="muted"><T id="roles-permissions.navigation.hint">Choose which roles see each sidebar heading and tab. A role sees a tab only if it is checked here and the role can open it. This only hides navigation: it isn't a security boundary, and what a role can read or write still follows the areas above. Hiding something from Admin hides it in Admin's normal view only: live edit always shows everything to Admin, and Settings can't be hidden.</T></p></LayoutRow>
+      <LayoutRow rowKey="navigation.hint"><p className="muted"><T id="roles-permissions.navigation.hint">Choose which roles see each sidebar heading and tab. A role sees a tab only if it is checked here and the role can open it. This only hides navigation: it isn't a security boundary, and what a role can read or write still follows the areas above. Hiding something from Admin hides it in Admin's normal view only: live edit always shows everything to Admin, and Settings, Company settings and its Navigation tab can't be hidden.</T></p></LayoutRow>
       {!hidden ? <LoadingSkeleton /> : <div className="table-scroll">
         <table className="perm-grid perm-nav-grid table-sticky-first" aria-label="Navigation by role">
           <thead>

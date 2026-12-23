@@ -1,4 +1,4 @@
-/* Settings › Records › Event cards. */
+/* Company settings › Records › Event cards. */
 .settings-event-cards { border: 0; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .settings-event-cards legend { font-weight: 600; margin-bottom: 4px; width: 100%; }
 .settings-event-cards label { display: inline-flex; align-items: center; gap: 6px; }

@@ -5,7 +5,7 @@ import { activeRoleKeys, actorFor } from "../../../shared/access";
 // A stored role key, custom roles too.
 type Role = string;
 import { Link } from "react-router-dom";
-import { navHidden, navTabKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../../shared/nav-visibility";
+import { adminAlwaysSees, navHidden, navTabKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../../shared/nav-visibility";
 import { navVisibilitySchema } from "../../../shared/nav-visibility-schema";
 import { EmptyState } from "../../components/shared";
 import { request } from "../../services/core";
@@ -170,7 +170,8 @@ export function WhoSeesChecks({ group, tab }: { group: NavGroup; tab?: NavTab })
   return (
     <ul>
       {activeRoleKeys().map((role) => {
-        const headingOff = !!tab && (current[role] ?? []).includes(group.copyId);
+        const always = adminAlwaysSees(role, key);
+        const headingOff = !always && !!tab && (current[role] ?? []).includes(group.copyId);
         const blocked = headingOff ? `${group.name} is hidden` : tab ? tabBlocked(group, tab, role) : headingBlocked(group, role);
         const shown = !headingOff && !(current[role] ?? []).includes(key);
         return (
@@ -178,12 +179,12 @@ export function WhoSeesChecks({ group, tab }: { group: NavGroup; tab?: NavTab })
             <label title={blocked ?? undefined}>
               <RoundCheck
                 checked={shown && !blocked}
-                disabled={!!blocked}
+                disabled={always || !!blocked}
                 onChange={(event) => set(role, event.target.checked)}
               />
               {roleLabel(role)}
               {/* hiding it from Admin hides it in Admin's normal view only. */}
-              {role === "admin" ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
+              {always ? <small> always shown</small> : role === "admin" ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
             </label>
           </li>
         );

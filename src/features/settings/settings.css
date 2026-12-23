@@ -188,7 +188,7 @@
 /* Recent changes' Changes cell: one line per field. */
 .settings-changes { margin: 0; padding-left: 1rem; }
 
-/* Settings › Connections: one card per outside service. */
+/* Company settings › Connections: one card per outside service. */
 .connection-card { display: grid; gap: var(--space-2); }
 .connection-card p { margin: 0; }
 .connection-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted); }
@@ -202,12 +202,14 @@
 /* A usage limit's box with its unit beside it. */
 .usage-limit { display: inline-flex; align-items: center; gap: 8px; }
 .usage-limit input { width: 160px; }
-/* My settings › Sounds: one line per switch, each with its label. */
+/* Settings › Animations: the switch and its label on one line. Settings ›
+   Sounds: one such line per switch. */
 .settings-sounds {
   display: grid;
   justify-items: start;
   gap: 12px;
 }
+.settings-switch,
 .settings-sounds label {
   display: inline-flex;
   align-items: center;

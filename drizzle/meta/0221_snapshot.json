@@ -1,6 +1,6 @@
 {
-  "id": "10f14966-df52-428d-851a-3e82abf96f9f",
-  "prevId": "9e9ccb3d-9b38-4c6f-8b30-183b9e371707",
+  "id": "e8b684ce-8d96-47a2-bca9-fc0e0d8c93c1",
+  "prevId": "10f14966-df52-428d-851a-3e82abf96f9f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -681,6 +681,13 @@
         },
         "sounds": {
           "name": "sounds",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "animations": {
+          "name": "animations",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

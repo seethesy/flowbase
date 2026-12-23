@@ -133,7 +133,7 @@ function AccountInfo({ client, draft, inputs }: { client: Client; draft: ClientD
         </InfoItem>
         <InfoItem label={<T id="clients.client-detail.contacts">Contacts</T>} editing={editing}>{(draft ?? client).contacts.length}</InfoItem>
       </div>
-      {/* Settings › Fields can make Notes unavailable for Clients. */}
+      {/* Company settings › Fields can make Notes unavailable for Clients. */}
       {fieldAvailable("clients", "notes") && (
         <InfoItem wide label={<T id="clients.client-detail.notes">Notes</T>} editing={editing} input={input("notes")}>
           {client.notes || <T id="clients.client-detail.no-notes-yet">No notes yet.</T>}

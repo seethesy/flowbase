@@ -1,7 +1,7 @@
 import { structuredDocumentSchema, type StructuredDocument } from "../../../../shared/structured-document";
 import type { PublishedTemplate } from "../../../../shared/document-template";
 
-// Preview with a sample event in Settings › Templates. Invented
+// Preview with a sample event in Company settings › Templates. Invented
 // values only (ADR-27).
 export const SAMPLE_EVENT_VALUES: Record<string, string> = {
   eventTitle: "Sample Winter Gala",
@@ -51,7 +51,7 @@ export function sampleDocument(template: Pick<PublishedTemplate, "id" | "templat
 
 export const SAMPLE_SALESPERSON = { name: "Sam Sample", title: "Event Designer", email: "sam@example.com", phone: "(202) 555-0100" };
 
-// Invented invoice data for Settings › Templates; uses the invoice renderer.
+// Invented invoice data for Company settings › Templates; uses the invoice renderer.
 export function sampleInvoice(template: import("../../../../shared/document-template").TemplateContent): import("../../../../shared/invoices").Invoice {
   const id = "00000000-0000-4000-8000-000000000000";
   return {

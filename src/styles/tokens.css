@@ -475,7 +475,7 @@
   --z-toast: 100;
 }
 
-/* Dark mode: the person's Appearance in My settings sets
+/* Dark mode: the person's Appearance in Settings sets
    data-theme="dark" on <html> (public/theme.js before the first paint,
    src/app/appearance.ts after). Every colour token has its Dark value here;
    tokens not listed (paper, the colour picker's spectrum, the sidebar and

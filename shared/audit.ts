@@ -70,9 +70,9 @@ export type AuditEntity =
   // Kitchen › Packages.
   | "drink_package"
   | "food_package"
-  // Settings › Templates: created, draft saved, published, made default.
+  // Company settings › Templates: created, draft saved, published, made default.
   | "document_template"
-  // Settings › Templates › Email templates: created, edited, deleted.
+  // Company settings › Templates › Email templates: created, edited, deleted.
   | "email_template"
   // Proposals and their stage changes and versions.
   | "proposal"

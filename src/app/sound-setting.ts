@@ -8,8 +8,8 @@ import {
   type SoundsChange, type SoundsSetting, type SoundSwitch,
 } from "../../shared/sounds";
 
-// The person's Sound effects and Message sounds switches (profile menu, My
-// settings › Sounds), kept like Appearance: remembered in this browser so the
+// The person's Sound effects and Message sounds switches (profile menu,
+// Settings › Sounds), kept like Appearance: remembered in this browser so the
 // first-load sound knows them before anything is fetched, and after sign-in
 // the choices saved on their user win, so they follow them to every device.
 

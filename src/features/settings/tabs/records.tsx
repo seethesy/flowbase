@@ -24,7 +24,7 @@ import { SuggestedTasksCard } from "../automatic-tasks";
 import { SubTabs } from "./sub-tabs";
 import "../event-records-settings.css";
 
-// Settings › Records split into four tabs: Lists, Events,
+// Company settings › Records split into four tabs: Lists, Events,
 // Inventory and Imports, each its own page layout. The cards are those of the
 // Records tab with the same permissions;
 // shared/settings-tabs.ts lists which card each tab holds.
@@ -39,7 +39,7 @@ export function ListsTab() {
   </PageGrid>;
 }
 
-// Settings › Events: two sub-tabs, each its own page layout. Fields and cards
+// Company settings › Events: two sub-tabs, each its own page layout. Fields and cards
 // (the event fields, which cards the event page shows and the Cost categories
 // its Financials card offers) and Suggested tasks
 // (which events each task template is suggested for).

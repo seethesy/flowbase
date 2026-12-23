@@ -7,7 +7,7 @@ import { Button, ErrorText, Section, confirmDialog } from "../../../components/s
 import { calendarApi } from "../../../services/core";
 import type { CalendarFeed } from "../../../../shared/calendar";
 
-// Settings › My settings › Calendar feed: a private address that Google
+// Company settings › Calendar feed: a private address that Google
 // Calendar or another calendar app subscribes to, showing the person's
 // Flowbase events and shifts read-only. Making a new address or turning it
 // off stops the old one at once.

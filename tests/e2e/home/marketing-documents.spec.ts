@@ -115,16 +115,16 @@ test("Documents › Overview shows recent documents beside the pinned note, at 1
   await expect(page).toHaveURL(/#\/documents\/[0-9a-f-]+$/);
 });
 
-test("Document templates and Settings › Templates link to each other, at 1280×800 with the editor open", async ({ page }) => {
+test("Document templates and Company settings › Templates link to each other, at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/documents/templates");
   await startEditing(page);
-  const toSettings = page.getByRole("link", { name: "Template builder in Settings" });
+  const toSettings = page.getByRole("link", { name: "Template builder in Company settings" });
   await expect(toSettings).toBeVisible();
   await expectNoCrowding(page.locator(".page-header-right"));
   await cancelEditing(page);
   await toSettings.click();
-  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   const toFiles = page.getByRole("link", { name: "Uploaded template files" });
   await startEditing(page);
   await expect(toFiles).toBeVisible();

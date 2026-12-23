@@ -4,7 +4,7 @@ import type { Action } from "./policy";
 
 // Bulk delete with Undo. Deleting archives the record and marks it
 // deleted in `deletions` (who and when); it is hidden even from the Show archived
-// lists, and an Admin can restore it from Settings › History, or delete it
+// lists, and an Admin can restore it from Company settings › History, or delete it
 // permanently: its row, the rows it owns and their files go for good (every
 // type).
 export const deletableEntities = [
@@ -91,7 +91,7 @@ export const purgeResultSchema = z.object({
   skipped: z.array(z.object({ id, name: z.string(), reason: z.string() })),
 });
 export type PurgeResult = z.infer<typeof purgeResultSchema>;
-// Settings › History's Clear history: every deleted record at once.
+// Company settings › History's Clear history: every deleted record at once.
 export const clearResultSchema = z.object({
   purged: z.array(z.object({ id, entityType: deletableEntitySchema })),
   skipped: z.array(z.object({ id, entityType: deletableEntitySchema, name: z.string(), reason: z.string() })),

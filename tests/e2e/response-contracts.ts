@@ -30,6 +30,7 @@ import { authConfigSchema, trackingNoticeSchema, userSchema } from "../../shared
 import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
+import { animationsSchema } from "../../shared/animations";
 import {
   clientSchema,
   venueSchema,
@@ -236,15 +237,15 @@ export function responseSchema(
   if (resource === "operational-reports") return operationalReportSchema;
   if (resource === "admin" && id === "usage") return z.array(z.object({ percent: z.number().nullable() }));
   if (resource === "admin" && id === "collector-health") return z.array(z.object({ status: z.string() }));
-  // Settings › Connections.
+  // Company settings › Connections.
   if (resource === "admin" && id === "system-status") return systemStatusSchema;
   if (resource === "admin" && id === "connections") return connectionsSchema;
   if (resource === "admin" && id === "sms-outbox") return z.array(z.object({ id: z.string(), status: z.string() }));
-  // Settings › Connections › System status: Retry answers with the requeued job.
+  // Company settings › Connections › System status: Retry answers with the requeued job.
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
-    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : userSchema;
+    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : userSchema;
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
@@ -474,7 +475,7 @@ export function responseSchema(
     if (id === "history") return settingsHistoryEntrySchema.array();
     if (id === "company") return companyProfileSchema;
     if (id === "defaults") return businessDefaultsSchema;
-    // Settings › Fields.
+    // Company settings › Fields.
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
@@ -615,7 +616,7 @@ export function responseSchema(
     if (path.endsWith("/archive") || path.endsWith("/restore")) return noteDocSummarySchema;
     return noteDocSchema;
   }
-  // Settings › Templates.
+  // Company settings › Templates.
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();

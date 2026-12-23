@@ -5,7 +5,7 @@ import { mockAttachmentsApi } from "../mock-api";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 
-// Opens the page editor on Settings › Templates. The editor lays the page
+// Opens the page editor on Company settings › Templates. The editor lays the page
 // out again in its own grid, the builder's card with it, so the keys go to
 // the builder once it is in that grid. The page keeps its columns while an
 // Admin edits: the list stays beside the builder, not a dropdown.
@@ -25,7 +25,7 @@ async function editTemplates(page: Page) {
 // the sample preview renders the draft.
 
 test("reorders a block and publishes the draft as version 2", async ({ page }) => {
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const list = page.locator("section.template-list");
   await expect(list.getByRole("button", { name: /Base default proposal/ })).toBeVisible();
   await expect(list.getByRole("button", { name: /Base default BEO/ })).toBeVisible();
@@ -50,7 +50,7 @@ test("reorders a block and publishes the draft as version 2", async ({ page }) =
 
 test("previews the default invoice with its number and deposit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   await page.getByRole("button", { name: /Base default invoice/ }).click();
   await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
   const preview = page.locator("svg.document-preview-page").first();
@@ -86,9 +86,9 @@ const expectNoteClear = async (settings: Locator) => {
 // Locked text says so instead of offering the every-page header; a proposal
 // template keeps the checkbox.
 test("BEO templates say the header prints on the first page only; proposals keep the checkbox", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const list = page.locator("section.template-list");
   const settings = page.getByRole("region", { name: "Block settings" });
   await list.getByRole("button", { name: /Base default proposal/ }).click();
@@ -116,9 +116,9 @@ test("BEO templates say the header prints on the first page only; proposals keep
 // A proposal template's Style chooses the menu layout; the control
 // stays clear of its neighbours at 1280×800 with the page editor open.
 test("a proposal template's Style offers the Menu layout, uncrowded with the editor open", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const list = page.locator("section.template-list");
   await list.getByRole("button", { name: /Base default proposal/ }).click();
   // Style is a tab of the builder.
@@ -166,10 +166,10 @@ const png = async (page: Page) => Buffer.from(await page.evaluate(() => {
 // nothing else) and the Contract ends with the client's and the company's
 // signature lines; the Contract's settings stay uncrowded with the editor open.
 test("the base proposal previews a cover page and ends with signature lines", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await mockAttachmentsApi(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   await page.locator("section.template-list").getByRole("button", { name: /Base default proposal/ }).click();
   await page.getByRole("tab", { name: "Style" }).click();
   const style = page.locator(".template-style");
@@ -230,9 +230,9 @@ const boxOf = async (locator: Locator): Promise<Box> => (await locator.boundingB
 const middle = (box: Box) => box.y + box.height / 2;
 
 test("the page opens on the default proposal template with the list beside its builder, the Blocks list in view", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const list = page.locator("section.template-list");
   // The first template listed, the default proposal, is selected and open.
   const first = list.locator(".template-list-item").first();
@@ -278,9 +278,9 @@ test("the page opens on the default proposal template with the list beside its b
 });
 
 test("below 1280 wide the list is one dropdown above the builder", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1180, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const list = page.locator("section.template-list");
   const picker = list.getByRole("combobox", { name: "Template" });
   await expect(picker).toContainText("Base default proposal");
@@ -293,9 +293,9 @@ test("below 1280 wide the list is one dropdown above the builder", async ({ page
 });
 
 test("at 1440 the preview is beside the builder and follows a Style change", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default proposal");
   const toggle = page.getByRole("switch", { name: "Preview" });
   await expect(toggle).toBeChecked();
@@ -318,9 +318,9 @@ test("at 1440 the preview is beside the builder and follows a Style change", asy
 });
 
 test("at 1280 Preview opens over the builder and Back to builder keeps unsaved changes", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const name = page.getByRole("textbox", { name: "Template name" });
   await expect(name).toHaveValue("Base default proposal");
   await expect(page.getByRole("switch", { name: "Preview" })).toHaveCount(0);
@@ -337,9 +337,9 @@ test("at 1280 Preview opens over the builder and Back to builder keeps unsaved c
 });
 
 test("a BEO template's priced blocks are Sections from the event named for their part; a proposal's stay Priced sections", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const list = page.locator("section.template-list");
   const builder = page.locator(".template-builder");
   // The proposal's Catering quote is a Priced section.

@@ -70,9 +70,9 @@ test("hovering a card's Spacing shows its margin, border and padding, updated on
   await expect(overlay.getByText("padding 22")).toBeVisible();
 });
 
-test("on Settings › Inventory a short card is only as tall as its content; a stretched card says so in edit mode", async ({ page }) => {
+test("on Company settings › Inventory a short card is only as tall as its content; a stretched card says so in edit mode", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/settings?view=inventory");
+  await page.goto("/#/company-settings/inventory");
   const KEY = "settings.inventory";
   const doc = rowsDoc([row([5000, 5000], 2000)], [builtin("pull-list-buffer", 0, 0), builtin("locations", 1, 0)]);
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
@@ -92,7 +92,7 @@ test("on Settings › Inventory a short card is only as tall as its content; a s
   await expect(editBlock(page, KEY, "locations").getByText("Stretched to match row")).toBeHidden();
 });
 
-// Settings › Inventory (Company has one card per sub-tab).
+// Company settings › Inventory (Company has one card per sub-tab).
 // Row 1: Per-guest ratio defaults over columns 1–2 and Locations in column 3;
 // row 2: Categories and types over columns 1–2 and Pull list buffer in column 3.
 const KEY = "settings.inventory";
@@ -105,7 +105,7 @@ const blocks: LayoutBlock[] = [
 ];
 async function seedInventory(page: Page, extra: LayoutBlock[] = [], rows = [merged(), merged()]) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/settings?view=inventory");
+  await page.goto("/#/company-settings/inventory");
   expect((await putLayout(page, KEY, rowsDoc(rows, [...blocks, ...extra]))).status).toBe(200);
   await page.reload({ waitUntil: "networkidle" });
   await expect(viewBlock(page, KEY, "categories")).toBeVisible();

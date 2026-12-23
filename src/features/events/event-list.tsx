@@ -131,7 +131,7 @@ export function EventTable({
   };
   // An Archive button per row, left out until the Admin adds the
   // column from live edit's Columns list. It asks first; the archived row
-  // leaves the list (restore it from the event page or Settings › History).
+  // leaves the list (restore it from the event page or Company settings › History).
   const archiveColumn: ColumnDef<FlowEvent, unknown> = {
     id: "archive",
     header: "Archive",

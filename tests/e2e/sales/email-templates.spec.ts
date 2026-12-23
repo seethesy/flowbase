@@ -10,7 +10,7 @@ import * as s from "../../../worker/db/schema";
 
 // Email templates with fill-in fields. Drafting from the event page
 // fills the fields, highlights the empty ones and opens Gmail's compose
-// window; Settings › Templates keeps the templates. Invented data only.
+// window; Company settings › Templates keeps the templates. Invented data only.
 
 const seed = () => seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: signedInUser.id }] });
 const header = (page: import("@playwright/test").Page) => page.locator("[data-page-header]").first();
@@ -79,9 +79,9 @@ test("Copy puts the subject and message on the clipboard", async ({ page }) => {
   expect(copied).toContain("Hi Olivia,");
 });
 
-test("Settings › Templates: a new email template with a field from the menu, then drafted from the event", async ({ page }) => {
+test("Company settings › Templates: a new email template with a field from the menu, then drafted from the event", async ({ page }) => {
   await seed();
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const section = page.getByRole("region", { name: "Email templates" });
   await expect(section.getByText("Proposal sent")).toBeVisible();
   await expect(section.getByText("Invitation to an event")).toBeVisible();
@@ -111,16 +111,17 @@ databaseTest("Staff get no Templates tab and no email templates to edit", async 
   await seed();
   const staff = seedUsers.find((user) => user.role === "staff")!;
   await mockBrowserAuth(page, { userId: staff.id });
-  await page.goto("/#/settings?view=templates");
-  await expect(page.getByRole("tab", { name: "Templates" })).toHaveCount(0);
+  await page.goto("/#/company-settings/templates");
+  await expect(page.getByTestId("no-access")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Email templates" })).toHaveCount(0);
 });
 
-databaseTest("a Sales Manager gets Settings › Templates with only the email templates", async ({ page }) => {
+databaseTest("a Sales Manager gets Company settings › Templates with only the email templates", async ({ page }) => {
   await seed();
   const manager = seedUsers.find((user) => user.role === "sales_manager")!;
   await mockBrowserAuth(page, { userId: manager.id });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const section = page.getByRole("region", { name: "Email templates" });
   await expect(section.getByText("Proposal sent")).toBeVisible();
   await expect(section.getByRole("button", { name: "Edit Proposal sent" })).toBeVisible();
@@ -158,7 +159,7 @@ databaseTest("Your fields: a Sales Manager drafts Proposal sent and it signs off
 test("Your fields in the Insert field menu; 1280×800 with the editor open the menu doesn't crowd", async ({ page }) => {
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const section = page.getByRole("region", { name: "Email templates" });
   await section.getByRole("button", { name: "New email template" }).click();
   const card = page.getByRole("dialog", { name: "New email template" });
@@ -175,13 +176,13 @@ test("Your fields in the Insert field menu; 1280×800 with the editor open the m
 });
 
 // Personal templates: everyone who drafts keeps their own beside the company's.
-databaseTest("a Salesperson makes a personal template in Settings › Templates and drafts from it", async ({ page }) => {
+databaseTest("a Salesperson makes a personal template in Company settings › Templates and drafts from it", async ({ page }) => {
   const seller = seedUsers.find((user) => user.role === "salesperson")!;
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: seller.id }] });
   await mockBrowserAuth(page, { userId: seller.id });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
-  await expect(page.getByRole("tab", { name: "Templates" })).toBeVisible();
+  await page.goto("/#/company-settings/templates");
+  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
   const section = page.getByRole("region", { name: "Email templates" });
   // Company templates are read-only for them, with Make my copy.
   const company = section.getByRole("group", { name: "Company templates" });

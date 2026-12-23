@@ -146,7 +146,7 @@ test("New task starts with you as manager, no assignee, due today, and the saved
   await drawer.getByRole("button", { name: "Cancel" }).click();
 
   const admins = seedUsers.filter((user) => user.role === "admin");
-  await page.goto("/#/settings?view=company&tab=defaults");
+  await page.goto("/#/company-settings/company?tab=defaults");
   await choose(page.getByLabel("Default task managers"), { label: "Specific people" });
   const named = admins.slice(0, 2);
   await choose(page.getByLabel("Specific task managers"), named.map((user) => user.id));

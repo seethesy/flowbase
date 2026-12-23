@@ -13,7 +13,7 @@ import type { DeletedRecord, DeleteResult } from "../../../shared/deletions";
 
 // Bulk delete with Undo: delete archives the record and opens a
 // deletions row; blocked records are skipped with their reason; Undo and the
-// Admin's Settings › Archived restore it.
+// Admin's Company settings › Archived restore it.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });

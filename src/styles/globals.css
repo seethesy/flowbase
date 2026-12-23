@@ -2791,6 +2791,16 @@ dl > div > dd,
     scroll-behavior: auto !important;
   }
 }
+/* The person's Animations switch, turned off (src/app/motion.ts): the same as
+   the device asking for reduced motion. */
+:root[data-motion="off"],
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
 /* Core record forms and filters. */
 .checkbox-filter {
   display: inline-flex;
@@ -6894,7 +6904,7 @@ button.layout-delete.layout-delete--words {
   display: inline-flex;
   width: 14px;
 }
-/* Settings › Navigation. */
+/* Company settings › Navigation. */
 .nav-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;

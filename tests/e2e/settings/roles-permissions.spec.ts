@@ -2,9 +2,9 @@ import { test, databaseTest, expect, mockBrowserAuth } from "../auth-fixture";
 import { choose } from "../dropdown";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Roles & permissions, cards on Settings › Staff's
+// Roles & permissions, cards on Company settings › Staff's
 // Roles & access sub-tab, on the real Worker and database.
-const rolesTab = "/#/settings?view=staff&tab=roles";
+const rolesTab = "/#/company-settings/staff?tab=roles";
 const staff = seedUsers.find((user) => user.role === "staff")!;
 const salesManager = seedUsers.find((user) => user.role === "sales_manager")!;
 // The Worker keeps the matrix in memory across scenarios, so each one that changes
@@ -69,21 +69,23 @@ test("hiding a dashboard card for a role hides it on their dashboard", async ({ 
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
-// A Sales Manager's Settings is "My settings" with
-// My settings and Templates; Staff, Connections and the permissions cards are
-// not there, even by their address.
-databaseTest("a Sales Manager sees only My settings and Templates", async ({ page }) => {
+// A Sales Manager's only Company settings tab is Templates, for the Clients
+// email templates; Staff, Connections and the permissions cards are not there,
+// even by their address.
+databaseTest("a Sales Manager's Company settings is Templates alone", async ({ page }) => {
   await mockBrowserAuth(page, { userId: salesManager.id });
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of [rolesTab, "/#/settings?view=connections&tab=usage", "/#/settings/collector"]) {
+  for (const path of [rolesTab, "/#/company-settings/connections?tab=usage", "/#/settings/collector"]) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
-    // Sales Managers keep the Clients email templates, under Templates.
-    await expect(page.getByRole("tab")).toHaveText(["My settings", "Templates"]);
-    await expect(page.getByRole("heading", { name: "My notifications" })).toBeVisible();
+    await expect(page.getByTestId("no-access")).toContainText("You don't have access to this part of Company settings.");
     for (const name of ["Roles", "Areas", "Navigation", "Collector health", "Usage", "Limits"])
       await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
   }
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
+  // One tab alone needs no row of tabs.
+  await expect(page.getByRole("navigation", { name: "Company settings pages" })).toHaveCount(0);
 });
 
 test("an Admin creates, renames, assigns, removes and restores a role", async ({ page }) => {
@@ -105,7 +107,7 @@ test("an Admin creates, renames, assigns, removes and restores a role", async ({
   await expect(roles.getByRole("row", { name: /Event Lead/ })).toBeVisible();
   await expect(page.getByLabel("Inventory and Bar for Event Lead", { exact: true })).toBeVisible();
 
-  await page.goto("/#/settings?view=staff");
+  await page.goto("/#/company-settings/staff");
   // Staff access shows ten people a page; a longer list is searched.
   const search = page.locator("section.panel", { hasText: "Staff access" }).getByRole("textbox", { name: "Search", exact: true });
   await expect(page.getByLabel(/^Role for /).first()).toBeVisible();
@@ -120,7 +122,7 @@ test("an Admin creates, renames, assigns, removes and restores a role", async ({
   await choose(page.getByLabel("Move to role"), { label: "Staff" });
   await page.getByRole("button", { name: "Move and remove" }).click();
   await expect(page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /Event Lead/ })).toHaveCount(0);
-  await page.goto("/#/settings?view=history");
+  await page.goto("/#/company-settings/history");
   const archivedRole = page.locator("section.panel", { has: page.getByRole("heading", { name: "Archived roles" }) })
     .getByRole("listitem").filter({ hasText: "Event Lead" });
   await expect(archivedRole).toBeVisible();

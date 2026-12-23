@@ -4,7 +4,7 @@ The home Dashboard (`src/features/home/dashboard.tsx`, page key `dashboard.home`
 
 ## The shared layout
 
-The Admin arranges the Dashboard for everyone with live edit, like any page (`PageGrid` in `src/app/live-edit/page-grid.tsx`, saved in `ui_layout`). Which roles see each card is set on Settings › Staff › Roles & access ([Roles and permissions](roles-and-permissions.md)). With no saved layout the Dashboard uses its own two-column arrangement (`dashboard.css`). Live edit always edits and shows this shared layout, never the Admin's own.
+The Admin arranges the Dashboard for everyone with live edit, like any page (`PageGrid` in `src/app/live-edit/page-grid.tsx`, saved in `ui_layout`). Which roles see each card is set on Company settings › Staff › Roles & access ([Roles and permissions](roles-and-permissions.md)). With no saved layout the Dashboard uses its own two-column arrangement (`dashboard.css`). Live edit always edits and shows this shared layout, never the Admin's own.
 
 ## Each person's own layout
 

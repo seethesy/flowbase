@@ -10,6 +10,7 @@ import { activeRoleKeys, isBuiltinRole, roles as builtinRoles, type Actor, type 
 import type { Db } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
 import { DEFAULT_SOUNDS, type SoundsChange, type SoundsSetting } from "../../../shared/sounds";
+import { DEFAULT_ANIMATIONS, type AnimationsSetting } from "../../../shared/animations";
 import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -22,7 +23,7 @@ export const toUser = (row: typeof users.$inferSelect) =>
     invitedAt: row.invitedAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
   });
-// Settings › Users lists accounts; staff without one live only in the directory.
+// Company settings › Users lists accounts; staff without one live only in the directory.
 export const listUsers = async (db: Db) =>
   (await db.select().from(users).where(eq(users.hasAccount, true)).orderBy(desc(users.createdAt))).map(toUser);
 
@@ -253,6 +254,21 @@ export async function saveSounds(db: Db, actor: Actor, change: SoundsChange): Pr
     .where(eq(users.id, actor.userId))
     .returning(soundColumns);
   return row ?? DEFAULT_SOUNDS;
+}
+
+// Whether the app shows animations to the signed-in person (on by default),
+// kept like Sounds.
+export async function userAnimations(db: Db, actor: Actor): Promise<AnimationsSetting> {
+  const [row] = await db.select({ animations: users.animations }).from(users).where(eq(users.id, actor.userId));
+  return { animations: row?.animations ?? DEFAULT_ANIMATIONS };
+}
+
+export async function saveAnimations(db: Db, actor: Actor, animations: boolean): Promise<AnimationsSetting> {
+  await db
+    .update(users)
+    .set({ animations, updatedAt: sql`${users.updatedAt}` })
+    .where(eq(users.id, actor.userId));
+  return { animations };
 }
 
 export async function dismissTrackingNotice(db: Db, actor: Actor): Promise<{ seen: boolean }> {

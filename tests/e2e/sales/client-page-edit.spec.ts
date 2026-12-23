@@ -135,7 +135,7 @@ test("a role that can't change clients sees no Edit", async ({ page, browser }) 
   await seed();
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
   // The Admin makes Clients read-only for Salespeople.
-  await page.goto("/#/settings?view=staff&tab=roles");
+  await page.goto("/#/company-settings/staff?tab=roles");
   const cell = page.getByLabel("Clients for Salesperson", { exact: true });
   await choose(cell, { label: "Read" });
   await page.getByRole("button", { name: "Save permissions" }).click();

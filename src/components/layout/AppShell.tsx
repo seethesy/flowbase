@@ -64,8 +64,10 @@ import {
   type NavTab,
 } from "../../app/navigation";
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { useSavedAppearance } from "../../app/appearance";
 import { chooseSound, useSavedSounds, useSounds } from "../../app/sound-setting";
+import { useSavedAnimations } from "../../app/animation-setting";
 import { RoundCheck } from "../ui/round-check";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
@@ -277,7 +279,8 @@ function Sidebar({
           <nav className="secondary-nav" aria-label="Settings and help">
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
-              const active = pathname === to || pathname.startsWith(`${to}/`);
+              // An import's page (/settings/imports/…) is Company settings'.
+              const active = !match && (pathname === to || pathname.startsWith(`${to}/`));
               return (
                 <Link
                   to={to}
@@ -330,7 +333,7 @@ function Sidebar({
 function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boolean; close: () => void }) {
   const group = arrangedGroups(true).find((each) => each.copyId === shown.copyId) ?? shown;
   const hidden = useHiddenClass(group);
-  // The icon chosen in Settings › Navigation, else the built-in one.
+  // The icon chosen in Company settings › Navigation, else the built-in one.
   const Icon = groupIcon(group);
   return (
     <>
@@ -349,7 +352,7 @@ function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boo
         {shown.copyId === "messages" && <MessagesBadge />}
         {hidden && <NavEdit kind="hidden" group={group} />}
       </Link>
-      {/* Which roles see a heading is set in Settings › Navigation. */}
+      {/* Which roles see a heading is set in Company settings › Navigation. */}
     </>
   );
 }
@@ -403,7 +406,7 @@ function SectionTabs() {
   );
 }
 // The navigation's live-edit "Hidden" badge, loaded only in edit
-// mode. Headings and tabs are arranged in Settings › Navigation.
+// mode. Headings and tabs are arranged in Company settings › Navigation.
 const NavEditPieces = lazy(() => import("../../app/live-edit/nav-editor").then((module) => ({
   default: ({ group, tab }: { kind: "hidden"; group?: NavGroup; tab?: NavTab }) => <module.HiddenBadge group={group!} tab={tab} />,
 })));
@@ -453,7 +456,7 @@ function HiddenPageGuard({ children }: { children: ReactNode }) {
   );
 }
 // The profile menu's Sound effects and Message sounds switches, saved for the
-// person (My settings › Sounds has the same two). A failed save switches it
+// person (Settings › Sounds has the same two). A failed save switches it
 // back and says so.
 function SoundSwitches() {
   const sounds = useSounds();
@@ -551,7 +554,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
                   <T id="app-shell.top-header.employee-profile">Employee profile</T>
                 </Link>
                 {permissions.can("users.manage") && (
-                  <Link to="/settings?view=staff" onClick={() => setProfile(false)}>
+                  <Link to={companySettingsLink("staff")} onClick={() => setProfile(false)}>
                     <T id="app-shell.top-header.manage-users">Manage users</T>
                   </Link>
                 )}
@@ -596,6 +599,8 @@ export function AppShell() {
   useSavedAppearance();
   // The sound switches saved on the person's user.
   useSavedSounds();
+  // The Animations switch saved on the person's user.
+  useSavedAnimations();
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();

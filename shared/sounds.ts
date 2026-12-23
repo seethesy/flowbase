@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Each person's two sound switches (profile menu and My settings › Sounds):
+// Each person's two sound switches (profile menu and Settings › Sounds):
 //   soundEffects   presses, saves, deletes, errors, page changes and the first
 //                  load; off to start
 //   messageSounds  a new message or notification; on to start

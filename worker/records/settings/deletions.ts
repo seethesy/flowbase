@@ -43,7 +43,7 @@ import { getVenue, setVenueArchived } from "../sales/venues";
 // (its visibility, locking, audit and domain events) and opens a deletions row
 // that hides it from the Show archived lists. A record with linked data is
 // skipped with the reason. Restore re-runs the record's restore and closes the
-// row: the person who deleted it can (Undo), and an Admin can (Settings ›
+// row: the person who deleted it can (Undo), and an Admin can (Company settings ›
 // Archived).
 
 type Entity = {
@@ -297,7 +297,7 @@ async function deleteFiles(files: FileStore, keys: string[]) {
 
 // Delete permanently (every type): the deleted
 // record's row goes for good with the rows it owns and their files, in one
-// transaction; it leaves Settings › History and can't be restored. A record
+// transaction; it leaves Company settings › History and can't be restored. A record
 // something else still uses is skipped with the reason. Returns that reason, or
 // null once purged.
 async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenDeletion): Promise<string | null> {
@@ -357,7 +357,7 @@ export async function purgeRecords(db: Db, actor: Actor, env: Partial<Bindings>,
   };
 }
 
-// Settings › History's Clear history: Delete permanently for every
+// Company settings › History's Clear history: Delete permanently for every
 // deleted record at once, oldest first; what can't go stays, with the reason.
 export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>): Promise<ClearResult> {
   if (!isAdmin(actor)) throw forbidden();
@@ -376,7 +376,7 @@ export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>)
   }
 }
 
-// Settings › History: every deleted record not yet restored, newest first.
+// Company settings › History: every deleted record not yet restored, newest first.
 export async function listDeleted(db: DbLike, actor: Actor): Promise<DeletedRecord[]> {
   if (!isAdmin(actor)) throw forbidden();
   const rows = await db

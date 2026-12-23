@@ -3,13 +3,13 @@ import { seedUsers } from "../../../worker/db/seed";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Settings › Connections. The test Worker has none of the services'
+// Company settings › Connections. The test Worker has none of the services'
 // secrets, so every card reads Not set up.
 // In page order: three columns, read top to bottom.
 const services = ["DocuSign", "Bark", "Gmail lead mailbox", "Square", "Eventective", "Eventbrite", "ZoomInfo"];
 
 test("an Admin sees a card per service with its status and setup steps", async ({ page }) => {
-  await page.goto("/#/settings?view=connections");
+  await page.goto("/#/company-settings/connections");
   await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
   const panel = page.locator("#record-panel");
   // System status, Collector, SMS outbox and Usage are sub-tabs.
@@ -30,7 +30,7 @@ test("an Admin sees a card per service with its status and setup steps", async (
 
 test("the Connections cards fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=connections");
+  await page.goto("/#/company-settings/connections");
   const panel = page.locator("#record-panel");
   await expect(panel.locator("section.panel h2")).toHaveCount(7);
   await startEditing(page);
@@ -49,11 +49,10 @@ test("a Sales Manager has no Connections tab and the API refuses them", async ({
     const manager = seedUsers.find((user) => user.role === "sales_manager")!;
     await mockBrowserAuth(page, { userId: manager.id });
     const anyApi = page.waitForRequest((request) => request.url().includes("/api/") && Boolean(request.headers().authorization));
-    await page.goto("/#/settings?view=connections");
+    await page.goto("/#/company-settings/connections");
     const authorization = (await anyApi).headers().authorization ?? "";
-    // Their Settings opens on My settings.
-    await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("tab", { name: "Connections" })).toHaveCount(0);
+    await expect(page.getByTestId("no-access")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Connections" })).toHaveCount(0);
     const refused = await page.request.get("/api/admin/connections", { headers: { authorization } });
     expect(refused.status()).toBe(403);
   } finally {

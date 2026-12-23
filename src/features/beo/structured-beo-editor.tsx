@@ -148,7 +148,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
     setDirty(true);
   }, []);
 
-  const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Settings › Templates");
+  const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Company settings › Templates");
   const changed = useMemo(() => changedBeoParts((data?.changedSinceApproval ?? []).map((one) => one.key)), [data]);
   const input = useMemo(() => (data && document ? { ...renderInputOf(data.context, document, pictures), changedParts: changed } : null), [data, document, pictures, changed]);
   const model = useMemo(() => (preview && input ? buildProposalModel(input) : null), [preview, input]);
@@ -591,7 +591,7 @@ function BeoSectionView({ section, props, parts, setParts, eventId, onTimeline, 
   return card(body, action);
 }
 
-// The locked header text (edited only in Settings › Templates): a card with
+// The locked header text (edited only in Company settings › Templates): a card with
 // the Locked text chip, the hint as its tooltip.
 function LockedHeader({ blocks, values, hint }: { blocks: TemplateBlock[]; values: Record<string, string>; hint: string }) {
   const locked = blocks.filter((block) => block.kind === "locked");

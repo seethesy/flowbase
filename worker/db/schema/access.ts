@@ -81,6 +81,9 @@ export const users = pgTable(
     // Unused: the single switch the two above replace. It stays until a later
     // release, because the version still serving while migrations run reads it.
     sounds: boolean("sounds").notNull().default(true),
+    // Whether the app shows its animations to this person (on by default),
+    // on their user so it follows them to every device.
+    animations: boolean("animations").notNull().default(true),
   },
   (table) => [
     // Staff without accounts have no email, so only real addresses are unique.

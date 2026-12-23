@@ -33,6 +33,7 @@ import { readImportFile, type NamedSheet } from "../../services/import-files";
 import { usePermissions } from "../../app/permissions";
 import { importsApi } from "../../services/imports";
 import { dateTimeLabel } from "../inventory/inventory-labels";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { T, LabelT } from "../../app/copy";
 import "../inventory/inventory.css";
 import "./imports.css";
@@ -45,7 +46,7 @@ const planActionLabels: Record<string, string> = { skip: "Unchanged", update: "U
 // (ADR-09); the API checks and writes. Each module importer (inventory, recipes,
 // leads) appears here once its ticket registers it.
 
-// Settings › Imports (not under the Inventory heading), Admin
+// Company settings › Imports (not under the Inventory heading), Admin
 // only: a card per importer, with when it last ran and who ran it,
 // then the recent imports. Import records are a history: they can be opened but
 // not edited or deleted.
@@ -56,7 +57,7 @@ const importerDescriptions: Record<string, ReactNode> = {
   events: <T id="imports.import-list.events-description">Events with their lead, client, date, guests and venue.</T>,
   recipes: <T id="imports.import-list.recipes-description">{"Dishes from the recipe book's Menu tab, with their ingredients, allergens and method."}</T>,
 };
-// Importers Settings › Imports offers that aren't built yet: their
+// Importers Company settings › Imports offers that aren't built yet: their
 // card says so until the Worker registers them.
 const plannedImporters = [{ key: "leads", label: "Leads" }];
 // Bulk file imports: many Word or PDF files at once, each matched to
@@ -68,12 +69,12 @@ const fileImporters = [
     description: <T id="imports.import-list.beo-files-description">{"Many BEO .docx and PDF files, each read into its event's BEO."}</T> },
 ];
 const importPath = (key: string) => `/settings/imports/${encodeURIComponent(key)}`;
-// One import's own page, under Settings.
+// One import's own page, under Company settings.
 export const importLogPath = (id: string) => `/settings/imports/log/${encodeURIComponent(id)}`;
 
 const adminOnly = <p role="alert"><T id="imports.import-list.admin-only">Only an Admin can import spreadsheets.</T></p>;
 
-// Settings › Records › Imports (a page before): the importers on top,
+// Company settings › Records › Imports (a page before): the importers on top,
 // the import log below, in one card. Each importer still opens its own page.
 export function ImportsCard() {
   return usePermissions().can("imports.run") ? <Imports /> : adminOnly;
@@ -151,7 +152,7 @@ function ImportModulePage() {
         subtitle={<T id="imports.import-page.choose-a-csv-or-excel">Choose a CSV or Excel (.xlsx) file. Nothing is saved until you import.</T>}
       >
         <Button asChild variant="outline">
-          <Link to="/settings?view=imports"><T id="imports.import-page.all-imports">All imports</T></Link>
+          <Link to={companySettingsLink("imports")}><T id="imports.import-page.all-imports">All imports</T></Link>
         </Button>
       </PageHeader>
       {module.error ? (
@@ -736,7 +737,7 @@ function ImportLogRecord() {
         subtitle={<T id="imports.import-log-detail.read-only">Import records are kept as history and can't be edited or deleted.</T>}
       >
         <Button asChild variant="outline">
-          <Link to="/settings?view=imports"><T id="imports.import-page.all-imports">All imports</T></Link>
+          <Link to={companySettingsLink("imports")}><T id="imports.import-page.all-imports">All imports</T></Link>
         </Button>
       </PageHeader>
       <PageGrid pageKey="imports.log">

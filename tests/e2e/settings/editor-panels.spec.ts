@@ -154,7 +154,7 @@ test("the Deleted tab's Reset wording puts Upcoming tasks back to Tasks after a 
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
 });
 
-// The Menu panel is Settings › Navigation: settings/navigation-settings.spec.ts.
+// The Menu panel is Company settings › Navigation: settings/navigation-settings.spec.ts.
 
 // ---- deleting headings and text ----------------------------------------------------
 

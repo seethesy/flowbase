@@ -120,7 +120,7 @@ it("hides protected controls without a signed-in profile", () => {
   );
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
-it("shows Settings › Imports only to the Admin", async () => {
+it("shows Company settings › Imports only to the Admin", async () => {
   const { ImportsCard, ImportPage } = await import("../../src/features/settings/imports");
   vi.mocked(fetch).mockClear();
   vi.mocked(fetch).mockResolvedValue(Response.json([]));

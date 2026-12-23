@@ -163,7 +163,7 @@ export type PageTools = {
 
 // One editor panel, docked on the left, with four tabs in this
 // order; the whole panel floats or docks (the sidebar is arranged
-// in Settings › Navigation, so there is no Menu panel).
+// in Company settings › Navigation, so there is no Menu panel).
 export type PanelName = "inspector" | "add" | "grid" | "deleted";
 export const panelTabs: { name: PanelName; label: string }[] = [
   { name: "inspector", label: "Inspector" },

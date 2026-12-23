@@ -66,7 +66,7 @@ test("drawers say nothing about simulated changes and the footer nothing about s
   await expectNoCrowding(drawer.locator(".drawer-head"));
   await drawer.getByRole("button", { name: "Close dialog" }).click();
 
-  await page.goto("/#/settings?view=staff");
+  await page.goto("/#/company-settings/staff");
   await expect(page.locator("#main-content")).not.toContainText(/FLOW-\d/);
 });
 
@@ -114,8 +114,8 @@ test("the notice is one line, Got it is remembered for the person, and Settings 
   await expect(notice(other)).toHaveCount(0);
   await otherContext.close();
 
-  // Settings › Staff still explains time tracking in full.
-  await page.goto("/#/settings?view=staff");
+  // Company settings › Staff still explains time tracking in full.
+  await page.goto("/#/company-settings/staff");
   await expect(page.locator("#main-content")).toContainText("Only time inside Flowbase counts: time stops when this tab is hidden");
   // So does the Help page, with what usage analytics counts.
   await page.goto("/#/help");

@@ -53,7 +53,7 @@ export const proposalsApi = {
   editLock: (id: string, takeOver = false) =>
     request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "POST", { takeOver }),
   releaseEditLock: (id: string) => request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "DELETE"),
-  // Archives it with its versions; Settings › History restores it.
+  // Archives it with its versions; Company settings › History restores it.
   remove: (id: string) => request(proposalDeleteResultSchema, at("proposals", id), "DELETE"),
   // Make it its event's Active proposal.
   activate: (id: string) => request(proposalDetailSchema, at("proposals", id, "activate"), "POST", {}),
@@ -93,7 +93,7 @@ export const proposalsApi = {
     request(proposalDetailSchema, at("proposals", id, "generate"), "POST", input),
   changeStage: (id: string, input: ProposalStageChangeInput) =>
     request(proposalDetailSchema, at("proposals", id, "stage"), "POST", input),
-  // Settings › Imports sets an imported proposal's stage.
+  // Company settings › Imports sets an imported proposal's stage.
   importStage: (id: string, input: ProposalImportStageInput) =>
     request(proposalDetailSchema, at("proposals", id, "import-stage"), "POST", input),
   startUpload: (id: string, input: ProposalUploadInput) =>

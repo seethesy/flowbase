@@ -7,7 +7,7 @@ import { navigationGroups, setNavLayout, useNavigationVersion } from "../../src/
 import { seenByRoles } from "../../src/app/navigation-settings";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// Settings › Navigation shows what live edit set, refreshes when it
+// Company settings › Navigation shows what live edit set, refreshes when it
 // changes, and catches a tab name that is taken before Save. deleting
 // and renaming the Admin's own tabs.
 

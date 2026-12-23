@@ -5,6 +5,7 @@ import type { CustomSection } from "../../../../shared/structured-document";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T } from "../../../app/copy";
+import { scrollMotion } from "../../../app/motion";
 import { Button, ConfirmationDialog, DetailDrawer, ErrorText } from "../../../components/shared";
 import "./editor-chrome.css";
 
@@ -154,7 +155,7 @@ export function useReorder<Item>(items: Item[], editable: boolean, onMove: (next
 }
 
 // Whether an element is at least `min` px wide (the proposal editor's summary
-// rail, Settings › Templates' columns and preview). Pass the element from a
+// rail, Company settings › Templates' columns and preview). Pass the element from a
 // callback ref, so it is watched once it mounts. Layout px: live edit lays the
 // page out at the width staff see and draws it scaled, so the page keeps its
 // layout while an Admin edits.
@@ -327,9 +328,8 @@ export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
     const target = document.getElementById(id);
     if (!target) return;
     target.style.scrollMarginTop = `${(bar.current?.offsetHeight ?? 0) + 8}px`;
-    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     tapped.current = id;
-    target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    target.scrollIntoView({ block: "start", behavior: scrollMotion() });
     setActive(id);
   };
   return (

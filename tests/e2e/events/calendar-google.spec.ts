@@ -3,7 +3,7 @@ import type { GoogleCalendarStatus } from "../../../shared/google-calendar";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Google Calendar is connected from Settings › My settings; the calendar keeps
+// Google Calendar is connected from Settings; the calendar keeps
 // only a one-line notice when the connection needs reconnecting. Google's
 // status answer is stubbed (the test Worker has no Google secrets).
 const notConnected: GoogleCalendarStatus = { configured: true, connected: false, needsReconnect: false, lastSyncedAt: null };
@@ -20,8 +20,8 @@ test("the calendar has no Connect button, and a refused token shows the reconnec
   await page.reload();
   await expect(page.getByText("Google Calendar needs reconnecting.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reconnect Google Calendar" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Reconnect in My settings" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=notifications$/);
+  await page.getByRole("link", { name: "Reconnect in Settings" }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
   await expect(page.getByRole("button", { name: "Reconnect Google Calendar" })).toBeVisible();
 });
 
@@ -31,6 +31,6 @@ test("the reconnect notice fits at 1280×800 with the editor open", async ({ pag
   await page.goto("/#/events/overview");
   await startEditing(page);
   const notice = page.getByRole("status").filter({ hasText: "Google Calendar needs reconnecting." });
-  await expect(notice.getByRole("link", { name: "Reconnect in My settings" })).toBeVisible();
+  await expect(notice.getByRole("link", { name: "Reconnect in Settings" })).toBeVisible();
   await expectNoCrowding(notice);
 });

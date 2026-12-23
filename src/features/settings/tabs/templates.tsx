@@ -50,12 +50,11 @@ import { RichField } from "../../sales/structured-editor/rich-field";
 import { RichView } from "../../sales/structured-editor/rich-view";
 import { useWiderThan } from "../../sales/structured-editor/editor-chrome";
 import { SaveMessages, useSaveState } from "./common";
-import { EmailTemplatesSection, companyEmailAudiences } from "./email-templates";
-import type { Action } from "../../../../shared/policy";
+import { EmailTemplatesSection } from "./email-templates";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
 
-// Settings › Templates (Admin). The templates (left), the selected
+// Company settings › Templates (Admin). The templates (left), the selected
 // template's blocks in order (center) and the selected block's settings
 // (right). The list is a column beside the builder on a wide page and
 // a dropdown above it on a narrow one; the builder has Blocks and Style tabs and
@@ -83,14 +82,6 @@ const listName = (block: TemplateBlock, documentType: DocumentType) => {
   const title = blockTitle(block);
   return title === title.toUpperCase() ? title.charAt(0) + title.slice(1).toLowerCase() : title;
 };
-// Who gets Settings › Templates: the Admin (document templates), anyone who
-// writes proposals (their own proposal templates), and everyone who keeps
-// email templates: whoever drafts client emails (clients.read) or keeps an
-// audience's company templates. Marketing is readable by everyone, so reading
-// it alone doesn't bring the tab.
-export const showsTemplatesTab = (can: (action: Action) => boolean) =>
-  can("settings.manage") || can("proposals.write") || can("clients.read") || companyEmailAudiences(can).length > 0;
-
 // On a wide page (1280-wide screens and up) the list is a column
 // about a quarter wide beside the selected template's builder; narrower, the
 // list is one dropdown above the builder, so the builder starts on the first

@@ -223,7 +223,7 @@ test.describe("one table look", () => {
 
   test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
     await page.setViewportSize(desktop);
-    await page.goto("/#/settings?view=staff&tab=roles");
+    await page.goto("/#/company-settings/staff?tab=roles");
     const grid = page.getByRole("table", { name: "Area permissions by role" });
     await expect(grid).toBeVisible();
     expect(await grid.locator("tbody tr").first().locator(":is(th, td)").first().evaluate((cell) => getComputedStyle(cell).position)).toBe("sticky");

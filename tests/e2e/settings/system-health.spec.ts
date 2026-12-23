@@ -12,7 +12,7 @@ test("status, failed-job retry and Check now on the real Worker", async ({ page 
     await db.insert(backupRuns).values({ runId: crypto.randomUUID(), startedAt: new Date(), finishedAt: new Date(), status: "passed", restore: "passed", dumpBytes: 100, tables: 10, expectedTables: 10, migrations: 2, expectedMigrations: 2 });
     return job.id;
   });
-  await page.goto("/#/settings?view=connections&tab=status");
+  await page.goto("/#/company-settings/connections?tab=status");
   const card = page.locator(".system-status-card");
   await expect(card).toContainText("Running");
   await expect(card).toContainText("1 failed");
@@ -42,7 +42,7 @@ test("all status rows and controls fit at 1280×800 with the editor open", async
     await db.insert(jobs).values({ type: "example.layout", payload: {}, status: "failed", attempts: 5, lastError: "The service could not be reached.", idempotencyKey: crypto.randomUUID() });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=connections&tab=status");
+  await page.goto("/#/company-settings/connections?tab=status");
   const card = page.locator(".system-status-card");
   await expect(card.getByRole("button", { name: "Check now" })).toBeVisible();
   await card.getByRole("button", { name: "Show failed jobs" }).click();
@@ -76,7 +76,7 @@ test("healthy configured services show no attention warning", async ({ page }) =
     body.email = { configured: true, sender: "status@example.com", lastSentAt: new Date().toISOString() };
     await route.fulfill({ response, json: body });
   });
-  await page.goto("/#/settings?view=connections&tab=status");
+  await page.goto("/#/company-settings/connections?tab=status");
   const card = page.locator(".system-status-card");
   await expect(card).toContainText("Configured");
   await expect(card.locator('[data-attention="true"]')).toHaveCount(0);

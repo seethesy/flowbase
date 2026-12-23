@@ -9,7 +9,7 @@ import { breadcrumbTrail, matchNavigation, navigationGroups, setNavLayout, visib
 import { keyOf } from "../../src/app/live-edit/nav-visibility-editor";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// Settings › Navigation moves a built-in tab under another heading
+// Company settings › Navigation moves a built-in tab under another heading
 // (its page, wording and "Who sees this" key stay its own), and gives
 // headings and tabs icons from one library.
 
@@ -106,7 +106,7 @@ describe("default heading icons", () => {
   });
 });
 
-describe("menus saved before Settings › Navigation", () => {
+describe("menus saved before Company settings › Navigation", () => {
   it("still render: an old document has no icons or moves", () => {
     const old: NavLayoutDoc = { version: 1, groups: [{ id: "sales", tabs: [{ id: "pricing" }, { id: "overview" }] }] };
     expect(navLayoutSchema.parse(old)).toEqual(old);

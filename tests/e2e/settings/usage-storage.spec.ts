@@ -2,12 +2,12 @@ import { test, expect } from "../auth-fixture";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// On the real Worker and database: Settings › Connections › Usage
-// (/settings/usage before) shows Supabase Storage against the Supabase
+// On the real Worker and database: Company settings › Connections › Usage
+// (/settings/usage opens it too) shows Supabase Storage against the Supabase
 // Pro plan's 100 GB, and no R2 row.
 test("the usage page shows Supabase Storage and the Pro plan limits", async ({ page }) => {
   await page.goto("/#/settings/usage");
-  await expect(page).toHaveURL(/#\/settings\?view=connections&tab=usage$/);
+  await expect(page).toHaveURL(/#\/company-settings\/connections\?tab=usage$/);
   const rows = page.getByRole("listitem");
   const storage = rows.filter({ hasText: "Supabase Storage:" });
   await expect(storage).toHaveCount(1);
@@ -23,7 +23,7 @@ test("the usage page shows Supabase Storage and the Pro plan limits", async ({ p
 // limits button; the form fits at 1280×800 with the editor open.
 test("a 100 GB limit saves as 107374182400 bytes", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=connections&tab=usage");
+  await page.goto("/#/company-settings/connections?tab=usage");
   const database = page.getByLabel(/^Supabase database/);
   await database.fill("100");
   const saved = page.waitForRequest((r) => r.url().endsWith("/api/settings/defaults") && r.method() === "PUT");

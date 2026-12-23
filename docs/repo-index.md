@@ -78,7 +78,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### settings
 
-- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, defaults-draft, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
+- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
 - `worker/routes/settings/`: admin, app-usage, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
 - `worker/records/settings/`: app-usage-reports, app-usage, archive, connections, copy, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
@@ -109,11 +109,11 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/features/common/`: attachments, communications, email-draft, list-fields, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (94), `tests/worker/` (65), `tests/e2e/core/` (38)
+- Tests: `tests/core/` (95), `tests/worker/` (65), `tests/e2e/core/` (38)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -290,9 +290,11 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/settings/imports/log/:id` | `ImportLogPage` | `src/features/settings/imports.tsx` | settings |
 | `/settings/imports/:module` | `ImportPage` | `src/features/settings/imports.tsx` | settings |
 | `/settings` | `SettingsPage` | `src/features/settings/settings.tsx` | settings |
-| `/settings/collector` | redirects to `/settings?view=connections&tab=collector` | | |
-| `/settings/usage` | redirects to `/settings?view=connections&tab=usage` | | |
-| `/settings/operations` | redirects to `/settings?view=connections&tab=status` | | |
+| `/company-settings` | `CompanySettingsPage` | `src/features/settings/company-settings.tsx` | settings |
+| `/company-settings/:view` | `CompanySettingsPage` | `src/features/settings/company-settings.tsx` | settings |
+| `/settings/collector` | redirects to `/company-settings/connections?tab=collector` | | |
+| `/settings/usage` | redirects to `/company-settings/connections?tab=usage` | | |
+| `/settings/operations` | redirects to `/company-settings/connections?tab=status` | | |
 | `/:group/p/:tab` | `CustomTabPage` | `src/app/router.tsx` | core |
 | `/help` | `HelpPage` | `src/features/home/help.tsx` | home |
 | `/help/guides` | `ManageGuidesPage` | `src/features/help/guides.tsx` | home |
@@ -307,5 +309,5 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 
 Shared by several areas, or app-wide. Changing one runs the full Playwright suite in CI. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`.
 
-- `shared/`: `shared/access.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/nav-icon-names.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/schema-primitives.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
+- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/nav-icon-names.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/schema-primitives.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
 - `src/services/`: `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts` (app-wide), `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/roles.ts`

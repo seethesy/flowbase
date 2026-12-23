@@ -290,7 +290,7 @@ function inventoryImporter<
   return defineImportModule<Row>({
     key: config.key,
     label: config.label,
-    // Settings › Imports is Admin only.
+    // Company settings › Imports is Admin only.
     permission: "imports.run",
     fields: config.fields,
     transforms: config.transforms,

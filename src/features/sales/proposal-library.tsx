@@ -16,6 +16,7 @@ import { GenerateBeoButton } from "../beo/generate-from-proposal";
 import { DeleteProposalButton } from "./delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "./active-proposal";
 import "./proposal-library.css";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { formatBusinessDate } from "../../../shared/time";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 
@@ -124,7 +125,7 @@ export function ProposalLibrary() {
       <Info size={14} aria-hidden="true" />
       <span>
         <T id="proposals.library.no-structured-template">No default proposal template yet, so the proposal editor has nothing to start from.</T>{" "}
-        <Link to="/settings?view=templates"><T id="proposals.library.set-up-template">Set one up in Settings › Templates</T></Link>
+        <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company settings › Templates</T></Link>
       </span>
     </p>}
     {firstLoad ? <TablePlaceholder tableClassName="proposal-file-table" rowsKey="proposals.library" phone={phone || view !== "list"} columns={[

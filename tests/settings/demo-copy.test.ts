@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 // <T> defaults, toasts and labels alike.
 const banned = /\bFLOW-\d+|\bsimulated\b|\bsample data\b|\bprototype\b/i;
 
-// Text that names a ticket on purpose, with the reason. Settings › Connections
+// Text that names a ticket on purpose, with the reason. Company settings › Connections
 // (Admin only) links each service to its setup ticket.
 const allowed: { file: string; property: string }[] = [
   { file: "src/features/settings/tabs/connections.tsx", property: "ticket" },

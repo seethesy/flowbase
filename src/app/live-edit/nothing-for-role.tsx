@@ -7,7 +7,7 @@ import { Button } from "../../components/ui/button";
 // A page this role may open but whose every part is hidden from it
 // (or whose code shows nothing to it): says so, with a link to the role's
 // dashboard (its first page when the Admin hid the Dashboard from it), instead
-// of a blank page. Admins choose what each role sees in Settings › Navigation.
+// of a blank page. Admins choose what each role sees in Company settings › Navigation.
 export function NothingForRole() {
   const { actor } = usePermissions();
   const { pathname } = useLocation();

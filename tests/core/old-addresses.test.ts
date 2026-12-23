@@ -12,13 +12,13 @@ describe("removed old addresses", () => {
     expect(router).not.toMatch(/\bLegacyRoute\b/);
     // Two old Marketing addresses: Marketing's Movies and Other Events open its
     // Events tab. Three old Settings addresses: the former Collector health, Usage
-    // and Operations pages open their Settings › Connections sub-tab.
+    // and Operations pages open their Company settings › Connections sub-tab.
     expect([...router.matchAll(/<Navigate\b[^>]*to="([^"]+)"/g)].map((match) => match[1])).toEqual([
       "/marketing/events",
       "/marketing/events",
-      "/settings?view=connections&tab=collector",
-      "/settings?view=connections&tab=usage",
-      "/settings?view=connections&tab=status",
+      "/company-settings/connections?tab=collector",
+      "/company-settings/connections?tab=usage",
+      "/company-settings/connections?tab=status",
     ]);
     expect(router.match(/<Navigate\b/g)).toHaveLength(5);
     for (const path of removedAddresses)
@@ -28,7 +28,7 @@ describe("removed old addresses", () => {
   it("tells removed addresses from the pages that stay", () => {
     for (const path of removedAddresses) expect(isRemovedAddress(path), path).toBe(true);
     for (const path of ["/clients/cli-1", "/events/overview", "/events/e-1", "/inventory/orders/o-1", "/inventory/counts/c-1",
-      "/settings/imports/master_inventory", "/settings?view=imports", "/sales/network?view=venues", "/kitchen/ingredients"])
+      "/settings/imports/master_inventory", "/company-settings/imports", "/sales/network?view=venues", "/kitchen/ingredients"])
       expect(isRemovedAddress(path), path).toBe(false);
     expect(isRemovedAddress("/calendar?date=2026-09-17")).toBe(true);
     expect(isRemovedAddress("/crm/cus-7")).toBe(true);

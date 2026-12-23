@@ -10,24 +10,24 @@ const card = (page: Page, title: string) =>
 test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page }) => {
   for (const [path, titles] of [
     // Company and Staff cards are on sub-tabs.
-    ["/settings", ["Company profile"]],
-    ["/settings?view=notifications", ["My notifications"]],
-    ["/settings?view=company&tab=defaults", ["Defaults"]],
-    ["/settings?view=company&tab=sms", ["SMS settings"]],
-    ["/settings?view=staff", ["Invite a user", "Staff access", "Time tracking"]],
-    ["/settings?view=staff&tab=roles", ["Roles", "Areas"]],
+    ["/company-settings/company", ["Company profile"]],
+    ["/settings", ["My notifications"]],
+    ["/company-settings/company?tab=defaults", ["Defaults"]],
+    ["/company-settings/company?tab=sms", ["SMS settings"]],
+    ["/company-settings/staff", ["Invite a user", "Staff access", "Time tracking"]],
+    ["/company-settings/staff?tab=roles", ["Roles", "Areas"]],
     // Records' cards on their new tabs.
-    ["/settings?view=lists", ["Lists"]],
-    ["/settings?view=events", ["Fields"]],
-    ["/settings?view=inventory", ["Per-guest ratio defaults", "Categories and types", "Locations"]],
-    ["/settings?view=imports", ["Imports"]],
-    ["/settings?view=history", ["Deleted records", "Archived roles", "Recent changes"]],
+    ["/company-settings/lists", ["Lists"]],
+    ["/company-settings/events", ["Fields"]],
+    ["/company-settings/inventory", ["Per-guest ratio defaults", "Categories and types", "Locations"]],
+    ["/company-settings/imports", ["Imports"]],
+    ["/company-settings/history", ["Deleted records", "Archived roles", "Recent changes"]],
   ] as const) {
     await page.goto(`/#${path}`);
     for (const title of titles)
       await expect(card(page, title).getByRole("button", { name: `Fold ${title}` })).toHaveAttribute("aria-expanded", "true");
   }
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
 
   const company = card(page, "Company profile");
   await company.getByRole("button", { name: "Fold Company profile" }).click();
@@ -50,7 +50,7 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
 });
 
 test("a folded card keeps its live-edit chrome", async ({ page }) => {
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
   await card(page, "Company profile").getByRole("button", { name: "Fold Company profile" }).click();
   await startEditing(page);
   await expect(await phoneToggle(page, "Company")).toBeVisible();
@@ -61,8 +61,8 @@ test("a folded card keeps its live-edit chrome", async ({ page }) => {
   await expect(card(page, "Company profile")).toHaveCount(1);
 });
 
-test("Collapse persists on Settings and a manual fold updates the toggle", async ({ page }) => {
-  await page.goto("/#/settings");
+test("Collapse persists on Company settings and a manual fold updates the toggle", async ({ page }) => {
+  await page.goto("/#/company-settings/company");
   const all = page.getByRole("button", { name: "Collapse", exact: true });
   await expect(all).toHaveAttribute("aria-pressed", "true");
   await all.click();

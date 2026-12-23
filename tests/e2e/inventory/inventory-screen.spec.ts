@@ -72,8 +72,8 @@ test("Below par only shows the items under par on Inventory", async ({ page }) =
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toHaveCount(0);
 });
 
-test("Settings › Imports shows a card per importer, with Never run until it has run", async ({ page }) => {
-  await page.goto("/#/settings?view=imports");
+test("Company settings › Imports shows a card per importer, with Never run until it has run", async ({ page }) => {
+  await page.goto("/#/company-settings/imports");
   const cards = page.getByRole("list", { name: "Importers" });
   await expect(cards.getByRole("listitem").first()).toContainText(/Never run|Last run/);
   await expect(cards.getByRole("link", { name: "Import file" }).first()).toBeVisible();

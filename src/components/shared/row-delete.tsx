@@ -5,7 +5,7 @@ import { ConfirmationDialog, useTableRemove, useTableRowId } from ".";
 import { Button } from "../ui/button";
 
 // The Delete column: a trash button that asks first, then deletes
-// the row through its table's own delete (archive, restorable from Settings ›
+// the row through its table's own delete (archive, restorable from Company settings ›
 // Archived, with the same Undo toast and skipped reasons as the bulk bar).
 // It never opens the row. The delete itself plays the delete sound, so neither
 // press plays Pop.
@@ -28,7 +28,7 @@ export function RowDeleteButton({ name, onDelete }: { name: string; onDelete: ()
             await onDelete();
           }}
         >
-          <T id="shared.row-delete.restore-hint">You can restore it from Settings › History.</T>
+          <T id="shared.row-delete.restore-hint">You can restore it from Company settings › History.</T>
         </ConfirmationDialog>
       )}
     </span>

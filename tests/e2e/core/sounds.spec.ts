@@ -192,9 +192,9 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
   }
 });
 
-test("each switch plays its own sound when turned on, and the profile menu and My settings follow each other", async ({ page }) => {
+test("each switch plays its own sound when turned on, and the profile menu and Settings follow each other", async ({ page }) => {
   await setSounds(admin, { soundEffects: false, messageSounds: false });
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
   const setting = (name: string) => card.getByRole("switch", { name });
   await expect(setting("Message sounds")).not.toBeChecked();
@@ -241,9 +241,9 @@ test("a failed save switches it back and says so, in the profile menu too", asyn
   await expect(profileSwitch(page, "Message sounds")).toBeChecked();
 });
 
-test("My settings › Sounds and the profile menu fit at 1280×800", async ({ page }) => {
+test("Settings › Sounds and the profile menu fit at 1280×800", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await expect(profileSwitch(page, "Message sounds")).toBeVisible();
   await expectNoCrowding(page.locator(".profile-dropdown"));

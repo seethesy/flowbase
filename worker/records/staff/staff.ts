@@ -311,7 +311,7 @@ export async function updateStaffMember(
         throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
     }
     if (input.status && input.status !== row.status && row.hasAccount)
-      throw new ApiError(409, "HAS_ACCOUNT", "Change this person's account status in Settings › Users.");
+      throw new ApiError(409, "HAS_ACCOUNT", "Change this person's account status in Company settings › Staff.");
     if (input.positions)
       await assertListLabels(tx, "staff_position", input.positions, row.positions);
     const before = toStaffMember(row);

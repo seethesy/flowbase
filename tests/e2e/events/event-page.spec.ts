@@ -318,7 +318,7 @@ test("a category typed on a cost line joins the Cost categories in Settings, and
   await expect(category).toHaveText("Valet");
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCostLines)).map((line) => line.category))).toEqual(["Valet"]);
 
-  await page.goto("/#/settings?view=events");
+  await page.goto("/#/company-settings/events");
   const categories = card(page, "Cost categories");
   const valet = categories.getByRole("listitem").filter({ hasText: "Valet" });
   await expect(valet).toBeVisible();

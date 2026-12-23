@@ -16,7 +16,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { fieldAvailabilityApi } from "../../services/field-availability";
 
-// Settings › Records › Fields (Admin only; a card): a
+// Company settings › Records › Fields (Admin only; a card): a
 // Lead | Event | Client switch picks the record type (Lead has the inquiry,
 // contact, source and budget fields, Event the event's own), then an Available
 // toggle per field. An unavailable field isn't

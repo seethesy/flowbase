@@ -1,3 +1,4 @@
+import { reduceMotion } from "./motion";
 import "./entrance.css";
 
 // The first-load entrance. index.html paints a dark screen with the logo and
@@ -11,7 +12,8 @@ import "./entrance.css";
 // carries on. Waiting for the wording means the sidebar never shows a default
 // name before the business's own; a wording request that fails or takes
 // longer than WORDING_WAIT_MS doesn't hold the app back. Moving between pages
-// never plays it. With reduce motion, and on print and offline pages, the
+// never plays it. With motion off (the
+// device's reduce motion, or the Animations switch), and on print and offline pages, the
 // dark screen only covers the loading and goes at once. Signed out, it
 // crossfades into the sign-in page.
 
@@ -38,10 +40,9 @@ const SWITCH_OFF = "__flowbaseNoEntrance";
 
 type Ready = "shell" | "sign-in" | "plain";
 
-const reduceMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const switchedOff = () => Boolean((window as unknown as Record<string, unknown>)[SWITCH_OFF]);
 
-// Whether the entrance plays: on every load, unless motion is reduced or the
+// Whether the entrance plays: on every load, unless motion is off or the
 // page renders outside the app shell (print, offline).
 export function entrancePlays(reduced: boolean, plain: boolean): boolean {
   return !reduced && !plain;

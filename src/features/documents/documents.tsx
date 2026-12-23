@@ -24,6 +24,7 @@ import { sopsApi } from "../../services/sops";
 import { documentTypeCounts, documentTypeLabels, documentTypes, type Document, type DocumentType, type MadeDocuments } from "../../../shared/documents";
 import type { AttachmentRecordType } from "../../../shared/attachments";
 import "./documents.css";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { formatBusinessDate } from "../../../shared/time";
 
 const linkTypes: { value: AttachmentRecordType; label: string }[] = [
@@ -206,7 +207,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
       <PageHeader pageKey="documents.templates" title={<T id="documents.templates.title">Document templates</T>}
         subtitle={<T id="documents.templates.subtitle">Proposal, BEO and other blank forms to start from.</T>}>
         {/* the template builder for proposals and BEOs made in Flowbase. */}
-        {can("settings.manage") && <Link className="btn btn-outline" to="/settings?view=templates"><T id="documents.templates.settings-link">Template builder in Settings</T></Link>}
+        {can("settings.manage") && <Link className="btn btn-outline" to={companySettingsLink("templates")}><T id="documents.templates.settings-link">Template builder in Company settings</T></Link>}
         {upload}
       </PageHeader>
       <PageGrid pageKey="documents.templates">

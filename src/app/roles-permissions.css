@@ -4,7 +4,7 @@
 }
 .role-manager-actions { display: flex; gap: 6px; }
 .role-manager-actions .btn { min-height: 28px; padding-block: 3px; }
-/* Compact rows, so Settings › Staff › Roles & access (Roles, Areas
+/* Compact rows, so Company settings › Staff › Roles & access (Roles, Areas
    and Dashboard cards on one page) stays under 2,000px. */
 .perm-grid th,
 .perm-grid td {
@@ -66,8 +66,7 @@
   text-align: center;
 }
 /* One heading or tab per row at 20px (the 16px box keeps 2px around it), so
-   Staff › Navigation stays under 2,000px with every tab listed (including the
-   Marketing tabs, the Messages heading). */
+   Staff › Navigation stays short with every heading and tab listed. */
 .perm-nav-grid tbody th,
 .perm-nav-grid tbody td {
   padding-block: 1px;

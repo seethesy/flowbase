@@ -14,4 +14,11 @@
   } catch {
     // No storage (private browsing): Light.
   }
+  // The person's Animations switch, turned off: nothing on the page moves, the
+  // opening screen included (src/app/motion.ts, src/app/animation-setting.ts).
+  try {
+    if (localStorage.getItem("flowbase.animations") === "off") document.documentElement.dataset.motion = "off";
+  } catch {
+    // No storage: animations stay on.
+  }
 })();

@@ -5,6 +5,7 @@ import { Button, ErrorText, Section } from "../../../components/shared";
 import { T, useCopy } from "../../../app/copy";
 import { useAppearance } from "../../../app/appearance";
 import { chooseSound, useSounds } from "../../../app/sound-setting";
+import { useAnimations, useDeviceReducesMotion } from "../../../app/animation-setting";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { SegmentedControl } from "../../../components/ui/segmented-control";
 import type { Appearance } from "../../../../shared/appearance";
@@ -18,7 +19,7 @@ import { EmailSettings } from "../../home/notifications";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
 import { CalendarFeedCard } from "./calendar-feed";
 
-// Settings › My settings: each person's own settings, the Admin's included.
+// Settings: each person's own settings, the Admin's included.
 // Whoever sees the calendar also gets a Calendar feed card (calendar-feed.tsx).
 // Its page layout is the former "My notifications" page's (settings.notifications),
 // so a layout saved there still applies.
@@ -33,6 +34,7 @@ export function MySettingsPage() {
     {can("events.read") && <Block id="calendar-feed" name="Calendar feed" h={7}><CalendarFeedCard /></Block>}
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
     <Block id="sounds" name="Sounds" h={6}><SoundsCard /></Block>
+    <Block id="animations" name="Animations" h={4}><AnimationsCard /></Block>
   </PageGrid>;
 }
 
@@ -177,6 +179,35 @@ function SoundsCard() {
           <span><T id="settings.sounds.messages">Message sounds</T></span>
         </label>
       </div>
+      <ErrorText message={error} />
+    </Section>
+  );
+}
+
+// Animations: page changes, the opening screen and every other motion; on by
+// default. It switches at once, is remembered in this browser and saved on the
+// person's user. Off is the same as the device asking for reduced motion,
+// which wins over the switch either way.
+function AnimationsCard() {
+  const [on, choose] = useAnimations();
+  const deviceReduces = useDeviceReducesMotion();
+  const [error, setError] = useState("");
+  const toggle = async (next: boolean) => {
+    setError("");
+    try {
+      await choose(next);
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  };
+  return (
+    <Section title={<T id="settings.animations.title">Animations</T>} collapsible>
+      <p className="settings-hint"><T id="settings.animations.hint">Page changes, the opening screen and other motion. Turn this off to show everything at once.</T></p>
+      <label className="settings-switch">
+        <RoundCheck role="switch" checked={on} onChange={(event) => void toggle(event.target.checked)} />
+        <span><T id="settings.animations.switch">Show animations</T></span>
+      </label>
+      {deviceReduces && <p className="settings-hint" role="note"><T id="settings.animations.device">Your device is set to reduce motion.</T></p>}
       <ErrorText message={error} />
     </Section>
   );

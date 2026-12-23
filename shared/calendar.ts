@@ -310,7 +310,7 @@ export const calendarViewsSchema = z.object({
 });
 export type CalendarViews = z.infer<typeof calendarViewsSchema>;
 
-// Private calendar feed (Settings › My settings › Calendar feed): an ICS
+// Private calendar feed (Company settings › Calendar feed): an ICS
 // address Google Calendar and other apps subscribe to, read-only. It holds a
 // secret token, so it works without signing in; making a new one or turning
 // it off stops the old one at once. `path` is on this site (null when the

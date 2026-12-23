@@ -10,7 +10,7 @@ App analytics shows Admins where the app costs the team time and which repeated 
 | Reports (SQL) | `worker/records/settings/app-usage-reports.ts` |
 | Routes | `worker/routes/settings/app-usage.ts` |
 | Browser recorder | `src/app/usage-recorder.ts` (`UsageRecorder`), `src/app/usage.ts`, `src/app/useUsageRecording.ts` |
-| Settings › App analytics | `src/features/settings/tabs/app-analytics.tsx`, `src/features/settings/app-analytics.css` |
+| Company settings › App analytics | `src/features/settings/tabs/app-analytics.tsx`, `src/features/settings/app-analytics.css` |
 | Named-control lint rule | `scripts/eslint-usage.mjs` |
 
 | Route | Who | Purpose |
@@ -51,6 +51,6 @@ Every figure is a count, a median or a sum over many people's work. A figure bui
 - **Repeated by hand**: sequences of two or three workflow steps on the same job, each within 30 minutes of the one before, done at least 10 times by at least 3 people. Times is how often the sequence followed its first step; sorted by total time.
 - **Workflows**: Qualify an inquiry (inquiry opened to first response), Build and send a proposal (created to sent), Prepare a BEO (opened to saved), Staff an event (staffing opened to staff assigned). A run starts at the first step and ends at the last on the same job; one not finished within 7 days is abandoned. Completed, abandoned, median active time and clicks, repeated steps per run and errors.
 
-### Settings › App analytics
+### Company settings › App analytics
 
-Admins only (`?view=analytics`; anyone else gets the no-access page there and no tab). Under the title, an "Admins only" tag and what is collected. Filters for dates (Last 7, 30 or 90 days, Last 12 months; 30 by default) and role apply to every card. Four stat tiles, the journey as five steps, the automation and workflow tables (one card per row on a phone), and Collection at the bottom: whether it is on, what is kept, and a switch that asks before turning collection off. With collection off the top of the page says so and offers the switch.
+Admins only (`/company-settings/analytics`; anyone else gets the no-access page there and no tab). Under the title, an "Admins only" tag and what is collected. Filters for dates (Last 7, 30 or 90 days, Last 12 months; 30 by default) and role apply to every card. Four stat tiles, the journey as five steps, the automation and workflow tables (one card per row on a phone), and Collection at the bottom: whether it is on, what is kept, and a switch that asks before turning collection off. With collection off the top of the page says so and offers the switch.

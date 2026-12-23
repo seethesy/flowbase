@@ -16,6 +16,7 @@ import { contentReviewSchema } from "../../shared/content";
 import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
+import { animationsSchema } from "../../shared/animations";
 import { juniper } from "../e2e/fixtures";
 import { productionListSchema, productionOverviewSchema } from "../../shared/production";
 import { readinessCheckSchema } from "../../shared/readiness";
@@ -131,16 +132,22 @@ it("maps the email template responses to their shared contracts", async () => {
   expect(used.options).toContain(communicationSchema);
 });
 
-// My settings › Appearance.
+// Settings › Appearance.
 it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "GET", 200)).toBe(appearanceSchema);
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// My settings › Sounds and the profile menu's two sound switches.
+// Settings › Sounds and the profile menu's two sound switches.
 it("maps the Sounds setting to its shared contract", () => {
   expect(responseSchema("/api/auth/sounds", "GET", 200)).toBe(soundsSchema);
   expect(responseSchema("/api/auth/sounds", "PUT", 200)).toBe(soundsSchema);
+});
+
+// Settings › Animations.
+it("maps the Animations setting to its shared contract", () => {
+  expect(responseSchema("/api/auth/animations", "GET", 200)).toBe(animationsSchema);
+  expect(responseSchema("/api/auth/animations", "PUT", 200)).toBe(animationsSchema);
 });
 
 // The order list page's Add items answers with the lines to add.

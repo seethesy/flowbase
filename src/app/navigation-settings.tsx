@@ -3,12 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Search, Trash2, Users } from "lucide-react";
 import { z } from "zod";
 import { activeRoleKeys } from "../../shared/access";
-import { navHidden, navHiddenWithKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../shared/nav-visibility";
+import { adminAlwaysSees, navHidden, navHiddenWithKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../shared/nav-visibility";
 import { navHiddenSchema } from "../../shared/nav-visibility-schema";
 import type { NavIconName } from "../../shared/nav-icon-names";
 import {
   builtinNavKeys,
   emptyNavLayout,
+  homeKey,
   mergeNav,
   moved,
   navDocOf,
@@ -34,7 +35,7 @@ import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
 import { navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
 
-// Settings › Navigation, where an Admin arranges the sidebar (it
+// Company settings › Navigation, where an Admin arranges the sidebar (it
 // replaces the editor's Menu panel, now the sidebar is hidden while
 // editing). A tree of headings and their tabs: drag (or the arrow
 // buttons and "Heading") to reorder tabs and move them under another heading,
@@ -42,8 +43,8 @@ import { usePermissions } from "./permissions";
 // choose who sees each (the roles of the Visibility tab) and its
 // icon (nav-icons.ts). A preview of the sidebar sits beside it. Save writes
 // the same documents the Menu panel did: the arrangement, the
-// built-in names' wording and who sees what. Settings and the Dashboard can't
-// be hidden from Admin. Admin configuration chrome: its wording isn't wrapped
+// built-in names' wording and who sees what. Settings, the Dashboard, Company
+// settings and its Navigation tab can't be hidden from Admin. Admin configuration chrome: its wording isn't wrapped
 // in <T> (like roles-permissions.tsx).
 // Hidden means one thing, the role lists live edit's "Who sees
 // this" eye sets: Hide hides it from every role, Show shows it to every role,
@@ -303,9 +304,13 @@ export function NavigationSettings() {
     tabs: group.tabs.map((tab) => codeTab(group.id, tab) ? { ...codeTab(group.id, tab)!, ...(tab.from ? { home: tab.from } : {}) } : { copyId: tab.id, name: tabName(group, tab), to: "" }),
     ...(group.custom ? { custom: true } : {}),
   });
+  // Whether Admin always sees it: the Dashboard with its tabs, the Company
+  // settings heading and its Navigation tab, wherever that tab sits.
+  const adminSees = (group: MergedGroup, tab?: MergedTab) =>
+    required(group) || adminAlwaysSees("admin", tab ? homeKey(group.id, tab) : group.id);
   const seenBy = (group: MergedGroup, tab: MergedTab | undefined, hidden: NavHidden) => {
     const nav = navGroupOf(group);
-    return seenByRoles(nav, tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined, hidden, required(group));
+    return seenByRoles(nav, tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined, hidden, adminSees(group, tab));
   };
   const hiddenForEveryone = (group: MergedGroup, tab?: MergedTab) =>
     Boolean(tab ? tab.removed : group.removed) || seenBy(group, tab, draft.hidden).roles.length === 0;
@@ -315,7 +320,7 @@ export function NavigationSettings() {
     const { key } = seenBy(group, tab, draft.hidden);
     update((current) => {
       let hidden = current.hidden;
-      for (const role of activeRoleKeys()) if (!(role === "admin" && required(group))) hidden = withCell(hidden, role, key, shown);
+      for (const role of activeRoleKeys()) if (!(role === "admin" && adminSees(group, tab))) hidden = withCell(hidden, role, key, shown);
       const groups = !shown
         ? current.groups
         : current.groups.map((each) =>
@@ -439,7 +444,7 @@ export function NavigationSettings() {
     const id = tab ? `${group.id}|${tabKey(tab)}` : group.id;
     const seen = seenBy(group, tab, draft.hidden);
     const removed = hiddenForEveryone(group, tab);
-    const locked = required(group) && (!tab || index === 0);
+    const locked = required(group) ? !tab || index === 0 : adminSees(group, tab);
     const icon = (tab ? tab.icon : group.icon) as NavIconName | undefined;
     const Icon = icon ? navIcons[icon].icon : tab ? null : navIcons[defaultGroupIcon(group.id)].icon;
     const nav = navGroupOf(group);
@@ -553,7 +558,7 @@ export function NavigationSettings() {
                 const key = keyOf(nav, navTab);
                 const list = draft.hidden[role] ?? [];
                 const headingOff = Boolean(tab) && list.includes(group.id);
-                const adminLocked = role === "admin" && required(group);
+                const adminLocked = role === "admin" && adminSees(group, tab);
                 const blocked = adminLocked
                   ? "Always shown to Admin"
                   : headingOff
@@ -588,7 +593,7 @@ export function NavigationSettings() {
       <div className="nav-settings-main">
         <p className="muted">
           Drag headings and tabs into order, or use the arrows. Choose a tab's heading to move it under another one. A blank name goes back to the default.
-          Settings and the Dashboard are always shown to Admin. Built-in tabs can be hidden, not deleted.
+          Settings, the Dashboard and Company settings are always shown to Admin. Built-in tabs can be hidden, not deleted.
         </p>
         <ol className="nav-settings-tree" aria-label="Sidebar headings">
           {shownGroups.map((group, index) => {
@@ -627,7 +632,7 @@ export function NavigationSettings() {
             <li key={page.to} className="nav-settings-heading nav-settings-fixed" aria-label={page.name}>
               <div className="nav-settings-row">
                 <span className="nav-settings-fixed-name">{savedName(page.copyId, page.name)}</span>
-                <small className="muted">{page.to === "/settings" ? "Always shown to Admin" : "At the bottom of the sidebar"}</small>
+                <small className="muted">At the bottom of the sidebar, for everyone</small>
               </div>
             </li>
           ))}
