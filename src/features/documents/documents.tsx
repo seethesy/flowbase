@@ -23,7 +23,7 @@ import { STORAGE_UNREACHABLE, StorageUnreachableError } from "../../services/att
 import { searchApi } from "../../services/search";
 import { sopsApi } from "../../services/sops";
 import { documentTypeCounts, documentTypeLabels, documentTypes, type Document, type DocumentType, type MadeDocuments } from "../../../shared/documents";
-import type { AttachmentRecordType } from "../../../shared/attachments";
+import { sizeText, type AttachmentRecordType } from "../../../shared/attachments";
 import "./documents.css";
 import { companySettingsLink } from "../../../shared/settings-tabs";
 import { formatBusinessDate } from "../../../shared/time";
@@ -35,7 +35,6 @@ const linkTypes: { value: AttachmentRecordType; label: string }[] = [
   { value: "inventory_item", label: "Inventory" }, { value: "recipe", label: "Recipes" },
   { value: "sop", label: "SOPs" },
 ];
-export const sizeText = (bytes: number) => bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 const extension = (name: string) => name.split(".").at(-1)?.toUpperCase() ?? "FILE";
 const latest = (document: Document) => document.versions[0];
 

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   albumIdOf,
+  checkEventContent,
   checkMediaFile,
+  contentTypeName,
   contentUploadRequestSchema,
   eventAlbumId,
   filterByStatus,
@@ -43,6 +45,28 @@ describe("content library", () => {
     expect(checkMediaFile({ type: "image/jpeg", size: MAX_MEDIA_BYTES })).toBeUndefined();
     expect(checkMediaFile({ type: "video/mp4", size: 250 * MB })).toBe("Files can be at most 200 MB.");
     expect(checkMediaFile({ type: "application/pdf", size: MB })).toMatch(/Only photos .* and videos/);
+  });
+
+  it("checks a file added to an event by its kind and by what the person may add", () => {
+    const all = { mayAddFiles: true };
+    const media = { mayAddFiles: false };
+    expect(checkEventContent({ type: "application/pdf", size: 25 * MB }, all)).toBeUndefined();
+    expect(checkEventContent({ type: "video/mp4", size: 150 * MB }, all)).toBeUndefined();
+    expect(checkEventContent({ type: "application/pdf", size: 26 * MB }, all)).toBe("PDFs, Word and Excel files can be at most 25 MB.");
+    expect(checkEventContent({ type: "image/png", size: 201 * MB }, all)).toBe("Files can be at most 200 MB.");
+    expect(checkEventContent({ type: "application/zip", size: MB }, all)).toMatch(/PDFs, Word and Excel files can be added/);
+    expect(checkEventContent({ type: "image/png", size: MB }, media)).toBeUndefined();
+    expect(checkEventContent({ type: "application/pdf", size: MB }, media)).toMatch(/Only photos .* and videos/);
+  });
+
+  it("names what an event's item is", () => {
+    expect(contentTypeName({ kind: "photo", contentType: "image/png" })).toBe("Photo");
+    expect(contentTypeName({ kind: "video", contentType: "video/mp4" })).toBe("Video");
+    expect(contentTypeName({ kind: "file", contentType: "application/pdf" })).toBe("PDF");
+    expect(contentTypeName({ kind: "file", contentType: "application/msword" })).toBe("Word");
+    expect(contentTypeName({ kind: "file", contentType: "application/vnd.ms-excel" })).toBe("Excel");
+    expect(contentTypeName({ kind: "file", contentType: "image/webp" })).toBe("Image");
+    expect(contentTypeName({ kind: "file", contentType: "text/plain" })).toBe("File");
   });
 
   it("checks the upload request's three pieces and the 200 MB limit", () => {

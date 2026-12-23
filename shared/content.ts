@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IMAGE_TYPES, MAX_VARIANT_BYTES, recordTypeSchema } from "./attachments";
+import { DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_VARIANT_BYTES, recordTypeSchema } from "./attachments";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
 // The content library: Marketing › Content. Every photo
@@ -140,6 +140,62 @@ export function formatSeconds(seconds: number) {
   const two = (n: number) => String(n).padStart(2, "0");
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
+
+// ---- An event's Content and Files ----------------------------------------------
+
+// What the event's Operations page lists: the photos and videos of its album
+// here, and the event's other files, which are on the event only.
+export const eventContentItemSchema = z.object({
+  // The document id; the latest version's attachment id is attachmentId.
+  id,
+  attachmentId: id,
+  kind: z.enum(["photo", "video", "file"]),
+  name: z.string(),
+  fileName: z.string(),
+  contentType: z.string(),
+  size: z.number().int().nonnegative(),
+  seconds: z.number().nonnegative().nullable(),
+  addedBy: z.string().nullable(),
+  addedAt: timestamp,
+  mayRename: z.boolean(),
+  mayDelete: z.boolean(),
+  // A photo's or video's pictures (a video's first frame), the file itself to
+  // open or play, and the link that saves it under its name.
+  urls: z.object({ thumb: z.string().url().nullable(), display: z.string().url().nullable(), original: z.string().url(), download: z.string().url() }).nullable(),
+  urlsExpireAt: timestamp.nullable(),
+});
+export type EventContentItem = z.infer<typeof eventContentItemSchema>;
+export const eventContentSchema = z.object({
+  items: eventContentItemSchema.array(),
+  // What this person may add here: the event's files take the event's own
+  // write permission, its photos and videos Marketing's as well.
+  mayAddFiles: z.boolean(),
+  mayAddMedia: z.boolean(),
+});
+export type EventContent = z.infer<typeof eventContentSchema>;
+export const eventContentChangeSchema = z.object({ name: text(200).min(1) }).strict();
+
+export const EVENT_CONTENT_NOT_SUPPORTED = "Only photos (JPEG, PNG, WebP, HEIC), videos (MP4, MOV, WebM), PDFs, Word and Excel files can be added.";
+export const EVENT_FILE_TOO_LARGE = "PDFs, Word and Excel files can be at most 25 MB.";
+// The check before a file is added to an event: a message when it can't be.
+export function checkEventContent(file: { type: string; size: number }, may: Pick<EventContent, "mayAddFiles">) {
+  if (MEDIA_TYPES.includes(file.type) || !may.mayAddFiles) return checkMediaFile(file);
+  if (!DOCUMENT_TYPES.includes(file.type)) return EVENT_CONTENT_NOT_SUPPORTED;
+  return file.size > MAX_DOCUMENT_BYTES ? EVENT_FILE_TOO_LARGE : undefined;
+}
+
+export type ContentTypeName = "Photo" | "Video" | "PDF" | "Word" | "Excel" | "Image" | "File";
+const fileTypeNames: Record<string, ContentTypeName> = {
+  "application/pdf": "PDF",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word",
+  "application/msword": "Word",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel",
+  "application/vnd.ms-excel": "Excel",
+};
+// What an item is called: "File" for a type with no name of its own.
+export const contentTypeName = (item: Pick<EventContentItem, "kind" | "contentType">): ContentTypeName =>
+  item.kind === "photo" ? "Photo" : item.kind === "video" ? "Video"
+    : fileTypeNames[item.contentType] ?? (IMAGE_TYPES.includes(item.contentType) ? "Image" : "File");
 
 // ---- API inputs --------------------------------------------------------------
 

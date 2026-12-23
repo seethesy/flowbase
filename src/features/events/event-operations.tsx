@@ -17,10 +17,10 @@ import { useResource } from "../../app/useResource";
 import { Button, ErrorText, FoldableSections, PageHeader, RecordLoadError, RecordPlaceholder, UnsavedLeaveGuard } from "../../components/shared";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { refreshCards } from "../../components/custom-card";
-import { Attachments } from "../common/attachments";
 import { CommunicationLog, followUpPerson } from "../common/communications";
 import { NotesCard } from "../notes/notes-card";
 import { EventTasksSection } from "../tasks/task-lists";
+import { EventContentCard } from "./event-content";
 import { EventEditButtons, EventEditFields, useEventEdit } from "./event-edit";
 import { EventGlance } from "./event-glance";
 import { EventStatusBand } from "./event-status";
@@ -126,7 +126,7 @@ export function EventOperationsPage() {
               <CommunicationLog key={`communication-log:${e.id}`} target={{ eventId: e.id }} salesperson={followUpPerson(e)} />)}</Block>}
             {has("tasks") && <Block id="tasks" name="Tasks" h={heights.tasks}>{card("tasks", <EventTasksSection key={`tasks:${e.id}`} event={e} />)}</Block>}
             {has("timeline") && <Block id="timeline" name="Timeline" h={heights.timeline}>{card("timeline", <EventTimelineSection key={`timeline:${e.id}`} event={e} />)}</Block>}
-            {has("files") && <Block id="files" name="Content and Files" h={heights.files}>{card("files", <Attachments key={`files:${e.id}`} recordType="event" recordId={e.id} title="Event files" />)}</Block>}
+            {has("files") && <Block id="files" name="Content and Files" h={heights.files}>{card("files", <EventContentCard key={`files:${e.id}`} eventId={e.id} />)}</Block>}
           </PageGrid>
         </RecordPageLayout>
       </RecordEditing>

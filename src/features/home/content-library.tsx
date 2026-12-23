@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import * as RadixDialog from "@radix-ui/react-dialog";
 import { Link, useSearchParams } from "react-router-dom";
 import { clsx } from "clsx";
-import { CheckCircle2, ChevronLeft, ChevronRight, Download, FolderInput, Image, Image as ImageIcon, Play, Plus, Send, Trash2, Undo2, X } from "lucide-react";
+import { CheckCircle2, Download, FolderInput, Image, Image as ImageIcon, Play, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
@@ -31,6 +30,7 @@ import {
 } from "../../../shared/content";
 import { formatBusinessDate } from "../../../shared/time";
 import type { FlowEvent } from "../../../shared/core-records";
+import { MediaViewer } from "../common/media-viewer";
 import { EventPicker } from "../events/event-picker";
 import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
@@ -180,21 +180,6 @@ export function ContentLibraryPage() {
   const step = (by: 1 | -1) => {
     if (shown.length) setOpenId(shown[(index + by + shown.length) % shown.length].id);
   };
-  // Arrow keys move between items while the lightbox is open. On the window,
-  // not the dialog: a button that turns disabled while busy (Download, Mark)
-  // drops focus to the body, and the keys must keep working.
-  useEffect(() => {
-    if (!current || moving) return;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.closest("input, textarea, video, [role='combobox'], [role='listbox']")) return;
-      if (event.key === "ArrowRight") { event.preventDefault(); step(1); }
-      else if (event.key === "ArrowLeft") { event.preventDefault(); step(-1); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   const title = album ? albumLabel(album) : <T id="content.page.title">Content</T>;
   const inAlbum = Boolean(albumId);
   const total = inAlbum ? shown.length : (albums.data ?? []).reduce((sum, entry) => sum + entry.count, 0);
@@ -342,61 +327,44 @@ export function ContentLibraryPage() {
         )}</Block>
       </PageGrid>
 
-      <RadixDialog.Root open={Boolean(current)} onOpenChange={(open) => !open && setOpenId(null)}>
-        <RadixDialog.Portal>
-          <RadixDialog.Overlay className="dialog-overlay" />
-          {current && (
-            <RadixDialog.Content className="content-lightbox" aria-describedby={undefined}>
-              <div className="content-lightbox__stage">
-                <Button variant="outline" aria-label="Previous item" onClick={() => step(-1)}><ChevronLeft size={18} /></Button>
-                {!current.urls ? <p><T id="content.lightbox.unavailable">This file can't be shown right now.</T></p>
-                  : current.kind === "video" ? <video controls playsInline preload="metadata" poster={current.urls.display} src={current.urls.original} aria-label={current.title} />
-                  : <img src={current.urls.display} alt={current.title} />}
-                <Button variant="outline" aria-label="Next item" onClick={() => step(1)}><ChevronRight size={18} /></Button>
-              </div>
-              <aside className="content-lightbox__side">
-                <div className="content-lightbox__head">
-                  <RadixDialog.Title className="content-lightbox__title">{current.title}</RadixDialog.Title>
-                  <RadixDialog.Close asChild><Button variant="ghost" aria-label="Close"><X size={16} /></Button></RadixDialog.Close>
-                </div>
-                <StatusPill status={current.status} />
-                <p className="content-lightbox__meta">
-                  {current.eventTitle ?? (album && album.kind !== "general" ? albumLabel(album) : <T id="content.lightbox.general">General</T>)}
-                  <br />
-                  {current.uploaderName ? <T id="content.lightbox.uploaded-by" values={{ name: current.uploaderName, date: formatBusinessDate(current.date) }}>{"Uploaded by {name}, {date}"}</T> : formatBusinessDate(current.date)}
-                  {current.kind === "video" && current.seconds !== null && <><br /><T id="content.lightbox.length" values={{ length: formatSeconds(current.seconds) }}>{"Video · {length}"}</T></>}
-                  {current.statusChangedByName && current.statusChangedAt && (
-                    <><br /><T id="content.lightbox.status-by" values={{ status: contentStatusLabels[current.status], name: current.statusChangedByName }}>{"{status} by {name}"}</T></>
-                  )}
-                </p>
-                <div className="content-lightbox__actions">
-                  {canManage && current.status !== "ready_to_post" && (
-                    <Button disabled={busy} onClick={() => void mark([current.id], "ready_to_post")}><CheckCircle2 size={14} /><T id="content.lightbox.ready">Mark ready to post</T></Button>
-                  )}
-                  {canManage && current.status !== "posted" && (
-                    <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "posted")}><Send size={14} /><T id="content.lightbox.posted">Mark posted</T></Button>
-                  )}
-                  {canManage && current.status !== "new" && (
-                    <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "new")}><Undo2 size={14} /><T id="content.lightbox.new">Back to new</T></Button>
-                  )}
-                  <Button variant="outline" disabled={busy || !current.urls} onClick={() => void download([current])}>
-                    <Download size={14} /><T id="content.lightbox.download">Download original</T>
-                  </Button>
-                  {canManage && (
-                    <Button variant="outline" disabled={busy} onClick={() => { setSelected([current.id]); setMoving(true); }}>
-                      <FolderInput size={14} /><T id="content.lightbox.move">Move to album</T>
-                    </Button>
-                  )}
-                  {canManage && (
-                    <Button variant="destructive" disabled={busy} onClick={() => void remove([current.id])}><Trash2 size={14} /><T id="content.lightbox.delete">Delete</T></Button>
-                  )}
-                </div>
-                <ErrorText message={error} />
-              </aside>
-            </RadixDialog.Content>
-          )}
-        </RadixDialog.Portal>
-      </RadixDialog.Root>
+      <MediaViewer item={current ? { title: current.title, kind: current.kind, display: current.urls?.display ?? null, original: current.urls?.original ?? null } : null}
+        arrowKeys={!moving} onStep={step} onClose={() => setOpenId(null)}>
+        {current && <>
+          <StatusPill status={current.status} />
+          <p className="content-lightbox__meta">
+            {current.eventTitle ?? (album && album.kind !== "general" ? albumLabel(album) : <T id="content.lightbox.general">General</T>)}
+            <br />
+            {current.uploaderName ? <T id="content.lightbox.uploaded-by" values={{ name: current.uploaderName, date: formatBusinessDate(current.date) }}>{"Uploaded by {name}, {date}"}</T> : formatBusinessDate(current.date)}
+            {current.kind === "video" && current.seconds !== null && <><br /><T id="content.lightbox.length" values={{ length: formatSeconds(current.seconds) }}>{"Video · {length}"}</T></>}
+            {current.statusChangedByName && current.statusChangedAt && (
+              <><br /><T id="content.lightbox.status-by" values={{ status: contentStatusLabels[current.status], name: current.statusChangedByName }}>{"{status} by {name}"}</T></>
+            )}
+          </p>
+          <div className="content-lightbox__actions">
+            {canManage && current.status !== "ready_to_post" && (
+              <Button disabled={busy} onClick={() => void mark([current.id], "ready_to_post")}><CheckCircle2 size={14} /><T id="content.lightbox.ready">Mark ready to post</T></Button>
+            )}
+            {canManage && current.status !== "posted" && (
+              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "posted")}><Send size={14} /><T id="content.lightbox.posted">Mark posted</T></Button>
+            )}
+            {canManage && current.status !== "new" && (
+              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "new")}><Undo2 size={14} /><T id="content.lightbox.new">Back to new</T></Button>
+            )}
+            <Button variant="outline" disabled={busy || !current.urls} onClick={() => void download([current])}>
+              <Download size={14} /><T id="content.lightbox.download">Download original</T>
+            </Button>
+            {canManage && (
+              <Button variant="outline" disabled={busy} onClick={() => { setSelected([current.id]); setMoving(true); }}>
+                <FolderInput size={14} /><T id="content.lightbox.move">Move to album</T>
+              </Button>
+            )}
+            {canManage && (
+              <Button variant="destructive" disabled={busy} onClick={() => void remove([current.id])}><Trash2 size={14} /><T id="content.lightbox.delete">Delete</T></Button>
+            )}
+          </div>
+          <ErrorText message={error} />
+        </>}
+      </MediaViewer>
 
       {undo && (
         <div role="status" className="toast undo-toast">
