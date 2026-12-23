@@ -17,8 +17,8 @@ test("makes a proposal with no status of its own, and refuses a file it can't re
   await expect(page.getByText("No proposal yet.")).toBeVisible();
 
   const form = await openCreateProposal(page);
-  await expect(form.getByLabel("Title *")).toHaveValue("Fall gala");
-  await form.getByLabel("Title *").fill("Gala dinner");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Fall gala");
+  await form.getByLabel("Title", { exact: true }).fill("Gala dinner");
   await submitProposal(page);
 
   // A new proposal opens on its own page.

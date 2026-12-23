@@ -47,11 +47,13 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await listed.getByText("Fall gala").click();
   await expect(page).toHaveURL(firstUrl);
 
-  // A second proposal on the lead; no warning, and the new one is Active.
+  // A second proposal on the lead; no warning, and the first stays Active
+  // until the second is made so on its page.
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await createProposal(page, "Buffet option");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Buffet option", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Make Buffet option the active proposal" }).click();
   await expect(page.locator(".page-heading").getByText("Active proposal", { exact: true })).toBeVisible();
   await page.goto("/#/proposals");
   await expect(page.getByText(/more than one proposal|it should only have one/)).toHaveCount(0);

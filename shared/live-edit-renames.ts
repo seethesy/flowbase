@@ -196,6 +196,13 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // The Create Proposal dialog has its own wording.
+      "event-proposals.proposal-form.cancel",
+      "event-proposals.proposal-form.files",
+      "event-proposals.proposal-form.files-hint",
+      "event-proposals.proposal-form.hint",
+      "event-proposals.proposal-form.save-proposal",
+      "event-proposals.proposal-form.title",
       // A lead's proposal row shows no version or template button, and its card has only Create Proposal.
       "event-proposals.event-proposals-section.open-proposal",
       "event-proposals.proposal-row.new-from-template",

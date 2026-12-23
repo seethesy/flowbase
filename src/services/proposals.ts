@@ -2,8 +2,10 @@ import {
   checkProposalFiles,
   DOCX_TYPE,
   proposalDeleteResultSchema,
+  proposalCopyChoicesSchema,
   proposalDetailSchema,
   proposalEditLockSchema,
+  proposalImportTicketSchema,
   proposalLibraryFileSchema,
   proposalSchema,
   proposalTemplateStatusSchema,
@@ -68,6 +70,12 @@ export const proposalsApi = {
   addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
   signAddendum: (eventId: string, id: string, signedAt: string) =>
     request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
+  // The Create Proposal dialog: the templates to start from, and the proposals to
+  // copy (the lead's own; with a search, other leads' too).
+  templates: () => request(proposalTemplateChoiceSchema.array(), "/api/proposals/templates"),
+  copyChoices: (leadId: string, q = "") => request(proposalCopyChoicesSchema, `/api/proposals/copy-choices${query({ leadId, q: q || undefined })}`),
+  startImport: (leadId: string, file: { fileName: string; contentType: string; size: number }) =>
+    request(proposalImportTicketSchema, "/api/proposals/imports", "POST", { leadId, file }),
   create: (input: ProposalCreateInput) =>
     request(proposalDetailSchema, "/api/proposals", "POST", input).then((proposal) => {
       usageStep("proposal.created", { kind: "proposal", id: proposal.id });
@@ -127,4 +135,12 @@ export async function uploadProposalVersion(id: string, files: File[], document?
     throw error;
   }
   return proposalsApi.completeUpload(id, ticket.versionId);
+}
+
+// Uploads the file a new proposal will start from; the import's id makes the
+// proposal (create, `start`). Nothing is made until then.
+export async function uploadProposalImport(leadId: string, file: File) {
+  const { importId, upload } = await proposalsApi.startImport(leadId, { fileName: file.name, contentType: file.type, size: file.size });
+  await putToStorage(upload.url, upload.headers, file);
+  return importId;
 }

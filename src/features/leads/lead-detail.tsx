@@ -24,8 +24,9 @@ import { EmailButton, emailPermission } from "../common/email-draft";
 import { NotesCard } from "../notes/notes-card";
 import { useLeadCards } from "./lead-cards";
 import { LeadHistorySection } from "./lead-history";
+import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
 import { LeadGlance } from "./lead-glance";
-import { CreateProposalButton, LeadProposalsSection, NewLeadProposal } from "./lead-proposals";
+import { LeadProposalsSection } from "./lead-proposals";
 import { leadEventTitle } from "./lead-shared";
 import { useLeadStatusChange } from "./lead-status-change";
 import "./leads.css";
@@ -171,7 +172,7 @@ export function LeadDetail() {
           {cards.payload && <Block id="payload" name="Source payload" h={heights.payload}><FoldableSections defaultOpen={false}>{cards.payload}</FoldableSections></Block>}
         </PageGrid>
       </RecordPageLayout>
-      {creating && <NewLeadProposal lead={l} onClose={() => setCreating(false)} />}
+      {creating && <CreateProposalDialog leadId={l.id} title={l.eventName?.trim() || l.name} onClose={() => setCreating(false)} />}
     </>
   );
 }

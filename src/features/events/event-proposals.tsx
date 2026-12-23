@@ -1,6 +1,6 @@
 import { SalespersonName } from "./event-salesperson";
 import { formatBusinessDateTime } from "../../../shared/time";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
 import { proposalPath, type Proposal } from "../../../shared/proposals";
@@ -9,19 +9,15 @@ import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
   Button,
-  FormField,
   LoadingSkeleton,
   Section,
   ErrorText,
-  FormDrawer,
   RecordBubble,
   rowOpenProps,
-  UploadField,
 } from "../../components/shared";
 import { proposalsApi } from "../../services/proposals";
 import { DeleteProposalButton } from "../sales/delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
-import { useUploadError } from "../common/upload-error";
 import "./event-proposals.css";
 import { T } from "../../app/copy";
 
@@ -131,56 +127,5 @@ export function ProposalRow({
         {!readOnly && <DeleteProposalButton icon proposal={proposal} onDeleted={() => onDeleted?.()} />}
       </span>
     </li>
-  );
-}
-
-export function ProposalForm({
-  heading,
-  title,
-  onClose,
-  onSave,
-}: {
-  heading: ReactNode;
-  title: string;
-  onClose: () => void;
-  // createdId: the proposal an earlier Save made before its upload failed.
-  onSave: (input: { title: string; files: File[] }, createdId: string | null) => Promise<void>;
-}) {
-  const [draft, setDraft] = useState({ title });
-  const [files, setFiles] = useState<File[]>([]);
-  const [createdId, setCreatedId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const uploadError = useUploadError();
-  return (
-    <FormDrawer
-      onClose={onClose}
-      title={heading}
-      description={<T id="event-proposals.proposal-form.hint">Build the proposal in the proposal editor; Flowbase keeps every version.</T>}
-      onSubmit={async () => {
-        if (!draft.title.trim()) return setError("Title is required.");
-        try {
-          setError("");
-          await onSave({ ...draft, files }, createdId);
-        } catch (err) {
-          const made = (err as { createdId?: string }).createdId;
-          if (made) setCreatedId(made);
-          setError(uploadError(err));
-        }
-      }}
-      error={error}
-      saveLabel={<T id="event-proposals.proposal-form.save-proposal">Save proposal</T>}
-      cancelLabel={<T id="event-proposals.proposal-form.cancel">Cancel</T>}
-    >
-      <FormField label={<T id="event-proposals.proposal-form.title">Title *</T>}>
-        <input
-          value={draft.title}
-          maxLength={200}
-          onChange={(e) => setDraft({ title: e.target.value })}
-        />
-      </FormField>
-      <UploadField heading={<T id="event-proposals.proposal-form.files">First version (optional)</T>}
-        hint={<T id="event-proposals.proposal-form.files-hint">A Word (.docx) file, a PDF, or one of each.</T>}
-        label="Proposal files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />
-    </FormDrawer>
   );
 }

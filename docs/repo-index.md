@@ -65,16 +65,16 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads, shared-details
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (14), `tests/db/leads/` (10), `tests/e2e/leads/` (16)
+- Tests: `tests/leads/` (14), `tests/db/leads/` (10), `tests/e2e/leads/` (18)
 
 ### sales
 
-- `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, kept-proposals, last-opened, lead-draft, new-proposal, pricing, proposal-docx, proposal-history, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
+- `src/features/sales/`: active-proposal, clients, create-proposal, delete-proposal, document-page, kept-proposals, last-opened, lead-draft, new-proposal, pricing, proposal-docx, proposal-history, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
 - `worker/routes/sales/`: communications, event-financials, invoices, payments, pricing, proposals, sales
-- `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
+- `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-start, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
 - Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (27), `tests/db/sales/` (17), `tests/e2e/sales/` (28)
+- Tests: `tests/sales/` (28), `tests/db/sales/` (18), `tests/e2e/sales/` (28)
 
 ### settings
 

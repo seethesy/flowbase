@@ -280,7 +280,7 @@ test("Active Proposal is Create Proposal until there is one, then that proposal'
   // The field's button and the card's open the same dialog.
   await tile(page, "activeProposal").getByRole("button", { name: "Create Proposal" }).click();
   const form = page.getByRole("dialog", { name: "Create Proposal" });
-  await expect(form.getByLabel("Title *")).toHaveValue("Lena's brunch");
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Lena's brunch");
   await submitProposal(page);
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const [made, ...more] = await browserDb((db) => db.select().from(s.proposals).where(eq(s.proposals.leadId, lena.id)));

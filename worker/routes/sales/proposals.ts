@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import {
   proposalCreateSchema,
+  proposalImportSchema,
   proposalInputSchema,
   proposalUploadSchema,
   proposalEditLockInputSchema,
@@ -29,7 +30,6 @@ import {
 import {
   cancelProposalUpload,
   completeProposalUpload,
-  createProposal,
   getProposal,
   listProposalFiles,
   proposalTemplateStatus,
@@ -38,6 +38,8 @@ import {
   updateProposal,
   activateProposal,
 } from "../../records/sales/proposals";
+import { proposalCopyChoices, startProposal, startProposalImport } from "../../records/sales/proposal-start";
+import { proposalTemplateChoices } from "../../records/settings/document-templates";
 import { getPreviousProposalMapping, getProposalCatalog, getProposalMapping, proposalCatalog, saveProposalMapping } from "../../records/sales/proposal-mapping";
 import { listContracts, listEventContracts, listEventAddendums, listOpenAddendums, recordAddendum, signAddendum } from "../../records/sales/contracts";
 import { deleteRecord } from "../../records/settings/deletions";
@@ -104,9 +106,25 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/", requirePermission("proposals.write"), async (c) => {
     const input = await parseBody(c, proposalCreateSchema);
     return c.json(
-      await record(c, (db, actor) => createProposal(db, actor, env(c), input)),
+      await record(c, (db, actor) => startProposal(db, actor, env(c), input)),
       201,
     );
+  });
+  // The Create Proposal dialog: the templates to start from, the proposals to
+  // copy (?leadId=, ?q= searches other leads' too), and the upload of a file for a
+  // proposal that isn't made yet.
+  routes.get("/templates", requirePermission("proposals.write"), async (c) =>
+    c.json(await record(c, (db, actor) => proposalTemplateChoices(db, actor))),
+  );
+  routes.get("/copy-choices", requirePermission("proposals.write"), async (c) => {
+    const leadId = uuid.safeParse(c.req.query("leadId"));
+    if (!leadId.success) throw new ApiError(400, "INVALID_REQUEST", "Choose a lead.");
+    const search = (c.req.query("q") ?? "").slice(0, 200);
+    return c.json(await record(c, (db, actor) => proposalCopyChoices(db, actor, { leadId: leadId.data, search })));
+  });
+  routes.post("/imports", requirePermission("proposals.write"), async (c) => {
+    const input = await parseBody(c, proposalImportSchema);
+    return c.json(await record(c, (db, actor) => startProposalImport(db, actor, env(c), input)), 201);
   });
   routes.get("/:id", requirePermission("proposals.read"), async (c) => {
     const id = proposalId(c);
