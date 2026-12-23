@@ -66,7 +66,7 @@ Which events each task template is suggested for, and who gets each task (`Sugge
 
 ## Company settings › Events › Event cards
 
-The Admin's default for which cards an event page shows (`src/features/settings/event-cards-settings.tsx`), by section: Lead, Event, Sales, Food & drinks, Inventory, Pull lists, Operations, Files & history (`eventCards` in `shared/event-cards.ts`; Event details is always shown and isn't listed). It is the `hiddenEventCards` field of the `defaults` settings document (default: Drinks, Bar Pull List and Misc Pull List hidden); Save merges onto the latest saved defaults. An event's own choice, made in the event's Cards menu, wins over it. Cards that follow the event instead say so under their name: Poster "Shown on marketing events", Influencers "Shown on marketing events and events with someone tagged" (`cardRules`).
+The Admin's default for which cards an event page shows (`src/features/settings/event-cards-settings.tsx`), by section: Event, Food & drinks, Operations, Sales, Marketing (`eventCards` in `shared/event-cards.ts`; At a glance is always shown and isn't listed). It is the `hiddenEventCards` field of the `defaults` settings document (default: every card shown); the Menu and Pull List cards' tabs have no default here ([Core records](core-records.md), Tabs an event has); Save merges onto the latest saved defaults. An event's own choice, made in the event's Cards menu, wins over it. Cards that follow the event instead say so under their name: Poster "Shown on marketing events", Influencers "Shown on marketing events and events with someone tagged" (`cardRules`).
 
 ## Company settings › Connections
 

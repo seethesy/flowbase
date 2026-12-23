@@ -230,7 +230,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.
   On a page listed in `pageDefaults` (`shared/page-layout-defaults.ts`: the lead
-  page) a layout that still places such a built-in was saved before the page's
+  and event pages) a layout that still places such a built-in was saved before the page's
   cards were arranged anew, so it opens as the page's code default
   (`resetToDefault`): every built-in in its default place, then each card or text
   the Admin added in a full-width row of its own, in reading order and as tall as
@@ -315,7 +315,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
   `PageGrid` `columns` with At a glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
-  rail (`weights: [2, 1]`). `RecordPageLayout` (`record-page.tsx`) wraps the
+  rail (`weights: [2, 1]`; the event page has two equal columns,
+  `[1, 1]`, that end level, and more full-width rows `below` them).
+  `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
   as `minmax(0, 1fr) 320px`, and below 680 px of content width the rail
   drops under the wide column; in the editor the row's column guides sit on
@@ -516,9 +518,9 @@ Applies to page blocks and to boxes in cards.
   an organizer goes in at the insertion line (`insertBoxRow`). An organizer
   can't go inside another.
 - **Field boxes on record pages**: client, venue, vendor, staff,
-  inventory item, proposal and event pages have field cards (`client-facts`,
+  inventory item and proposal pages have field cards (`client-facts`,
   `venue-facts`, `vendor-facts`, `staff-facts`, `item-facts`,
-  `proposal-facts`, `event-facts`). Hiding a box only hides it; stored data
+  `proposal-facts`). Hiding a box only hides it; stored data
   never changes. Every field box has Hide and Delete, `required` fields
   included: the card's edit form then doesn't show it and saving
   keeps its value, while New forms still ask for it. A box's label hides with
@@ -744,16 +746,17 @@ or hides it. Section tabs always sit above the title, Settings' too.
 record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
 action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
-Save while editing), **Email** (on the lead page), **Documents** (the event's Documents menu, on events,
-proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
+Save while editing), **Email** (on the lead page), the record's other page
+(`page`: the event page's **Operations**), **Documents** (the event's Documents
+menu, on its Operations page and on proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
 no Edit in the header: what they edit is the document, so **Edit** is in the
 Document card's title bar, before Open PDF and Print (`DocumentCard` in
 `src/features/sales/document-page.tsx`). A page passes them to
-`<RecordHeaderActions main edit email documents more moreExtra />` inside its
+`<RecordHeaderActions main edit email page documents more moreExtra />` inside its
 `PageHeader`. `more` is a list of items (`{ id, label, text, kind, onSelect,
 disabled, hint }`; `cond && { … }` leaves one out), and More lists them in a
-stable order whatever order they come in: `navigate` first, then `tool` (the
-default), then `cards`, then the destructive one last (`destructive`: Archive,
+stable order whatever order they come in: `navigate` first, then `cards`, then `tool` (the
+default), then the destructive one last (`destructive`: Archive,
 Delete, Deactivate, in red; `restore` takes Archive's place once a record is
 archived). A page with nothing for More shows no More button. A greyed-out
 item shows `hint` as its tooltip; `moreExtra` is what an item opens beside
