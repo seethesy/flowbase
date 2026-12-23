@@ -4,7 +4,8 @@ import type { Bindings } from "../../bindings";
 import type { JobRegistry } from "../../jobs/queue";
 import { buildInvoiceModel } from "../../../shared/invoice-model";
 import { renderPdf, type FontLoader } from "../../../shared/doc-pdf";
-import { invoiceStatement, presentInvoice, receivedForInvoice } from "./invoices";
+import type { DbLike } from "../../db/client";
+import { invoiceStatement, presentInvoice, receivedForInvoice, type InvoiceRow } from "./invoices";
 
 const fonts = {
   regular: () => import("@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff"),
@@ -17,6 +18,21 @@ export const pdfFonts: FontLoader = async (_family, style) => new Uint8Array((aw
 // Each snapshot of an invoice has its own object, so a render of older data
 // can never overwrite the file of a newer one.
 export const invoicePdfKey = (id: string, updatedAt: Date) => `invoices/${id}/${updatedAt.getTime()}.pdf`;
+
+const drawInvoice = async (db: DbLike, row: InvoiceRow) =>
+  (await renderPdf(buildInvoiceModel(presentInvoice(row, await receivedForInvoice(db, row.eventId)), await invoiceStatement(db, row.eventId)), pdfFonts, row.number)).bytes;
+
+// The invoice's PDF as it stands: the stored one when it is of the current
+// data, else drawn now (its own render is still queued).
+export async function currentInvoicePdf(db: DbLike, env: Partial<Bindings>, row: InvoiceRow): Promise<Uint8Array> {
+  const key = invoicePdfKey(row.id, row.updatedAt);
+  const [stored] = await db.select({ variants: attachments.variants }).from(attachments).where(eq(attachments.id, row.documentId));
+  if (stored?.variants.some((variant) => variant.key === key)) {
+    const file = await env.FILES?.get?.(key).catch(() => null);
+    if (file) return new Uint8Array(await file.arrayBuffer());
+  }
+  return drawInvoice(db, row);
+}
 
 // After the commit; a failed delete only leaves an unreachable file.
 async function discard(env: Partial<Bindings>, keys: string[]) {
@@ -36,8 +52,7 @@ export function registerInvoiceDocuments(registry: JobRegistry) {
     // seconds, and edits and payments lock the same row.
     const [row] = await db.select().from(invoices).where(eq(invoices.id, id));
     if (!row) return;
-    const model = buildInvoiceModel(presentInvoice(row, await receivedForInvoice(db, row.eventId)), await invoiceStatement(db, row.eventId));
-    const { bytes } = await renderPdf(model, pdfFonts, row.number);
+    const bytes = await drawInvoice(db, row);
     const key = invoicePdfKey(id, row.updatedAt);
     await env.FILES.put(key, Uint8Array.from(bytes).buffer, { httpMetadata: { contentType: "application/pdf" } });
     const variants: AttachmentVariant[] = [{ name: "original", key, contentType: "application/pdf", size: bytes.length }];

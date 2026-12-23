@@ -128,7 +128,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
       </>}
       <div className="form-actions">
         <Button variant="outline" onClick={() => setDialog(null)}><T id="roles.manager.cancel">Cancel</T></Button>
-        <Button disabled={busy} onClick={() => void submit()}>
+        <Button shortcut="save" disabled={busy} onClick={() => void submit()}>
           {dialog.action === "remove" ? (holders.data ?? []).some((person) => person.role === dialog.role?.key)
             ? <T id="roles.manager.confirm-remove">Move and remove</T>
             : <T id="roles.manager.confirm-remove-empty">Remove role</T>

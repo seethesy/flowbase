@@ -280,7 +280,7 @@ function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: () => void })
         <T id="photos.details.date">Date</T>
         <input type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
       </label>
-      <Button type="submit" disabled={busy}>
+      <Button shortcut="save" type="submit" disabled={busy}>
         <T id="photos.details.save">Save</T>
       </Button>
       <ErrorText message={error} />

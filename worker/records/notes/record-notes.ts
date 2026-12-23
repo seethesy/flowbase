@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, max, sql, type SQL } from "drizzle-orm";
 import type { JSONContent } from "@tiptap/core";
 import { notesAsOne, type NoteRecordKind } from "../../../shared/notes";
 import { isRichTextEmpty, sameRichText } from "../../../shared/rich-text-plain";
@@ -26,6 +26,15 @@ export async function eventNotesText(db: DbLike, eventIds: string[]): Promise<Ma
     const text = notesAsOne(rows.filter((row) => row.eventId === id));
     return text ? [[id, text] as const] : [];
   }));
+}
+
+// How many written Company notes an event has, and when one last changed.
+export async function eventNotesSummary(db: DbLike, eventId: string): Promise<{ count: number; updatedAt: string | null }> {
+  const [row] = await db
+    .select({ count: count(), updatedAt: max(notesDocs.updatedAt) })
+    .from(notesDocs)
+    .where(and(live, eq(notesDocs.eventId, eventId), hasText));
+  return { count: row.count, updatedAt: row.updatedAt?.toISOString() ?? null };
 }
 
 // Each lead's most recently changed Company note that has text.

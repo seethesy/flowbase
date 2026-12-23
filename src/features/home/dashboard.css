@@ -71,3 +71,13 @@
   .dashboard-column-count { display: none; }
   .dashboard-card-tools__phone { display: inline-flex; }
 }
+/* A card from another page: the way to its page above it. The page itself
+   renders out of sight and hands its card to the slot; only its error shows. */
+.dashboard-library-card { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
+.dashboard-library-card__source { display: inline-flex; align-items: center; align-self: flex-start; gap: 2px; margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.dashboard-library-card__source:hover { color: var(--primary-text); text-decoration: underline; }
+.dashboard-library-card__page > :not([role="alert"], :has([role="alert"])) { display: none; }
+.dashboard-library-card__page:has([role="alert"]) ~ .dashboard-library-card__waiting { display: none; }
+.dashboard-library-card__slot { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
+.dashboard-library-card__slot > .page-grid-block { flex: 1 0 auto; }
+@media (max-width: 760px) { .dashboard-library-card__source { min-height: 44px; } }

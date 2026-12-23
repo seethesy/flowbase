@@ -1,4 +1,5 @@
-import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, plainText, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "./doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, plainText, type DocBlock, type DocCell, type DocFrame, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable, type DocTag } from "./doc-model";
+import type { TagIcon } from "./restriction-icons";
 
 // Page layout of a structured document. The model is laid out once
 // into pages of positioned text, boxes, lines and pictures; the PDF draws those
@@ -28,13 +29,27 @@ export type Metrics = {
   fallback?(char: string, face: Face): boolean;
 };
 
-export type TextItem = { kind: "text"; x: number; y: number; text: string; face: Face; size: number; color: string; width: number };
+export type TextItem = { kind: "text"; x: number; y: number; text: string; face: Face; size: number; color: string; width: number; link?: string };
 export type RectItem = { kind: "rect"; x: number; y: number; w: number; h: number; fill: string };
 export type LineItem = { kind: "line"; x1: number; y1: number; x2: number; y2: number; color: string; width: number };
 export type ImageItem = { kind: "image"; x: number; y: number; w: number; h: number; image: DocImage; opacity: number };
 export type ArrowItem = { kind: "arrow"; x: number; y: number; size: number; color: string };
 export type DotItem = { kind: "dot"; x: number; y: number; r: number; color: string };
-export type LayoutItem = TextItem | RectItem | LineItem | ImageItem | ArrowItem | DotItem;
+// A filled, outlined box with rounded corners (a tag, a framed table).
+export type BoxItem = { kind: "box"; x: number; y: number; w: number; h: number; r: number; fill: string; color: string; width: number; dashed?: boolean };
+// A picture drawn in one colour, from its top left corner.
+export type IconItem = { kind: "icon"; x: number; y: number; size: number; icon: TagIcon; color: string };
+export type LayoutItem = TextItem | RectItem | LineItem | ImageItem | ArrowItem | DotItem | BoxItem | IconItem;
+// How the PDF and the preview both draw a box and an icon.
+export const BOX_DASH = [4, 3];
+// A picture's stroke on its own grid.
+export const ICON_STROKE = 2;
+export const boxPath = ({ x, y, w, h, r }: BoxItem) => {
+  // Corners as curves: 0.5523 of the radius is a quarter circle.
+  const k = r * (1 - 0.5523);
+  return `M ${x + r} ${y} L ${x + w - r} ${y} C ${x + w - k} ${y} ${x + w} ${y + k} ${x + w} ${y + r} L ${x + w} ${y + h - r} C ${x + w} ${y + h - k} ${x + w - k} ${y + h} ${x + w - r} ${y + h} `
+    + `L ${x + r} ${y + h} C ${x + k} ${y + h} ${x} ${y + h - k} ${x} ${y + h - r} L ${x} ${y + r} C ${x} ${y + k} ${x + k} ${y} ${x + r} ${y} Z`;
+};
 export type LayoutPage = { number: number; items: LayoutItem[] };
 export type Layout = { pages: LayoutPage[]; fonts: { body: DocPage["font"]; heading: DocPage["font"]; fallback: DocPage["font"] } };
 
@@ -43,10 +58,20 @@ const PT_PER_PX = 0.75;
 const LINE = 1.3;
 const LIST_INDENT = 20;
 const CELL_PAD = 4;
+// Inside a framed table, and its corners.
+const FRAME_PAD = 9;
+const FRAME_RADIUS = 5;
+// A tag: the space at its ends, around its line and beside its picture (points).
+const TAG_PAD = 7;
+const TAG_RISE = 2.5;
+const TAG_GAP = 4;
 const LIGHT_BORDER = "bfbfbf";
 const headingSize = (level: number, base: number) => [20, 14, 12, 11.5, 11, 11][level - 1] ?? base;
 
-type Segment = { text: string; face: Face; size: number; color: string; underline: boolean; highlight?: string; width: number };
+type Segment = { text: string; face: Face; size: number; color: string; underline: boolean; highlight?: string; link?: string; width: number; tag?: PlacedTag };
+// A tag in a line: its text in the faces that draw it, after its picture (a tag
+// longer than the column goes on in another, which has none).
+type PlacedTag = { icon: TagIcon | null; fill?: string; pieces: Segment[] };
 type Line = { segments: Segment[]; width: number; height: number; ascent: number; image?: { image: DocImage; w: number; h: number } };
 
 class Flow {
@@ -121,30 +146,55 @@ class Flow {
       // Trailing spaces don't count toward the width.
       while (current.length && !current[current.length - 1].text.trim()) used -= current.pop()!.width;
       const last = current[current.length - 1];
-      if (last && last.text !== last.text.trimEnd()) {
+      if (last && !last.tag && last.text !== last.text.trimEnd()) {
         const trimmed = last.text.trimEnd();
         used -= last.width - this.metrics.width(trimmed, last.face, last.size);
         current[current.length - 1] = { ...last, text: trimmed, width: this.metrics.width(trimmed, last.face, last.size) };
       }
       const size = current.reduce((max, segment) => Math.max(max, segment.size), block.heading ? headingSize(block.heading, base) : base);
-      lines.push({ segments: mergeSegments(current), width: used, height: size * LINE, ascent: size * this.metrics.ascent + (size * (LINE - 1)) / 2 });
+      // A tag's box, and the space between two rows of them.
+      const rise = current.some((segment) => segment.tag?.fill) ? TAG_RISE + 1.5 : 0;
+      lines.push({ segments: mergeSegments(current), width: used, height: size * LINE + 2 * rise, ascent: size * this.metrics.ascent + (size * (LINE - 1)) / 2 + rise });
       current = [];
       used = 0;
     };
-    const add = (segment: Omit<Segment, "width">) => {
+    // The text in the faces that draw it.
+    const piecesOf = (segment: Omit<Segment, "width">): Segment[] => {
       const fallback = this.metrics.fallback;
       const pieces = fallback ? fallbackPieces(segment.text, (char) => fallback(char, segment.face)) : [{ text: segment.text, fallback: false }];
-      for (const piece of pieces) {
+      return pieces.map((piece) => {
         const face = piece.fallback ? fallbackFace(segment.face) : segment.face;
         const cleaned = this.metrics.clean ? this.metrics.clean(piece.text, face) : piece.text;
-        const width = this.metrics.width(cleaned, face, segment.size);
-        current.push({ ...segment, face, text: cleaned, width });
-        used += width;
+        return { ...segment, face, text: cleaned, width: this.metrics.width(cleaned, face, segment.size) };
+      });
+    };
+    const push = (segment: Segment) => {
+      current.push(segment);
+      used += segment.width;
+    };
+    const add = (segment: Omit<Segment, "width">) => piecesOf(segment).forEach(push);
+    const tag = (part: DocTag) => {
+      const size = part.size ?? base;
+      const style = { face: faceOf(family, true), size, color: part.color, underline: false };
+      const ends = part.fill ? 2 * TAG_PAD : 0;
+      for (let rest = part.text, icon: TagIcon | null = part.icon; rest; icon = null) {
+        const beside = ends + (icon ? size + TAG_GAP : 0);
+        const fits = (text: string) => beside + this.metrics.width(text, style.face, size) <= width;
+        if (current.length && !(used + beside + this.metrics.width(rest, style.face, size) <= width)) finish();
+        let take = rest.length;
+        while (take > 1 && !fits(rest.slice(0, take))) take -= 1;
+        const pieces = piecesOf({ ...style, text: rest.slice(0, take) });
+        push({ ...style, text: rest.slice(0, take), width: beside + pieces.reduce((sum, piece) => sum + piece.width, 0), tag: { icon, fill: part.fill, pieces } });
+        rest = rest.slice(take);
       }
     };
     for (const part of block.content) {
       if (part.kind === "lineBreak") {
         finish();
+        continue;
+      }
+      if (part.kind === "tag") {
+        tag(part);
         continue;
       }
       if (part.kind === "image") {
@@ -157,7 +207,7 @@ class Flow {
       }
       const size = part.size ?? (block.heading ? headingSize(block.heading, base) : base);
       const face = faceOf(family, part.bold ?? (block.heading ? block.heading <= 2 : false), part.italic);
-      const style = { face, size, color: part.color ?? this.color, underline: Boolean(part.underline), highlight: part.highlight };
+      const style = { face, size, color: part.color ?? this.color, underline: Boolean(part.underline), highlight: part.highlight, ...(part.link && { link: part.link }) };
       // Words with the spaces after them, so a line breaks between words.
       for (const word of part.text.match(/\S+\s*|\s+/g) ?? []) {
         const wordWidth = this.metrics.width(word.trimEnd(), face, size);
@@ -196,15 +246,42 @@ class Flow {
       const baseline = this.y + line.ascent;
       for (const segment of line.segments) {
         const size = segment.size;
+        if (segment.tag) {
+          this.tag(segment, segment.tag, at, baseline);
+          at += segment.width;
+          continue;
+        }
         if (segment.highlight)
           this.push({ kind: "rect", x: at, y: baseline - size * this.metrics.ascent - 1, w: segment.width, h: size * (this.metrics.ascent + 0.28) + 1, fill: segment.highlight });
-        this.push({ kind: "text", x: at, y: baseline, text: segment.text, face: segment.face, size, color: segment.color, width: segment.width });
+        this.push({ kind: "text", x: at, y: baseline, text: segment.text, face: segment.face, size, color: segment.color, width: segment.width, ...(segment.link && { link: segment.link }) });
         if (segment.underline)
           this.push({ kind: "line", x1: at, y1: baseline + size * 0.12, x2: at + segment.width, y2: baseline + size * 0.12, color: segment.color, width: Math.max(0.5, size / 18) });
         at += segment.width;
       }
       this.y += line.height;
     }
+  }
+
+  // A tag's box, its picture level with the middle of its capitals, and its word.
+  private tag({ size, color, width }: Segment, { icon, fill, pieces }: PlacedTag, x: number, baseline: number) {
+    const middle = baseline - size * 0.34;
+    const height = size * 1.3 + 2 * TAG_RISE;
+    if (fill) this.push({ kind: "box", x, y: middle - height / 2, w: width, h: height, r: height / 2, fill, color, width: 1 });
+    let at = x + (fill ? TAG_PAD : 0);
+    if (icon) {
+      this.push({ kind: "icon", x: at, y: middle - size / 2, size, icon, color });
+      at += size + TAG_GAP;
+    }
+    for (const piece of pieces) {
+      this.push({ kind: "text", x: at, y: baseline, text: piece.text, face: piece.face, size, color, width: piece.width });
+      at += piece.width;
+    }
+  }
+
+  // The outline and fill of a framed table, drawn before its rows.
+  private frame({ fill, color, dashed }: DocFrame, height: number) {
+    const h = Math.min(height, this.box.bottom - this.y);
+    this.push({ kind: "box", x: this.box.left, y: this.y, w: this.width, h, r: FRAME_RADIUS, fill, color, width: 1.25, dashed });
   }
 
   private linesOf(block: DocParagraph) {
@@ -266,6 +343,7 @@ class Flow {
     const shares = block.widths?.length === columns ? block.widths : Array.from({ length: columns }, () => 1);
     const total = shares.reduce((sum, share) => sum + share, 0);
     const widths = shares.map((share) => (share / total) * this.width);
+    const pad = padOf(block);
     return block.rows.map((row) => {
       let column = 0;
       const placed = row.cells.map((one) => {
@@ -273,9 +351,9 @@ class Flow {
         const x = this.box.left + widths.slice(0, column).reduce((sum, w) => sum + w, 0);
         const w = widths.slice(column, column + span).reduce((sum, value) => sum + value, 0);
         column += span;
-        const inner = w - 2 * CELL_PAD;
+        const inner = w - 2 * pad;
         const paragraphs = one.blocks.map((inside) => ({ block: inside, lines: this.lines(cellParagraph(inside, one), inner) }));
-        const height = paragraphs.reduce((sum, entry) => sum + entry.lines.reduce((lineSum, line) => lineSum + line.height, 0), 0) + 2 * CELL_PAD;
+        const height = paragraphs.reduce((sum, entry) => sum + entry.lines.reduce((lineSum, line) => lineSum + line.height, 0), 0) + 2 * pad;
         return { one, x, w, paragraphs, height };
       });
       return { placed, height: Math.max(this.settings.fontSize * LINE + 2 * CELL_PAD, ...placed.map((entry) => entry.height)) };
@@ -296,6 +374,7 @@ class Flow {
       else if (!this.fits(tableStart(heights, heads))) this.newPage();
     }
     this.y += 4;
+    if (block.frame) this.frame(block.frame, heights.reduce((sum, height) => sum + height, 0));
     rows.forEach((row, index) => {
       const withLast = index === rows.length - 2 && index >= heads ? heights[index + 1] : 0;
       if (index >= heads && !this.fits(row.height + withLast)) {
@@ -310,10 +389,11 @@ class Flow {
 
   private row(block: DocTable, { placed, height }: ReturnType<Flow["tableRows"]>[number]) {
     const top = this.y;
+    const pad = padOf(block);
     for (const { one, x, w, paragraphs } of placed) {
       if (one.fill) this.push({ kind: "rect", x, y: top, w, h: height, fill: one.fill });
-      this.y = top + CELL_PAD;
-      for (const { block: inside, lines } of paragraphs) this.drawLines(lines, cellParagraph(inside, one), x + CELL_PAD, w - 2 * CELL_PAD, () => undefined);
+      this.y = top + pad;
+      for (const { block: inside, lines } of paragraphs) this.drawLines(lines, cellParagraph(inside, one), x + pad, w - 2 * pad, () => undefined);
       if (block.borders) {
         const strong = Boolean(one.strong);
         const edge = (x1: number, y1: number, x2: number, y2: number): LineItem =>
@@ -479,6 +559,7 @@ const headingRows = (block: DocTable) => {
 const tableStart = (heights: number[], heads: number) =>
   4 + heights.slice(0, heads + 1).reduce((sum, height) => sum + height, 0) + (heads === heights.length - 2 ? heights[heights.length - 1] : 0);
 
+const padOf = (block: DocTable) => (block.frame ? FRAME_PAD : CELL_PAD);
 const cellParagraph = (inside: DocParagraph, one: DocCell): DocParagraph =>
   one.header ? { ...inside, content: inside.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) } : inside;
 
@@ -487,7 +568,7 @@ function mergeSegments(segments: Segment[]) {
   const merged: Segment[] = [];
   for (const segment of segments) {
     const last = merged[merged.length - 1];
-    if (last && last.face === segment.face && last.size === segment.size && last.color === segment.color && last.underline === segment.underline && last.highlight === segment.highlight)
+    if (last && !last.tag && !segment.tag && last.face === segment.face && last.size === segment.size && last.color === segment.color && last.underline === segment.underline && last.highlight === segment.highlight && last.link === segment.link)
       merged[merged.length - 1] = { ...last, text: last.text + segment.text, width: last.width + segment.width };
     else merged.push(segment);
   }

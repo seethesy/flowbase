@@ -145,7 +145,7 @@ describe("Kitchen › Overview", () => {
     expect(overview.rows[4].salespeople).toEqual([{ id: people.server, name: "Server" }]);
   });
 
-  it("the kitchen menu page has the tiles, event notes, dishes and non-alcoholic drinks", async () => {
+  it("the kitchen menu page has the facts, restrictions, event notes, dishes and non-alcoholic drinks", async () => {
     const rib = await dish("Short rib", ["Milk"]);
     const { event, menu } = await eventWithMenu("Gala", 4, { leaves: "16:30" });
     await db.update(schema.events).set({ servingsCount: 55, assignedSalespersonId: people.server }).where(eq(schema.events.id, event.id));
@@ -163,13 +163,13 @@ describe("Kitchen › Overview", () => {
       foodReadyTime: "16:30",
       servings: 55,
       salesManager: "Server",
-      // The event's Company notes, where the allergies are written.
+      restrictions: { allergies: [], dietary: [], detail: "", noneReported: null, updatedAt: null },
       eventNotes: paragraphsDoc("Severe nut allergy: pack items separately"),
       drinks: [],
     });
     expect(page.dishes).toEqual([{
       id: expect.any(String), recipeId: rib.id, name: "Short rib", category: "Mains", display: "plated",
-      allergens: ["Milk"], dietaryTags: [], notes: "Sauce on the side", beoNote: "",
+      allergens: ["Milk"], dietaryTags: [], servings: null, notes: "Sauce on the side", beoNote: "",
     }]);
 
     // None entered.

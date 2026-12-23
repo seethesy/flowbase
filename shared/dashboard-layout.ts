@@ -5,20 +5,31 @@ import { blockShown, inStack, SHARE_TOTAL, slotOf, slotOrder, spanEdges, stackAt
 // Each person's own arrangement of the home Dashboard: 1 to 3 columns,
 // the cards in each column top to bottom, and the cards they hid. Cards are
 // named by their block ids on the Admin's Dashboard layout (built-in cards
-// and the Admin's own cards). Saved on the server per person, so it follows
-// them to every device; a person with none sees the Admin's layout.
+// and the Admin's own cards), and a card added from another page by its page
+// key and block id (libraryCardId). Saved on the server per person, so it
+// follows them to every device; a person with none sees the Admin's layout.
 export const DASHBOARD_MAX_COLUMNS = 3;
 export const DASHBOARD_MAX_CARDS = 200;
 export const dashboardColumnCounts = [1, 2, 3] as const;
 export type DashboardColumnCount = (typeof dashboardColumnCounts)[number];
 
+// A card that sits on another page: "<page key>/<block id>"
+// ("marketing.overview/open-orders"). Block ids have no slash, so the slash
+// tells the two apart.
+export const libraryCardId = (pageKey: string, blockId: string) => `${pageKey}/${blockId}`;
+export const isLibraryCard = (id: string) => id.includes("/");
+const cardIdSchema = z.union([
+  blockIdSchema,
+  z.string().max(200).regex(/^[a-z0-9]+(?:[.-][a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/, "Not a card."),
+]);
+
 const columnsMessage = `A dashboard has 1 to ${DASHBOARD_MAX_COLUMNS} columns.`;
 const cardsMessage = `A dashboard holds at most ${DASHBOARD_MAX_CARDS} cards.`;
 export const dashboardLayoutSchema = z
   .object({
-    columns: z.array(z.array(blockIdSchema).max(DASHBOARD_MAX_CARDS, cardsMessage))
+    columns: z.array(z.array(cardIdSchema).max(DASHBOARD_MAX_CARDS, cardsMessage))
       .min(1, columnsMessage).max(DASHBOARD_MAX_COLUMNS, columnsMessage),
-    hidden: z.array(blockIdSchema).max(DASHBOARD_MAX_CARDS, cardsMessage),
+    hidden: z.array(cardIdSchema).max(DASHBOARD_MAX_CARDS, cardsMessage),
   })
   .strict()
   .superRefine((layout, context) => {
@@ -52,8 +63,10 @@ export function adminDashboardCards(doc: LayoutDoc | null, codeIds: readonly str
 // A saved layout against the Admin's cards now: cards no longer on
 // the Admin's layout drop out, and cards added since the person saved (in
 // neither a column nor the hidden list) join the bottom of the first column.
-export function cleanDashboardLayout(layout: DashboardLayout, cards: readonly string[]): DashboardLayout {
-  const known = new Set(cards);
+// A card from another page stays while `library` (the ids of the other pages'
+// cards this person may use) holds it, and never joins by itself.
+export function cleanDashboardLayout(layout: DashboardLayout, cards: readonly string[], library: ReadonlySet<string> = new Set()): DashboardLayout {
+  const known = new Set([...cards, ...library]);
   const columns = layout.columns.map((column) => column.filter((id) => known.has(id)));
   const hidden = layout.hidden.filter((id) => known.has(id));
   const placed = new Set([...columns.flat(), ...hidden]);
@@ -118,6 +131,10 @@ const without = (layout: DashboardLayout, id: string): DashboardLayout => ({
   columns: layout.columns.map((column) => column.filter((each) => each !== id)),
   hidden: layout.hidden.filter((each) => each !== id),
 });
+
+// A card from another page taken off the Dashboard altogether: only the
+// Dashboard's own cards go to the hidden list.
+export const removeCard = without;
 
 export function hideCard(layout: DashboardLayout, id: string): DashboardLayout {
   const rest = without(layout, id);
@@ -185,6 +202,9 @@ export function stepInOrder(layout: DashboardLayout, id: string, step: "up" | "d
   if (step === "down" && place.column < layout.columns.length - 1) return moveCard(layout, id, { column: place.column + 1, index: 0 });
   return layout;
 }
+
+// Every card a layout names, hidden ones too.
+export const layoutCards = (layout: DashboardLayout): string[] => [...layout.columns.flat(), ...layout.hidden];
 
 // The part of a layout a person is offered: the cards they can see.
 export const offeredPart = (layout: DashboardLayout, offered: (id: string) => boolean): DashboardLayout => ({

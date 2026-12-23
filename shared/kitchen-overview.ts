@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { guestRestrictionsSchema } from "./guest-restrictions";
 import { id } from "./schema-primitives";
 import { sopContentSchema } from "./sops";
 import type { DrinkType } from "./drinks";
@@ -69,6 +70,8 @@ export const kitchenEventDishSchema = z.object({
   display: kitchenDisplaySchema,
   allergens: z.array(z.string()),
   dietaryTags: z.array(z.string()),
+  // How many to make; null while the menu says none (To be decided).
+  servings: z.number().nullable().default(null),
   notes: z.string(),
   // The dish's note on the event's BEO (the recipe's BEO note while
   // the event has no BEO made in the BEO editor); empty for none.
@@ -94,9 +97,13 @@ export const kitchenEventMenuSchema = z.object({
   // The event's servings count, falling back to its guest count.
   servings: z.number().int().nullable(),
   salesManager: z.string().nullable(),
-  // The event's notes (rich text, read-only here), which hold the
-  // guests' allergies and dietary restrictions. Null when none were written.
+  // The guests' allergies and dietary needs, from the event's Guest
+  // restrictions card.
+  restrictions: guestRestrictionsSchema,
+  // The event's Company notes as one text, read-only here (null when none were
+  // written), with how many there are and their last change.
   eventNotes: sopContentSchema.nullable(),
+  notesSummary: z.object({ count: z.number().int(), updatedAt: z.string().nullable() }),
   dishes: z.array(kitchenEventDishSchema),
   // Non-alcoholic drinks only.
   drinks: z.array(kitchenEventDrinkSchema),

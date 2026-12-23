@@ -25,6 +25,11 @@ describe("At a glance", () => {
     expect([...contentHeightBlocks([block("at-a-glance"), block("payments"), block("client")], new Set(["client"]))].sort()).toEqual(["at-a-glance", "client"]);
   });
 
+  it("shares that height with the blocks the code marks as fitting their content", () => {
+    const builtins = [{ id: "gallery", name: "Gallery", w: 12, h: 20, fit: true }, { id: "payments", name: "Payments", w: 12, h: 8 }];
+    expect([...contentHeightBlocks([block("gallery"), block("payments")], new Set(), builtins)]).toEqual(["gallery"]);
+  });
+
   it("has no fold arrow, where another block without a card has one", () => {
     const content = new Map([["at-a-glance", <p key="a">Facts</p>], ["tools", <p key="b">Tools</p>]]);
     const { rerender } = render(<BlockContent pageKey="events.detail" block={block("at-a-glance", { fold: { allowed: true, start: "collapsed" } })} content={content} record={null} builtinName="At a glance" />);

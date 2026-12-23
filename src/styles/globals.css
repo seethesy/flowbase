@@ -3143,7 +3143,16 @@ input.round-check:disabled {
   margin: 0;
 }
 .print-body {
+  position: relative;
   overflow-wrap: anywhere;
+}
+/* The line under the header of each following page: on paper only. */
+.print-running-line { display: none; }
+@media print {
+  /* No cell padding, so the cover sits exactly over the line. */
+  .print-page--running > thead > tr > td, .print-page--running > tbody > tr > .print-body { padding: 0; border: 0; }
+  .print-running-line { display: block; margin: 0; padding: 0 2px 10px; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+  .print-running-line--cover { position: absolute; right: 0; bottom: 100%; left: 0; background: var(--paper); color: transparent; }
 }
 @page {
   size: letter;
