@@ -3218,6 +3218,21 @@ input.round-check:disabled {
 .auth-card p {
   margin-bottom: 20px;
 }
+.auth-card .auth-back {
+  margin: 16px 0 0;
+}
+.auth-back a,
+.home-links a {
+  font-size: 13px;
+  text-decoration: underline;
+}
+/* The public home page (index.html). */
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 24px;
+}
 .user-invite-form {
   display: flex;
   flex-wrap: wrap;

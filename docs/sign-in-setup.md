@@ -13,6 +13,25 @@ Only `GET /api/health`, public Auth configuration, and machine ingestion are
 outside staff authentication. Ingestion retains its service-token/webhook
 authentication. The dev database-check route requires staff authentication too. Health and configuration contain no staff data.
 
+## Public home page
+
+Signed out, the root address shows a home page that says what Ace CRM is for,
+with Sign In, Privacy Policy and Terms of Service. Google's branding check reads
+it without signing in or running the app, so its text is in the HTML the server
+sends (`#home` in `index.html`) and works with JavaScript off. `AuthGate`
+(`src/app/auth.tsx`, with `src/app/home-page.ts`) takes it off the page for everyone else:
+
+- Sign In opens the sign-in page at its own address, `#/sign-in`, which links
+  back. Signed in, that address opens the first page.
+- A link into the app (`#/events/…`) goes to the sign-in page, then to its page.
+- An ended session, a refused account, signing out and an invitation email's
+  link go to the sign-in page, which says why; they never land on the home page.
+
+The home page, `public/privacy.html` and `public/terms.html` are static and say
+"Ace CRM", exactly the app name on Google's consent screen. Change them together.
+The repository is public: no business name, logo, client name or photo on the
+home page.
+
 ## Developer setup
 
 Perform these steps separately for each enabled environment. Never add real
