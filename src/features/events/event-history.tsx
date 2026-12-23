@@ -261,7 +261,7 @@ export function DayName({ date, today = businessToday() }: { date: string; today
 
 export function EventHistoryEntry({ entry }: { entry: EventActivity }) {
   const who = entry.automatic
-    ? <T id="event-history.flowbase">Flowbase</T>
+    ? <T id="event-history.flowbase">{"{crmName}"}</T>
     : entry.actorName || <T id="event-history.someone">Someone</T>;
   return (
     <li className="event-history-entry">

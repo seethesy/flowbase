@@ -7,7 +7,7 @@ import { Button, FormField, Section, UnsavedLeaveGuard, UploadField } from "../.
 import { T } from "../../../app/copy";
 import { DefaultsCard, SmsSettingsCard } from "./defaults";
 import { messageOf, SaveMessages, useSaveState } from "./common";
-import { SettingsFields } from "../settings-fields";
+import { SettingsFields, type SettingsField } from "../settings-fields";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 import { SubTabs } from "./sub-tabs";
 
@@ -57,19 +57,32 @@ function CompanySettings() {
   const [draft, setDraft] = useState<CompanyProfile>(settings.company);
   useEffect(() => setDraft(settings.company), [settings.company]);
   const save = useSaveState();
+  // Shown under the CRM Name field, not at the top of the form.
+  const [crmNameError, setCrmNameError] = useState("");
   const dirty = JSON.stringify(draft) !== JSON.stringify(settings.company);
   const set = <K extends keyof CompanyProfile>(key: K, value: CompanyProfile[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const parsed = companyProfileSchema.safeParse(draft);
-    if (!parsed.success) return save.fail(parsed.error.issues[0].message);
+    const issues = parsed.error?.issues ?? [];
+    setCrmNameError(issues.find((issue) => issue.path[0] === "crmName")?.message ?? "");
+    if (!parsed.success) return save.fail(issues.find((issue) => issue.path[0] !== "crmName")?.message ?? "");
     await save.run(() => settingsApi.saveCompany(parsed.data), "Company profile saved.");
   };
-  const fields = [
+  const fields: SettingsField[] = [
     { id: "company-name", content: <FormField label={<T id="settings.company-settings.company-name">Company name *</T>}>
       <input value={draft.name} maxLength={200} onChange={(e) => set("name", e.target.value)} />
     </FormField> },
+    // What the CRM calls itself. A saved field grid made without it still shows it.
+    { id: "crm-name", always: true, content: <div>
+      <FormField label={<T id="settings.company-settings.crm-name">CRM Name *</T>}>
+        <input value={draft.crmName} aria-required="true" aria-invalid={crmNameError ? true : undefined}
+          aria-describedby={crmNameError ? "crm-name-error" : undefined}
+          onChange={(e) => { set("crmName", e.target.value); setCrmNameError(""); }} />
+      </FormField>
+      {crmNameError && <p className="add-field__error" id="crm-name-error" role="alert">{crmNameError}</p>}
+    </div> },
     { id: "website", content: <FormField label={<T id="settings.company-settings.website">Website</T>}>
       <input value={draft.website} maxLength={200} onChange={(e) => set("website", e.target.value)} />
     </FormField> },

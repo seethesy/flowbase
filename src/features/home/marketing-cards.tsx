@@ -367,7 +367,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
     if (!design) return;
     const sure = await confirmDialog({
       title: <T id="canva-designs.remove.title">Remove this design?</T>,
-      body: <T id="canva-designs.remove.body">It leaves Flowbase only; the design stays in Canva.</T>,
+      body: <T id="canva-designs.remove.body">{"It leaves {crmName} only; the design stays in Canva."}</T>,
       confirmLabel: <T id="canva-designs.remove.confirm">Remove</T>,
       tone: "danger",
     });

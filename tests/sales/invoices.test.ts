@@ -42,7 +42,7 @@ describe("invoice totals and output", () => {
     sample.template = templateContentSchema.parse({ ...sample.template, blocks: [...sample.template.blocks, { id: "thanks", kind: "locked", content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Thank you {clientName}" }] }] } }] });
     const model = buildInvoiceModel(sample);
     expect(plainText(model.body)).toContain(`Thank you ${sample.clientName}`);
-    const { bytes } = await renderPdf(model, async () => { throw new Error("Standard font needs no network"); }, sample.number);
+    const { bytes } = await renderPdf(model, async () => { throw new Error("Standard font needs no network"); }, "Example CRM", sample.number);
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
   });
 });
@@ -50,7 +50,7 @@ describe("invoice totals and output", () => {
 // The statement layout, checked in the PDF's own text.
 describe("invoice statement PDF", () => {
   const pdfText = async (model: ReturnType<typeof buildInvoiceModel>) => {
-    const { bytes } = await renderPdf(model, nodeFonts, "INV-1231");
+    const { bytes } = await renderPdf(model, nodeFonts, "Example CRM", "INV-1231");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     const pages: string[] = [];
     for (let number = 1; number <= pdf.numPages; number++)

@@ -426,7 +426,7 @@ Applies to page blocks and to boxes in cards.
   no "Display as": a Fields organizer stays Fields and a Table stays a Table.
   A Card or Note can't hold field boxes or a table (`layoutProblems`).
 - **Content** is Heading, Text, Button, List and Divider (`pageTextVariants`).
-  A Button opens a Flowbase page (`link: { page }`) or a web link
+  A Button opens a page of the app (`link: { page }`) or a web link
   (`link: { url }`, https only); a List has one item per line, bulleted or
   numbered; a Divider is a line across its cell. Content sits in a Card, Note
   or Fields organizer; only a Divider may be a page block. The
@@ -892,7 +892,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   canvas or in its Content tab. Delete buttons start red and take the
   Admin's colors like any other.
 - **Colors** come only from `ColorField`: a swatch that
-  opens the picker with a spectrum and hue, the Flowbase colors (`flowbaseColors`,
+  opens the picker with a spectrum and hue, the app's own colors (`flowbaseColors`,
   values unchanged) in named groups (`flowbaseColorGroups`: Brand,
   Neutrals and text, Accents with Red #a91e34, Status backgrounds, Pastels), each
   swatch named on hover and focus and by screen readers, the groups one Tab stop

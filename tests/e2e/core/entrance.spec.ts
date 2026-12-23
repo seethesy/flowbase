@@ -33,7 +33,7 @@ async function watchEntrance(page: Page) {
       const cover = document.getElementById("splash");
       const covered = cover && getComputedStyle(cover).opacity === "1";
       const name = document.querySelector(".sidebar .logo-text")?.textContent ?? "";
-      if (!covered && name === "flowbase.") seen.oldNameSeen = true;
+      if (!covered && name === "Flowbase.") seen.oldNameSeen = true;
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -50,9 +50,11 @@ test("every load shows the dark logo screen first, then draws the sidebar and fa
     if (request.url().includes("/api/tasks")) asked.push({ url: request.url(), at: Date.now() });
   });
   const watch = await watchEntrance(page);
+  // The dark screen is in the page before any script runs, with the static name;
+  // the app gives it the CRM's own.
+  expect(await (await page.request.get("/")).text()).toMatch(/<div id="splash"[^>]*>.*<span>Ace CRM<\/span><\/div>/);
   await page.goto("/#/tasks");
-  // The dark screen is in the page before any script runs.
-  await expect(splash(page)).toHaveText("Ace CRM");
+  await expect(splash(page)).toHaveText("Flowbase");
   await expect(splash(page).locator("img")).toHaveAttribute("src", "/brand/logo-128.png");
   await expect.poll(() => playing(page)).toBe(true);
   // The first page's data is asked for while the dark screen still shows.
@@ -100,7 +102,7 @@ test("a failed or slow wording request doesn't hold the app back, and the defaul
     route.request().method() === "GET" ? route.fulfill({ status: 503, json: { error: { code: "DOWN", message: "Down.", requestId: "test" } } }) : route.continue());
   await page.goto("/#/tasks");
   await expect.poll(() => playing(page)).toBe(true);
-  await expect(brand(page)).toHaveText("flowbase.");
+  await expect(brand(page)).toHaveText("Flowbase.");
 
   // A request that never answers holds the dark screen for about 2 s only.
   await page.unroute("**/api/copy");
@@ -109,7 +111,7 @@ test("a failed or slow wording request doesn't hold the app back, and the defaul
   await page.reload();
   await expect.poll(() => playing(page), { timeout: 4000 }).toBe(true);
   expect(Date.now() - started).toBeLessThan(4000);
-  await expect(brand(page)).toHaveText("flowbase.");
+  await expect(brand(page)).toHaveText("Flowbase.");
   await expect(splash(page)).toHaveCount(0, { timeout: 6000 });
 });
 

@@ -177,7 +177,7 @@ export const vendorInputSchema = z
     if (path)
       ctx.addIssue({
         code: "custom",
-        message: `Flowbase never stores portal passwords. Remove the "${path}" field.`,
+        message: `Portal passwords are never stored. Remove the "${path}" field.`,
       });
   })
   .pipe(vendorFieldsSchema);

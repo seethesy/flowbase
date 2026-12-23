@@ -116,7 +116,7 @@ export function LeadHistorySection({ leadId, version }: {
               <li key={entry.id}>
                 <strong><LabelT id="lead-detail.history.action" value={entry.action}>{actionLabels[entry.action]}</LabelT></strong>{" "}
                 <small>
-                  {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">Flowbase</T>)} ·{" "}
+                  {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">{"{crmName}"}</T>)} ·{" "}
                   {stamp(entry.at)}
                 </small>
                 {entry.action === "update" && changes.length > 0 && (

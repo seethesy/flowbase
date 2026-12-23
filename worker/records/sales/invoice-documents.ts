@@ -4,6 +4,7 @@ import type { Bindings } from "../../bindings";
 import type { JobRegistry } from "../../jobs/queue";
 import { buildInvoiceModel } from "../../../shared/invoice-model";
 import { renderPdf, type FontLoader } from "../../../shared/doc-pdf";
+import { loadCrmName } from "../settings/crm-name";
 import { invoiceStatement, presentInvoice, receivedForInvoice } from "./invoices";
 
 const fonts = {
@@ -37,7 +38,7 @@ export function registerInvoiceDocuments(registry: JobRegistry) {
     const [row] = await db.select().from(invoices).where(eq(invoices.id, id));
     if (!row) return;
     const model = buildInvoiceModel(presentInvoice(row, await receivedForInvoice(db, row.eventId)), await invoiceStatement(db, row.eventId));
-    const { bytes } = await renderPdf(model, pdfFonts, row.number);
+    const { bytes } = await renderPdf(model, pdfFonts, await loadCrmName(db), row.number);
     const key = invoicePdfKey(id, row.updatedAt);
     await env.FILES.put(key, Uint8Array.from(bytes).buffer, { httpMetadata: { contentType: "application/pdf" } });
     const variants: AttachmentVariant[] = [{ name: "original", key, contentType: "application/pdf", size: bytes.length }];

@@ -269,7 +269,7 @@ strong {
   white-space: nowrap;
   line-height: 1.4;
 }
-/* A card's main action is filled Flowbase green; secondary actions
+/* A card's main action is filled Brand green; secondary actions
    are outlined; red only deletes. */
 .btn-primary {
   background: var(--primary);
@@ -386,6 +386,8 @@ strong {
 .logo-text {
   min-width: 0;
   overflow: hidden;
+  /* A long CRM name; its tooltip has all of it. */
+  text-overflow: ellipsis;
   font-weight: 600;
   font-size: 26px;
   letter-spacing: -1.3px;

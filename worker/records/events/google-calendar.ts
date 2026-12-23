@@ -3,7 +3,7 @@ import { actorFor, type Actor } from "../../../shared/access";
 import { calendarEventStatuses, type CalendarRange } from "../../../shared/calendar";
 import { eventStatuses } from "../../../shared/core-records";
 import {
-  FLOWBASE_CALENDAR_NAME,
+  appCalendarName,
   GOOGLE_OVERLAY_CACHE_MS,
   GOOGLE_SYNC_MINUTES,
   googleCalendarScopes,
@@ -26,6 +26,7 @@ import {
   insertEvent,
   listPrimaryEvents,
   refreshAccessToken,
+  renameCalendar,
   revokeToken,
   updateEvent,
   type GoogleClient,
@@ -35,6 +36,7 @@ import {
 import { ApiError } from "../../hono";
 import { enqueueJob, type JobRegistry } from "../../jobs/queue";
 import { visibleEvents } from "./events";
+import { loadCrmName } from "../settings/crm-name";
 import { bindPolicy, loadMatrix } from "../settings/permissions";
 
 // Per-user Google Calendar sync.
@@ -50,9 +52,10 @@ import { bindPolicy, loadMatrix } from "../settings/permissions";
 // range and answers only that user; nothing is stored, and responses are cached
 // in memory 5 minutes per user and range.
 //
-// Write: a "Flowbase events" calendar is created in the user's account on
-// connect. A sync job upserts every event the user may see on the Flowbase
-// calendar (Pending and later) and removes the ones that left it
+// Write: a calendar named after the CRM ("Harbor CRM events") is created in the
+// user's account on connect and known by its id from then on, so a new CRM name
+// renames it at the next sync. A sync job upserts every event the user may see
+// on the app's calendar (Pending and later) and removes the ones that left it
 // (Canceled, deleted, no longer visible). Event changes queue a sync for every
 // connected user, and the cron sweep queues one every 15 minutes.
 
@@ -75,7 +78,7 @@ export function googleClient(env: Bindings | undefined): (GoogleClient & { token
 }
 const required = (env: Bindings | undefined) => {
   const client = googleClient(env);
-  if (!client) throw new ApiError(503, "GOOGLE_NOT_CONFIGURED", "Google Calendar isn't set up for Flowbase yet.");
+  if (!client) throw new ApiError(503, "GOOGLE_NOT_CONFIGURED", "Google Calendar isn't set up yet.");
   return client;
 };
 
@@ -130,7 +133,7 @@ async function accessTokenFor(db: DbLike, client: GoogleClient & { tokenKey: str
   }
 }
 const reconnect = () =>
-  new ApiError(409, "GOOGLE_RECONNECT", "Google Calendar stopped accepting Flowbase's access. Reconnect Google Calendar.");
+  new ApiError(409, "GOOGLE_RECONNECT", "Google Calendar stopped accepting the app's access. Reconnect Google Calendar.");
 
 export async function googleStatus(db: DbLike, env: Bindings | undefined, actor: Actor): Promise<GoogleCalendarStatus> {
   const connection = await connectionOf(db, actor.userId);
@@ -162,8 +165,13 @@ async function spendState(db: Db, nonce: string, expiresAt: Date): Promise<boole
   return spent.length === 1;
 }
 
+async function newCalendar(accessToken: string, crmName: string) {
+  const calendarName = appCalendarName(crmName);
+  return { calendarId: await createCalendar(accessToken, calendarName, BUSINESS_TIME_ZONE), calendarName };
+}
+
 // The OAuth callback: exchange the code, store the refresh token encrypted,
-// create the "Flowbase events" calendar and queue the first sync. Answers the
+// create the app's calendar and queue the first sync. Answers the
 // app path to send the browser back to: Settings, with the outcome.
 export async function completeConnect(
   db: Db,
@@ -184,18 +192,20 @@ export async function completeConnect(
   if (!tokens.refreshToken) return googleConnectResultPath("failed");
   const existing = await connectionOf(db, userId);
   // Reconnecting keeps the calendar made the first time.
-  const calendarId = existing?.calendarId ?? (await createCalendar(tokens.accessToken, FLOWBASE_CALENDAR_NAME, BUSINESS_TIME_ZONE));
+  const calendar = existing?.calendarId
+    ? { calendarId: existing.calendarId }
+    : await newCalendar(tokens.accessToken, await loadCrmName(db));
   const refreshTokenCipher = await encryptToken(client.tokenKey, tokens.refreshToken);
   await db.transaction(async (tx) => {
     if (existing)
       await tx
         .update(googleCalendarConnections)
-        .set({ refreshTokenCipher, calendarId, needsReconnectAt: null, updatedBy: userId })
+        .set({ refreshTokenCipher, ...calendar, needsReconnectAt: null, updatedBy: userId })
         .where(eq(googleCalendarConnections.id, existing.id));
     else
       await tx
         .insert(googleCalendarConnections)
-        .values({ userId, refreshTokenCipher, calendarId, createdBy: userId, updatedBy: userId });
+        .values({ userId, refreshTokenCipher, ...calendar, createdBy: userId, updatedBy: userId });
     await queueSync(tx, userId);
   });
   forget(userId);
@@ -204,7 +214,7 @@ export async function completeConnect(
 }
 
 // Disconnect: revoke the token at Google, delete it here and stop
-// pushing. The "Flowbase events" calendar stays for the user to delete.
+// pushing. The app's calendar stays for the user to delete.
 export async function disconnect(db: Db, env: Bindings | undefined, actor: Actor) {
   const connection = await connectionOf(db, actor.userId);
   if (!connection) return googleStatus(db, env, actor);
@@ -308,17 +318,18 @@ export async function sweepGoogleCalendars(db: DbLike, now = new Date()) {
 const appLink = (env: Bindings | undefined, eventId: string) =>
   `${(env?.APP_URL ?? "").replace(/\/$/, "")}/#/events/${eventId}`;
 
-// What Flowbase writes to Google for one event: title, start and end, venue and
+// What the app writes to Google for one event: title, start and end, venue and
 // a link back. Without an end time the copy lasts an hour.
 function pushedEvent(
   env: Bindings | undefined,
+  crmName: string,
   row: { id: string; title: string; startsAt: Date; endsAt: Date | null; venueName: string | null },
 ): PushedEvent {
   const end = row.endsAt ?? new Date(row.startsAt.getTime() + 60 * 60_000);
   return {
     summary: row.title,
     ...(row.venueName ? { location: row.venueName } : {}),
-    description: `Open in Flowbase: ${appLink(env, row.id)}`,
+    description: `Open in ${crmName}: ${appLink(env, row.id)}`,
     start: { dateTime: row.startsAt.toISOString(), timeZone: BUSINESS_TIME_ZONE },
     end: { dateTime: end.toISOString(), timeZone: BUSINESS_TIME_ZONE },
     extendedProperties: { private: { flowbaseEventId: row.id } },
@@ -327,7 +338,7 @@ function pushedEvent(
 
 export type SyncResult = { upserted: number; removed: number; more: boolean };
 
-// Brings one user's "Flowbase events" calendar in line with what they may see.
+// Brings one user's calendar of the app's events in line with what they may see.
 export async function syncUserCalendar(db: Db, env: Bindings | undefined, userId: string, now = new Date()): Promise<SyncResult> {
   const result: SyncResult = { upserted: 0, removed: 0, more: false };
   const client = googleClient(env);
@@ -374,8 +385,23 @@ export async function syncUserCalendar(db: Db, env: Bindings | undefined, userId
     }
   };
   const calendarId = connection.calendarId;
+  const crmName = await loadCrmName(db);
+  const calendarName = appCalendarName(crmName);
+  if (connection.calendarName !== calendarName) {
+    const access = await token();
+    if (!access) return result;
+    writes += 1;
+    // A rename Google refuses waits for the next sync; the events still go. A
+    // calendar the user deleted has nothing to rename.
+    const refused = await renameCalendar(access, calendarId, calendarName).then(() => null, (error) => {
+      if (error instanceof GoogleApiError && [403, 404, 410].includes(error.status)) return error.status;
+      throw error;
+    });
+    if (refused !== 403)
+      await db.update(googleCalendarConnections).set({ calendarName }).where(eq(googleCalendarConnections.id, connection.id));
+  }
   for (const row of shown) {
-    const event = pushedEvent(env, row);
+    const event = pushedEvent(env, crmName, row);
     const print = await fingerprint(event);
     const link = linkOf.get(row.id);
     if (link?.fingerprint === print) continue;

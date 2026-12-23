@@ -24,6 +24,7 @@ import {
   type ParagraphChild,
 } from "docx";
 import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "../../../../shared/doc-model";
+import { currentCrmName } from "../../../app/crm-name";
 
 // The .docx writer (the `docx` library, in the browser). US Letter with
 // one-inch margins; content width 6.5 in = 9360 twips. The Word editor saves edits
@@ -258,7 +259,7 @@ export function buildDocx(model: DocModel) {
   poorGlyphs = page ? POOR_GLYPHS[page.font] ?? "" : "";
   try {
     return new Document({
-      creator: "Flowbase",
+      creator: currentCrmName(),
       // A structured document's font (Georgia where Playfair Display isn't installed).
       ...(page && {
         styles: {

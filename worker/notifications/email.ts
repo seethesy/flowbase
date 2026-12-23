@@ -1,11 +1,15 @@
+import { senderAddress } from "../../shared/crm-name";
 import type { Bindings } from "../bindings";
 
 // Outbound email for notifications (ADR-12) behind a provider interface,
 // so the provider can change without touching the notification code. The only
-// implementation is Resend's free transactional tier, set up in
-// EMAIL_API_KEY is the Worker secret, EMAIL_FROM the verified sender.
+// implementation is Resend's free transactional tier: EMAIL_API_KEY is the
+// Worker secret, EMAIL_FROM the verified sender. Every email shows the CRM's
+// name as its sender; only the address comes from EMAIL_FROM.
 
 export type EmailMessage = {
+  // The CRM's name, shown as the sender.
+  senderName: string;
   to: string;
   subject: string;
   text: string;
@@ -28,6 +32,9 @@ export class EmailSendError extends Error {
   }
 }
 
+// A header holds one line: a line break in it could start another header.
+const oneLine = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim();
+
 const RESEND_URL = "https://api.resend.com/emails";
 
 // Resend's send-email API. Within 24 hours a request with the same
@@ -49,9 +56,9 @@ export function resendProvider(
           "Idempotency-Key": message.idempotencyKey.slice(0, 256),
         },
         body: JSON.stringify({
-          from: config.from,
+          from: senderAddress(config.from, message.senderName),
           to: [message.to],
-          subject: message.subject,
+          subject: oneLine(message.subject),
           text: message.text,
           html: message.html,
         }),
@@ -76,7 +83,7 @@ export function emailProviderFromEnv(
   return resendProvider({ apiKey: env.EMAIL_API_KEY, from: env.EMAIL_FROM });
 }
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -89,17 +96,18 @@ const escapeHtml = (value: string) =>
 export function notificationEmail(
   notification: { title: string; body: string; link: string | null },
   appUrl: string | undefined,
+  crmName: string,
 ) {
   const base = appUrl?.replace(/\/$/, "");
   const url = base ? `${base}/#${notification.link ?? "/"}` : null;
   const footer =
-    "You can turn off emails for this kind of notification on your profile in Flowbase.";
-  const lines = [notification.body, url ? `Open in Flowbase: ${url}` : ""];
+    `You can turn off emails for this kind of notification on your profile in ${crmName}.`;
+  const lines = [notification.body, url ? `Open in ${crmName}: ${url}` : ""];
   const text = [...lines.filter(Boolean), "", footer].join("\n");
   const html = [
     `<p><strong>${escapeHtml(notification.title)}</strong></p>`,
     notification.body ? `<p>${escapeHtml(notification.body)}</p>` : "",
-    url ? `<p><a href="${escapeHtml(url)}">Open in Flowbase</a></p>` : "",
+    url ? `<p><a href="${escapeHtml(url)}">Open in ${escapeHtml(crmName)}</a></p>` : "",
     `<p style="color:#666;font-size:12px">${escapeHtml(footer)}</p>`,
   ].join("");
   return { subject: notification.title, text, html };

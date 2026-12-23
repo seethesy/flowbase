@@ -481,7 +481,7 @@ describe("BEO output", () => {
 
   it("exports PDF and Word files whose text has every section's content", async () => {
     const model = buildProposalModel(renderInput());
-    const { bytes } = await renderPdf(model, nodeFonts);
+    const { bytes } = await renderPdf(model, nodeFonts, "Example CRM");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     let fromPdf = "";
     for (let number = 1; number <= pdf.numPages; number++)
@@ -537,7 +537,7 @@ describe("BEO header on the first page only", () => {
   });
 
   it("has the header on page 1 only in the saved PDF", async () => {
-    const { bytes } = await renderPdf(buildProposalModel(beoInput()), nodeFonts);
+    const { bytes } = await renderPdf(buildProposalModel(beoInput()), nodeFonts, "Example CRM");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     expect(pdf.numPages).toBeGreaterThanOrEqual(3);
     const texts: string[] = [];

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { crmNameSchema, DEFAULT_CRM_NAME } from "./crm-name";
 import { defaultHiddenEventCards } from "./event-cards";
 import { email, id, text } from "./schema-primitives";
 import { allergenLabels, ingredientCategories, ratioBasisSchema } from "./inventory";
@@ -139,6 +140,8 @@ export const logoSchema = z
   );
 export const companyProfileSchema = z.object({
   name: text(200).min(1, "Company name is required."),
+  // What the CRM calls itself, apart from the company's name.
+  crmName: crmNameSchema.default(DEFAULT_CRM_NAME),
   website: text(200).default(""),
   salesContact: text(500).default(""),
   logo: logoSchema.nullable().default(null),
@@ -153,6 +156,10 @@ export const companyProfileSchema = z.object({
   }).default({ card: "Pay online through the Square link in your email", zelle: "", ach: "", wire: "", check: "", cash: "" }),
 });
 export type CompanyProfile = z.infer<typeof companyProfileSchema>;
+// PUT /api/settings/company. A page loaded before the CRM had a name of its own
+// sends none, which keeps the saved one.
+export const companyProfileInputSchema = companyProfileSchema.extend({ crmName: crmNameSchema.optional() });
+export type CompanyProfileInput = z.infer<typeof companyProfileInputSchema>;
 
 const keyList = z.array(text(100).min(1)).max(100);
 
@@ -264,6 +271,7 @@ export const settingSchemas = {
 } as const;
 export const defaultCompanyProfile: CompanyProfile = {
   name: "Flowbase Catering & Events",
+  crmName: DEFAULT_CRM_NAME,
   website: "www.example.com",
   salesContact: "Sales · sales@example.com · (555) 010-0100",
   logo: null,

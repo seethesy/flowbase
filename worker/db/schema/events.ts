@@ -606,6 +606,8 @@ export const googleCalendarConnections = pgTable(
     userId: uuid("user_id").notNull(),
     refreshTokenCipher: text("refresh_token_cipher"),
     calendarId: text("calendar_id"),
+    // The name the calendar was last given, so a new CRM name renames it once.
+    calendarName: text("calendar_name"),
     // Set when Google refused the refresh token: the user must reconnect.
     needsReconnectAt: timestamptz("needs_reconnect_at"),
     lastSyncedAt: timestamptz("last_synced_at"),

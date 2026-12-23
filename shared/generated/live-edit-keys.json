@@ -2,14 +2,18 @@
   "version": 1,
   "copy": {
     "app-shell.app-shell.back-to-dashboard": [],
-    "app-shell.app-shell.flowbase-workspace": [],
+    "app-shell.app-shell.flowbase-workspace": [
+      "crmName"
+    ],
     "app-shell.app-shell.skip-to-content": [],
     "app-shell.hidden-page.go-to-first-page": [],
     "app-shell.hidden-page.show-in-live-edit": [],
     "app-shell.hidden-page.title": [],
     "app-shell.page-jump.back-to-top": [],
     "app-shell.page-jump.jump-to-bottom": [],
-    "app-shell.sidebar.flowbase": [],
+    "app-shell.sidebar.flowbase": [
+      "crmName"
+    ],
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],
     "app-shell.top-header.back": [],
@@ -21,10 +25,14 @@
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
     "app-shell.top-header.sound-effects": [],
-    "app-update.notice.new-version": [],
+    "app-update.notice.new-version": [
+      "crmName"
+    ],
     "app-update.notice.reload": [],
     "app-update.notice.save-first": [],
-    "app-update.route-error.loading-new-version": [],
+    "app-update.route-error.loading-new-version": [
+      "crmName"
+    ],
     "app-update.route-error.unable-to-display": [],
     "app.dev-site-banner": [],
     "approval-queue.approval-queue.approvals": [],
@@ -226,7 +234,9 @@
     "beo.import.confirm": [],
     "beo.import.contacts": [],
     "beo.import.contacts-go-to-notes": [],
-    "beo.import.create-event": [],
+    "beo.import.create-event": [
+      "crmName"
+    ],
     "beo.import.deleted-records": [],
     "beo.import.description": [],
     "beo.import.drinks": [],
@@ -330,7 +340,9 @@
     "canva-designs.form.tab": [],
     "canva-designs.form.title": [],
     "canva-designs.form.title.placeholder": [],
-    "canva-designs.remove.body": [],
+    "canva-designs.remove.body": [
+      "crmName"
+    ],
     "canva-designs.remove.confirm": [],
     "canva-designs.remove.title": [],
     "canva-designs.title": [],
@@ -655,7 +667,9 @@
     "documents.library.made-beos": [
       "count"
     ],
-    "documents.library.made-note": [],
+    "documents.library.made-note": [
+      "crmName"
+    ],
     "documents.library.made-proposals": [
       "count"
     ],
@@ -977,7 +991,9 @@
     "event-history.filter-menu": [],
     "event-history.filter-payments": [],
     "event-history.filter-staffing": [],
-    "event-history.flowbase": [],
+    "event-history.flowbase": [
+      "crmName"
+    ],
     "event-history.no": [],
     "event-history.on": [
       "change",
@@ -1813,6 +1829,7 @@
     "help.page.manage-guides": [],
     "help.page.title": [],
     "help.page.version": [
+      "crmName",
       "version"
     ],
     "help.pick.cancel": [],
@@ -2852,7 +2869,9 @@
     "lead-detail.history.automatic": [],
     "lead-detail.history.changed": [],
     "lead-detail.history.changes": [],
-    "lead-detail.history.flowbase": [],
+    "lead-detail.history.flowbase": [
+      "crmName"
+    ],
     "lead-detail.history.no": [],
     "lead-detail.history.none": [],
     "lead-detail.history.older-changes": [],
@@ -3309,7 +3328,9 @@
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
-    "notes.history.flowbase": [],
+    "notes.history.flowbase": [
+      "crmName"
+    ],
     "notes.history.kind.create": [],
     "notes.history.kind.restore": [
       "at"
@@ -4355,7 +4376,9 @@
     "settings.analytics.collection.switch": [],
     "settings.analytics.collection.title": [],
     "settings.analytics.collection.waiting": [],
-    "settings.analytics.confirm-off.body": [],
+    "settings.analytics.confirm-off.body": [
+      "crmName"
+    ],
     "settings.analytics.confirm-off.confirm": [],
     "settings.analytics.confirm-off.title": [],
     "settings.analytics.detail-only": [
@@ -4406,7 +4429,9 @@
     "settings.animations.switch": [],
     "settings.animations.title": [],
     "settings.appearance.dark": [],
-    "settings.appearance.hint": [],
+    "settings.appearance.hint": [
+      "crmName"
+    ],
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
@@ -4467,10 +4492,14 @@
     "settings.calendar-feed.copy-failed": [],
     "settings.calendar-feed.get-address": [],
     "settings.calendar-feed.how-to": [],
-    "settings.calendar-feed.intro": [],
+    "settings.calendar-feed.intro": [
+      "crmName"
+    ],
     "settings.calendar-feed.made": [],
     "settings.calendar-feed.new-address": [],
-    "settings.calendar-feed.refresh": [],
+    "settings.calendar-feed.refresh": [
+      "crmName"
+    ],
     "settings.calendar-feed.replace-body": [],
     "settings.calendar-feed.replace-confirm": [],
     "settings.calendar-feed.replace-title": [],
@@ -4485,6 +4514,7 @@
     "settings.company-settings.company-name": [],
     "settings.company-settings.company-phone": [],
     "settings.company-settings.company-profile": [],
+    "settings.company-settings.crm-name": [],
     "settings.company-settings.e-g-sales-sales-phone": [],
     "settings.company-settings.invoices": [],
     "settings.company-settings.logo": [],
@@ -4505,7 +4535,9 @@
     "settings.connections.docusign.step-2": [],
     "settings.connections.docusign.step-3": [],
     "settings.connections.docusign.step-4": [],
-    "settings.connections.eventbrite.about": [],
+    "settings.connections.eventbrite.about": [
+      "crmName"
+    ],
     "settings.connections.eventbrite.name": [],
     "settings.connections.eventbrite.step-1": [],
     "settings.connections.eventbrite.step-2": [],
@@ -4545,7 +4577,9 @@
     "settings.connections.show-setup-steps": [],
     "settings.connections.square.about": [],
     "settings.connections.square.name": [],
-    "settings.connections.square.step-1": [],
+    "settings.connections.square.step-1": [
+      "crmName"
+    ],
     "settings.connections.square.step-2": [],
     "settings.connections.square.step-3": [],
     "settings.connections.square.step-4": [],
@@ -4656,14 +4690,22 @@
     "settings.events.title": [],
     "settings.fields-grid.reset": [],
     "settings.google-calendar.connect": [],
-    "settings.google-calendar.connected": [],
+    "settings.google-calendar.connected": [
+      "crmName"
+    ],
     "settings.google-calendar.disconnect": [],
     "settings.google-calendar.last-synced": [],
-    "settings.google-calendar.needs-reconnect": [],
-    "settings.google-calendar.not-connected": [],
+    "settings.google-calendar.needs-reconnect": [
+      "crmName"
+    ],
+    "settings.google-calendar.not-connected": [
+      "crmName"
+    ],
     "settings.google-calendar.reconnect": [],
     "settings.google-calendar.result-cancelled": [],
-    "settings.google-calendar.result-connected": [],
+    "settings.google-calendar.result-connected": [
+      "crmName"
+    ],
     "settings.google-calendar.result-failed": [],
     "settings.google-calendar.title": [],
     "settings.history.title": [],
@@ -4700,8 +4742,12 @@
     "settings.settings-history.recent-changes": [],
     "settings.settings-history.search.placeholder": [],
     "settings.settings-page.email-settings": [],
-    "settings.settings-page.how-flowbase-works-for-the": [],
-    "settings.settings-page.how-flowbase-works-for-you": [],
+    "settings.settings-page.how-flowbase-works-for-the": [
+      "crmName"
+    ],
+    "settings.settings-page.how-flowbase-works-for-you": [
+      "crmName"
+    ],
     "settings.settings-page.settings": [],
     "settings.skills.add-category": [],
     "settings.skills.add-skill": [],
@@ -5067,7 +5113,9 @@
     "staff.staff-form.sms-consent": [],
     "staff.staff-form.status": [],
     "staff.staff-notes.notes": [],
-    "staff.staff-profile.no-account": [],
+    "staff.staff-profile.no-account": [
+      "crmName"
+    ],
     "staff.staff-profile.positions": [],
     "staff.staff-profile.staff-profile": [],
     "staff.staff-profile.texts-off": [],
@@ -5976,7 +6024,9 @@
     "templates.versions.used": [
       "count"
     ],
-    "time-tracking.time-reports.active-time-in-flowbase-per": [],
+    "time-tracking.time-reports.active-time-in-flowbase-per": [
+      "crmName"
+    ],
     "time-tracking.time-reports.all-users": [],
     "time-tracking.time-reports.and": [],
     "time-tracking.time-reports.by-date": [],
@@ -6037,7 +6087,9 @@
     "time-tracking.time-reports.time-by-person": [],
     "time-tracking.time-reports.time-tracking": [],
     "time-tracking.time-reports.to": [],
-    "time-tracking.time-reports.your-own-active-time-in": [],
+    "time-tracking.time-reports.your-own-active-time-in": [
+      "crmName"
+    ],
     "time-tracking.time-tracking-settings.everyone-else-sees-only-their": [],
     "time-tracking.time-tracking-settings.reports": [],
     "time-tracking.time-tracking-settings.time-is-credited-to-the": [],
@@ -6053,6 +6105,7 @@
     ],
     "update-note.update-note.see": [],
     "update-note.update-note.title": [
+      "crmName",
       "version"
     ],
     "usage.usage-page.current-usage": [],

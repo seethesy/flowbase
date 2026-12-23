@@ -40,7 +40,7 @@ export const copyProblems = {
   gone: "This BEO was deleted, or you can no longer open it.",
   incomplete: "Part of this BEO couldn't be downloaded, so it isn't saved. Try again.",
   full: "This device is out of space, so the BEO isn't saved. Free some space, then try again.",
-  storage: "This browser doesn't let Flowbase save files on this device.",
+  storage: "This browser doesn't let the app save files on this device.",
 } as const;
 export type CopyProblem = keyof typeof copyProblems;
 export class CopyError extends Error {
