@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "At a glance shows the client in one place: the name, with a phone number to call and an email address to write to.", "area": "Leads", "keys": ["FLOW-1029"] },
+  { "kind": "New", "text": "The lead page is laid out anew: At a glance on top, then Notes and the Communication Log beside Details and Proposals. A lead and its event now share one name.", "area": "Leads", "link": "/leads", "keys": ["FLOW-1030"] },
+  { "kind": "Improved", "text": "A lead's Proposals list shows each proposal's salesperson and budget, which one is Active, and Make Active for the others.", "area": "Leads", "keys": ["FLOW-1031"] },
+  { "kind": "New", "text": "Create Proposal starts a lead's proposal from scratch, from a template, as a copy of another proposal, or from a PDF or Word file.", "area": "Leads", "keys": ["FLOW-1032"] },
+  { "kind": "Improved", "text": "The Communication Log's form is always open, with a follow-up ready for tomorrow at a time you pick. Each entry shows if its follow-up is due, overdue or done.", "area": "Leads", "keys": ["FLOW-1033"] }
+]
