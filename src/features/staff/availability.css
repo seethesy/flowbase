@@ -1,4 +1,34 @@
 /* Availability card and its dialogs. */
+/* In a page grid cell its card fills, the card's wrapper passes the fill on
+   like a plain one, so the card reaches the bottom of its row and ends level
+   with the card beside it. */
+:is(.page-grid-block, .layout-block-frame):not([data-fill="false"]) .availability-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+:is(.page-grid-block, .layout-block-frame):not([data-fill="false"]) .availability-card > .panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  margin-bottom: 0;
+}
+/* In a row set shorter than its content the card keeps the row's height and
+   scrolls under its heading, like a card alone in its cell. */
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]):has(> .availability-card:only-child) {
+  overflow: visible;
+}
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child,
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel,
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel > div:not([class]):last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel,
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel > div:not([class]):last-child {
+  overflow: auto;
+}
 .availability-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 /* Usual week and Unavailable sit side by side only when each gets room for its
    table; a narrower card stacks them, and a table that still doesn't fit
@@ -8,7 +38,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
   gap: var(--space-4);
 }
-.availability-columns > * { min-width: 0; overflow-x: auto; }
+/* Each column holds its table's hidden "Actions" heading too (it is absolutely
+   placed), so it scrolls with the table instead of widening the page. */
+.availability-columns > * { position: relative; min-width: 0; overflow-x: auto; }
 .availability-columns h4 { margin: 0 0 6px; font-size: 0.85rem; }
 .availability-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 .availability-table th {

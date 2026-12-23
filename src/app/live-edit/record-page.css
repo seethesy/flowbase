@@ -27,6 +27,8 @@
 @container (max-width: 680px) {
   .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
   .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row > :not(.layout-line-guides) { grid-column: 1 !important; }
+  /* A fixed row's cells, one under another, don't fit its height: it grows. */
+  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row[data-fixed] { height: auto !important; grid-template-rows: none !important; }
   .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .layout-line-guides > .layout-col-labels { display: none; }
 }
 /* A card's own edit form (card edit): Cancel and Save under it. */

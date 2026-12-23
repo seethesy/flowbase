@@ -4,6 +4,7 @@ import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -20,25 +21,6 @@ const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
 const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
 const box = async (locator: Locator) => (await locator.boundingBox())!;
-
-// No sideways scroll: the page is exactly the screen's width. A failure names
-// the elements that stick out past the right edge (outside any scroll box).
-async function expectScreenWide(page: Page) {
-  const { width, wider } = await page.evaluate(() => {
-    const screen = document.documentElement.clientWidth;
-    const clipped = (element: Element) => {
-      for (let parent = element.parentElement; parent; parent = parent.parentElement)
-        if (getComputedStyle(parent).overflowX !== "visible") return true;
-      return false;
-    };
-    const wider = [...document.querySelectorAll("body *")]
-      .filter((element) => element.getBoundingClientRect().right > screen + 1 && !clipped(element))
-      .slice(0, 8)
-      .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} (${Math.round(element.getBoundingClientRect().right)}px)`);
-    return { width: document.documentElement.scrollWidth, wider };
-  });
-  expect(width, `wider than the screen: ${wider.join(", ")}`).toBe(phone.width);
-}
 
 // No value breaks inside a word. A word split over two lines
 // has two boxes.

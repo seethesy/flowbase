@@ -277,11 +277,12 @@ export const gridSchema = z
   .strict();
 // Version 8: a row's cells merged down into the rows below. Absent
 // when a row has none, so a version 7 grid is a version 8 grid as it is.
+// A row may also be `fixed`: exactly its height, its cells scrolling.
 const downSchema = z.object({ x: z.number().int().min(0).max(100), w: z.number().int().min(1).max(100), h: z.number().int().min(2).max(100) }).strict();
 export const gridSchemaV8 = z
   .object({
     rows: z
-      .object({ ...lineShape, stacks: stackSchema.array().max(100).default([]), downs: downSchema.array().max(100).optional() })
+      .object({ ...lineShape, stacks: stackSchema.array().max(100).default([]), downs: downSchema.array().max(100).optional(), fixed: z.literal(true).optional() })
       .strict()
       .array()
       .max(100),

@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, typ
 import {
   coveredSpans,
   gridTemplate,
+  lineFixed,
   linePixels,
   slotOf,
   sameSlot,
@@ -19,8 +20,10 @@ import {
 // element stretches to the row's height, so a row that grows
 // stretches every element in it, and a stack's sub-rows share the extra
 // space (on a record page a card in a column keeps its own height instead,
-// see record-columns.ts). The caller renders each element (and, in edit mode, each empty cell
-// and each line's guides).
+// see record-columns.ts). A row an Admin set shorter than its content (its
+// `fixed`) is exactly its height instead: its elements are as tall as the row
+// and what doesn't fit scrolls inside them (`data-fixed`). The caller renders
+// each element (and, in edit mode, each empty cell and each line's guides).
 //
 // A cell merged down sits in its top row, placed over the rows it
 // spans (absolutely, in its grid area, so it never makes its own row taller):
@@ -147,17 +150,21 @@ export function GridLayout<I extends GridItem>({
     }
     return out;
   };
+  // A fixed row whose elements are all folded shrinks to them like any other.
+  const fixedHere = (ref: LineRef) => lineFixed(grid, ref) && !collapsed?.(ref);
   const lineStyle = (line: GridLine, ref: LineRef): CSSProperties => ({
     gridTemplateColumns: gridTemplate(line.cols),
     columnGap: colGap,
-    minHeight: collapsed?.(ref) ? undefined : Math.max(linePixels(line), reservedHeight?.(ref) ?? 0),
+    ...(fixedHere(ref)
+      ? { height: linePixels(line), gridTemplateRows: "minmax(0, 1fr)" }
+      : { minHeight: collapsed?.(ref) ? undefined : Math.max(linePixels(line), reservedHeight?.(ref) ?? 0) }),
   });
   return (
     <div ref={setRoot} className={className} style={{ rowGap }} data-merged-down={downs.any ? "true" : undefined} {...rootProps}>
       {grid.rows.map((row, y) => {
         const ref: LineRef = { y };
         return (
-          <div key={`row-${y}`} className="grid-line grid-row" data-row={y} style={lineStyle(row, ref)}>
+          <div key={`row-${y}`} className="grid-line grid-row" data-row={y} data-fixed={fixedHere(ref) ? "true" : undefined} style={lineStyle(row, ref)}>
             {cells(row, ref, row.stacks, (stack) => (
               <div
                 key={`stack-${stack.x}`}
@@ -195,13 +202,14 @@ export function GridLayout<I extends GridItem>({
 
 // How a placed element sizes in its cell: it stretches to fill it,
 // unless "Fill the whole space" is off (then its line's set height at least)
-// or it is folded (just its header; the rest of the cell stays empty).
+// or it is folded (just its header; the rest of the cell stays empty). In a
+// fixed row every open element is exactly the row's height.
 // `fillDefault` is what an element without its own setting does: Settings
 // pages' cards don't fill, nor do a record page's cards in a
 // column (blockFillDefault); every other page's do.
 export function fillStyle(item: { fill?: boolean }, grid: PageGridSpec, slot: LineRef, folded: boolean, fillDefault = true) {
   if (folded) return { alignSelf: "start" } as const;
-  if (item.fill ?? fillDefault) return { alignSelf: "stretch" } as const;
+  if ((item.fill ?? fillDefault) || lineFixed(grid, slot)) return { alignSelf: "stretch" } as const;
   const row = grid.rows[slot.y];
   const line = slot.at !== undefined && slot.sub !== undefined ? row?.stacks.find((s) => s.x === slot.at)?.rows[slot.sub] : row;
   return { alignSelf: "start", minHeight: line ? linePixels(line) : undefined } as const;

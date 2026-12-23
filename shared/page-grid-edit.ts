@@ -10,6 +10,7 @@ import {
   covers,
   getLine,
   inStack,
+  lineFixed,
   lineOf,
   MAX_GRID_COLUMNS,
   MAX_GRID_ROWS,
@@ -84,6 +85,38 @@ export function withLine(grid: PageGridSpec, ref: LineRef, change: (line: GridLi
     }),
   };
 }
+
+// A row without its `fixed` mark: its height is a minimum again.
+export function growingRow(row: GridRow): GridRow {
+  if (!row.fixed) return row;
+  const next = { ...row };
+  delete next.fixed;
+  return next;
+}
+// A line's height set by hand. `content`, the height its content needs
+// (measured on screen), is given for a page's rows: a row set shorter than
+// that is `fixed`, exactly that tall with its cards scrolling inside, and one
+// set at least that tall grows with its content again. A row that holds a
+// stack, and a stack's row, always grow. Without `content` (a card's own
+// grid) the row keeps the rule it had.
+function withHeight(grid: PageGridSpec, ref: LineRef, height: number, content?: number): PageGridSpec {
+  const next = withLine(grid, ref, (l) => ({ ...l, height }));
+  if (content === undefined || inStack(ref)) return next;
+  return {
+    rows: next.rows.map((row, y) => {
+      if (y !== ref.y) return row;
+      const growing = growingRow(row);
+      return height < content && !row.stacks.length ? { ...growing, fixed: true as const } : growing;
+    }),
+  };
+}
+// What the editor says after a line's height is set by hand.
+const heightMessage = (grid: PageGridSpec, ref: LineRef) => {
+  const line = getLine(grid, ref)!;
+  return lineFixed(grid, ref)
+    ? `${capital(lineName(ref))} is ${line.height} px tall, shorter than its content, which scrolls inside it; the other rows keep theirs.`
+    : `${capital(lineName(ref))} is ${line.height} px tall; the other rows keep theirs.`;
+};
 
 // The cells and merged areas of a line, left to right. A row's stacks are
 // not slots of the row: their sub-rows' slots are.
@@ -776,7 +809,7 @@ export function fitAllRows<D extends GridDoc>(
       if (need > have && heights[last] !== undefined) heights[last] = clampRow(heights[last] + need - have);
     }));
   const rows = doc.grid.rows.map((row, y) => ({
-    ...row,
+    ...growingRow(row),
     height: heights[y],
     stacks: row.stacks.map((stack) => ({ ...stack, rows: stack.rows.map((line, sub) => ({ ...line, height: clampRow(content({ y, at: stack.x, sub })) })) })),
   }));
@@ -879,16 +912,17 @@ export function removeRow<D extends GridDoc>(doc: D, scope: RowScope, index: num
 
 // A line's height in px, exactly (refused outside 40–2000 px), or
 // clamped to the range (dragging an edge).
-export function setLineHeight<D extends GridDoc>(doc: D, ref: LineRef, value: number): GridResult<D> {
+export function setLineHeight<D extends GridDoc>(doc: D, ref: LineRef, value: number, content?: number): GridResult<D> {
   const line = getLine(doc.grid, ref);
   if (!line) return refuse("That row isn't on the grid.");
   const target = Math.round(value);
   if (target < MIN_ROW) return refuse(`${capital(lineName(ref))} can't be under ${MIN_ROW} px.`);
   if (target > MAX_ROW) return refuse(`${capital(lineName(ref))} can't be over ${MAX_ROW} px.`);
+  const grid = withHeight(doc.grid, ref, target, content);
   return {
     ok: true,
-    doc: withBlocks(doc, doc.blocks, withLine(doc.grid, ref, (l) => ({ ...l, height: target }))),
-    outcome: { message: `${capital(lineName(ref))} is ${target} px tall; the other rows keep theirs.`, moves: [], highlight: [] },
+    doc: withBlocks(doc, doc.blocks, grid),
+    outcome: { message: heightMessage(grid, ref), moves: [], highlight: [] },
   };
 }
 // quick actions on a row.
@@ -910,7 +944,8 @@ export function fitLineHeight<D extends GridDoc>(doc: D, ref: LineRef, content: 
   const height = clampRow(content);
   return {
     ok: true,
-    doc: withBlocks(doc, doc.blocks, withLine(doc.grid, ref, (l) => ({ ...l, height }))),
+    // As tall as its content, so it grows with it again.
+    doc: withBlocks(doc, doc.blocks, withHeight(doc.grid, ref, height, height)),
     outcome: { message: `${capital(lineName(ref))} fits its content: ${height} px tall.`, moves: [], highlight: [] },
   };
 }
@@ -935,8 +970,10 @@ export function duplicateRow<D extends GridDoc>(doc: D, y: number): GridResult<D
     outcome: { message: `Row ${y + 2} copies row ${y + 1}'s height and columns, with empty cells.`, moves: [], highlight: [{ y: y + 1, x: 0, w: copy.cols.length }] },
   };
 }
-export const resizeLine = <D extends GridDoc>(doc: D, ref: LineRef, value: number): D =>
-  withBlocks(doc, doc.blocks, withLine(doc.grid, ref, (l) => ({ ...l, height: clampRow(value) })));
+export const resizeLine = <D extends GridDoc>(doc: D, ref: LineRef, value: number, content?: number): D =>
+  withBlocks(doc, doc.blocks, withHeight(doc.grid, ref, clampRow(value), content));
+// What the editor says about a line's height after an edge is dragged.
+export const resizedMessage = (doc: GridDoc, ref: LineRef) => heightMessage(doc.grid, ref);
 // One column of a line to an exact share; the line's others scale to fit.
 export function setColumnShare<D extends GridDoc>(doc: D, ref: LineRef, index: number, value: number): GridResult<D> {
   const line = getLine(doc.grid, ref);
@@ -971,7 +1008,7 @@ export function splitIntoStack<D extends GridDoc>(doc: D, slot: Slot, count = 2,
   const height = clampRow(row.height / count);
   const stack: GridStack = { x: slot.x, w: slot.w, rows: Array.from({ length: count }, () => newLine([SHARE_TOTAL], height)) };
   const grid: PageGridSpec = {
-    rows: doc.grid.rows.map((r, y) => (y === slot.y ? { ...r, stacks: [...r.stacks, stack].sort((a, b) => a.x - b.x) } : r)),
+    rows: doc.grid.rows.map((r, y) => (y === slot.y ? { ...growingRow(r), stacks: [...r.stacks, stack].sort((a, b) => a.x - b.x) } : r)),
   };
   const first: Slot = { y: slot.y, at: slot.x, sub: 0, x: 0, w: 1 };
   const blocks = doc.blocks.map((block) => (all.includes(block) ? place(block, first) : block));
