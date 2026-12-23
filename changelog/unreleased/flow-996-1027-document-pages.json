@@ -1,6 +1,7 @@
 [
   { "kind": "Improved", "text": "A BEO's page now shows the key facts, the document and the change log one under another, with Edit, Open PDF, Print and Make available offline on the document.", "area": "Events", "link": "/events/beos", "keys": ["FLOW-996"] },
   { "kind": "Improved", "text": "A proposal's page now shows the key facts, its notes and the document one under another, with Edit, Open PDF and Print on the document.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-997"] },
+  { "kind": "New", "text": "History on a proposal's row, on the lead and the event, lists every version with its files and what changed.", "area": "Leads", "link": "/leads", "keys": ["FLOW-997", "FLOW-1025", "FLOW-1026"] },
   { "kind": "Improved", "text": "You can keep clicking, typing and scrolling while a Word proposal or document loads, and one that can't be shown says why and lets you try again.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-998"] },
   { "kind": "Improved", "text": "The last two proposals you opened stay loaded, so going back to one shows it at once.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-1027"] }
 ]

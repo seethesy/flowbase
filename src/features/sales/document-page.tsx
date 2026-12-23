@@ -155,13 +155,13 @@ export type ChangeLogEntry = { id: string; at: string; who: string | null; text:
 
 const ENTRIES_SHOWN = 5;
 
-// The Change log: newest first, when and who, with the latest few open and Show
-// more for the rest.
-export function ChangeLogCard({ entries }: { entries: ChangeLogEntry[] }) {
+// A record's changes, newest first, with when and who: the latest few open, and
+// Show more for the rest.
+export function ChangeLog({ entries }: { entries: ChangeLogEntry[] }) {
   const [all, setAll] = useState(false);
   const sorted = [...entries].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return (
-    <Section title={<T id="document-page.change-log.title">Change log</T>}>
+    <>
       {sorted.length ? (
         <ul className="document-change-log" aria-label="Change log">
           {sorted.slice(0, all ? undefined : ENTRIES_SHOWN).map((entry) => (
@@ -174,6 +174,14 @@ export function ChangeLogCard({ entries }: { entries: ChangeLogEntry[] }) {
       ) : <p className="muted"><T id="document-page.change-log.empty">No changes yet.</T></p>}
       <LoadMore list={{ hasMore: !all && sorted.length > ENTRIES_SHOWN, loadingMore: false, loadMore: () => setAll(true) }}
         label={<T id="document-page.change-log.show-more">Show more</T>} />
+    </>
+  );
+}
+
+export function ChangeLogCard({ entries }: { entries: ChangeLogEntry[] }) {
+  return (
+    <Section title={<T id="document-page.change-log.title">Change log</T>}>
+      <ChangeLog entries={entries} />
     </Section>
   );
 }

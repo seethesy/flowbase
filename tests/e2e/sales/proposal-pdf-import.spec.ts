@@ -73,6 +73,15 @@ test("Edit on an imported PDF opens the proposal editor, and saving keeps the PD
   const saved = second.document as StructuredDocument;
   expect(saved.catering.menuItems.map((item) => item.name)).toEqual(["Mini crab cakes", "Mock spring rolls (vegan)", "Pretend herb chicken"]);
   expect(saved.customSections.map((section) => section.title)).toEqual(["Imported Content"]);
+
+  // The imported PDF is still listed, and opens: History on the proposal's row.
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await page.getByRole("button", { name: "History of Gala proposal" }).click();
+  const list = page.getByRole("dialog", { name: "History of Gala proposal" }).getByRole("list", { name: "Versions" });
+  await expect(list).toContainText("Version 2 (current)");
+  const imported = list.getByRole("link", { name: "Gala signed.pdf" });
+  const href = await imported.getAttribute("href");
+  expect(await page.evaluate(async (url) => (await (await fetch(url!)).text()).slice(0, 4), href)).toBe("%PDF");
 });
 
 test("opening an imported proposal to read it, and leaving, saves and logs nothing", async ({ page }) => {

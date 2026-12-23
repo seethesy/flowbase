@@ -3563,6 +3563,30 @@
       "number"
     ],
     "proposal-editor.word.read-only": [],
+    "proposal-history.change-log": [],
+    "proposal-history.changed-in": [
+      "number"
+    ],
+    "proposal-history.close": [],
+    "proposal-history.created-in": [
+      "status"
+    ],
+    "proposal-history.current": [],
+    "proposal-history.no-versions": [],
+    "proposal-history.open": [],
+    "proposal-history.sent": [
+      "date",
+      "method"
+    ],
+    "proposal-history.someone": [],
+    "proposal-history.status": [],
+    "proposal-history.title": [
+      "title"
+    ],
+    "proposal-history.version": [
+      "number"
+    ],
+    "proposal-history.versions": [],
     "proposal-more.review.heading": [],
     "proposal-more.review.hint": [],
     "proposal-page.back": [],

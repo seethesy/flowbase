@@ -22,12 +22,13 @@ import {
 import { proposalsApi } from "../../services/proposals";
 import { DeleteProposalButton } from "../sales/delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
+import { ProposalHistoryButton } from "../sales/proposal-history";
 import { useUploadError } from "../common/upload-error";
 import "./event-proposals.css";
 import { T } from "../../app/copy";
 
 // The event page's Proposals card: the proposals of the event's lead,
-// read-only. Each row shows its status, total, salesperson and current version
+// read-only. Each row shows its total, salesperson and current version, has History,
 // and opens the proposal's own page (/proposals/<id>); Open proposal opens the
 // lead's proposal in the editor, from the lead. Proposals are added, made
 // active and deleted on the lead's page. The event's own signed contracts and
@@ -127,7 +128,7 @@ export function ProposalRow({
   onOpen: () => void;
   onDeleted: () => void;
   onActivated: () => void;
-  // Total only: no Make active, New from template or Delete.
+  // Read only: no Make active, New from template or Delete.
   readOnly?: boolean;
 }) {
   const canWrite = usePermissions().can("proposals.write") && !readOnly;
@@ -151,6 +152,8 @@ export function ProposalRow({
       {/* a generated draft not ready to send, in grey. */}
       {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
       {!readOnly && <MakeActiveButton proposal={proposal} onChanged={onActivated} />}
+      {/* its versions with their files, and its change log. */}
+      <ProposalHistoryButton proposal={proposal} />
       {/* a new version from the default proposal template. */}
       {canWrite && takesNewVersions(proposal.leadStatus) && (
         <Button variant="ghost" asChild>
