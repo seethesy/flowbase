@@ -3,7 +3,6 @@ import { strFromU8, unzipSync } from "fflate";
 import { expect, test, type Page } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { browserDb, seedRecords } from "../database";
-import { choose } from "../dropdown";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -55,22 +54,25 @@ test("empty sections are on none of the BEO page, the print view, Print, Open PD
   await expectPdfPrinted(page);
   expect(await pdfHeadings(await blobBytes(page, (await page.locator("iframe.print-pdf-frame").getAttribute("src"))!))).toEqual(printed);
 
-  const more = page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true });
-  const [pdf] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), choose(more, { label: "Download PDF" })]);
-  expect(await pdfHeadings(await readFile((await pdf.path())!))).toEqual(printed);
-  const [word] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), choose(more, { label: "Download Word" })]);
-  const xml = strFromU8(unzipSync(await readFile((await word.path())!))["word/document.xml"]);
-  expect(beoHeadings.filter((heading) => xml.includes(`>${heading}`))).toEqual(printed);
-
   // The BEO page with the page editor open.
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-page-header="beo.detail"] .page-header-right'));
-  await expectNoCrowding(card.locator(".document-card-actions"));
+  await expectNoCrowding(card.locator(".section-heading").first());
   await cancelEditing(page);
 
-  // The print view is the page's document, line for line.
+  // The print view is the page's document, line for line, and so are its files.
   await page.goto(`/#/print/events/${fallGala().id}/beo`);
-  expect(await drawnLines(page.locator(".offline-page"))).toEqual(lines);
+  const view = page.locator(".offline-page");
+  expect(await drawnLines(view)).toEqual(lines);
+  const menu = view.locator(".download-menu");
+  const download = async (format: string) => {
+    await menu.getByLabel("Download BEO Fall gala", { exact: true }).click();
+    const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), menu.getByRole("button", { name: format }).click()]);
+    return readFile((await file.path())!);
+  };
+  expect(await pdfHeadings(await download("PDF"))).toEqual(printed);
+  const xml = strFromU8(unzipSync(await download("Word (.docx)"))["word/document.xml"]);
+  expect(beoHeadings.filter((heading) => xml.includes(`>${heading}`))).toEqual(printed);
 });
 
 test("the BEO editor shows every section, the empty ones marked as not printing until they have something", async ({ page, isMobile }) => {
