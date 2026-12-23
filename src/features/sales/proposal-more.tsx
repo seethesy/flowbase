@@ -1,68 +1,33 @@
 import { useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";
-import { T, useCopy } from "../../app/copy";
+import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import type { MoreItem } from "../../components/shared/record-header";
 import { uploadProposalVersion } from "../../services/proposals";
-import { downloadProposal } from "../documents/export/proposal-export";
 import { DeleteProposalDialog } from "./delete-proposal";
 
-// The proposal page's More menu. By the record header rule it lists Print, Download, Upload new version, New from
-// template and Delete, last. An action the proposal can't take yet is
-// listed greyed out, with the reason as its tooltip; one the viewer
-// may never take is left out.
-export const proposalMoreActions = ["print", "download", "upload", "new-from-template", "delete"] as const;
-type MoreAction = (typeof proposalMoreActions)[number];
-
+// The proposal page's More menu: Upload new version, greyed out with the reason
+// while the lead is Lost, and Delete. One the viewer may never use is left out.
 type ProposalMoreContext = {
-  eventTitle: string;
-  // The page's Print: it waits for the PDF, busy meanwhile.
-  print: { busy: boolean; start: () => void };
   run: (change: () => Promise<ProposalDetail>) => Promise<boolean>;
   onDeleted: () => void;
-  setError: (message: string) => void;
 };
 
-// Called with the page's other hooks; the function it returns gives the
-// loaded proposal's More items and the dialogs they open (`extra`, rendered
-// beside More).
+// Called with the page's other hooks; the function it returns gives the loaded
+// proposal's More items, `extra` (the file picker and the Delete dialog, rendered
+// beside More) and `upload`, which opens the file picker for another button too.
 export function useProposalMore() {
   const { can } = usePermissions();
-  const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [deleting, setDeleting] = useState(false);
-  // Why a greyed-out item can't be chosen yet, as its tooltip.
-  const why = {
-    noVersion: useCopy("proposal-more.why.no-version", "There's no version yet. Edit the document or upload one first."),
-  };
-  return (p: ProposalDetail, { eventTitle, print, run, onDeleted, setError }: ProposalMoreContext): { items: MoreItem[]; extra: ReactNode } => {
-    const canWrite = can("proposals.write");
-    const current = p.versions.find((version) => version.current);
-    const mayUpload = takesNewVersions(p.leadStatus);
-
-    const act = (action: MoreAction) => {
-      if (action === "print") return print.start();
-      if (action === "upload") {
-        if (!mayUpload) return setError(lostLeadRefusal);
-        return fileInput.current?.click();
-      }
-      if (action === "download" && current)
-        return void downloadProposal({ eventTitle, version: current.number, docx: current.docx, pdf: current.pdf }, "pdf").catch((cause: Error) => setError(cause.message));
-      if (action === "new-from-template") return navigate(`/proposals/${p.id}/edit?new=template`);
-      if (action === "delete") return setDeleting(true);
-    };
-
-    const options: (Omit<MoreItem, "onSelect" | "id"> & { id: MoreAction; shown: boolean })[] = [
-      { id: "print", text: "Print", shown: true, disabled: !current || print.busy, hint: current ? undefined : why.noVersion, label: <T id="proposal-page.header.print">Print</T> },
-      { id: "download", text: "Download", shown: true, disabled: !current, hint: why.noVersion, label: <T id="proposal-page.toolbar.download">Download</T> },
-      { id: "upload", text: "Upload new version", shown: canWrite, disabled: !mayUpload, hint: lostLeadRefusal, label: <T id="proposal-page.toolbar.upload-new-version">Upload new version</T> },
-      { id: "new-from-template", text: "New from template", shown: canWrite, disabled: !mayUpload, hint: lostLeadRefusal, label: <T id="proposal-page.toolbar.new-from-template">New from template</T> },
-      { id: "delete", text: "Delete", kind: "destructive", shown: p.canDelete, label: <T id="proposals.delete.button">Delete</T> },
-    ];
-    const items = options.filter((option) => option.shown).map((option): MoreItem => ({
-      id: option.id, label: option.label, text: option.text, kind: option.kind, disabled: option.disabled, hint: option.hint, onSelect: () => act(option.id),
-    }));
+  return (p: ProposalDetail, { run, onDeleted }: ProposalMoreContext): { items: MoreItem[]; extra: ReactNode; upload: () => void } => {
+    const upload = () => fileInput.current?.click();
+    const items: MoreItem[] = [];
+    if (can("proposals.write"))
+      items.push({ id: "upload", text: "Upload new version", disabled: !takesNewVersions(p.leadStatus), hint: lostLeadRefusal,
+        label: <T id="proposal-page.toolbar.upload-new-version">Upload new version</T>, onSelect: upload });
+    if (p.canDelete)
+      items.push({ id: "delete", text: "Delete", kind: "destructive", label: <T id="proposals.delete.button">Delete</T>, onSelect: () => setDeleting(true) });
     const extra = <>
       <input ref={fileInput} type="file" multiple hidden aria-label="Upload version (.docx or PDF)"
         accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
@@ -73,6 +38,6 @@ export function useProposalMore() {
         }} />
       {deleting && <DeleteProposalDialog proposal={p} onClose={() => setDeleting(false)} onDeleted={onDeleted} />}
     </>;
-    return { items, extra };
+    return { items, extra, upload };
   };
 }

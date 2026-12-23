@@ -904,7 +904,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
       .toEqual({ "Gala dinner": false, "Gala cocktails": true, Brunch: true });
     expect(rows[0]).not.toHaveProperty("eventProposalCount");
   });
-  // Save on the proposal page's Edit fields.
+  // A version made from priced lines (POST /generate).
   const line = (id: string, name: string, quantity: number | null, unitPriceCents: number | null) =>
     ({ id, kind: "menu", section: "Mains", name, notes: "", quantity, unitPriceCents });
   it("saves priced lines as a new version from the template, with the totals and a pricing table", async () => {

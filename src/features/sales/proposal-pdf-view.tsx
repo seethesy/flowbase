@@ -12,7 +12,8 @@ import { proposalExport } from "../documents/export/proposal-export";
 export type ProposalPdf = { blob: Blob; url: string; fileName: string };
 
 // The version's PDF, fetched (or made) once per version. The blob URL backs the
-// Open button and the view, and is released when the version changes.
+// Open button and the view, and is released when the version changes. `ready`
+// answers with it, however early it is asked.
 export function useProposalPdf(eventTitle: string, version: ProposalVersion | undefined) {
   const [state, setState] = useState<{ versionId: string; pdf?: ProposalPdf; error?: string } | null>(null);
   const versionId = version?.id;
@@ -40,7 +41,15 @@ export function useProposalPdf(eventTitle: string, version: ProposalVersion | un
     };
   }, [versionId, eventTitle]);
   const mine = state?.versionId === versionId ? state : null;
-  return { pdf: mine?.pdf ?? null, error: mine?.error ?? "", loading: Boolean(versionId) && !mine?.pdf && !mine?.error };
+  const waiting = useRef<{ resolve: (pdf: ProposalPdf) => void; reject: (cause: Error) => void }[]>([]);
+  useEffect(() => {
+    if (mine?.pdf) for (const one of waiting.current.splice(0)) one.resolve(mine.pdf);
+    else if (mine?.error) for (const one of waiting.current.splice(0)) one.reject(new Error(mine.error));
+  }, [mine]);
+  const ready = () => mine?.pdf ? Promise.resolve(mine.pdf)
+    : mine?.error ? Promise.reject(new Error(mine.error))
+    : new Promise<ProposalPdf>((resolve, reject) => waiting.current.push({ resolve, reject }));
+  return { pdf: mine?.pdf ?? null, error: mine?.error ?? "", loading: Boolean(versionId) && !mine?.pdf && !mine?.error, ready };
 }
 
 // The loading indicator shows until the pages are drawn, not just

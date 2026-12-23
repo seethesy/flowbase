@@ -30,6 +30,9 @@ export const proposalFields: SourceDef = {
     // At a glance tiles on the proposal page (the page fills them in).
     { key: "event", label: "Event", type: "text" },
     { key: "client", label: "Client", type: "text" },
+    { key: "date", label: "Date", type: "text" },
+    { key: "venue", label: "Venue", type: "text" },
+    { key: "guests", label: "Guests", type: "text" },
     { key: "total", label: "Total", type: "money" },
     { key: "beo", label: "BEO", type: "text", read: (actor) => can(actor, "beos.read") },
     { key: "sentAt", label: "Sent", type: "datetime", sortable: true, filterable: true },

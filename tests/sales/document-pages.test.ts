@@ -7,8 +7,8 @@ import { setPolicyHooks } from "../../shared/policy";
 const admin: Actor = { userId: "00000000-0000-4000-8000-000000000611", role: "admin" };
 
 describe("Proposal page", () => {
-  it("starts At a glance with Event, Client, Total, Version and BEO", () => {
-    expect(glanceFields("proposals")).toEqual(["event", "client", "total", "currentVersion", "beo"]);
+  it("starts At a glance with Event, Client, Date, Venue, Guests and BEO", () => {
+    expect(glanceFields("proposals")).toEqual(["event", "client", "date", "venue", "guests", "beo"]);
   });
 });
 
