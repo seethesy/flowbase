@@ -1,6 +1,7 @@
 import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
+import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
 import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
@@ -14,6 +15,7 @@ import { usageReportSchema } from "../../shared/app-usage-reports";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
+import { dashboardCardsSchema } from "../../shared/dashboard-cards";
 import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";
@@ -31,6 +33,7 @@ import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { shortcutsSchema } from "../../shared/shortcuts";
 import {
   clientSchema,
   venueSchema,
@@ -237,6 +240,8 @@ export function responseSchema(
   // A person's own Dashboard arrangement: GET answers with it or null, PUT
   // with what was saved. DELETE answers 204.
   if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
+  // Every card this person can put on it.
+  if (resource === "home" && id === "dashboard-cards") return dashboardCardsSchema;
   // A person's own action bar pin: GET answers with the pinned record or null,
   // PUT with the pinned record. DELETE answers 204.
   if (resource === "home" && id === "action-bar-pin") return savedPinSchema;
@@ -254,7 +259,7 @@ export function responseSchema(
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
-    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : userSchema;
+    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
@@ -294,7 +299,7 @@ export function responseSchema(
           ? z.object({ id: z.string(), restored: z.boolean() }) : documentSchema;
   // Photo galleries.
   if (resource === "photos")
-    return id === "folders" ? (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
+    return id === "folders" ? method === "DELETE" ? z.object({ id: z.string() }) : (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
       : !id ? photoSchema.array()
       : action === "archive" || action === "restore"
         ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
@@ -383,8 +388,8 @@ export function responseSchema(
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // The poster, the Marketing flag and the payment method answer with the event.
-    if (resource === "events" && ["poster", "marketing", "payment-method"].includes(action ?? "")) return eventSchema;
+    // The poster, the guest restrictions, the Marketing flag and the payment method answer with the event.
+    if (resource === "events" && ["poster", "guest-restrictions", "marketing", "payment-method"].includes(action ?? "")) return eventSchema;
     // The event's documents.
     if (resource === "events" && action === "docs") {
       // The Documents menu's "Not created yet" answers with the one document's link.
@@ -643,6 +648,8 @@ export function responseSchema(
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
+    // The Send dialog: its preview, then the invoice as sent.
+    if (action === "send" && method === "GET") return invoiceSendPreviewSchema;
     return !id && method === "GET" ? invoiceSchema.array() : invoiceSchema;
   }
   if (resource === "document-templates") {

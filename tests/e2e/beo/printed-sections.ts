@@ -5,7 +5,7 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 // heading can name the guests ("MENU FOR 64 GUESTS"); here it is MENU.
 
 export const beoHeadings = [
-  "EVENT SUMMARY", "MENU", "DRINKS", "STAFF", "TIMELINE", "RUN OF SHOW", "LAYOUT", "SETUP / DECOR", "CLEANUP CHECKLIST",
+  "GUEST RESTRICTIONS", "EVENT SUMMARY", "MENU", "DRINKS", "STAFF", "TIMELINE", "RUN OF SHOW", "LAYOUT", "SETUP / DECOR", "CLEANUP CHECKLIST",
   "INVENTORY PULL LISTS", "PHOTOS", "ADDITIONAL NOTES",
 ];
 const headingOf = (line: string) => beoHeadings.find((heading) => line === heading || (heading === "MENU" && /^MENU FOR \d+ GUESTS$/.test(line)));

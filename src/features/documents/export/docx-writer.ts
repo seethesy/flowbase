@@ -23,7 +23,7 @@ import {
   WidthType,
   type ParagraphChild,
 } from "docx";
-import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "../../../../shared/doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocFrame, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "../../../../shared/doc-model";
 
 // The .docx writer (the `docx` library, in the browser). US Letter with
 // one-inch margins; content width 6.5 in = 9360 twips. The Word editor saves edits
@@ -67,6 +67,17 @@ function inline(part: DocInline & { font?: string }): ParagraphChild {
       altText: part.alt ? { name: part.alt, description: part.alt, title: part.alt } : undefined,
     });
   }
+  // A tag is its word, outlined and shaded.
+  if (part.kind === "tag")
+    return new TextRun({
+      text: part.fill ? `\u00a0${part.text}\u00a0` : part.text,
+      bold: true,
+      size: part.size ? Math.round(part.size * 2) : undefined,
+      color: part.color,
+      shading: part.fill ? shade(part.fill) : undefined,
+      border: part.fill ? { style: BorderStyle.SINGLE, size: 8, color: part.color, space: 0 } : undefined,
+      font: part.font,
+    });
   return new TextRun({
     text: part.text,
     bold: part.bold || undefined,
@@ -125,6 +136,11 @@ const borders = (on: boolean) => {
   const side = on ? line : noBorder;
   return { top: side, bottom: side, left: side, right: side, insideHorizontal: side, insideVertical: side };
 };
+// One outline around a framed table.
+const framed = ({ color, dashed }: DocFrame) => {
+  const side = { style: dashed ? BorderStyle.DASHED : BorderStyle.SINGLE, size: 10, color };
+  return { top: side, bottom: side, left: side, right: side, insideHorizontal: noBorder, insideVertical: noBorder };
+};
 
 // The table's grid: the widest row, counting spans and the cells covered from above.
 export function gridColumns(rows: DocTable["rows"]) {
@@ -161,8 +177,9 @@ function writeTable(block: DocTable, numbering: Numbering) {
       columnSpan: one.colSpan && one.colSpan > 1 ? one.colSpan : undefined,
       rowSpan: one.rowSpan && one.rowSpan > 1 ? one.rowSpan : undefined,
       width: { size: width, type: WidthType.DXA },
-      shading: one.fill ? shade(one.fill) : undefined,
-      borders: !block.borders ? { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder }
+      shading: one.fill ?? block.frame ? shade(one.fill ?? block.frame!.fill) : undefined,
+      // A framed table has its outline alone.
+      borders: block.frame ? undefined : !block.borders ? { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder }
         : styled ? { top: side, bottom: side, left: side, right: side } : undefined,
       // A cell needs at least one paragraph.
       children: (one.blocks.length ? one.blocks : [{ kind: "paragraph", content: [] } as DocParagraph]).map((inner) =>
@@ -176,7 +193,7 @@ function writeTable(block: DocTable, numbering: Numbering) {
   return new Table({
     width: { size: frame.twips, type: WidthType.DXA },
     columnWidths: widths,
-    borders: borders(block.borders),
+    borders: block.frame ? framed(block.frame) : borders(block.borders),
     // A row never splits, and each row keeps with the next, so a
     // table that fits on a page moves to the next page whole (Word splits a
     // longer one, repeating the heading rows) and the last row keeps a row above.

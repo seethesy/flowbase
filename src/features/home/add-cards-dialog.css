@@ -1,0 +1,49 @@
+/* Customize's Add cards dialog: the search box and chips stay put and the tiles
+   scroll under them. On a phone it is a full-screen sheet, one tile to a row. */
+.app-dialog.add-cards { --dialog-width: 760px; height: 85vh; }
+.add-cards .app-dialog-head { padding-right: 64px; }
+.add-cards .app-dialog-body { display: flex; flex-direction: column; gap: var(--space-3); overflow: hidden; padding-bottom: 0; }
+.add-cards__close { position: absolute; top: var(--space-3); right: var(--space-3); }
+.add-cards__search { flex: none; width: 100%; min-height: 38px; box-sizing: border-box; }
+/* The chips' row scrolls sideways on a phone; the padding keeps focus rings whole. */
+.add-cards__chips { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.add-cards__chip { --pill-bg: var(--surface); flex: none; min-height: 30px; padding: 4px 12px; border-color: var(--border); font-size: 13px; }
+.add-cards__results { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 calc(-1 * var(--space-2)); padding: 4px var(--space-2) var(--space-3); }
+.add-cards__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.add-cards__tile { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.add-cards__title { overflow-wrap: anywhere; font-size: 14px; }
+.add-cards__source { color: var(--muted); font-size: 12px; }
+.add-cards__description { color: var(--text); font-size: 12px; }
+.add-cards__toggle { align-self: flex-start; margin-top: auto; }
+.add-cards__toggle.is-on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-text); }
+.add-cards__count { margin-right: auto; color: var(--muted); font-size: 13px; }
+.add-cards .app-dialog-actions { align-items: center; border-top: 1px solid var(--border); padding-bottom: var(--space-3); }
+
+/* The drawn previews. */
+.add-cards__sketch { display: grid; align-content: center; gap: 6px; height: 76px; margin-bottom: 4px; padding: 12px; border-radius: var(--radius); background: var(--primary-soft); }
+.add-cards__sketch > span { height: 8px; border-radius: 4px; background: var(--primary); opacity: .35; }
+.add-cards__sketch[data-sketch="list"] > :nth-child(2),
+.add-cards__sketch[data-sketch="note"] > :nth-child(3) { width: 70%; }
+.add-cards__sketch[data-sketch="table"] > :first-child { opacity: .6; }
+.add-cards__sketch[data-sketch="tiles"] { grid-template-columns: repeat(2, 1fr); }
+.add-cards__sketch[data-sketch="tiles"] > span { height: 20px; }
+.add-cards__sketch[data-sketch="chart"] { grid-template-columns: repeat(4, 1fr); align-content: stretch; align-items: end; }
+.add-cards__sketch[data-sketch="chart"] > :nth-child(1) { height: 40%; }
+.add-cards__sketch[data-sketch="chart"] > :nth-child(2) { height: 90%; }
+.add-cards__sketch[data-sketch="chart"] > :nth-child(3) { height: 60%; }
+.add-cards__sketch[data-sketch="chart"] > :nth-child(4) { height: 75%; }
+.add-cards__sketch[data-sketch="calendar"] { grid-template-columns: repeat(4, 1fr); }
+.add-cards__sketch[data-sketch="calendar"] > span { height: 12px; }
+.add-cards__sketch[data-sketch="gallery"] { grid-template-columns: repeat(3, 1fr); }
+.add-cards__sketch[data-sketch="gallery"] > span { height: 22px; }
+
+@media (max-width: 640px) {
+  .app-dialog.add-cards { width: 100vw; height: 100%; max-height: 100%; border-radius: 0; }
+  .add-cards__search { min-height: 44px; }
+  .add-cards__chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--space-5)); padding: 4px var(--space-5); }
+  .add-cards__chip { min-height: 44px; }
+  .add-cards__close { min-width: 44px; min-height: 44px; }
+  .add-cards__tiles { grid-template-columns: minmax(0, 1fr); }
+  .add-cards__toggle, .add-cards .app-dialog-actions .btn { min-height: 44px; }
+  .add-cards .app-dialog-actions { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); }
+}

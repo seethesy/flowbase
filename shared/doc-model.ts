@@ -1,3 +1,5 @@
+import type { TagIcon } from "./restriction-icons";
+
 // The one document model behind every Word export (proposals saved from
 // the editor; BEOs). The .docx reader turns a Word file into it, the
 // writer turns it back into one, the BEO maps its data into it, and the proposal
@@ -14,6 +16,8 @@ export type DocRun = {
   color?: string;
   // A highlighted run (the template's sub-heading pink).
   highlight?: string;
+  // A web address the PDF opens when the text is pressed.
+  link?: string;
 };
 export type DocLineBreak = { kind: "lineBreak" };
 export type DocImageType = "png" | "jpg" | "gif" | "bmp";
@@ -25,7 +29,11 @@ export type DocImage = {
   height: number;
   alt?: string;
 };
-export type DocInline = DocRun | DocLineBreak | DocImage;
+// A word in bold beside its picture, never split from it. With a fill it is a
+// tag: a rounded, outlined label; without one, a small heading. A Word file has
+// the word alone, outlined and shaded.
+export type DocTag = { kind: "tag"; text: string; icon: TagIcon; color: string; fill?: string; size?: number };
+export type DocInline = DocRun | DocLineBreak | DocImage | DocTag;
 
 export type DocAlign = "left" | "center" | "right" | "justify";
 export type DocParagraph = {
@@ -52,7 +60,9 @@ export type DocParagraph = {
 // A cell's fill (hex) and black ("strong") borders.
 export type DocCell = { blocks: DocParagraph[]; colSpan?: number; rowSpan?: number; header?: boolean; fill?: string; strong?: boolean };
 // widths: each column's share of the table width; equal otherwise.
-export type DocTable = { kind: "table"; borders: boolean; rows: { cells: DocCell[] }[]; widths?: number[] };
+// frame: one outline and fill around the whole table, in place of its borders.
+export type DocFrame = { color: string; fill: string; dashed?: boolean };
+export type DocTable = { kind: "table"; borders: boolean; rows: { cells: DocCell[] }[]; widths?: number[]; frame?: DocFrame };
 export type DocPageBreak = { kind: "pageBreak" };
 // A horizontal line across the text width (the invoice statement's
 // accent bar and dividers). Points; space above and below defaults to 6.
@@ -133,7 +143,7 @@ export const plainText = (blocks: DocBlock[]): string =>
   blocks
     .map((block) =>
       block.kind === "paragraph"
-        ? block.content.map((inline) => (inline.kind === "text" ? inline.text : inline.kind === "lineBreak" ? "\n" : "")).join("")
+        ? block.content.map((inline) => (inline.kind === "text" ? inline.text : inline.kind === "lineBreak" ? "\n" : inline.kind === "tag" ? inline.text : "")).join("")
         : block.kind === "table"
           ? block.rows.map((row) => row.cells.map((one) => plainText(one.blocks)).join(" | ")).join("\n")
           : block.kind === "rule"

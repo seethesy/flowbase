@@ -365,7 +365,7 @@ function NotePicker({ note, onSave }: { note: string; onSave: (note: string) => 
             onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setDraft(null); } }}>
             <textarea data-autofocus rows={3} maxLength={500} aria-label="Note" value={draft} placeholder={placeholder}
               data-copy-id="event-staffing.note.placeholder" onChange={(event) => setDraft(event.target.value)} />
-            <Button type="submit"><T id="event-staffing.note.save">Save</T></Button>
+            <Button shortcut="save" type="submit"><T id="event-staffing.note.save">Save</T></Button>
           </form>
         </FloatingPopover>
       )}
@@ -405,7 +405,7 @@ function ShiftPicker({ time, hours, onSave }: { time: string; hours: string; onS
               <TimeInput aria-label="Shift end" value={draft.end} onChange={(event) => setDraft({ ...draft, end: event.target.value })} />
             </FormField>
             <ErrorText message={problem} />
-            <Button type="submit"><T id="event-staffing.shift.save">Save</T></Button>
+            <Button shortcut="save" type="submit"><T id="event-staffing.shift.save">Save</T></Button>
           </form>
         </FloatingPopover>
       )}

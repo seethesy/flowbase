@@ -86,14 +86,14 @@ it("an event layout saved with cards the page doesn't have opens at the default,
   await db.insert(schema.uiLayout).values({ pageKey: "events.detail", layout: stored });
   const read = layoutAsRead("events.detail", (await getLayout(db, "events.detail"))!.layout);
   expect(read.blocks.map((each) => each.kind === "builtin" && each.id)).toEqual([
-    "at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials",
+    "at-a-glance", "event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials",
   ]);
   // Every row has a card in it.
   expect(read.grid.rows.map((_, y) => read.blocks.some((each) => each.y === y))).toEqual([true, true, true, true]);
   expect(layoutProblems("events.detail", read)).toEqual([]);
   // The saved row stays as it was until the page is saved.
   expect((await getLayout(db, "events.detail"))!.layout.blocks).toHaveLength(ids.length);
-  expect((await saveLayout(db, admin, "events.detail", read))?.layout.blocks).toHaveLength(9);
+  expect((await saveLayout(db, admin, "events.detail", read))?.layout.blocks).toHaveLength(10);
 });
 
 it("saves over a stored layout without tables or field boxes, and logs what was deleted and restored", async () => {

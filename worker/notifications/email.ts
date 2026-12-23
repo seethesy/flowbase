@@ -1,22 +1,30 @@
 import type { Bindings } from "../bindings";
 
-// Outbound email for notifications (ADR-12) behind a provider interface,
-// so the provider can change without touching the notification code. The only
-// implementation is Resend's free transactional tier, set up in
-// EMAIL_API_KEY is the Worker secret, EMAIL_FROM the verified sender.
+// Outbound email behind a provider interface (ADR-12), so the provider can
+// change without touching the code that sends. Notifications go through
+// Resend's free transactional tier: EMAIL_API_KEY is the Worker secret,
+// EMAIL_FROM the verified sender. Invoices go through the business Gmail
+// (worker/notifications/gmail.ts).
 
+export type EmailAttachment = { fileName: string; contentType: string; data: Uint8Array };
 export type EmailMessage = {
+  // One address; Gmail also takes several, separated by commas.
   to: string;
   subject: string;
   text: string;
   html: string;
   // Repeating a send with the same key sends nothing new (a retried job).
   idempotencyKey: string;
+  // Gmail only: copies, files, and the name shown beside the sender's address.
+  cc?: string[];
+  attachments?: EmailAttachment[];
+  fromName?: string;
 };
 
 export type EmailProvider = {
   name: string;
-  send: (message: EmailMessage) => Promise<void>;
+  // The provider's id of the message, when it gives one.
+  send: (message: EmailMessage) => Promise<{ id: string } | void>;
 };
 
 export class EmailSendError extends Error {
@@ -76,7 +84,7 @@ export function emailProviderFromEnv(
   return resendProvider({ apiKey: env.EMAIL_API_KEY, from: env.EMAIL_FROM });
 }
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

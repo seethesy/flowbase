@@ -85,7 +85,7 @@ function PullListBufferCard() {
         <input type="number" min="0" max="1000" step="any" value={value} onChange={(event) => setValue(event.target.value)} />
       </FormField></SettingsFieldBox></SettingsFields>
       <SaveMessages error={save.error} notice={save.notice} />
-      <Button type="submit" disabled={save.busy}><T id="settings.records.save-pull-list-buffer">Save buffer</T></Button>
+      <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.records.save-pull-list-buffer">Save buffer</T></Button>
     </form>
   </Section>;
 }

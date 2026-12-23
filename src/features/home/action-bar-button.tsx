@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useShortcutKeys } from "../../app/shortcuts";
+import type { ShortcutId } from "../../../shared/shortcuts";
 
 // The action bar's buttons (action-bar.tsx).
 
@@ -11,7 +13,7 @@ export const keepFocus = (event: { preventDefault: () => void }) => event.preven
 // but does nothing. With `onLongPress`, a long press does that instead of
 // showing the label. `why`: the button can't be used now, and its label adds
 // the reason under its name.
-export function BarButton({ label, why, children, onPress, onLongPress, className, expanded, controls, disabled: off, ...rest }: {
+export function BarButton({ label, why, children, onPress, onLongPress, className, expanded, controls, disabled: off, shortcut, ...rest }: {
   label: string;
   why?: string;
   children: ReactNode;
@@ -21,11 +23,14 @@ export function BarButton({ label, why, children, onPress, onLongPress, classNam
   expanded?: boolean;
   controls?: string;
   disabled?: boolean;
+  // The keyboard shortcut that presses it, shown after its name on the label.
+  shortcut?: ShortcutId;
   "data-bar-slot"?: string;
   "aria-haspopup"?: false;
 }) {
   const disabled = off || Boolean(why);
   const reason = useId();
+  const keys = useShortcutKeys(shortcut);
   const [pressed, setPressed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
@@ -50,6 +55,7 @@ export function BarButton({ label, why, children, onPress, onLongPress, classNam
       type="button"
       className={`action-bar__button${className ? ` ${className}` : ""}`}
       data-bar-button=""
+      data-shortcut={shortcut}
       data-show-label={pressed ? "" : undefined}
       aria-label={label}
       aria-expanded={expanded}
@@ -76,7 +82,7 @@ export function BarButton({ label, why, children, onPress, onLongPress, classNam
       {...rest}
     >
       {children}
-      <span className="action-bar__label" aria-hidden="true">{label}{why && <small id={reason}>{why}</small>}</span>
+      <span className="action-bar__label" aria-hidden="true">{keys ? `${label} (${keys})` : label}{why && <small id={reason}>{why}</small>}</span>
     </button>
   );
 }

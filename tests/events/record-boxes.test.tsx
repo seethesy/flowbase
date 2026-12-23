@@ -128,7 +128,7 @@ describe.each([["the event page", false], ["Operations", true]])("Edit on %s", (
     expect([...document.querySelectorAll(".page-header-right button, .page-header-right a")].map((button) => button.textContent)).toEqual(["Cancel", "Save Changes"]);
     expect(document.querySelector(".page-edit-note")).toHaveTextContent(operations
       ? "Notes, the Communication Log, Tasks, Timeline, and Content and Files save on their own, as always."
-      : "Notes, Menu, Staffing and Financials save on their own, as always.");
+      : "Notes, Guest restrictions, Menu, Staffing and Financials save on their own, as always.");
   });
 });
 

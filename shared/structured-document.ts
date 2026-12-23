@@ -3,6 +3,7 @@ import { z } from "zod";
 import { beoContentSchema } from "./beo";
 import { adjustmentSchema, pricedSectionLabels, publishedTemplateSchema, richDocSchema, type PricedSection } from "./document-template";
 import { drinkPricingSchema, drinkTypeSchema, eventDrinksInputSchema } from "./drinks";
+import { guestRestrictionsSchema } from "./guest-restrictions";
 import type { InvoiceContent } from "./invoices";
 import type { PricedLine, ProposalPricing } from "./proposal-pricing";
 import { recipeKindSchema } from "./recipes";
@@ -155,6 +156,9 @@ export const beoPartsSchema = z.object({
   // nothing the BEO is read from, whatever it was built from. Its own copy of
   // them is kept for when the tab is back. Filled in like the records above.
   leftOut: z.array(z.enum(["menu", "drinks"])).default([]),
+  // The event's guest restrictions, on every BEO, one built from a proposal too.
+  // Filled in with the records above; null on a copy saved before BEOs had them.
+  restrictions: guestRestrictionsSchema.nullable().default(null),
 });
 export type BeoParts = z.infer<typeof beoPartsSchema>;
 

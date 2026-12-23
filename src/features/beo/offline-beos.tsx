@@ -4,10 +4,11 @@ import { ExternalLink } from "lucide-react";
 import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import { TrailBackLink } from "../../app/navigation-trail";
+import { queryClient } from "../../app/queryClient";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton } from "../../components/shared";
 import { pictureKey, savedPdfKey, type SavedBeo } from "../../offline/copies";
-import { cachedBeo, cachedBeos, cachedFile } from "../../offline/db";
+import { cachedBeo, cachedBeos, cachedFile, markRestrictionsSeen } from "../../offline/db";
 import { LayoutPages, useDocumentLayout } from "../documents/render/document-preview";
 import { beoRenderInputWith } from "./beo-document";
 import { olderCopyInput } from "./older-copy";
@@ -17,8 +18,11 @@ import "./offline-beos.css";
 // read-only. These screens sit outside the app shell, which needs the network.
 // They open straight from the saved copy.
 
+// The event's guest restrictions changed since the person last opened the copy.
+const UpdatedMark = () => <span className="status-pill status-pill--info" title="The guest restrictions changed since you last opened this copy.">Updated</span>;
+
 export function OfflineBeoList() {
-  const saved = useResource(["offline-beos"], cachedBeos);
+  const saved = useResource(["offline-beos"], cachedBeos, { skipOutdated: true });
   const count = saved.data?.length ?? 0;
   // The app's own type, spacing and cards, with a Reload button for
   // when the signal comes back.
@@ -45,6 +49,7 @@ export function OfflineBeoList() {
               {saved.data.map((row) => (
                 <li key={row.eventId}>
                   <Link to={`/offline/events/${row.eventId}`}>{row.event.title}</Link>
+                  {row.restrictionsUpdated && <UpdatedMark />}
                   <small className="muted">
                     {formatBusinessDate(row.event.date)} · saved {formatBusinessDateTime(row.syncedAt)}
                   </small>
@@ -74,8 +79,15 @@ export function OfflineBeoPage() {
   const saved = useResource(["offline-beo", id, "pages"], async () => {
     const copy = await cachedBeo(id);
     return copy ? { copy, input: await savedInput(copy), pdf: await cachedFile(savedPdfKey(id)) } : null;
-  });
+  }, { skipOutdated: true });
   const copy = saved.data?.copy;
+  // The mark stays while the page is open, and is gone the next time.
+  const updated = Boolean(copy?.restrictionsUpdated);
+  useEffect(() => {
+    if (!updated) return;
+    void markRestrictionsSeen(id).then(() => Promise.all([["offline-beo", id], ["offline-beos"]].map((queryKey) =>
+      queryClient.invalidateQueries({ queryKey, refetchType: "none" }))));
+  }, [id, updated]);
   const input = saved.data?.input;
   const model = useMemo(() => (input ? buildProposalModel(input) : null), [input]);
   const { layout, error } = useDocumentLayout(model);
@@ -92,6 +104,7 @@ export function OfflineBeoPage() {
             <div>
               <h1>{copy.event.title}</h1>
               <p className="muted" data-testid="offline-saved">{formatBusinessDate(copy.event.date)} · saved {formatBusinessDateTime(copy.syncedAt)}</p>
+              {updated && <p className="offline-updated"><UpdatedMark /> The guest restrictions changed since you last opened this copy.</p>}
             </div>
             {pdf && (
               <Button variant="outline" asChild>
