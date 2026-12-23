@@ -221,7 +221,7 @@ it("adds no arrangement where none was saved", async () => {
 it("puts Analytics before Company settings in a saved arrangement", async () => {
   const groups = [{ id: "sales", tabs: [{ id: "leads" }] }, { id: "company-settings", tabs: [] }, { id: "ours", custom: true, name: "Ours", tabs: [] }];
   const { read } = await upgradeFrom("_flow_1102_analytics",
-    (client) => client`insert into ui_layout (page_key, layout) values ('app.navigation', ${client.json({ version: 1, groups })})`,
+    (client) => client.unsafe(`insert into ui_layout (page_key, layout) values ('app.navigation', ${json({ version: 1, groups })})`),
     (client) => client<{ layout: { groups: unknown[] } }[]>`select layout from ui_layout where page_key = 'app.navigation'`);
   expect(read![0].layout.groups).toEqual([groups[0], { id: "analytics", tabs: [] }, groups[1], groups[2]]);
 }, 30_000);
