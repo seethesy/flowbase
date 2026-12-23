@@ -46,7 +46,7 @@ test("At a glance shows Client, Date, Venue, Lead, Proposal and BEO in that orde
   await expect(page.locator(".back-link")).toHaveText("← All events");
   await expect(glanceLabels(page)).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
   const client = glanceTile(page, "client");
-  await expect(client.getByRole("link", { name: "202-555-0101" })).toHaveAttribute("href", /^tel:/);
+  await expect(client.getByRole("link", { name: "(202) 555-0101" })).toHaveAttribute("href", /^tel:/);
   await expect(client).toContainText("olivia@juniper.example");
   await expect(glanceTile(page, "date")).toContainText("Nov 14, 2026");
   await expect(glanceTile(page, "date")).toContainText("6:00 PM");

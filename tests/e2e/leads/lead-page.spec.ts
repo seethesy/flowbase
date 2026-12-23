@@ -16,6 +16,9 @@ import { utcToBusinessTime } from "../../../shared/time";
 
 // The lead page, /leads/:id: At a glance, Notes and Communication Log beside
 // Details and Proposals, its status picker and the way back to its event.
+// These specs check the real fold defaults.
+test.use({ openCards: false });
+
 const pageKey = "leads.detail";
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });

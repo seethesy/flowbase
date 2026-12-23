@@ -26,7 +26,7 @@ test("hides the Menu card on this event from the Cards menu, for good", async ({
   await expect(heading(page, "Menu").first()).toBeVisible();
   // More opens the Cards menu; the header has no Cards menu of its own.
   await expect(cardsMenu(page)).toHaveCount(0);
-  expect((await optionTexts(more(page)))[0]).toBe("Cards");
+  await expect.poll(async () => (await optionTexts(more(page)))[0]).toBe("Cards");
   await openCards(page);
   const before = (await cardsMenu(page).textContent()) ?? "";
   await choose(cardsMenu(page), { label: "Menu" });
