@@ -14,6 +14,7 @@ import type { EventHub } from "../../../shared/event-hub";
 import type { Lead } from "../../../shared/leads";
 import type { ProposalDetail } from "../../../shared/proposals";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
+import { CHANGED_AREAS_HEADER } from "../../../shared/realtime";
 import { createImportedLead } from "../../../worker/records/settings/import-leads";
 import { createLead } from "../../../worker/records/leads/leads";
 import { changeLeadStatusTx } from "../../../worker/records/leads/lead-status";
@@ -462,6 +463,22 @@ describe("details a lead and its event share", () => {
     await move(lead, "closing");
     expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: 150, address: "12 Harbor Way" });
     expect(await leadRow(lead.id)).toMatchObject({ guestCount: 150, location: "12 Harbor Way", eventName: "Fall gala" });
+  });
+
+  it("tells other people's open pages which other lists a save changed", async () => {
+    const { lead, id } = await pair();
+    const areas = (response: Response) => (response.headers.get(CHANGED_AREAS_HEADER) ?? "").split(",");
+    const plain = await sam.call("PUT", `/api/leads/${lead.id}`, { budget: "$20,000" });
+    for (const area of ["clients", "tasks", "inventory", "production"]) expect(areas(plain)).not.toContain(area);
+    const moved = await sam.call("PUT", `/api/leads/${lead.id}`, { eventDate: "2027-04-01" });
+    expect(areas(moved)).toEqual(expect.arrayContaining(["tasks", "inventory", "production"]));
+    const phoned = await sam.call("PUT", `/api/leads/${lead.id}`, { clientContact: { phone: "(202) 555-0143" } });
+    expect(phoned.status, await phoned.clone().text()).toBe(200);
+    expect(areas(phoned)).toContain("clients");
+    const open = await sam.send<FlowEvent>("GET", `/api/events/${id}`);
+    const emailed = await sam.call("PUT", `/api/events/${id}`, eventEdit(open, { clientContact: { email: "new@example.test" } }));
+    expect(emailed.status, await emailed.clone().text()).toBe(200);
+    expect(areas(emailed)).toContain("clients");
   });
 
   it("leaves a record the person can't open as it is, and refuses one they can't change", async () => {

@@ -63,6 +63,7 @@ import { keyset, pageSize, type Page, type PageRequest } from "../core/paging";
 import { phoneDigits } from "../core/sync";
 import { latestLeadNotes, latestLeadNoteSql, writeFirstNote } from "../notes/record-notes";
 import type { LeadUpdateInput } from "../../../shared/leads";
+import type { ChangeArea } from "../../../shared/realtime";
 import { selectLeads, type LeadRow } from "./lead-columns";
 
 // Leads (inbox, triage and status). A lead is its own record, with the sales
@@ -770,12 +771,18 @@ function requireUnchanged(row: LeadRow, was: NonNullable<LeadUpdateInput["was"]>
   const { startTime, endTime, ...rest } = row;
   // An end time shows only with a start.
   const now: Record<string, unknown> = { ...rest, eventTime: startTime, eventEndTime: startTime && endTime };
+// What an event's save also changes (its planned tasks, holds and production
+// scan), which a lead's save does too once it reaches the event.
+export const EVENT_SAVE_AREAS = ["tasks", "inventory", "production"] as const satisfies readonly ChangeArea[];
+export type Touched = (...areas: ChangeArea[]) => void;
+
   const plain = (value: unknown) => (typeof value === "string" ? value.trim() || null : value ?? null);
   if (Object.entries(was).some(([key, value]) => key in now && plain(now[key]) !== plain(value)))
     throw new ApiError(409, STALE_CODE, "This lead changed since you opened it. Load the current version and make your changes again.");
 }
 
-export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput) {
+// `touched` hears of the areas the save changed beyond a lead's own.
+export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput, touched?: Touched) {
   const recordId = (await findVisibleLead(db, actor, id)).id;
   const { clientContact, was, ...fields } = input;
   await db.transaction(async (tx) => {
@@ -827,11 +834,14 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     }).where(eq(leads.id, recordId));
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, { name: "lead.updated", entityId: recordId });
-    if (clientContact) await updateShownContact(tx, actor, { clientId: row.clientId, pocContactId: row.pocContactId, ...client }, clientContact);
+    if (clientContact) {
+      await updateShownContact(tx, actor, { clientId: row.clientId, pocContactId: row.pocContactId, ...client }, clientContact);
+      touched?.("clients");
+    }
     // The lead's event takes what the two share, in the same save: if it can't,
     // the lead isn't changed either.
     const { writeLeadToEvent } = await import("./lead-event");
-    await writeLeadToEvent(tx, actor, recordId, row);
+    if (await writeLeadToEvent(tx, actor, recordId, row)) touched?.(...EVENT_SAVE_AREAS);
   });
   return getLead(db, actor, recordId);
 }

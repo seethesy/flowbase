@@ -60,6 +60,7 @@ import {
   setEventPoster,
   updateEvent,
 } from "../../records/events/events";
+import { touches } from "../../realtime";
 import {
   createVenue,
   getVenue,
@@ -264,6 +265,8 @@ export function recordRoutes(options: {
     return c.json(
       await record(c, async (db, actor) => {
         const event = await updateEvent(db, actor, id, input);
+        // The phone and email of its client.
+        if (input.clientContact) touches(c, "clients");
         // A guest-count change reaches the Active proposal's Drinks lines.
         await draftEventLeadProposals(db, c.env ?? {}, id);
         return event;

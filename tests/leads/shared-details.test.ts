@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesForEvent, changesForLead, sharedChanges, sharedOfEvent, sharedOfLead, type SharedDetails } from "../../worker/records/leads/shared-details";
+import { blanksOnly, changesForEvent, changesForLead, sharedChanges, sharedOfEvent, sharedOfLead, type SharedDetails } from "../../worker/records/leads/shared-details";
 
 // The details a lead and its event hold together, and what a save of one writes
 // to the other.
@@ -47,6 +47,18 @@ describe("the details a lead and its event share", () => {
       .toEqual({ eventName: "Ortiz gala", eventDate: "2026-12-01", location: "2 Example Street" });
     // An end time needs a start: a lead with none yet takes both.
     expect(changesForLead(details, changed({ endTime: "23:00" }), client, { startTime: null })).toEqual({ startTime: "17:30", endTime: "23:00" });
+  });
+
+  it("a merge gives the event only what it has nothing of: no date yet, no guests, no client", () => {
+    const event = {
+      title: "Maya Ortiz", clientId: null, pocContactId: null, startsAt: new Date("2026-11-14T17:00:00Z"), endsAt: null,
+      dateTbd: true, venueId: null, address: "1 Example Street", guestCount: null, eventType: "Wedding", foodServiceStyle: "",
+    };
+    const before = changed({ title: "Maya Ortiz", clientId: null, pocContactId: null, date: null, startTime: null, endTime: null, venueId: null, guestCount: null, eventType: "", address: "" });
+    const wanted = { title: "Ortiz wedding", clientId, pocContactId: contactId, date: "2026-12-01", startTime: "17:30", address: "2 Example Street", guestCount: 80, eventType: "Gala", foodServiceStyle: "Plated" };
+    expect(blanksOnly(wanted, before, event)).toEqual({ title: "Ortiz wedding", clientId, pocContactId: contactId, date: "2026-12-01", startTime: "17:30", guestCount: 80, foodServiceStyle: "Plated" });
+    // An event with its own name, date and client keeps them.
+    expect(blanksOnly(wanted, before, { ...event, title: "Autumn dinner", dateTbd: false, clientId })).toEqual({ guestCount: 80, foodServiceStyle: "Plated" });
   });
 
   it("an internal event shares no client and no type", () => {

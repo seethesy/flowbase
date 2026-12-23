@@ -101,6 +101,18 @@ export function changesForEvent(before: SharedDetails, after: SharedDetails, eve
   };
 }
 
+// Of a lead's changes, what the event has nothing of yet: the rest stays as the
+// event has it. The date and times of an event with no date yet are a stand-in,
+// and its name one while the lead's was (`before`).
+export function blanksOnly<C extends Partial<SharedDetails>>(changes: C, before: SharedDetails, event: EventDetails): Partial<C> {
+  const has = sharedOfEvent(event);
+  const blank = (key: string) => key === "title" ? has.title === before.title
+    : key === "date" || key === "startTime" || key === "endTime" ? event.dateTbd
+    : key === "pocContactId" ? has.clientId === null
+    : has[key as keyof SharedDetails] === null || has[key as keyof SharedDetails] === "";
+  return Object.fromEntries(Object.entries(changes).filter(([key]) => blank(key))) as Partial<C>;
+}
+
 // What the lead takes of its event's changes, as its own columns. A lead with
 // no start time yet takes the event's with a new end time.
 export function changesForLead(before: SharedDetails, after: SharedDetails, event: { internal: boolean }, lead: Pick<LeadRow, "startTime">): Partial<LeadDetails> {

@@ -26,7 +26,7 @@ import { decidingFirst } from "../sales/proposal-lead";
 import { writeEventSalespeople } from "../sales/salespeople";
 import { ensureLeadClient } from "./client-link";
 import { leadTitle, type LeadRow } from "./lead-columns";
-import { changesForEvent, sharedOfLead } from "./shared-details";
+import { blanksOnly, changesForEvent, sharedOfLead } from "./shared-details";
 import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-status";
 
 // A lead's event. The first time a lead reaches Closing or Closed, its event is
@@ -281,15 +281,19 @@ async function syncBeoAfterEdit(db: Db, actor: Actor, eventId: string) {
 // history, planning, holds and BEO checks, inside the transaction that saves the
 // lead, so the two are saved together or not at all. `prior` is the lead as it
 // was before the save. An event that is Canceled or archived, or that the person
-// can't open, is left as it is.
-export async function writeLeadToEvent(tx: DbLike, actor: Actor, leadId: string, prior: LeadRow) {
+// can't open, is left as it is. `fills`: the save only filled in what the lead
+// lacked, so the event takes only what it lacks too. Answers whether the event
+// changed.
+export async function writeLeadToEvent(tx: DbLike, actor: Actor, leadId: string, prior: LeadRow, { fills = false } = {}): Promise<boolean> {
   const db = tx as unknown as Db;
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId));
-  if (!lead?.eventId || !(await openableEvents(db, actor, [lead.eventId])).size) return;
+  if (!lead?.eventId || !(await openableEvents(db, actor, [lead.eventId])).size) return false;
   const row = await lockEvent(tx, lead.eventId);
-  if (row.status === "canceled") return;
-  const changes = changesForEvent(sharedOfLead(prior), sharedOfLead(lead), row);
-  if (!Object.keys(changes).length) return;
+  if (row.status === "canceled") return false;
+  const before = sharedOfLead(prior);
+  const all = changesForEvent(before, sharedOfLead(lead), row);
+  const changes = fills ? blanksOnly(all, before, row) : all;
+  if (!Object.keys(changes).length) return false;
   if (!can(actor, "events.write"))
     throw new ApiError(403, "FORBIDDEN", "The lead wasn't saved: its event has the same details, and you can't change events.");
   const event = await getEvent(db, actor, row.id);
@@ -311,8 +315,9 @@ export async function writeLeadToEvent(tx: DbLike, actor: Actor, leadId: string,
     arrivalTime: event.arrivalTime,
     status: event.status,
     ...changes,
+    dated: changes.date !== undefined,
     updatedAt: event.updatedAt,
   }, { fromLead: true });
   await syncBeoAfterEdit(db, actor, row.id);
+  return true;
 }
-    dated: changes.date !== undefined,

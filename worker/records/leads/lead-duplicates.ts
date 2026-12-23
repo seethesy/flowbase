@@ -16,6 +16,7 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { writeAudit } from "../../audit/log";
 import { can, clientScope, leadScope } from "../../policy";
 import { auditLead, leadSnapshot } from "./lead-audit";
+import { EVENT_SAVE_AREAS, type Touched } from "./leads";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 import { clientSalespersonIdsSql } from "../sales/salespeople";
 
@@ -368,12 +369,14 @@ const isBlank = (value: unknown) => value === null || value === "";
 // Merges two duplicate leads into the one the actor keeps. The other lead is
 // archived with a link to the kept one, and keeps its source record and raw
 // payload; the kept lead lists both source links (sourceLinksFor) and takes any
-// details only the other one had. Records who merged and when.
+// details only the other one had, as does its event where it lacks them too.
+// Records who merged and when.
 export async function mergeLeadDuplicate(
   db: Db,
   actor: Actor,
   id: string,
   keepLeadId: string,
+  touched?: Touched,
 ): Promise<string> {
   const { row, byId } = await resolvableDuplicate(db, actor, id);
   if (!row.matchedLeadId)
@@ -399,6 +402,9 @@ export async function mergeLeadDuplicate(
     throw new ApiError(409, "INVALID_TRANSITION", "The two leads belong to different clients; they can't be merged.");
   const now = new Date();
   await db.transaction(async (tx) => {
+    // Both locked, in id order, before the kept lead's blanks are read.
+    const locked = await tx.select().from(leads).where(inArray(leads.id, [keep.id, other.id])).orderBy(asc(leads.id)).for("update");
+    const kept = locked.find((lead) => lead.id === keep.id)!;
     const keptBefore = await leadSnapshot(tx, keep.id);
     const otherBefore = await leadSnapshot(tx, other.id);
     const archived = await tx
@@ -415,17 +421,20 @@ export async function mergeLeadDuplicate(
     if (!archived.length)
       throw new ApiError(409, "STALE_LEAD", "This lead just changed. Reload and try again.");
     const filled: Partial<typeof leads.$inferInsert> = {};
-    if (!keep.clientId && other.clientId) Object.assign(filled, { clientId: other.clientId });
+    if (!kept.clientId && other.clientId) Object.assign(filled, { clientId: other.clientId });
     for (const field of fillable)
-      if (isBlank(keep[field]) && !isBlank(other[field]))
+      if (isBlank(kept[field]) && !isBlank(other[field]))
         Object.assign(filled, { [field]: other[field] });
-    // The kept lead has no date yet: it takes the other's date and times.
-    if (!keep.eventDate && other.eventDate)
-      Object.assign(filled, { eventDate: other.eventDate, startTime: other.startTime, endTime: other.endTime });
+    // The kept lead has no date yet: it takes the other's date, and its times
+    // when it has none.
+    if (!kept.eventDate && other.eventDate)
+      Object.assign(filled, { eventDate: other.eventDate, ...(!kept.startTime && { startTime: other.startTime, endTime: other.endTime }) });
     await tx
       .update(leads)
       .set({ ...filled, updatedBy: actor.userId })
       .where(eq(leads.id, keep.id));
+    const { writeLeadToEvent } = await import("./lead-event");
+    if (await writeLeadToEvent(tx, actor, keep.id, kept, { fills: true })) touched?.(...EVENT_SAVE_AREAS);
     // Records merged earlier into the archived one now belong to the kept one.
     await tx
       .update(leads)
@@ -454,7 +463,7 @@ export async function mergeLeadDuplicate(
           or(eq(leadDuplicates.leadId, other.id), eq(leadDuplicates.matchedLeadId, other.id)),
         ),
       );
-    const kept = await tx
+    const own = await tx
       .select()
       .from(leadDuplicates)
       .where(
@@ -465,7 +474,7 @@ export async function mergeLeadDuplicate(
       );
     const key = (a: string, b: string) => [a, b].sort().join(":");
     const existing = new Set(
-      kept.map((dup) => key(dup.leadId, dup.matchedLeadId ?? `client:${dup.matchedClientId}`)),
+      own.map((dup) => key(dup.leadId, dup.matchedLeadId ?? `client:${dup.matchedClientId}`)),
     );
     for (const dup of moving) {
       const leadId = dup.leadId === other.id ? keep.id : dup.leadId;
