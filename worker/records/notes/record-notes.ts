@@ -1,14 +1,14 @@
-import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { JSONContent } from "@tiptap/core";
 import { notesAsOne, type NoteRecordKind } from "../../../shared/notes";
-import { isRichTextEmpty, sameRichText } from "../../../shared/rich-text-plain";
+import { isRichTextEmpty, paragraphsDoc, richTextPlain, sameRichText } from "../../../shared/rich-text-plain";
 import type { DbLike } from "../../db/client";
 import { leads, notesDocs } from "../../db/schema";
 import { recordNoteChange, type NoteAuthor } from "./note-store";
 
-// An event's and a lead's Company notes, as the rest of the app reads and
-// writes them. Everything here leaves personal notes out: they reach only their
-// author, through the notes API.
+// A record's Company notes, as the rest of the app reads and writes them.
+// Everything here leaves personal notes out: they reach only their author,
+// through the notes API.
 
 const live = and(eq(notesDocs.space, "company"), isNull(notesDocs.archivedAt));
 const hasText = sql`jsonb_path_exists(${notesDocs.content}, '$.**.text ? (@ like_regex "[^ \\t\\n]")')`;
@@ -43,12 +43,57 @@ export const latestLeadNoteSql: SQL = sql`(select ${notesDocs.content}::text fro
   where ${notesDocs.leadId} = ${leads.id} and ${live} and ${hasText}
   order by ${notesDocs.updatedAt} desc, ${notesDocs.id} desc limit 1)`;
 
+// The records whose tables, exports, previews and searches read their Company
+// notes as plain text.
+const notedRecords = {
+  task: notesDocs.taskId,
+  influencer: notesDocs.influencerId,
+  client: notesDocs.clientId,
+  vendor: notesDocs.vendorId,
+  item: notesDocs.itemId,
+} satisfies Partial<Record<NoteRecordKind, AnyColumn>>;
+export type NotedRecord = keyof typeof notedRecords;
+
+// Each record's Company notes as one plain text, in the order they were made:
+// a lone note as it reads, several under their titles. A record with no
+// written note has no entry.
+export async function recordNotesText(db: DbLike, kind: NotedRecord, recordIds: string[]): Promise<Map<string, string>> {
+  if (!recordIds.length) return new Map();
+  const column = notedRecords[kind];
+  const rows = await db
+    .select({ recordId: column, title: notesDocs.title, content: notesDocs.content })
+    .from(notesDocs)
+    .where(and(live, inArray(column, recordIds)))
+    .orderBy(asc(notesDocs.createdAt), asc(notesDocs.id));
+  const byRecord = new Map<string, typeof rows>();
+  for (const row of rows) byRecord.set(row.recordId!, [...(byRecord.get(row.recordId!) ?? []), row]);
+  return new Map([...byRecord].flatMap(([id, notes]) => {
+    const text = richTextPlain(notesAsOne(notes));
+    return text ? [[id, text] as const] : [];
+  }));
+}
+export const recordNotesOf = async (db: DbLike, kind: NotedRecord, recordId: string) =>
+  (await recordNotesText(db, kind, [recordId])).get(recordId) ?? "";
+
+// The words of a record's Company notes in one string ("" with none), for a
+// list's search and a card's filter. `record` is the record's id in the outer
+// query.
+export const recordNotesSql = (kind: NotedRecord, record: AnyColumn | SQL): SQL =>
+  sql`coalesce((select string_agg(word.value #>> '{}', ' ') from ${notesDocs}
+    cross join lateral jsonb_path_query(${notesDocs.content}, '$.**.text') as word(value)
+    where ${notedRecords[kind]} = ${record} and ${live}), '')`;
+
 // The note a record's form, intake and importer write: one per record, made
 // with the first text they bring and marked by its source.
 // Proposals have no such writer.
 const firstNote = {
   event: { title: "Event notes", at: (eventId: string) => ({ eventId }) },
   lead: { title: "Lead notes", at: (leadId: string) => ({ leadId }) },
+  task: { title: "Task notes", at: (taskId: string) => ({ taskId }) },
+  influencer: { title: "Influencer notes", at: (influencerId: string) => ({ influencerId }) },
+  client: { title: "Client notes", at: (clientId: string) => ({ clientId }) },
+  vendor: { title: "Vendor notes", at: (vendorId: string) => ({ vendorId }) },
+  item: { title: "Item notes", at: (itemId: string) => ({ itemId }) },
 } satisfies Partial<Record<NoteRecordKind, unknown>>;
 type FirstNoteKind = keyof typeof firstNote;
 const firstNoteSource = (kind: FirstNoteKind, recordId: string) => `${kind}:${recordId}`;
@@ -75,3 +120,7 @@ export async function writeFirstNote(tx: DbLike, by: NoteAuthor, kind: FirstNote
   const [updated] = await tx.update(notesDocs).set({ content, updatedBy: userId }).where(eq(notesDocs.id, current.id)).returning();
   await recordNoteChange(tx, by, { before: current, after: updated, kind: "edit" });
 }
+
+// Plain text a form or an importer brings, one paragraph per line.
+export const writeFirstNoteText = (tx: DbLike, by: NoteAuthor, kind: FirstNoteKind, recordId: string, text: string | null | undefined) =>
+  writeFirstNote(tx, by, kind, recordId, paragraphsDoc(text));

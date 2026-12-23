@@ -278,7 +278,6 @@ it.each([
   ["/api/places/1", ["events", "clients"]],
   ["/api/invoices/1", ["events", "sales"]],
   ["/api/pricing/1", ["proposals"]],
-  ["/api/area-notes/marketing", ["marketing"]],
   ["/api/help-guides/1", ["documents"]],
   ["/api/marketing/orders/1", ["marketing"]],
   ["/api/influencers/1", ["marketing"]],

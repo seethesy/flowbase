@@ -1667,6 +1667,20 @@
       "when": 1798035723694,
       "tag": "0237_flow_1054_lead_service_style",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1798060431845,
+      "tag": "0238_flow_1073_record_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1798060438759,
+      "tag": "0239_flow_1073_record_notes_text",
+      "breakpoints": true
     }
   ]
 }

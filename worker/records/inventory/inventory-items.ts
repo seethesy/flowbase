@@ -51,6 +51,7 @@ import {
   vendors,
 } from "../../db/schema";
 import { ApiError, forbidden, notFound, requireVersion } from "../../hono";
+import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 import { can } from "../../policy";
 import { emitDomainEvent } from "../../jobs/queue";
 import { setArchived } from "../settings/archive";
@@ -87,7 +88,9 @@ export async function toItems(
   const ids = rows.map((row) => row.id);
   // Two queries per page whatever its size: the kind-specific details
   // in one left-joined row per item, and the stock it holds.
-  const [details, stock, counted] = await Promise.all([
+  const [notes, details, stock, counted] = await Promise.all([
+    // A rental's Notes are the Company notes of the item's Notes card, as one text.
+    recordNotesText(db, "item", rows.filter((row) => row.kind === "rental").map((row) => row.id)),
     db
       .select({
         // Only the columns the item shows; each detail's item id keeps it
@@ -100,7 +103,6 @@ export async function toItems(
           replacementCostCents: inventoryRentalDetails.replacementCostCents,
           dimensions: inventoryRentalDetails.dimensions,
           colors: inventoryRentalDetails.colors,
-          notes: inventoryRentalDetails.notes,
           assemblyNotes: inventoryRentalDetails.assemblyNotes,
           bufferDaysBefore: inventoryRentalDetails.bufferDaysBefore,
           bufferDaysAfter: inventoryRentalDetails.bufferDaysAfter,
@@ -260,7 +262,7 @@ export async function toItems(
               replacementCostCents: rental?.replacementCostCents ?? null,
               dimensions: rental?.dimensions ?? "",
               colors: rental?.colors ?? [],
-              notes: rental?.notes ?? "",
+              notes: notes.get(row.id) ?? "",
               assemblyNotes: rental?.assemblyNotes ?? "",
               bufferDaysBefore: rental?.bufferDaysBefore ?? 1,
               bufferDaysAfter: rental?.bufferDaysAfter ?? 1,
@@ -442,6 +444,17 @@ export async function findItem(db: DbLike, id: string) {
     .where(eq(allInventoryItems.id, id));
   if (!row) throw notFound("Item");
   return row;
+}
+
+// The item's Notes card: the item's list decides who reads its Company notes
+// (kitchen ingredients follow the recipes permissions, every other item the
+// inventory ones; 404 otherwise), and whoever may change the item directly
+// writes them.
+export async function mayWriteItemNotes(db: DbLike, actor: Actor, id: string): Promise<boolean> {
+  const row = await findItem(db, id);
+  const kitchen = inventoryListOf(row) === "kitchen";
+  if (!can(actor, kitchen ? "recipes.read" : "inventory.read")) throw notFound("Item");
+  return can(actor, kitchen ? "recipes.write" : "inventory.write") && (row.kind === "consumable" || can(actor, "rentals.apply_directly"));
 }
 
 export async function getItem(db: DbLike, actor: Actor, id: string) {
@@ -642,7 +655,6 @@ async function saveDetails(
       priceCents: r?.priceCents ?? null,
       dimensions: r?.dimensions ?? "",
       colors: r?.colors ?? [],
-      notes: r?.notes ?? "",
       assemblyNotes: r?.assemblyNotes ?? "",
       bufferDaysBefore: r?.bufferDaysBefore ?? 1,
       bufferDaysAfter: r?.bufferDaysAfter ?? 1,
@@ -771,6 +783,9 @@ export async function createItem(
       .values({ ...itemValues(input, actor), ...(!input.category.trim() && followCategory(input, categoryName)), createdBy: actor.userId })
       .returning({ id: table.id });
     await saveDetails(tx, actor, row.id, input);
+    // Notes a rental is made with are its first Company note. An update
+    // ignores them: they are written on the item's Notes card.
+    if (input.kind === "rental") await writeFirstNoteText(tx, actor, "item", row.id, input.rental?.notes);
     await writeAudit(tx, actor, {
       entityType: "inventory_item",
       entityId: row.id,

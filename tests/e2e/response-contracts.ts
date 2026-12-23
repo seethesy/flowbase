@@ -1,7 +1,7 @@
 import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
-import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
+import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
 import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSchema, structuredDrinksSchema, structuredRentalsSchema } from "../../shared/structured-document";
@@ -173,7 +173,6 @@ import {
 import { kitchenEventMenuSchema, kitchenEventMenusSchema, kitchenLineResultSchema, kitchenOverviewSchema } from "../../shared/kitchen-overview";
 import { fieldAvailabilitySchema } from "../../shared/field-availability";
 import { roleHolderSchema, roleInfoSchema } from "../../shared/access";
-import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -608,8 +607,6 @@ export function responseSchema(
   // Add items in the page's Edit answers with the lines to add.
   if (resource === "order-lists")
     return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
-  // Shared Marketing notes; The list of those with text.
-  if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
   // Marketing's social links and Canva designs.
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;
@@ -629,6 +626,8 @@ export function responseSchema(
     // A place's notes: /notes/places/<kind>/<key>.
     if (id === "places") return placeNotesSchema;
     if (id === "pinned") return noteDocSchema.nullable();
+    // The Marketing tabs that hold notes, for Marketing › Notes' Tab notes.
+    if (id === "tabs") return tabNoteCountsSchema;
     // History: sittings, a version's text; Restore answers with the doc.
     if (action === "history") return versionEntrySchema.array();
     if (action === "versions") return path.endsWith("/restore") ? noteDocSchema : versionContentSchema;

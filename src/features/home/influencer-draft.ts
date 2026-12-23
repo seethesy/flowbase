@@ -26,7 +26,6 @@ export type InfluencerDraft = {
   email: string | null;
   phone: string | null;
   workedWithUs: boolean;
-  notes: string;
 };
 export const influencerDraftOf = (influencer: Influencer): InfluencerDraft => ({
   name: influencer.name,
@@ -38,7 +37,6 @@ export const influencerDraftOf = (influencer: Influencer): InfluencerDraft => ({
   email: influencer.email,
   phone: influencer.phone,
   workedWithUs: influencer.workedWithUs,
-  notes: influencer.notes,
 });
 
 type Problem = { field: string; message: string };
@@ -72,6 +70,5 @@ export function influencerPatchOf(base: Influencer, draft: InfluencerDraft): Inf
     ...(draft.email !== null && changed("email") && { email: draft.email.trim() }),
     ...(draft.phone !== null && changed("phone") && { phone: draft.phone.trim() }),
     ...(changed("workedWithUs") && { workedWithUs: draft.workedWithUs }),
-    ...(changed("notes") && { notes: draft.notes }),
   };
 }

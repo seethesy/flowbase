@@ -6,6 +6,7 @@ import { filterValueActive, type TableFilterValue } from "../shared/table-filter
 import { BUSINESS_TIME_ZONE } from "../shared/time";
 import { clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, tasks, vendors, venues } from "./db/schema";
 import type { CardSql } from "./records/core/paging";
+import { recordNotesSql } from "./records/notes/record-notes";
 
 // Custom cards in SQL. A card's filters, sort and row limit become
 // conditions on the list's own table, added to the list endpoint's own query
@@ -80,7 +81,8 @@ const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
     kind: clients.kind,
     assignedSalespersonId: clients.assignedSalespersonId,
     salespeople: clientSalespeopleIds,
-    notes: clients.notes,
+    // The words of the client's Company notes.
+    notes: recordNotesSql("client", clients.id),
     createdAt: clients.createdAt,
     updatedAt: clients.updatedAt,
   },

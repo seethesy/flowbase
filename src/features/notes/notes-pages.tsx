@@ -2,6 +2,8 @@ import { lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Pin, PinOff, Plus, StickyNote } from "lucide-react";
 import { newNoteTitle, type NoteDoc, type NoteDocSummary, type NoteHeading, type NotePlace, type NoteSpace } from "../../../shared/notes";
+import { areaNoteTab, type AreaNoteKey } from "../../../shared/area-notes";
+import { designTabNames, type DesignTab } from "../../../shared/marketing";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { T } from "../../app/copy";
@@ -224,6 +226,12 @@ function LinkedRecords({ doc: { place, source, pinned } }: { doc: NoteDoc }) {
       {place.kind === "event" && <li><RecordBubble kind="event" id={place.key!}><T id="notes.doc.event">Event</T></RecordBubble></li>}
       {place.kind === "lead" && <li><RecordBubble kind="lead" id={place.key!}><T id="notes.doc.lead">Lead</T></RecordBubble></li>}
       {place.kind === "proposal" && <li><RecordBubble kind="proposal" id={place.key!}><T id="notes.doc.proposal">Proposal</T></RecordBubble></li>}
+      {place.kind === "task" && <li><RecordBubble kind="task" id={place.key!}><T id="notes.doc.task">Task</T></RecordBubble></li>}
+      {place.kind === "influencer" && <li><RecordBubble kind="influencer" id={place.key!}><T id="notes.doc.influencer">Influencer</T></RecordBubble></li>}
+      {place.kind === "client" && <li><RecordBubble kind="client" id={place.key!}><T id="notes.doc.client">Client</T></RecordBubble></li>}
+      {place.kind === "vendor" && <li><RecordBubble kind="vendor" id={place.key!}><T id="notes.doc.vendor">Vendor</T></RecordBubble></li>}
+      {place.kind === "item" && <li><RecordBubble kind="item" id={place.key!}><T id="notes.doc.item">Inventory item</T></RecordBubble></li>}
+      {place.kind === "tab" && <li><T id="notes.doc.tab-notes" values={{ tab: designTabNames[areaNoteTab(place.key as AreaNoteKey) as DesignTab] }}>{"Tab notes of Marketing › {tab}"}</T></li>}
       {pinned && <li><T id="notes.doc.pinned-cards">Shows in the Notes cards (pinned)</T></li>}
       {!source && !pinned && !place.key && <li className="muted"><T id="notes.doc.no-links">Not placed on a page.</T></li>}
     </ul>

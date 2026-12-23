@@ -161,6 +161,8 @@ export const vendorFieldsSchema = z.object({
   // Days' notice the vendor needs before a delivery or rental.
   leadTimeDays: z.number().int().min(0).max(365).nullable().default(null),
   orderingInstructions: text(5000).default(""),
+  // Text a new vendor is made with becomes its first Company note. Ignored on
+  // update: notes are written on the vendor's Notes card, through /api/notes.
   notes: text(5000).default(""),
   // Social handles and Marketing's status. Omitted keeps the stored
   // handles; the status defaults to Potential.
@@ -214,6 +216,7 @@ export const vendorSchema = z.object({
   minimumOrderCents: z.number().int().nullable(),
   leadTimeDays: z.number().int().nullable(),
   orderingInstructions: z.string(),
+  // The vendor's Company notes as one text, read-only.
   notes: z.string(),
   handles: z.array(vendorHandleSchema),
   marketingStatus: vendorMarketingStatusSchema,

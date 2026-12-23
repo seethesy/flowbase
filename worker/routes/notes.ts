@@ -18,6 +18,7 @@ import {
   saveNote,
   setNoteArchived,
   setNotePinned,
+  tabNoteCounts,
 } from "../records/notes/notes-docs";
 
 // Notes. The routes ask only for a signed-in person: who may know of a note,
@@ -39,6 +40,7 @@ export function notesRoutes(options: { withDb?: RunWithDb }) {
     if (!place.success) throw notFound("Page");
     return c.json(await record(c, (db, actor) => listPlaceNotes(db, actor, place.data)));
   });
+  routes.get("/tabs", signedIn, async (c) => c.json(await record(c, (db, actor) => tabNoteCounts(db, actor))));
   routes.get("/pinned", signedIn, async (c) => c.json(await record(c, (db, actor) => getPinnedNote(db, actor))));
   routes.post("/", signedIn, async (c) => {
     const input = await parseBody(c, noteCreateSchema);

@@ -84,7 +84,6 @@ import { drinkPackageRoutes } from "./routes/inventory/drink-packages";
 import { foodPackageRoutes } from "./routes/inventory/food-packages";
 import { operationalReportRoutes } from "./routes/home/operational-reports";
 import { homeRoutes } from "./routes/home/home";
-import { areaNoteRoutes } from "./routes/home/area-notes";
 import { helpGuideRoutes } from "./routes/home/help-guides";
 import { marketingRoutes } from "./routes/home/marketing";
 import { eventInfluencerRoutes, influencerRoutes } from "./routes/home/influencers";
@@ -417,7 +416,6 @@ export function createApp(options: Options = {}) {
   app.route("/api/food-packages", foodPackageRoutes(options));
   app.route("/api/operational-reports", operationalReportRoutes(options));
   app.route("/api/home", homeRoutes(options));
-  app.route("/api/area-notes", areaNoteRoutes(options));
   // Help guides.
   app.route("/api/help-guides", helpGuideRoutes(options));
   app.route("/api/marketing", marketingRoutes(options));
