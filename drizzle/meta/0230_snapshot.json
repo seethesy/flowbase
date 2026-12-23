@@ -1,6 +1,6 @@
 {
-  "id": "669feb70-88b4-49cb-8ad5-bb611f396499",
-  "prevId": "4e38e92a-6e28-4588-848b-74ed305b1c96",
+  "id": "b55cc768-e18f-4a3d-a18f-87a9d5c46737",
+  "prevId": "669feb70-88b4-49cb-8ad5-bb611f396499",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -692,6 +692,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "shortcuts": {
+          "name": "shortcuts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {
