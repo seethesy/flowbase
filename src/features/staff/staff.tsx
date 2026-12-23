@@ -11,6 +11,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { formatPhone } from "../../../shared/phone";
 
 import { useState, type ReactNode } from "react";
+import { BadgeMinus, BadgePlus, UserCog } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { usePermissions } from "../../app/permissions";
@@ -43,6 +44,7 @@ import {
   RoleText,
   SearchInput,
   Section,
+  SelectionDropdown,
   ErrorText,
   InfoItem,
   EmailText,
@@ -130,9 +132,9 @@ export function StaffDirectory() {
   );
   const deletable = useDeletable("staff_member", () => staff.reload());
   const manage = can("users.manage");
-  // Role column, Role filter and bulk Change role: Admin and Technical.
+  // Role column, Role filter and the selection bar's Change Role: Admin and Technical.
   const roles = can("staff.roles");
-  // Bulk Add skill / Remove skill.
+  // The selection bar's Add Skill and Remove Skill.
   const writesSkills = can("staff.skills.write");
   const catalog = useSkillCatalog();
   const anyLabel = useAnyLabel();
@@ -168,13 +170,14 @@ export function StaffDirectory() {
     clear();
     staff.reload();
   };
-  const changeSkill = async (ids: string[], clear: () => void, action: "add" | "remove", skillId: string) => {
+  const changeSkill = async (ids: string[], clear: () => void, fail: (reason: string) => void, action: "add" | "remove", skillId: string) => {
     setBulkError("");
+    fail("");
     try {
       await skillsApi.bulk({ action, skillId, userIds: ids });
       clear();
       await refreshSkills();
-    } catch (e) { setBulkError((e as Error).message); }
+    } catch (e) { fail((e as Error).message); }
   };
   // The directory is read-only; every change is made on the staff
   // page's Edit mode. A row (or its name) opens the page.
@@ -293,36 +296,21 @@ export function StaffDirectory() {
             rowId: (row) => row.id,
             ...deletable,
             actions: roles || writesSkills
-              ? (ids, clear) => (<>
-                  {writesSkills && <Dropdown
-                    variant="dark"
-                    searchable
-                    aria-label="Add skill"
-                    value=""
-                    placeholder={<T id="staff.staff-directory.add-skill">Add skill…</T>}
-                    summary={<T id="staff.staff-directory.add-skill">Add skill…</T>}
+              ? (ids, clear, fail) => (<>
+                  {writesSkills && <SelectionDropdown icon={BadgePlus} searchable
+                    label={<T id="staff.staff-directory.add-skill">Add Skill</T>}
                     options={skillOptions(catalog.data)}
-                    onValueChange={(skillId) => skillId && void changeSkill(ids, clear, "add", skillId)}
+                    onChoose={(skillId) => void changeSkill(ids, clear, fail, "add", skillId)}
                   />}
-                  {writesSkills && <Dropdown
-                    variant="dark"
-                    searchable
-                    aria-label="Remove skill"
-                    value=""
-                    placeholder={<T id="staff.staff-directory.remove-skill">Remove skill…</T>}
-                    summary={<T id="staff.staff-directory.remove-skill">Remove skill…</T>}
+                  {writesSkills && <SelectionDropdown icon={BadgeMinus} searchable
+                    label={<T id="staff.staff-directory.remove-skill">Remove Skill</T>}
                     options={skillOptions(catalog.data, (skill) => data.some((member) => ids.includes(member.id) && member.skills.some((held) => held.id === skill.id)))}
-                    onValueChange={(skillId) => skillId && void changeSkill(ids, clear, "remove", skillId)}
+                    onChoose={(skillId) => void changeSkill(ids, clear, fail, "remove", skillId)}
                   />}
-                  {roles && <Dropdown
-                    variant="dark"
-                    aria-label="Change role"
-                    value=""
-                    options={[
-                      { value: "", label: <T id="staff.staff-directory.change-role">Change role</T>, text: "Change role" },
-                      ...assignableRoles(manage).map((value) => ({ value, label: <RoleText role={value} />, text: roleLabel(value) })),
-                    ]}
-                    onValueChange={(next) => next && void changeRoles(ids, clear, roleKeySchema.parse(next))}
+                  {roles && <SelectionDropdown icon={UserCog}
+                    label={<T id="staff.staff-directory.change-role">Change Role</T>}
+                    options={assignableRoles(manage).map((value) => ({ value, label: <RoleText role={value} />, text: roleLabel(value) }))}
+                    onChoose={(next) => void changeRoles(ids, clear, roleKeySchema.parse(next))}
                   />}
                 </>)
               : undefined,

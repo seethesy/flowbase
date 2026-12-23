@@ -215,8 +215,6 @@
   --notification-dot: #b87b47;
   --on-dark-error: #fecaca;
   --on-dark-muted: #c9d4cd;
-  --select-dark-bg: #2e3b35;
-  --select-dark-border: #46564e;
   --sidebar-accent: #a8c4ad;
   --sidebar-count-bg: #ffffff18;
   --sidebar-divider: #3b4940;
@@ -457,6 +455,9 @@
   /* The action bar: above drawers and dialogs, so its actions work on a field
      inside a form, and below menus and toasts: */
   --z-action-bar: 92;
+  /* The selection bar: over the action bar, for when both are at the top of the
+     page; an open dialog or drawer puts it under its scrim: */
+  --z-selection-bar: 93;
   /* Portaled menus that open from inside a dialog (select lists, the wording
      editor), so they sit above it: */
   --z-menu: 95;

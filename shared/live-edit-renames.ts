@@ -182,6 +182,17 @@ export const liveEditRenames: LiveEditRenames = {
     "recipes.recipe-form.method": "recipes.recipe-form.directions",
     "recipes.recipe-detail.finish": "recipes.notes.finishing-note",
     "recipes.recipe-detail.beo-note": "recipes.notes.beo-note",
+    // Rows, photos and content items share the selection bar's words.
+    "shared.table-selection.clear": "shared.selection-bar.clear",
+    "photos.gallery.clear": "shared.selection-bar.clear",
+    "photos.gallery.delete": "shared.table-selection.delete",
+    "photos.gallery.selected.one": "shared.table-selection.selected.one",
+    "photos.gallery.selected.other": "shared.table-selection.selected.other",
+    "content.bulk.delete": "shared.table-selection.delete",
+    "content.selected.one": "shared.table-selection.selected.one",
+    "content.selected.other": "shared.table-selection.selected.other",
+    "kitchen-screen.bulk.set-vendor": "inventory-lists.bulk-vendor.set-vendor",
+    "kitchen-screen.bulk.move-to-storage": "inventory-lists.inventory-list.move-to-storage",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.

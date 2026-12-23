@@ -60,7 +60,6 @@
   color: var(--muted);
 }
 .recipe-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.bulk-vendor-form { display: inline-flex; gap: 6px; align-items: center; }
 /* Kitchen › Overview: today's events are marked, and the search box. */
 .kitchen-overview-date { display: inline-flex; align-items: center; gap: 6px; }
 .kitchen-overview-search { margin-bottom: 8px; max-width: 320px; }

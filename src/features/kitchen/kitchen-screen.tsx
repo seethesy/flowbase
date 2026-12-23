@@ -9,7 +9,6 @@ import { LabelT, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, EmptyState, FilterBar, LoadingSkeleton, PageHeader, ErrorText, RecordBubble, Section } from "../../components/shared";
-import { Dropdown } from "../../components/ui/Dropdown";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { eventsApi, recipesApi } from "../../services/core";
 import { kitchenApi } from "../../services/kitchen";
@@ -258,27 +257,3 @@ export function IngredientStockPill({ item }: { item: { totalQuantity: number; b
 }
 export const ingredientStockText = (item: { totalQuantity: number; belowPar: boolean | null }) =>
   item.totalQuantity <= 0 ? "Out" : item.belowPar ? "Low" : "In stock";
-
-// The Ingredients tab's bulk actions: Move to storage and Set vendor,
-// saved item by item through the inline endpoint.
-export function IngredientBulkActions({ sections, onApply }: {
-  sections: { id: string; name: string }[];
-  onApply: (field: string, value: string) => Promise<void>;
-}) {
-  const [vendor, setVendor] = useState("");
-  return (
-    <>
-      <Dropdown variant="dark" aria-label="Move to storage" value=""
-        options={[{ value: "", label: <T id="kitchen-screen.bulk.move-to-storage">Move to storage</T>, text: "Move to storage" },
-          ...sections.map((section) => ({ value: section.id, label: section.name }))]}
-        onValueChange={(next) => next && void onApply("consumable.storageSectionId", next)} />
-      <form className="bulk-vendor-form" onSubmit={(event) => {
-        event.preventDefault();
-        if (vendor.trim()) void onApply("consumable.preferredVendor", vendor.trim()).then(() => setVendor(""));
-      }}>
-        <input aria-label="Vendor for selected ingredients" value={vendor} onChange={(event) => setVendor(event.target.value)} />
-        <Button type="submit" variant="outline" disabled={!vendor.trim()}><T id="kitchen-screen.bulk.set-vendor">Set vendor</T></Button>
-      </form>
-    </>
-  );
-}

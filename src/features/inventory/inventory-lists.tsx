@@ -1,11 +1,10 @@
 import { useDeletable } from "../../app/live-edit/deletable";
-import { Dropdown } from "../../components/ui/Dropdown";
 import { Allowed } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Carrot, Package, Plus, Wine } from "lucide-react";
+import { Carrot, Layers, MapPin, Package, Plus, Wine } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   barCategories,
@@ -27,7 +26,9 @@ import {
   FilterBar,
   DataTable,
   ErrorText,
+  SelectionDropdown,
 } from "../../components/shared";
+import { SetVendor } from "./inventory-bulk";
 import { ItemForm } from "./inventory-item-form";
 import { useListLabels } from "../common/list-fields";
 import {
@@ -38,7 +39,7 @@ import {
   quantityLabel,
 } from "./inventory-labels";
 import "./inventory.css";
-import { IngredientBulkActions, IngredientStockPill, KitchenHeading, ingredientStockText } from "../kitchen/kitchen-screen";
+import { IngredientStockPill, KitchenHeading, ingredientStockText } from "../kitchen/kitchen-screen";
 import { InventoryHeading, StockPill, stockLabel, stockState } from "./inventory-screen";
 import { StartCount } from "./stock-counts";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -366,11 +367,10 @@ export function InventoryList() {
     ...deletable,
     actions: can("inventory.write")
       ? (ids: string[], clear: () => void) => <>
-        <Dropdown variant="dark" aria-label="Move to storage" value=""
-          options={[{ value: "", label: <T id="inventory-lists.inventory-list.move-to-storage">Move to storage</T>, text: "Move to storage" },
-            ...(storage.data ?? []).map((section) => ({ value: section.id, label: section.name }))]}
-          onValueChange={(next) => next && void bulk(ids, clear, "consumable.storageSectionId", next)} />
-        <BulkVendor onSet={(name) => bulk(ids, clear, "consumable.preferredVendor", name)} />
+        <SelectionDropdown icon={MapPin} label={<T id="inventory-lists.inventory-list.move-to-storage">Move to Storage</T>}
+          options={(storage.data ?? []).map((section) => ({ value: section.id, label: section.name }))}
+          onChoose={(next) => void bulk(ids, clear, "consumable.storageSectionId", next)} />
+        <SetVendor onSet={(name) => bulk(ids, clear, "consumable.preferredVendor", name)} />
       </>
       : undefined,
   };
@@ -454,19 +454,6 @@ export function InventoryList() {
 }
 
 const vendorOf = (item: InventoryItem) => item.consumable?.preferredVendor || item.rental?.vendorName || "";
-
-// "Set vendor" in the bulk bar: a name typed once for every selected item.
-function BulkVendor({ onSet }: { onSet: (name: string) => Promise<void> }) {
-  const placeholder = useCopy("inventory-lists.bulk-vendor.vendor-name.placeholder", "Vendor name");
-  const [name, setName] = useState("");
-  return (
-    <form className="bulk-inline-form" onSubmit={(event) => { event.preventDefault(); if (name.trim()) void onSet(name.trim()).then(() => setName("")); }}>
-      <input aria-label="Vendor for selected items" placeholder={placeholder} data-copy-id="inventory-lists.bulk-vendor.vendor-name.placeholder"
-        value={name} onChange={(event) => setName(event.target.value)} />
-      <Button type="submit" variant="outline" disabled={!name.trim()}><T id="inventory-lists.bulk-vendor.set-vendor">Set vendor</T></Button>
-    </form>
-  );
-}
 
 // The kitchen ingredient catalog: the Kitchen Ingredients
 // list, at /kitchen/ingredients.
@@ -686,7 +673,12 @@ export function IngredientList() {
               rowId: (row) => row.id,
               ...deletable,
               actions: can("recipes.write")
-                ? (ids, clear) => <IngredientBulkActions sections={storageSections.data ?? []} onApply={applyBulk(ids, clear)} />
+                ? (ids, clear) => <>
+                  <SelectionDropdown icon={MapPin} label={<T id="inventory-lists.inventory-list.move-to-storage">Move to Storage</T>}
+                    options={(storageSections.data ?? []).map((section) => ({ value: section.id, label: section.name }))}
+                    onChoose={(next) => void applyBulk(ids, clear)("consumable.storageSectionId", next)} />
+                  <SetVendor onSet={(name) => applyBulk(ids, clear)("consumable.preferredVendor", name)} />
+                </>
                 : undefined,
             }}
             data={data}
@@ -960,10 +952,9 @@ export function BarList() {
               rowId: (row) => row.id,
               ...deletable,
               actions: can("inventory.write")
-                ? (ids, clear) => <Dropdown variant="dark" aria-label="Set tier" value=""
-                  options={[{ value: "", label: <T id="inventory-lists.bar-list.set-tier">Set tier</T>, text: "Set tier" },
-                    ...barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))]}
-                  onValueChange={(next) => next && void setTiers(ids, clear, next)} />
+                ? (ids, clear) => <SelectionDropdown icon={Layers} label={<T id="inventory-lists.bar-list.set-tier">Set Tier</T>}
+                  options={barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))}
+                  onChoose={(next) => void setTiers(ids, clear, next)} />
                 : undefined,
             }}
             data={data}

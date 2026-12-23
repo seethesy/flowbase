@@ -1,10 +1,10 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "react-router-dom";
 import { clsx } from "clsx";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, Image, Image as ImageIcon, Plus, Trash2, X } from "lucide-react";
-import { Button, ConfirmationDialog, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, UploadDropZone } from "../../components/shared";
+import { Button, ConfirmationDialog, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, SelectionAction, SelectionBar, UploadDropZone } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
@@ -20,7 +20,7 @@ const dateText = formatBusinessDate;
 const jpegName = (photo: Photo) => `${photo.fileName.replace(/\.[^.]+$/, "")}.jpg`;
 
 // The Kitchen and Inventory photo galleries: a grid of thumbnails,
-// multi-select with a bulk bar, a lightbox with a label and date per photo,
+// multi-select with the selection bar, a lightbox with a label and date per photo,
 // multi-file upload, and a confirmation for every delete. Marketing's gallery
 // is the content library (src/features/home/content-library.tsx).
 type GalleryArea = Exclude<PhotoArea, "marketing">;
@@ -38,6 +38,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
   const [confirming, setConfirming] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const grid = useRef<HTMLUListElement>(null);
   const shown = photos.data ?? [];
   const picked = selected.filter((id) => shown.some((photo) => photo.id === id));
   const index = shown.findIndex((photo) => photo.id === openId);
@@ -112,30 +113,16 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
           </Button>
         )}
       </PageHeader>
-      <ErrorText message={error} />
+      {/* While photos are picked the bar shows it, wherever the page is scrolled. */}
+      <ErrorText message={picked.length ? "" : error} />
       <ErrorText message={photos.error} />
       <GalleryBlocks area={area} gallery={<>
-          {picked.length > 0 && (
-            <div className="bulk-bar" role="region" aria-label="Selected photos">
-              <strong>
-                <Plural id="photos.gallery.selected" count={picked.length} one="{count} selected" other="{count} selected" />
-              </strong>
-              <Button variant="outline" disabled={busy} onClick={() => void download(picked)}>
-                <Download size={14} />
-                <T id="photos.gallery.download-zip">Download (.zip)</T>
-              </Button>
-              {canWrite && (
-                <Button variant="destructive" disabled={busy} onClick={() => askDelete(picked)}>
-                  <Trash2 size={14} />
-                  <T id="photos.gallery.delete">Delete</T>
-                </Button>
-              )}
-              <Button variant="ghost" onClick={() => setSelected([])}>
-                <X size={14} />
-                <T id="photos.gallery.clear">Clear</T>
-              </Button>
-            </div>
-          )}
+          <SelectionBar count={picked.length} label="Selected photos" busy={busy} error={error} home={grid}
+            onClear={() => setSelected([])} onDelete={canWrite ? () => askDelete(picked) : undefined}>
+            <SelectionAction icon={Download} disabled={busy} onClick={() => void download(picked)}>
+              <T id="photos.gallery.download-zip">Download (.zip)</T>
+            </SelectionAction>
+          </SelectionBar>
           {photos.loading && !photos.data ? (
             <LoadingSkeleton />
           ) : shown.length === 0 ? (
@@ -145,7 +132,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
               />
             </section>
           ) : (
-            <ul className="photo-grid" aria-label="Photos">
+            <ul ref={grid} tabIndex={-1} className="photo-grid" aria-label="Photos">
               {shown.map((photo) => (
                 <li key={photo.id} className={clsx("photo-tile", selected.includes(photo.id) && "is-selected")}>
                   <button type="button" className="photo-tile__open" aria-label={`Open ${photo.title}`} onClick={() => setOpenId(photo.id)}>

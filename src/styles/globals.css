@@ -73,8 +73,6 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .filter-bar .fb-select--filter { font-size: 11px; min-height: 39px; }
 .fb-select--pill { min-height: 0; padding: 0; gap: 4px; border: 0; background: transparent; border-radius: 999px; }
 .fb-select--pill .fb-select__value { overflow: visible; }
-.fb-select--dark { background: var(--select-dark-bg); border-color: var(--select-dark-border); color: var(--on-fill); }
-.fb-select--dark .fb-select__chevron { color: var(--on-dark-muted); }
 /* A menu that is a page's main action (Kitchen › Recipes' New): a filled
    button with a chevron. */
 .fb-select--primary { border-color: var(--primary); border-radius: 8px; background: var(--primary); color: var(--on-fill); box-shadow: var(--shadow-button); font-weight: 500; }
@@ -3506,16 +3504,12 @@ input.round-check:disabled {
   border-radius: var(--radius);
   box-shadow: 0 20px 50px var(--float-shadow);
 }
-/* Table selection, bulk bar and Undo toast. */
+/* Table selection and Undo toast (the bar: selection-bar.css). */
 .table-card:focus { outline: none; }
 .table-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .table-card.is-selecting, .table-card.is-selecting * { user-select: none; }
 tbody tr.is-selected td { background: var(--row-selected-bg); }
 tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
-.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--sidebar); color: var(--on-fill); font-size: 12px; }
-.bulk-bar > strong { margin-right: 6px; font-weight: 600; }
-.bulk-bar .button.ghost, .bulk-bar button[class*="ghost"] { color: var(--on-fill); }
-.bulk-bar__error { flex-basis: 100%; margin: 0; color: var(--on-dark-error); }
 .undo-toast { display: flex; align-items: center; gap: 14px; }
 .undo-toast__undo { display: inline-flex; align-items: center; gap: 5px; color: var(--toast-action); font-weight: 600; }
 .undo-toast__close { display: inline-flex; color: var(--on-dark-muted); }

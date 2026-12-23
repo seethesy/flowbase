@@ -42,7 +42,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### inventory
 
-- `src/features/inventory/`: approval-queue, associated-items-section, inventory-categories, inventory-detail, inventory-glance, inventory-histories, inventory-includes, inventory-item-classification, inventory-item-consumable, inventory-item-edit, inventory-item-form-parts, inventory-item-form, inventory-item-input, inventory-item-rental, inventory-item-service, inventory-labels, inventory-lists, inventory-order, inventory-planning, inventory-screen, inventory-sections, inventory-stock-forms, inventory, order-lists, purchasing, stock-counts, vendor-handles, vendors
+- `src/features/inventory/`: approval-queue, associated-items-section, inventory-bulk, inventory-categories, inventory-detail, inventory-glance, inventory-histories, inventory-includes, inventory-item-classification, inventory-item-consumable, inventory-item-edit, inventory-item-form-parts, inventory-item-form, inventory-item-input, inventory-item-rental, inventory-item-service, inventory-labels, inventory-lists, inventory-order, inventory-planning, inventory-screen, inventory-sections, inventory-stock-forms, inventory, order-lists, purchasing, stock-counts, vendor-handles, vendors
 - `worker/routes/inventory/`: approvals, drink-packages, food-packages, inventory, order-lists, vendors
 - `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, food-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
@@ -110,10 +110,10 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (102), `tests/worker/` (67), `tests/e2e/core/` (38)
+- Tests: `tests/core/` (103), `tests/worker/` (67), `tests/e2e/core/` (39)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 

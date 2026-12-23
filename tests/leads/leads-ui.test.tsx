@@ -272,7 +272,7 @@ it("moving several selected leads to Closing says how many events were made, and
   };
   await select("Park Ave gala");
   await select("Quay supper");
-  await choose(user, screen.getByLabelText("Change selected status"), "Closing");
+  await choose(user, within(screen.getByRole("toolbar", { name: "Selected rows" })).getByRole("combobox", { name: "Status" }), "Closing");
   // A selection's move asks nothing for Closing.
   await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent).toEqual([{ status: "closing", reason: "", override: true }, { status: "closing", reason: "", override: true }]);
@@ -285,7 +285,7 @@ it("moving several selected leads to Closing says how many events were made, and
   // One lead alone: the event's own toast.
   sent.length = 0;
   await select("Quay supper");
-  await choose(user, screen.getByLabelText("Change selected status"), "Closing");
+  await choose(user, within(screen.getByRole("toolbar", { name: "Selected rows" })).getByRole("combobox", { name: "Status" }), "Closing");
   await waitFor(() => expect(currentToast()).toMatchObject({ text: "Quay supper", href: "/events/e0000000-0000-4000-8000-000000000014" }));
   dismissToast();
 });

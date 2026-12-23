@@ -1,0 +1,147 @@
+/* The selection bar (selection-bar.tsx): the action bar's pill and buttons
+   (features/home/action-bar.css) floating at the top centre of the page area
+   while rows are selected. It is above page content, drawers and the action bar
+   (--z-selection-bar), and under an open dialog's scrim. */
+.selection-bar-host {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  left: var(--sidebar-width, 0px);
+  right: 0;
+  z-index: var(--z-selection-bar);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  /* The host spans the page area; only the bar itself takes presses. */
+  pointer-events: none;
+}
+.selection-bar-host > * { pointer-events: auto; }
+/* Under what is open over the page: a dialog, a drawer, the phone's sidebar. */
+body:has(.app-dialog-scrim, .dialog-overlay, .sidebar-scrim) .selection-bar-host { z-index: var(--z-page-bar); }
+/* While editing, over the page and clear of the editor's bars and docked panel. */
+body.workspace-editing .selection-bar-host {
+  top: calc(var(--editor-top, 56px) + var(--space-2));
+  left: calc(var(--sidebar-width, 0px) + var(--editor-left, 0px));
+  right: var(--editor-right, 0px);
+  z-index: var(--z-lifted);
+}
+.selection-bar {
+  gap: var(--space-1);
+  max-width: 100%;
+  white-space: nowrap;
+  animation-name: selection-bar-in;
+}
+@keyframes selection-bar-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+.selection-bar > *,
+.selection-bar__actions > * { flex: none; }
+.selection-bar__count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.selection-bar__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sidebar-accent);
+  color: var(--sidebar);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.selection-bar__actions { display: contents; }
+/* Nothing the person may do: no second divider. */
+.selection-bar__actions:empty + .action-bar__divider { display: none; }
+.selection-bar__menu { display: inline-flex; }
+.selection-bar .action-bar__button { gap: 6px; padding: 0 var(--space-3); }
+.selection-bar .action-bar__button:disabled { opacity: 0.45; cursor: not-allowed; }
+.selection-bar .action-bar__button:disabled:hover { background: transparent; }
+.selection-bar .selection-bar__clear { padding: 0 var(--space-2); }
+.selection-bar .selection-bar__danger { color: var(--on-dark-error); }
+/* A menu's button is a Dropdown trigger drawn as the bar's other buttons. */
+.selection-bar .fb-select--bar { max-width: none; min-height: 0; border: 0; background: transparent; color: inherit; line-height: 1; }
+.selection-bar .fb-select--bar:is(:hover, [aria-expanded="true"]) { background: var(--sidebar-hover); }
+.selection-bar .fb-select__value { display: inline-flex; align-items: center; gap: 6px; overflow: visible; }
+.selection-bar__caret,
+.selection-bar .fb-select__chevron { flex: none; color: inherit; opacity: 0.7; }
+/* An icon on its own: its name is a small label under it, on hover, on keyboard
+   focus and on a long press, and always its accessible name. */
+.selection-bar__label--tip,
+.selection-bar[data-compact] .selection-bar__label {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--toast-bg);
+  color: var(--sidebar-text-strong);
+  font-size: 11px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+/* At the bar's end, so its label stays inside a phone's screen. */
+.selection-bar .selection-bar__label--tip { left: auto; right: 0; transform: none; }
+.selection-bar .action-bar__button:is(:hover, :focus-visible, [data-show-label]):not([aria-expanded="true"]) .selection-bar__label { opacity: 1; }
+.selection-bar[data-compact] .selection-bar__word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.selection-bar[data-compact] .action-bar__button { padding: 0 var(--space-2); }
+.selection-bar__error {
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--toast-border);
+  border-radius: 14px;
+  background: var(--toast-bg);
+  color: var(--on-dark-error);
+  box-shadow: 0 8px 24px var(--toast-shadow);
+  font-size: 12px;
+}
+/* A panel under the bar (Set Vendor, Salespeople). */
+.selection-panel {
+  z-index: var(--z-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 264px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 10px 28px var(--menu-shadow);
+  font-size: 12px;
+}
+.selection-panel__form { display: flex; gap: var(--space-2); }
+.selection-panel__form input { flex: 1; min-width: 0; }
+
+@media (max-width: 760px) {
+  .selection-bar { gap: 2px; }
+  .selection-bar__count { padding: 0 var(--space-1); }
+  /* Icons give a little so the count and Clear Selection are always in view. */
+  .selection-bar[data-compact] :is(.action-bar__button, .selection-bar__menu) { flex: 0 1 44px; min-width: 32px; padding: 0 var(--space-1); }
+  .selection-bar[data-compact] .selection-bar__menu { padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .selection-bar { animation: none; }
+}
+@media print {
+  .selection-bar-host { display: none; }
+}

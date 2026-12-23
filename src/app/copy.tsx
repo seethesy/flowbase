@@ -78,8 +78,9 @@ export type EditorTarget = {
 
 // Inside the page, a double click on words opens the wording editor
 // (a single click selects); outside it (the sidebar, section tabs, a drawer)
-// a single click still does. The page is the live-edit zoom's content.
-export const EDIT_PAGE_SCOPE = ".page-zoom";
+// a single click still does. The page is the live-edit zoom's content, and the
+// selection bar a table on it floats above it.
+export const EDIT_PAGE_SCOPE = ":is(.page-zoom, .selection-bar-host)";
 const inPage = (element: Element) => Boolean(element.closest(EDIT_PAGE_SCOPE)) && !element.closest("[role='dialog']");
 // A double click sent by the editor (Edit words, typing on a selected text)
 // may carry a key to add at the end of the words.

@@ -472,7 +472,6 @@
       "count"
     ],
     "content.albums.hint": [],
-    "content.bulk.delete": [],
     "content.bulk.download": [],
     "content.bulk.move": [],
     "content.bulk.new": [],
@@ -529,12 +528,6 @@
     "content.page.upload": [],
     "content.select.all": [],
     "content.select.none": [],
-    "content.selected.one": [
-      "count"
-    ],
-    "content.selected.other": [
-      "count"
-    ],
     "content.status.new": [],
     "content.status.posted": [],
     "content.status.ready": [],
@@ -2463,6 +2456,7 @@
     ],
     "inventory-lists.bar-list.search-name-or-brand.placeholder": [],
     "inventory-lists.bar-list.set-tier": [],
+    "inventory-lists.bulk-vendor.set": [],
     "inventory-lists.bulk-vendor.set-vendor": [],
     "inventory-lists.bulk-vendor.vendor-name.placeholder": [],
     "inventory-lists.ingredient-list.below-par": [],
@@ -2488,6 +2482,7 @@
       "names"
     ],
     "inventory-order.order-tab.approvals": [],
+    "inventory-order.reorder.add-selected": [],
     "inventory-order.reorder.add-to-order-list": [],
     "inventory-order.reorder.added": [],
     "inventory-order.reorder.added-unsaved": [],
@@ -2727,8 +2722,6 @@
     "kitchen-overview.table.events": [],
     "kitchen-overview.table.no-events": [],
     "kitchen-overview.table.today": [],
-    "kitchen-screen.bulk.move-to-storage": [],
-    "kitchen-screen.bulk.set-vendor": [],
     "kitchen-screen.event-menus.empty.title": [],
     "kitchen-screen.event-menus.table": [],
     "kitchen-screen.event-menus.title": [],
@@ -2964,6 +2957,8 @@
     "leads.payment.paid": [],
     "leads.payment.received": [],
     "leads.payment.title": [],
+    "leads.selection.salespeople": [],
+    "leads.selection.status": [],
     "leads.status-change.event-created": [],
     "leads.status-change.events-created": [
       "count"
@@ -3595,16 +3590,8 @@
     "photos.details.date": [],
     "photos.details.label": [],
     "photos.details.save": [],
-    "photos.gallery.clear": [],
-    "photos.gallery.delete": [],
     "photos.gallery.download-zip": [],
     "photos.gallery.no-photos": [],
-    "photos.gallery.selected.one": [
-      "count"
-    ],
-    "photos.gallery.selected.other": [
-      "count"
-    ],
     "photos.gallery.upload-photos": [],
     "photos.inventory.subtitle": [],
     "photos.inventory.title": [],
@@ -4923,6 +4910,8 @@
     "shared.section.unfold": [
       "title"
     ],
+    "shared.selection-bar.clear": [],
+    "shared.selection-bar.selected": [],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
       "label"
@@ -4936,7 +4925,6 @@
       "label"
     ],
     "shared.table-filter.yes": [],
-    "shared.table-selection.clear": [],
     "shared.table-selection.delete": [],
     "shared.table-selection.deleted.one": [
       "count"

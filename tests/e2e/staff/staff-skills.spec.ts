@@ -43,7 +43,7 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   // A new skill, typed with its category, joins the list and the person.
   await card.getByLabel("New skill", { exact: true }).fill("Ice carving");
   await choose(card.getByRole("combobox", { name: "Category", exact: true }), "Kitchen");
-  await card.getByRole("button", { name: "Add skill", exact: true }).click();
+  await card.getByRole("button", { name: "Add Skill", exact: true }).click();
   await expect(card.getByRole("button", { name: "Remove Ice carving" })).toBeVisible();
   const saved = page.waitForResponse((response) => response.url().endsWith(`/api/staff/${staffUser.id}/skills`) && response.request().method() === "PUT");
   await saveRecord(page, "staff.detail");
@@ -68,17 +68,17 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await expectNoCrowding(card);
 });
 
-test("Add skill puts Stocking on three selected people at once", async ({ page }) => {
+test("Add Skill puts Stocking on three selected people at once", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await findInDirectory(page, staffUser.name);
   // Shift-click the first row, then the third: a range of three people.
   const rows = page.locator("tbody tr");
   await rows.nth(0).getByRole("cell").last().click({ modifiers: ["Shift"] });
   await rows.nth(2).getByRole("cell").last().click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("region", { name: "Selected rows" });
-  await expect(bar).toContainText("3 selected");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("3 Selected");
   await expectNoCrowding(bar);
-  await choose(bar.getByRole("combobox", { name: "Add skill", exact: true }), "Stocking");
+  await choose(bar.getByRole("combobox", { name: "Add Skill", exact: true }), "Stocking");
   for (const index of [0, 1, 2]) await expect(rows.nth(index)).toContainText("Stocking");
   await expect(rows.nth(3)).not.toContainText("Stocking");
 });
@@ -100,7 +100,7 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
   await recordHeader(page, "staff.detail").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto("/#/staff");
   await expect(rowOf(page, staffUser.name)).toContainText("Serving");
-  await expect(page.getByRole("combobox", { name: "Add skill" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Add Skill" })).toHaveCount(0);
   await context.close();
 });
 

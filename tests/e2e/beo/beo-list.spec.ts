@@ -79,8 +79,8 @@ test("deletes the selected BEOs, and Ctrl+Z restores them", async ({ page }) => 
   // Ctrl-click opens a row in a new tab here, so Shift-click selects.
   await galaRow.getByRole("cell").nth(1).click({ modifiers: ["Shift"] });
   await winterRow.getByRole("cell").nth(1).click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("region", { name: "Selected rows" });
-  await expect(bar).toContainText("2 selected");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("2 Selected");
   await bar.getByRole("button", { name: "Delete" }).click();
 
   const toast = page.getByRole("status").filter({ hasText: "deleted." });

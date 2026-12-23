@@ -5,7 +5,7 @@ import {
   Table, TableCellsMerge, TableCellsSplit, Trash2, Type, X, Zap, type LucideIcon,
 } from "lucide-react";
 import { BarButton } from "../../features/home/action-bar-button";
-import { useRovingFocus } from "../../features/home/action-bar";
+import { useRovingFocus } from "../../components/shared/roving-focus";
 import { slotRows, type GridDoc, type GridResult, type Slot } from "../../../shared/page-grid";
 import { addRow, areaCells, cellsRun, emptySlots, isMerged, mergeArea, occupants, removeRow, splitIntoStack, splitMerged } from "../../../shared/page-grid-edit";
 import { useEditor, type AddWhat, type GridHandle, type Removal, type StyleControl } from "./editor-context";

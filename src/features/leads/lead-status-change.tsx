@@ -53,9 +53,9 @@ export function useLeadStatusChange({ onSaved, onError }: {
   change: (lead: Pick<Lead, "id" | "name"> & Partial<Pick<Lead, "firstRespondedAt">>, status: LeadStatus, options?: { override?: boolean }) => Promise<void>;
   // Several leads to one status. `override`: who of them the viewer may move
   // from any status. The leads as the change left them (those that failed are
-  // left out, and the first reason goes to onError), or null when the person
+  // left out, and the first reason goes to `fail`), or null when the person
   // backed out of Lost's question. onSaved isn't called: reload once.
-  changeMany: (leads: readonly ManyLead[], status: LeadStatus, options?: { override?: (lead: ManyLead) => boolean }) => Promise<Lead[] | null>;
+  changeMany: (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => Promise<Lead[] | null>;
   // The question a change is waiting on; render it once on the screen.
   dialog: ReactNode;
 } {
@@ -69,8 +69,8 @@ export function useLeadStatusChange({ onSaved, onError }: {
       onSaved(saved);
     });
   };
-  const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean } = {}) => {
-    onError("");
+  const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => {
+    options.fail("");
     const reason = status === "lost" ? await confirmLost({ count: leads.length }) : "";
     if (reason === null) return null;
     const results = await Promise.allSettled(leads.map((lead) =>
@@ -81,7 +81,7 @@ export function useLeadStatusChange({ onSaved, onError }: {
     if (made.length === 1) showToast(eventCreatedToast(made[0]));
     else if (made.length > 1) showToast(eventsCreatedToast(made.length));
     const failed = results.find((result) => result.status === "rejected");
-    if (failed) onError((failed.reason as Error).message);
+    if (failed) options.fail((failed.reason as Error).message);
     return saved;
   };
   return { change, changeMany, dialog: moves.dialog };
