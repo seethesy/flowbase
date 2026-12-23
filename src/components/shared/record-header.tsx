@@ -8,7 +8,10 @@ import { Dropdown } from "../ui/Dropdown";
 // a button) the header shows at most these buttons, left to right:
 //
 //   main       the page's one main action, a filled button (Mark paid, Pick up)
-//   edit       Edit, or Cancel and Save changes while editing
+//   edit       Edit, or Cancel and Save changes while editing. The BEO and
+//              proposal pages have none here: what they edit is their document,
+//              so their Edit is in the Document card (DocumentCard in
+//              src/features/sales/document-page.tsx), before Open PDF and Print
 //   documents  the event's Documents menu (events, proposals, BEOs, invoices)
 //   more       every other action, in one More menu
 //
