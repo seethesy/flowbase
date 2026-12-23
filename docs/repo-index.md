@@ -21,7 +21,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/documents/`: attachments, content, documents, photos
 - `worker/records/documents/`: content, documents, event-content, photos
 - Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/doc-model.ts`, `shared/doc-layout.ts`, `shared/doc-pdf.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
-- Tests: `tests/documents/` (18), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
+- Tests: `tests/documents/` (19), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
 
 ### events
 
@@ -34,7 +34,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### home
 
-- `src/features/home/`: action-bar-button, action-bar, changelog-data, collector-health, content-library, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, pinned-record, search, selected-text, tab-notes, taskify, voice-capture, voice-panel, whats-new
+- `src/features/home/`: action-bar-button, action-bar, changelog-data, collector-health, content-library, content-upload, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, pinned-record, search, selected-text, tab-notes, taskify, voice-capture, voice-panel, whats-new
 - `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
 - `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
@@ -110,7 +110,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
 - Tests: `tests/core/` (103), `tests/worker/` (69), `tests/e2e/core/` (39)

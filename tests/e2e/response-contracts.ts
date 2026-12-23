@@ -295,7 +295,7 @@ export function responseSchema(
           ? z.object({ id: z.string(), restored: z.boolean() }) : documentSchema;
   // Photo galleries.
   if (resource === "photos")
-    return id === "folders" ? (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
+    return id === "folders" ? method === "DELETE" ? z.object({ id: z.string() }) : (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
       : !id ? photoSchema.array()
       : action === "archive" || action === "restore"
         ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;

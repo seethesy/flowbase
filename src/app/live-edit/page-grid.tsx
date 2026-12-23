@@ -123,6 +123,9 @@ type BlockProps = {
   // False: the block never folds, so it has no fold arrow (a page's
   // only table, a row of buttons).
   fold?: false;
+  // The block ends right after its content, whatever height its row was given
+  // (a list that grows and shrinks with its filter).
+  fit?: true;
   children: ReactNode;
 };
 
@@ -192,9 +195,13 @@ export function blockLook(block: LayoutBlock, defaults: PageDefaults) {
   return isGlance(block) ? glanceStyle(style) : style;
 }
 // The blocks drawn as folded lines are: their line drops its set height and
-// takes its content's.
-export const contentHeightBlocks = (blocks: readonly LayoutBlock[], folded: ReadonlySet<string>): ReadonlySet<string> =>
-  new Set([...folded, ...blocks.filter(isGlance).map((block) => block.id)]);
+// takes its content's (folded cards, At a glance and the code's `fit` blocks).
+export const contentHeightBlocks = (
+  blocks: readonly LayoutBlock[], folded: ReadonlySet<string>, builtins: readonly BuiltinBlock[] = [],
+): ReadonlySet<string> => {
+  const fits = new Set(builtins.filter((builtin) => builtin.fit).map((builtin) => builtin.id));
+  return new Set([...folded, ...blocks.filter((block) => isGlance(block) || (block.kind === "builtin" && fits.has(block.id))).map((block) => block.id)]);
+};
 // The gap between organizers, from the Page defaults.
 export const pageGap = (defaults: PageDefaults) => (defaults.between ? betweenPx[defaults.between] : GRID_GAP);
 // The CSS a page's text, label and table defaults add, and the
@@ -284,6 +291,7 @@ export function PageGrid({
     name: element.props.name,
     w: element.props.w ?? GRID_COLUMNS,
     h: element.props.h ?? 8,
+    fit: element.props.fit,
   }));
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));
   const unfoldedKey = elements.filter((element) => element.props.fold === false).map((element) => element.props.id).join(",");
@@ -402,7 +410,7 @@ function GridView({
   // A folded card is only as tall as its header, and a row whose
   // cards are all folded shrinks to them, so the cards below move up.
   const folds = useBlockFolds();
-  const short = contentHeightBlocks(view.items, folds.folded);
+  const short = contentHeightBlocks(view.items, folds.folded, builtins);
   const collapsed = (ref: LineRef) => lineFolded(view.items, ref, short);
   // Each block's height while open, for a folded card's kept space. The
   // observer lives in an effect (StrictMode-safe); every render it watches the

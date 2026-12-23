@@ -225,7 +225,6 @@ export const partBlocks: Record<string, PartKind> = {
   // Marketing › Notes' Tab notes, each Marketing tab's shared note.
   ...parts("notes.list", "notes", ["tab-notes"]),
   // Company settings › Fields: one Available toggle per field.
-  ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
   ...parts("notifications.settings", "form", ["preferences"]),
   // Help & resources and Page not found.
