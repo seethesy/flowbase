@@ -32,15 +32,16 @@ export function peopleValue(ids: string[], staff: { id: string; name: string }[]
 }
 
 // The review list's Due and Assignee chips can also hold "template" (the strip:
-// each row's suggested value) and, with `onFollow`, offer to go back to the
-// strip's value (a row given its own).
-type Followable = { fromTemplate?: boolean; onFollow?: () => void };
+// each row's suggested value) and, with `onFollow` (a row), offer to go back to
+// the strip's value: greyed while `following` it, so the menu's other options
+// stay where they are when the row is given its own.
+type Followable = { fromTemplate?: boolean; onFollow?: () => void; following?: boolean };
 const FOLLOW = "follow";
 const TEMPLATE = "template";
 
 // Due: Today, Tomorrow, a picked date or none, with a time when one is added.
 // The date and time boxes show beside the chip once asked for.
-export function DueChip({ label, value, onChange, fromTemplate = false, onFollow }: Followable & {
+export function DueChip({ label, value, onChange, fromTemplate = false, onFollow, following = false }: Followable & {
   label: string;
   value: ReviewDue | "template";
   onChange: (due: ReviewDue | "template") => void;
@@ -62,7 +63,7 @@ export function DueChip({ label, value, onChange, fromTemplate = false, onFollow
       <Dropdown variant="pill" aria-label={label} value={kind}
         options={[
           ...(fromTemplate ? [{ value: TEMPLATE, label: <T id="tasks.review-list.due-from-template">From template</T>, text: "From template" }] : []),
-          ...(onFollow ? [{ value: FOLLOW, label: <T id="tasks.review-list.same-as-all">Same as all rows</T>, text: "Same as all rows" }] : []),
+          ...(onFollow ? [{ value: FOLLOW, label: <T id="tasks.review-list.same-as-all">Same as all rows</T>, text: "Same as all rows", disabled: following }] : []),
           { value: "today", label: <T id="tasks.review-list.due-today">Today</T>, text: "Today" },
           { value: "tomorrow", label: <span className="task-chip-option"><T id="tasks.review-list.due-tomorrow">Tomorrow</T><small>{formatBusinessDate(tomorrow)}</small></span>, text: "Tomorrow" },
           { value: "date", label: <T id="tasks.review-list.pick-a-date">Pick a date…</T>, text: "Pick a date…" },
@@ -93,7 +94,7 @@ export function DueChip({ label, value, onChange, fromTemplate = false, onFollow
 }
 
 // Assignee or Manager: people picked from a searchable list with checkboxes.
-export function PeopleChip({ label, name, value, staff, options, empty, disabled, onChange, fromTemplate = false, onFollow }: Followable & {
+export function PeopleChip({ label, name, value, staff, options, empty, disabled, onChange, fromTemplate = false, onFollow, following = false }: Followable & {
   label: string;
   name: ReactNode;
   value: string[] | "template";
@@ -112,7 +113,7 @@ export function PeopleChip({ label, name, value, staff, options, empty, disabled
       <Dropdown variant="pill" multiple checkboxes searchable aria-label={label} disabled={disabled} value={value === TEMPLATE ? [TEMPLATE] : ids}
         options={[
           ...(fromTemplate ? [{ value: TEMPLATE, label: fromTemplateText, text: fromTemplateText }] : []),
-          ...(onFollow ? [{ value: FOLLOW, label: followText, text: followText }] : []),
+          ...(onFollow ? [{ value: FOLLOW, label: followText, text: followText, disabled: following }] : []),
           ...options,
         ]}
         onValueChange={(picked) => {

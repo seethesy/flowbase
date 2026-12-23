@@ -392,11 +392,11 @@ function ReviewRowView({ row, review, staff, blank }: { row: ReviewRow; review: 
         </button>
         <div className="task-review__chips">
           <DueChip label={`${dueLabel}: ${of}`} value={rowDue(row, shared)} onChange={(due) => update(row.key, { due: due === "template" ? undefined : due })}
-            onFollow={ownsDue(row) ? () => update(row.key, { due: undefined }) : undefined} />
+            following={!ownsDue(row)} onFollow={() => update(row.key, { due: undefined })} />
           <PeopleChip label={`${assigneeLabel}: ${of}`} name={<T id="tasks.review-list.assignee">Assignee</T>} value={rowAssignees(row, shared)} staff={staff}
             options={pickable(staff, "assignees", review)} empty={<T id="tasks.review-list.needs-delegation">Needs delegation</T>}
             onChange={(ids) => update(row.key, { assigneeIds: ids === "template" ? undefined : ids })}
-            onFollow={ownsAssignees(row) ? () => update(row.key, { assigneeIds: undefined }) : undefined} />
+            following={!ownsAssignees(row)} onFollow={() => update(row.key, { assigneeIds: undefined })} />
           <button type="button" className={`task-review__notes-chip${row.notes.trim() ? " is-set" : ""}`} aria-expanded={noting}
             aria-label={`${notesLabel}: ${of}`} onClick={() => setNoting(!noting)}>
             {row.notes.trim()
