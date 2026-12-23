@@ -17,7 +17,7 @@ const pageKeys: Record<keyof typeof subtitles, string> = {
   production: "production.overview",
 };
 
-// Leads › BEO reads "All BEOs"; the other tabs keep "Events".
+// /beos reads "All BEOs"; the other tabs keep "Events".
 const titles: Partial<Record<keyof typeof subtitles, ReactNode>> = {
   overview: <T id="events-screen.events-heading.events">Events calendar</T>,
   production: <T id="events-screen.production.title">Production</T>,

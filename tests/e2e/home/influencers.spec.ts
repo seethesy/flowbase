@@ -188,7 +188,7 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Second Lead/ })).toContainText("@second.lead");
 
-  // Still an ordinary lead on Leads › Overview, and its page shows the handle under Source.
+  // Still an ordinary lead on Sales › Leads, and its page shows the handle under Source.
   await page.goto("/#/leads");
   await expect(page.getByText("Second Lead").first()).toBeVisible();
   await page.goto("/#/events/d0000000-0000-4000-8000-000000000783/operations");
@@ -259,7 +259,7 @@ test("Email on the influencer page offers Influencers templates, fills them and 
   const card = page.getByRole("dialog", { name: "Draft an email" });
   const templates = card.getByRole("combobox", { name: "Template" });
   // Only the Influencers templates are offered.
-  await expect.poll(() => optionTexts(templates)).toEqual(["Invitation to an event", "Thank you and results"]);
+  await expect.poll(() => optionTexts(templates)).toEqual(["No template", "Invitation to an event", "Thank you and results"]);
   await choose(templates, "Invitation to an event");
   const preview = card.getByRole("region", { name: "Preview" });
   await expect(preview).toContainText("Hi Sunny Eats,");
@@ -271,6 +271,30 @@ test("Email on the influencer page offers Influencers templates, fills them and 
   expect(new URL(opened).searchParams.get("body")).toContain("Hi Sunny Eats,");
   await card.getByRole("button", { name: "Close dialog" }).click();
   await expect(page.getByText("Email drafted from Invitation to an event")).toBeVisible();
+});
+
+test("Email on the influencer page opens ready to write, without a template, and notes the subject", async ({ page }) => {
+  await page.goto("/#/marketing/influencers");
+  await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
+  await influencersTable(page).getByRole("cell", { name: /^Sunny Eats/ }).click();
+  await expect(page.getByRole("heading", { name: "Sunny Eats", level: 1 })).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { opened: string[] }).opened = [];
+    window.open = ((url: string) => { (window as unknown as { opened: string[] }).opened.push(url); return null; }) as typeof window.open;
+  });
+  await choose(page.locator('[data-page-header="marketing.influencer"]').getByRole("combobox", { name: "More", exact: true }), { label: "Email" });
+  const card = page.getByRole("dialog", { name: "Draft an email" });
+  await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
+  await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeDisabled();
+  await card.getByRole("textbox", { name: "To" }).fill("sunny@example.com");
+  await card.getByRole("textbox", { name: "Subject" }).fill("Brunch on Sunday");
+  await card.getByRole("textbox", { name: "Message" }).fill("Would you like to join us?");
+  await card.getByRole("button", { name: "Open in Gmail" }).click();
+  const [opened] = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
+  const url = new URL(opened);
+  expect([url.searchParams.get("to"), url.searchParams.get("su"), url.searchParams.get("body")]).toEqual(["sunny@example.com", "Brunch on Sunday", "Would you like to join us?"]);
+  await card.getByRole("button", { name: "Close dialog" }).click();
+  await expect(page.getByText("Email drafted: Brunch on Sunday")).toBeVisible();
 });
 
 test("Influencers, an influencer's page and the event card at 1280×800 with the editor open", async ({ page }) => {

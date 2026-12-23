@@ -30,7 +30,7 @@ import { codeDefault, withBuiltins, type BuiltinBlock } from "./live-edit/layout
 import { layoutQueryKey, T } from "./copy";
 import { LayoutRow } from "./live-edit/layout-row";
 import { queryClient } from "./queryClient";
-import { arrangedGroups, type NavGroup, type NavTab } from "./navigation";
+import { arrangedGroups, groupPlaces, type NavGroup, type NavTab } from "./navigation";
 import { headingBlocked, keyOf, tabBlocked, withCell } from "./live-edit/nav-visibility-editor";
 import { RoundCheck } from "../components/ui/round-check";
 import "./roles-permissions.css";
@@ -372,10 +372,11 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
               </tr>,
               // A heading with one tab of the same name (Messages) is
               // one row: hiding the heading hides its tab.
-              ...(group.tabs.length === 1 && group.tabs[0].name === group.name ? [] : group.tabs).map((tab) => (
+              ...(group.tabs.length === 1 && group.tabs[0].name === group.name ? [] : groupPlaces(group)).map((tab) => (
                 <tr key={keyOf(group, tab)}>
                   <th scope="row" className="perm-nav-tab">
                     {tab.name}
+                    {group.pages?.includes(tab) && <small className="muted"> (no tab)</small>}
                   </th>
                   {activeRoleKeys().map((role) => (
                     <td key={role}>{cell(hidden, group, tab, role)}</td>

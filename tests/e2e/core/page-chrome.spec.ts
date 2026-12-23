@@ -31,15 +31,17 @@ async function editorOpenFits(page: Page, ...parts: Locator[]) {
   await cancelEditing(page);
 }
 
-test("Leads shows its tabs, then Leads once, and Skip to content only on Tab", async ({ page }) => {
+test("Leads shows the Sales tabs, then its title once, and Skip to content only on Tab", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
   const title = header(page).getByRole("heading", { name: "Leads", level: 1 });
   await expect(title).toBeVisible();
   await expect(header(page).locator(".eyebrow")).toHaveCount(0);
-  await expect(page.locator("#main-content").getByText("Leads", { exact: true })).toHaveCount(1);
-  const tabs = page.getByRole("navigation", { name: "Leads pages" });
-  if (await tabs.count()) expect((await box(tabs)).y).toBeLessThan((await box(title)).y);
+  const tabs = page.getByRole("navigation", { name: "Sales pages" });
+  // Its tab and its title.
+  await expect(tabs.getByText("Leads", { exact: true })).toHaveCount(1);
+  await expect(page.locator("#main-content").getByText("Leads", { exact: true })).toHaveCount(2);
+  expect((await box(tabs)).y).toBeLessThan((await box(title)).y);
 
   // The skip link takes no room until focused.
   const skip = page.locator(".skip-link");

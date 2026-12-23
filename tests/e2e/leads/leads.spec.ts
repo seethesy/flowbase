@@ -19,7 +19,7 @@ const leadRow = (page: import("@playwright/test").Page, name: string) =>
 const ctrlSelect = (page: import("@playwright/test").Page, name: string) =>
   leadRow(page, name).getByRole("cell").nth(2).click({ modifiers: ["ControlOrMeta"] });
 
-test("both Overview lead tables use the shared pager and carry over the old page size", async ({ page }) => {
+test("Leads and Pipeline use the shared pager and carry over the old page size", async ({ page }) => {
   await seedLeads([
     ...Array.from({ length: 30 }, (_, index) => lead({ name: `Inquiry ${index + 1}` })),
     ...Array.from({ length: 30 }, (_, index) => lead({ name: `Sales lead ${index + 1}`, status: "negotiation" })),

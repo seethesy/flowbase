@@ -6,7 +6,7 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { builtin, putLayout, row, rowsDoc, viewBlock } from "../settings/page-grid-helpers";
 
-// Leads › Overview is one table, so it has no page Collapse / Expand; a card an
+// Sales › Leads is one table, so it has no page Collapse / Expand; a card an
 // Admin adds there folds by its own arrow.
 test.use({ openCards: false, viewport: { width: 1280, height: 800 } });
 
@@ -24,7 +24,7 @@ const reminders = {
 };
 const withCard = (table: string) => rowsDoc([row([10000], 3000), row([10000], 2000)], [builtin(table, 0, 0), reminders] as never);
 
-test("Leads › Overview has no Collapse or Expand, and an added card folds by its own arrow", async ({ page }) => {
+test("Sales › Leads has no Collapse or Expand, and an added card folds by its own arrow", async ({ page }) => {
   await seedLeads([lead({ name: "Maya Ortiz" })]);
   await page.goto("/#/leads");
   await expect(page.getByRole("link", { name: "Maya Ortiz", exact: true })).toBeVisible();

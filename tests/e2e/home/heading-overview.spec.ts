@@ -10,19 +10,16 @@ import { browserDb, seedRecords } from "../database";
 import { fallGala } from "../fixtures";
 import { businessDay } from "../business-day";
 
-// On the real Worker and database: Sales, Marketing, Documents and
-// These headings open on an Overview tab that starts empty, an Admin adds a card there
-// in live edit that everyone then sees, and the other tabs keep their URLs.
+// On the real Worker and database: Marketing and Documents open on an Overview
+// tab, an Admin adds a card to an Overview (Sales' too, which has no tab) in
+// live edit that everyone then sees, and the other tabs keep their URLs.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 
 const tabs = (page: Page, heading: string) =>
   page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
 
-test("each heading opens on its Overview, and the old tabs keep their URLs", async ({ page, isMobile }) => {
+test("Marketing and Documents open on their Overview, and the old tabs keep their URLs", async ({ page, isMobile }) => {
   for (const [heading, url, rest] of [
-    // Leads and Proposals moved to the Leads heading; Pricing is new.
-    // Past Events, Network and Analytics; Marketing's areas.
-    ["Sales", "/sales/overview", ["Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]],
     // Influencers, Content (was Photos), Partners, Events and Orders.
     // Analytics only once it holds something.
     ["Marketing", "/marketing/overview", ["Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]],
@@ -35,16 +32,11 @@ test("each heading opens on its Overview, and the old tabs keep their URLs", asy
     await expect(page).toHaveURL(new RegExp(`#${url}$`));
     await expect(tabs(page, heading)).toHaveText(["Overview", ...rest]);
     await expect(tabs(page, heading).filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");
-    // Sales › Overview shows its tiles (the late-stage leads table is
-    // Sales › Pipeline), Marketing's what is coming up; Documents
+    // Marketing's Overview shows what is coming up; Documents'
     // starts with the pinned Notes card, empty until a doc is pinned.
-    if (heading === "Sales") await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
-    else if (heading === "Marketing") await expect(page.getByRole("heading", { name: "Upcoming marketing events" })).toBeVisible();
+    if (heading === "Marketing") await expect(page.getByRole("heading", { name: "Upcoming marketing events" })).toBeVisible();
     else await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   }
-  // The Sales tracker is under Analytics now.
-  await page.goto("/#/sales/analytics");
-  await expect(tabs(page, "Sales").filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
   await page.goto("/#/documents");
   await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
   await page.goto("/#/sales/time-tracking");

@@ -5,7 +5,7 @@ import { leadIdOf, seedLeads, seedRecords, type SeedEvent } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Each heading lists its own leads. Leads › Overview is Inquiry and Pitching
+// Each tab lists its own leads. Sales › Leads is Inquiry and Pitching
 // only; Sales › Pipeline is every later status, with Lost behind the status
 // filter. A row is a lead and opens the lead's page; its event, once it has
 // one, shows in the Event column as a bubble with the event's status.
@@ -18,7 +18,7 @@ const record = (index: number, title: string, status: SeedEvent["status"]): Seed
   ...fallGala(), id: `e0000000-0000-4000-8000-0000000009${String(index).padStart(2, "0")}`, title, status, client: null, pocContactId: null,
 });
 
-test("Leads › Overview lists Inquiry and Pitching, Sales › Pipeline the rest", async ({ page }) => {
+test("Sales › Leads lists Inquiry and Pitching, Sales › Pipeline the rest", async ({ page }) => {
   await seedLeads([
     lead({ name: "Iris Inquiry", status: "inquiry" }),
     lead({ name: "Pia Pitching", status: "pitching" }),
@@ -33,7 +33,7 @@ test("Leads › Overview lists Inquiry and Pitching, Sales › Pipeline the rest
   await expect(leadRow(page, "Pia Pitching")).toBeVisible();
   for (const name of ["Sol Sent", "Nia Negotiation", "Cal Closed", "Lou Lost"])
     await expect(leadRow(page, name)).toHaveCount(0);
-  // The status filter offers only the heading's statuses.
+  // The status filter offers only the tab's statuses.
   const leadStatuses = await optionTexts(page.getByLabel("Statuses", { exact: true }));
   expect(leadStatuses).toEqual(expect.arrayContaining(["Inquiry", "Pitching"]));
   for (const other of ["P Sent", "Negotiation", "Closed", "Lost"]) expect(leadStatuses).not.toContain(other);
@@ -53,7 +53,7 @@ test("Leads › Overview lists Inquiry and Pitching, Sales › Pipeline the rest
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Sales\s*\/\s*Pipeline/);
 });
 
-test("a lead moved past Pitching in its row leaves Leads › Overview for Sales › Pipeline", async ({ page }) => {
+test("a lead moved past Pitching in its row leaves Sales › Leads for Sales › Pipeline", async ({ page }) => {
   const target = lead({ name: "Cora Moving", status: "pitching", eventType: "Wedding" });
   await seedLeads([target]);
   await page.goto("/#/leads");

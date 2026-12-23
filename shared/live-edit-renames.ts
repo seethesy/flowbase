@@ -894,7 +894,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-beo.event-beo-section.transportation",
       "event-beo.event-beo-section.venue",
       "event-beo.event-beo-section.when",
-      // Leads › Proposals lists every proposal, not one file per event.
+      // Sales › Proposals lists every proposal, not one file per event.
       "proposals.library.empty",
       "proposals.library.empty-description",
       "proposals.library.subtitle",
@@ -1157,6 +1157,8 @@ export const liveEditRenames: LiveEditRenames = {
       // Leads table's "Owners" label in front of its owner filter.
       "calendar.calendar-page.layers",
       "leads.inbox.owners",
+      // The email card's Template starts at "No template".
+      "email-draft.pick",
       // The separate "Edit lead" card; its fields are edited in place.
       "lead-detail.edit.title",
       // Leads are Events records and open the Event page. Gone: the

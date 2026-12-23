@@ -245,7 +245,7 @@ export function EventDetail() {
     setLeads(null);
     setEditError("");
   }
-  // ?tab=<card> (Leads › Payment, the Docs card's Payment link) scrolls to that
+  // ?tab=<card> (the Payment page, the Docs card's Payment link) scrolls to that
   // card once the page has loaded.
   const [params] = useSearchParams();
   const tab = params.get("tab");
@@ -703,7 +703,7 @@ export function EventDetail() {
             // This event's album in the content library; its back arrow returns here.
             !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
               text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`, { state: trailState() }) },
-            // Draft an email to the client from a template.
+            // Draft an email to the client.
             !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
               text: "Email", onSelect: () => setEmailing(true) },
             showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,

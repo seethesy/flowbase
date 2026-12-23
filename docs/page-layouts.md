@@ -1076,8 +1076,11 @@ Each page grid registers its `PageTools` (nested grids too).
   (`shared/navigation-layout.ts`) under `app.navigation`, delivered with
   `GET /api/permissions` and saved with `PUT /api/permissions/navigation-layout`
   (`layout.edit`, audit-logged, validated by `navLayoutProblem`). `mergeNav`
-  puts its order first and appends code headings and tabs it doesn't name.
-  Documents saved by the old Menu panel still load.
+  puts its order first and appends code headings and tabs it doesn't name,
+  except the ones marked `untabbed`: pages of a heading with no tab (Sales'
+  Contracts, Pricing and others). Those keep their address, breadcrumb and
+  "Who sees" key, are found by search, and get a tab only where the document
+  names them.
 - **Company settings › Navigation** (Admin, `layout.edit`) arranges it, out
   of the editor: a tree of headings and tabs dragged or arrowed into order, a
   name field per row (blank goes back to the default; a built-in's name is its
@@ -1087,8 +1090,10 @@ Each page grid registers its `PageTools` (nested grids too).
   tab may sit under another heading: stored there with `from: <home heading>`,
   it keeps its address, wording key and "Who sees" key (`homeKey`), and the
   breadcrumb follows. Headings fall back to their built-in icon
-  (`defaultGroupIcons`; Sales is Trending up, Leads the inbox); tabs show one
-  only when chosen. An Admin's own tab is a blank grid page at
+  (`defaultGroupIcons`; Sales is Trending up); tabs show one
+  only when chosen. **Add a page** beside a heading's + Tab gives one of its
+  pages without a tab a tab, last under the heading; **Remove tab** on that row
+  takes it away and the page stays. An Admin's own tab is a blank grid page at
   `/<heading>/p/<tab>` (`custom.<heading>.<tab>`). Tests:
   `tests/settings/navigation-settings.test.ts`,
   `tests/e2e/settings/navigation-settings.spec.ts`,
@@ -1112,7 +1117,8 @@ Each page grid registers its `PageTools` (nested grids too).
 - A new tab's name, and a new name for an Admin's own tab, can't take a key a
   tab already holds (`tabKeyClash`: built-in tabs keep their home key wherever
   they sit) or a name already under that heading; the clash shows under the
-  field and Add stays disabled.
+  field and Add stays disabled. The name of a page without a tab is taken too:
+  the message points to Add a page.
 - **Delete and rename**: only an Admin's own tabs have Delete (a
   confirm; a heading of their own keeps one tab); built-ins can be hidden, not
   deleted. Renaming an Admin's own tab gives it the new name's id: its

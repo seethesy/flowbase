@@ -10,10 +10,11 @@ const saveSettings = async (page: Page) => {
   await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 };
-// Venues are under Sales › Network.
+// Venues are on Network, a page of Sales without a tab.
 const venuesCell = (page: Page) => page.getByLabel("Sales › Network for Part Time Staff", { exact: true });
+const timeCell = (page: Page) => page.getByLabel("Sales › Time Tracking for Part Time Staff", { exact: true });
 
-test("Admin hides Sales › Network, Past Events and Time Tracking from Part-time Staff", async ({ page, browser }) => {
+test("Admin hides Sales › Network and Time Tracking from Part-time Staff", async ({ page, browser }) => {
   await page.goto("/#/company-settings/staff?tab=navigation");
   const grid = page.getByRole("table", { name: "Navigation by role" });
   // Admin's column can be changed: it hides things from Admin's normal view
@@ -21,14 +22,12 @@ test("Admin hides Sales › Network, Past Events and Time Tracking from Part-tim
   await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeChecked();
   await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeEnabled();
   // A tab the role can't open anyway is disabled with the reason.
-  // The leads table is Leads › Overview.
-  const leadsCell = grid.getByLabel("Leads › Overview for Part Time Staff", { exact: true });
+  const leadsCell = grid.getByLabel("Sales › Leads for Part Time Staff", { exact: true });
   await expect(leadsCell).toBeDisabled();
-  await expect(grid.getByRole("row").filter({ has: page.getByLabel("Leads › Overview for Part Time Staff", { exact: true }) }))
+  await expect(grid.getByRole("row").filter({ has: page.getByLabel("Sales › Leads for Part Time Staff", { exact: true }) }))
     .toContainText("No access to Leads");
 
   await venuesCell(page).uncheck();
-  await grid.getByLabel("Sales › Past Events for Part Time Staff", { exact: true }).uncheck();
   await grid.getByLabel("Sales › Time Tracking for Part Time Staff", { exact: true }).uncheck();
   await saveSettings(page);
 
@@ -38,10 +37,10 @@ test("Admin hides Sales › Network, Past Events and Time Tracking from Part-tim
   await other.goto("/#/events/overview");
   const sidebar = other.getByRole("navigation", { name: "Main" });
   await expect(sidebar.getByRole("link", { name: "Events" })).toBeVisible();
-  // Every available Sales tab is hidden, so the heading goes with them.
+  // Time Tracking was their only Sales tab, so the heading goes with it.
   await expect(sidebar.getByRole("link", { name: "Sales" })).toHaveCount(0);
 
-  // A direct link to a hidden tab.
+  // A direct link to a hidden page.
   await other.goto("/#/sales/network?view=venues");
   await expect(other.getByRole("heading", { name: "Not available for your role" })).toBeVisible();
   await expect(other.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Venues");
@@ -63,23 +62,23 @@ test("Admin hides Sales › Network, Past Events and Time Tracking from Part-tim
 test("the live-edit popover and the Settings grid show and save the same values", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await startEditing(page);
-  await page.getByRole("button", { name: "Who sees Sales › Network" }).click();
-  const popover = page.getByRole("dialog", { name: "Who sees Sales › Network" });
+  await page.getByRole("button", { name: "Who sees Sales › Time Tracking" }).click();
+  const popover = page.getByRole("dialog", { name: "Who sees Sales › Time Tracking" });
   await expect(popover.getByRole("checkbox", { name: /^Admin/ })).toBeEnabled();
   await popover.getByRole("checkbox", { name: /^Part Time Staff/ }).uncheck();
   await saveAndExit(page);
 
   // The grid shows what the popover saved.
   await page.goto("/#/company-settings/staff?tab=navigation");
-  await expect(venuesCell(page)).not.toBeChecked();
+  await expect(timeCell(page)).not.toBeChecked();
   // And the popover shows what the grid saves.
-  await venuesCell(page).check();
+  await timeCell(page).check();
   await saveSettings(page);
   await page.goto("/#/sales/overview");
   await startEditing(page);
-  await page.getByRole("button", { name: "Who sees Sales › Network" }).click();
+  await page.getByRole("button", { name: "Who sees Sales › Time Tracking" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Who sees Sales › Network" }).getByRole("checkbox", { name: /^Part Time Staff/ }),
+    page.getByRole("dialog", { name: "Who sees Sales › Time Tracking" }).getByRole("checkbox", { name: /^Part Time Staff/ }),
   ).toBeChecked();
   await cancelEditing(page);
 });

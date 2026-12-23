@@ -109,10 +109,7 @@ test("switches between list and grid views and remembers the choice", async ({ p
 
 test("the Sales tracker and its reports are Sales › Analytics", async ({ page }) => {
   await seedLibrary();
-  // Proposals sit under Leads; the tracker stays under Sales, on
-  // the Analytics tab with the reports.
-  await page.goto("/#/sales/overview");
-  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Analytics" }).click();
+  await page.goto("/#/sales/analytics");
   await expect(page).toHaveURL(/#\/sales\/analytics$/);
   await expect(page.getByRole("heading", { name: "Sales tracker", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Sales tracker" })).toHaveAttribute("aria-selected", "true");

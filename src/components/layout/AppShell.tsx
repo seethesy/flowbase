@@ -127,7 +127,7 @@ export function Breadcrumbs() {
     // A phone shows a back arrow and the page's name instead of the
     // breadcrumb. The arrow goes where the back link does, the trail's last
     // step, else the nearest parent; a heading's first tab is named after its
-    // heading (Leads, not Overview).
+    // heading (Events, not Overview).
     const visited = trail.filter((entry) => {
       const match = matchNavigation(entry.to);
       return !match || !pageHiddenFrom(match, actor);
@@ -569,7 +569,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
         open={global}
         onClose={() => setGlobal(false)}
         title={<T id="app-shell.top-header.search-your-workspace">Search your workspace</T>}
-        description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find clients, leads, events, venues and inventory items.</T>}
+        description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find pages, clients, leads, events, venues, inventory items, vendors and recipes.</T>}
       >
         <GlobalSearch
           onOpen={(path) => {

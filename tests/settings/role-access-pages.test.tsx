@@ -44,25 +44,25 @@ describe("Nothing here for your role", () => {
 });
 
 describe("headings with no tab for the role", () => {
-  it("hides a heading left with only its Overview, e.g. when its tabs moved under another heading", () => {
+  it("hides a heading left with none of its tabs, e.g. when they moved under another heading", () => {
     expect(headings(partTime)).toContain("sales");
     setNavLayout({
       version: 1,
       groups: [
-        { id: "sales", tabs: [{ id: "overview" }] },
-        { id: "events", tabs: [{ id: "past-events", from: "sales" }, { id: "network", from: "sales" }, { id: "time-tracking", from: "sales" }] },
+        { id: "sales", tabs: [{ id: "pipeline" }] },
+        { id: "events", tabs: [{ id: "network", from: "sales" }, { id: "time-tracking", from: "sales" }] },
       ],
     });
     // Part-time Staff can open none of Sales' other tabs where they sit now.
     expect(headings(partTime)).not.toContain("sales");
     expect(visibleGroups(partTime).find((group) => group.copyId === "events")?.tabs.map((tab) => tab.copyId)).toEqual(
-      expect.arrayContaining(["past-events", "network", "time-tracking"]),
+      expect.arrayContaining(["network", "time-tracking"]),
     );
   });
   it("hides a heading whose tabs are all hidden for the role", () => {
-    setNavHidden({ ...emptyNavHidden(), part_time_staff: ["leads.beos"] });
-    expect(headings(partTime)).not.toContain("leads");
-    expect(headings(actor("staff"))).toContain("leads");
+    setNavHidden({ ...emptyNavHidden(), part_time_staff: ["sales.time-tracking"] });
+    expect(headings(partTime)).not.toContain("sales");
+    expect(headings(actor("staff"))).toContain("sales");
   });
 });
 

@@ -128,8 +128,10 @@ it("maps the email template responses to their shared contracts", async () => {
   expect(responseSchema(`/api/email-templates/${templateId}/promote`, "POST", 201)).toBe(emailTemplateSchema);
   expect(responseSchema("/api/email-templates/fill", "GET", 200)).toBe(emailFillSchema);
   // An event's draft answers the communication, an influencer's the activity entry.
-  const used = responseSchema(`/api/email-templates/${templateId}/used`, "POST", 201) as z.ZodUnion<[z.ZodTypeAny, z.ZodTypeAny]>;
-  expect(used.options).toContain(communicationSchema);
+  for (const path of [`/api/email-templates/${templateId}/used`, "/api/email-templates/used"]) {
+    const used = responseSchema(path, "POST", 201) as z.ZodUnion<[z.ZodTypeAny, z.ZodTypeAny]>;
+    expect(used.options, path).toContain(communicationSchema);
+  }
 });
 
 // Settings › Appearance.

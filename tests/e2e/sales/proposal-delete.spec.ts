@@ -6,7 +6,7 @@ import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 
 // Deleting a proposal as the seeded Admin on the real Worker and database: Delete in
-// Leads › Proposals removes the proposal there and on the event page; Company settings ›
+// Sales › Proposals removes the proposal there and on the event page; Company settings ›
 // Archived restores it with its versions.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000400", v1: "a0000000-0000-4000-8000-000000004001" };
@@ -21,7 +21,7 @@ async function seedProposal() {
   });
 }
 
-test("deletes a proposal from Leads › Proposals and restores it from Company settings › History", async ({ page }) => {
+test("deletes a proposal from Sales › Proposals and restores it from Company settings › History", async ({ page }) => {
   await seedProposal();
   await page.goto("/#/proposals");
   const table = page.getByRole("table", { name: "Proposal files" });

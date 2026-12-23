@@ -18,11 +18,12 @@ function mount(path = "/", role: Role = "admin") {
         <Routes>
           <Route element={<AppShell />}>
             <Route path="/" element={<p>Home content</p>} />
-            <Route path="/sales/overview" element={<p>Sales overview screen</p>} />
+            <Route path="/sales/pipeline" element={<p>Pipeline screen</p>} />
+            <Route path="/leads/:id" element={<p>Lead screen</p>} />
             <Route path="/leads" element={<p>Leads screen</p>} />
             <Route path="/sales/network" element={<p>Network screen</p>} />
             <Route path="/events/overview" element={<p>Events overview screen</p>} />
-            <Route path="/beos" element={<p>BEOs screen</p>} />
+            <Route path="/events/beos" element={<p>BEOs screen</p>} />
             <Route path="/profile" element={<p>Profile screen</p>} />
           </Route>
         </Routes>
@@ -35,7 +36,7 @@ const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 it("shows the headings, Settings and Help, and no demo note or bottom collapse button", () => {
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
+    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
   ]);
   const secondary = screen.getByRole("navigation", { name: "Settings and help" });
   expect(within(secondary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & resources"]);
@@ -47,38 +48,47 @@ it("shows the headings, Settings and Help, and no demo note or bottom collapse b
 it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
   const user = userEvent.setup();
   mount();
-  // The heading opens on its Overview.
   await user.click(within(mainNav()).getByRole("link", { name: "Sales" }));
-  expect(screen.getByText("Sales overview screen")).toBeInTheDocument();
+  expect(screen.getByText("Pipeline screen")).toBeInTheDocument();
   const tabs = screen.getByRole("navigation", { name: "Sales pages" });
-  expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
-  expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-  // Clients and Venues are Sales › Network.
-  await user.click(within(tabs).getByRole("link", { name: "Network" }));
-  expect(screen.getByText("Network screen")).toBeInTheDocument();
+  expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
+  expect(within(tabs).getByRole("link", { name: "Pipeline" })).toHaveAttribute("aria-current", "page");
+  await user.click(within(tabs).getByRole("link", { name: "Leads" }));
+  expect(screen.getByText("Leads screen")).toBeInTheDocument();
   // The heading stays highlighted on every tab.
   expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveClass("active");
 });
 
-it("opens Events on its Overview and BEO under Leads", async () => {
+it("marks Leads on a lead's page", () => {
+  mount("/leads/0d0c3a4e-1111-4222-8333-944455556666");
+  const tabs = screen.getByRole("navigation", { name: "Sales pages" });
+  expect(within(tabs).getAllByRole("link").filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["Leads"]);
+});
+
+it("marks the heading and no tab on a page without one", () => {
+  mount("/sales/network");
+  expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveClass("active");
+  const tabs = screen.getByRole("navigation", { name: "Sales pages" });
+  expect(within(tabs).getAllByRole("link").filter((link) => link.hasAttribute("aria-current"))).toEqual([]);
+});
+
+it("opens Events on its Overview, with its BEOs tab", async () => {
   const user = userEvent.setup();
   mount();
   await user.click(within(mainNav()).getByRole("link", { name: "Events" }));
   expect(screen.getByText("Events overview screen")).toBeInTheDocument();
   const tabs = screen.getByRole("navigation", { name: "Events pages" });
   expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Production", "BEOs"]);
-  await user.click(within(mainNav()).getByRole("link", { name: "Leads" }));
-  await user.click(within(screen.getByRole("navigation", { name: "Leads pages" })).getByRole("link", { name: "BEOs" }));
+  await user.click(within(tabs).getByRole("link", { name: "BEOs" }));
   expect(screen.getByText("BEOs screen")).toBeInTheDocument();
-  expect(within(mainNav()).getByRole("link", { name: "Leads" })).toHaveClass("active");
-  expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Leads" })).toBeInTheDocument();
+  expect(within(mainNav()).getByRole("link", { name: "Events" })).toHaveClass("active");
 });
 
-it("hides tabs the role can't open", () => {
+it("hides tabs the role can't open, and the tab bar when one is left", () => {
   mount("/sales/network", "staff");
-  const tabs = screen.getByRole("navigation", { name: "Sales pages" });
-  expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
-  expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveAttribute("href", "/sales/overview");
+  // Time Tracking is staff's only Sales tab: the heading opens it.
+  expect(screen.queryByRole("navigation", { name: "Sales pages" })).not.toBeInTheDocument();
+  expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveAttribute("href", "/sales/time-tracking");
 });
 
 it("collapses and expands from the edge bar and remembers it", async () => {
@@ -156,7 +166,7 @@ it("keeps the breadcrumb on where the page lives after clicking through, and the
   await user.click(screen.getByRole("button", { name: "Open the client" }));
   // The same crumbs as a direct visit: no visited page in them.
   expect(within(crumbs()).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-    ["Workspace", "/"], ["Sales", "/sales/overview"], ["Network", "/sales/network"],
+    ["Workspace", "/"], ["Sales", "/sales/pipeline"], ["Network", "/sales/network"],
   ]);
   expect(crumbs()).not.toHaveTextContent("Synthetic gala");
   expect(within(crumbs()).getByText("Client")).toHaveAttribute("aria-current", "page");
@@ -181,7 +191,7 @@ it("links every breadcrumb segment but the last", () => {
   const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
   expect(within(crumbs).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
     ["Workspace", "/"],
-    ["Sales", "/sales/overview"],
+    ["Sales", "/sales/pipeline"],
   ]);
   expect(within(crumbs).getByText("Network")).toHaveAttribute("aria-current", "page");
 });
