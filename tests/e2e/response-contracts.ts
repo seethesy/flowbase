@@ -112,6 +112,7 @@ import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
 import { historyEntrySchema } from "../../shared/audit";
+import { eventActivitySchema } from "../../shared/event-activity";
 import { clientRecipeSchema, recipeCountsSchema, recipeSchema, scaledRecipeSchema } from "../../shared/recipes";
 import { associatedItemViewSchema, masterItemLookupSchema } from "../../shared/associated-items";
 import {
@@ -372,6 +373,7 @@ export function responseSchema(
     if (resource === "events" && id === "payments" && action === "all") return paymentListRowSchema.array();
     if (action === "history") return historyEntrySchema.array();
     if (action === "status-history") return eventStatusChangeSchema.array();
+    if (action === "activity") return eventActivitySchema.array();
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;

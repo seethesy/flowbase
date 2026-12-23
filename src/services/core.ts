@@ -16,7 +16,6 @@ import {
   duplicateErrorSchema,
   internalArchiveSchema,
   eventSchema,
-  eventStatusChangeSchema,
   venueSchema,
   type ClientInput,
   type EventInput,
@@ -26,7 +25,7 @@ import {
   type VenueInput,
 } from "../../shared/core-records";
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
-import { historyEntrySchema } from "../../shared/audit";
+import { eventActivitySchema, type EventActivityFilter } from "../../shared/event-activity";
 import { CALENDAR_FEED_PATH, calendarFeedSchema, calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
 import type { Role } from "../../shared/access";
 import {
@@ -279,16 +278,11 @@ export const eventsApi = {
   // Which of the event's files is its poster (null clears it).
   setPoster: (id: string, attachmentId: string | null) =>
     request(eventSchema, at("events", id, "poster"), "PUT", { attachmentId }),
-  statusHistory: (id: string, cursor?: string) =>
+  // The event page's History, newest first.
+  activity: (id: string, filter: EventActivityFilter, cursor?: string) =>
     requestPage(
-      eventStatusChangeSchema,
-      `${at("events", id, "status-history")}${query({ cursor })}`,
-    ),
-  // Who changed what, newest first.
-  history: (id: string, cursor?: string) =>
-    requestPage(
-      historyEntrySchema,
-      `${at("events", id, "history")}${query({ cursor })}`,
+      eventActivitySchema,
+      `${at("events", id, "activity")}${query({ filter, cursor })}`,
     ),
 };
 

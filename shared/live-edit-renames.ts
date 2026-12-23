@@ -192,6 +192,19 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      "event-activity.event-history-section.changed",
+      "event-activity.event-history-section.flowbase",
+      "event-activity.event-history-section.history",
+      "event-activity.event-history-section.no",
+      "event-activity.event-history-section.no-changes-recorded-yet",
+      "event-activity.event-history-section.set-to",
+      "event-activity.event-history-section.show-older-changes",
+      "event-activity.event-history-section.someone",
+      "event-activity.event-history-section.yes",
+      "events.event-status-panel.automatic",
+      "events.event-status-panel.created-as",
+      "events.event-status-panel.show-older-changes",
+      "events.event-status-panel.status-history",
       "event-proposals.event-proposal-plan.menu",
       "event-proposals.event-proposal-plan.payment-schedule",
       "event-proposals.event-proposal-plan.plan",
@@ -1749,6 +1762,9 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      "events.activity/history",
+      "events.activity/status-history",
+      "events.operations/history",
       "events.detail/event-facts",
       "events.operations/event-facts",
       // The BEO page is At a glance, the Document and the Change log.

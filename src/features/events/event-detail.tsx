@@ -27,6 +27,7 @@ import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
 import { EventDrinksSection } from "./event-drinks";
 import { useEventEdit } from "./event-edit";
+import { EventHistoryDialog } from "./event-history";
 import { EventFinancialsSection } from "./event-financials";
 import { EventInfluencersCard } from "./event-influencers";
 import { EventPaymentsSection } from "./event-payments";
@@ -42,7 +43,7 @@ import { confirmArchive } from "./record-confirm";
 const { columns: eventColumns, heights } = eventPage;
 
 // ?tab= values of cards on the event's Operations page.
-const operationsTabs = ["timeline", "trucks", "closeout", "files", "history", "activity", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"];
+const operationsTabs = ["timeline", "trucks", "closeout", "files", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"];
 
 export function EventDetail() {
   const { id = "" } = useParams();
@@ -56,9 +57,12 @@ export function EventDetail() {
     enabled: Boolean(hub.data?.sections.includes("pull_list")),
   });
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
-  // The Cards menu and the email draft, opened from More.
+  // The Cards menu, the email draft and History, opened from More.
   const [cardsOpen, setCardsOpen] = useState(false);
   const [emailing, setEmailing] = useState(false);
+  const [params] = useSearchParams();
+  const tab = params.get("tab");
+  const [historyOpen, setHistoryOpen] = useState(tab === "history" || tab === "activity");
   const navigate = useNavigate();
   const { can } = usePermissions();
   // Canva designs tagged with this event (a movie poster), for
@@ -82,8 +86,6 @@ export function EventDetail() {
     },
   });
   // ?tab=<card> scrolls to that card once the page has loaded.
-  const [params] = useSearchParams();
-  const tab = params.get("tab");
   const loaded = Boolean(hub.data);
   useEffect(() => {
     if (!tab || !loaded) return;
@@ -182,6 +184,7 @@ export function EventDetail() {
                 text: "Email", onSelect: () => setEmailing(true) },
               !editing && !internal && invoice !== "hidden" && { id: "invoice", label: <T id="events.docs.invoice">Invoice</T>, text: "Invoice",
                 disabled: invoice === "none" || creating !== null, hint: "None yet", onSelect: openInvoice },
+              has("history") && { id: "history", label: <T id="event-history.title">History</T>, text: "History", onSelect: () => setHistoryOpen(true) },
               // Archive (Restore once archived).
               canEdit && can("events.write") && (e.archivedAt
                 ? { id: "restore", kind: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore", onSelect: () => archive(false) }
@@ -191,6 +194,7 @@ export function EventDetail() {
               {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
                 onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
               {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
+              <EventHistoryDialog eventId={e.id} open={historyOpen} onClose={() => setHistoryOpen(false)} />
             </>}
           />
         </PageHeader>

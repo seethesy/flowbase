@@ -130,6 +130,7 @@
         "src/services/production.ts",
         "shared/calendar.ts",
         "shared/closeout.ts",
+        "shared/event-activity.ts",
         "shared/event-hub.ts",
         "shared/event-lifecycle.ts",
         "shared/event-staff.ts",

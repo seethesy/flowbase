@@ -150,7 +150,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.invoice", "form", ["adjustments", "payment-instructions"]),
   ...parts("sales.invoice", "no-source", ["payments"]),
   ...parts("sales.invoice", "history", ["history"]),
-  ...parts("events.activity", "history", ["history", "status-history"]),
   ...parts("events.closeout", "form", ["finish"]),
   ...parts("events.closeout", "planning", ["pull-list"]),
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
@@ -161,7 +160,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.operations", "record", ["event-notes", "closeout"]),
   // The Staffing tile counts the event's slots.
   ...parts("events.operations", "planning", ["staffing"]),
-  ...parts("events.operations", "history", ["communication-log", "history"]),
+  ...parts("events.operations", "history", ["communication-log"]),
   ...parts("events.operations", "files", ["files"]),
   ...parts("events.operations", "planning", ["equipment-holds", "rental-requests", "consumable-needs", "timeline", "trucks"]),
   ...parts("events.payments", "no-source", ["received", "schedule", "suggestions"]),

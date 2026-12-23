@@ -2,6 +2,8 @@ import { internalArchiveCounts } from "../../records/events/internal-events";
 import { Hono } from "hono";
 import { eventCardChoiceInputSchema } from "../../../shared/event-cards";
 import { posterInputSchema } from "../../../shared/marketing-events";
+import { eventActivityFilterSchema } from "../../../shared/event-activity";
+import { eventActivity } from "../../records/events/event-activity";
 import { getEventCards, setEventCards } from "../../records/events/event-cards";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
 import { creatableEventDocTypeSchema } from "../../../shared/event-hub";
@@ -268,6 +270,13 @@ export function recordRoutes(options: {
       );
     },
   );
+  // The event page's History: the event, its menu, staffing and payments in one
+  // list, narrowed to one of them by ?filter=.
+  routes.get("/events/:id/activity", requirePermission("events.read"), async (c) => {
+    const id = idParam(c, "Event");
+    const filter = eventActivityFilterSchema.catch("all").parse(queryParam(c, "filter"));
+    return sendPage(c, await record(c, (db, actor) => eventActivity(db, actor, id, filter, pageRequest(c))));
+  });
   routes.get(
     "/events/:id/status-history",
     requirePermission("events.read"),

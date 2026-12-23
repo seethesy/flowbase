@@ -47,12 +47,13 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // Drink packages (Company settings › Records).
   "drink-packages": ["settings", "inventory", "events"],
   "food-packages": ["kitchen", "events"],
+  // The event, its menu, staffing and payments in one history.
+  "event-activity": ["events", "kitchen", "staff"],
   "event-beo": eventPaperwork,
   // The BEO as its page draws it, with its photos.
   "event-beo-document": [...eventPaperwork, "documents"],
   "event-closeout": ["events", "pull-lists", "inventory"],
   "event-conflicts": eventPlanning,
-  "event-history": ["events"],
   "event-holds": eventPlanning,
   // A lead is an Events record: lead writes change these screens and
   // event writes change the lead lists.
@@ -67,7 +68,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-rental-requests": eventPlanning,
   "event-requirements": eventPlanning,
   "event-staff": ["events", "staff"],
-  "event-status-history": ["events"],
   "event-timeline": ["events", "staff", "tasks"],
   "event-trucks": ["events", "pull-lists", "staff", "inventory"],
   events: ["events", "leads", "clients", "record-notes"],

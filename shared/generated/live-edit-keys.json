@@ -760,17 +760,6 @@
     ],
     "email-templates.shared": [],
     "email-templates.title": [],
-    "event-activity.event-history-section.changed": [],
-    "event-activity.event-history-section.flowbase": [],
-    "event-activity.event-history-section.history": [],
-    "event-activity.event-history-section.no": [],
-    "event-activity.event-history-section.no-changes-recorded-yet": [],
-    "event-activity.event-history-section.set-to": [
-      "value"
-    ],
-    "event-activity.event-history-section.show-older-changes": [],
-    "event-activity.event-history-section.someone": [],
-    "event-activity.event-history-section.yes": [],
     "event-activity.failed-preparation-steps.failed": [
       "step"
     ],
@@ -938,6 +927,103 @@
     ],
     "event-financials.event-financials-section.profit": [],
     "event-financials.event-financials-section.revenue": [],
+    "event-history.a-payment": [
+      "amount"
+    ],
+    "event-history.added-day": [
+      "name"
+    ],
+    "event-history.added-dish": [
+      "name"
+    ],
+    "event-history.added-position": [
+      "name"
+    ],
+    "event-history.archived": [],
+    "event-history.assigned-person": [
+      "person",
+      "role"
+    ],
+    "event-history.automatic": [],
+    "event-history.changed": [
+      "field"
+    ],
+    "event-history.changed-from-to": [
+      "after",
+      "before",
+      "field"
+    ],
+    "event-history.cleared": [
+      "before",
+      "field"
+    ],
+    "event-history.close": [],
+    "event-history.created": [],
+    "event-history.created-as": [
+      "status"
+    ],
+    "event-history.created-beo": [],
+    "event-history.created-invoice": [],
+    "event-history.created-proposal": [],
+    "event-history.empty": [],
+    "event-history.filter": [],
+    "event-history.filter-all": [],
+    "event-history.filter-details": [],
+    "event-history.filter-menu": [],
+    "event-history.filter-payments": [],
+    "event-history.filter-staffing": [],
+    "event-history.flowbase": [],
+    "event-history.no": [],
+    "event-history.on": [
+      "change",
+      "name"
+    ],
+    "event-history.put-back": [
+      "name"
+    ],
+    "event-history.recorded-payment": [
+      "amount"
+    ],
+    "event-history.removed-day": [
+      "name"
+    ],
+    "event-history.removed-dish": [
+      "name"
+    ],
+    "event-history.removed-payment": [
+      "amount"
+    ],
+    "event-history.removed-position": [
+      "name"
+    ],
+    "event-history.removed-scheduled-payment": [
+      "amount",
+      "name"
+    ],
+    "event-history.restored": [],
+    "event-history.scheduled-payment": [
+      "amount",
+      "name"
+    ],
+    "event-history.set": [
+      "after",
+      "field"
+    ],
+    "event-history.show-older": [],
+    "event-history.someone": [],
+    "event-history.swapped-person": [
+      "after",
+      "before",
+      "role"
+    ],
+    "event-history.title": [],
+    "event-history.today": [],
+    "event-history.unassigned-person": [
+      "person",
+      "role"
+    ],
+    "event-history.yes": [],
+    "event-history.yesterday": [],
     "event-influencers.add-post": [],
     "event-influencers.cancel": [],
     "event-influencers.clicks": [
@@ -1443,12 +1529,6 @@
     "events.event-picker.event": [],
     "events.event-picker.event-optional": [],
     "events.event-picker.no-event": [],
-    "events.event-status-panel.automatic": [],
-    "events.event-status-panel.created-as": [
-      "eventStatusDetailLabels"
-    ],
-    "events.event-status-panel.show-older-changes": [],
-    "events.event-status-panel.status-history": [],
     "events.event-status.balance-due": [
       "amount"
     ],
@@ -5971,7 +6051,6 @@
     "attachments.title.",
     "beo-list.table.",
     "clients.client-list.",
-    "event-activity.action.",
     "event-activity.field.",
     "event-financials.revenue-source.",
     "events.event-table.",
@@ -6193,13 +6272,6 @@
       ],
       "fieldCards": []
     },
-    "events.activity": {
-      "blocks": [
-        "history",
-        "status-history"
-      ],
-      "fieldCards": []
-    },
     "events.closeout": {
       "blocks": [
         "finish",
@@ -6235,7 +6307,6 @@
         "equipment-holds",
         "event-notes",
         "files",
-        "history",
         "rental-requests",
         "staffing",
         "tasks",

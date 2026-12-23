@@ -10,7 +10,7 @@ import { expect, it, vi } from "vitest";
 import { EventDetail } from "../../src/features/events/event-detail";
 import type { Client, FlowEvent } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
-import type { HistoryEntry } from "../../shared/audit";
+import type { EventActivity } from "../../shared/event-activity";
 
 // The event hub screen: it shows only the sections the API lists.
 const now = "2026-10-22T09:00:00.000Z";
@@ -71,29 +71,16 @@ const client = (email: string | null): Client => ({
 });
 
 // The event's history, as the API returns it.
-const history: HistoryEntry[] = [
+const history: EventActivity[] = [
   {
-    id: "f0000000-0000-4000-8000-000000000002",
-    action: "update",
-    actorId: "a0000000-0000-4000-8000-000000000001",
-    actorName: "Ash",
-    at: "2026-10-23T14:30:00.000Z",
-    changes: {
-      title: { before: "Gala", after: "Fall gala" },
-      status: { before: "inquiry", after: "closed" },
-      assignedSalespersonId: {
-        before: null,
-        after: "a0000000-0000-4000-8000-000000000003",
-      },
-    },
+    id: "f0000000-0000-4000-8000-000000000002", kind: "details", record: "event", action: "update", automatic: false,
+    actorId: "a0000000-0000-4000-8000-000000000001", actorName: "Ash", at: "2026-10-23T14:30:00.000Z",
+    subject: "", amountCents: null, reason: "",
+    changes: { title: { before: "Gala", after: "Fall gala" }, productionLeadId: { before: null, after: "a0000000-0000-4000-8000-000000000003" } },
   },
   {
-    id: "f0000000-0000-4000-8000-000000000001",
-    action: "create",
-    actorId: null,
-    actorName: null,
-    at: now,
-    changes: {},
+    id: "f0000000-0000-4000-8000-000000000001", kind: "details", record: "event", action: "create", automatic: true,
+    actorId: null, actorName: null, at: now, subject: "", amountCents: null, reason: "", changes: {},
   },
 ];
 
@@ -101,11 +88,10 @@ function mountHub(hub: EventHub, operations = false) {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const path = String(input);
     if (path === `/api/events/${eventId}/hub`) return Response.json(hub);
-    if (path === `/api/events/${eventId}/history`) return Response.json(history);
+    if (path === `/api/events/${eventId}/activity?filter=all`) return Response.json(history);
     if (path === `/api/clients/${clientId}` && hub.client) return Response.json(hub.client);
     if (path.startsWith("/api/attachments?")) return Response.json([]);
     if (path.startsWith("/api/communications?")) return Response.json([]);
-    if (path === `/api/events/${eventId}/status-history`) return Response.json([]);
     if (path.startsWith("/api/layout/")) return Response.json(null);
     if (path === "/api/layout-palette") return Response.json({ palette: null });
     return Response.json([]);
@@ -268,41 +254,32 @@ it("has Edit, Operations and More in the header, and Cards, Invoice and Archive 
   });
 });
 
-it("loads the history section from the API", async () => {
-  window.localStorage.clear();
-  mountHub({
-    event,
-    client: null,
-    sections: ["details", "files", "history"],
-    canEdit: false,
-    canChangeStatus: false,
-  }, true);
-  // The History card starts folded.
-  await userEvent.setup().click(await screen.findByRole("button", { name: "Unfold History" }));
-  const changes = await screen.findByRole("list", { name: "Event history" });
-  expect(changes).toHaveTextContent("Changed");
-  expect(changes).toHaveTextContent("Ash · Oct 23, 2026, 10:30 AM");
-  expect(changes).toHaveTextContent("Title: Gala → Fall gala");
-  expect(changes).toHaveTextContent("Status: Inquiry → Closed");
+it("opens History from More with the changes grouped by day, narrowed by part", async () => {
+  const user = userEvent.setup();
+  mountHub({ event, client: null, sections: ["details", "history"], canEdit: false, canChangeStatus: false });
+  await user.click(await screen.findByRole("combobox", { name: "More" }));
+  await user.click(await screen.findByRole("option", { name: "History" }));
+  const dialog = await screen.findByRole("dialog", { name: "History" });
+  expect(await within(dialog).findByRole("heading", { name: "Fri, Oct 23, 2026" })).toBeInTheDocument();
+  const rows = within(dialog).getAllByRole("listitem");
+  expect(rows).toHaveLength(2);
+  expect(rows[0]).toHaveTextContent("Ash changed Name from Gala to Fall gala, changed Production Lead");
   // Ids mean nothing on screen: the change is named without them.
-  expect(changes).toHaveTextContent("Salesperson changed");
-  expect(changes).not.toHaveTextContent("a0000000");
-  expect(changes).toHaveTextContent("Created");
-  expect(changes).toHaveTextContent("Flowbase");
+  expect(dialog).not.toHaveTextContent("a0000000");
+  expect(rows[1]).toHaveTextContent("Flowbase created the event · Automatic");
+  await user.click(within(dialog).getByRole("radio", { name: "Staffing" }));
+  expect(await within(dialog).findByText("No changes recorded yet.")).toBeInTheDocument();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.getByRole("combobox", { name: "More" })).toHaveFocus();
 });
 
-it("leaves out the history section when the API doesn't list it", async () => {
-  mountHub({
-    event,
-    client: null,
-    sections: ["details", "files"],
-    canEdit: false,
-    canChangeStatus: false,
-  });
-  expect(
-    await screen.findByRole("heading", { name: "Fall gala", level: 1 }),
-  ).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "History" })).not.toBeInTheDocument();
+it("leaves History out of More when the API doesn't list it", async () => {
+  mountHub({ event, client: null, sections: ["details", "files"], canEdit: false, canChangeStatus: false });
+  expect(await screen.findByRole("heading", { name: "Fall gala", level: 1 })).toBeInTheDocument();
+  await userEvent.setup().click(screen.getByRole("combobox", { name: "More" }));
+  expect(await screen.findByRole("option", { name: "Email" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "History" })).not.toBeInTheDocument();
 });
 
 // Edit turns the event's own fields into inputs in place, in their
@@ -323,7 +300,6 @@ function mountHubForEdit(hub: EventHub, saved: unknown[] = []) {
     if (path.startsWith("/api/settings")) return Response.json({}, { status: 404 });
     if (path.startsWith("/api/attachments?")) return Response.json([]);
     if (path.startsWith("/api/communications?")) return Response.json([]);
-    if (path === `/api/events/${eventId}/status-history`) return Response.json([]);
     return Response.json([]);
   });
   const router = createMemoryRouter([{ path: "/events/:id", element: <EventDetail /> }], { initialEntries: [`/events/${eventId}`] });

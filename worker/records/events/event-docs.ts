@@ -133,12 +133,12 @@ async function beoLink(db: Db, actor: Actor, event: EventForDocs & { id: string 
     : none(true, mayCreate.beo(actor, event));
 }
 
-// The Documents menu's "Not created yet" row. Makes the event's
+// Create Proposal, Create BEO and Create Invoice. Makes the event's
 // Proposal, BEO or Invoice from its default template and the record's current
 // fields, unless one is there already, and answers the link to open. The event
 // row is locked first, so a double click, two menus or two people never make a
 // second one: the later call opens the one the first made. Each one made is
-// written to the event's History as made from the Documents menu.
+// written to the event's History.
 export async function ensureEventDoc(db: Db, actor: Actor, eventId: string, type: CreatableEventDocType): Promise<EventDocLink> {
   return db.transaction(async (tx) => {
     const event = await lockVisibleEvent(tx, actor, eventId);
@@ -153,7 +153,7 @@ export async function ensureEventDoc(db: Db, actor: Actor, eventId: string, type
         entityId: eventId,
         action: "update",
         before: { [type]: null },
-        after: { [type]: "Created from the Documents menu" },
+        after: { [type]: "Created" },
       });
     return { allowed: true, url, external: false };
   });
