@@ -173,7 +173,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
         </LayoutItem>}
         <LayoutItem id="event-content.album" name="Album link">
           <p className="event-content__album">
-            <Link to={`/marketing?album=${encodeURIComponent(eventAlbumId(eventId))}`}><T id="events.content.album">Open the Album in Marketing</T></Link>
+            <Link className="card-link" to={`/marketing?album=${encodeURIComponent(eventAlbumId(eventId))}`}><T id="events.content.album">Open the Album in Marketing</T></Link>
           </p>
         </LayoutItem>
       </Section>

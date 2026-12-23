@@ -5,6 +5,8 @@
   padding-top: 12px;
   margin-top: 12px;
 }
+/* The card's own title already has a line under it. */
+[data-block-id="timeline"] .timeline-day:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
 .timeline-day h3 {
   margin: 0 0 6px;
   font-size: 13px;
@@ -43,7 +45,14 @@
 }
 .timeline-actions {
   display: flex;
-  gap: 4px;
+  gap: 6px;
+}
+/* On a phone a line's time is above what happens, so both have the width. */
+@media (max-width: 640px) {
+  .timeline-entries > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .timeline-time,
+  .timeline-activity { grid-column: 1; }
+  .timeline-actions { grid-column: 2; grid-row: 1 / span 2; }
 }
 .timeline-suggestions {
   margin-bottom: 12px;

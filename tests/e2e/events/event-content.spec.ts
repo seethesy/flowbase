@@ -29,7 +29,7 @@ const typeOf = { photo: "image/png", video: "video/webm", file: "application/pdf
 const item = (kind: EventContentItem["kind"], fileName: string, extra: Partial<EventContentItem> = {}): EventContentItem => {
   const id = randomUUID();
   return {
-    id, attachmentId: id, kind, name: fileName, fileName, contentType: typeOf[kind], size: 2.4 * MB, seconds: kind === "video" ? 24 : null,
+    id, attachmentId: id, kind, name: fileName, fileName, contentType: typeOf[kind], size: 2 * MB, seconds: kind === "video" ? 24 : null,
     addedBy: "Avery Sample", addedAt: "2026-11-20T15:00:00.000Z", mayRename: true, mayDelete: true, urls: null, urlsExpireAt: null, ...extra,
   };
 };
