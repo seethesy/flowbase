@@ -73,7 +73,7 @@ test("Edit, change the name, start time, venue and point of contact, Save: all f
   await expect(glanceTile(page, "client")).toContainText("ruth@juniper.example");
 });
 
-test("an empty Notes card shows the No company notes yet empty look; an empty field of a This record card shows Not set", async ({ page }) => {
+test("an empty Notes card shows the No company notes yet empty look; an empty field of a This record card shows a dash", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const empty = card(page, "Notes").locator(".empty-state");
@@ -83,8 +83,7 @@ test("an empty Notes card shows the No company notes yet empty look; an empty fi
   expect((await putLayout(page, "events.detail", serviceCard())).status).toBe(200);
   await page.reload();
   const service = card(page, "Service");
-  await expect(service.locator(".not-set").first()).toHaveText("Not set");
-  await expect(service).not.toContainText("—");
+  await expect(service.locator(".layout-box--field strong")).toHaveText(["—", "—", "—"]);
 });
 
 test("a This record card's boxes are edited with the page and saved in the same Save", async ({ page }) => {

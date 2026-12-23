@@ -327,7 +327,10 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the height an Admin set), and is not stretched to the other column: a
   column's stack keeps its sub-rows at their own heights
   (`align-content: start`) and the space under the shorter column is page
-  background. "Fill the whole space" on still stretches a card. In the code
+  background. On a page whose columns end level (`level` in
+  `shared/page-layout-defaults.ts`: the event page and its Operations page) the
+  last card of each column, one alone in its cell included, stretches to the
+  bottom of the row. "Fill the whole space" on still stretches a card. In the code
   default a row of columns is as tall as its tallest lone card's code height
   (a column of one card), or the tallest stacked column's total when every
   column is stacked (`codeColumnsGrid`). Which card sits in which column is
