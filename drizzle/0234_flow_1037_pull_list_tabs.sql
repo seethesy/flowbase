@@ -16,7 +16,9 @@ WHERE hidden."id" = e."id";--> statement-breakpoint
 DELETE FROM "event_card_choices" WHERE "card_id" IN ('rental-pull-list', 'bar-pull-list', 'misc-pull-list');--> statement-breakpoint
 UPDATE "settings" SET "value" = jsonb_set("value", '{hiddenEventCards}', ("value"->'hiddenEventCards') - ARRAY['rental-pull-list', 'bar-pull-list', 'misc-pull-list'])
 WHERE "key" = 'defaults' AND jsonb_typeof("value"->'hiddenEventCards') = 'array';--> statement-breakpoint
--- Supplies on a removed Bar or Misc list stop counting against stock.
+-- Supplies on a removed Bar or Misc list stop counting against stock. A kit's
+-- parts, pulled with their kit, never counted: their source is a proposal line
+-- that is a kit, or a kit inside a service (line:<line>:<kit>:<item>).
 WITH "gone" AS (
   SELECT l."event_id", p."item_id", sum(p."quantity") AS "quantity"
   FROM "pull_list_lines" p
@@ -24,6 +26,14 @@ WITH "gone" AS (
   JOIN "events" e ON e."id" = l."event_id"
   WHERE p."archived_at" IS NULL AND p."item_id" IS NOT NULL AND p."quantity" IS NOT NULL
     AND p."line_group" <> 'rental' AND e."card_tabs"->>p."line_group" = 'false'
+    AND NOT EXISTS (
+      SELECT 1 FROM "proposals" pr
+      JOIN "proposal_mappings" m ON m."proposal_id" = pr."id" AND m."version_id" = pr."current_version_id"
+      CROSS JOIN LATERAL jsonb_array_elements(CASE jsonb_typeof(m."data"->'lines') WHEN 'array' THEN m."data"->'lines' ELSE '[]'::jsonb END) line
+      LEFT JOIN "inventory_rental_details" kit ON kit."item_id"::text = line->>'catalogId' AND kit."components" <> '[]'::jsonb
+      WHERE pr."lead_id" = e."lead_id" AND pr."archived_at" IS NULL
+        AND starts_with(p."source_key", 'line:' || (line->>'id') || ':')
+        AND (kit."item_id" IS NOT NULL OR position(':' IN substr(p."source_key", length('line:' || (line->>'id') || ':') + 1)) > 0))
   GROUP BY l."event_id", p."item_id"
 ), "changed" AS (
   UPDATE "event_requirements" r SET
