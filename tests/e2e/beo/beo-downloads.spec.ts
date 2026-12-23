@@ -14,7 +14,7 @@ const seedBeo = async () => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   return browserDb(async (db) => {
     const [beo] = await db.insert(s.beos).values({ eventId: fallGala().id, components: "food, drinks" }).returning();
-    await db.insert(s.beoAreas).values({ beoId: beo.id, eventId: fallGala().id, kind: "layout", name: "Ballroom" });
+    await db.insert(s.beoAreas).values({ beoId: beo.id, eventId: fallGala().id, kind: "layout", name: "Ballroom", notes: "Synthetic: stage on the north wall" });
     await db.insert(s.beoChecklistItems).values({ beoId: beo.id, eventId: fallGala().id, section: "Load-out", label: "Strip linens" });
     return beo;
   });

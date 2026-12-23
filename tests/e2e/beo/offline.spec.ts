@@ -6,6 +6,7 @@ import { LOGO_PNG } from "../../fixtures/proposals/synthetic-proposal-template";
 import { choose } from "../dropdown";
 import { defaultSections, fallGala, juniper } from "../fixtures";
 import { browserDb, resetBrowserDatabase, seedRecords } from "../database";
+import { blobBytes, drawnHeadings, drawnLines, keepBlobs, pdfHeadings } from "./printed-sections";
 
 // Offline BEO access (ADR-18), in WebKit: Safari is the browser the crew
 // uses. The service worker keeps the app available, and a BEO made available
@@ -82,12 +83,19 @@ const makeOffline = (page: Page) => page.getByRole("button", { name: "Make avail
 const available = (page: Page) => page.getByRole("combobox", { name: /^Available offline · / });
 
 test("a BEO made available offline opens with its photos and PDF with the network off; no other BEO is saved", async ({ page, context }) => {
+  await keepBlobs(page);
   await seed(page);
   // Looking at a BEO doesn't save it.
   await page.goto(beoUrl(winter.id, ids.winter));
   await expect(makeOffline(page)).toBeVisible();
   await page.goto(beoUrl(fallGala().id, ids.gala));
   expect(await savedBeos(page)).toEqual([]);
+  // Its sections with something in them: no menu, timeline or equipment.
+  const online = page.locator('[data-block-id="document"]');
+  await expect(online).toContainText("Synthetic patio");
+  const lines = await drawnLines(online);
+  const printed = ["EVENT SUMMARY", "STAFF", "LAYOUT", "ADDITIONAL NOTES"];
+  expect(await drawnHeadings(online)).toEqual(printed);
 
   await makeOffline(page).click();
   await expect(available(page)).toBeVisible({ timeout: 30_000 });
@@ -106,7 +114,11 @@ test("a BEO made available offline opens with its photos and PDF with the networ
   await expect(beo.getByText("Synthetic patio").first()).toBeVisible();
   await expect(beo.getByText("Synthetic: bring extra ice").first()).toBeVisible();
   await expect(beo.locator("svg image").first()).toHaveAttribute("href", /^data:image\/png|^blob:/);
-  await expect(page.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /^blob:/);
+  const openPdf = page.getByRole("link", { name: "Open PDF" });
+  await expect(openPdf).toHaveAttribute("href", /^blob:/);
+  // The copy and its PDF are the page's document, section for section.
+  expect(await drawnLines(beo)).toEqual(lines);
+  expect(await pdfHeadings(await blobBytes(page, (await openPdf.getAttribute("href"))!))).toEqual(printed);
   // It is read-only offline.
   await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
 });
