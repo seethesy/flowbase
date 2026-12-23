@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, CircleCheck, Mail, MessageSquare, Phone, StickyNote, Users, X } from "lucide-react";
 import {
@@ -99,6 +99,8 @@ function LogForm({ target, salesperson, now, onLogged }: {
   const [chosen, setChosen] = useState<{ date: string; time: string } | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const logged = useRef(false);
   const formName = useCopy("communications.communication-log.form", "Log Conversation");
   const kindName = useCopy("communications.communication-log.kind", "Kind");
   const summaryName = useCopy("communications.communication-log.summary-field", "Summary");
@@ -123,12 +125,20 @@ function LogForm({ target, salesperson, now, onLogged }: {
       setChosen(null);
       setKind("call");
       onLogged();
+      // Saving turned the button off, which took the keyboard's place with it.
+      logged.current = true;
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setSaving(false);
     }
   };
+  useEffect(() => {
+    if (saving || !logged.current) return;
+    logged.current = false;
+    const at = document.activeElement;
+    if (!at || at === document.body || box.current?.form?.contains(at)) box.current?.focus({ preventScroll: true });
+  }, [saving]);
   const mine = salesperson === null || salesperson.id === actor?.userId;
   const due = `${formatBusinessWeekdayDate(date)} at ${formatBusinessTime(time)}`;
   return (
@@ -143,19 +153,19 @@ function LogForm({ target, salesperson, now, onLogged }: {
     >
       <ErrorText message={error} />
       <div className="communication-form-kinds">
-        <SegmentedControl label={kindName} value={kind} onChange={setKind}
+        <SegmentedControl quiet label={kindName} value={kind} onChange={setKind}
           options={communicationKinds.map((value) => {
             const Icon = kindIcons[value];
             return { value, label: communicationKindLabels[value], icon: <Icon size={14} /> };
           })} />
       </div>
-      <textarea rows={3} aria-label={summaryName} placeholder={summaryHint} value={summary}
-        onChange={(e) => setSummary(e.target.value)} />
+      <textarea ref={box} rows={3} aria-label={summaryName} placeholder={summaryHint} value={summary}
+        onChange={(e) => { setSummary(e.target.value); setError(""); }} />
       <div className="communication-form-row">
         <div className="communication-form-when">
           <div className="communication-form-field">
             <div className="communication-form-label">
-              <label className="field-label" htmlFor={dateId}><T id="communications.communication-log.next-follow-up">Next Follow-Up</T></label>
+              <label className="communication-form-name" htmlFor={dateId}><T id="communications.communication-log.next-follow-up">Next Follow-Up</T></label>
               {date && <Button variant="ghost" size="icon" type="button" aria-label={clearName} title={clearName}
                 onClick={() => setChosen({ date: "", time })}>
                 <X size={14} aria-hidden />
@@ -165,7 +175,7 @@ function LogForm({ target, salesperson, now, onLogged }: {
           </div>
           <div className="communication-form-field">
             <div className="communication-form-label">
-              <span className="field-label" aria-hidden="true"><T id="communications.communication-log.time">Time</T></span>
+              <span className="communication-form-name" aria-hidden="true"><T id="communications.communication-log.time">Time</T></span>
             </div>
             {/* Without a date the time is off, and an unfinished one is dropped. */}
             <TimeInput key={date ? "on" : "off"} required aria-label={timeName} interval={followUpInterval} disabled={!date} value={time}

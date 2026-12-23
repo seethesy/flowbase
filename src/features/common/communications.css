@@ -11,7 +11,7 @@
 }
 .communication-form > * { min-width: 0; margin: 0; }
 .communication-form textarea { min-height: 72px; }
-.communication-form-kinds .segmented-control { flex-wrap: wrap; max-width: 100%; }
+.communication-form-kinds .segmented-control { flex-wrap: wrap; max-width: 100%; background: var(--surface); }
 .communication-form-row {
   display: flex;
   flex-wrap: wrap;
@@ -24,12 +24,14 @@
 .communication-form-field { min-width: 0; }
 .communication-form-field:last-child { flex: none; }
 .communication-form-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin-bottom: 2px; }
-.communication-form-label .field-label { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.communication-form-name { min-width: 0; overflow: hidden; color: var(--field-label); font-size: 12px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .communication-form-label .btn { flex: none; width: 24px; min-height: 24px; padding: 0; }
 .communication-form-field > input[type="date"] { width: 148px; }
-.communication-form-field > .time-input { flex-wrap: nowrap; }
+.communication-form-field > .time-input { flex-wrap: nowrap; gap: 6px; }
 .communication-form-field > .time-input:has(.time-input__error) { flex-wrap: wrap; }
-.communication-form-field > .time-input > input { width: 60px; min-width: 0; flex: 0 0 60px; }
+.communication-form-field > .time-input > input { width: 48px; min-width: 0; flex: 0 0 48px; padding-inline: 10px; }
+.communication-form-field > .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
+.communication-form-field .time-input__period > button { min-width: 36px; padding: 0 6px; font-size: 12px; }
 .communication-form-outcome { color: var(--muted); font-size: 12px; }
 
 .communication-log-empty { margin: 14px 0 0; }
@@ -97,9 +99,7 @@
   .communication-form-label { gap: 6px; }
   .communication-form-field:first-child { flex: 1 1 auto; }
   .communication-form-field > input[type="date"] { width: 100%; min-width: 0; padding-inline: 8px 6px; }
-  .communication-form-field > .time-input { gap: 5px; }
   .communication-form-field > .time-input > input { width: 34px; flex-basis: 34px; padding-inline: 8px; }
-  .communication-form-field > .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
   .communication-form-field .time-input__period > button { min-width: 32px; padding: 0 5px; font-size: 12px; }
   .communication-form-row > .btn { flex: 1 1 100%; justify-content: center; }
 }

@@ -341,6 +341,8 @@ describe("the Communication Log card", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter a summary.");
     await user.click(screen.getByRole("radio", { name: "Email" }));
     await user.type(screen.getByLabelText("Summary"), "Wants a tasting.");
+    // The error goes as soon as there is a summary.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     // Any minute can be typed.
     await user.clear(time("minute"));
     await user.type(time("minute"), "40");
@@ -349,8 +351,9 @@ describe("the Communication Log card", () => {
 
     expect(await screen.findByText("Wants a tasting.", { selector: "li p" })).toBeInTheDocument();
     expect(posts).toEqual([{ leadId, kind: "email", summary: "Wants a tasting.", followUpDate: "2030-06-14", followUpTime: "15:40" }]);
-    // The form is back at its starting values.
+    // The form is back at its starting values, ready for the next one.
     expect(screen.getByLabelText("Summary")).toHaveValue("");
+    expect(screen.getByLabelText("Summary")).toHaveFocus();
     expect(screen.getByRole("radio", { name: "Call" })).toBeChecked();
     await waitFor(() => expect(time("minute")).toHaveValue("30"));
   });
