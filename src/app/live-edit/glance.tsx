@@ -24,7 +24,7 @@ export function AtAGlance({ source, row, values = {}, sublines = {}, labels = {}
     .filter((field) => actor && canReadField(actor, source, field) && values[field] !== null);
   return <GlanceTiles tiles={fields.map((field) => ({
     key: field,
-    label: source === "events" && field === "date" ? <T id="glance.when">When</T> : labels[field] ?? <FieldLabel source={source} field={field} />,
+    label: labels[field] ?? <FieldLabel source={source} field={field} />,
     value: values[field] ?? <FieldValue source={source} field={field} row={row} />,
     subline: sublines[field],
   }))} />;

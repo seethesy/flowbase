@@ -1,200 +1,52 @@
-import { AddressInput } from "./address-input";
-import { RecordLoadError } from "../../components/shared";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { EventGlance } from "./event-glance";
-import { SalespeopleNames, SalespeoplePicker, SalespersonName } from "./event-salesperson";
 import "./event-detail.css";
-import { PageHeader } from "../../components/shared";
-import { discardChanges } from "../../components/shared/dialog";
-import { TimeInput, focusInvalidTime } from "../../components/shared/time-input";
-import { formatPhone } from "../../../shared/phone";
-import { TrailBackLink, useTrailState } from "../../app/navigation-trail";
+import { TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { contactRoleLabels, isInternalEventType, type Client, type FlowEvent } from "../../../shared/core-records";
-import { type HubSection } from "../../../shared/event-hub";
-import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
-import { preparationApi } from "../../services/preparation";
-import { useResource } from "../../app/useResource";
-import { useDebounced } from "../../app/paging";
-import { Button, RecordBubble, Section, FoldableSections, InfoItem, ErrorText, UnsavedLeaveGuard, HintTip, RecordPlaceholder, type RecordPlaceholderCard } from "../../components/shared";
-import { Dropdown } from "../../components/ui/Dropdown";
-import { isStale } from "../../components/stale-reload";
-import { ListSelect, ListSuggestions } from "../common/list-fields";
-import type { ListKey } from "../../../shared/settings";
-import { hidden, initials } from "../../components/record-display";
-import { time } from "./event-format";
-import { EventProductionSection } from "./production";
-import { EventFinancialsSection } from "./event-financials";
-import { EventPaymentsSection } from "./event-payments";
-import { EventStaffSection } from "./event-staff";
-import { EventKitchenMenuSection, EventPullListSection } from "./event-preparation";
-import { cardCounts, EventCardsMenu } from "./event-cards-menu";
-import { EventDrinksSection } from "./event-drinks";
-import { pullListCards, pullListKeys, pullListLabels } from "../../../shared/pull-list";
-import { EventProposalsSection } from "./event-proposals";
-import { EventDocsMenu, EventDocsRow } from "./event-docs";
-import { EmailDraftCard, emailPermission } from "../common/email-draft";
-import { RecordHeaderActions } from "../../components/shared/record-header";
-import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
-import { fieldAvailable } from "../../../shared/field-availability";
-import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
-import { refreshCards } from "../../components/custom-card";
-import { T, LabelT, Plural, useCopy } from "../../app/copy";
-import { EventStatusName } from "../../components/ui/status-pill";
-import { LayoutItem } from "../../app/live-edit/layout-row";
-import { copySlug } from "../../../shared/copy";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Pencil } from "lucide-react";
+import type { FlowEvent } from "../../../shared/core-records";
+import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
-import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
-import { when } from "./event-list";
-import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
-import { PosterCard } from "./poster-card";
-import { EventStatusBand } from "./event-status";
-import { EventLeadCard } from "./event-lead";
-import { NotesCard } from "../notes/notes-card";
-import { QuickClient } from "./quick-client";
-import { confirmArchive, confirmClientEvent, confirmInternalSwitch } from "./record-confirm";
+import { pullListCards, pullListKeys, pullListLabels } from "../../../shared/pull-list";
+import { eventsApi } from "../../services/core";
+import { preparationApi } from "../../services/preparation";
 import { usePermissions } from "../../app/permissions";
+import { useResource } from "../../app/useResource";
+import { T, useCopy } from "../../app/copy";
+import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { LayoutItem } from "../../app/live-edit/layout-row";
+import { RecordEditing } from "../../app/live-edit/record-editing";
+import { Button, ErrorText, FoldableSections, PageHeader, RecordLoadError, RecordPlaceholder, UnsavedLeaveGuard } from "../../components/shared";
+import { RecordHeaderActions } from "../../components/shared/record-header";
+import { refreshCards } from "../../components/custom-card";
+import { EmailDraftCard, emailPermission } from "../common/email-draft";
 import { CanvaDesignsCard, useCanvaDesigns } from "../home/marketing-cards";
+import { NotesCard } from "../notes/notes-card";
+import { cardCounts, EventCardsMenu } from "./event-cards-menu";
+import { useEventDocs } from "./event-docs";
+import { EventDrinksSection } from "./event-drinks";
+import { useEventEdit } from "./event-edit";
+import { EventFinancialsSection } from "./event-financials";
 import { EventInfluencersCard } from "./event-influencers";
-import { can as roleCan, eventScope } from "../../../shared/policy";
-import { staffApi } from "../../services/staff";
-import { eventStaffApi } from "../../services/event-staff";
-import { formatBusinessWeekdayDate } from "../../../shared/time";
-import { Calendar, Clock, MapPin, Pencil, Users } from "lucide-react";
-import { eventAlbumId } from "../../../shared/content";
-import { actorFor } from "../../../shared/access";
+import { EventPaymentsSection } from "./event-payments";
+import { EventKitchenMenuSection, EventPullListSection } from "./event-preparation";
+import { EventStaffSection } from "./event-staff";
+import { EventStatusBand } from "./event-status";
+import { PosterCard } from "./poster-card";
+import { confirmArchive } from "./record-confirm";
 
-// The client and point of contact in the event page's Edit mode,
-// as the New event form picks them: the Client box searches clients
-// and their contacts on the server as you type, the chosen client stays
-// selectable, and the Point of contact lists that client's contacts.
-// The event page shows each in its own box (`only`); the proposal
-// page shows both together.
-// With `internal` (the event's type is Internal), the box reads "Internal"
-// and can't be changed, and New client hides.
-export function EventClientInput({
-  clientId,
-  pocContactId,
-  onChange,
-  only,
-  internal,
-}: {
-  clientId: string;
-  pocContactId: string | null;
-  onChange: (change: { clientId: string; pocContactId: string | null }) => void;
-  only?: "client" | "contact";
-  // An internal event: Client reads "Internal" and can't be changed.
-  internal?: boolean;
-}) {
-  const searchPlaceholder = useCopy("events.new-event.client.placeholder", "Search clients or contacts");
-  const [search, setSearch] = useState("");
-  const term = useDebounced(search.trim());
-  const clients = useResource(
-    ["clients", "search", term],
-    async () => (await clientsApi.list({ search: term || undefined })).rows,
-    { reference: true, keepPrevious: true, enabled: only !== "contact" },
-  );
-  const listed = clients.data?.find((client) => client.id === clientId);
-  const fetched = useResource(["clients", clientId], () => clientsApi.get(clientId), { enabled: Boolean(clientId && !listed) });
-  // A client picked from a search, or made with + New client,
-  // before the list or the fetch has it.
-  const [picked, setPicked] = useState<Client | null>(null);
-  const chosen = listed ?? (fetched.data?.id === clientId ? fetched.data : picked?.id === clientId ? picked : undefined);
-  const options = [...(chosen && !listed ? [chosen] : []), ...(clients.data ?? [])];
-  const isInternal = Boolean(internal);
-  const clientBox = isInternal ? (
-    <span className="internal-client-field">
-      <InternalClientBox />
-      <HintTip field="Client"><InternalClientHint /></HintTip>
-    </span>
-  ) : (
-    <Dropdown aria-label="Client" variant="field" searchable value={clientId} placeholder={searchPlaceholder}
-      onQueryChange={setSearch}
-      options={[
-        { value: "", label: <T id="events.event-detail.no-client">No client</T>, text: "No client" },
-        ...options.map((client) => ({
-          value: client.id,
-          label: client.name,
-          // A contact's name finds their client.
-          text: [client.name, ...client.contacts.map((contact) => contact.name)].join(" · "),
-        })),
-      ]}
-      onValueChange={(value) => {
-        setPicked(options.find((client) => client.id === value) ?? null);
-        onChange({ clientId: value, pocContactId: null });
-      }} />
-  );
-  const contactBox = (
-    <Dropdown aria-label="Point of contact" variant="field" value={pocContactId ?? ""} onChange={(event) => onChange({ clientId, pocContactId: event.target.value || null })}>
-      <option value="">No point of contact</option>
-      {(chosen?.contacts ?? []).map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
-    </Dropdown>
-  );
-  if (only === "contact") return contactBox;
-  return (
-    <span className="info-item-inputs client-inputs">
-      {clientBox}
-      {only !== "client" && contactBox}
-      {!isInternal && <QuickClient onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />}
-      <ErrorText message={clients.error ?? ""} />
-    </span>
-  );
-}
+// The event page, /events/:id: At a glance, then Notes and the menu beside
+// Staffing and the pull lists, the marketing cards of an event that has them,
+// and the money across the page.
+const { columns: eventColumns, heights } = eventPage;
 
-// The event hub: one page per event with a section for each part of it.
-// Hub sections as page blocks, named for the edit chrome.
-const hubSectionNames: Record<HubSection, string> = {
-  details: "Details",
-  client: "Client",
-  proposal: "Proposals",
-  booking: "Booking",
-  payments: "Payments",
-  financials: "Financials",
-  beo: "BEO",
-  pull_list: "Pull list",
-  kitchen_menu: "Menu",
-  inventory: "Inventory",
-  tasks: "Tasks",
-  production: "Production",
-  timeline: "Timeline",
-  staff: "Staffing",
-  trucks: "Trucks",
-  closeout: "Closeout",
-  files: "Files",
-  history: "History",
-};
-
-// The hub sections whose cards start open. Details is three blocks
-// (detailBlocks below), each with its own default.
-const openByDefault: ReadonlySet<HubSection> = new Set(["client", "proposal", "payments", "financials"]);
-
-// The API decides which sections the user may see; a section whose module doesn't
-// exist yet is never listed.
-// The event page's code-default columns, for its grid and its placeholder.
-const eventColumns = { columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance", "financials"], weights: [2, 1] };
-// The cards the page's placeholder draws while the event loads, placed by
-// the page's saved layout: the ones most events show.
-const eventPlaceholderCards: RecordPlaceholderCard[] = [
-  { id: "at-a-glance", name: "At a glance", h: 4, variant: "stat" },
-  { id: "event-details", name: "Event details", h: 6 },
-  { id: "proposal", name: "Proposal", h: 2 },
-  { id: "kitchen-menu", name: "Kitchen menu", h: 2 },
-  { id: "payments", name: "Payments", h: 2 },
-  { id: "lead", name: "Lead", h: 4 },
-  { id: "client", name: "Client", h: 2 },
-  { id: "event-notes", name: "Event notes", h: 2 },
-  { id: "venue", name: "Venue", h: 2 },
-  { id: "staff", name: "Staff", h: 2 },
-];
+// ?tab= values of cards on the event's Operations page.
+const operationsTabs = ["timeline", "trucks", "closeout", "files", "history", "activity", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"];
 
 export function EventDetail() {
   const { id = "" } = useParams();
-  const hub = useResource(
-    ["event-hub", id],
-    () => eventsApi.hub(id),
-  );
+  const hub = useResource(["event-hub", id], () => eventsApi.hub(id));
   // The cards this event shows or hides, and the ones this viewer
   // could see on the page (for the Cards menu).
   const cards = useResource(["event-cards", id], () => eventsApi.cards(id));
@@ -204,49 +56,32 @@ export function EventDetail() {
     enabled: Boolean(hub.data?.sections.includes("pull_list")),
   });
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
-  // The Cards menu, opened from More.
+  // The Cards menu and the email draft, opened from More.
   const [cardsOpen, setCardsOpen] = useState(false);
-  // More › Email's draft card.
   const [emailing, setEmailing] = useState(false);
   const navigate = useNavigate();
-  const trailState = useTrailState();
-  // Edit mode: one Edit for the page turns the name, the
-  // line under it and Event details into one form, saved together.
-  // Null when not editing.
-  const [draft, setDraft] = useState<EventDraft | null>(null);
-  const [draftVersion, setDraftVersion] = useState<string>();
-  const [areas, setAreas] = useState<string | undefined>(undefined);
-  // Production Lead and Assistants are edited in Event details and
-  // saved through the production-leads route (its own permission and checks).
-  const [leads, setLeads] = useState<{ productionLeadId: string | null; assistantLeadIds: string[] } | null>(null);
-  const { actor, can } = usePermissions();
+  const { can } = usePermissions();
   // Canva designs tagged with this event (a movie poster), for
   // anyone with marketing.read; the card shows only when there are some.
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
-  const [saving, setSaving] = useState(false);
-  const [editError, setEditError] = useState("");
+  const { creating, create, error: docError, docs, stateOf } = useEventDocs(id);
   const [statusError, setStatusError] = useState("");
   const requiredText = useCopy("events.event-detail.required", "Required.");
-  const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
-  const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
-  // Edit shows the fields the page shows: every one with the code
-  // default, else the card's visible boxes.
-  const shows = useShownFields("events.detail", "event-facts");
-  const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), {
-    reference: true,
-    enabled: draft !== null,
+  const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
+  const edit = useEventEdit({
+    id,
+    event: hub.data?.event,
+    onChange: setEvent,
+    // The client may have changed, so the whole hub reloads, and the page's
+    // "This record" cards. The Marketing flag decides which cards show
+    // (Poster, Influencers), so the event's cards reload too.
+    onSaved: () => {
+      hub.reload();
+      cards.reload();
+      void refreshCards();
+    },
   });
-  const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: draft !== null && can("events.production_leads") });
-  // A draft belongs to one event: opening another leaves Edit mode.
-  const [draftFor, setDraftFor] = useState(id);
-  if (draftFor !== id) {
-    setDraftFor(id);
-    setDraft(null);
-    setLeads(null);
-    setEditError("");
-  }
-  // ?tab=<card> (the Payment page, the Docs card's Payment link) scrolls to that
-  // card once the page has loaded.
+  // ?tab=<card> scrolls to that card once the page has loaded.
   const [params] = useSearchParams();
   const tab = params.get("tab");
   const loaded = Boolean(hub.data);
@@ -265,8 +100,7 @@ export function EventDetail() {
   // the proposal's own page.
   const legacyProposal = legacyProposalRedirect(`?${params.toString()}`);
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
-  if (tab && ["timeline", "trucks", "closeout", "files", "history", "activity", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"].includes(tab))
-    return <Navigate to={`/events/${id}/operations?${params}`} replace />;
+  if (tab && operationsTabs.includes(tab)) return <Navigate to={`/events/${id}/operations?${params}`} replace />;
   // An address that names a lead (an old link to a record that is a lead)
   // opens the lead's page.
   if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
@@ -274,385 +108,32 @@ export function EventDetail() {
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}
       title={<T id="events.event-detail.no-access">You can't open this event</T>} />;
-  if (!hub.data) return <>{back}<RecordPlaceholder pageKey="events.detail" columns={eventColumns} cards={eventPlaceholderCards} /></>;
-  const { event: e, client, sections, canEdit, canChangeStatus } = hub.data;
-  // In Edit, the chosen event type shows the page as it will save.
-  const internal = draft ? isInternalDraft(draft) : Boolean(e.internal);
+  if (!hub.data) return <>{back}<RecordPlaceholder pageKey="events.detail" columns={eventColumns} /></>;
+  const { event: e, sections, canEdit, canChangeStatus } = hub.data;
+  const { editing, internal } = edit;
   const hiddenHere = new Set(cards.data?.hidden ?? []);
   if (tab === "payments") hiddenHere.delete("payments");
-  const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
-  const editing = draft !== null;
-  const areaText = e.areas.map((area) => area.name).join("\n");
-  const leadsOf = (event: FlowEvent) => ({ productionLeadId: event.productionLeadId, assistantLeadIds: event.assistantLeadIds });
-  const leadsChanged = leads !== null && JSON.stringify(leads) !== JSON.stringify(leadsOf(e));
-  const dirty = editing && (JSON.stringify(draft) !== JSON.stringify(draftOf(e)) || (areas !== undefined && areas !== areaText) || leadsChanged);
-  const set = <K extends keyof EventDraft>(key: K, value: EventDraft[K]) =>
-    setDraft((current) => (current ? { ...current, [key]: value } : current));
-  const startEditing = () => {
-    setEditError("");
-    setAreas(undefined);
-    setDraftVersion(e.updatedAt);
-    setDraft(draftOf(e));
-    setLeads(leadsOf(e));
-  };
-  // Event type is the one way to make the event internal or not. Choosing
-  // Internal for a client event names what it will archive first (when there
-  // is anything); another type for an internal event asks to make it a client
-  // event. Cancel leaves the type as it was.
-  const setEventType = async (eventType: string) => {
-    if (!draft) return;
-    const toInternal = isInternalEventType(eventType);
-    const fromInternal = isInternalDraft(draft);
-    try {
-      if (toInternal && !fromInternal && !e.internal && !(await confirmInternalSwitch(e.id))) return;
-      if (!toInternal && fromInternal && e.internal && !(await confirmClientEvent())) return;
-    } catch (cause) {
-      return setEditError((cause as Error).message);
-    }
-    setDraft((current) => (current ? withEventType(current, eventType) : current));
-  };
-  const cancelEditing = async () => {
-    if (dirty && !(await discardChanges())) return;
-    setDraft(null);
-    setLeads(null);
-    setEditError("");
-  };
-  const saveEditing = async () => {
-    if (!draft || focusInvalidTime()) return;
-    if (!draft.title.trim() || !draft.date || !draft.startTime)
-      return setEditError("Title, date and start time are required.");
-    setEditError("");
-    setSaving(true);
-    try {
-      const saved = await eventsApi.update(e.id, {
-        ...draft,
-        clientId: internal ? null : draft.clientId || null,
-        pocContactId: internal ? null : draft.pocContactId ?? null,
-        guestCount: countOf(draft.guestCount),
-        servingsCount: countOf(draft.servingsCount),
-        // Left untouched, areas follow a newly picked venue (the API copies its).
-        areas: areas === undefined ? undefined : areas.split("\n").map((area) => area.trim()).filter(Boolean),
-        updatedAt: draftVersion ?? e.updatedAt,
-      });
-      setEvent(saved);
-      if (leadsChanged && can("events.production_leads")) {
-        try {
-          await eventStaffApi.setProductionLeads(e.id, {
-            productionLeadId: leads.productionLeadId,
-            // Assistants need a primary (the API refuses them otherwise).
-            assistantLeadIds: leads.productionLeadId ? leads.assistantLeadIds.filter((lead) => lead !== leads.productionLeadId) : [],
-          });
-        } catch (cause) {
-          // The event's own fields saved; stay in Edit with the leads' error.
-          setDraftVersion(saved.updatedAt);
-          setDraft(draftOf(saved));
-          setAreas(undefined);
-          hub.reload();
-          throw cause;
-        }
-      }
-      setDraft(null);
-      setLeads(null);
-      // The client may have changed, so reload the whole hub, and the page's
-      // "This record" cards. The Marketing flag decides which cards show
-      // (Poster, Influencers), so the event's cards reload too.
-      hub.reload();
-      cards.reload();
-      void refreshCards();
-    } catch (cause) {
-      if (isStale(cause)) {
-        // Start again from the current version.
-        try {
-          const current = await eventsApi.get(e.id);
-          setEvent(current);
-          setDraft(draftOf(current));
-          setDraftVersion(current.updatedAt);
-          setAreas(undefined);
-          setEditError("This event changed since you opened it, so your changes weren't saved. The page now shows the current version: make your changes again and save.");
-        } catch (reload) {
-          setEditError((reload as Error).message);
-        }
-      } else setEditError((cause as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-  // An empty value reads "Not set", in grey.
-  const notSet = <span className="not-set"><T id="events.event-detail.not-set">Not set</T></span>;
-  // The Address box suggests Google Maps places as you type.
-  const textInput = (key: "address" | "dressCode", label: string) =>
-    key === "address" ? (
-      <AddressInput aria-label={label} value={draft?.address ?? ""} onChange={(value) => set("address", value)} />
-    ) : (
-      <input aria-label={label} value={draft?.[key] ?? ""} onChange={(event) => set(key, event.target.value)} />
-    );
-  const timeInput = (key: "startTime" | "endTime" | "arrivalTime", label: string, compact = false) => (
-    <TimeInput aria-label={label} value={draft?.[key] ?? ""} required={key === "startTime"} compact={compact}
-      onChange={(event) => set(key, (event.target.value || (key === "startTime" ? "" : null)) as never)} />
+  const has = (section: (typeof sections)[number]) => sections.includes(section);
+  // A card, its fold and the ?tab= name it answers to.
+  const card = (section: string, body: ReactNode) => (
+    <div className="event-hub-section" data-hub-section={section}><FoldableSections defaultOpen>{body}</FoldableSections></div>
   );
-  const countInput = (key: "guestCount" | "servingsCount", label: string) => (
-    <input aria-label={label} type="number" min={0} value={draft?.[key] ?? ""} onChange={(event) => set(key, event.target.value)} />
-  );
-  const listInput = (key: "eventType" | "serviceType" | "foodServiceStyle", label: string, list: ListKey) => (
-    <ListSelect label={label} list={list} value={draft?.[key] ?? ""} onChange={(value) => set(key, value)} />
-  );
-  const venueInput = draft && (
-    <Dropdown aria-label="Venue" variant="field" searchable value={draft.venueId ?? ""} placeholder={searchVenues}
-      options={[{ value: "", label: <T id="events.event-detail.no-venue-use-address">No venue (use an address)</T>, text: "No venue" },
-        ...(venues.data ?? []).map((venue) => ({ value: venue.id, label: venue.name, text: venue.name }))]}
-      onValueChange={(value) => set("venueId", value || null)} />
-  );
-  // Only managers whose scope is every event pick the salespeople;
-  // for anyone else the API keeps them, so they see them read-only.
-  // Several, the first being the lead salesperson.
-  const picksSalesperson = Boolean(actor && eventScope(actor) === "all");
-  const salespersonInput = draft && picksSalesperson ? (
-    <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} />
-  ) : undefined;
-  const pocName = client?.contacts.find((contact) => contact.id === e.pocContactId)?.name;
-  // Each fact: its label, its value, the field box it belongs to (Edit shows
-  // only what the card shows) and, for a stored field, its input in
-  // Edit mode. Status changes beside the name, so it has no input.
-  type Fact = { label: string; value: ReactNode; field?: string; input?: ReactNode };
-  const facts: Fact[] = [
-    // Real start and end times, with a free-text note beside them.
-    { label: "Date & time", value: <>{when(e)}{e.timeNote && <span className="event-time-note"> · {e.timeNote}</span>}</>, field: "date", input: draft && (
-      <input aria-label="Date" type="date" value={draft.date} onChange={(event) => set("date", event.target.value)} />
-    ) },
-    // Outside Edit mode the client's name opens the client's page
-    // (a record bubble).
-    // An internal event's Client reads "Internal"; in Edit it can't be
-    // changed while the type is Internal.
-    { label: "Client", value: e.client ? <RecordBubble kind="client" id={e.client.id}>{e.client.name}</RecordBubble> : e.internal ? <InternalClientText /> : notSet, field: "client", input: draft && (
-      <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null} internal={internal}
-        onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
-    ) },
-    // The point of contact beside the client (not a field box of its own);
-    // an internal event has none.
-    { label: "Point of contact", value: pocName ?? notSet, input: draft && !internal && (
-      <EventClientInput only="contact" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
-        onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
-    ) },
-    { label: "Venue", value: e.venue ? <RecordBubble kind="venue" id={e.venue.id}>{e.venue.name}</RecordBubble> : notSet, field: "venue", input: venueInput },
-    { label: "Address", value: e.address || notSet, field: "address", input: draft && textInput("address", "Address") },
-    { label: "Areas", value: e.areas.map((area) => area.name).join(", ") || notSet, input: draft && (
-      <textarea aria-label="Areas, one per line" rows={3} value={areas ?? areaText} onChange={(event) => setAreas(event.target.value)} />
-    ) },
-    { label: "Event type", value: e.eventType || notSet, field: "eventType", input: draft && (
-      <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />
-    ) },
-    { label: "Service type", value: e.serviceType || notSet, field: "serviceType", input: draft && listInput("serviceType", "Service type", "service_type") },
-    { label: "Food service style", value: e.foodServiceStyle || notSet, field: "foodServiceStyle", input: draft && listInput("foodServiceStyle", "Food service style", "food_service_style") },
-    { label: "Guests", value: e.guestCount?.toString() ?? notSet, field: "guestCount", input: draft && countInput("guestCount", "Guests") },
-    { label: "Servings", value: e.servingsCount?.toString() ?? notSet, field: "servingsCount", input: draft && countInput("servingsCount", "Servings") },
-    { label: "Arrival at venue", value: e.arrivalTime ? time(e.arrivalTime) : notSet, field: "arrivalTime", input: draft && timeInput("arrivalTime", "Arrival at venue") },
-    { label: "Dress code", value: e.dressCode || notSet, field: "dressCode", input: draft && (
-      <>
-        <input aria-label="Dress code" list="dress-code-presets" value={draft.dressCode ?? ""} onChange={(event) => set("dressCode", event.target.value)} />
-        <ListSuggestions id="dress-code-presets" list="dress_code" />
-      </>
-    ) },
-    // Picked when the record moved to Closing; editable here.
-    { label: "Payment method", value: e.paymentMethod ? <LabelT id="labels.payment-method" value={e.paymentMethod}>{paymentMethodLabels[e.paymentMethod]}</LabelT> : notSet, field: "paymentMethod", input: draft && (
-      <Dropdown aria-label="Payment method" value={draft.paymentMethod ?? ""} onChange={(event) => set("paymentMethod", (event.target.value || null) as PaymentMethod | null)}>
-        <option value="">—</option>
-        {paymentMethods.map((method) => <option key={method} value={method}>{paymentMethodLabels[method]}</option>)}
-      </Dropdown>
-    ) },
-    { label: "Documents", value: <EventDocsRow eventId={e.id} />, field: "documents" },
-    // Every salesperson as bubbles, the first two by name then "+N".
-    { label: "Salespeople", field: "assignedSalespersonId", value: <SalespeopleNames people={e.salespeople} />, input: salespersonInput },
-    // Production Lead and Assistants moved here from the Staffing card.
-    { label: "Production Lead", field: "productionLeadId", value: <SalespersonName id={e.productionLeadId} empty={<T id="events.event-detail.no-production-lead">Not named</T>} />,
-      input: leads && can("events.production_leads") ? (
-        <Dropdown searchable aria-label="Production Lead" value={leads.productionLeadId ?? "none"}
-          options={[
-            // The primary's role must see contact details, and staff
-            // without an account can't receive its alerts.
-            ...(staff.data ?? []).filter((member) => member.active && member.hasAccount && member.role !== null && roleCan(actorFor(member.id, member.role), "contacts.read"))
-              .map((member) => ({ value: member.id, label: member.name })),
-            { value: "none", label: noLead, text: noLead },
-          ]}
-          onValueChange={(value) => setLeads({ ...leads, productionLeadId: value === "none" ? null : value })} />
-      ) : undefined },
-    { label: "Assistants", field: "assistantLeadIds", value: e.assistantLeadIds.length
-      ? <span className="event-assistants">{e.assistantLeadIds.map((lead) => <SalespersonName key={lead} id={lead} />)}</span> : notSet,
-      input: leads && can("events.production_leads") ? (
-        <Dropdown multiple checkboxes searchable aria-label="Assistants" value={leads.assistantLeadIds}
-          options={(staff.data ?? []).filter((member) => member.active && member.id !== leads.productionLeadId)
-            .map((member) => ({ value: member.id, label: member.name, text: member.name }))}
-          onValueChange={(value) => setLeads({ ...leads, assistantLeadIds: value })} />
-      ) : undefined },
-    { label: "Status", value: <EventStatusName status={e.status} /> },
-  ];
-  // Edit mode keeps the page's layout; each shown field box (in this
-  // card or a "This record" card) becomes its input, from the facts above.
-  const editor = draft
-    ? recordFieldEditor({
-        source: "events",
-        inputs: {
-          ...Object.fromEntries(facts.flatMap((fact) => (fact.field ? [[fact.field, fact.input ?? null]] : []))),
-          // The name and times are edited in the page's header.
-          title: null,
-          startsAt: null,
-          endsAt: null,
-          date: null,
-          venue: null,
-          address: null,
-          guestCount: null,
-          assignedSalespersonId: null,
-          // The notes are edited in their own card.
-          eventNotes: null,
-          // The status changes beside the name.
-          status: null,
-        },
-        errors: {},
-      })
-    : null;
-  // Event details lists the event's own details; the date, times,
-  // venue, address, guests and salesperson are in the line under the name.
-  // The Operations page no longer repeats Event details, so the
-  // facts only it showed (event type, servings, areas, payment method) are here.
-  const detailsOrder = ["client", "pocContactId", "eventType", "serviceType", "foodServiceStyle", "servingsCount", "arrivalTime", "dressCode", "areas", "paymentMethod", "productionLeadId", "assistantLeadIds"];
-  const factOf = (field: string) => field === "pocContactId" ? facts.find((fact) => fact.label === "Point of contact")
-    : field === "areas" ? facts.find((fact) => fact.label === "Areas") : facts.find((fact) => fact.field === field);
-  // An internal event has no point of contact or payment.
-  // Its Client fact stays and reads "Internal": in Edit, picking a
-  // client there is how it becomes a client event again.
-  const internalHides = new Set(["pocContactId", "paymentMethod"]);
-  const shownFacts = detailsOrder.filter((field) => !(internal && internalHides.has(field))).flatMap((field) => {
-    const fact = factOf(field);
-    return fact ? [fact] : [];
-  });
-  const factGrid = (
-    <div className="info-grid event-facts">
-      {shownFacts.filter((fact) => !fact.field || (fieldAvailable("events", fact.field) && (!editing || shows(fact.field)))).map((fact) => (
-        <InfoItem key={fact.label} label={<T id={`events.event-detail.${copySlug(fact.label)}`}>{fact.label}</T>}
-          editing={editing} input={fact.input ?? undefined}>
-          {fact.value}
-        </InfoItem>
-      ))}
-    </div>
-  );
-  // The hub's Details section is three cards, each its own block
-  // (moved, resized, styled and folded on its own): Event details, Notes and
-  // the Communication Log. Never combine cards into one block.
-  // Event details starts open; Notes too, so its empty
-  // box says what to do.
-  const detailBlocks: { id: string; name: string; h: number; open: boolean; render: () => ReactNode }[] = [
-    { id: "event-details", name: "Event details", h: 8, open: true, render: () => (
-          // Edit mode shows the card as view mode does: its saved
-          // boxes become inputs; with none, the facts show their inputs.
-          <RecordEditing source="events" editor={editor}><FieldCard cardKey="event-facts" source="events" row={e as unknown as Record<string, unknown>}
-            title={<T id="events.event-detail.event-details">Event details</T>}
-            fields={detailsOrder.filter((field) => field !== "pocContactId" && field !== "areas")}>
-          <Section title={<T id="events.event-detail.event-details">Event details</T>}>
-            {factGrid}
-          </Section>
-          </FieldCard></RecordEditing>
-    ) },
-    // Its notes save by themselves, apart from the page's Edit.
-    { id: "event-notes", name: "Notes", h: 2, open: true, render: () => <NotesCard place={{ kind: "event", key: e.id }} /> },
-  ];
-  // Every card folds. Client and Proposals start open; the rest
-  // start closed (the Block wraps each section in FoldableSections below).
-  const render: Partial<Record<HubSection, () => ReactNode>> = {
-    client: () =>
-      client && (
-        <Section key="client" title={<T id="events.event-detail.client">Client</T>}>
-          <div className="contact-profile">
-            <span className="avatar">{initials(client.name)}</span>
-            <div>
-              <strong><RecordBubble kind="client" id={client.id}>{client.name}</RecordBubble></strong>
-              <small>
-                {client.kind === "organization" ? <T id="events.event-detail.organization" values={{ value: client.tags.length ? ` · ${client.tags.join(", ")}` : "" }}>{"Organization{value}"}</T> : <T id="events.event-detail.person" values={{ value: client.tags.length ? ` · ${client.tags.join(", ")}` : "" }}>{"Person{value}"}</T>}
-              </small>
-            </div>
-          </div>
-          {client.contacts.map((contact) => (
-            <div className="contact-profile" key={contact.id}>
-              <span className="avatar">{initials(contact.name)}</span>
-              <div>
-                <strong>
-                  {contact.name}
-                  {contact.id === e.pocContactId && <T id="events.event-detail.point-of-contact">{" (point of contact)"}</T>}
-                </strong>
-                <small>
-                  <LabelT id="labels.contact-role" value={contact.role}>{contactRoleLabels[contact.role]}</LabelT> · {hidden(contact.email)} ·{" "}
-                  {contact.phone === null ? hidden(contact.phone) : formatPhone(contact.phone) || "—"}
-                </small>
-              </div>
-            </div>
-          ))}
-        </Section>
-      ),
-    // The lead's proposals, read-only; an event made without a lead has none.
-    proposal: () => <EventProposalsSection key={`proposal:${e.id}`} event={e} />,
-    production: () => <EventProductionSection key={`production:${e.id}`} eventId={e.id} />,
-    // The page's Edit shows the role rows; the add row needs no Edit.
-    staff: () => (
-      <EventStaffSection key={`staff:${e.id}`} event={e} editing={editing} />
-    ),
-    kitchen_menu: () => (
-      <EventKitchenMenuSection key={`kitchen-menu:${e.id}`} event={e} />
-    ),
-    payments: () => <EventPaymentsSection key={`payments:${e.id}`} event={e}
-      onSaved={() => { if (e.status === "finished") hub.reload(); }} />,
-    financials: () => <EventFinancialsSection key={`financials:${e.id}`} event={e} />,
-  };
   // The status changes beside the name, with or without Edit.
   const statusBand = (
     <EventStatusBand event={e} canChangeStatus={canChangeStatus} internal={internal}
       onSaved={(saved) => {
         setEvent(saved);
         // A save from Edit after this starts from the new version.
-        if (draft) setDraftVersion(saved.updatedAt);
+        edit.version(saved.updatedAt);
         // The status decides which cards the page has, and a Finished event may
         // have got its client.
         hub.reload();
       }} />
   );
-  // The line under the name: date, start–end, venue and address,
-  // guests and the salesperson, each with a small icon. Edit turns it into
-  // their inputs.
-  // The header's fields show in Edit as they do in view mode: they aren't
-  // boxes of the Event details card, so its saved boxes don't hide them.
-  const headerShows = (field: string) => fieldAvailable("events", field);
-  // In Edit the fields are a grid across the whole header:
-  // Date, Start and End; Venue, Address and Guests; Salespeople and the time
-  // note (data-row; narrower screens let them flow). Each time is one compact
-  // group with its own ×.
-  const headerLine = draft ? (
-    <div className="event-header-fields" role="group" aria-label="Event basics">
-      <label className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.date">Date</T></span>
-        <input aria-label="Date" type="date" required value={draft.date} onChange={(event) => set("date", event.target.value)} /></label>
-      <div className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.start">Start</T></span>{timeInput("startTime", "Start time", true)}</div>
-      <div className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.end">End</T></span>{timeInput("endTime", "End time", true)}</div>
-      {headerShows("venue") && <div className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.venue">Venue</T></span>{venueInput}</div>}
-      {headerShows("address") && <label className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.address">Address</T></span>{textInput("address", "Address")}</label>}
-      {headerShows("guestCount") && <label className="event-header-field event-header-field--narrow" data-row="2"><span className="field-label"><T id="events.event-detail.guests">Guests</T></span>{countInput("guestCount", "Guests")}</label>}
-      {/* Someone who may not pick the salesperson sees it read-only. */}
-      {!internal && headerShows("assignedSalespersonId") && (salespersonInput || e.salespeople?.length) && <div className="event-header-field" data-row="3"><span className="field-label"><T id="events.event-detail.salespeople">Salespeople</T></span>
-        {salespersonInput ?? <span className="event-header-readonly"><SalespeopleNames people={e.salespeople} /></span>}</div>}
-      <label className="event-header-field event-header-field--note" data-row="3"><span className="field-label"><T id="events.event-detail.time-note">Time note</T></span>
-        <input aria-label="Time note" maxLength={200} value={draft.timeNote ?? ""} onChange={(event) => set("timeNote", event.target.value)} /></label>
-    </div>
-  ) : (
-    <ul className="event-header-line record-dot-line" aria-label="Event basics">
-      <li><Calendar size={15} aria-hidden />{e.dateTbd ? <T id="events.event-detail.no-date-yet">No date yet</T> : formatBusinessWeekdayDate(e.date)}</li>
-      {!e.dateTbd && <li><Clock size={15} aria-hidden />{time(e.startTime)}{e.endTime && <>{" – "}{time(e.endTime)}</>}{e.timeNote && <span className="event-time-note">{"·\u00a0"}{e.timeNote}</span>}</li>}
-      {(e.venue || e.address) && <li><MapPin size={15} aria-hidden />{[e.venue?.name, e.address].filter(Boolean).join(", ")}</li>}
-      {e.guestCount !== null && <li><Users size={15} aria-hidden /><Plural id="events.event-detail.guests-count" count={e.guestCount} one="{count} guest" other="{count} guests" /></li>}
-      {Boolean(e.salespeople?.length) && !internal && <li><SalespeopleNames people={e.salespeople} /></li>}
-    </ul>
-  );
-  const editErrors = editError && draft && (!draft.title.trim() || !draft.date || !draft.startTime);
   // Canva designs is listed in Cards even on an event with no design
   // tagged, greyed: it shows only once one is.
   const unavailableCards = can("marketing.read") && designs.data && !designs.data.length ? ["canva-designs"] : [];
-  const counts = cards.data ? cardCounts(cards.data, visibleIds, unavailableCards) : null;
-  const showCards = Boolean(cards.data?.canEdit && counts?.cards.length);
-  const canArchive = canEdit && can("events.write");
+  const showCards = Boolean(cards.data?.canEdit && cardCounts(cards.data, visibleIds, unavailableCards).cards.length);
   const archive = async (archived: boolean) => {
     setStatusError("");
     try {
@@ -662,143 +143,97 @@ export function EventDetail() {
       setStatusError((cause as Error).message);
     }
   };
+  // The event's invoice, made on the first click by whoever may.
+  const invoice = stateOf("invoice");
+  const openInvoice = async () => {
+    const url = docs.data?.invoice.url ?? (await create("invoice"));
+    if (url) navigate(url);
+  };
   return (
     <>
       {back}
       <div className="record-heading record-page-heading event-page-heading" data-editing={editing || undefined}>
-      <PageHeader pageKey="events.detail"
-        eyebrowAside={editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
-        title={draft
-          ? <input className="record-title-input" aria-label="Event name" value={draft.title} maxLength={200} required
-              aria-invalid={Boolean(editErrors && !draft.title.trim()) || undefined}
-              onChange={(event) => set("title", event.target.value)} />
-          : e.title}
-        titleAside={statusBand}
-        recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
-        belowTitle={<>{headerLine}{editErrors && <p className="error-message" role="alert">{requiredText}</p>}
-          {/* Under the form. Event type, in Event details, makes the event internal or not. */}
-          {draft && <div className="event-header-switches">
-            {/* Lists the event on Marketing › Events and shows its Poster card. */}
-            <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />
-          </div>}</>}>
-        {/* The record header rule: Edit, Documents and More (Operations, Photos
-            and videos, Email, Cards, then Archive or Restore). One
-            Edit for the page; Cancel and Save changes take its place while
-            editing, and Documents and More stay. */}
-        <RecordHeaderActions
-          edit={canEdit && <LayoutItem id="events.detail.edit" name="Edit">
-            {editing ? (
-              <span className="page-actions">
-                <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
-                <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
-              </span>
-            ) : (
-              <Button onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
-            )}
-          </LayoutItem>}
-          documents={<EventDocsMenu eventId={e.id} />}
-          more={[
-            { id: "operations", kind: "navigate", label: <T id="events.navigation.operations">Operations</T>, text: "Operations",
-              onSelect: () => navigate(`/events/${id}/operations`) },
-            // This event's album in the content library; its back arrow returns here.
-            !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
-              text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`, { state: trailState() }) },
-            // Draft an email to the client.
-            !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
-              text: "Email", onSelect: () => setEmailing(true) },
-            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,
-              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.available.length }}>{"Cards · {shown} of {total}"}</T>,
-              onSelect: () => setCardsOpen(true) },
-            // Archive (Restore once archived).
-            canArchive && (e.archivedAt
-              ? { id: "restore", kind: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore", onSelect: () => archive(false) }
-              : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
-          ]}
-          moreExtra={<>
-            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
-              onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
-            {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
-          </>}
-        />
-      </PageHeader>
-
+        <PageHeader pageKey="events.detail"
+          eyebrowAside={editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
+          title={edit.titleInput ?? e.title}
+          titleAside={statusBand}
+          recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
+          belowTitle={edit.header && <>{edit.header}{edit.incomplete && <p className="error-message" role="alert">{requiredText}</p>}</>}>
+          {/* One Edit for the page: Cancel and Save changes take its place while
+              editing, and Operations and More stay. */}
+          <RecordHeaderActions
+            edit={canEdit && <LayoutItem id="events.detail.edit" name="Edit">
+              {editing ? (
+                <span className="page-actions">
+                  <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
+                  <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save changes</T></Button>
+                </span>
+              ) : (
+                <Button onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+              )}
+            </LayoutItem>}
+            page={<LayoutItem id="events.detail.operations" name="Operations">
+              <Button asChild variant="outline"><Link to={`/events/${id}/operations`}><T id="events.navigation.operations">Operations</T></Link></Button>
+            </LayoutItem>}
+            more={[
+              showCards && { id: "cards", kind: "cards", label: <T id="events.event-cards-menu.title">Cards</T>, text: "Cards", onSelect: () => setCardsOpen(true) },
+              // Draft an email to the client.
+              !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
+                text: "Email", onSelect: () => setEmailing(true) },
+              !editing && !internal && invoice !== "hidden" && { id: "invoice", label: <T id="events.docs.invoice">Invoice</T>, text: "Invoice",
+                disabled: invoice === "none" || creating !== null, hint: "None yet", onSelect: openInvoice },
+              // Archive (Restore once archived).
+              canEdit && can("events.write") && (e.archivedAt
+                ? { id: "restore", kind: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore", onSelect: () => archive(false) }
+                : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
+            ]}
+            moreExtra={<>
+              {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
+                onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
+              {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
+            </>}
+          />
+        </PageHeader>
       </div>
-      <ErrorText message={editError} />
-      <ErrorText message={statusError} />
-      {editing && <UnsavedLeaveGuard dirty={dirty} />}
-      {/* the page's one Edit also edits This record cards,
-          which the ops page's Edit did before it went. */}
-      <RecordEditing source="events" editor={editor}>
-      <RecordPageLayout pageKey="events.detail">
-      <PageGrid
-        pageKey="events.detail"
-        columns={eventColumns}
-        record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-        // The hub's sections, as block ids (key manifest).
-        blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "financials", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
-        hiddenHere={hiddenHere}
-        onVisibleIds={setVisibleIds}
-      >
-        {<Block id="at-a-glance" name="At a glance" h={4}><EventGlance event={e} /></Block>}
-        {/* The lead the event was made from; an event made without one, or an internal event, has no Lead card. */}
-        {e.lead && !e.internal && <Block id="lead" name="Lead" h={4}>
-          <div className="event-hub-section" data-hub-section="lead">
-            <FoldableSections defaultOpen><EventLeadCard lead={e.lead} /></FoldableSections>
-          </div>
-        </Block>}
-        {<Block id="venue" name="Venue" h={2}><FoldableSections defaultOpen={false}><Section title={<T id="events.event-detail.venue">Venue</T>}>
-          {e.venue ? <RecordBubble kind="venue" id={e.venue.id}>{e.venue.name}</RecordBubble> : <T id="events.event-detail.no-venue">No venue</T>}
-          <p>{e.address || notSet}</p>
-        </Section></FoldableSections></Block>}
-        {/* the poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
-        {<Block id="poster" name="Poster" h={4}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>}
-        {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={4}><CanvaDesignsCard eventId={e.id} /></Block>}
-        {/* who was tagged on this event; Marketing readers see it, writers tag.
-            Shown on marketing events and events with someone tagged
-            unless the event's Cards say otherwise (hiddenCardsOf). */}
-        {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
-        {sections.filter((section) => ["details", "client", "proposal", "payments", "financials", "pull_list", "kitchen_menu", "production", "staff"].includes(section))
-          // Leaving Finished takes the card away at once.
-          .filter((section) => section !== "financials" || e.status === "finished")
-          // Proposals belong to the lead: no lead, no Proposals card.
-          .filter((section) => section !== "proposal" || Boolean(e.leadId)).flatMap((section) => section === "details"
-          ? detailBlocks.map((block) => (
-            <Block key={block.id} id={block.id} name={block.name} h={block.h}>
-              <div className="event-hub-section" data-hub-section={block.id === "event-details" ? "details" : block.id.replace(/-/g, "_")}>
-                <FoldableSections defaultOpen={block.open}>{block.render()}</FoldableSections>
-              </div>
-            </Block>
-          ))
-          // The pull list is three cards, one per list.
-          : section === "pull_list"
-          ? pullListKeys.filter((key) => pulls.error || pulls.data?.lists.some((each) => each.list === key)).map((key) => (
-            <Block key={pullListCards[key]} id={pullListCards[key]} name={pullListLabels[key]} h={2}>
-              <div className="event-hub-section" data-hub-section="pull_list" data-pull-list={key}>
-                <FoldableSections defaultOpen={false}>
-                  <EventPullListSection key={`${key}:${e.id}`} event={e} list={key} />
-                </FoldableSections>
-              </div>
-            </Block>
-          ))
-          : render[section] ? [
-            <Block key={section} id={section.replace(/_/g, "-")} name={hubSectionNames[section]} h={openByDefault.has(section) ? 6 : 2}>
-              <div className="event-hub-section" data-hub-section={section}>
-                <FoldableSections defaultOpen={openByDefault.has(section)}>{render[section]!()}</FoldableSections>
-              </div>
-            </Block>,
-            // Drinks sits with the Kitchen menu (Food & drinks).
-            ...(section === "kitchen_menu" ? [
-              <Block key="drinks" id="drinks" name="Drinks" h={2}>
-                <div className="event-hub-section" data-hub-section="drinks">
-                  <FoldableSections defaultOpen={false}><EventDrinksSection key={`drinks:${e.id}`} event={e} /></FoldableSections>
-                </div>
-              </Block>,
-            ] : []),
-          ] : [])}
-      </PageGrid>
-      </RecordPageLayout>
+      <ErrorText message={edit.error} />
+      <ErrorText message={statusError || docError} />
+      {editing && <UnsavedLeaveGuard dirty={edit.dirty} />}
+      {/* The page's one Edit also edits the This record cards an Admin added. */}
+      <RecordEditing source="events" editor={edit.editor}>
+        <RecordPageLayout pageKey="events.detail">
+          <PageGrid
+            pageKey="events.detail"
+            columns={eventColumns}
+            record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
+            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "drinks", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list", "poster", "canva-designs", "influencers", "financials", "payments"]}
+            hiddenHere={hiddenHere}
+            onVisibleIds={setVisibleIds}
+          >
+            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} /></Block>
+            {/* Its notes save by themselves, apart from the page's Edit. */}
+            {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
+            {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", <EventKitchenMenuSection key={`kitchen-menu:${e.id}`} event={e} />)}</Block>}
+            {has("kitchen_menu") && <Block id="drinks" name="Drinks" h={heights.drinks}>{card("drinks", <EventDrinksSection key={`drinks:${e.id}`} event={e} />)}</Block>}
+            {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e} editing={editing} />)}</Block>}
+            {has("pull_list") && pullListKeys.filter((key) => pulls.error || pulls.data?.lists.some((each) => each.list === key)).map((key) => (
+              <Block key={pullListCards[key]} id={pullListCards[key]} name={pullListLabels[key]} h={heights[pullListCards[key] as "rental-pull-list"]}>
+                {card("pull_list", <EventPullListSection key={`${key}:${e.id}`} event={e} list={key} />)}
+              </Block>
+            ))}
+            {/* The poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
+            <Block id="poster" name="Poster" h={heights.poster}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>
+            {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={heights["canva-designs"]}><CanvaDesignsCard eventId={e.id} /></Block>}
+            {/* Who was tagged on this event; Marketing readers see it, writers tag.
+                Shown on marketing events and events with someone tagged
+                unless the event's Cards say otherwise (hiddenCardsOf). */}
+            {can("marketing.read") && <Block id="influencers" name="Influencers" h={heights.influencers}><EventInfluencersCard eventId={e.id} /></Block>}
+            {/* Leaving Finished takes the card away at once. */}
+            {has("financials") && e.status === "finished" && <Block id="financials" name="Financials" h={heights.financials}>{card("financials", <EventFinancialsSection key={`financials:${e.id}`} event={e} />)}</Block>}
+            {has("payments") && <Block id="payments" name="Payments" h={heights.payments}>{card("payments", <EventPaymentsSection key={`payments:${e.id}`} event={e}
+              onSaved={() => { if (e.status === "finished") hub.reload(); }} />)}</Block>}
+          </PageGrid>
+        </RecordPageLayout>
       </RecordEditing>
-
     </>
   );
 }

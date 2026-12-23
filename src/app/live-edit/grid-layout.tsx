@@ -45,6 +45,9 @@ type Props<I extends GridItem> = {
   collapsed?: (ref: LineRef) => boolean;
   // A partly folded line keeps the height it had while all its cards were open.
   reservedHeight?: (ref: LineRef) => number;
+  // The space a stack is stretched by goes to its last sub-row, so the row's
+  // columns end level (record-columns.ts).
+  levelStacks?: boolean;
   // Edit mode: guides drawn over a line (absolutely placed in it).
   lineChrome?: (ref: LineRef, line: GridLine) => ReactNode;
 };
@@ -98,6 +101,7 @@ export function GridLayout<I extends GridItem>({
   renderEmpty,
   collapsed,
   reservedHeight,
+  levelStacks = false,
   lineChrome,
 }: Props<I>) {
   const downs = useDownHeights(grid);
@@ -165,7 +169,7 @@ export function GridLayout<I extends GridItem>({
                   gridTemplateRows: stack.rows
                     .map((line, sub) => {
                       const subRef = { y, at: stack.x, sub };
-                      return collapsed?.(subRef) ? "auto" : `minmax(${Math.max(linePixels(line), reservedHeight?.(subRef) ?? 0)}px, auto)`;
+                      return collapsed?.(subRef) ? "auto" : `minmax(${Math.max(linePixels(line), reservedHeight?.(subRef) ?? 0)}px, ${levelStacks && sub === stack.rows.length - 1 ? "1fr" : "auto"})`;
                     })
                     .join(" "),
                 }}

@@ -1,5 +1,5 @@
 import type { LayoutDoc } from "./layout";
-import { blockShown, codeColumnsGrid, codeRow, getLine, MAX_GRID_ROWS, newRow, place } from "./page-grid";
+import { blockShown, codeColumnsGrid, codeRow, getLine, MAX_GRID_ROWS, newRow, place, type CodeColumns } from "./page-grid";
 
 // The code default of a page a saved layout can go back to: its built-in
 // blocks with their code heights, and the columns they stand in. The page
@@ -8,8 +8,10 @@ import { blockShown, codeColumnsGrid, codeRow, getLine, MAX_GRID_ROWS, newRow, p
 // can't differ. A layout saved with a block the page no longer has opens with
 // this default, the cards an Admin added under it.
 export type PageDefault = {
-  columns: { above?: string[]; columns: string[][]; below?: string[]; weights?: number[] };
+  columns: CodeColumns;
   heights: Record<string, number>;
+  // The columns end level: the last card of a shorter one stretches.
+  level?: boolean;
 };
 
 export const leadPage = {
@@ -22,7 +24,23 @@ export const leadPage = {
   heights: { "at-a-glance": 4, notes: 6, "communication-log": 10, details: 8, proposal: 6, duplicates: 6, history: 2, payload: 2 },
 } satisfies PageDefault;
 
-export const pageDefaults: Record<string, PageDefault> = { "leads.detail": leadPage };
+// Two equal columns that end level, then the marketing cards of an event that
+// has them side by side, then the money across the page.
+export const eventPage = {
+  columns: {
+    above: ["at-a-glance"],
+    columns: [["event-notes", "kitchen-menu", "drinks"], ["staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]],
+    below: [["poster", "canva-designs", "influencers"], "financials", "payments"],
+    weights: [1, 1],
+  },
+  heights: {
+    "at-a-glance": 4, "event-notes": 6, "kitchen-menu": 10, drinks: 2, staff: 10, "rental-pull-list": 2, "bar-pull-list": 2, "misc-pull-list": 2,
+    poster: 4, "canva-designs": 4, influencers: 4, financials: 6, payments: 6,
+  },
+  level: true,
+} satisfies PageDefault;
+
+export const pageDefaults: Record<string, PageDefault> = { "leads.detail": leadPage, "events.detail": eventPage };
 
 // A saved layout put back to the page's default: every built-in in its default
 // place, then each card or text an Admin added, in the order it was read, in a

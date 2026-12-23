@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 // The app's client, named so pages render without a QueryClientProvider too (tests mount pages bare).
 import { queryClient } from "../queryClient";
 import { emptyLayout, type LayoutDoc, type SavedLayout } from "../../../shared/layout";
-import { codeColumnsGrid, codeDefaultGrid, slotOf, slotOrder, withCodeBlocks, type Slot } from "../../../shared/page-grid";
+import { codeColumnsGrid, codeDefaultGrid, slotOf, slotOrder, withCodeBlocks, type CodeColumns, type Slot } from "../../../shared/page-grid";
 import { layoutApi } from "../../services/layout";
 import { layoutQueryKey, useLiveEdit } from "../copy";
 import { PageLayoutProvider, usePageLayoutContext, type PageLayout } from "./layout-context";
@@ -23,8 +23,8 @@ export type BuiltinBlock = { id: string; name: string; w: number; h: number };
 // The code default: one column, one row per built-in block in
 // code order, each row 22.5 px per unit of its height.
 // A page may lay its default out in columns instead (CodeColumns),
-// with full-width rows above and below them.
-export type CodeColumns = { above?: string[]; columns: string[][]; below?: string[]; weights?: number[] };
+// with rows above and below them.
+export type { CodeColumns };
 export const codeDefault = (builtins: BuiltinBlock[], columns?: CodeColumns): LayoutDoc =>
   ({ ...emptyLayout(), ...(columns ? codeColumnsGrid(builtins, columns) : codeDefaultGrid(builtins)) });
 

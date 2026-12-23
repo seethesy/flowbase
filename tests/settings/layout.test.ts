@@ -179,12 +179,12 @@ describe("layout document", () => {
   });
 
   it("lets required field boxes go and checks box fields", () => {
-    const boxes = (list: unknown[], page = "events.detail") =>
-      layoutProblems(page, doc({ fieldBoxes: { "event-facts": { boxes: list } } })).map((problem) => problem.message);
-    const name = { id: "field-1", kind: "field", field: "title", x: 0, y: 0, w: 6, h: 2 };
+    const boxes = (list: unknown[], page = "clients.detail") =>
+      layoutProblems(page, doc({ fieldBoxes: { "client-facts": { boxes: list } } })).map((problem) => problem.message);
+    const name = { id: "field-1", kind: "field", field: "name", x: 0, y: 0, w: 6, h: 2 };
     expect(boxes([name, { id: "note-1", kind: "note", text: "Call first", x: 0, y: 2, w: 12, h: 2 }])).toEqual([]);
-    // The Event (title) box can be hidden or deleted like any other.
-    expect(boxes([{ ...name, field: "guestCount" }])).toEqual([]);
+    // The Name box can be hidden or deleted like any other.
+    expect(boxes([{ ...name, field: "kind" }])).toEqual([]);
     expect(boxes([name, { ...name, id: "field-2", field: "nope" }])[0]).toMatch(/Unknown field/);
     // The lead page and its field card are retired.
     expect(boxes([name], "leads.detail")[0]).toMatch(/Unknown field card/);

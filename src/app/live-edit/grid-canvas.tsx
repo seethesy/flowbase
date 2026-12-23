@@ -192,6 +192,7 @@ type Sweep = { from: Slot; x: number; y: number; on: boolean; to?: Slot };
 
 export function GridCanvas<I extends GridItem>({
   fillDefault = true,
+  levelStacks,
   gridKey,
   label,
   main,
@@ -220,6 +221,8 @@ export function GridCanvas<I extends GridItem>({
   // What an element without its own Fill setting does,
   // per element on a record page (a card in a column doesn't fill).
   fillDefault?: boolean | ((item: I, slot: Slot, grid: PageGridSpec) => boolean);
+  // The columns of a row end level (GridLayout).
+  levelStacks?: boolean;
   // Elements folded to their header here; a line of only those shrinks to them.
   folded?: ReadonlySet<string>;
   gridKey: string;
@@ -1016,6 +1019,7 @@ export function GridCanvas<I extends GridItem>({
     <GridLayout
       grid={view.grid}
       items={items}
+      levelStacks={levelStacks}
       collapsed={folded?.size ? (ref) => lineFolded(items, ref, folded) : undefined}
       colGap={colGap}
       rowGap={rowGap}

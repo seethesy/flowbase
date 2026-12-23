@@ -51,7 +51,7 @@ export function EventCardsSettingsCard() {
         }}
       >
         <p className="settings-hint">
-          <T id="settings.event-cards.hint">Which cards an event page shows until someone changes it on that event (its Cards menu). Event details is always shown.</T>
+          <T id="settings.event-cards.hint">Which cards an event page shows until someone changes it on that event (More › Cards).</T>
         </p>
         <SaveMessages error={save.error} notice={save.notice} />
         {eventCardGroups.map((group) => (

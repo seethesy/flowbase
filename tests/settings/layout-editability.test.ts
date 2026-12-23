@@ -114,9 +114,9 @@ describe("live-edit editability coverage", () => {
     expect(keys.filter((key) => !(key in layoutTables) && !(key in fixedTables))).toEqual([]);
   });
 
-  it("makes the record-list cards on the dashboard, an event and a client editable", () => {
+  it("makes the record-list cards on the dashboard, an event's Operations page and a client editable", () => {
     for (const key of ["dashboard.home/my-leads", "dashboard.home/my-tasks", "dashboard.home/all-tasks", "dashboard.home/upcoming-events",
-      "dashboard.home/working-staff", "clients.detail/events", "events.operations/tasks", "events.detail/proposal"])
+      "dashboard.home/working-staff", "clients.detail/events", "events.operations/tasks"])
       expect(key in builtinCards, key).toBe(true);
     expect(blockParts["calendar.page/events"].tables).toEqual(["events.event-table"]);
     expect(blockParts["sales.pipeline/lead-table"].tables).toEqual(["leads.inbox.table"]);
@@ -152,7 +152,7 @@ describe("live-edit editability coverage", () => {
   });
 
   it("makes the record pages' cards cards of parts", () => {
-    for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/history", "events.detail/lead", "leads.detail/details",
+    for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/history", "leads.detail/details",
       "events.activity/history", "clients.detail/files", "venues.detail/floor-plans", "staff.detail/staff-notes", "tasks.detail/notes",
       "sops.detail/procedure", "recipes.detail/method", "inventory.detail/photos", "proposals.detail/document", "proposals.editor/document",
       "notes.doc/note", "notes.list/notes-list", "documents.overview/pinned-note", "staffing.schedule/pinned-note",

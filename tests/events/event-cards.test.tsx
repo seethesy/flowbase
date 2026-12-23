@@ -8,6 +8,7 @@ import {
   eventCards,
   hiddenEventCards,
 } from "../../shared/event-cards";
+import { eventPage } from "../../shared/page-layout-defaults";
 import { businessDefaultsSchema } from "../../shared/settings";
 import { hideHere, newRow, viewGrid } from "../../shared/page-grid";
 import type { LayoutBlock } from "../../shared/layout";
@@ -27,10 +28,11 @@ describe("which cards an event shows", () => {
     expect(eventCardShown("kitchen-menu", {}, defaultHiddenEventCards)).toBe(true);
   });
 
-  it("always shows Event details and never lists it", () => {
-    expect(eventCards.map((card) => card.id)).not.toContain("event-details");
-    expect(eventCardShown("event-details", { "event-details": false }, ["event-details"])).toBe(true);
-    expect(eventCardChoiceInputSchema.safeParse({ cards: { "event-details": false } }).success).toBe(false);
+  it("lists only cards the page has, At a glance not among them", () => {
+    const { heights } = eventPage;
+    expect(Object.keys(heights).filter((id) => !eventCards.some((card) => card.id === id))).toEqual(["at-a-glance"]);
+    for (const { id } of eventCards) expect(heights).toHaveProperty(id);
+    expect(eventCardChoiceInputSchema.safeParse({ cards: { client: false } }).success).toBe(false);
   });
 
   it("takes only the page's cards, at least one", () => {
@@ -69,9 +71,13 @@ describe("hidden cards on the page grid", () => {
 describe("the Cards menu", () => {
   const state = { choices: {}, hidden: ["drinks"], canEdit: true };
 
-  it("lists only the cards this viewer could see on the page and counts the shown ones", () => {
-    render(<TestAuth><EventCardsMenu eventId="e1" state={state} visibleIds={["kitchen-menu", "drinks", "client"]} onChange={vi.fn()} /></TestAuth>);
-    expect(screen.getByRole("combobox", { name: "Cards" })).toHaveTextContent("Cards · 2 of 3");
+  it("lists only the cards this viewer could see on the page, the shown ones ticked", async () => {
+    render(<TestAuth><EventCardsMenu eventId="e1" state={state} visibleIds={["kitchen-menu", "drinks", "staff"]} onChange={vi.fn()} /></TestAuth>);
+    const menu = screen.getByRole("combobox", { name: "Cards" });
+    expect(menu).toHaveTextContent(/^Cards$/);
+    await userEvent.setup().click(menu);
+    expect(screen.getAllByRole("option").map((option) => [option.textContent, option.getAttribute("aria-selected")]))
+      .toEqual([["Select all", "false"], ["Menu", "true"], ["Drinks", "false"], ["Staffing", "true"]]);
   });
 
   it("is not shown without Events write", () => {
@@ -85,15 +91,14 @@ describe("the Cards menu", () => {
 describe("Canva designs in the Cards menu", () => {
   const state = { choices: {}, hidden: ["drinks"], canEdit: true };
 
-  it("lists Canva designs and Influencers under Marketing", () => {
-    expect(eventCards.filter((card) => card.group === "Marketing").map((card) => card.name)).toEqual(["Canva designs", "Influencers"]);
+  it("lists Poster, Canva designs and Influencers under Marketing", () => {
+    expect(eventCards.filter((card) => card.group === "Marketing").map((card) => card.name)).toEqual(["Poster", "Canva designs", "Influencers"]);
   });
 
-  it("greys Canva designs with the hint when the event has no design, and leaves it out of the count", async () => {
+  it("greys Canva designs with the hint when the event has no design", async () => {
     const onChange = vi.fn();
     render(<TestAuth><EventCardsMenu eventId="e1" state={state} visibleIds={["kitchen-menu", "influencers"]} unavailable={["canva-designs"]} onChange={onChange} /></TestAuth>);
     const menu = screen.getByRole("combobox", { name: "Cards" });
-    expect(menu).toHaveTextContent("Cards · 2 of 2");
     const user = userEvent.setup();
     await user.click(menu);
     const canva = screen.getByRole("option", { name: /Canva designs/ });

@@ -71,8 +71,8 @@ const CardContent = lazy(() => import("./card-builder").then((module) => ({ defa
 const FieldCardContent = lazy(() => import("./field-card-content"));
 import { FieldCardRegistry, type FieldCardInfo } from "./field-card-registry";
 
-// The record-page field cards a block holds: Event details holds
-// event-facts (blockParts); a client page's client-facts block is its own card.
+// The record-page field cards a block holds: the ones blockParts lists for it,
+// else the block itself (a client page's client-facts block is its own card).
 function blockFieldCards(pageKey: string, blockId: string): string[] {
   const cards = recordPages[pageKey]?.fieldCards ?? [];
   const held = blockParts[`${pageKey}/${blockId}`]?.fieldCards ?? (cards.includes(blockId) ? [blockId] : []);
@@ -533,7 +533,8 @@ export default function PageGridEditor({
   // Settings pages' cards don't fill their cell unless set to.
   // Nor does a card in a column of a record page's own grid (a grid
   // inside a card keeps the usual fill).
-  const recordColumns = useRecordColumns() && !nested;
+  const columnSizing = useRecordColumns();
+  const recordColumns = nested ? null : columnSizing;
   const fillDefaultOf = (line: LineRef, grid = doc.grid) => blockFillDefault(layout.pageKey, recordColumns, grid, line);
   // Built-ins the saved layout never placed joined it on this read
   // (withCodeBlocks); each shows a "New" chip until the layout is saved.
@@ -939,6 +940,7 @@ export default function PageGridEditor({
       <FieldCardRegistry.Provider value={registerFieldCard}>
       <GridCanvas<LayoutBlock>
         fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
+        levelStacks={recordColumns === "level"}
         folded={contentHeightBlocks(doc.blocks, folds.folded)}
         gridKey={gridKey}
         page={pageTools}

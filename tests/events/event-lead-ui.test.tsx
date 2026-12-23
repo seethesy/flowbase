@@ -12,8 +12,8 @@ import { ToastHost } from "../../src/components/shared/toast";
 import { TestAuth } from "../auth-provider";
 import { choose, optionTexts } from "../dropdown-helpers";
 
-// An event and its lead on the event page: one read-only Lead card, the lead's
-// proposals read-only, and one status picker, the same four on every event.
+// An event and its lead on the event page: chips in At a glance that open the
+// lead and its Active proposal, and one status picker, the same four on every event.
 const now = "2026-10-22T09:00:00.000Z";
 const eventId = "e0000000-0000-4000-8000-000000000001";
 const leadId = "e0000000-0000-4000-9000-000000000001";
@@ -60,7 +60,9 @@ const proposal = {
   currentVersion: null, totalCents: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 
-function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[] } = {}) {
+function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[], proposals = [proposal] as unknown[], docs = {} as Record<string, unknown> } = {}) {
+  const none = { allowed: true, url: null, external: false };
+  const links = { proposal: none, contract: none, payment: none, beo: none, invoice: none, ...docs } as Record<string, unknown>;
   const full: EventHub = { client: null, sections: ["details", "proposal"], canEdit: true, canChangeStatus: true, ...hub };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
@@ -70,7 +72,12 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
       return Response.json(full.event);
     }
     if (path === `/api/events/${eventId}`) return Response.json(full.event);
-    if (path === `/api/proposals?eventId=${eventId}`) return Response.json(full.event.leadId ? [proposal] : []);
+    if (path === `/api/proposals?eventId=${eventId}`) return Response.json(full.event.leadId ? proposals : []);
+    if (path === `/api/events/${eventId}/docs`) return Response.json(links);
+    if (path === `/api/events/${eventId}/docs/beo/ensure`) {
+      links.beo = { ...none, url: `/events/${eventId}/beo/b2` };
+      return Response.json(links.beo);
+    }
     if (path.startsWith("/api/communications?")) return Response.json(communications);
     if (path.startsWith("/api/layout/")) return Response.json(null);
     if (path === "/api/layout-palette") return Response.json({ palette: null });
@@ -95,30 +102,37 @@ it.each([
   expect(await optionTexts(user, await statusPicker())).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
 });
 
-it("shows one Lead card with Open lead on an event made from a lead, and none of the lead's own cards", async () => {
-  mount({ event: withLead("preparation", "closed") });
-  const card = (await screen.findByRole("heading", { name: "Lead" })).closest("section")!;
-  expect(within(card).getByText("Closed")).toBeInTheDocument();
-  expect(within(card).getByText(/Maya Ortiz · maya@example\.com/)).toBeInTheDocument();
-  expect(within(card).getByText("Bark")).toBeInTheDocument();
-  expect(within(card).getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/leads/${leadId}`);
-  for (const name of ["Inquiry", "Contact", "Source", "Lead contact", "Lead source", "Possible duplicates"])
+const glance = async () => within(await screen.findByRole("region", { name: "At a glance" }));
+const tiles = () => [...document.querySelectorAll("[data-glance] .field-label")].map((label) => label.textContent);
+
+it("opens the lead, its Active proposal and the BEO from At a glance, in the page's order", async () => {
+  mount({ event: withLead("preparation", "closed") }, { docs: { beo: { allowed: true, url: `/events/${eventId}/beo/b1`, external: false } } });
+  const facts = await glance();
+  expect(tiles()).toEqual(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
+  expect(facts.getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `/leads/${leadId}`);
+  expect(await facts.findByRole("link", { name: "Gala proposal" })).toHaveAttribute("href", `/proposals/${proposalId}`);
+  expect(await facts.findByRole("link", { name: "BEO" })).toHaveAttribute("href", `/events/${eventId}/beo/b1`);
+  // With no client yet, whoever inquired.
+  expect(facts.getByText("Maya Ortiz")).toBeInTheDocument();
+  for (const name of ["Lead", "Proposals", "Client", "Venue", "Event details", "Production list"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
-  // The lead's proposal, read-only.
-  const proposals = (await screen.findByRole("heading", { name: "Proposals" })).closest("section")!;
-  expect(await within(proposals).findByText("Gala proposal")).toBeInTheDocument();
-  expect(within(proposals).getByText("Budget: Not Set")).toBeInTheDocument();
-  // The row's title is its only button.
-  const row = within(within(proposals).getByRole("listitem", { name: "Gala proposal" }));
-  expect(row.getAllByRole("button").map((button) => button.textContent)).toEqual(["Gala proposal"]);
-  expect(within(proposals).queryByRole("link", { name: /Open proposal|New from template/ })).not.toBeInTheDocument();
 });
 
-it("shows no Lead card and no Proposals card on an event made without a lead", async () => {
+it("offers Create Proposal and Create BEO where there is none, and makes the BEO right there", async () => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed") }, { proposals: [], docs: { beo: { allowed: true, url: null, external: false, creatable: true } } });
+  const facts = await glance();
+  expect(await facts.findByRole("button", { name: "Create Proposal" })).toBeInTheDocument();
+  await user.click(await facts.findByRole("button", { name: "Create BEO" }));
+  expect(await facts.findByRole("link", { name: "BEO" })).toHaveAttribute("href", `/events/${eventId}/beo/b2`);
+  expect(screen.getByRole("heading", { name: "Fall gala", level: 1 })).toBeInTheDocument();
+});
+
+it("says None for the lead and the proposal of an event made without a lead", async () => {
   mount({ event });
-  expect(await screen.findByRole("heading", { name: "Event details" })).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Proposals" })).not.toBeInTheDocument();
+  await glance();
+  expect(document.querySelector('[data-glance="lead"]')).toHaveTextContent("LeadNone");
+  expect(document.querySelector('[data-glance="proposal"]')).toHaveTextContent("ProposalNone");
 });
 
 it("moves a Pending event to Confirmed, asking nothing when its lead can't be read", async () => {
@@ -144,10 +158,10 @@ it("says why an event with a lead is Canceled, with Open lead and the picker, on
   }
 });
 
-it("shows no Lead card on an internal event for the lead it once had", async () => {
+it("shows only the date, the venue and the BEO at a glance on an internal event, whatever lead it once had", async () => {
   mount({ event: { ...withLead("preparation", "closed"), internal: true, eventType: "Internal" }, sections: ["details"] });
-  await statusPicker();
-  expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
+  await glance();
+  expect(tiles()).toEqual(["Date", "Venue", "BEO"]);
 });
 
 const statusPosts = () => vi.mocked(fetch).mock.calls

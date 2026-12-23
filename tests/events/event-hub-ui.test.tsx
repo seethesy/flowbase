@@ -102,6 +102,7 @@ function mountHub(hub: EventHub, operations = false) {
     const path = String(input);
     if (path === `/api/events/${eventId}/hub`) return Response.json(hub);
     if (path === `/api/events/${eventId}/history`) return Response.json(history);
+    if (path === `/api/clients/${clientId}` && hub.client) return Response.json(hub.client);
     if (path.startsWith("/api/attachments?")) return Response.json([]);
     if (path.startsWith("/api/communications?")) return Response.json([]);
     if (path === `/api/events/${eventId}/status-history`) return Response.json([]);
@@ -118,7 +119,9 @@ function mountHub(hub: EventHub, operations = false) {
   );
 }
 
-it("loads details and client and omits the relocated files card", async () => {
+const glance = async () => within(await screen.findByRole("region", { name: "At a glance" }));
+
+it("shows the client with how to reach them at a glance, and no card for the event's other facts", async () => {
   mountHub({
     event,
     client: client("olivia@juniper.example"),
@@ -129,12 +132,16 @@ it("loads details and client and omits the relocated files card", async () => {
   expect(
     await screen.findByRole("heading", { name: "Fall gala", level: 1 }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Event details" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Client" })).toBeInTheDocument();
-  expect(screen.getByText("Olivia Bennett (point of contact)")).toBeInTheDocument();
-  expect(screen.getByText(/olivia@juniper\.example/)).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Event files" })).not.toBeInTheDocument();
-  expect(screen.getAllByRole("button", { name: "Edit" }).length).toBeGreaterThan(0);
+  const facts = await glance();
+  expect(facts.getByRole("link", { name: "Juniper & Co." })).toHaveAttribute("href", `/clients/${clientId}`);
+  expect(await facts.findByRole("link", { name: "olivia@juniper.example" })).toHaveAttribute("href", "mailto:olivia@juniper.example");
+  expect(facts.getByText("6:00 PM")).toBeInTheDocument();
+  expect(facts.getByText("100 Garden Way")).toBeInTheDocument();
+  for (const name of ["Event details", "Client", "Venue", "Event files"])
+    expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
+  // No line of facts under the name.
+  expect(screen.queryByRole("list", { name: "Event basics" })).not.toBeInTheDocument();
+  expect(screen.queryByText("120 guests")).not.toBeInTheDocument();
 });
 
 it("shows a part-time user only the sections and fields the API allows", async () => {
@@ -155,7 +162,7 @@ it("shows a part-time user only the sections and fields the API allows", async (
   expect(screen.queryByRole("button", { name: "Archive" })).not.toBeInTheDocument();
 });
 
-it("shows contact details as hidden when the API leaves them out", async () => {
+it("leaves out contact details the API leaves out", async () => {
   mountHub({
     event,
     client: client(null),
@@ -163,8 +170,10 @@ it("shows contact details as hidden when the API leaves them out", async () => {
     canEdit: true,
     canChangeStatus: false,
   });
-  expect(await screen.findByText("Olivia Bennett (point of contact)")).toBeInTheDocument();
-  expect(screen.getByText(/Primary POC · Hidden · Hidden/)).toBeInTheDocument();
+  const facts = await glance();
+  expect(facts.getByRole("link", { name: "Juniper & Co." })).toBeInTheDocument();
+  await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === `/api/clients/${clientId}`)).toBe(true));
+  expect(facts.queryByRole("link", { name: /@|555/ })).not.toBeInTheDocument();
 });
 
 // The status changes in the dropdown under the title, for whoever
@@ -239,37 +248,24 @@ it("shows a plain status pill to everyone else", async () => {
   expect(within(heading as HTMLElement).getByText("Confirmed")).toBeInTheDocument();
 });
 
-it("links the client's name to the client's page outside Edit mode", async () => {
-  mountHub({
-    event,
-    client: client("olivia@juniper.example"),
-    sections: ["details", "client", "files"],
-    canEdit: true,
-    canChangeStatus: false,
-  });
-  // Event details and the Client card.
-  for (const title of ["Event details", "Client"]) {
-    const card = (await screen.findByRole("heading", { name: title })).closest("section")!;
-    expect(within(card).getByRole("link", { name: "Juniper & Co." })).toHaveAttribute("href", `/clients/${clientId}`);
-  }
-});
-
-it("opens Event details, Notes and Client and folds the other cards", async () => {
+it("has Edit, Operations and More in the header, and Cards, Invoice and Archive in More", async () => {
   const user = userEvent.setup();
-  window.localStorage.clear();
-  mountHub({
-    event,
-    client: client(null),
-    sections: ["details", "client", "files", "history"],
-    canEdit: true,
-    canChangeStatus: false,
+  mountHub({ event, client: client(null), sections: ["details"], canEdit: true, canChangeStatus: false });
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  const none = { allowed: false, url: null, external: false };
+  vi.mocked(fetch).mockImplementation(async (input, init) => String(input) === `/api/events/${eventId}/docs`
+    ? Response.json({ proposal: none, contract: none, payment: none, beo: none, invoice: { allowed: true, url: "/sales/invoices/i1", external: false, version: "INV-1", at: now } })
+    : String(input) === `/api/events/${eventId}/cards` ? Response.json({ choices: {}, hidden: [], canEdit: true })
+    : base(input, init));
+  await screen.findByRole("heading", { name: "Fall gala", level: 1 });
+  const actions = [...document.querySelectorAll("[data-header-action]")].map((action) => action.getAttribute("data-header-action"));
+  expect(actions).toEqual(["events.detail.edit", "events.detail.operations", "record-header.more"]);
+  expect(screen.getByRole("link", { name: "Operations" })).toHaveAttribute("href", `/events/${eventId}/operations`);
+  expect(screen.queryByRole("combobox", { name: "Documents" })).not.toBeInTheDocument();
+  await waitFor(async () => {
+    await user.click(screen.getByRole("combobox", { name: "More" }));
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Cards", "Email", "Invoice", "Archive"]);
   });
-  // Notes starts open too, so its empty box says what to do.
-  for (const title of ["Event details", "Notes", "Client"])
-    expect(await screen.findByRole("button", { name: `Fold ${title}` })).toHaveAttribute("aria-expanded", "true");
-  expect(await screen.findByRole("button", { name: "Unfold Venue" })).toHaveAttribute("aria-expanded", "false");
-  await user.click(screen.getByRole("button", { name: "Unfold Venue" }));
-  expect(screen.getByRole("button", { name: "Fold Venue" })).toHaveAttribute("aria-expanded", "true");
 });
 
 it("loads the history section from the API", async () => {
@@ -334,36 +330,25 @@ function mountHubForEdit(hub: EventHub, saved: unknown[] = []) {
   render(<QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={router} /></TestAuth></QueryClientProvider>);
 }
 
-// One Edit for the page, left of Documents: it turns the name, the
-// line under it and Event details into one form; no card has its own. Notes
-// aren't part of it: their card saves by itself.
-it("edits the name, the header line and Event details from the page's one Edit", async () => {
+// One Edit for the page: it turns the name into a box and opens the event's
+// basics under it as one form; no card has its own. Notes
+// aren't part of it: their card saves by itself. A value the page doesn't show
+// goes back as it was.
+it("edits the name and the event's basics from the page's one Edit, and keeps every value it doesn't show", async () => {
   const user = userEvent.setup();
   const saved: unknown[] = [];
   mountHubForEdit({
-    event: { ...event, planningStaleAt: now, eventNotes: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Van at 3" }] }] } },
+    event: { ...event, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", paymentMethod: "ach", planningStaleAt: now, eventNotes: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Van at 3" }] }] } },
     client: client("olivia@juniper.example"),
     sections: ["details", "client"],
     canEdit: true,
     canChangeStatus: false,
   }, saved);
   await screen.findByRole("heading", { name: "Fall gala", level: 1 });
-  // One Edit, in the header, before Documents; no card has its own.
+  // One Edit, in the header; no card has its own.
   const edit = screen.getByRole("button", { name: "Edit" });
   expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
   expect(edit.closest("[data-page-header]")).not.toBeNull();
-  const actions = [...document.querySelectorAll("[data-header-action]")].map((action) => action.getAttribute("data-header-action"));
-  expect(actions.indexOf("events.detail.edit")).toBeLessThan(actions.indexOf("events.docs.menu"));
-  for (const title of ["Event details", "Notes", "Client"])
-    expect(within(screen.getByRole("heading", { name: title }).closest("section")!).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-  // The line under the name, and "Not set" for an empty field.
-  const basics = screen.getByRole("list", { name: "Event basics" });
-  expect(basics).toHaveTextContent("6:00 PM");
-  expect(basics).toHaveTextContent("100 Garden Way");
-  expect(basics).toHaveTextContent("120 guests");
-  const details = screen.getByRole("heading", { name: "Event details" }).closest("section")!;
-  expect(within(details).getAllByText("Not set").length).toBeGreaterThan(0);
-  expect(within(details).getByText("Olivia Bennett")).toBeInTheDocument();
 
   await user.click(edit);
   // No drawer: the inputs are on the page.
@@ -376,11 +361,13 @@ it("edits the name, the header line and Event details from the page's one Edit",
   expect(within(start).getByRole("combobox", { name: "Start time minute" })).toHaveValue("00");
   expect(within(start).getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("combobox", { name: "Address" })).toHaveValue("100 Garden Way");
-  expect(screen.getByRole("spinbutton", { name: "Guests" })).toHaveValue(120);
-  // Event details: client, point of contact and the rest as inputs.
-  expect(within(details).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
-  expect(within(details).getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
-  expect(within(details).getByRole("combobox", { name: "Dress code" })).toBeInTheDocument();
+  const basics = within(screen.getByRole("group", { name: "Event basics" }));
+  expect(basics.getByRole("combobox", { name: "Client" })).toBeInTheDocument();
+  expect(basics.getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
+  expect(basics.getByRole("combobox", { name: "Venue" })).toBeInTheDocument();
+  // The facts the page doesn't show have no box in Edit either.
+  for (const name of ["Event type", "Service type", "Food service style", "Servings", "Arrival at venue", "Dress code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time note", "Salespeople", "Payment method"])
+    expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
   expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Confirmed");
   expect(screen.queryByText("Planning outputs")).not.toBeInTheDocument();
@@ -399,15 +386,16 @@ it("edits the name, the header line and Event details from the page's one Edit",
   expect(screen.getAllByText(/100 Garden Way/).length).toBeGreaterThan(0);
   expect(saved).toEqual([]);
 
-  // One Save changes sends the name and the header line with the version it loaded.
+  // One Save changes sends the name and everything else with the version it loaded.
   await user.click(screen.getByRole("button", { name: "Edit" }));
   await user.clear(screen.getByRole("textbox", { name: "Event name" }));
   await user.type(screen.getByRole("textbox", { name: "Event name" }), "Winter gala");
-  await user.clear(screen.getByRole("spinbutton", { name: "Guests" }));
-  await user.type(screen.getByRole("spinbutton", { name: "Guests" }), "150");
   await user.click(screen.getByRole("button", { name: "Save changes" }));
   await waitFor(() => expect(saved).toHaveLength(1));
-  expect(saved[0]).toMatchObject({ guestCount: 150, title: "Winter gala", address: "100 Garden Way", updatedAt: now });
+  expect(saved[0]).toMatchObject({
+    title: "Winter gala", address: "100 Garden Way", updatedAt: now, clientId, pocContactId: event.pocContactId,
+    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala", paymentMethod: "ach",
+  });
   expect(saved[0]).not.toHaveProperty("areas");
   expect(saved[0]).not.toHaveProperty("eventNotes");
 });

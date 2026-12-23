@@ -41,7 +41,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "document-link-search": ["documents"],
   "document-sop-search": ["documents"],
   documents: ["documents"],
-  "event-addendums": proposals,
   "event-drinks": eventPlanning,
   // The event's shown and hidden cards, and their Settings default.
   "event-cards": ["events", "settings"],
@@ -53,7 +52,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-beo-document": [...eventPaperwork, "documents"],
   "event-closeout": ["events", "pull-lists", "inventory"],
   "event-conflicts": eventPlanning,
-  "event-contracts": proposals,
   "event-history": ["events"],
   "event-holds": eventPlanning,
   // A lead is an Events record: lead writes change these screens and
@@ -101,7 +99,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   permissions: ["settings"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],
-  "production-event": production,
   "production-overview": production,
   "production-readiness": production,
   proposal: proposals,

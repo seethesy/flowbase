@@ -76,7 +76,7 @@ describe("which organizer a block is", () => {
   it("takes a built-in's kind from its card config or from the tables and field cards it holds", () => {
     expect(blockOrganizerKind("clients.list", builtin("list"))).toBe("table");
     expect(blockOrganizerKind("dashboard.home", builtin("working-staff"))).toBe("table");
-    expect(blockOrganizerKind("events.detail", builtin("event-details"))).toBe("fields");
+    expect(blockOrganizerKind("clients.detail", builtin("client-facts"))).toBe("fields");
     expect(blockOrganizerKind("vendors.detail", builtin("vendor-facts"))).toBe("fields");
     expect(blockOrganizerKind("events.detail", builtin("event-notes"))).toBe("card");
   });

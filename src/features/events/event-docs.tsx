@@ -25,39 +25,48 @@ export function docMenuState(type: EventDocType, link: EventDocLink | undefined)
   return isCreatable(type) && link.creatable ? "create" : "none";
 }
 
-// The Documents menu in the event (and lead) page header,
-// also on the event's proposal, BEO and invoice pages. `current`: the document
-// whose page this is, marked as chosen; choosing it does nothing.
-export function EventDocsMenu({ eventId, current }: { eventId: string; current?: EventDocType }) {
+// The event's documents, what the viewer may do with each, and making a missing
+// one: the Documents menu, and the event page's At a glance, More › Invoice and
+// Financials card. `create` answers the new document's page, null when it failed.
+export function useEventDocs(eventId: string) {
   const docs = useResource(["event-docs", eventId], () => eventsApi.docs(eventId));
-  const navigate = useNavigate();
   const [creating, setCreating] = useState<CreatableEventDocType | null>(null);
   const [error, setError] = useState("");
   // A second click while the first is still making it does nothing here (the
   // server would answer the same document anyway).
   const busy = useRef(false);
-  const name = (type: EventDocType) => (type === "proposal" ? <T id="events.docs.active-proposal">Active proposal</T> : labels[type]);
-  const create = async (type: CreatableEventDocType) => {
-    if (busy.current) return;
+  const create = async (type: CreatableEventDocType): Promise<string | null> => {
+    if (busy.current) return null;
     busy.current = true;
     setCreating(type);
     setError("");
     try {
       const link = await eventsApi.ensureDoc(eventId, type);
       docs.reload();
-      if (link.url) navigate(link.url);
+      return link.url;
     } catch (cause) {
       setError(`Couldn't create the ${failureNames[type]}: ${(cause as Error).message}`);
+      return null;
     } finally {
       busy.current = false;
       setCreating(null);
     }
   };
+  return { docs, creating, create, error, stateOf: (type: EventDocType) => docMenuState(type, docs.data?.[type]) };
+}
+
+// The Documents menu in the header of an event's Operations page and of its
+// proposal, BEO and invoice pages. `current`: the document whose page this is,
+// marked as chosen; choosing it does nothing.
+export function EventDocsMenu({ eventId, current }: { eventId: string; current?: EventDocType }) {
+  const { docs, creating, create, error, stateOf: menuState } = useEventDocs(eventId);
+  const navigate = useNavigate();
+  const name = (type: EventDocType) => (type === "proposal" ? <T id="events.docs.active-proposal">Active proposal</T> : labels[type]);
   // One line per document: its name, its state in grey ("Not
   // created yet", or the version and date), and "+ Create" when one click makes
   // it. Those that exist come first, then those that can be made, then, under a
   // divider, those that can't ("None yet").
-  const rows = menuTypes.map((type) => ({ type, link: docs.data?.[type], state: docMenuState(type, docs.data?.[type]) }))
+  const rows = menuTypes.map((type) => ({ type, link: docs.data?.[type], state: menuState(type) }))
     .filter((row) => row.state !== "hidden");
   const rank = { open: 0, create: 1, none: 2, hidden: 3 } as const;
   const ordered = [...rows].sort((a, b) => rank[a.state] - rank[b.state]);
@@ -88,14 +97,14 @@ export function EventDocsMenu({ eventId, current }: { eventId: string; current?:
       const type = value as EventDocType;
       const link = docs.data?.[type];
       if (link?.url) navigate(link.url);
-      else if (isCreatable(type) && docMenuState(type, link) === "create") void create(type);
+      else if (isCreatable(type) && menuState(type) === "create") void create(type).then((url) => { if (url) navigate(url); });
     }} />
     <ErrorText message={error || docs.error} /></span>;
 }
 
 const failureNames: Record<CreatableEventDocType, string> = { proposal: "proposal", beo: "BEO", invoice: "invoice" };
 
-// The Event Details Documents row: Proposal, Contract,
+// The Documents field box: Proposal, Contract,
 // Payment and BEO as four equal buttons. One with a document opens its page in
 // Flowbase (never a download); one with nothing attached yet is greyed out and
 // does nothing. A type the viewer may not see is hidden.
