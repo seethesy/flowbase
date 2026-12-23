@@ -8,6 +8,7 @@ import { browserDb } from "../database";
 import { cancelEditing, saveAndExit, startEditing } from "../live-edit";
 import { boxOf, builtin, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
 import { expectNoCrowding } from "../no-crowding";
+import { shortcutIds } from "../../../shared/shortcuts";
 
 // Settings: everyone's own settings, the Admin's included, with
 // My notifications, Google Calendar and Appearance. Google itself is never reached: the
@@ -36,7 +37,7 @@ test("the gear opens an Admin's own settings with no tab row, and the old addres
   await expect(page.locator(".section-tabs")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*$/);
   // The test Worker has no Google secrets, so the card is hidden.
-  await expect(cards(page)).toHaveText(["My notifications", "Calendar feed", "Appearance", "Sounds", "Animations"]);
+  await expect(cards(page)).toHaveText(["My notifications", "Calendar feed", "Appearance", "Sounds", "Animations", "Keyboard shortcuts"]);
   for (const old of ["/settings?view=notifications", "/settings?view=company&tab=notifications"]) {
     await page.goto(`/#${old}`);
     await expect(page, old).toHaveURL(/#\/settings$/);
@@ -48,7 +49,7 @@ test("Connect Google Calendar returns to Settings showing Connected", async ({ p
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings");
-  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations"]);
+  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations", "Keyboard shortcuts"]);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
   await expect(card).toContainText("Not connected.");
   status = { ...notConnected, connected: true, lastSyncedAt: "2026-12-10T15:00:00.000Z" };
@@ -81,7 +82,7 @@ test("part-time staff open the same Settings from the gear, with no tab row and 
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page.locator(".section-tabs")).toHaveCount(0);
-    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations"]);
+    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations", "Keyboard shortcuts"]);
     await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
   } finally {
@@ -150,6 +151,64 @@ test("Settings fits at 1280×800 with the editor open", async ({ page }) => {
   await expect(feed.getByRole("button", { name: "Copy address" })).toBeVisible();
   await expect(feed.getByRole("button", { name: "Turn off" })).toBeVisible();
   await expectNoCrowding(feed);
+});
+
+// Keyboard shortcuts: a person's own keys, saved on their account.
+const shortcutsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Keyboard shortcuts", exact: true }) });
+const newTask = (page: Page) => page.getByRole("dialog", { name: "New task" });
+
+test("a changed shortcut works at once, shows everywhere and follows the person to another browser", async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, "Shortcuts need a keyboard.");
+  await page.goto("/#/settings");
+  const card = shortcutsCard(page);
+  await expect(card.locator("thead th").first()).toHaveText("Action");
+  await expect(card.locator('[data-shortcut-row="search"] td').nth(1)).toHaveText("Ctrl+K");
+  await expect(card.locator('[data-shortcut-row="search"] td').nth(2)).toHaveText("⌘K");
+  await expect(card.locator("[data-shortcut-row]")).toHaveCount(shortcutIds.length);
+
+  const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.request().method() === "PUT" && response.ok());
+  await card.getByRole("button", { name: "Change New task (Windows), now N" }).click();
+  await page.keyboard.press("t");
+  await saved;
+  await expect(card.getByRole("button", { name: "Change New task (Mac), now T" })).toBeVisible();
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  try {
+    await mockBrowserAuth(other);
+    for (const each of [page, other]) {
+      const loaded = each === other ? other.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.ok()) : null;
+      await each.goto("/#/tasks");
+      await loaded;
+      await expect(each.getByRole("button", { name: "New task" }).first()).toHaveAttribute("title", "New task (T)");
+      await each.keyboard.press("n");
+      await each.keyboard.press("?");
+      const list = each.getByRole("dialog", { name: "Keyboard shortcuts" });
+      await expect(list.locator('[data-shortcut-row="new-task"] td')).toHaveText(["New task", "T", "T"]);
+      await expect(newTask(each)).toHaveCount(0);
+      await each.keyboard.press("Escape");
+      await expect(list).toHaveCount(0);
+      await each.keyboard.press("t");
+      await expect(newTask(each)).toBeVisible();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("Keyboard shortcuts fits at 1280×800 with the editor open", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The editor is a desktop tool.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings");
+  const card = shortcutsCard(page);
+  // A question between the rows: Shift+N is New lead's.
+  await card.getByRole("button", { name: /^Change New task \(Windows\)/ }).click();
+  await page.keyboard.press("Shift+N");
+  await expect(card.getByRole("alert")).toContainText("Shift+N is already used by New lead.");
+  await expectNoCrowding(card);
+  await startEditing(page);
+  await expect(card.getByRole("button", { name: "Reset all" })).toBeVisible();
+  await expectNoCrowding(card);
 });
 
 // Animations: one switch, saved for the person, that stops every motion.

@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "Marketing › Content keeps every album under New, Ready to post and Posted, with how many of its items match and a note on the ones with none yet.", "area": "Marketing", "link": "/marketing", "keys": ["FLOW-918"] },
+  { "kind": "New", "text": "New album on Marketing › Content makes an album for photos and videos that belong to no event. Rename it, or delete it while it is empty, from More.", "area": "Marketing", "link": "/marketing", "keys": ["FLOW-919"] },
+  { "kind": "New", "text": "Upload a whole folder to Marketing › Content as an album of its name. Each file shows its progress, and Retry failed sends only the ones that didn't go through.", "area": "Marketing", "link": "/marketing", "keys": ["FLOW-919"] }
+]

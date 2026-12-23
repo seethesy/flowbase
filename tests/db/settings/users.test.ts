@@ -15,10 +15,12 @@ import {
   resolveUser,
   saveAnimations,
   saveAppearance,
+  saveShortcuts,
   saveSounds,
   trackingNoticeSeen,
   userAnimations,
   userAppearance,
+  userShortcuts,
   userSounds,
   versionNoticeSeen,
 } from "../../../worker/records/settings/users";
@@ -272,6 +274,24 @@ it("Animations start on and are saved per person, not per browser", async () => 
   // Only their own record, and only this switch.
   expect(await userAnimations(db, { userId: other.id, role: "part_time_staff" })).toEqual({ animations: true });
   expect(await userSounds(db, actor)).toEqual({ soundEffects: false, messageSounds: true });
+  // It leaves updated_at alone, so an open staff edit doesn't go stale.
+  const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(after.updatedAt).toEqual(before.updatedAt);
+});
+
+it("Keyboard shortcuts start as the defaults and are saved per person, not per browser", async () => {
+  const invited = await inviteUser(db, admin, input);
+  const actor = (await resolveUser(db, identity))!;
+  const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
+  const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(await userShortcuts(db, actor)).toEqual({ shortcuts: {} });
+  expect(await saveShortcuts(db, actor, { "new-task": "t", "new-lead": null })).toEqual({ shortcuts: { "new-task": "t", "new-lead": null } });
+  // Another browser reads them after sign-in; nobody else has them.
+  expect(await userShortcuts(db, { ...actor })).toEqual({ shortcuts: { "new-task": "t", "new-lead": null } });
+  expect(await userShortcuts(db, { userId: other.id, role: "part_time_staff" })).toEqual({ shortcuts: {} });
+  // Reset all.
+  await saveShortcuts(db, actor, {});
+  expect(await userShortcuts(db, actor)).toEqual({ shortcuts: {} });
   // It leaves updated_at alone, so an open staff edit doesn't go stale.
   const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(after.updatedAt).toEqual(before.updatedAt);

@@ -7,6 +7,7 @@ import { Button, ErrorText, LoadingSkeleton, PageHeader, Section } from "../../c
 import { useBusinessSettings } from "../../services/settings";
 import { helpGuidesApi } from "../../services/help-guides";
 import { trackingNoticeText } from "../../components/TrackingNotice";
+import { ShortcutTable } from "../../components/shortcut-table";
 import { WhatsNewCard } from "./whats-new";
 import { appVersion } from "./changelog-data";
 import "./help.css";
@@ -65,14 +66,9 @@ export function HelpPage() {
             <p className="muted">{trackingNoticeText(idleMinutes)}</p>
           </Section>
         </Block>
-        <Block id="shortcuts" name="Shortcuts" h={5}>
+        <Block id="shortcuts" name="Shortcuts" h={14}>
           <Section title={<T id="help.shortcuts.title">Shortcuts</T>}>
-            <ul className="help-shortcuts">
-              {/* eslint-disable-next-line live-copy/no-literal-text -- key names on the keyboard, never edited */}
-              <li><kbd>Ctrl</kbd> <kbd>K</kbd> <T id="help.shortcuts.search">search anything</T></li>
-              {/* eslint-disable-next-line live-copy/no-literal-text -- a key name on the keyboard, never edited */}
-              <li><kbd>Esc</kbd> <T id="help.shortcuts.close">close a drawer</T></li>
-            </ul>
+            <ShortcutTable />
           </Section>
         </Block>
       </PageGrid>

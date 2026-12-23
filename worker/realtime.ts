@@ -60,6 +60,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/leads\/[^/]+\/status(\/|$)/, ["leads", "clients", "events", "proposals", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/leads(\/|$)/, ["leads", "events", "proposals", "sales"]],
   [/^\/api\/ingest(\/|$)/, ["leads", "communications"]],
+  // Square's message is only stored here; its job tells the open pages.
+  [/^\/api\/webhooks(\/|$)/, ["settings"]],
   [/^\/api\/communications(\/|$)/, ["communications"]],
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],
   // Checking a pull list line or editing its details changes only the
@@ -70,6 +72,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/(kitchen-menu|recipes|drinks)(\/|$)/, ["events", "kitchen", "inventory", "tasks", "production"]],
   // Adding or removing a Menu or Pull List tab changes everything read from it.
   [/^\/api\/events\/[^/]+\/tabs(\/|$)/, ["events", "kitchen", "pull-lists", "inventory", "tasks", "production"]],
+  // Guest restrictions show on the event, its kitchen menu and its BEO.
+  [/^\/api\/events\/[^/]+\/guest-restrictions(\/|$)/, ["events", "kitchen"]],
   // An event's payment method, and a Finished one's revenue and costs, feed only
   // its own page; whether Marketing lists it feeds that list too.
   [/^\/api\/events\/[^/]+\/(financials|payment-method|marketing)(\/|$)/, ["events"]],

@@ -6,6 +6,7 @@ import { LOGO_PNG } from "../../fixtures/proposals/synthetic-proposal-template";
 import { choose } from "../dropdown";
 import { defaultSections, fallGala, juniper } from "../fixtures";
 import { browserDb, resetBrowserDatabase, seedRecords } from "../database";
+import { sampleRestrictions, saveRestrictions } from "../restrictions";
 import { blobBytes, drawnHeadings, drawnLines, keepBlobs, pdfHeadings } from "./printed-sections";
 
 // Offline BEO access (ADR-18), in WebKit: Safari is the browser the crew
@@ -94,7 +95,7 @@ test("a BEO made available offline opens with its photos and PDF with the networ
   const online = page.locator('[data-block-id="document"]');
   await expect(online).toContainText("Synthetic patio");
   const lines = await drawnLines(online);
-  const printed = ["EVENT SUMMARY", "STAFF", "LAYOUT", "ADDITIONAL NOTES"];
+  const printed = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "STAFF", "LAYOUT", "ADDITIONAL NOTES"];
   expect(await drawnHeadings(online)).toEqual(printed);
 
   await makeOffline(page).click();
@@ -121,6 +122,64 @@ test("a BEO made available offline opens with its photos and PDF with the networ
   expect(await pdfHeadings(await blobBytes(page, (await openPdf.getAttribute("href"))!))).toEqual(printed);
   // It is read-only offline.
   await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+});
+
+// Whether the saved copy of the gala is marked as having new guest restrictions.
+const marked = (page: Page) =>
+  page.evaluate(
+    (eventId) =>
+      new Promise<boolean>((resolve) => {
+        const open = indexedDB.open("flowbase-offline");
+        open.onsuccess = () => {
+          const row = open.result.transaction("beos").objectStore("beos").get(eventId);
+          row.onsuccess = () => { open.result.close(); resolve(Boolean((row.result as { restrictionsUpdated?: boolean } | undefined)?.restrictionsUpdated)); };
+        };
+      }),
+    fallGala().id,
+  );
+
+test("an offline copy has the guest restrictions, and is marked Updated once they change until it is opened", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await seed(page);
+  await saveRestrictions(fallGala().id);
+  await page.goto(beoUrl(fallGala().id, ids.gala));
+  await makeOffline(page).click();
+  await expect(available(page)).toBeVisible({ timeout: 30_000 });
+
+  const openCopy = async () => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "BEOs available offline" })).toBeVisible();
+    await page.getByRole("link", { name: "Fall gala" }).click();
+    await expect(page.getByTestId("offline-saved")).toContainText("· saved ");
+    return drawnLines(page.getByRole("region", { name: "Banquet event order" }));
+  };
+  const mark = page.getByText("Updated", { exact: true });
+  await context.setOffline(true);
+  const first = await openCopy();
+  for (const word of [...sampleRestrictions.guestAllergies, ...sampleRestrictions.guestDietary]) expect(first).toContain(word);
+  await expect(mark).toHaveCount(0);
+
+  // They change while the device is away; the copy follows when it is back.
+  await saveRestrictions(fallGala().id, { ...sampleRestrictions, guestAllergies: ["Peanuts", "Sesame"] });
+  await context.setOffline(false);
+  await page.goto("/#/");
+  await page.reload();
+  await expect.poll(() => marked(page), { timeout: 30_000 }).toBe(true);
+
+  await context.setOffline(true);
+  await page.goto("/");
+  await expect(page.getByRole("listitem").filter({ hasText: "Fall gala" }).getByText("Updated", { exact: true })).toBeVisible();
+  const second = await openCopy();
+  await expect(mark).toBeVisible();
+  expect(second).toContain("Sesame");
+  expect(second).not.toContain("Shellfish");
+
+  // Opened once: the mark is gone from the list and from the page.
+  await page.getByRole("link", { name: "BEOs available offline" }).click();
+  await expect(page.getByRole("link", { name: "Fall gala" })).toBeVisible();
+  await expect(mark).toHaveCount(0);
+  await openCopy();
+  await expect(mark).toHaveCount(0);
 });
 
 test("Remove from this device takes the copy away, and so does signing out", async ({ page }) => {

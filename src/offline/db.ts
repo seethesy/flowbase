@@ -130,6 +130,9 @@ export const copyStore: CopyStore = {
 };
 
 export const cachedBeo = (eventId: string) => safely(() => offlineDb().beos.get(eventId), undefined);
+// The person has opened the copy: its guest restrictions are no longer news.
+export const markRestrictionsSeen = (eventId: string) =>
+  safely(async () => { await offlineDb().beos.update(eventId, { restrictionsUpdated: false }); }, undefined);
 // The copies to read, soonest event first; those of events that are over go.
 export const cachedBeos = () =>
   safely(async () => (await removeEndedCopies(copyStore)).sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt)), []);

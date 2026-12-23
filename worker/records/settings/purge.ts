@@ -57,6 +57,7 @@ const owns: Record<string, Link[]> = {
   reservations: [{ table: "reservation_conflicts", column: "reservation_id" }],
   kitchen_menus: [{ table: "kitchen_menu_lines", column: "menu_id" }],
   kitchen_menu_lines: [{ table: "kitchen_menu_line_assignees", column: "line_id" }],
+  invoices: [{ table: "square_invoices", column: "invoice_id" }],
   proposals: [
     ...["proposal_versions", "proposal_mappings", "proposal_stage_history", "proposal_change_log", "addendums",
       "contracts", "payment_schedule_items", "proposal_edit_locks", "proposal_signatures"].map((table) => ({ table, column: "proposal_id" })),

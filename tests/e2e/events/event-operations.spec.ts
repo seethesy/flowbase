@@ -33,15 +33,19 @@ test("the page has At a glance, Notes and Communication Log beside Tasks and Tim
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);
   expect(await sectionIds(page)).toEqual(["event_notes", "communication_log", "tasks", "timeline", "files"]);
-  const [notes, log, tasks, timeline, files] = [await boxOf(page, "event_notes"), await boxOf(page, "communication_log"),
-    await boxOf(page, "tasks"), await boxOf(page, "timeline"), await boxOf(page, "files")];
-  expect(log.x).toBe(notes.x);
-  expect(log.y).toBeGreaterThanOrEqual(notes.y + notes.height);
-  expect(tasks.x).toBeGreaterThan(notes.x + notes.width - 1);
-  expect(timeline.x).toBe(tasks.x);
-  expect(timeline.y).toBeGreaterThanOrEqual(tasks.y + tasks.height);
-  expect(files.y).toBeGreaterThanOrEqual(Math.max(log.y + log.height, timeline.y + timeline.height));
-  expect(files.width).toBeGreaterThan(notes.width + tasks.width - 1);
+  // The boxes are read one after another, so a card still filling in between two
+  // reads would set them against each other.
+  await expect(async () => {
+    const [notes, log, tasks, timeline, files] = [await boxOf(page, "event_notes"), await boxOf(page, "communication_log"),
+      await boxOf(page, "tasks"), await boxOf(page, "timeline"), await boxOf(page, "files")];
+    expect(log.x).toBe(notes.x);
+    expect(log.y).toBeGreaterThanOrEqual(notes.y + notes.height);
+    expect(tasks.x).toBeGreaterThan(notes.x + notes.width - 1);
+    expect(timeline.x).toBe(tasks.x);
+    expect(timeline.y).toBeGreaterThanOrEqual(tasks.y + tasks.height);
+    expect(files.y).toBeGreaterThanOrEqual(Math.max(log.y + log.height, timeline.y + timeline.height));
+    expect(files.width).toBeGreaterThan(notes.width + tasks.width - 1);
+  }).toPass({ timeout: 5_000 });
   // The page editor lists the same cards and nothing crowds.
   await startEditing(page);
   await expect(page.locator('[data-grid-key="page:events.operations"][data-block-id]')).toHaveCount(cards.length);
