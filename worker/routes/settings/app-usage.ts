@@ -9,8 +9,8 @@ import { usageReport } from "../../records/settings/app-usage-reports";
 // App usage analytics, mounted at /api/app-usage:
 //   POST /events      any signed-in person: a batch of their own usage events
 //   GET  /status      any signed-in person: whether events are collected
-//   PUT  /collection  Admin: turn collection on or off for the whole company
-//   GET  /report      Admin: the App analytics reports
+//   PUT  /collection  Software Engineer: turn collection on or off for the whole company
+//   GET  /report      Software Engineer: the App analytics reports
 // /events writes nothing anyone sees, so it sends no realtime ping (NO_PING,
 // worker/realtime.ts). It answers before storing: the events are written after
 // the response on a client of their own, and a failure there loses those

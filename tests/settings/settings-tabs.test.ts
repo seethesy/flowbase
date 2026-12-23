@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addedRecordsCards, companySettingsLink, companySettingsViews, recordsTabs, settingsAddress, settingsCardLink } from "../../shared/settings-tabs";
+import { addedRecordsCards, companySettingsLink, companySettingsViews, developerAddress, developerLink, developerViews, recordsTabs, settingsAddress, settingsCardLink } from "../../shared/settings-tabs";
 import { settingsFieldCards } from "../../shared/layout";
+import { developerGroup } from "../../src/app/navigation";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
 // Company settings › Records split into Lists, Events, Inventory and Imports.
@@ -51,13 +52,13 @@ describe("Records tabs", () => {
 
 describe("old Settings addresses", () => {
   it("opens every company view under Company settings", () => {
-    expect(companySettingsViews).toHaveLength(11);
+    expect(companySettingsViews).toHaveLength(9);
     for (const view of companySettingsViews) expect(settingsAddress(`?view=${view}`), view).toBe(`/company-settings/${view}`);
   });
 
   it("keeps the sub-tab and any other parameter", () => {
     expect(settingsAddress("?view=events&tab=automatic-tasks")).toBe(companySettingsLink("events", "automatic-tasks"));
-    expect(settingsAddress("?view=connections&tab=usage")).toBe("/company-settings/connections?tab=usage");
+    expect(settingsAddress("?view=connections&tab=usage")).toBe("/developer/connections?tab=usage");
     expect(settingsAddress("?view=company&tab=defaults")).toBe("/company-settings/company?tab=defaults");
     expect(settingsAddress("?view=templates&from=help")).toBe("/company-settings/templates?from=help");
   });
@@ -80,5 +81,37 @@ describe("old Settings addresses", () => {
     expect(settingsAddress("")).toBeNull();
     expect(settingsAddress("?google=failed")).toBeNull();
     expect(settingsAddress("?view=nothing-here")).toBe("/settings");
+  });
+});
+
+describe("Developer's addresses", () => {
+  it("gives each tab its own, in the order the tabs show", () => {
+    expect(developerViews.map((view) => developerLink(view))).toEqual(["/developer/analytics", "/developer/connections"]);
+    expect(developerViews.map((view) => developerLink(view))).toEqual(developerGroup.tabs.map((tab) => tab.to));
+    expect(developerLink("connections", "status")).toBe("/developer/connections?tab=status");
+  });
+
+  // Every tab and sub-tab name an old link can hold, and where it opens.
+  it.each([
+    ["connections", "", "/developer/connections"],
+    ["connections", "?tab=integrations", "/developer/connections?tab=integrations"],
+    ["connections", "?tab=status", "/developer/connections?tab=status"],
+    ["connections", "?tab=collector", "/developer/connections?tab=collector"],
+    ["connections", "?tab=sms", "/developer/connections?tab=sms"],
+    ["connections", "?tab=usage&from=help", "/developer/connections?tab=usage&from=help"],
+    ["analytics", "", "/developer/analytics"],
+  ])("opens %s%s of Company settings and of the older Settings page there", (view, search, to) => {
+    expect(developerAddress(view, search)).toBe(to);
+    expect(settingsAddress(`?view=${view}${search.replace("?", "&")}`)).toBe(to);
+  });
+
+  it("leaves Company settings' own tabs where they are", () => {
+    for (const view of [...companySettingsViews, "nothing-here", undefined]) expect(developerAddress(view, "?tab=sms"), view).toBeNull();
+  });
+
+  it("keeps each tab's page keys, so its saved layouts still apply", () => {
+    const layout = (manifest as { layout: Record<string, unknown> }).layout;
+    for (const key of ["settings.analytics", "settings.connections", "settings.operations", "settings.collector", "settings.sms-outbox", "settings.usage"])
+      expect(layout[key], key).toBeDefined();
   });
 });

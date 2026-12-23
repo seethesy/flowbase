@@ -15,7 +15,8 @@ import { flushUsage, providerMetricsConfigured, refreshUsage } from "../../recor
 import { readConnectionActivity } from "../../records/settings/connections";
 import { connectionStatuses } from "../../../shared/connections";
 
-// Admin-only operations for background work and ingestion.
+// What Developer › Connections reads and runs: background work, ingestion,
+// outside services, usage and the SMS outbox. Software Engineers only.
 export function adminRoutes(options: {
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
@@ -25,7 +26,7 @@ export function adminRoutes(options: {
 
   // Requests and queries come from Cloudflare when its token is set; otherwise
   // this isolate's pending estimate is written first.
-  admin.get("/usage", requirePermission("operations.read"), async (c) => {
+  admin.get("/usage", requirePermission("developer.read"), async (c) => {
     const provider = providerMetricsConfigured(c.env);
     return c.json(await runDb(options.withDb, c, async (db) => {
       if (!provider) await flushUsage(db).catch((error: unknown) => console.error("usage_flush_failed", error));
@@ -33,18 +34,17 @@ export function adminRoutes(options: {
     }));
   });
 
-  admin.get("/sms-outbox", requirePermission("settings.manage"), async (c) =>
+  admin.get("/sms-outbox", requirePermission("developer.read"), async (c) =>
     c.json(await runDb(options.withDb, c, (db) => db.select().from(smsOutbox)
       .orderBy(desc(smsOutbox.createdAt)).limit(100))),
   );
-  // Company settings › Connections, Admin only: each service's status from
-  // which of its Worker secrets exist. Only the missing secrets' names are
-  // sent, never a value.
-  admin.get("/connections", requirePermission("connections.read"), async (c) => {
+  // Each service's status from which of its Worker secrets exist. Only the
+  // missing secrets' names are sent, never a value.
+  admin.get("/connections", requirePermission("developer.read"), async (c) => {
     const activity = await runDb(options.withDb, c, readConnectionActivity);
     return c.json(connectionStatuses(c.env ?? {}, activity));
   });
-  admin.get("/system-status", requirePermission("connections.read"), async (c) => {
+  admin.get("/system-status", requirePermission("developer.read"), async (c) => {
     try {
       return c.json(await runDb(options.withDb, c, (db) => readSystemStatus(db, c.env)));
     } catch (error) {
@@ -56,16 +56,16 @@ export function adminRoutes(options: {
           sender: c.env.EMAIL_FROM ?? null, lastSentAt: null } });
     }
   });
-  // Nightly backup results, newest first: Admin only (ingest.manage),
-  // for the backup alerts and the System status card.
-  admin.get("/backup-runs", requirePermission("ingest.manage"), async (c) =>
+  // Nightly backup results, newest first, for the backup alerts and the System
+  // status card.
+  admin.get("/backup-runs", requirePermission("developer.read"), async (c) =>
     c.json(await runDb(options.withDb, c, (db) => db.select().from(backupRuns)
       .orderBy(desc(backupRuns.finishedAt)).limit(100))),
   );
-  admin.get("/collector-health", requirePermission("operations.read"), async (c) =>
+  admin.get("/collector-health", requirePermission("developer.read"), async (c) =>
     c.json(await runDb(options.withDb, c, listCollectorHealth)),
   );
-  admin.put("/collector-health/:site", requirePermission("settings.manage"), async (c) => {
+  admin.put("/collector-health/:site", requirePermission("developer.read"), async (c) => {
     const site = c.req.param("site");
     if (!collectorSiteNames.includes(site as typeof collectorSiteNames[number]))
       return fail(c, 400, "INVALID_REQUEST", "Unknown collector site.");
@@ -78,7 +78,7 @@ export function adminRoutes(options: {
     return c.json({ saved: true });
   });
 
-  admin.get("/jobs", requirePermission("operations.read"), async (c) => {
+  admin.get("/jobs", requirePermission("developer.read"), async (c) => {
     const status = jobStatusSchema.safeParse(c.req.query("status") ?? "failed");
     if (!status.success)
       return fail(c, 400, "INVALID_REQUEST", "Invalid request.");
@@ -86,7 +86,7 @@ export function adminRoutes(options: {
       await runDb(options.withDb, c, (db) => listJobs(db, status.data)),
     );
   });
-  admin.post("/jobs/:id/retry", requirePermission("jobs.manage"), async (c) => {
+  admin.post("/jobs/:id/retry", requirePermission("developer.read"), async (c) => {
     const id = idSchema.safeParse(c.req.param("id"));
     const job =
       id.success &&
@@ -97,7 +97,7 @@ export function adminRoutes(options: {
 
   admin.get(
     "/ingest-receipts",
-    requirePermission("operations.read"),
+    requirePermission("developer.read"),
     async (c) => {
       const status = c.req.query("status") ?? "all";
       if (status !== "all" && status !== "failed" && status !== "unprocessed")
@@ -114,7 +114,7 @@ export function adminRoutes(options: {
   );
   admin.post(
     "/ingest-receipts/:id/replay",
-    requirePermission("ingest.manage"),
+    requirePermission("developer.read"),
     async (c) => {
       const id = idSchema.safeParse(c.req.param("id"));
       const receipt =

@@ -114,6 +114,7 @@ const defaultGroupIcons: Record<string, NavIconName> = {
   messages: "message-circle",
   documents: "file-text",
   "company-settings": "building",
+  developer: "wrench",
   reports: "chart",
 };
 export const defaultGroupIcon = (copyId: string): NavIconName => defaultGroupIcons[copyId] ?? "dashboard";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Actor } from "./access.ts";
+import { isAdminRole, type Actor } from "./access.ts";
 import { id, timestamp } from "./schema-primitives.ts";
 
 // Signing a proposal with DocuSign: a request sends one version's PDF to the
@@ -95,7 +95,7 @@ export const signingSchema = z.object({
 export type Signing = z.infer<typeof signingSchema>;
 
 // Admin and Sales Manager send proposals for signature.
-export const sendsForSignature = (actor: Actor) => actor.role === "admin" || actor.role === "sales_manager";
+export const sendsForSignature = (actor: Actor) => isAdminRole(actor.role) || actor.role === "sales_manager";
 
 export const signingRefusals = {
   lost: "This proposal's lead is Lost, so it can't be sent for signature.",

@@ -27,6 +27,9 @@ async function blockAndCard(_page: Page, block: ReturnType<Page["locator"]>, car
 const tableLook = { headerFill: "rgb(242, 247, 243)", headerPx: "11px", cellPx: "12px", divider: "1px solid rgb(238, 242, 236)" };
 
 test.describe("every routed page (sweep)", () => {
+  // Developer's tabs too.
+  test.use({ signInAs: "software_engineer" });
+
   test("organizers fill their cells, every organizer folds, every table has one look, every element kind one look and no card's content is wider than the card", async ({ page }) => {
     test.setTimeout(15 * 60_000);
     // One page that never settles fails its own step within a minute, naming

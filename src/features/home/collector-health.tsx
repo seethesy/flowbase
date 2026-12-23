@@ -19,9 +19,9 @@ const smsSchema = z.object({ id: z.string(), mobile: z.string(), body: z.string(
   status: z.string(), provider: z.string(), createdAt: z.string() });
 const instructions = "https://github.com/seethesy/Flowbase/blob/main/collector/README.md#ops-repo-setup";
 
-// Company settings › Connections › Collector (the /settings/collector page
-// before): each lead site's recent runs and alert thresholds. Admin only, as
-// the Connections tab is.
+// Developer › Connections › Collector (the /settings/collector page
+// before): each lead site's recent runs and alert thresholds. Software
+// Engineer only, as the Connections tab is.
 export function CollectorHealthPage() {
   const manage = usePermissions().can("settings.manage");
   const [revision, setRevision] = useState(0);
@@ -68,7 +68,7 @@ export function CollectorHealthPage() {
   </PageGrid>;
 }
 
-// Company settings › Connections › SMS outbox (a card of the collector page
+// Developer › Connections › SMS outbox (a card of the collector page
 // before): the stub provider's recorded texts.
 export function SmsOutboxPage() {
   const sms = useResource(["sms-outbox"], () => request(smsSchema.array(), "/api/admin/sms-outbox"));

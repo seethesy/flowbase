@@ -5,7 +5,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { peopleOptions } from "../../components/ui/people-picker";
 import { quickDue, dueDateOf, taskTypeLabels, taskTypes, type DueChoice, type TaskType } from "../../../shared/tasks";
 import { formatBusinessDate, formatBusinessTime, isBusinessTime } from "../../../shared/time";
-import { taskManagerRoles } from "../../../shared/access";
+import { isAdminRole, taskManagerRoles } from "../../../shared/access";
 import type { FlowEvent } from "../../../shared/core-records";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -109,8 +109,8 @@ export function NewTaskDrawer({
   // defaults (the server uses the same ones).
   const mayManage = actor ? (taskManagerRoles as readonly string[]).includes(actor.role) : false;
   const defaultManagers = !actor ? [] : mayManage ? [actor.userId] : defaults.mode === "all_admins"
-    ? staff.filter((member) => member.role === "admin" && member.hasAccount).map((member) => member.id)
-    : defaults.userIds.filter((id) => staff.some((member) => member.id === id && member.hasAccount && member.role === "admin"));
+    ? staff.filter((member) => isAdminRole(member.role) && member.hasAccount).map((member) => member.id)
+    : defaults.userIds.filter((id) => staff.some((member) => member.id === id && member.hasAccount && isAdminRole(member.role)));
   const selectedManagers = managers ?? defaultManagers;
   const required = useRequiredFields<Required>({ title: Boolean(title.trim()), managers: selectedManagers.length > 0 || !delegates });
   const { missing, shows } = required;

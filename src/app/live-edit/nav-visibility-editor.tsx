@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { activeRoleKeys, actorFor } from "../../../shared/access";
+import { activeRoleKeys, actorFor, isAdminRole } from "../../../shared/access";
 
 // A stored role key, custom roles too.
 type Role = string;
@@ -31,8 +31,9 @@ const isOverview = (group: NavGroup, tab: NavTab) =>
 // Why a role can't open a tab whatever the setting says, or null if it can. The
 // setting only narrows, so such a cell has no effect.
 export function tabBlocked(group: NavGroup, tab: NavTab, role: Role): string | null {
-  if (role === "admin") return null;
   const actor = roleActor(role);
+  // Admin opens every tab but those of a permission that isn't Admin's.
+  if (isAdminRole(role) && (typeof tab.visible !== "string" || canSee(tab, actor))) return null;
   if (isOverview(group, tab))
     return group.tabs.slice(1).some((other) => canSee(other, actor)) ? null : `Nothing else under ${group.name} for this role`;
   if (canSee(tab, actor)) return null;
@@ -59,7 +60,8 @@ const sameHidden = (a: NavHidden, b: NavHidden) =>
   JSON.stringify(normalizeNavHidden(a)) === JSON.stringify(normalizeNavHidden(b));
 
 // The live-edit "Who sees this" button and popover beside a sidebar heading or
-// a tab (req. 3). Changes stay pending until the live-edit Save.
+// a tab (req. 3). Changes stay pending until the live-edit Save. Developer has
+// none: only a Software Engineer sees it.
 export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   const live = useLiveEdit();
   const { can } = usePermissions();
@@ -75,7 +77,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
-  if (!live.editing || live.previewRole || !can("users.manage")) return null;
+  if (group.fixed || !live.editing || live.previewRole || !can("users.manage")) return null;
   const name = tab ? `${group.name} › ${tab.name}` : group.name;
   return (
     <span className="nav-who-sees" ref={wrap}>
@@ -184,7 +186,7 @@ export function WhoSeesChecks({ group, tab }: { group: NavGroup; tab?: NavTab })
               />
               {roleLabel(role)}
               {/* hiding it from Admin hides it in Admin's normal view only. */}
-              {always ? <small> always shown</small> : role === "admin" ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
+              {always ? <small> always shown</small> : isAdminRole(role) ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
             </label>
           </li>
         );

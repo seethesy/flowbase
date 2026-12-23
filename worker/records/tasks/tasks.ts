@@ -14,7 +14,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { z } from "zod";
-import { roleKeysBasedOn, taskManagerRoles, type Actor } from "../../../shared/access";
+import { adminRoles, roleKeysBasedOn, taskManagerRoles, type Actor } from "../../../shared/access";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
 import {
   completion,
@@ -212,12 +212,12 @@ async function defaultManagerIds(db: DbLike) {
   if (setting.mode === "people") {
     if (!setting.userIds.length) return [];
     const rows = await db.select({ id: users.id }).from(users).where(and(
-      inArray(users.id, setting.userIds), eq(users.status, "active"), eq(users.role, "admin"), eq(users.hasAccount, true), isNull(users.archivedAt),
+      inArray(users.id, setting.userIds), eq(users.status, "active"), inArray(users.role, adminRoles), eq(users.hasAccount, true), isNull(users.archivedAt),
     ));
     return setting.userIds.filter((id) => rows.some((row) => row.id === id));
   }
   const rows = await db.select({ id: users.id }).from(users)
-    .where(and(eq(users.role, "admin"), eq(users.hasAccount, true), eq(users.status, "active"), isNull(users.archivedAt)));
+    .where(and(inArray(users.role, adminRoles), eq(users.hasAccount, true), eq(users.status, "active"), isNull(users.archivedAt)));
   return rows.map((row) => row.id);
 }
 

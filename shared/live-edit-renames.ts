@@ -1703,7 +1703,11 @@ export const liveEditRenames: LiveEditRenames = {
       // Staff access is always a table (role and actions in columns).
       "users.user-list.assigned-role",
       "users.user-list.primary-email",
-      // Collector, Usage and Operations are Company settings › Connections'
+      // App analytics is Developer's: its tag names Software Engineers, and one
+      // no-access page serves every Developer tab.
+      "settings.analytics.admins-only",
+      "settings.analytics.no-access",
+      // Collector, Usage and Operations are Developer › Connections'
       // sub-tabs, with no page heading of their own.
       "collector-health.collector-health-page.collector-health",
       "collector-health.collector-health-page.recent-site-runs-and-alert",

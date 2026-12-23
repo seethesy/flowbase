@@ -123,6 +123,7 @@ it("still raises the 70% and 90% alerts from counts the isolate flushed", async 
   const alerts = await db.select().from(schema.notifications).where(eq(schema.notifications.type, "production_alert"));
   expect(alerts.filter((row) => row.title.startsWith("Worker API")).map((row) => row.title).sort())
     .toEqual(["Worker API requests reached 70%", "Worker API requests reached 90%"]);
+  expect(new Set(alerts.map((row) => row.link))).toEqual(new Set(["/developer/connections?tab=usage"]));
 });
 
 // Migration 0123 moves the old r2_bytes figure, its alerts and the saved limits

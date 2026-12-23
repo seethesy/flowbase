@@ -3,7 +3,7 @@ import { useInRouterContext } from "react-router-dom";
 import { ChevronDown, Minus, PanelLeftClose, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { roles } from "../../../shared/access";
+import { mayGiveRole, roles } from "../../../shared/access";
 import { recordPages } from "../../../shared/layout";
 import { useQueryClient } from "@tanstack/react-query";
 import type { SavedLayout } from "../../../shared/layout";
@@ -87,6 +87,7 @@ function selectedWords(): HTMLElement | null {
 
 export default function EditorShell({ pageName }: { pageName: string }) {
   const live = useLiveEdit();
+  const { actor } = usePermissions();
   const fits = useEditorFits();
   const editor = useEditor();
   const addToPage = useAddToPage();
@@ -301,7 +302,8 @@ export default function EditorShell({ pageName }: { pageName: string }) {
               <span>Preview as</span>
               <Dropdown aria-label="Preview as" value={live.previewRole ?? ""} onChange={(event) => live.setPreviewRole(event.target.value || null)}>
                 <option value="">Editing (you)</option>
-                {roles.map((role) => (
+                {/* Only a Software Engineer sees what theirs is like. */}
+                {roles.filter((role) => mayGiveRole(actor?.role, role)).map((role) => (
                   <option key={role} value={role}>
                     {roleLabel(role)}
                   </option>

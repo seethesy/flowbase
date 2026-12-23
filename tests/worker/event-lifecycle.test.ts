@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { roleSchema, type Actor, type Role } from "../../shared/access";
+import { isAdminRole, roleSchema, type Actor, type Role } from "../../shared/access";
 import { eventStatusSchema, type EventStatus } from "../../shared/core-records";
 import {
   automaticNextStatuses,
@@ -49,6 +49,7 @@ describe("manual overrides", () => {
     staff: { own: false, other: false },
     part_time_staff: { own: false, other: false },
     marketing: { own: false, other: false },
+    software_engineer: { own: true, other: true },
   };
   it("covers every role", () => {
     expect(Object.keys(expected).sort()).toEqual([...roleSchema.options].sort());
@@ -61,7 +62,7 @@ describe("manual overrides", () => {
       mayOverrideStatus(actor(role), { assignedSalespersonId: someoneElse }),
     ).toBe(expected[role].other);
     expect(mayOverrideStatus(actor(role), { assignedSalespersonId: null })).toBe(
-      role === "admin",
+      isAdminRole(role),
     );
   });
 });

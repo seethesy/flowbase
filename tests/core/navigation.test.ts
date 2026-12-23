@@ -1,20 +1,24 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Actor } from "../../shared/access";
+import { roles, type Actor } from "../../shared/access";
 import { emptyNavHidden, setNavHidden } from "../../shared/nav-visibility";
 import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
 import {
   breadcrumbTrail,
   crumbName,
+  developerGroup,
+  linkableGroups,
   matchNavigation,
   navigationGroups,
   navKey,
   setMarketingAnalyticsFilled,
+  setNavLayout,
   visibleGroups,
   type RecordKind,
 } from "../../src/app/navigation";
 import { analyticsFilled } from "../../src/features/home/marketing-analytics";
 import { emptyLayout, type LayoutBlock, type SavedLayout } from "../../shared/layout";
 import { copySlug } from "../../shared/copy";
+import manifest from "../../shared/generated/live-edit-keys.json";
 
 // Sidebar headings and tabs, and the breadcrumb mapping.
 const actor = (role: Actor["role"], employmentType: Actor["employmentType"] = "full_time"): Actor => ({
@@ -56,8 +60,30 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     // How the business works, last.
     expect(tabs(admin, "Company settings")).toEqual([
-      "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics",
+      "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation",
     ]);
+  });
+
+  it("ends with Developer for a Software Engineer, whatever the Admin arranged, and shows it to nobody else", () => {
+    const engineer = actor("software_engineer");
+    const same = [...headings(admin), "Developer"];
+    expect(headings(engineer)).toEqual(same);
+    expect(tabs(engineer, "Developer")).toEqual(["App analytics", "Connections"]);
+    expect(tabs(engineer, "Company settings")).toEqual(tabs(admin, "Company settings"));
+    for (const role of roles.filter((each) => each !== "software_engineer")) expect(headings(actor(role)), role).not.toContain("Developer");
+    try {
+      setNavLayout({ version: 1, groups: [{ id: "company-settings", tabs: [] }, { id: "messages", tabs: [] }] });
+      expect(headings(engineer).slice(0, 2)).toEqual(["Company settings", "Messages"]);
+      expect(headings(engineer).at(-1)).toBe("Developer");
+    } finally {
+      setNavLayout(null);
+    }
+    // The arrangement and the "Who sees this" lists don't know its keys.
+    expect(navigationGroups.map((group) => group.copyId)).not.toContain(developerGroup.copyId);
+    expect(manifest.nav.filter((key) => key.startsWith("developer") || /connections|app-analytics/.test(key))).toEqual([]);
+    // Only someone who opens it picks its pages for a button or a guide.
+    expect(linkableGroups(true).at(-1)?.name).toBe("Developer");
+    expect(linkableGroups(false).at(-1)?.name).toBe("Company settings");
   });
 
   it("shows each role the Company settings tabs its access opens, and no heading without one", () => {
@@ -162,7 +188,8 @@ describe("navigation groups", () => {
     expect(at("/documents")).toBe("Documents › Documents");
     expect(at("/settings")).toBeNull();
     expect(at("/company-settings/company")).toBe("Company settings › Company");
-    expect(at("/company-settings/analytics")).toBe("Company settings › App analytics");
+    expect(at("/developer/analytics")).toBe("Developer › App analytics");
+    expect(at("/developer/connections")).toBe("Developer › Connections");
     // The import pages keep their own addresses.
     expect(at("/settings/imports/kitchen_inventory")).toBe("Company settings › Imports");
   });
@@ -410,7 +437,7 @@ describe("nav wording keys", () => {
   it("keeps the keys the Admin's saved nav wording already uses", () => {
     // Every copyId was the slug of its name when keys moved to fixed ids, so
     // saved nav.* rows still match.
-    for (const group of navigationGroups) {
+    for (const group of [...navigationGroups, developerGroup]) {
       expect(group.copyId).toBe(copySlug(group.name));
       // Bar became Bar Inventory and kept its key.
       for (const tab of group.tabs) expect(tab.copyId).toBe(tab.copyId === "bar" ? tab.copyId : copySlug(tab.name));
@@ -421,7 +448,7 @@ describe("nav wording keys", () => {
   it("gives one name per key", () => {
     const names = new Map<string, string>();
     const clash: string[] = [];
-    for (const group of navigationGroups)
+    for (const group of [...navigationGroups, developerGroup])
       for (const item of [group, ...group.tabs]) {
         const seen = names.get(item.copyId);
         if (seen !== undefined && seen !== item.name) clash.push(`${item.copyId}: ${seen} / ${item.name}`);

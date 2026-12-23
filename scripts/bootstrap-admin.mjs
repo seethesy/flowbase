@@ -20,7 +20,7 @@ try {
   await drizzle(connection).transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(360037)`);
     const existing = await tx.execute(
-      sql`select id from public.users where role = 'admin' and status in ('active', 'pending') limit 1`,
+      sql`select id from public.users where role in ('admin', 'software_engineer') and status in ('active', 'pending') limit 1`,
     );
     if (existing.length)
       throw new Error(

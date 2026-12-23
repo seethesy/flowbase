@@ -3,7 +3,7 @@ import { policyState } from "./policy-scope.ts";
 
 // The built-in roles from the architecture terms. shared/policy.ts owns the
 // role/action matrix. Roles are stored records (the `roles`
-// table): these nine are seeded with these keys and labels, and an Admin can add
+// table): these ten are seeded with these keys and labels, and an Admin can add
 // more. Code that hard-wires behavior to a role (kitchen screens, record
 // scopes) reads a custom role through the built-in role it is "based on".
 // Part Time Staff is an ordinary role: what it may do
@@ -19,6 +19,9 @@ export const builtinRoles = [
   "part_time_staff",
   // Last, so the seed's stable user ids for the other roles stay put.
   "marketing",
+  // Whoever maintains the app: everything an Admin can do, plus the Developer
+  // page and App analytics (engineerOnly in shared/policy.ts).
+  "software_engineer",
 ] as const;
 // The built-in roles, as before every place that needs one entry per
 // built-in role (the seeded matrix, record scopes, the seed) iterates these.
@@ -43,7 +46,28 @@ export const builtinRoleLabels: Record<Role, string> = {
   staff: "Staff",
   part_time_staff: "Part Time Staff",
   marketing: "Marketing",
+  software_engineer: "Software Engineer",
 };
+
+// Admin and Software Engineer: ask isAdminRole wherever the app asks whether
+// someone is an Admin, and use adminRoles to pick Admins in a query. Never
+// compare a role with "admin" alone: it leaves the Software Engineer out.
+export const adminRoles = ["admin", "software_engineer"] as const satisfies readonly Role[];
+type RoleOf = string | null | undefined;
+export const isAdminRole = (role: RoleOf): boolean => (adminRoles as readonly RoleOf[]).includes(role);
+export const isSoftwareEngineer = (role: RoleOf): boolean => role === "software_engineer";
+// The role an Admin can't give, change or take away: only a Software Engineer
+// hands it out (worker/records/settings/engineer-role.ts enforces it).
+export const mayGiveRole = (actorRole: RoleOf, role: RoleOf): boolean =>
+  !isSoftwareEngineer(role) || isSoftwareEngineer(actorRole);
+// Whether a list of role keys (who sees a card, whom a guide is for) takes in a
+// role. A Software Engineer is in every list Admin is in.
+export const rolesInclude = (list: readonly string[], role: string): boolean =>
+  list.includes(role) || (isSoftwareEngineer(role) && list.includes("admin"));
+// Whether a role's place in such a list (absent = every role) can't be changed
+// alone, because Admin is in it.
+export const followsAdmin = (list: readonly string[] | undefined, role: string): boolean =>
+  isSoftwareEngineer(role) && (!list || list.includes("admin"));
 
 // A stored role as the API returns it (GET /api/roles).
 export const roleInfoSchema = z.object({
@@ -62,7 +86,8 @@ export const builtinRoleInfos = (): RoleInfo[] =>
     key,
     label: builtinRoleLabels[key],
     builtIn: true,
-    basedOn: key,
+    // Based on Admin, so roleKeysBasedOn(["admin"]) finds both.
+    basedOn: key === "software_engineer" ? "admin" : key,
     sortOrder: index,
     archived: false,
   }));
@@ -130,7 +155,7 @@ export const actorFor = (userId: string, roleKey: string): Actor =>
 // Who can be a client's or an event's Salesperson follows the roles' Leads and
 // Events levels: salespersonRoleKeys in shared/role-permissions.ts.
 // Who the Tasks page's Manager filter lists.
-export const taskManagerRoles = ["admin", "technical", "sales_manager", "salesperson", "marketing"] as const satisfies readonly Role[];
+export const taskManagerRoles = [...adminRoles, "technical", "sales_manager", "salesperson", "marketing"] as const satisfies readonly Role[];
 // Whether a stored role key's base role is in a list (custom roles included).
 export const roleIn = (key: string | null | undefined, list: readonly Role[]) =>
   Boolean(key) && list.includes(baseRole(key));

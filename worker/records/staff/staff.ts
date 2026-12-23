@@ -1,5 +1,5 @@
 import { and, asc, eq, gt, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { activeRoleKeys, type Actor } from "../../../shared/access";
+import { activeRoleKeys, isAdminRole, mayGiveRole, type Actor } from "../../../shared/access";
 import { can } from "../../../shared/policy";
 import {
   selfEditableStaffFields,
@@ -15,6 +15,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { approvalRequests, eventShifts, eventStaffSlots, events, staffPay, staffPayExceptions, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
+import { assertMayChangeAccount, assertMayGiveRole, assertMayTakeRole } from "../settings/engineer-role";
 import { assertListLabels } from "../settings/settings";
 import { staffSkillsByUser } from "./skills";
 
@@ -215,10 +216,12 @@ export async function createStaffMember(db: Db, actor: Actor, input: StaffCreate
   });
 }
 
-// Delete from the directory (rules): your own account and
-// people on upcoming shifts are skipped.
+// Delete from the directory (rules): your own account, people on upcoming
+// shifts and, unless you are one, Software Engineers are skipped.
 export async function staffDeleteBlocked(db: DbLike, actor: Actor, id: string): Promise<string | null> {
   if (id === actor.userId) return "is your own account";
+  const protectedRole = await staffPurgeBlocked(db, actor, id);
+  if (protectedRole) return protectedRole;
   const [upcoming] = await db
     .select({ id: eventStaffSlots.id })
     .from(eventStaffSlots)
@@ -237,6 +240,12 @@ export async function staffDeleteBlocked(db: DbLike, actor: Actor, id: string): 
   return upcoming ? "is on upcoming shifts" : null;
 }
 
+// Why a deleted person's account can't be deleted permanently either.
+export async function staffPurgeBlocked(db: DbLike, actor: Actor, id: string): Promise<string | null> {
+  const [account] = await db.select({ role: users.role }).from(users).where(eq(users.id, id));
+  return account && !mayGiveRole(actor.role, account.role) ? "is a Software Engineer, whom only a Software Engineer can delete" : null;
+}
+
 export async function staffDeleteName(db: DbLike, actor: Actor, id: string) {
   return (await getStaffMember(db, actor, id)).name;
 }
@@ -245,7 +254,11 @@ export async function setStaffArchived(db: Db, actor: Actor, id: string, archive
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(users).where(eq(users.id, id)).for("update");
     if (!row || row.status === "revoked") throw notFound("Staff member");
-    if (!archived) await assertNameFree(tx, staffFullName(row), id);
+    if (archived) await assertMayTakeRole(tx, actor, row);
+    else {
+      assertMayChangeAccount(actor, row);
+      await assertNameFree(tx, staffFullName(row), id);
+    }
     const [updated] = await tx
       .update(users)
       .set({ archivedAt: archived ? new Date() : null, updatedBy: actor.userId })
@@ -293,6 +306,10 @@ export async function updateStaffMember(
       .where(and(eq(users.id, id), listed))
       .for("update");
     if (!row) throw notFound("Staff member");
+    if (input.role && input.role !== row.role && row.hasAccount) {
+      assertMayGiveRole(actor, input.role);
+      await assertMayTakeRole(tx, actor, row);
+    }
     // Changing your own role could remove the last Admin.
     if (id === actor.userId && input.role && input.role !== row.role)
       throw new ApiError(
@@ -305,8 +322,9 @@ export async function updateStaffMember(
       if (!row.hasAccount)
         throw new ApiError(409, "NO_ACCOUNT", "Staff without a Flowbase account have no role.");
       // Only an Admin grants or removes Admin.
-      if (!manages && (input.role === "admin" || row.role === "admin"))
-        throw new ApiError(403, "FORBIDDEN", "Only an Admin can grant or remove the Admin role.");      // Only a stored, active role can be given.
+      if (!manages && (isAdminRole(input.role) || isAdminRole(row.role)))
+        throw new ApiError(403, "FORBIDDEN", "Only an Admin can grant or remove the Admin role.");
+      // Only a stored, active role can be given.
       if (!activeRoleKeys().includes(input.role))
         throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
     }

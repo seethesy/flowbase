@@ -179,7 +179,7 @@
 /* Recent changes' Changes cell: one line per field. */
 .settings-changes { margin: 0; padding-left: 1rem; }
 
-/* Company settings › Connections: one card per outside service. */
+/* Developer › Connections: one card per outside service. */
 .connection-card { display: grid; gap: var(--space-2); }
 .connection-card p { margin: 0; }
 .connection-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted); }

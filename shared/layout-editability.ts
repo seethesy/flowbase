@@ -277,7 +277,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.tracker", "controls", ["filters"]),
   ...parts("sales.tracker", "report", ["table"]),
   ...parts("settings.collector", "form", ["monitoring", "sites"]),
-  // Company settings › Connections' System status (with failed receipts) and SMS outbox.
+  // Developer › Connections' System status (with failed receipts) and SMS outbox.
   ...parts("settings.operations", "history", ["receipts"]),
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
@@ -298,7 +298,7 @@ export const partBlocks: Record<string, PartKind> = {
   // Company settings › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
-  // Company settings › App analytics: the range and role filters, the collection switch and the report.
+  // Developer › App analytics: the range and role filters, the collection switch and the report.
   ...parts("settings.analytics", "controls", ["filters", "collection"]),
   ...parts("settings.analytics", "report", ["headline", "journey"]),
   ...parts("sops.detail", "files", ["attachments"]),
