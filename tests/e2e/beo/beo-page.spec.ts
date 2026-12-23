@@ -226,8 +226,10 @@ test("Open PDF opens its tab at the press, before the PDF is made", async ({ pag
 });
 
 databaseTest("someone who can't change the BEO sees no Edit, Import BEO or Delete", async ({ page }) => {
-  const { beo } = await seedVenueGala();
-  await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "staff")!.id });
+  // Staff open the events they work on.
+  const staff = seedUsers.find((user) => user.role === "staff")!;
+  const { beo } = await seedVenueGala({ assistantLeadIds: [staff.id] });
+  await mockBrowserAuth(page, { userId: staff.id });
   await page.goto(beoPath(beo.id));
   const documentCard = card(page, "document");
   await expect(documentCard.locator("svg.document-preview-page").first()).toBeVisible();

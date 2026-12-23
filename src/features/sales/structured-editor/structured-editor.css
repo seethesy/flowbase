@@ -7,7 +7,7 @@
 .rich-view h4 { margin: 4px 0; }
 .rich-view-table td { border: 1px solid var(--border); padding: 2px 6px; }
 .rich-field { display: flex; flex-direction: column; gap: var(--space-1); }
-.rich-field-tools { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.rich-field-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rich-field-content { min-height: 72px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
 .doc-card .rich-field-content { min-height: 48px; font-size: 0.8125rem; }
 .rich-field-content:focus { outline: 2px solid var(--primary); outline-offset: 1px; }

@@ -54,7 +54,7 @@ test("Edit on an imported PDF opens the proposal editor, and saving keeps the PD
   await expect(page.getByText("Upload a Word (.docx) version", { exact: false })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Menu items" }).getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("region", { name: "DRINKS" })).toContainText("Sparkling cider");
-  await expect(page.getByRole("region", { name: "STAFFING" })).toContainText("Bartender");
+  await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Position 2")).toHaveValue("Bartender");
   await expect(page.getByRole("textbox", { name: "Text of Imported Content" })).toContainText("Parking is behind the example hall.");
   // The PDF prints another total than its own lines come to.
   const totals = page.getByRole("status").filter({ hasText: "The PDF's total is $6,000.00, and this proposal comes to $5,244.22." });
