@@ -137,7 +137,7 @@ it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// My settings › Sounds and the profile menu's Sounds switch.
+// My settings › Sounds and the profile menu's two sound switches.
 it("maps the Sounds setting to its shared contract", () => {
   expect(responseSchema("/api/auth/sounds", "GET", 200)).toBe(soundsSchema);
   expect(responseSchema("/api/auth/sounds", "PUT", 200)).toBe(soundsSchema);

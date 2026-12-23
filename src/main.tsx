@@ -21,7 +21,7 @@ initializeObservability();
 startRefetchDiagnostic(queryClient);
 // Light, Dark or Match my device; public/theme.js painted it first.
 startAppearance();
-// The app's soft sounds (the Sounds switch is read from this browser first).
+// The app's soft sounds (the person's sound switches are read from this browser first).
 startSoundCues(queryClient);
 // Offline BEO service worker and new-version updates.
 startAppUpdates(registerSW);

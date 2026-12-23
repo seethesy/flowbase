@@ -22,7 +22,7 @@ import {
 import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
-import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
+import { DetailDrawer, ErrorText, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -64,10 +64,11 @@ import {
 } from "../../app/navigation";
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
 import { useSavedAppearance } from "../../app/appearance";
-import { useSavedSounds, useSounds } from "../../app/sound-setting";
+import { chooseSound, useSavedSounds, useSounds } from "../../app/sound-setting";
 import { RoundCheck } from "../ui/round-check";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
+import type { SoundSwitch } from "../../../shared/sounds";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
@@ -446,15 +447,28 @@ function HiddenPageGuard({ children }: { children: ReactNode }) {
     </Suspense>
   );
 }
-// The profile menu's Sounds switch: on by default, saved for the person
-// (My settings › Sounds is the same switch). A failed save switches it back.
-function SoundsSwitch() {
-  const [on, choose] = useSounds();
+// The profile menu's Sound effects and Message sounds switches, saved for the
+// person (My settings › Sounds has the same two). A failed save switches it
+// back and says so.
+function SoundSwitches() {
+  const sounds = useSounds();
+  const [error, setError] = useState("");
+  const toggle = (which: SoundSwitch, on: boolean) => {
+    setError("");
+    chooseSound(which, on).catch((cause: Error) => setError(cause.message));
+  };
   return (
-    <label className="profile-sounds">
-      <span><T id="app-shell.top-header.sounds">Sounds</T></span>
-      <RoundCheck role="switch" checked={on} onChange={(event) => void choose(event.target.checked).catch(() => undefined)} />
-    </label>
+    <>
+      <label className="profile-sounds">
+        <span><T id="app-shell.top-header.sound-effects">Sound effects</T></span>
+        <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => toggle("soundEffects", event.target.checked)} />
+      </label>
+      <label className="profile-sounds">
+        <span><T id="app-shell.top-header.message-sounds">Message sounds</T></span>
+        <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => toggle("messageSounds", event.target.checked)} />
+      </label>
+      <ErrorText message={error} />
+    </>
   );
 }
 function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
@@ -536,7 +550,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
                     <T id="app-shell.top-header.manage-users">Manage users</T>
                   </Link>
                 )}
-                <SoundsSwitch />
+                <SoundSwitches />
                 <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign out</T></button>
               </div>
             )}
@@ -575,7 +589,7 @@ export function AppShell() {
   useUsageRecording();
   // The Appearance saved on the person's user (Light, Dark, Match my device).
   useSavedAppearance();
-  // The Sounds switch saved on the person's user.
+  // The sound switches saved on the person's user.
   useSavedSounds();
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.

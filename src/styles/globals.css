@@ -1832,7 +1832,10 @@ tbody tr.table-row-openable {
   font-size: 10px;
   color: var(--muted);
 }
-/* The Sounds switch, a row like the menu's links. */
+.profile-dropdown .error-message {
+  margin: 4px 10px 7px;
+}
+/* A sound switch, a row like the menu's links. */
 .profile-sounds {
   display: flex;
   align-items: center;

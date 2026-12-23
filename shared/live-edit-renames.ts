@@ -184,6 +184,9 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Sound effects and Message sounds each have a switch of their own.
+      "app-shell.top-header.sounds",
+      "settings.sounds.switch",
       // A note saves by itself and is titled in place, its History lists only
       // saved versions, and an empty space of notes has its own words.
       "events.event-detail.notes-history-title",
