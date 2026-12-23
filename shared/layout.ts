@@ -730,7 +730,7 @@ export const layoutTables: Record<string, LayoutTable> = {
     deletable: "inventory_item",
   },
   // Every other data table, so an Admin can resize its columns.
-  // The Done check, the title and the Pick up / Drop and Delete buttons always
+  // The Done check, the title and the Pick Up, Drop and Delete icons always
   // show (locked), whatever columns are saved; Managers is a code column.
   "tasks.dashboard.table": { title: "Tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
   // An event's Tasks card on its Operations page.

@@ -139,12 +139,12 @@ test("Team tasks are by due date (overdue first, none last) with quiet row actio
   await open(page, "/#/tasks/all");
   const table = page.getByRole("region", { name: "Tasks" });
   await expect(table.locator("a.task-title")).toHaveText(["Synthetic overdue", "Synthetic soon", "Synthetic later", "Synthetic no date"]);
-  // Pick up is outline; Drop and Delete are in the row's More menu.
+  // Pick Up and Delete are bare icons, and there is no row menu.
   await expect(table.getByRole("row").locator(".btn-primary")).toHaveCount(0);
   const row = table.getByRole("row", { name: /Synthetic soon/ });
-  await expect(row.getByRole("button", { name: "Pick up Synthetic soon", exact: true })).toBeVisible();
-  await expect(row.getByRole("combobox", { name: "More for Synthetic soon", exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Pick Up Synthetic soon", exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Delete Synthetic soon", exact: true })).toBeVisible();
+  await expect(row.getByRole("combobox", { name: /^More for/ })).toHaveCount(0);
   await startEditing(page);
   await expectNoCrowding(row);
 });

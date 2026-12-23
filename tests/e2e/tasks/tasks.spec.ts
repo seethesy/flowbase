@@ -88,9 +88,9 @@ test("adds, claims, completes and filters tasks, and saves a view", async ({
   await expect(form).toBeHidden();
   await expect(tasks.getByRole("link", { name: "Call the florist" })).toBeVisible();
 
-  // Pick up: the Admin is now on it, so Pick up goes away.
-  await page.getByRole("button", { name: "Pick up Polish chafing dishes" }).click();
-  await expect(page.getByRole("button", { name: "Pick up Polish chafing dishes" })).toHaveCount(0);
+  // Pick Up: the Admin is now on it, so Pick Up goes away.
+  await page.getByRole("button", { name: "Pick Up Polish chafing dishes" }).click();
+  await expect(page.getByRole("button", { name: "Pick Up Polish chafing dishes" })).toHaveCount(0);
 
   // Filters combine, and a saved view brings them back. Type and
   // Assignee pick any number; Clear empties them.
@@ -366,25 +366,28 @@ databaseTest("part-time staff see their own and unassigned tasks, and pick one u
   // Soonest due first; a task with no due date last.
   await expect(tasks.locator("a.task-title")).toHaveText(["Fold napkins", "Sweep the loading dock"]);
   // Nothing on someone else's task offers a way to take it; their own offers
-  // Drop in its row menu.
-  await expect(page.getByRole("button", { name: /^Pick up Someone else's task/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Pick up Fold napkins" })).toHaveCount(0);
-  expect(await optionTexts(page.getByRole("combobox", { name: "More for Fold napkins" }))).toEqual(["Drop"]);
-  await page.getByRole("button", { name: "Pick up Sweep the loading dock" }).click();
-  await expect(page.getByRole("button", { name: "Pick up Sweep the loading dock" })).toHaveCount(0);
+  // Drop, and no Delete: they don't manage it.
+  await expect(page.getByRole("button", { name: /^Pick Up Someone else's task/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pick Up Fold napkins" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Drop Fold napkins" })).toBeVisible();
+  await expect(tasks.getByRole("button", { name: /^Delete / })).toHaveCount(0);
+  await page.getByRole("button", { name: "Pick Up Sweep the loading dock" }).click();
+  await expect(page.getByRole("button", { name: "Pick Up Sweep the loading dock" })).toHaveCount(0);
   await page.goto("/#/tasks");
   await expect(page.getByRole("region", { name: "My Tasks" })).toContainText("Sweep the loading dock");
 });
 
-databaseTest("a Sales Manager can join a task someone else holds", async ({ page }) => {
+databaseTest("a Sales Manager can join a task someone else holds, from its page", async ({ page }) => {
   const manager = seedUsers.find((u) => u.role === "sales_manager")!;
   await mockBrowserAuth(page, { userId: manager.id });
   const [taskId] = await seedTasks([{ title: "Hold the door", assigneeIds: [fullTimeStaff.id] }]);
+  // The table offers a task only while nobody holds it.
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "Pick up Hold the door" }).click();
-  await expect(page.getByRole("combobox", { name: "More for Hold the door" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Pick up Hold the door" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Hold the door" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(Pick Up|Drop) Hold the door/ })).toHaveCount(0);
   await page.goto(`/#/tasks/${taskId}`);
+  await page.getByRole("button", { name: "Pick up Hold the door" }).click();
+  await expect(page.getByRole("button", { name: "Drop Hold the door" })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: manager.name })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: fullTimeStaff.name })).toBeVisible();
 });
@@ -445,15 +448,16 @@ test("builds a task template", async ({ page }) => {
   await expect(page.getByText("T-14 days · Production")).toBeVisible();
 });
 
-// On the Tasks subtab's tables: the check circle, row colors, Pick up /
-// Drop, Delete with Undo, and the searchable assignee multi-select.
-test("task tables: done turns the row green, Pick up becomes Drop, Delete has Undo", async ({ page }) => {
+// On the Tasks subtab's tables: the check circle, row colors, the Pick Up,
+// Drop and Delete icons, Undo, and the searchable assignee multi-select.
+test("task tables: done turns the row green, Pick Up becomes Drop, Delete has Undo", async ({ page }) => {
   // One business day for the seed and the clock: reading "today"
   // twice could seed one day and pin the page to the next around midnight.
   const day = businessDay();
   await seedTasks([
     { title: "Today task", assigneeIds: [admin.id], dueAt: day.at("23:30").toISOString() },
-    { title: "Open task", assigneeIds: [fullTimeStaff.id], dueAt: day.at("12:00", 3).toISOString() },
+    { title: "Open task", dueAt: day.at("12:00", 3).toISOString() },
+    { title: "Held task", assigneeIds: [fullTimeStaff.id], dueAt: day.at("12:00", 4).toISOString() },
   ]);
   // The page's clock is noon that day (business time), so "due today at 23:30"
   // is still to come whenever the test runs (it read as overdue after 23:30).
@@ -471,20 +475,65 @@ test("task tables: done turns the row green, Pick up becomes Drop, Delete has Un
   await all.getByRole("checkbox", { name: "Done: Today task" }).uncheck();
   await expect(all.getByRole("row", { name: /Today task/ })).not.toHaveClass(/task-row--done/);
 
-  // Pick up adds me, then Drop (in the row menu) removes only me.
-  const menu = all.getByRole("combobox", { name: "More for Open task" });
-  await all.getByRole("button", { name: "Pick up Open task" }).click();
-  await expect(all.getByRole("button", { name: "Pick up Open task" })).toHaveCount(0);
-  await expect(all.getByRole("row", { name: /Open task/ })).toContainText(fullTimeStaff.name);
-  await choose(menu, { label: "Drop" });
-  await expect(all.getByRole("button", { name: "Pick up Open task" })).toBeVisible();
-  await expect(all.getByRole("row", { name: /Open task/ })).toContainText(fullTimeStaff.name);
+  // Pick Up takes a task nobody holds, Drop gives it back, and a task someone
+  // else holds offers neither.
+  const pickUp = all.getByRole("button", { name: "Pick Up Open task", exact: true });
+  const drop = all.getByRole("button", { name: "Drop Open task", exact: true });
+  await expect(all.getByRole("button", { name: /^(Pick Up|Drop) Held task/ })).toHaveCount(0);
+  await pickUp.click();
+  await expect(drop).toBeVisible();
+  await expect(pickUp).toHaveCount(0);
+  await expect(all.getByRole("row", { name: /Open task/ })).toContainText(admin.name);
+  await drop.click();
+  await expect(pickUp).toBeVisible();
+  await expect(all.getByRole("row", { name: /Open task/ })).toContainText("Unassigned");
 
-  // Delete (in the row menu) removes the row; Undo restores it.
-  await choose(menu, { label: "Delete" });
+  // Delete removes the row; Undo restores it.
+  await all.getByRole("button", { name: "Delete Open task", exact: true }).click();
   await expect(all.getByRole("row", { name: /Open task/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(all.getByRole("row", { name: /Open task/ })).toBeVisible();
+});
+
+test("a task row's actions are bare icons with their names on hover and focus, under no heading", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedTasks([{ title: "Open task", dueAt: inDays(1) }, { title: "My task", assigneeIds: [admin.id], dueAt: inDays(2) }]);
+  await page.goto("/#/tasks");
+  const all = page.getByRole("region", { name: "All Tasks" });
+  const pickUp = all.getByRole("button", { name: "Pick Up Open task", exact: true });
+  const drop = all.getByRole("button", { name: "Drop My task", exact: true });
+  const remove = all.getByRole("button", { name: "Delete Open task", exact: true });
+  await expect(all.getByRole("columnheader").last()).toHaveText("");
+  for (const icon of [pickUp, drop, remove]) {
+    await expect(icon).toHaveText("");
+    await expect(icon).toHaveCSS("border-top-width", "0px");
+    await expect(icon).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    expect((await icon.locator("svg").boundingBox())!.width).toBeCloseTo(15, 0);
+  }
+  const red = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("span"));
+    probe.style.color = "var(--error)";
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  await expect(remove).toHaveCSS("color", red);
+  const tip = page.getByRole("tooltip");
+  for (const [icon, name] of [[pickUp, "Pick Up"], [drop, "Drop"], [remove, "Delete"]] as const) {
+    await icon.hover();
+    await expect(tip.filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
+  }
+  await page.mouse.move(0, 0);
+  await pickUp.focus();
+  await page.keyboard.press("Tab");
+  await expect(remove).toBeFocused();
+  await expect(tip.filter({ hasText: /^Delete$/ })).toBeVisible();
+
+  await startEditing(page);
+  await expect(remove).toBeVisible();
+  await expectNoCrowding(all.getByRole("row", { name: /Open task/ }));
+  await expectNoCrowding(all.getByRole("row", { name: /My task/ }));
+  await cancelEditing(page);
 });
 
 test("assignees edit inline with the searchable multi-select, staff without accounts included", async ({ page }) => {

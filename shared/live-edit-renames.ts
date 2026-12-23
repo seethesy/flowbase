@@ -49,6 +49,8 @@ export const liveEditRenames: LiveEditRenames = {
     "event-proposals.event-proposals-section.new-proposal": "lead-detail.proposal.new",
     // An event's empty Tasks card reads "No tasks yet".
     "task-lists.event-tasks-section.no-tasks-on-this-event": "task-lists.event-tasks-section.no-tasks-yet",
+    // A task row's Delete is an icon; this names it.
+    "task-lists.task-actions.delete": "task-lists.row-actions.delete",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
     // Add staff without an account is the add form "New staff member
