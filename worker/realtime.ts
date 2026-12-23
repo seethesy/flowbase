@@ -60,6 +60,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/leads\/[^/]+\/status(\/|$)/, ["leads", "clients", "events", "proposals", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/leads(\/|$)/, ["leads", "events", "proposals", "sales"]],
   [/^\/api\/ingest(\/|$)/, ["leads", "communications"]],
+  // Square's message is only stored here; its job tells the open pages.
+  [/^\/api\/webhooks(\/|$)/, ["settings"]],
   [/^\/api\/communications(\/|$)/, ["communications"]],
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],
   // Checking a pull list line or editing its details changes only the

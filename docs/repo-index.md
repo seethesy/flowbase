@@ -71,10 +71,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, kept-proposals, last-opened, lead-draft, new-proposal, pricing, proposal-docx, proposal-history, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, sales-overview, sales-pipeline, sales-tabs, sales, signature-pdf, signature-status, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
 - `worker/routes/sales/`: communications, event-financials, invoices, payments, pricing, proposals, sales
-- `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, signature-view, signatures, venues
+- `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-delivery, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, signature-view, signatures, square-invoices, venues
 - Tables: `worker/db/schema/sales.ts`
-- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (28), `tests/db/sales/` (18), `tests/e2e/sales/` (29)
+- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/invoice-email.ts`, `shared/qr-image.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
+- Tests: `tests/sales/` (29), `tests/db/sales/` (19), `tests/e2e/sales/` (29)
 
 ### settings
 
@@ -113,7 +113,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (96), `tests/worker/` (67), `tests/e2e/core/` (38)
+- Tests: `tests/core/` (96), `tests/worker/` (69), `tests/e2e/core/` (38)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -189,6 +189,7 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/content` | `contentRoutes` | `worker/routes/documents/content.ts` | documents |
 | `/api/time` | `timeTrackingRoutes` | `worker/routes/staff/time-tracking.ts` | staff |
 | `/api/ingest` | `ingestRoutes` | `worker/routes/leads/ingest.ts` | leads |
+| `/api/webhooks` | `webhookRoutes` | `worker/routes/leads/ingest.ts` | leads |
 
 ## Pages
 

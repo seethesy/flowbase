@@ -198,6 +198,8 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Invoices can be sent, so nothing says they can't.
+      "invoices.send-unavailable",
       // New task's Add Many tab took the place of its Add several button, and
       // the review list's rows are edited in place, with a blank row at the end.
       "task-lists.new-task-drawer.add-several",

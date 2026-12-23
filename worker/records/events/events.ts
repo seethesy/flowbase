@@ -386,8 +386,8 @@ export async function eventSnapshot(db: DbLike, id: string) {
 }
 
 // Everyone who can open an event sees all of its fields but the Financials
-// card's, which only those who see its payments do.
-const financialHistory = hideFields("revenueCents", "costLine");
+// card's and its invoice's sends, which only those who see its payments do.
+const financialHistory = hideFields("revenueCents", "costLine", "invoiceSent");
 export async function eventHistory(db: DbLike, actor: Actor, id: string, page: PageRequest = {}) {
   const event = await findVisibleEvent(db, actor, id);
   return listHistoryPage(db, "event", id, canSeePayments(actor, event) ? (changes) => changes : financialHistory, page);

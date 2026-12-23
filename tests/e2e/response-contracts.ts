@@ -1,6 +1,7 @@
 import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
+import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
 import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
@@ -625,6 +626,8 @@ export function responseSchema(
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
+    // The Send dialog: its preview, then the invoice as sent.
+    if (action === "send" && method === "GET") return invoiceSendPreviewSchema;
     return !id && method === "GET" ? invoiceSchema.array() : invoiceSchema;
   }
   if (resource === "document-templates") {

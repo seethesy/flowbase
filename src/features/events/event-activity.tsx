@@ -54,6 +54,8 @@ const fieldLabels: Record<string, string> = {
   proposal: "Proposal",
   beo: "BEO",
   invoice: "Invoice",
+  // Each time the invoice went to the client, and where.
+  invoiceSent: "Invoice sent",
   status: "Status",
   bookedAt: "Booked",
   archivedAt: "Archived",

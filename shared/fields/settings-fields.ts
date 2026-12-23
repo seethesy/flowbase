@@ -13,7 +13,7 @@ export const settingsFields: SourceDef = {
   fields: [
     ["company-name", "Company name"], ["website", "Website"], ["sales-contact", "Sales contact"], ["logo", "Logo"],
     ["invoice-address", "Company address"], ["company-email", "Company email"], ["company-phone", "Company phone"],
-    ["invoice-payment-text", "Invoice payment instructions"],
+    ["invoice-payment-text", "Invoice payment instructions"], ["invoice-email", "Invoice email"], ["invoice-due-days", "Card invoices due"],
     ["default-task-managers", "Default task managers"], ["choose-task-managers", "Choose task managers"],
     ["rental-buffer-before", "Rental buffer days before"], ["rental-buffer-after", "Rental buffer days after"],
     ["hide-completed-tasks", "Hide completed tasks after N days"], ["idle-cutoff", "Time tracking idle cutoff"],

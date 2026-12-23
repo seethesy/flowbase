@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pdf-lib";
+import { PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "./doc-model";
 import { fallbackFace, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
 
@@ -81,6 +81,14 @@ async function embedImage(pdf: PDFDocument, image: DocImage, cache: Map<DocImage
   return cache.get(image) ?? null;
 }
 
+// Makes a box of the page (from its bottom left) open a web address.
+function linkTo(pdf: PDFDocument, page: PDFPage, url: string, [left, bottom, right, top]: [number, number, number, number]) {
+  page.node.addAnnot(pdf.context.register(pdf.context.obj({
+    Type: "Annot", Subtype: "Link", Rect: [left, bottom, right, top], Border: [0, 0, 0],
+    A: { Type: "Action", S: "URI", URI: PDFString.of(url) },
+  })));
+}
+
 export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts) {
   const images = new Map<DocImage, PDFImage | null>();
   const flip = (y: number) => LETTER.height - y;
@@ -90,6 +98,7 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
       switch (item.kind) {
         case "text":
           page.drawText(fonts.metrics.clean?.(item.text, item.face) ?? item.text, { x: item.x, y: flip(item.y), size: item.size, font: fonts.faces[item.face], color: color(item.color) });
+          if (item.link) linkTo(pdf, page, item.link, [item.x, flip(item.y) - item.size * 0.25, item.x + item.width, flip(item.y) + item.size]);
           break;
         case "rect":
           page.drawRectangle({ x: item.x, y: flip(item.y + item.h), width: item.w, height: item.h, color: color(item.fill) });

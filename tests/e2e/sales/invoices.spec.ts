@@ -14,18 +14,18 @@ import { seedUsers } from "../../../worker/db/seed";
 const id = "e5400000-0000-4000-8000-000000000001";
 // The invoice page (one page-wide Edit while the invoice is Pending).
 const pageKey = "sales.invoice";
-async function seedInvoice() {
+async function seedInvoice(method: "zelle" | "card" = "zelle") {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await browserDb(async (db) => {
-    await db.insert(invoices).values({ id, eventId: fallGala().id, number: "INV-1114", amountTotal: 100000, balanceDue: 100000, method: "zelle", documentId: id, content: { lines: [{ id: "food", section: "Catering quote", description: "Garden salad", amountCents: 100000 }], adjustments: [], paymentText: "Pay Example Catering" }, template: baseInvoiceContent(), company: { name: "Example Catering", address: "100 Example Way", logo: null }, eventTitle: "Fall gala", eventDate: "2026-11-14", clientName: "Juniper Example", recipient: "juniper@example.com" });
+    await db.insert(invoices).values({ id, eventId: fallGala().id, number: "INV-1114", amountTotal: 100000, balanceDue: 100000, method, documentId: id, content: { lines: [{ id: "food", section: "Catering quote", description: "Garden salad", amountCents: 100000 }], adjustments: [], paymentText: "Pay Example Catering" }, template: baseInvoiceContent(), company: { name: "Example Catering", address: "100 Example Way", logo: null }, eventTitle: "Fall gala", eventDate: "2026-11-14", clientName: "Juniper Example", recipient: "juniper@example.com" });
   });
 }
-test("pending invoices, disabled sending, full payment and review at 1280 with editor open", async ({ page }) => {
+test("pending invoices, full payment and review at 1280 with editor open", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/invoices");
   await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toContainText("$1,000.00");
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
   await startEditing(page);
   // The shared pill filter row.
   await expectNoCrowding(page.locator('.filter-row[data-filter-row="invoices.table"]'));
@@ -58,7 +58,7 @@ test("pending invoices, disabled sending, full payment and review at 1280 with e
 });
 // A part-paid invoice shows one balance on the list, its page and in
 // Mark paid, read from the server even when the stored balance is out of date;
-// the notice sits above the table and the Actions column is in view at 1280.
+// the Actions column is in view at 1280.
 test("a part-paid invoice shows the same balance on the list, its page and Mark paid", async ({ page }) => {
   await seedInvoice();
   await browserDb(async (db) => {
@@ -73,7 +73,6 @@ test("a part-paid invoice shows the same balance on the list, its page and Mark 
   await page.goto("/#/sales/invoices");
   const row = page.getByRole("row").filter({ hasText: "INV-1114" });
   await expect(row).toContainText("$2,425.00");
-  await expect(page.getByRole("note").filter({ hasText: "Sending is unavailable" })).toBeVisible();
   await startEditing(page);
   // The whole of each button is on screen (sub-pixel rounding aside).
   for (const name of ["Send", "Mark paid"])
@@ -105,6 +104,21 @@ test("company invoice instructions fit with editor open", async ({ page }) => {
   await startEditing(page);
   await expect(page.getByLabel("Zelle", { exact: true })).toBeVisible();
   await expectNoCrowding(page.locator(".invoice-payment-settings"));
+  await expect(page.getByLabel("Invoice email subject", { exact: true })).toBeVisible();
+  await expectNoCrowding(page.locator(".invoice-email-settings"));
+});
+test("the invoice email's wording, its copy address and the card due date are company settings", async ({ page }) => {
+  await seedInvoice();
+  await page.goto("/#/company-settings/company");
+  await page.getByLabel("Invoice email subject", { exact: true }).fill("Your invoice, {client} ({number})");
+  await page.getByLabel(/^Copy every emailed invoice to/).fill("copies@example.com");
+  await page.getByLabel(/^Days to pay a card invoice/).fill("14");
+  await page.getByRole("button", { name: "Save company profile" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
+  await page.goto(`/#/sales/invoices/${id}`);
+  const dialog = await openSend(page);
+  await expect(dialog.getByLabel("Subject", { exact: true })).toHaveValue("Your invoice, Juniper Example (INV-1114)");
+  await expect(dialog).toContainText("copies@example.com");
 });
 
 // Company settings › Company Email and Phone print in the invoice PDF header.
@@ -177,7 +191,7 @@ test("opens the generated PDF from Documents and shows invoice status", async ({
 
 // The invoice page's header by the record header rule: the
 // status once, beside the number; Mark paid, Edit, Documents and
-// More (View PDF, Send greyed out); the back row with Collapse at its right end.
+// More (View PDF, Send); the back row with Collapse at its right end.
 test("the invoice header shows Mark paid, Edit, Documents and More, the status once and a back row", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -195,12 +209,11 @@ test("the invoice header shows Mark paid, Edit, Documents and More, the status o
   const back = page.locator("#main-content .page-top-row").first();
   await expect(back.getByRole("link", { name: "← Invoices" })).toHaveAttribute("href", "#/sales/invoices");
   await expect(back.getByRole("button", { name: "Collapse", exact: true })).toBeVisible();
-  // More: View PDF, then Send greyed out with why on hover.
+  // More: View PDF, then Send.
   await header.getByRole("combobox", { name: "More", exact: true }).click();
   const options = page.getByRole("listbox", { name: "More" }).getByRole("option");
   await expect(options).toHaveText(["View PDF", "Send"]);
-  await expect(options.last()).toHaveAttribute("aria-disabled", "true");
-  await expect(options.last()).toHaveAttribute("title", /Sending is unavailable/);
+  await expect(options.last()).not.toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   // Documents marks this invoice; choosing it stays here.
   const docs = header.getByRole("combobox", { name: "Documents", exact: true });
@@ -223,6 +236,69 @@ test("the invoice header shows Mark paid, Edit, Documents and More, the status o
   await expect(header.locator(".record-title-line .status-pill")).toHaveText("Paid");
   await expect(header.getByRole("button", { name: "Mark paid", exact: true })).toHaveCount(0);
   expect(await actions()).toEqual(["events.docs.menu", "record-header.more"]);
+  // Nothing is owed, so there is nothing to send: greyed out, with why on hover.
+  await header.getByRole("combobox", { name: "More", exact: true }).click();
+  await expect(options.last()).toHaveAttribute("aria-disabled", "true");
+  await expect(options.last()).toHaveAttribute("title", "Nothing is owed on this invoice.");
+});
+
+// Sending. Gmail and Square are stood in for by the Worker (INVOICE_DELIVERY_ENGINE).
+const historyList = (page: Page) => page.getByRole("list", { name: "Invoice history" });
+async function openSend(page: Page, name: "Send" | "Resend" = "Send") {
+  await header(page).getByRole("combobox", { name: "More", exact: true }).click();
+  await page.getByRole("listbox", { name: "More" }).getByRole("option", { name, exact: true }).click();
+  return page.getByRole("dialog");
+}
+test("Send emails the invoice with the message filled in and changed; it is then Sent, in both histories, and can be resent", async ({ page }) => {
+  await seedInvoice();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/sales/invoices/${id}`);
+  const dialog = await openSend(page);
+  await expect(dialog.getByRole("heading", { name: "Send INV-1114" })).toBeVisible();
+  await expect(dialog.getByLabel("Subject", { exact: true })).toHaveValue("Invoice INV-1114 for Fall gala");
+  await expect(dialog.getByLabel("Message", { exact: true })).toHaveValue(/balance due is \$1,000\.00/);
+  await expect(dialog).toContainText("INV-1114.pdf");
+  await expectNoCrowding(dialog);
+  const to = dialog.getByRole("textbox", { name: /^To/ });
+  await expect(to).toHaveValue(/@/);
+  await to.fill("not an address");
+  await dialog.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Enter a valid email address.");
+  await to.fill("juniper@example.com, billing@example.com");
+  await dialog.getByLabel("Message", { exact: true }).fill("The final invoice is attached.");
+  await dialog.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(header(page).locator(".record-title-line .status-pill")).toHaveText("Sent");
+  await expect(page.locator('[data-glance="sent"]')).not.toContainText("Not sent yet");
+  await expect(historyList(page)).toContainText("Emailed to juniper@example.com, billing@example.com");
+  await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect((await openSend(page, "Resend")).getByRole("heading", { name: "Resend INV-1114" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(await invoiceRow()).toMatchObject({ status: "sent", sendingAt: null });
+});
+test("a card invoice is delivered by Square, from the list too, and Mark paid says it is canceled there", async ({ page }) => {
+  await seedInvoice("card");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/sales/invoices");
+  const row = page.getByRole("row").filter({ hasText: "INV-1114" });
+  await row.getByRole("button", { name: "Send", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Delivered by Square");
+  await expect(dialog).toContainText("$1,000.00");
+  await expect(dialog.getByRole("textbox")).toHaveCount(0);
+  await expectNoCrowding(dialog);
+  await dialog.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toContainText("Sent");
+  await expect(row.getByRole("button", { name: "Resend", exact: true })).toBeVisible();
+  expect((await invoiceRow()).squareInvoiceUrl).toMatch(/^https:\/\/square\.example\/pay\//);
+  await row.getByRole("button", { name: "Mark paid", exact: true }).click();
+  await expect(dialog).toContainText("The client's Square invoice is canceled when you record this.");
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(row).toContainText("Paid");
+  expect((await invoiceRow()).squareInvoiceUrl).toBeNull();
+  const cancels = await browserDb((db) => db.select().from(jobs).where(eq(jobs.type, "square.cancel")));
+  expect(cancels).toHaveLength(1);
 });
 
 // The invoice page's one Edit (page-wide, as on the client page).

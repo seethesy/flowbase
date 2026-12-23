@@ -14,6 +14,8 @@ export type DocRun = {
   color?: string;
   // A highlighted run (the template's sub-heading pink).
   highlight?: string;
+  // A web address the PDF opens when the text is pressed.
+  link?: string;
 };
 export type DocLineBreak = { kind: "lineBreak" };
 export type DocImageType = "png" | "jpg" | "gif" | "bmp";

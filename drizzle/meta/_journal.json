@@ -1618,6 +1618,13 @@
       "when": 1798010326285,
       "tag": "0230_flow_630_proposal_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1798015640515,
+      "tag": "0231_flow_544_invoice_sending",
+      "breakpoints": true
     }
   ]
 }

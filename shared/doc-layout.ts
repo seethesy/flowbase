@@ -28,7 +28,7 @@ export type Metrics = {
   fallback?(char: string, face: Face): boolean;
 };
 
-export type TextItem = { kind: "text"; x: number; y: number; text: string; face: Face; size: number; color: string; width: number };
+export type TextItem = { kind: "text"; x: number; y: number; text: string; face: Face; size: number; color: string; width: number; link?: string };
 export type RectItem = { kind: "rect"; x: number; y: number; w: number; h: number; fill: string };
 export type LineItem = { kind: "line"; x1: number; y1: number; x2: number; y2: number; color: string; width: number };
 export type ImageItem = { kind: "image"; x: number; y: number; w: number; h: number; image: DocImage; opacity: number };
@@ -46,7 +46,7 @@ const CELL_PAD = 4;
 const LIGHT_BORDER = "bfbfbf";
 const headingSize = (level: number, base: number) => [20, 14, 12, 11.5, 11, 11][level - 1] ?? base;
 
-type Segment = { text: string; face: Face; size: number; color: string; underline: boolean; highlight?: string; width: number };
+type Segment = { text: string; face: Face; size: number; color: string; underline: boolean; highlight?: string; link?: string; width: number };
 type Line = { segments: Segment[]; width: number; height: number; ascent: number; image?: { image: DocImage; w: number; h: number } };
 
 class Flow {
@@ -157,7 +157,7 @@ class Flow {
       }
       const size = part.size ?? (block.heading ? headingSize(block.heading, base) : base);
       const face = faceOf(family, part.bold ?? (block.heading ? block.heading <= 2 : false), part.italic);
-      const style = { face, size, color: part.color ?? this.color, underline: Boolean(part.underline), highlight: part.highlight };
+      const style = { face, size, color: part.color ?? this.color, underline: Boolean(part.underline), highlight: part.highlight, ...(part.link && { link: part.link }) };
       // Words with the spaces after them, so a line breaks between words.
       for (const word of part.text.match(/\S+\s*|\s+/g) ?? []) {
         const wordWidth = this.metrics.width(word.trimEnd(), face, size);
@@ -198,7 +198,7 @@ class Flow {
         const size = segment.size;
         if (segment.highlight)
           this.push({ kind: "rect", x: at, y: baseline - size * this.metrics.ascent - 1, w: segment.width, h: size * (this.metrics.ascent + 0.28) + 1, fill: segment.highlight });
-        this.push({ kind: "text", x: at, y: baseline, text: segment.text, face: segment.face, size, color: segment.color, width: segment.width });
+        this.push({ kind: "text", x: at, y: baseline, text: segment.text, face: segment.face, size, color: segment.color, width: segment.width, ...(segment.link && { link: segment.link }) });
         if (segment.underline)
           this.push({ kind: "line", x1: at, y1: baseline + size * 0.12, x2: at + segment.width, y2: baseline + size * 0.12, color: segment.color, width: Math.max(0.5, size / 18) });
         at += segment.width;
@@ -487,7 +487,7 @@ function mergeSegments(segments: Segment[]) {
   const merged: Segment[] = [];
   for (const segment of segments) {
     const last = merged[merged.length - 1];
-    if (last && last.face === segment.face && last.size === segment.size && last.color === segment.color && last.underline === segment.underline && last.highlight === segment.highlight)
+    if (last && last.face === segment.face && last.size === segment.size && last.color === segment.color && last.underline === segment.underline && last.highlight === segment.highlight && last.link === segment.link)
       merged[merged.length - 1] = { ...last, text: last.text + segment.text, width: last.width + segment.width };
     else merged.push(segment);
   }
