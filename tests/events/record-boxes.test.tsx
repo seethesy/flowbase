@@ -11,7 +11,7 @@ import { queryClient } from "../../src/app/queryClient";
 import { listNames } from "../../src/components/shared/page-edit";
 import { typedOver, withVenue, withVenueName } from "../../src/features/common/record-boxes";
 import { EventDetail } from "../../src/features/events/event-detail";
-import { editDraftOf, leadContactOf, rebased } from "../../src/features/events/event-edit";
+import { afterCardSave, editDraftOf, leadContactOf, type OpenEdit } from "../../src/features/events/event-edit";
 import { EventOperationsPage } from "../../src/features/events/event-operations";
 import { TestAuth } from "../auth-provider";
 import { choose } from "../dropdown-helpers";
@@ -177,8 +177,8 @@ it("keeps the shared fields as values for someone who may open its lead but not 
   expect(tile("client").getByText("Maya Ortiz")).toBeInTheDocument();
 });
 
+const stale = () => Response.json({ error: { code: "STALE", message: "This event changed.", requestId: "a0000000-0000-4000-8000-00000000000d" } }, { status: 409 });
 it("saves again on the current version when only that moved", async () => {
-  const stale = () => Response.json({ error: { code: "STALE", message: "This event changed.", requestId: "a0000000-0000-4000-8000-00000000000d" } }, { status: 409 });
   const saves: Saves = { asked: [], answer: (body) => (body.updatedAt === now ? stale() : Response.json({ ...event, title: body.title, updatedAt: "2026-10-22T11:00:00.000Z" })) };
   mount({ event }, { saves, current: { ...event, updatedAt: later } });
   const user = await startEdit();
@@ -188,8 +188,43 @@ it("saves again on the current version when only that moved", async () => {
   expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
 });
 
+it("a status, payment method or Marketing flag saved since doesn't stop the page's save", async () => {
+  const saves: Saves = { asked: [], answer: (body) => (body.updatedAt === now ? stale() : Response.json({ ...event, title: body.title, updatedAt: "2026-10-22T11:00:00.000Z" })) };
+  mount({ event }, { saves, current: { ...event, status: "finished", paymentMethod: "zelle", marketing: true, updatedAt: later } });
+  const user = await startEdit();
+  await retype(user, "Event name", "Winter gala");
+  await save(user);
+  await waitFor(() => expect(saves.asked.map((body) => body.updatedAt)).toEqual([now, later]));
+  // Sent on its own, so the save doesn't put the old one back.
+  for (const own of ["paymentMethod", "marketing"]) expect(saves.asked[1]).not.toHaveProperty(own);
+});
+
+it("Staffing Notes saved during Edit keep what was typed, and the page's save goes through at once", async () => {
+  const roster = {
+    eventId, productionLead: null, assistantLeads: [], breakdown: [], openSlots: 0, notes: "", canEdit: true, canNameLeads: true, availability: null, shifts: [],
+  };
+  const saves = mount({ event });
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  const notes: unknown[] = [];
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    if (String(input) === `/api/events/${eventId}/roster`) return Response.json(roster);
+    if (String(input) !== `/api/events/${eventId}/staffing/notes`) return base(input, init);
+    notes.push(JSON.parse(String(init?.body)));
+    return Response.json({ ...roster, notes: "Doors at 6." });
+  });
+  const user = await startEdit();
+  await retype(user, "Event name", "Winter gala");
+  await user.type(await screen.findByRole("textbox", { name: "Staffing Notes" }), "Doors at 6.");
+  await user.tab();
+  await waitFor(() => expect(notes).toEqual([{ notes: "Doors at 6." }]));
+  expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Winter gala");
+  await save(user);
+  await waitFor(() => expect(saves.asked).toMatchObject([{ title: "Winter gala", updatedAt: now }]));
+  expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
+});
+
 it("says the event changed when someone else changed one of its values", async () => {
-  const saves: Saves = { asked: [], answer: () => Response.json({ error: { code: "STALE", message: "This event changed.", requestId: "a0000000-0000-4000-8000-00000000000d" } }, { status: 409 }) };
+  const saves: Saves = { asked: [], answer: stale };
   mount({ event }, { saves, current: { ...event, address: "2 Elm St", updatedAt: later } });
   const user = await startEdit();
   await retype(user, "Event name", "Winter gala");
@@ -228,9 +263,16 @@ describe("the boxes' values", () => {
   });
 
   it("what a card saved during Edit is taken in, and what was typed stays", () => {
-    const from = editDraftOf(event);
-    const to = editDraftOf({ ...event, status: "finished", address: "2 Elm St" });
-    expect(rebased({ ...from, title: "Winter gala" }, from, to)).toEqual({ ...to, title: "Winter gala" });
+    const edit: OpenEdit = { base: event, draft: { ...editDraftOf(event), title: "Winter gala" }, leads: { productionLeadId: null, assistantLeadIds: [] } };
+    const saved: FlowEvent = { ...event, status: "finished", address: "2 Elm St", updatedAt: later };
+    expect(afterCardSave(edit, saved)).toEqual({ ...edit, base: saved, draft: { ...editDraftOf(saved), title: "Winter gala" } });
+  });
+
+  it("a card's save that brings someone else's change of a typed value leaves Edit on the version it had, so the page's save is refused", () => {
+    const edit: OpenEdit = { base: event, draft: { ...editDraftOf(event), title: "Winter gala" }, leads: { productionLeadId: null, assistantLeadIds: [] } };
+    expect(afterCardSave(edit, { ...event, title: "Spring gala", paymentMethod: "zelle", updatedAt: later })).toBe(edit);
+    // Someone else typing the same is no clash.
+    expect(afterCardSave(edit, { ...event, title: "Winter gala", updatedAt: later }).base.updatedAt).toBe(later);
   });
 
   it("sends only what was typed about whoever inquired", () => {

@@ -2,7 +2,7 @@ import { internalArchiveCounts } from "../../records/events/internal-events";
 import { Hono } from "hono";
 import { eventCardChoiceInputSchema } from "../../../shared/event-cards";
 import { eventTabInputSchema, eventTabSchema } from "../../../shared/event-tabs";
-import { posterInputSchema } from "../../../shared/marketing-events";
+import { eventMarketingInputSchema, posterInputSchema } from "../../../shared/marketing-events";
 import { eventPaymentMethodInputSchema } from "../../../shared/payments";
 import { eventActivityFilterSchema } from "../../../shared/event-activity";
 import { eventActivity } from "../../records/events/event-activity";
@@ -56,6 +56,7 @@ import {
   listEvents,
   overrideEventStatus,
   setEventArchived,
+  setEventMarketing,
   setEventPaymentMethod,
   setEventPoster,
   updateEvent,
@@ -231,6 +232,12 @@ export function recordRoutes(options: {
     const id = idParam(c, "Event");
     const { attachmentId } = await parseBody(c, posterInputSchema);
     return c.json(await record(c, (db, actor) => setEventPoster(db, actor, id, attachmentId)));
+  });
+  // Whether Marketing › Events lists the event, from the event page's More.
+  routes.put("/events/:id/marketing", requirePermission("events.write"), async (c) => {
+    const id = idParam(c, "Event");
+    const { marketing } = await parseBody(c, eventMarketingInputSchema);
+    return c.json(await record(c, (db, actor) => setEventMarketing(db, actor, id, marketing)));
   });
   // The event's preferred payment method, picked on its Financials card.
   routes.put("/events/:id/payment-method", requirePermission("events.write"), async (c) => {

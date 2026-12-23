@@ -548,11 +548,19 @@ describe("the Staffing card's changes", () => {
     expect(await seenBy(jamie)).toBeNull();
   });
 
-  it("answers Staffing Notes with the event's new version, and the page's save carries on from it", async () => {
+  it("keeps the event's version when its Staffing Notes are saved, so an open Edit still saves, and refuses it after a change of the event itself", async () => {
     const event = await newEvent("Fall gala", soon);
+    const pageSave = (title: string) => sam.call("PUT", `/api/events/${event.id}`, {
+      title, date: event.date, startTime: event.startTime, endTime: event.endTime, clientId: event.client?.id ?? null, updatedAt: event.updatedAt,
+    });
     const roster = await sam.send<EventRoster>("PUT", path(event, "notes"), { notes: "Doors at 6." });
     expect(roster).toMatchObject({ notes: "Doors at 6." });
-    const current = await sam.send<FlowEvent>("GET", `/api/events/${event.id}`);
-    expect(roster.eventUpdatedAt).toBe(current.updatedAt);
+    expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).updatedAt).toBe(event.updatedAt);
+    const saved = await pageSave("Winter gala");
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({ title: "Winter gala" });
+    expect((await sam.send<EventRoster>("GET", `/api/events/${event.id}/roster`)).notes).toBe("Doors at 6.");
+    // The first save gave the event a new version.
+    expect((await pageSave("Spring gala")).status).toBe(409);
   });
 });

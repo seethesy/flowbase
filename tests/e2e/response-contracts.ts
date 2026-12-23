@@ -382,8 +382,8 @@ export function responseSchema(
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // The poster and the payment method answer with the event.
-    if (resource === "events" && (action === "poster" || action === "payment-method")) return eventSchema;
+    // The poster, the Marketing flag and the payment method answer with the event.
+    if (resource === "events" && ["poster", "marketing", "payment-method"].includes(action ?? "")) return eventSchema;
     // The event's documents.
     if (resource === "events" && action === "docs") {
       // The Documents menu's "Not created yet" answers with the one document's link.

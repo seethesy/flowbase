@@ -23,7 +23,7 @@ const training = () => ({
   internal: true,
 });
 
-test("an event shows Edit, Operations and More; More lists Cards, Email, Invoice, History, then Archive in red", async ({ page }) => {
+test("an event shows Edit, Operations and More; More lists Cards, Email, Invoice, Show on Marketing, History, then Archive in red", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -37,7 +37,8 @@ test("an event shows Edit, Operations and More; More lists Cards, Email, Invoice
   await expect(header).not.toContainText("120");
   await expect(header).not.toContainText("100 Garden Way");
   // Plain names: no count beside Cards, no date beside Invoice.
-  expect(await optionTexts(more(header))).toEqual(["Cards", "Email", "Invoice", "History", "Archive"]);
+  // Cards and Invoice join once their own data has loaded.
+  await expect.poll(() => optionTexts(more(header))).toEqual(["Cards", "Email", "Invoice", "Show on Marketing", "History", "Archive"]);
   // Archive is last and red.
   await more(header).click();
   const archive = page.getByRole("listbox", { name: "More" }).getByRole("option").last();
@@ -65,6 +66,11 @@ test("Operations opens the operations page, and each More item does what it says
   await choose(more(header), { label: "Cards" });
   await expect(page.getByRole("combobox", { name: "Cards", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
+  // Show on Marketing brings the event's Poster card and turns into Hide from Marketing.
+  await expect(page.getByRole("heading", { name: "Poster", exact: true })).toHaveCount(0);
+  await choose(more(header), { label: "Show on Marketing" });
+  await expect(page.getByRole("heading", { name: "Poster", exact: true })).toBeVisible();
+  await expect.poll(() => optionTexts(more(header))).toContain("Hide from Marketing");
   // Archive asks first.
   await choose(more(header), { label: "Archive" });
   const ask = page.getByRole("alertdialog", { name: "Archive Fall gala?" });
@@ -99,7 +105,7 @@ test("an internal event shows Edit, Operations and More, and More has no Email o
   const header = eventHeader(page);
   await expect(header.getByRole("heading", { name: "Server training", level: 1 })).toBeVisible();
   expect(await actions(header)).toEqual(["events.detail.edit", "events.detail.operations", "record-header.more"]);
-  expect(await optionTexts(more(header))).toEqual(["Cards", "History", "Archive"]);
+  await expect.poll(() => optionTexts(more(header))).toEqual(["Cards", "Show on Marketing", "History", "Archive"]);
 });
 
 test("an event's Operations page shows Edit and Open Event, which opens the event", async ({ page }) => {
@@ -127,7 +133,7 @@ databaseTest("a role without Clients read gets no Email in More, and no Edit or 
   await page.goto(`/#/events/${fallGala().id}`);
   const header = eventHeader(page);
   await expect(header.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  expect(await optionTexts(more(header))).toEqual(["History"]);
+  await expect.poll(() => optionTexts(more(header))).toEqual(["History"]);
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 

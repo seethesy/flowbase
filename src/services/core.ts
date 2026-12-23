@@ -284,6 +284,9 @@ export const eventsApi = {
   // Which of the event's files is its poster (null clears it).
   setPoster: (id: string, attachmentId: string | null) =>
     request(eventSchema, at("events", id, "poster"), "PUT", { attachmentId }),
+  // Lists the event on Marketing › Events, or takes it off.
+  setMarketing: (id: string, marketing: boolean) =>
+    request(eventSchema, at("events", id, "marketing"), "PUT", { marketing }),
   // How the client prefers to pay (null: not set).
   setPaymentMethod: (id: string, paymentMethod: PaymentMethod | null) =>
     request(eventSchema, at("events", id, "payment-method"), "PUT", { paymentMethod }),

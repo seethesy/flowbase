@@ -39,11 +39,32 @@ export const editDraftOf = (event: FlowEvent): EventEditDraft => ({
   contact: null,
 });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// The page's Edit as it is open: the event it started from, as the page's own
+// cards have left it since, and what is typed. Production Lead and Assistants
+// save through the production-leads route (its own permission and checks).
+export type OpenEdit = { base: FlowEvent; draft: EventEditDraft; leads: Leads };
+const openOn = (event: FlowEvent): OpenEdit => ({ base: event, draft: editDraftOf(event), leads: leadsOf(event) });
+
 // The values kept as they were follow the event when a card of the page saves
-// it; what was typed stays.
-export const rebased = <D extends object>(draft: D, from: D, to: D): D =>
-  Object.fromEntries(Object.entries({ ...to, ...draft }).map(([key, value]) =>
-    [key, same(value, from[key as keyof D]) ? to[key as keyof D] : value])) as D;
+// it; what was typed stays. Null when a value typed over has changed too.
+const rebased = <D extends object>(draft: D, from: D, to: D): D | null => {
+  const keys = Object.keys({ ...to, ...draft }) as (keyof D)[];
+  if (keys.some((key) => !same(draft[key], from[key]) && !same(from[key], to[key]) && !same(draft[key], to[key]))) return null;
+  return Object.fromEntries(keys.map((key) => [key, same(draft[key], from[key]) ? to[key] : draft[key]])) as D;
+};
+// The open Edit after a card of the page saved the event. With someone else's
+// change under a typed value it stays on the version it had, so the page's save
+// is refused instead of writing over that change.
+export function afterCardSave(edit: OpenEdit, saved: FlowEvent): OpenEdit {
+  const draft = rebased(edit.draft, editDraftOf(edit.base), editDraftOf(saved));
+  const leads = rebased(edit.leads, leadsOf(edit.base), leadsOf(saved));
+  return draft && leads ? { base: saved, draft, leads } : edit;
+}
+
+// What the page's save writes of the event. The status, the payment method and
+// the Marketing flag are saved on their own, so a change to one of them is no
+// reason to refuse the page's save.
+const savedByPage = (event: FlowEvent) => ({ ...editDraftOf(event), status: null, paymentMethod: null, marketing: null });
 
 // Who inquired, as the save sends it: only what was typed, each with the value
 // it had when Edit began.
@@ -70,28 +91,18 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   onSaved: (event: FlowEvent) => void;
 }) {
   const { actor, can } = usePermissions();
-  // Null when not editing; then the event Edit started from, as the page's own
-  // cards have left it since.
-  const [draft, setDraft] = useState<EventEditDraft | null>(null);
-  const [base, setBase] = useState<FlowEvent | null>(null);
-  // Production Lead and Assistants save through the production-leads route (its
-  // own permission and checks).
-  const [leads, setLeads] = useState<Leads | null>(null);
+  // Null when not editing.
+  const [open, setOpen] = useState<OpenEdit | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
-  const editing = draft !== null;
+  const editing = open !== null;
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: editing && can("events.production_leads") });
-  const open = (from: FlowEvent | null) => {
-    setBase(from);
-    setDraft(from && editDraftOf(from));
-    setLeads(from && leadsOf(from));
-  };
   // A draft belongs to one event: opening another leaves Edit mode.
   const [draftFor, setDraftFor] = useState(id);
   if (draftFor !== id) {
     setDraftFor(id);
-    open(null);
+    setOpen(null);
     setError("");
   }
   const idle = {
@@ -102,16 +113,15 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
 
   const start = () => {
     setError("");
-    open(event);
+    setOpen(openOn(event));
   };
-  if (!draft || !base || !leads) return { ...idle, start };
+  if (!open) return { ...idle, start };
+  const { base, draft, leads } = open;
+  const setDraft = (next: (draft: EventEditDraft) => EventEditDraft) => setOpen((current) => current && { ...current, draft: next(current.draft) });
+  const setLeads = (next: Leads) => setOpen((current) => current && { ...current, leads: next });
 
   // A card of the page saved the event: the save that ends Edit starts from there.
-  const seen = (saved: FlowEvent) => {
-    setBase(saved);
-    setDraft((current) => current && rebased(current, editDraftOf(base), editDraftOf(saved)));
-    setLeads((current) => current && rebased(current, leadsOf(base), leadsOf(saved)));
-  };
+  const seen = (saved: FlowEvent) => setOpen((current) => current && afterCardSave(current, saved));
 
   // The chosen event type shows the page as it will save.
   const internal = isInternalDraft(draft);
@@ -126,8 +136,8 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   const undated = base.dateTbd && draft.startTime === base.startTime && (draft.endTime || null) === base.endTime;
   const incomplete = !draft.title.trim() || !(draft.date || undated) || !draft.startTime;
   const set = <K extends keyof EventEditDraft>(key: K, value: EventEditDraft[K]) =>
-    setDraft((current) => (current ? { ...current, [key]: value } : current));
-  const change = (values: Partial<EventEditDraft>) => setDraft((current) => (current ? { ...current, ...values } : current));
+    setDraft((current) => ({ ...current, [key]: value }));
+  const change = (values: Partial<EventEditDraft>) => setDraft((current) => ({ ...current, ...values }));
 
   // Event type is the one way to make the event internal or not. Choosing
   // Internal for a client event names what it will archive first (when there
@@ -141,11 +151,11 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     } catch (cause) {
       return setError((cause as Error).message);
     }
-    setDraft((current) => (current ? { ...withEventType(current, eventType), contact: null } : current));
+    setDraft((current) => ({ ...withEventType(current, eventType), contact: null }));
   };
   const cancel = async () => {
     if (dirty && !(await discardChanges())) return;
-    open(null);
+    setOpen(null);
     setError("");
   };
   const write = (updatedAt: string) => {
@@ -159,23 +169,25 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
       servingsCount: countOf(draft.servingsCount),
       // Left out, the areas follow a newly picked venue (the API copies its).
       areas: undefined,
-      // The Financials card saves it on its own.
+      // Saved on their own, in the Financials card and from More.
       paymentMethod: undefined,
+      marketing: undefined,
       ...(contact && !internal && draft.clientId && { clientContact: contact }),
       ...(typed && !internal && !draft.clientId && { leadContact: leadContactOf(editDraftOf(base).lead, lead) }),
       updatedAt,
     });
   };
   // A card that saved something else about the event may have given it a new
-  // version: with every value still the one Edit started from, the save goes
-  // again on that version.
+  // version: with every value this save writes still the one Edit started from,
+  // it goes again on that version.
   const writeOnCurrent = async () => {
     try {
       return await write(base.updatedAt);
     } catch (cause) {
       if (!isStale(cause)) throw cause;
       const current = await eventsApi.get(event.id);
-      if (current.updatedAt === base.updatedAt || !same(editDraftOf(current), editDraftOf(base))) throw cause;
+      if (current.updatedAt === base.updatedAt || !same(savedByPage(current), savedByPage(base))
+        || (leadsChanged && !same(leadsOf(current), leadsOf(base)))) throw cause;
       return write(current.updatedAt);
     }
   };
@@ -196,12 +208,11 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
           });
         } catch (cause) {
           // The event's own fields saved; stay in Edit with the leads' error.
-          setBase(saved);
-          setDraft(editDraftOf(saved));
+          setOpen({ ...openOn(saved), leads });
           throw cause;
         }
       }
-      open(null);
+      setOpen(null);
       onSaved(saved);
     } catch (cause) {
       if (isStale(cause)) {
@@ -209,7 +220,7 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
         try {
           const current = await eventsApi.get(event.id);
           onChange(current);
-          open(current);
+          setOpen(openOn(current));
           setError("This event changed since you opened it, so your changes weren't saved. The page now shows the current version: make your changes again and save.");
         } catch (reload) {
           setError((reload as Error).message);

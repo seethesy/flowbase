@@ -77,7 +77,7 @@ export function EventDetail() {
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
   const { creating, create, error: docError, docs, stateOf } = useEventDocs(id);
   const [statusError, setStatusError] = useState("");
-  const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
+  const setEvent = (event: FlowEvent) => hub.update((current) => ({ ...current, event }));
   const edit = useEventEdit({
     id,
     event: hub.data?.event,
@@ -128,7 +128,7 @@ export function EventDetail() {
   if (tab && moneyTabs.includes(tab)) hiddenHere.delete("financials");
   const has = (section: (typeof sections)[number]) => sections.includes(section);
   // A tab added to or removed from the Menu or Pull List card.
-  const setTabs = (tabs: EventTabState[]) => cards.replace({ ...cards.data!, tabs });
+  const setTabs = (tabs: EventTabState[]) => cards.update((current) => ({ ...current, tabs }));
   // A card, its fold and the ?tab= name it answers to.
   const card = (section: string, body: ReactNode) => (
     <div className="event-hub-section" data-hub-section={section}><FoldableSections defaultOpen>{body}</FoldableSections></div>
@@ -158,6 +158,17 @@ export function EventDetail() {
     try {
       if (archived && !(await confirmArchive(e.title))) return;
       setEvent(await eventsApi.setArchived(e.id, archived));
+    } catch (cause) {
+      setStatusError((cause as Error).message);
+    }
+  };
+  // Whether Marketing › Events lists the event, which decides the page's
+  // marketing cards too.
+  const setMarketing = async (marketing: boolean) => {
+    setStatusError("");
+    try {
+      savedHere(await eventsApi.setMarketing(e.id, marketing));
+      cards.reload();
     } catch (cause) {
       setStatusError((cause as Error).message);
     }
@@ -193,6 +204,10 @@ export function EventDetail() {
                 text: "Email", onSelect: () => setEmailing(true) },
               !internal && invoice !== "hidden" && { id: "invoice", label: <T id="events.docs.invoice">Invoice</T>, text: "Invoice",
                 disabled: invoice === "none" || creating !== null, hint: "None yet", onSelect: openInvoice },
+              // Marketing › Events lists no archived event.
+              canEdit && can("events.write") && !e.archivedAt && (e.marketing
+                ? { id: "marketing", label: <T id="events.event-detail.hide-from-marketing">Hide from Marketing</T>, text: "Hide from Marketing", onSelect: () => setMarketing(false) }
+                : { id: "marketing", label: <T id="events.event-detail.show-on-marketing">Show on Marketing</T>, text: "Show on Marketing", onSelect: () => setMarketing(true) }),
               has("history") && { id: "history", label: <T id="event-history.title">History</T>, text: "History", onSelect: () => setHistoryOpen(true) },
               // Archive (Restore once archived).
               canEdit && can("events.write") && (e.archivedAt
@@ -203,7 +218,7 @@ export function EventDetail() {
               {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
                 onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
               {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
-              <EventHistoryDialog eventId={e.id} open={historyOpen} onClose={() => setHistoryOpen(false)} />
+              {has("history") && <EventHistoryDialog eventId={e.id} open={historyOpen} onClose={() => setHistoryOpen(false)} />}
             </>}
           />
         </PageHeader>
@@ -229,8 +244,7 @@ export function EventDetail() {
             {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", cards.data
               ? <EventMenuCard key={`menu:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} first={tab === "drinks" ? "drinks" : undefined} />
               : <TabbedCardPending error={cards.error} />)}</Block>}
-            {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e}
-              onEvent={savedHere} />)}</Block>}
+            {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e} />)}</Block>}
             {has("pull_list") && Boolean(pulls.error || pulls.data?.lists.length) && <Block id="pull-list" name="Pull List" h={heights["pull-list"]}>{card("pull_list", cards.data
               ? <EventPullListCard key={`pull-list:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} />
               : <TabbedCardPending error={cards.error} />)}</Block>}

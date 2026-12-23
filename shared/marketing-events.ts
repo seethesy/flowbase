@@ -51,6 +51,9 @@ export type MarketingEventList = z.infer<typeof marketingEventListSchema>;
 export const posterInputSchema = z.object({ attachmentId: id.nullable() }).strict();
 export type PosterInput = z.infer<typeof posterInputSchema>;
 
+// PUT /api/events/<id>/marketing: whether Marketing › Events lists the event.
+export const eventMarketingInputSchema = z.object({ marketing: z.boolean() }).strict();
+
 // The Events tab's table: upcoming events (today onward) soonest first,
 // then past events, the most recent first, as the list route sends each.
 export const marketingEventsInOrder = (upcoming: MarketingEventRow[], past: MarketingEventRow[]) => [...upcoming, ...past];
