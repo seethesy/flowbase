@@ -122,7 +122,7 @@ function GoogleCalendarCard() {
   );
 }
 
-// Appearance: Light (the default), Dark, or Match my device. It
+// Appearance: Light, Dark, or Match my device (where everyone starts). It
 // switches at once, is remembered in this browser and saved on the person's
 // user, so it follows them to every device. Paper stays light.
 function AppearanceCard() {

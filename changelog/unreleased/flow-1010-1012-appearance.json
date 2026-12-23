@@ -1,3 +1,4 @@
 [
-  { "kind": "Improved", "text": "Dark mode has a near-black page with a deep green sidebar that stands apart from it, and record links and skill chips are grey instead of green.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1010"] }
+  { "kind": "Improved", "text": "Dark mode has a near-black page with a deep green sidebar that stands apart from it, and record links and skill chips are grey instead of green.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1010"] },
+  { "kind": "Improved", "text": "Flowbase now matches your device's light or dark setting until you pick Light or Dark in Settings. If you were on Light and want to keep it, pick Light once more.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1011"] }
 ]

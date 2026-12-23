@@ -27,10 +27,13 @@ const toHex = (rgb: string) => `#${(rgb.match(/\d+/g) ?? []).slice(0, 3).map((n)
 const style = (locator: Locator, property: "color" | "backgroundColor") =>
   locator.evaluate((element, name) => getComputedStyle(element)[name], property).then(toHex);
 
-test("a new person starts in Light; Dark switches at once and follows them to another browser", async ({ page, browser }) => {
+test("a new person starts on Match my device; Dark switches at once and follows them to another browser", async ({ page, browser }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/#/settings");
   const card = appearanceCard(page);
-  await expect(card.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  // The choices and their order.
+  await expect(card.getByRole("radio")).toHaveText(["Light", "Dark", "Match my device"]);
   expect(await theme(page)).toBeNull();
 
   await card.getByRole("radio", { name: "Dark" }).click();
@@ -39,7 +42,7 @@ test("a new person starts in Light; Dark switches at once and follows them to an
   await expect(card.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
 
   // Another browser: nothing remembered there, so it opens in Dark once signed in.
-  const other = await browser.newContext();
+  const other = await browser.newContext({ colorScheme: "light" });
   try {
     const second = await other.newPage();
     await mockBrowserAuth(second);
@@ -48,6 +51,87 @@ test("a new person starts in Light; Dark switches at once and follows them to an
     // And it opens straight in Dark on the next load, before anything is fetched.
     await second.reload();
     await expect(second.locator("html")).toHaveAttribute("data-theme", "dark");
+  } finally {
+    await other.close();
+  }
+});
+
+test("on a dark device a new person sees Dark with no choice made, and the app follows the device without a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  // What the browser kept while Light was where everyone started is no choice.
+  await page.addInitScript(() => localStorage.setItem("flowbase.appearance", "light"));
+  await page.goto("/#/settings");
+  const card = appearanceCard(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#101214");
+
+  // The device switches to light and back: the app follows, on the same page.
+  await page.evaluate(() => { (window as Window & { stayed?: boolean }).stayed = true; });
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+  await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#f7faf6");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => (window as Window & { stayed?: boolean }).stayed)).toBe(true);
+  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+
+  // A reload paints Dark before the app loads: nothing was fetched yet.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await startEditing(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(appearanceCard(page).getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expectNoCrowding(appearanceCard(page));
+});
+
+test("a browser that remembers nothing shows the sign-in page in the device's mode", async ({ browser }) => {
+  for (const colorScheme of ["dark", "light"] as const) {
+    const context = await browser.newContext({ colorScheme });
+    try {
+      const visitor = await context.newPage();
+      await mockBrowserAuth(visitor, { signedIn: false });
+      await visitor.goto("/");
+      await expect(visitor.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
+      if (colorScheme === "dark") await expect(visitor.locator("html")).toHaveAttribute("data-theme", "dark");
+      else await expect(visitor.locator("html")).not.toHaveAttribute("data-theme", "dark");
+      await expect.poll(() => style(visitor.locator("body"), "backgroundColor")).toBe(colorScheme === "dark" ? "#101214" : "#f7faf6");
+      await expect.poll(() => style(visitor.locator(".auth-card"), "backgroundColor")).toBe(colorScheme === "dark" ? "#1a1d20" : "#ffffff");
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("Light picked on a dark device stays Light there and on every other device", async ({ page, browser }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/#/settings");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await choose(page, "Light");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+  await expect(appearanceCard(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+  // It stays through a reload and a change of the device's setting.
+  await page.reload();
+  await expect(appearanceCard(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+
+  // Another dark device, which still remembers Dark from before: Light once signed in, and on the next load.
+  const other = await browser.newContext({ colorScheme: "dark" });
+  try {
+    const second = await other.newPage();
+    await mockBrowserAuth(second);
+    await second.addInitScript(() => localStorage.setItem("flowbase.appearance", "dark"));
+    await second.goto("/#/settings");
+    await expect(appearanceCard(second).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await expect(second.locator("html")).not.toHaveAttribute("data-theme", "dark");
+    await second.reload();
+    await expect(appearanceCard(second).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await expect(second.locator("html")).not.toHaveAttribute("data-theme", "dark");
   } finally {
     await other.close();
   }
