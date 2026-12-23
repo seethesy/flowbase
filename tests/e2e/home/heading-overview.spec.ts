@@ -272,7 +272,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await expect(page).toHaveURL(/#\/marketing\?status=new$/);
   const status = page.getByRole("group", { name: "Status", exact: true });
   await expect(status.getByRole("button", { name: "New", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("list", { name: "Albums" }).getByRole("listitem")).toHaveText([/Synthetic movie night/]);
+  await expect(page.getByRole("list", { name: "Albums" }).getByRole("listitem")).toHaveText([/General/, /3 new.*Synthetic movie night/]);
   await page.getByRole("list", { name: "Albums" }).getByRole("link").first().click();
   const tiles = page.getByRole("list", { name: "Photos and videos" }).getByRole("listitem");
   await expect(tiles).toHaveCount(3);
