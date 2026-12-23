@@ -256,7 +256,7 @@ test("Send emails the invoice with the message filled in and changed; it is then
   const dialog = await openSend(page);
   await expect(dialog.getByRole("heading", { name: "Send INV-1114" })).toBeVisible();
   await expect(dialog.getByLabel("Subject", { exact: true })).toHaveValue("Invoice INV-1114 for Fall gala");
-  await expect(dialog.getByLabel("Message", { exact: true })).toHaveValue(/balance due is \$1,000\.00/);
+  await expect(dialog.getByRole("textbox", { name: "Message", exact: true })).toHaveValue(/balance due is \$1,000\.00/);
   await expect(dialog).toContainText("INV-1114.pdf");
   await expectNoCrowding(dialog);
   const to = dialog.getByRole("textbox", { name: /^To/ });
@@ -265,7 +265,7 @@ test("Send emails the invoice with the message filled in and changed; it is then
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Enter a valid email address.");
   await to.fill("juniper@example.com, billing@example.com");
-  await dialog.getByLabel("Message", { exact: true }).fill("The final invoice is attached.");
+  await dialog.getByRole("textbox", { name: "Message", exact: true }).fill("The final invoice is attached.");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(header(page).locator(".record-title-line .status-pill")).toHaveText("Sent");
