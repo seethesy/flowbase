@@ -157,15 +157,18 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   // Every matching lead is loaded, so the sort runs in the browser
   // (lead-sort.ts), and other filters keep the rows on screen, dimmed, until
   // the new ones arrive.
-  const leads = useResource(["leads", "table", heading, listed, source, owner, term],
+  const view = ["leads", "table", heading, listed, source, owner, term];
+  // While the selection's Salespeople panel is open its rows stay as they are:
+  // in the same order, and not loaded again, so a change to the sorted column or
+  // to what the filter lists never takes a selected lead away from the panel.
+  const [panel, setPanel] = useState<{ view: string; ids: string[] } | null>(null);
+  const held = panel?.view === view.join() ? panel.ids : null;
+  const leads = useResource(view,
     () => loadEveryPage((cursor) =>
       leadsApi.list({
         status: listed, heading, source: source || undefined, assigned: owner || undefined,
         search: term || undefined }, cursor)),
-    { keepPrevious: true });
-  // While the selection's Salespeople panel is open the rows keep their order, so
-  // a change to the sorted column never moves a selected row to another page.
-  const [held, setHeld] = useState<string[] | null>(null);
+    { keepPrevious: true, enabled: !held });
   const data = useMemo(() => {
     const sorted = sortLeads(leads.data ?? [], sort, direction);
     if (!held) return sorted;
@@ -209,9 +212,9 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     actions: (ids, clear, fail) => <>
       <Allowed action="leads.assign">
         <SelectionMenu icon={UserRoundPlus} label={<T id="leads.selection.salespeople">Salespeople</T>} name="Salespeople">
-          {() => <SelectedSalespeople leads={data.filter((lead) => ids.includes(lead.id))} people={owners.data ?? []}
-            onOpen={() => setHeld(data.map((lead) => lead.id))}
-            onClose={(changed) => { setHeld(null); if (changed) leads.reload(); }} />}
+          {() => <SelectedSalespeople leads={data.filter((lead) => ids.includes(lead.id))} people={owners.data ?? []} fail={fail}
+            onOpen={() => setPanel({ view: view.join(), ids: data.map((lead) => lead.id) })}
+            onClose={(changed) => { setPanel(null); if (changed) leads.reload(); }} />}
         </SelectionMenu>
       </Allowed>
       <SelectionDropdown icon={CircleDot} label={<T id="leads.selection.status">Status</T>} options={bulkStatuses} onChoose={async (value) => {

@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { LeadInbox } from "../../src/features/leads/leads";
 import type { Lead } from "../../shared/leads";
+import { queryClient } from "../../src/app/queryClient";
 
 // The selection bar's Salespeople panel on Sales › Leads.
 
@@ -24,15 +25,17 @@ const lead = (number: number, name: string, salespeople: { id: string; name: str
 });
 
 type Change = { leadIds: string[]; addSalespersonId?: string; removeSalespersonId?: string };
-// Leads as the server holds them; `refuse` answers the next change with a 409.
+// Leads as the server holds them; `refuse` answers the next change with a 409,
+// once `wait` ends.
 function server(leads: Lead[]) {
-  const state = { leads, sent: [] as Change[], refuse: false, lists: 0 };
+  const state = { leads, sent: [] as Change[], refuse: false, wait: Promise.resolve(), lists: 0 };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const url = String(input);
     if (url === "/api/leads/owners") return Response.json([casey, jordan, sam].map((person) => ({ ...person, role: "salesperson" })));
     if (url === "/api/leads/assign") {
       const change = JSON.parse(String(init?.body)) as Change;
       state.sent.push(change);
+      await state.wait;
       if (state.refuse) return Response.json({ error: { code: "INVALID_TRANSITION", message: "A lost lead can't be assigned.", requestId: "e0000000-0000-4000-8000-000000000001" } }, { status: 409 });
       const person = [casey, jordan, sam].find((each) => each.id === change.addSalespersonId);
       state.leads = state.leads.map((each) => {
@@ -124,6 +127,39 @@ it("puts the tick back and says why when the server refuses", async () => {
   await waitFor(() => expect(state.sent).toHaveLength(2));
   await waitFor(() => expect(tick(panel, "Jordan Ellis").indeterminate).toBe(true));
   expect(tick(panel, "Jordan Ellis")).not.toBeChecked();
+});
+
+it("says a change was not saved when the panel has closed by the time the server refuses", async () => {
+  const state = server([lead(1, "Ada", []), lead(2, "Ben", [])]);
+  const { user, panel, bar } = await openPanel(["Ada", "Ben"]);
+  let answer = () => {};
+  state.wait = new Promise<void>((resolve) => { answer = resolve; });
+  state.refuse = true;
+  await user.click(tick(panel, "Sam Patel"));
+  await waitFor(() => expect(row("Ada")).toHaveTextContent("Sam Patel"));
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog", { name: "Salespeople" })).not.toBeInTheDocument();
+  answer();
+  expect(await screen.findByRole("alert")).toHaveTextContent("The change was not saved. A lost lead can't be assigned.");
+  await waitFor(() => expect(row("Ada")).not.toHaveTextContent("Sam Patel"));
+  expect(bar).toHaveTextContent("2 Selected");
+});
+
+it("keeps the selected leads listed while the panel is open, and loads what changed once it closes", async () => {
+  const state = server([lead(1, "Ada", []), lead(2, "Ben", []), lead(3, "Cy", [])]);
+  const { user, panel, bar } = await openPanel(["Ada", "Ben"]);
+  await user.click(tick(panel, "Sam Patel"));
+  await within(panel).findByText("Saved to 2 leads");
+  // Another person's change, after which the list leaves Ada out.
+  const before = state.lists;
+  state.leads = state.leads.slice(1);
+  await queryClient.invalidateQueries({ queryKey: ["leads"] });
+  expect(state.lists).toBe(before);
+  expect(row("Ada")).toBeInTheDocument();
+  expect(bar).toHaveTextContent("2 Selected");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByText("Ada")).not.toBeInTheDocument());
+  expect(state.lists).toBe(before + 1);
 });
 
 it("searches the list, and lists someone who can no longer be a salesperson so they can be taken off", async () => {

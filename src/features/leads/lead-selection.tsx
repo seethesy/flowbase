@@ -22,10 +22,12 @@ const withPerson = (lead: Lead, person: SalespersonRef, add: boolean): Lead => {
 // to every selected lead and unticking takes them off, saved at once; everyone
 // else stays as they are on each lead. The table shows the change with the tick,
 // and both go back when the save is refused.
-export function SelectedSalespeople({ leads, people, onOpen, onClose }: {
+export function SelectedSalespeople({ leads, people, fail, onOpen, onClose }: {
   // The selected leads as the table shows them.
   leads: readonly Lead[];
   people: readonly SalespersonRef[];
+  // Says under the bar what the panel can't once it has closed.
+  fail: (message: string) => void;
   onOpen: () => void;
   // After the panel closes and its last save ends; `changed`: something was saved.
   onClose: (changed: boolean) => void;
@@ -34,6 +36,7 @@ export function SelectedSalespeople({ leads, people, onOpen, onClose }: {
   const [savedTo, setSavedTo] = useState(0);
   const [refused, setRefused] = useState("");
   const placeholder = useCopy("leads.selection.search-salespeople", "Search salespeople");
+  const notSaved = useCopy("leads.selection.not-saved", "The change was not saved. {reason}");
   // Someone on a selected lead who can no longer be a salesperson is listed too, to be taken off.
   const [had] = useState(() => leads.flatMap((lead) => lead.salespeople ?? []));
   const listed = [...new Map([...people, ...had].map((person) => [person.id, person])).values()];
@@ -42,8 +45,8 @@ export function SelectedSalespeople({ leads, people, onOpen, onClose }: {
 
   const saves = useRef<Promise<unknown>>(Promise.resolve());
   const changed = useRef(false);
-  const parent = useRef({ onOpen, onClose });
-  parent.current = { onOpen, onClose };
+  const parent = useRef({ fail, onOpen, onClose });
+  parent.current = { fail, onOpen, onClose };
   const open = useRef(false);
   useEffect(() => {
     open.current = true;
@@ -57,6 +60,7 @@ export function SelectedSalespeople({ leads, people, onOpen, onClose }: {
   const pick = async (person: SalespersonRef, add: boolean) => {
     const ids = leads.map((lead) => lead.id);
     setRefused("");
+    parent.current.fail("");
     try {
       await optimistic({
         queries: { queryKey: ["leads", "table"] },
@@ -76,8 +80,10 @@ export function SelectedSalespeople({ leads, people, onOpen, onClose }: {
       setSavedTo(ids.length);
       playSound("save");
     } catch (cause) {
+      const said = notSaved.replace("{reason}", (cause as Error).message);
       setSavedTo(0);
-      setRefused((cause as Error).message);
+      setRefused(said);
+      if (!open.current) parent.current.fail(said);
     }
   };
   // ↑ and ↓ move between the search box and the ticks.
@@ -112,7 +118,7 @@ export function SelectedSalespeople({ leads, people, onOpen, onClose }: {
         ? <T id="events.salespeople.no-match">No one by that name.</T>
         : <T id="events.salespeople.none">No one can be a salesperson yet.</T>}</p>}
       <footer>
-        <ErrorText message={refused && <T id="leads.selection.not-saved" values={{ reason: refused }}>{"The change was not saved. {reason}"}</T>} />
+        <ErrorText message={refused} />
         <span role="status">
           {!refused && (savedTo
             ? <span className="selected-salespeople__saved"><CircleCheck size={14} aria-hidden="true" /><Plural id="leads.selection.saved" count={savedTo} one="Saved to {count} lead" other="Saved to {count} leads" /></span>
