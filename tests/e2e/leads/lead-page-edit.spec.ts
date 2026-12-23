@@ -4,101 +4,80 @@ import { lead } from "../fixtures";
 import { browserDb, seedLeads } from "../database";
 import { choose } from "../dropdown";
 import { answerDialog } from "../dialog";
-import { cancelEditing, startEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
-import { cancelRecord, editRecord, saveRecord } from "../record-page";
-import { setDateTime } from "../time-input";
+import { setTime } from "../time-input";
+import { block, cancelRecord, editRecord, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
-// Working on a lead from its own page: the header's Edit turns the stored
-// fields of every lead card into inputs (calculated values stay text), Cancel
-// discards, Lost keeps its reason, a possible duplicate merges in, and a logged
+// Working on a lead from its own page: the header's Edit turns the title, the
+// At a glance fields and Details into inputs, Cancel discards, Lost keeps its reason, a possible duplicate merges in, and a logged
 // conversation with a follow-up makes the lead's task.
 const pageKey = "leads.detail";
 const card = (page: Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
+const title = (page: Page) => page.getByRole("textbox", { name: "Event Name", exact: true });
+const tile = (page: Page, key: string) => page.locator(`[data-glance="${key}"]`);
+// At a glance's fields, while the page is in Edit.
+const glanceInputs = (page: Page) => block(page, "at-a-glance");
 const leadStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
 
-test("the page's Edit changes a field in each lead card and keeps it after a reload", async ({ page }) => {
+test("the page's Edit changes the title, At a glance and Details, and keeps them after a reload", async ({ page }) => {
   const seeded = lead({ name: "Maya Ortiz", source: "Bark", budget: "$12,000", message: "Plated dinner." });
   await seedLeads([seeded]);
   await page.goto(`/#/leads/${seeded.id}`);
   await editRecord(page, pageKey);
-  // First response is calculated: text, no input.
-  const firstResponse = card(page, "Source").locator("[data-readonly]", { hasText: "First response" });
-  await expect(firstResponse).toBeVisible();
-  await expect(firstResponse.locator("input")).toHaveCount(0);
-
-  await card(page, "Inquiry").getByRole("textbox", { name: "Event name" }).fill("Ortiz anniversary");
+  await title(page).fill("Ortiz anniversary");
+  const glance = glanceInputs(page);
+  await glance.getByRole("textbox", { name: "Client Name" }).fill("Maya O. Ortiz");
+  await glance.getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
+  await glance.getByLabel("Date", { exact: true }).fill("2026-12-12");
+  await setTime(glance, "Start Time", "18:30");
+  await glance.getByRole("textbox", { name: "Address" }).fill("7 Synthetic Lane, Arlington, VA");
+  await choose(glance.getByRole("combobox", { name: "Source" }), { label: "Referral" });
+  await glance.getByRole("textbox", { name: "Source Link" }).fill("https://example.com/inquiry/7");
+  const details = card(page, "Details");
+  await details.getByRole("spinbutton", { name: "Guests" }).fill("75");
   // Any text.
-  await card(page, "Inquiry").getByRole("textbox", { name: "Budget" }).fill("$15–20k");
-  await card(page, "Inquiry").getByRole("textbox", { name: "Message" }).fill("Buffet for 60.");
-  await card(page, "Contact").getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
-  await choose(card(page, "Source").getByRole("combobox", { name: "Source" }), { label: "Referral" });
-  await choose(card(page, "Source").getByRole("combobox", { name: "Channel" }), { label: "Manual" });
-  await setDateTime(card(page, "Source"), "Received", "2026-10-05T09:30");
-  await card(page, "Source").getByRole("textbox", { name: "Source lead", exact: true }).fill("ref-7");
+  await details.getByRole("textbox", { name: "Budget" }).fill("$15–20k");
+  await choose(details.getByRole("combobox", { name: "Service Style" }), { label: "Buffet" });
+  await details.getByRole("textbox", { name: "Client Notes" }).fill("Buffet for 75.");
   await saveRecord(page, pageKey);
 
   await page.reload();
-  await expect(card(page, "Inquiry")).toContainText("Ortiz anniversary");
-  await expect(card(page, "Inquiry")).toContainText("$15–20k");
-  await expect(card(page, "Inquiry")).toContainText("Buffet for 60.");
-  await expect(card(page, "Contact")).toContainText("maya.o@example.com");
-  await expect(card(page, "Source")).toContainText("Referral");
-  await expect(card(page, "Source")).toContainText("Manual");
-  await expect(card(page, "Source")).toContainText("Oct 5, 2026");
-  await expect(card(page, "Source")).toContainText("ref-7");
-});
-
-// A lead from a site's email carries its link on the site.
-test("the Source card opens the lead on its site in a new tab, and shows nothing without a link", async ({ page, isMobile }) => {
-  test.skip(isMobile, "The editor is desktop.");
-  const linked = lead({ name: "Sam Example", source: "Bark", sourceLeadId: "7f3a9c21", sourceLeadUrl: "https://www.bark.com/sellers/leads/7f3a9c21/" });
-  const unlinked = lead({ name: "Casey Example", source: "Eventective", sourceLeadUrl: "" });
-  await seedLeads([linked, unlinked]);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/#/leads/${linked.id}`);
-  const open = card(page, "Source").getByRole("link", { name: "Open on Bark ↗" });
-  await expect(open).toHaveAttribute("href", "https://www.bark.com/sellers/leads/7f3a9c21/");
-  await expect(open).toHaveAttribute("target", "_blank");
-  await expect(card(page, "Source")).toContainText("7f3a9c21");
-  // With the editor open the link stays visible and nothing in the card crowds.
-  await startEditing(page);
-  await expect(card(page, "Source").getByText("Open on Bark ↗")).toBeVisible();
-  await expectNoCrowding(card(page, "Source").locator(".info-grid"));
-  await cancelEditing(page);
-
-  await page.goto(`/#/leads/${unlinked.id}`);
-  await expect(card(page, "Source")).toContainText("Eventective");
-  await expect(card(page, "Source").getByText(/Open on/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Ortiz anniversary", level: 1 })).toBeVisible();
+  await expect(tile(page, "name")).toContainText("Maya O. Ortiz");
+  await expect(tile(page, "name")).toContainText("maya.o@example.com");
+  await expect(tile(page, "eventDate")).toContainText("Dec 12, 2026");
+  await expect(tile(page, "eventDate")).toContainText("6:30 PM");
+  await expect(tile(page, "location")).toContainText("7 Synthetic Lane");
+  await expect(tile(page, "source").getByRole("link", { name: "Open in Referral" })).toHaveAttribute("href", "https://example.com/inquiry/7");
+  for (const value of ["75", "$15–20k", "Buffet", "Buffet for 75."]) await expect(details).toContainText(value);
 });
 
 test("Cancel on the lead page asks, then discards the changes", async ({ page }) => {
-  const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
+  const seeded = lead({ name: "Maya Ortiz", source: "Bark", eventName: "Ortiz wedding" });
   await seedLeads([seeded]);
   await page.goto(`/#/leads/${seeded.id}`);
   await editRecord(page, pageKey);
-  await card(page, "Contact").getByRole("textbox", { name: "Name", exact: true }).fill("Someone else");
-  await choose(card(page, "Source").getByRole("combobox", { name: "Channel" }), { label: "Import" });
+  await glanceInputs(page).getByRole("textbox", { name: "Client Name" }).fill("Someone else");
+  await title(page).fill("Another party");
   await cancelRecord(page, pageKey);
   await answerDialog(page, "Discard");
-  await expect(card(page, "Contact")).toContainText("Maya Ortiz");
+  await expect(tile(page, "name")).toContainText("Maya Ortiz");
   await expect(page.getByText("Someone else")).toHaveCount(0);
   await page.reload();
-  await expect(card(page, "Source")).toContainText("Webhook");
-  await expect(card(page, "Contact")).toContainText("Maya Ortiz");
+  await expect(page.getByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeVisible();
+  await expect(tile(page, "name")).toContainText("Maya Ortiz");
 });
 
-test("a saved edit stays as the status moves, and Lost keeps its reason on the Source card", async ({ page }) => {
+test("a saved edit stays as the status moves, and Lost keeps its reason in History", async ({ page }) => {
   const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
   await seedLeads([seeded]);
   await page.goto(`/#/leads/${seeded.id}`);
   await expect(page.getByRole("heading", { name: "Maya Ortiz", level: 1 })).toBeVisible();
   await editRecord(page, pageKey);
-  await card(page, "Contact").getByRole("textbox", { name: "Phone" }).fill("2025550199");
+  await glanceInputs(page).getByRole("textbox", { name: "Phone" }).fill("2025550199");
   await saveRecord(page, pageKey);
-  await expect(card(page, "Contact")).toContainText("(202) 555-0199");
+  await expect(tile(page, "name")).toContainText("(202) 555-0199");
   await choose(leadStatus(page), { label: "Pitching" });
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
   await choose(leadStatus(page), { label: "Lost" });
@@ -107,8 +86,9 @@ test("a saved edit stays as the status moves, and Lost keeps its reason on the S
   await lost.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked another caterer");
   await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "lost");
-  await expect(card(page, "Source")).toContainText("Booked another caterer");
-  await expect(card(page, "Contact")).toContainText("(202) 555-0199");
+  await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
+  await expect(card(page, "History")).toContainText("Booked another caterer");
+  await expect(tile(page, "name")).toContainText("(202) 555-0199");
 });
 
 test("a possible duplicate can be merged from the lead page", async ({ page }) => {
@@ -122,9 +102,8 @@ test("a possible duplicate can be merged from the lead page", async ({ page }) =
   await duplicates.getByRole("button", { name: "Merge into this lead" }).click();
   await expect(page.getByRole("heading", { name: "Possible duplicates", exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`#/leads/${bark.id}$`));
-  const links = page.getByRole("list", { name: "Source links" });
-  await expect(links.getByText("bark-77")).toBeVisible();
-  await expect(links.getByText("tt-88")).toBeVisible();
+  const [merged] = await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, thumbtack.id)));
+  expect(merged.mergedIntoLeadId).toBe(bark.id);
 });
 
 test("logging a call with a follow-up shows it in the lead's log and makes the lead's task", async ({ page }) => {

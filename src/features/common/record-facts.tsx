@@ -107,7 +107,7 @@ export function useRecordFacts({ event, lead, clientId, loading = false }: {
     date: event
       ? dateFact({ date: event.dateTbd ? null : event.date, startTime: event.startTime, endTime: event.endTime })
       : dateFact({ date: lead?.eventDate, startTime: lead?.eventTime, endTime: lead?.eventEndTime, empty }),
-    venue: venueFact({ venue: event ? event.venue : leadVenue, address: event ? event.address : lead?.location, empty }),
+    venue: venueFact({ venue: event ? event.venue : leadVenue, address: event ? event.address : lead?.location || leadVenue?.address, empty }),
     guests: { value: (event ? event.guestCount : lead?.guestCount) ?? empty },
   };
 }

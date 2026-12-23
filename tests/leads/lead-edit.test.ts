@@ -39,35 +39,46 @@ const lead: Lead = {
   updatedAt: "2026-10-20T14:30:00.000Z",
 };
 
-describe("lead cards Edit mode", () => {
-  it("starts from the stored values, times in New York", () => {
+describe("the lead page's Edit mode", () => {
+  it("starts from the stored values", () => {
     expect(leadDraft(lead)).toMatchObject({
-      received: "2026-10-20T10:30",
       budget: "$12,000",
-      channel: "webhook",
-      lostReason: "Went elsewhere",
-      // The inquiry.
+      sourceLeadUrl: "https://bark.example/leads/1001",
+      foodServiceStyle: "",
+      venueId: "",
       eventName: "Ortiz wedding",
       eventType: "Wedding",
       eventDate: "2026-11-14",
       eventTime: "",
+      eventEndTime: "",
       guestCount: "80",
       location: "Brooklyn, NY",
     });
   });
 
-  it("sends the inquiry's fields; an emptied date, time or count clears it", () => {
+  it("sends the event's details; an emptied date, time or count clears it", () => {
     const before = leadDraft({ ...lead, eventTime: "17:30" });
-    const changes = leadChanges(before, { ...before, eventName: " Ortiz gala ", eventType: "Gala", eventDate: "2026-12-01", eventTime: "18:00", guestCount: "120", location: " Queens " }, lead.status);
+    const changes = leadChanges(before, { ...before, eventName: " Ortiz gala ", eventType: "Gala", eventDate: "2026-12-01", eventTime: "18:00", guestCount: "120", location: " Queens " });
     expect(changes).toEqual({ eventName: "Ortiz gala", eventType: "Gala", eventDate: "2026-12-01", eventTime: "18:00", guestCount: 120, location: "Queens" });
     expect(leadUpdateSchema.safeParse(changes).success).toBe(true);
-    const cleared = leadChanges(before, { ...before, eventDate: "", eventTime: "", guestCount: "" }, lead.status);
+    const cleared = leadChanges(before, { ...before, eventDate: "", eventTime: "", guestCount: "" });
     expect(cleared).toEqual({ eventDate: null, eventTime: null, guestCount: null });
     expect(leadUpdateSchema.safeParse(cleared).success).toBe(true);
   });
 
+  it("clears the end time with the start time, and sends a venue, its address and the service style", () => {
+    const venueId = "f0000000-0000-4000-8000-000000000001";
+    const before = leadDraft({ ...lead, eventTime: "17:30", eventEndTime: "22:00" });
+    expect(leadChanges(before, { ...before, eventTime: "" })).toEqual({ eventTime: null, eventEndTime: null });
+    expect(leadChanges(before, { ...before, eventEndTime: "23:00" })).toEqual({ eventEndTime: "23:00" });
+    const changes = leadChanges(before, { ...before, venueId, location: "1 Example Street", foodServiceStyle: "Plated" });
+    expect(changes).toEqual({ venueId, location: "1 Example Street", foodServiceStyle: "Plated" });
+    expect(leadUpdateSchema.safeParse(changes).success).toBe(true);
+    expect(leadChanges({ ...before, venueId }, { ...before, venueId: "" })).toEqual({ venueId: null });
+  });
+
   it("sends nothing when nothing changed", () => {
-    expect(leadChanges(leadDraft(lead), leadDraft(lead), lead.status)).toEqual({});
+    expect(leadChanges(leadDraft(lead), leadDraft(lead))).toEqual({});
   });
 
   it("sends each changed field in the API's shape, and the API accepts them", () => {
@@ -78,24 +89,16 @@ describe("lead cards Edit mode", () => {
       budget: " $3–5k ",
       message: "Buffet now.",
       source: "Referral",
-      channel: "manual" as const,
-      received: "2026-10-19T09:00",
-      sourceLeadId: "bark-2002",
       sourceLeadUrl: "https://bark.example/leads/2002",
-      lostReason: "Budget",
     };
-    const changes = leadChanges(before, after, lead.status);
+    const changes = leadChanges(before, after);
     expect(changes).toEqual({
       name: "Maya O.",
       // The budget as typed (trimmed).
       budget: "$3–5k",
       message: "Buffet now.",
       source: "Referral",
-      channel: "manual",
-      receivedAt: "2026-10-19T13:00:00.000Z",
-      sourceLeadId: "bark-2002",
       sourceLeadUrl: "https://bark.example/leads/2002",
-      lostReason: "Budget",
     });
     expect(leadUpdateSchema.safeParse(changes).success).toBe(true);
   });
@@ -105,12 +108,6 @@ describe("lead cards Edit mode", () => {
     expect(leadUpdateSchema.safeParse({ budget: "" }).success).toBe(true);
     expect(leadUpdateSchema.safeParse({ budget: "x".repeat(201) }).success).toBe(false);
     expect(leadUpdateSchema.safeParse({ budgetCents: 100 }).success).toBe(false);
-  });
-
-  it("leaves the lost reason to the status move when the record isn't Lost", () => {
-    const open = { ...lead, status: "pitching" as const, lostReason: "" };
-    const after = { ...leadDraft(open), lostReason: "Budget" };
-    expect(leadChanges(leadDraft(open), after, open.status)).toEqual({});
   });
 
   it("refuses calculated values and unknown fields", () => {

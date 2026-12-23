@@ -1,56 +1,55 @@
 import { fieldAvailable } from "../../../shared/field-availability";
 import { Allowed, usePermissions } from "../../app/permissions";
-import { DateTimeInput } from "../../components/shared/time-input";
-import { formatPhone } from "../../../shared/phone";
+import { useResource } from "../../app/useResource";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { TriangleAlert } from "lucide-react";
 import {
-  assignedElsewhereMessage,
   BUDGET_MAX,
   defaultLeadSources,
-  socialLeadSources,
-  leadChannelLabels,
-  leadChannelSchema,
+  isOpenLeadStatus,
   leadDuplicateReasonLabels,
   leadEventTypeOptions,
   type Lead,
-  type LeadChannel,
 } from "../../../shared/leads";
-import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
+import { allPages, venuesApi } from "../../services/core";
 import { leadsApi } from "../../services/leads";
 import { useBusinessSettings } from "../../services/settings";
 import { TimeInput } from "../../components/shared/time-input";
-import { handleLabel } from "../../../shared/influencers";
-import { Button, Section, InfoItem, ErrorText, FormField, RecordBubble } from "../../components/shared";
+import { Button, Section, InfoItem, FormField, RecordBubble } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { useListLabels } from "../common/list-fields";
+import { ListSelect, useListLabels } from "../common/list-fields";
+import { notSet } from "../common/record-facts";
 import { SummaryLine } from "./lead-inbox";
-import { businessDate, duration } from "./lead-shared";
 import { leadChanges, leadDraft, type LeadDraft } from "./lead-edit";
-import { SalespeopleNames, SalespeoplePicker } from "../events/event-salesperson";
+import { SalespeoplePicker } from "../events/event-salesperson";
 import { RecordWarnings } from "../events/record-warnings";
 import { T, LabelT } from "../../app/copy";
-import { LeadSourceBubble, originLabel } from "./lead-source-bubble";
 import "./leads.css";
 
-// The lead page's cards: what the person asked for (the inquiry), who they
-// are, where the inquiry came from, possible duplicates (with Merge), the
-// salespeople and its source payload. The status is the page's status.
+// The lead page's cards: Details (what the person asked for), possible
+// duplicates (with Merge) and its source payload; and, while editing, the
+// inputs for what At a glance shows. The status is the page's status.
 
 // The lead cards, for a page to place in its grid. Null until the lead has
 // loaded; a card with nothing to show (no duplicates, no source payload) is
 // null. The cards have no Edit button of their own; the page's Edit
 // (pageEditing) turns their fields into inputs, and the page's Save calls
 // edit.save. warnings is the lead's warning badge, for beside the page title.
+// glanceInputs takes At a glance's place while editing, else null; assign saves
+// the lead's salespeople at once.
 export type LeadCards = {
   duplicates: ReactNode | null;
-  inquiry: ReactNode;
-  contact: ReactNode;
-  source: ReactNode;
-  assignment: ReactNode;
+  details: ReactNode;
+  glanceInputs: ReactNode | null;
   payload: ReactNode | null;
   warnings: ReactNode | null;
+  // A failed save, assignment or merge.
+  error: string;
+  assign: (ids: string[]) => void;
+  assigning: boolean;
+  // The page's draft while editing (its title is the lead's Event Name).
+  draft: LeadDraft | null;
+  set: <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) => void;
   edit: { dirty: boolean; save: () => Promise<void> };
 };
 export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing = false }: {
@@ -68,6 +67,10 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
   const [assigning, setAssigning] = useState(false);
   const [draft, setDraft] = useState<LeadDraft | null>(null);
   const listedSources = useListLabels("lead_source");
+  const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), {
+    reference: true,
+    enabled: draft !== null && permissions.can("venues.read"),
+  });
   const canUpdate = permissions.can("leads.update");
   // The page's Edit opens and closes the lead's draft.
   const wantDraft = pageEditing && canUpdate && Boolean(l);
@@ -83,15 +86,22 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
   const dirty = editing && JSON.stringify(draft) !== JSON.stringify(original);
   const set = <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
-  const field = (key: "name" | "email" | "phone" | "sourceLeadId" | "socialHandle" | "eventName" | "location", label: string, type = "text") => (
+  const field = (key: "name" | "email" | "phone" | "location", label: string, type = "text") => (
     <input aria-label={label} type={type} value={draft?.[key] ?? ""} onChange={(event) => set(key, event.target.value)} />
   );
   // Contact details the viewer may not see come back empty (null): not editable.
   const contactHidden = (l.email as string | null) === null || (l.phone as string | null) === null;
+  const saved = onSaved;
+  const budgetHidden = (l.budget as string | null) === null;
+  const assigns = permissions.can("leads.assign") && isOpenLeadStatus(l.status) && !l.archivedAt;
+  const assign = (ids: string[]) => {
+    setAssigning(true);
+    setError("");
+    void leadsApi.assign(l.id, ids).then(saved, (cause: Error) => setError(cause.message)).finally(() => setAssigning(false));
+  };
   // Fields the Admin made unavailable for leads don't show and have no input.
   const avail = (key: string) => fieldAvailable("leads", key);
   const sources = [...new Set([...(listedSources.length ? listedSources : defaultLeadSources), l.source, ...(draft ? [draft.source] : [])])];
-  const saved = onSaved;
   const eventTypes = leadEventTypeOptions(eventTypeList, draft?.eventType ?? l.eventType);
   // Saves what changed; the page's Save calls it and leaves Edit only when it
   // succeeds (a failure shows here and is thrown back to the page).
@@ -100,7 +110,7 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
     setBusy(true);
     setError("");
     try {
-      const changes = leadChanges(original, draft, l.status);
+      const changes = leadChanges(original, draft);
       if (Object.keys(changes).length) saved(await leadsApi.update(l.id, changes));
     } catch (cause) {
       setError((cause as Error).message);
@@ -128,6 +138,7 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
   return {
       warnings: <RecordWarnings lead={l} onChanged={saved} />,
       edit: { dirty, save: saveEditing },
+      error, assign, assigning, draft, set,
       duplicates: duplicates.length === 0 ? null : (
           <Section title={<T id="lead-detail.lead-detail.possible-duplicates">Possible duplicates</T>}>
             <ul className="duplicate-list">
@@ -177,154 +188,61 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing
             </ul>
           </Section>
       ),
-      inquiry: (
-        <Section title={<T id="lead-detail.inquiry.title">Inquiry</T>}>
-          {/* A failed save shows here and keeps Edit open. */}
-          <ErrorText message={error} />
+      glanceInputs: !editing ? null : (
+        <Section title={<T id="lead-detail.glance-edit.title">Client, Date, Venue and Source</T>}>
           <div className="info-grid">
-            {avail("eventName") && <InfoItem label={<T id="lead-detail.inquiry.event-name">Event name</T>} editing={editing} input={field("eventName", "Event name")}>{l.eventName || "—"}</InfoItem>}
-            {/* Picked from the Event types list only; nothing is typed. */}
-            {avail("eventType") && <InfoItem label={<T id="lead-detail.inquiry.event-type">Event type</T>} editing={editing}
-              input={<Dropdown aria-label="Event type" variant="field" value={draft?.eventType ?? ""}
-                options={[{ value: "", label: <T id="lead-detail.inquiry.event-type-none">Not set</T>, text: "Not set" },
-                  ...eventTypes.map((type) => ({ value: type, label: type, text: type }))]}
-                onValueChange={(value) => set("eventType", value)} />}>{l.eventType || "—"}</InfoItem>}
-            {avail("eventDate") && <InfoItem label={<T id="lead-detail.inquiry.requested-date">Requested date</T>} editing={editing}
-              input={<input aria-label="Requested date" type="date" value={draft?.eventDate ?? ""} onChange={(event) => set("eventDate", event.target.value)} />}>
-              {l.eventDate ? formatBusinessDate(l.eventDate) : "—"}</InfoItem>}
-            <InfoItem label={<T id="lead-detail.inquiry.start-time">Start time</T>} editing={editing}
-              input={<TimeInput aria-label="Start time" value={draft?.eventTime ?? ""} onChange={(event) => set("eventTime", event.target.value)} />}>
-              {l.eventTime ? formatBusinessTime(l.eventTime) : "—"}</InfoItem>
-            {avail("guestCount") && <InfoItem label={<T id="lead-detail.inquiry.guests">Guests</T>} editing={editing}
-              input={<input aria-label="Guests" type="number" min={0} value={draft?.guestCount ?? ""} onChange={(event) => set("guestCount", event.target.value)} />}>
-              {l.guestCount ?? "—"}</InfoItem>}
-            {avail("location") && <InfoItem label={<T id="lead-detail.inquiry.location">Location</T>} editing={editing} input={field("location", "Location")}>{l.location || "—"}</InfoItem>}
-            {avail("budget") && <InfoItem label={<T id="lead-detail.lead-detail.budget">Budget</T>} editing={editing}
-              input={<input aria-label="Budget" maxLength={BUDGET_MAX} value={draft?.budget ?? ""} onChange={(event) => set("budget", event.target.value)} />}>{l.budget || "—"}</InfoItem>}
-            {avail("message") && <InfoItem wide label={<T id="lead-detail.lead-detail.message">Message</T>} editing={editing}
-              input={<textarea aria-label="Message" rows={4} value={draft?.message ?? ""} onChange={(event) => set("message", event.target.value)} />}>
-              {l.message || <T id="lead-detail.lead-detail.no-message">No message.</T>}</InfoItem>}
+            <InfoItem label={<T id="lead-detail.glance-edit.name">Client Name</T>} editing input={field("name", "Client Name")}>{l.name || notSet}</InfoItem>
+            {avail("phone") && !contactHidden && <InfoItem label={<T id="lead-detail.glance-edit.phone">Phone</T>} editing input={field("phone", "Phone", "tel")}>{l.phone}</InfoItem>}
+            {avail("email") && !contactHidden && <InfoItem label={<T id="lead-detail.glance-edit.email">Email</T>} editing input={field("email", "Email", "email")}>{l.email}</InfoItem>}
+            {avail("eventDate") && <InfoItem label={<T id="lead-detail.glance-edit.date">Date</T>} editing
+              input={<input aria-label="Date" type="date" value={draft.eventDate} onChange={(event) => set("eventDate", event.target.value)} />}>{l.eventDate}</InfoItem>}
+            <InfoItem label={<T id="lead-detail.glance-edit.start-time">Start Time</T>} editing
+              input={<TimeInput aria-label="Start Time" value={draft.eventTime} onChange={(event) => set("eventTime", event.target.value)} />}>{l.eventTime}</InfoItem>
+            <InfoItem label={<T id="lead-detail.glance-edit.end-time">End Time</T>} editing
+              input={<TimeInput aria-label="End Time" value={draft.eventEndTime} onChange={(event) => set("eventEndTime", event.target.value)} />}>{l.eventEndTime}</InfoItem>
+            {permissions.can("venues.read") && <InfoItem label={<T id="lead-detail.glance-edit.venue">Venue</T>} editing
+              input={<Dropdown aria-label="Venue" variant="field" searchable value={draft.venueId}
+                options={[{ value: "", label: <T id="lead-detail.glance-edit.no-venue">No venue (use an address)</T>, text: "No venue" },
+                  ...(venues.data ?? []).map((venue) => ({ value: venue.id, label: venue.name, text: venue.name }))]}
+                onValueChange={(value) => set("venueId", value)} />}>{l.venueId}</InfoItem>}
+            {avail("location") && <InfoItem label={<T id="lead-detail.glance-edit.address">Address</T>} editing input={field("location", "Address")}>{l.location}</InfoItem>}
+            {avail("source") && <InfoItem label={<T id="lead-detail.glance-edit.source">Source</T>} editing
+              input={<Dropdown aria-label="Source" variant="field" value={draft.source}
+                options={sources.map((value) => ({ value, label: value }))} onValueChange={(value) => set("source", value)} />}>{l.source}</InfoItem>}
+            <InfoItem label={<T id="lead-detail.glance-edit.source-link">Source Link</T>} editing
+              input={<input aria-label="Source Link" type="url" value={draft.sourceLeadUrl} onChange={(event) => set("sourceLeadUrl", event.target.value)} />}>{l.sourceLeadUrl}</InfoItem>
           </div>
-        </Section>
-      ),
-      contact: (
-        <>
-        <Section title={<T id="lead-detail.lead-detail.contact">Contact</T>}>
-          {l.assignedElsewhere && (
-            <p role="note" className="demo-callout">
-              <TriangleAlert size={14} /> {assignedElsewhereMessage}
-            </p>
-          )}
-          {/* Warnings show beside the page title. */}
-          {l.purchased && <p><span className="badge neutral"><T id="lead-detail.lead-detail.purchased">Purchased</T></span></p>}
-          <div className="info-grid">
-            <InfoItem label={<T id="lead-detail.lead-detail.name">Name</T>} editing={editing} input={field("name", "Name")}>{l.name || "—"}</InfoItem>
-            {avail("email") && <InfoItem label={<T id="lead-detail.lead-detail.email">Email</T>} editing={editing} input={contactHidden ? undefined : field("email", "Email", "email")}>{l.email || "—"}</InfoItem>}
-            {avail("phone") && <InfoItem label={<T id="lead-detail.lead-detail.phone">Phone</T>} editing={editing} input={contactHidden ? undefined : field("phone", "Phone", "tel")}>{formatPhone(l.phone) || "—"}</InfoItem>}
-          </div>
-        </Section>
-        </>
-      ),
-      source: (
-        <>
-        <Section title={<T id="lead-detail.lead-detail.source-card">Source</T>}>
-          <div className="info-grid">
-            {avail("source") && <InfoItem label={<T id="lead-detail.lead-detail.source">Source</T>} editing={editing}
-              input={<Dropdown aria-label="Source" variant="field" value={draft?.source ?? l.source}
-                options={sources.map((value) => ({ value, label: value }))} onValueChange={(value) => set("source", value)} />}>{originLabel(l.source, l.channel) ? <LeadSourceBubble source={l.source} channel={l.channel} /> : l.source}</InfoItem>}
-            {/* a social lead's handle, under its source. */}
-            {(socialLeadSources as readonly string[]).includes(draft?.source ?? l.source) && (
-              <InfoItem label={<T id="lead-detail.lead-detail.social-handle">Handle</T>} editing={editing} input={field("socialHandle", "Handle")}>
-                {l.socialHandle ? handleLabel(l.socialHandle) : "—"}
-              </InfoItem>
-            )}
-            {avail("channel") && <InfoItem label={<T id="lead-detail.lead-detail.channel">Channel</T>} editing={editing}
-              input={<Dropdown aria-label="Channel" variant="field" value={draft?.channel ?? l.channel}
-                options={leadChannelSchema.options.map((value) => ({
-                  value,
-                  label: <LabelT id="labels.lead-channel" value={value}>{leadChannelLabels[value]}</LabelT>,
-                  text: leadChannelLabels[value],
-                }))}
-                onValueChange={(value) => set("channel", value as LeadChannel)} />}>
-              <LabelT id="labels.lead-channel" value={l.channel}>{leadChannelLabels[l.channel]}</LabelT>
-            </InfoItem>}
-            {avail("receivedAt") && <InfoItem label={<T id="lead-detail.lead-detail.received">Received</T>} editing={editing}
-              input={<DateTimeInput aria-label="Received" value={draft?.received ?? ""} onChange={(event) => set("received", event.target.value)} />}>
-              {businessDate(l.receivedAt)}
-            </InfoItem>}
-            {/* Calculated from Received and the first move off Inquiry: never an input. */}
-            {avail("firstRespondedAt") && <InfoItem label={<T id="lead-detail.lead-detail.first-response">First response</T>} editing={editing}>
-              {l.firstResponseSeconds === null ? <T id="lead-detail.lead-detail.not-yet">Not yet</T> : duration(l.firstResponseSeconds)}
-            </InfoItem>}
-            <InfoItem label={<T id="lead-detail.lead-detail.source-lead">Source lead</T>} editing={editing} input={field("sourceLeadId", "Source lead")}>
-              {l.sourceLeadId || "—"}
-            </InfoItem>
-            {/* one click to the lead on its site, to reply there. */}
-            {!editing && l.sourceLeadUrl && (
-              <InfoItem label={<T id="lead-detail.lead-detail.on-site">On the site</T>}>
-                <a href={l.sourceLeadUrl} target="_blank" rel="noreferrer">
-                  <T id="lead-detail.lead-detail.open-on-site" values={{ source: l.source }}>{"Open on {source} ↗"}</T>
-                </a>
-              </InfoItem>
-            )}
-            {editing && <InfoItem label={<T id="lead-detail.lead-detail.source-lead-link">Source lead link</T>} editing
-              input={<input aria-label="Source lead link" type="url" value={draft?.sourceLeadUrl ?? ""} onChange={(event) => set("sourceLeadUrl", event.target.value)} />}>
-              {l.sourceLeadUrl || "—"}
-            </InfoItem>}
-            {l.status === "lost" && avail("lostReason") && (
-              <InfoItem wide label={<T id="lead-detail.lead-detail.lost-reason-2">Lost reason</T>} editing={editing}
-                input={<textarea aria-label="Lost reason" rows={2} value={draft?.lostReason ?? ""} onChange={(event) => set("lostReason", event.target.value)} />}>
-                {l.lostReason}
-              </InfoItem>
-            )}
-          </div>
-          {(l.sourceLinks?.length ?? 0) > 1 && (
-            <>
-              <h3><T id="lead-detail.lead-detail.source-links">Source links</T></h3>
-              <ul aria-label="Source links">
-                {l.sourceLinks!.map((link) => (
-                  <li key={link.leadId}>
-                    {link.source} · <LabelT id="labels.lead-channel" value={link.channel}>{leadChannelLabels[link.channel]}</LabelT> ·{" "}
-                    {link.sourceLeadUrl ? (
-                      <a href={link.sourceLeadUrl} target="_blank" rel="noreferrer">
-                        {link.sourceLeadId || <T id="lead-detail.lead-detail.open-on-source">Open on source</T>}
-                      </a>
-                    ) : (
-                      link.sourceLeadId || "—"
-                    )}{" "}
-                    <small>
-                      {link.mergedAt
-                        ? <T id="lead-detail.lead-detail.merged-by" values={{ businessDate: businessDate(link.mergedAt), value: link.mergedBy ?? "—" }}>{"merged {businessDate} by {value}"}</T>
-                        : <T id="lead-detail.lead-detail.received-2" values={{ businessDate: businessDate(link.receivedAt) }}>{"received {businessDate}"}</T>}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Section>
-        </>
-      ),
-      assignment: (
-        <>
-        <Section title={<T id="lead-detail.lead-detail.assignment">Salesperson</T>}>
-          {/* the people's names as bubbles, never their ids; each change
-              in the Salespeople picker saves at once. */}
-          <p className="lead-salesperson">
-            <T id="lead-detail.lead-detail.salespeople">{"Salespeople: "}</T>
-            <SalespeopleNames people={l.salespeople} />
-          </p>
-          <Allowed action="leads.assign">
-            <FormField label={<T id="lead-detail.lead-detail.assign-to">Assign to</T>}>
-              <SalespeoplePicker value={(l.salespeople ?? []).map((person) => person.id)} disabled={assigning}
-                onChange={(ids) => {
-                  setAssigning(true); setError("");
-                  void leadsApi.assign(l.id, ids).then(saved, (cause: Error) => setError(cause.message)).finally(() => setAssigning(false));
-                }} />
+          {l.clientId && <p className="muted"><T id="lead-detail.glance-edit.client-record">This lead has a client record: At a glance shows the phone and email from that record, not the ones here.</T></p>}
+          {assigns && (
+            <FormField label={<T id="lead-detail.glance-edit.salespeople">Salespeople, saved as you change them</T>}>
+              <SalespeoplePicker value={(l.salespeople ?? []).map((person) => person.id)} disabled={assigning} onChange={assign} />
             </FormField>
-          </Allowed>
+          )}
         </Section>
-        </>
+      ),
+      details: (
+        <Section title={<T id="lead-detail.details.title">Details</T>}>
+          <div className="info-grid lead-details-grid">
+            {avail("guestCount") && <InfoItem label={<T id="lead-detail.details.guests">Guests</T>} editing={editing}
+              input={<input aria-label="Guests" type="number" min={0} value={draft?.guestCount ?? ""} onChange={(event) => set("guestCount", event.target.value)} />}>
+              {l.guestCount ?? notSet}</InfoItem>}
+            {avail("budget") && !budgetHidden && <InfoItem label={<T id="lead-detail.details.budget">Budget</T>} editing={editing}
+              input={<input aria-label="Budget" maxLength={BUDGET_MAX} value={draft?.budget ?? ""} onChange={(event) => set("budget", event.target.value)} />}>{l.budget || notSet}</InfoItem>}
+            {/* Picked from the Event types list only; nothing is typed. */}
+            {avail("eventType") && <InfoItem label={<T id="lead-detail.details.event-type">Event Type</T>} editing={editing}
+              input={<Dropdown aria-label="Event Type" variant="field" value={draft?.eventType ?? ""}
+                options={[{ value: "", label: <T id="lead-detail.details.event-type-none">Not set</T>, text: "Not set" },
+                  ...eventTypes.map((type) => ({ value: type, label: type, text: type }))]}
+                onValueChange={(value) => set("eventType", value)} />}>{l.eventType || notSet}</InfoItem>}
+            {/* The event's Food service style; the event's own once there is one. */}
+            {avail("foodServiceStyle") && <InfoItem label={<T id="lead-detail.details.service-style">Service Style</T>} editing={editing}
+              input={<ListSelect label="Service Style" list="food_service_style" value={draft?.foodServiceStyle ?? ""} onChange={(value) => set("foodServiceStyle", value)} />}>
+              {l.foodServiceStyle || notSet}</InfoItem>}
+            {avail("message") && <InfoItem wide label={<T id="lead-detail.details.client-notes">Client Notes</T>} editing={editing}
+              input={<textarea aria-label="Client Notes" rows={4} value={draft?.message ?? ""} onChange={(event) => set("message", event.target.value)} />}>
+              {l.message ? <span className="lead-client-notes">{l.message}</span> : notSet}</InfoItem>}
+          </div>
+        </Section>
       ),
       payload: l.rawPayload === null || l.rawPayload === undefined ? null : (
           <Section title={<T id="lead-detail.lead-detail.raw-payload">Source payload</T>}>

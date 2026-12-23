@@ -191,7 +191,7 @@ test("picking Confirmed on a Pending event moves it, and its lead to Closed", as
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
-  await expect(page.getByRole("note", { name: "The lead's event" }).locator(".status-pill")).toHaveText("Confirmed");
+  await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
 test("a Canceled event with a lead says why, with Open lead, and its status can be set back", async ({ page }) => {
@@ -209,7 +209,8 @@ test("a Canceled event with a lead says why, with Open lead, and its status can 
   await page.goto(`/#/events/${fallGala().id}`);
   await note.getByRole("link", { name: "Open lead" }).click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
-  await expect(page.getByRole("note", { name: "The lead's event" })).toContainText("Event canceled");
+  // The lead leads back to its event, canceled or not.
+  await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
 test("an event page with a saved layout that placed the old Contact card still opens, without that card", async ({ page }) => {

@@ -88,17 +88,15 @@ databaseTest("a Salesperson sees their salesperson read-only in Edit", async ({ 
   await expect(eventBasics(page)).toContainText("Jordan Ellis");
 });
 
-test("the lead page's Salesperson card names the salesperson and assigns with the picker", async ({ page }) => {
+test("the lead page's Salesperson chips name the salesperson and add one at once", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await nameSalesperson();
   await page.goto(`/#/leads/${maya.id}`);
-  const section = page.locator("section", { has: page.getByRole("heading", { name: "Salesperson", exact: true }) }).first();
-  await expect(section.locator(".lead-salesperson")).toContainText("Unassigned");
-  await pickSalespeople(section, ["Jordan Ellis"]);
-  await expect(section.locator(".lead-salesperson")).toContainText("Jordan Ellis");
-  await expect(section).not.toContainText(salesperson.id);
-  await expect(section.getByText("Assign to (user ID)")).toHaveCount(0);
+  const field = page.locator('[data-glance="salespeople"]');
+  await choose(field.getByRole("combobox", { name: "Add salesperson" }), { label: "Jordan Ellis" });
+  await expect(field.getByRole("link", { name: "Jordan Ellis" })).toBeVisible();
+  await expect(field).not.toContainText(salesperson.id);
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].assignedSalespersonId).toBe(salesperson.id);
 });
 

@@ -123,9 +123,11 @@ export function useTrailState(): () => { navigationTrail: TrailEntry[] } {
   return () => ({ navigationTrail: fromHere() });
 }
 
-export function TrailBackLink({ to, children, actions, className = "back-link" }: { to: string; children: ReactNode; actions?: ReactNode; className?: string }) {
+// The page's back link: the page they came from, else `to`. `fixed` always leads
+// to `to`: a lead's event, which has no other link on the lead's page.
+export function TrailBackLink({ to, children, actions, className = "back-link", fixed = false }: { to: string; children: ReactNode; actions?: ReactNode; className?: string; fixed?: boolean }) {
   const trail = useNavigationTrail();
-  const previous = trail.at(-1);
+  const previous = fixed ? undefined : trail.at(-1);
   // The back arrow's row also holds the fold-all control, at its right end.
   return <div className="page-top-row">
     <Link className={className} to={previous?.to ?? to}>{previous ? `← ${previous.label}` : children}</Link>

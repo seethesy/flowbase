@@ -3,8 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
-import { eq } from "drizzle-orm";
-import { invoices, leads, proposals } from "../../../worker/db/schema";
+import { invoices, proposals } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -292,20 +291,17 @@ test("a record page's breadcrumb is the same from its list and from a link on an
 test("after opening an event from its lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  // A Pending event and the lead it was made from, the lead under its own name.
+  // A Pending event and the lead it was made from: one name for both.
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   const leadId = leadIdOf(fallGala().id);
-  const leadName = "Synthetic Ada Park";
-  await browserDb((db) => db.update(leads).set({ name: leadName }).where(eq(leads.id, leadId)));
   await page.goto(`/#/leads/${leadId}`);
-  await expect(page.getByRole("heading", { name: leadName, level: 1 })).toBeVisible();
-  // The lead's page names its event; Open event goes to the event page.
-  await page.locator(".lead-event-banner").getByRole("link", { name: "Open event" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  // The lead page's back link leads to its event.
   const back = page.locator("#main-content .back-link").first();
-  await expect(back).toHaveText(new RegExp(`^← ${leadName}`));
-  // The breadcrumb still says where the event lives.
-  await expect(crumbsOf(page)).not.toContainText(leadName);
+  await expect(back).toHaveText("← Fall gala");
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
+  await expect(back).toHaveText(/^← Fall gala/);
   await back.click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadId}$`));
 });

@@ -152,7 +152,7 @@ describe("live-edit editability coverage", () => {
   });
 
   it("makes the record pages' cards cards of parts", () => {
-    for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/history", "events.detail/lead", "leads.detail/salesperson",
+    for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/history", "events.detail/lead", "leads.detail/details",
       "events.activity/history", "clients.detail/files", "venues.detail/floor-plans", "staff.detail/staff-notes", "tasks.detail/notes",
       "sops.detail/procedure", "recipes.detail/method", "inventory.detail/photos", "proposals.detail/document", "proposals.editor/document",
       "notes.doc/note", "notes.list/notes-list", "documents.overview/pinned-note", "staffing.schedule/pinned-note",

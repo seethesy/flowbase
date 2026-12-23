@@ -37,7 +37,7 @@ async function saved(pageKey: string) {
 for (const entry of [
   { key: "dashboard.home", path: "/#/", id: "my-tasks", name: "My Tasks" },
   // A lead's cards are on the lead's own page.
-  { key: "leads.detail", path: "lead", id: "source", name: "Source" },
+  { key: "leads.detail", path: "lead", id: "details", name: "Details" },
   { key: "staff.list", path: "/#/staff", id: "list", name: "List" },
 ]) test(`delete, restore, permanently remove, reset and cancel on ${entry.key}`, async ({ page, browser }) => {
   const record = lead({ name: "Lifecycle record" }); await seedLeads([record]);

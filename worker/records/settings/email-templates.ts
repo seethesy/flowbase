@@ -18,7 +18,7 @@ import { leadTitle } from "../leads/lead-columns";
 import { findVisibleLead } from "../leads/leads";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
-import { findVisibleEvent, getEvent } from "../events/events";
+import { getEvent } from "../events/events";
 import { addInfluencerActivity, getInfluencer } from "../home/influencers";
 import { logCommunication } from "../sales/communications";
 import { getCachedSettings } from "./settings";
@@ -302,7 +302,7 @@ async function usableTemplate(db: Db, actor: Actor, id: string, audience: EmailA
   const row = await findVisible(db, actor, id);
   if (row.audience !== audience) {
     throw new ApiError(400, "INVALID_REQUEST", audience === "clients"
-      ? "Only Clients templates are drafted from an event."
+      ? "Only Clients templates are drafted from an event or a lead."
       : "Only Influencers templates are drafted from an influencer.");
   }
   return row;
@@ -316,13 +316,12 @@ const draftedSummary = async (db: Db, actor: Actor, from: DraftedFrom, audience:
     : emailDraftedSummary(from.subject);
 
 // Drafting an email notes "Email drafted from <template>", or "Email drafted:
-// <subject>" without one, on the event's communication log, for those who can
-// log there.
-export async function noteEmailDrafted(db: Db, actor: Actor, eventId: string, from: DraftedFrom) {
+// <subject>" without one, on the event's or lead's communication log, for those
+// who can log there.
+export async function noteEmailDrafted(db: Db, actor: Actor, target: { eventId: string } | { leadId: string }, from: DraftedFrom) {
   if (!can(actor, "clients.write")) throw forbidden();
   const summary = await draftedSummary(db, actor, from, "clients");
-  await findVisibleEvent(db, actor, eventId);
-  return logCommunication(db, actor, { eventId, kind: "email", summary });
+  return logCommunication(db, actor, { ...target, kind: "email", summary });
 }
 
 // The same note on an influencer's activity, for anyone who may

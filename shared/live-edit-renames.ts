@@ -46,7 +46,6 @@ export const liveEditRenames: LiveEditRenames = {
     "events.new-event.banner-count.one": "shared.add-form.banner-count.one",
     "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
     // New proposal is on the lead page's Proposal card.
-    "event-proposals.event-proposals-section.new-proposal": "lead-detail.proposal.new",
     // An event's empty Tasks card reads "No tasks yet".
     "task-lists.event-tasks-section.no-tasks-on-this-event": "task-lists.event-tasks-section.no-tasks-yet",
     // A task row's Delete is an icon; this names it.
@@ -151,7 +150,6 @@ export const liveEditRenames: LiveEditRenames = {
     "proposal-page.toolbar.upload": "proposal-page.toolbar.upload-new-version",
     // An event or lead has several salespeople.
     "events.event-detail.salesperson": "events.event-detail.salespeople",
-    "lead-detail.lead-detail.salesperson": "lead-detail.lead-detail.salespeople",
     // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
     // Create client's placeholders became its fields' visible labels.
@@ -198,6 +196,49 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // The lead page's event banner and its Inquiry, Contact, Source and Salesperson cards: At a glance and Details have the facts.
+      "lead-detail.event-banner.canceled",
+      "event-proposals.event-proposals-section.new-proposal",
+      "lead-detail.proposal.new",
+      "lead-detail.lead-detail.salesperson",
+      "lead-detail.lead-detail.salespeople",
+      "lead-detail.event-banner.event",
+      "lead-detail.event-banner.open",
+      "lead-detail.inquiry.event-name",
+      "lead-detail.inquiry.event-type",
+      "lead-detail.inquiry.event-type-none",
+      "lead-detail.inquiry.guests",
+      "lead-detail.inquiry.location",
+      "lead-detail.inquiry.requested-date",
+      "lead-detail.inquiry.start-time",
+      "lead-detail.inquiry.title",
+      "lead-detail.lead-detail.assign-to",
+      "lead-detail.lead-detail.assignment",
+      "lead-detail.lead-detail.budget",
+      "lead-detail.lead-detail.channel",
+      "lead-detail.lead-detail.contact",
+      "lead-detail.lead-detail.email",
+      "lead-detail.lead-detail.first-response",
+      "lead-detail.lead-detail.lost-reason-2",
+      "lead-detail.lead-detail.merged-by",
+      "lead-detail.lead-detail.message",
+      "lead-detail.lead-detail.name",
+      "lead-detail.lead-detail.no-message",
+      "lead-detail.lead-detail.not-yet",
+      "lead-detail.lead-detail.on-site",
+      "lead-detail.lead-detail.open-on-site",
+      "lead-detail.lead-detail.open-on-source",
+      "lead-detail.lead-detail.phone",
+      "lead-detail.lead-detail.purchased",
+      "lead-detail.lead-detail.received",
+      "lead-detail.lead-detail.received-2",
+      "lead-detail.lead-detail.social-handle",
+      "lead-detail.lead-detail.source",
+      "lead-detail.lead-detail.source-card",
+      "lead-detail.lead-detail.source-lead",
+      "lead-detail.lead-detail.source-lead-link",
+      "lead-detail.lead-detail.source-links",
+      "lead-detail.proposal.title",
       // New task's Add Many tab took the place of its Add several button, and
       // the review list's rows are edited in place, with a blank row at the end.
       "task-lists.new-task-drawer.add-several",
@@ -1770,11 +1811,14 @@ export const liveEditRenames: LiveEditRenames = {
       // (staffing.schedule) now.
       "coming-soon.page/content",
       "events.detail/docs",
-      // The lead page is retired; its cards are on the Event page.
+      // Cards the lead page no longer has: At a glance and Details have the
+      // facts. A layout saved with one goes back to the page's default.
       "leads.detail/assignment",
+      "leads.detail/contact",
+      "leads.detail/inquiry",
       "leads.detail/lead-facts",
       "leads.detail/linked-events",
-      "leads.detail/notes",
+      "leads.detail/salesperson",
       "leads.detail/source",
       "leads.detail/source-links",
       // Every BEO opens in one editor (blocks beo.structured/*): the page of its

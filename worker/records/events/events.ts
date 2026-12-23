@@ -696,6 +696,11 @@ export async function updateEvent(
         dateTbd: current.dateTbd && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
       })
       .where(eq(events.id, id));
+    // The lead it was made from has the same name.
+    if (current.leadId && input.title !== current.title) {
+      const { nameLeadAfterEvent } = await import("../leads/shared-details");
+      await nameLeadAfterEvent(tx, actor, current.leadId, input.title);
+    }
     if (resolved.salespeople)
       await writeEventSalespeople(tx, actor, id, resolved.salespeople, { validate: resolved.validateSalespeople });
     if (resolved.areas) await replaceAreas(tx, id, resolved.areas);

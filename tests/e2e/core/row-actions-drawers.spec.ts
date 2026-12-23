@@ -57,7 +57,7 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
   await expect(libraryDelete).toHaveClass(/btn-danger-outline/);
   await editorOpenFits(page, libraryDelete);
 
-  // The lead page's Proposal card; the event page's rows have no Delete.
+  // The lead page's Proposals card; the event page's rows have no Delete.
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   const leadDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" });
   await expect(leadDelete).toHaveClass(/btn-danger-outline/);

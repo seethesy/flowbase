@@ -82,7 +82,7 @@ export function emailTemplateRoutes(options: { withDb?: RunWithDb; resolveActor?
     if ("influencerId" in drafted) {
       return c.json(await record(c, (db, actor) => noteInfluencerEmailDrafted(db, actor, drafted.influencerId, { subject: drafted.subject })), 201);
     }
-    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, drafted.eventId, { subject: drafted.subject })), 201);
+    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, "leadId" in drafted ? { leadId: drafted.leadId } : { eventId: drafted.eventId }, { subject: drafted.subject })), 201);
   });
   routes.post("/:id/used", drafter, async (c) => {
     const id = templateId(c);
@@ -90,7 +90,7 @@ export function emailTemplateRoutes(options: { withDb?: RunWithDb; resolveActor?
     if ("influencerId" in used) {
       return c.json(await record(c, (db, actor) => noteInfluencerEmailDrafted(db, actor, used.influencerId, { templateId: id })), 201);
     }
-    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, used.eventId, { templateId: id })), 201);
+    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, "leadId" in used ? { leadId: used.leadId } : { eventId: used.eventId }, { templateId: id })), 201);
   });
   return routes;
 }

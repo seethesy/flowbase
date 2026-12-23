@@ -10,6 +10,7 @@ export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
   // The date, venue, guests and client are in the event page's
   // header line, so its glance keeps only Staff and Readiness.
   events: ["staff", "readiness"],
+  leads: ["name", "eventDate", "location", "source", "activeProposal", "salespeople"],
   clients: ["kind", "assignedSalespersonId", "eventCount", "lastContactAt"],
   venues: ["jurisdiction", "eventsHeld", "nextEvent"],
   vendors: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
@@ -26,6 +27,7 @@ export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
 // "This record" cards (recordPages in shared/layout.ts): the source the
 // glance's fields come from.
 export const glancePages: Partial<Record<string, SourceKey>> = {
+  "leads.detail": "leads",
   "tasks.detail": "tasks",
   "recipes.detail": "recipes",
   "sops.detail": "sops",

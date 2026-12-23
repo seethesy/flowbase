@@ -2,6 +2,7 @@ import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { leadIdOf, seedRecords } from "../database";
+import { createProposal } from "../create-proposal";
 
 // As the seeded Admin on the real Worker and database: a PDF proposal
 // uploaded from Documents is a real proposal, listed in Sales › Proposals and in
@@ -48,10 +49,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
 
   // A second proposal on the lead; no warning, and the new one is Active.
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title *").fill("Buffet option");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  await createProposal(page, "Buffet option");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Buffet option", level: 1 })).toBeVisible();
   await expect(page.locator(".page-heading").getByText("Active proposal", { exact: true })).toBeVisible();

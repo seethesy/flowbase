@@ -84,19 +84,21 @@ function requireLeadAccess(actor: Actor): Scope {
 }
 
 // Each lead's event (Canceled ones too), by lead id.
-async function eventsOfLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LeadEvent>> {
+type LinkedEvent = LeadEvent & { foodServiceStyle: string };
+async function eventsOfLeads(db: DbLike, rows: Pick<LeadRow, "id" | "eventId">[]): Promise<Map<string, LinkedEvent>> {
   const ids = rows.flatMap((row) => (row.eventId ? [row.eventId] : []));
   if (!ids.length) return new Map();
   const found = await db
-    .select({ id: events.id, name: events.title, status: events.status, startsAt: events.startsAt, leadId: events.leadId })
+    .select({ id: events.id, name: events.title, status: events.status, startsAt: events.startsAt, leadId: events.leadId, foodServiceStyle: events.foodServiceStyle })
     .from(events)
     .where(inArray(events.id, ids));
   return new Map(found.flatMap((event) => event.leadId
-    ? [[event.leadId, { id: event.id, name: event.name, status: event.status, canceled: event.status === "canceled", startsAt: event.startsAt.toISOString() }] as const]
+    ? [[event.leadId, { id: event.id, name: event.name, status: event.status, canceled: event.status === "canceled", startsAt: event.startsAt.toISOString(), foodServiceStyle: event.foodServiceStyle }] as const]
     : []));
 }
 
-function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], event: LeadEvent | null = null, notes: Lead["notes"] = null): Lead {
+function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople: SalespersonRef[] = [], linked: LinkedEvent | null = null, notes: Lead["notes"] = null): Lead {
+  const event: LeadEvent | null = linked && { id: linked.id, name: linked.name, status: linked.status, canceled: linked.canceled, startsAt: linked.startsAt };
   const live = event && !event.canceled ? event : null;
   return serializeFields<Lead>(actor, "lead", {
     id: row.id,
@@ -116,6 +118,7 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
     eventName: row.eventName,
     eventTime: row.startTime,
     eventEndTime: row.endTime,
+    foodServiceStyle: linked?.foodServiceStyle ?? row.foodServiceStyle,
     company: row.company,
     venueId: row.venueId,
     pocContactId: row.pocContactId,
@@ -218,6 +221,8 @@ export async function createLead(
           .update(leads)
           .set({
             ...updatedFromSource(lead),
+            // Once there is an event, the two share the name the company gave them.
+            ...(existing.eventId && { eventName: undefined }),
             updatedBy: options.createdBy ?? null,
           })
           .where(eq(leads.id, existing.id));
@@ -527,14 +532,11 @@ export async function listLeads(
     const event = linked.get(leadId);
     return event && !event.canceled ? event.id : null;
   };
-  const proposalRows = ids.length ? await db.select({ id: proposals.id,
-    leadId: proposals.leadId, title: proposals.title })
-    .from(proposals)
-    .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt)))
-    .orderBy(desc(proposals.createdAt), desc(proposals.id)) : [];
+  const proposalRows = await proposalsOfLeads(db, ids);
+  const activeProposal = activeProposals(actor, proposalRows);
   const latestProposal = new Map<string, { id: string; leadId: string; eventId: string | null; title: string }>();
-  for (const proposal of proposalRows) if (!latestProposal.has(proposal.leadId))
-    latestProposal.set(proposal.leadId, { ...proposal, eventId: liveEventId(proposal.leadId) });
+  for (const { id, leadId, title } of proposalRows) if (!latestProposal.has(leadId))
+    latestProposal.set(leadId, { id, leadId, title, eventId: liveEventId(leadId) });
   const latestBeo = await latestBeosForLeads(db, rows);
   const proposalTotals = can(actor, "proposals.read") ? await proposalTotalsOfLeads(db, ids) : new Map<string, number>();
   // The Client column shows the record's client when it has one.
@@ -553,11 +555,24 @@ export async function listLeads(
   return paging.page(rows, (kept) => kept.map((row) => ({ ...toLead(row, actor, false, salespeople.get(row.id), linked.get(row.id) ?? null, notes.get(row.id) ?? null),
     clientName: (row.clientId && clientNames.get(row.clientId)) || null,
     latestProposal: latestProposal.get(row.id) ?? null,
+    activeProposal: activeProposal.get(row.id) ?? null,
     latestBeo: latestBeo.get(row.id) ?? null,
     proposalTotalCents: proposalTotals.get(row.id) ?? null,
     ...warningFlags(warnings.get(row.id)),
     warnings: warnings.get(row.id) ?? [] })));
 }
+
+// The leads' proposals, newest first, archived ones left out.
+const proposalsOfLeads = async (db: DbLike, ids: string[]) => ids.length ? db
+  .select({ id: proposals.id, leadId: proposals.leadId, title: proposals.title, active: proposals.active })
+  .from(proposals)
+  .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt)))
+  .orderBy(desc(proposals.createdAt), desc(proposals.id)) : [];
+
+// Each lead's Active proposal, by lead id; none for someone who may not read
+// proposals.
+const activeProposals = (actor: Actor, rows: Awaited<ReturnType<typeof proposalsOfLeads>>) =>
+  new Map((can(actor, "proposals.read") ? rows : []).filter((row) => row.active).map((row) => [row.leadId, { id: row.id, title: row.title }]));
 
 // Each lead's proposal total: its proposals' current versions added up,
 // archived ones left out; a version with no pricing adds 0. A Lost lead, or one
@@ -639,6 +654,7 @@ export async function getLead(
   return {
     ...toLead(row, actor, true, (await leadSalespeopleOf(db, [row.id])).get(row.id), (await eventsOfLeads(db, [row])).get(row.id) ?? null,
       (await latestLeadNotes(db, [row.id])).get(row.id) ?? null),
+    activeProposal: activeProposals(actor, await proposalsOfLeads(db, [row.id])).get(row.id) ?? null,
     ...warningFlags(warnings),
     warnings,
     sourceLinks: await sourceLinksFor(db, row),
@@ -797,12 +813,12 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     }).where(eq(leads.id, recordId));
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, { name: "lead.updated", entityId: recordId });
+    // The lead's event has the same name and service style, saved together.
+    const { writeProposalDetailsToEvent, writeLeadDetailsToEvent } = await import("./lead-event");
+    await writeLeadDetailsToEvent(tx, actor, recordId, row, fields.foodServiceStyle);
     // An edit made through the proposal reaches the lead's event, in the same
     // save: if the event can't take it, the lead isn't changed either.
-    if (throughProposal) {
-      const { writeProposalDetailsToEvent } = await import("./lead-event");
-      await writeProposalDetailsToEvent(tx, actor, recordId, row);
-    }
+    if (throughProposal) await writeProposalDetailsToEvent(tx, actor, recordId, row);
   });
   return getLead(db, actor, recordId);
 }

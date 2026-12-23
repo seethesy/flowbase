@@ -29,6 +29,7 @@ const audited = [
   "venueId",
   "company",
   "eventType",
+  "foodServiceStyle",
   "budget",
   "message",
   "socialHandle",
