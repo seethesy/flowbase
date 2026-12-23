@@ -1,6 +1,7 @@
 import {
   eventFinancialsSchema,
   type CostLineInput,
+  type CostsCompleteInput,
   type EventRevenueInput,
   type NewCostLineInput,
 } from "../../shared/event-financials";
@@ -14,6 +15,8 @@ export const eventFinancialsApi = {
   get: (eventId: string) => request(eventFinancialsSchema, base(eventId)),
   saveRevenue: (eventId: string, input: EventRevenueInput) =>
     request(eventFinancialsSchema, base(eventId), "PUT", input),
+  saveCostsComplete: (eventId: string, input: CostsCompleteInput) =>
+    request(eventFinancialsSchema, `${base(eventId)}/costs-complete`, "PUT", input),
   addCost: (eventId: string, input: NewCostLineInput) =>
     request(eventFinancialsSchema, `${base(eventId)}/costs`, "POST", input),
   updateCost: (eventId: string, lineId: string, input: CostLineInput) =>

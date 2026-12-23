@@ -139,6 +139,9 @@ export const actions = [
     // How many tasks someone else finished, on their staff page: Admin and
     // Sales Manager.
     "tasks.completed.read",
+    // The Analytics heading. analyticsScope decides how much of it: every tab
+    // and record, or a salesperson's Sales tab with their own leads.
+    "analytics.read",
     // Role home and read-only operational summaries.
     "home.kitchen",
     "operations.read",
@@ -197,6 +200,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "tasks.triage",
       "tasks.templates",
       "tasks.completed.read",
+      "analytics.read",
       "reports.operations.read",
       "email_templates.manage",
     ]),
@@ -211,6 +215,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
     // Recipes: the kitchen and staff edit them.
     "recipes.write",
     "tasks.delegate",
+    "analytics.read",
   ]),
   kitchen_lead: grants(common, inventory, kitchen, details, [
       "recipes.write",
@@ -293,24 +298,25 @@ export const canMoveItem = (actor: Actor, item: StockItem) =>
   );
 
 export type Scope = "all" | "own" | "staffed" | "none";
-export type ScopedRecord = "client" | "lead" | "event" | "task";
+export type ScopedRecord = "client" | "lead" | "event" | "task" | "analytics";
 // Each built-in role's seeded record scopes. They seed the Roles & permissions
 // matrix (Own for "own" and "staffed"); a changed cell replaces them.
 // Tasks: "own" is the tasks a person is assigned to, oversees or
 // created; "all" adds the communal list.
+// Analytics: "own" is the Sales tab, for the person's own leads.
 export const recordScopes: Record<Role, Record<ScopedRecord, Scope>> =
   {
-    admin: { client: "all", lead: "all", event: "all", task: "all" },
-    technical: { client: "all", lead: "all", event: "all", task: "all" },
-    sales_manager: { client: "all", lead: "all", event: "all", task: "all" },
-    salesperson: { client: "own", lead: "own", event: "own", task: "all" },
-    kitchen_lead: { client: "none", lead: "none", event: "staffed", task: "all" },
-    kitchen_staff: { client: "none", lead: "none", event: "staffed", task: "all" },
-    staff: { client: "none", lead: "none", event: "staffed", task: "all" },
-    part_time_staff: { client: "none", lead: "none", event: "staffed", task: "own" },
+    admin: { client: "all", lead: "all", event: "all", task: "all", analytics: "all" },
+    technical: { client: "all", lead: "all", event: "all", task: "all", analytics: "none" },
+    sales_manager: { client: "all", lead: "all", event: "all", task: "all", analytics: "all" },
+    salesperson: { client: "own", lead: "own", event: "own", task: "all", analytics: "own" },
+    kitchen_lead: { client: "none", lead: "none", event: "staffed", task: "all", analytics: "none" },
+    kitchen_staff: { client: "none", lead: "none", event: "staffed", task: "all", analytics: "none" },
+    staff: { client: "none", lead: "none", event: "staffed", task: "all", analytics: "none" },
+    part_time_staff: { client: "none", lead: "none", event: "staffed", task: "own", analytics: "none" },
     // Marketing reads every event (Events = Read), not only the
     // ones they work.
-    marketing: { client: "none", lead: "none", event: "all", task: "all" },
+    marketing: { client: "none", lead: "none", event: "all", task: "all", analytics: "none" },
   };
 export const clientScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "client") ?? recordScopes[actor.role].client;
@@ -319,6 +325,10 @@ export const leadScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "lead") ?? recordScopes[actor.role].lead;
 export const eventScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "event") ?? recordScopes[actor.role].event;
+// How much of Analytics someone reads: "all" is every tab and record, "own" only
+// the Sales tab and their own leads.
+export const analyticsScope = (actor: Actor): Scope =>
+  hooks.get()?.scope(actor, "analytics") ?? recordScopes[actor.role].analytics;
 export const timeReportScope = (actor: Actor): "all" | "own" =>
   actor.role === "admin" || actor.role === "sales_manager" ? "all" : "own";
 // Tasks: the Tasks level decides. Own sees the tasks a

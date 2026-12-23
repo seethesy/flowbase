@@ -68,6 +68,7 @@ const fieldLabels: Record<string, string> = {
   // The Financials card.
   revenueCents: "Revenue",
   costLine: "Cost",
+  costsComplete: "Costs complete",
   // A menu item.
   recipe: "Menu item",
   course: "Course",

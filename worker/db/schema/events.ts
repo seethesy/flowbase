@@ -560,8 +560,9 @@ export const closeoutLines = pgTable(
   ],
 ).enableRLS();
 // What a Finished event made and cost, for the Financials card. One row per
-// event once someone types its revenue; null means the card shows the invoice's
-// (or the proposal's) total.
+// event once someone types its revenue or marks its costs complete; null revenue
+// means the card shows the invoice's (or the proposal's) total. `costs_complete`
+// is someone saying every cost is in: reports count the event's profit only then.
 export const eventFinancials = pgTable(
   "event_financials",
   {
@@ -571,6 +572,7 @@ export const eventFinancials = pgTable(
       .unique()
       .references(() => events.id),
     revenueCents: moneyCents("revenue_cents"),
+    costsComplete: boolean("costs_complete").notNull().default(false),
   },
   (table) => [check("event_financials_revenue_not_negative", sql`${table.revenueCents} >= 0`)],
 ).enableRLS();

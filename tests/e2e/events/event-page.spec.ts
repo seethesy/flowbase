@@ -317,6 +317,21 @@ test("Financials shows revenue, costs and profit once the event is Finished, and
   await expect(financials.getByRole("textbox", { name: "Note" }).first()).toHaveValue("Produce");
 });
 
+test("Costs complete is checked on a Finished event's Financials, stays checked after a reload, and can be taken off again", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const complete = card(page, "Financials").getByRole("checkbox", { name: "Costs complete" });
+  const saved = () => browserDb(async (db) => (await db.select().from(s.eventFinancials))[0]?.costsComplete);
+  await expect(complete).not.toBeChecked();
+  await complete.check();
+  await expect.poll(saved).toBe(true);
+  await page.reload();
+  await expect(complete).toBeChecked();
+  await complete.uncheck();
+  await expect.poll(saved).toBe(false);
+  await expect(complete).not.toBeChecked();
+});
+
 test("a typed revenue replaces the invoice's, and clearing it brings the invoice's back", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await seedInvoice(1_248_000);

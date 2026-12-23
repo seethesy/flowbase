@@ -1,14 +1,17 @@
 import { and, asc, eq, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { answerValue, figuresOf, noFacts } from "../../../shared/analytics";
 import { openLeadStatuses } from "../../../shared/leads";
+import { periodOf } from "../../../shared/report-periods";
 import { SALES_NEEDS_ACTION_LIMIT, type SalesOverview } from "../../../shared/sales";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
-import { contracts, events, leads, leadStatusHistory, proposals, proposalVersions } from "../../db/schema";
+import { contracts, events, leads, proposals, proposalVersions } from "../../db/schema";
 import { forbidden } from "../../hono";
 import { can, leadScope } from "../../policy";
+import { bookingFacts } from "../analytics/facts";
 import { inEventsHeading, visibleEvents } from "../events/events";
-import { leadDashboardTotals, proposalTotalCents } from "../leads/lead-dashboard";
+import { leadDashboardTotals } from "../leads/lead-dashboard";
 import { visibleLeads } from "../leads/leads";
 import { unpaidInvoices } from "./invoices";
 
@@ -30,24 +33,12 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
   const scope = leadScope(actor);
   if (scope === "none" || scope === "staffed") throw forbidden();
   const today = utcToBusinessTime(now).date;
-  const monthStart = `${today.slice(0, 8)}01`;
-  const nextMonth = addLocalDays(`${today.slice(0, 8)}28`, 4).slice(0, 8) + "01";
   const ownLeads = and(visibleLeads(actor), isNull(leads.archivedAt));
   const proposalsRead = can(actor, "proposals.read");
 
-  // Booked this month: leads that are Closed and became Closed this month.
-  const bookedIds = db
-    .select({ id: leadStatusHistory.leadId })
-    .from(leadStatusHistory)
-    .where(and(
-      eq(leadStatusHistory.toStatus, "closed"),
-      gte(leadStatusHistory.createdAt, businessTimeToUtc(monthStart, "00:00")),
-      lt(leadStatusHistory.createdAt, businessTimeToUtc(nextMonth, "00:00")),
-    ));
-  const [booked] = await db
-    .select({ count: sql<number>`count(*)::int`, cents: sql<number>`coalesce(sum(${proposalTotalCents}), 0)::float8` })
-    .from(leads)
-    .where(and(ownLeads, eq(leads.status, "closed"), inArray(leads.id, bookedIds)));
+  // Booked this month: the shared Bookings and Booked value figures.
+  const booked = await bookingFacts(db, periodOf("month", today).range, visibleLeads(actor));
+  const { booked_value: bookedValue } = figuresOf({ ...noFacts, ...booked }, ["booked_value"]);
 
   // Pipeline value: the current versions of the open leads' proposals.
   const [pipeline] = proposalsRead
@@ -113,7 +104,8 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
     .slice(0, SALES_NEEDS_ACTION_LIMIT);
 
   return {
-    bookedThisMonth: { count: Number(booked?.count ?? 0), cents: Number(booked?.cents ?? 0) },
+    // No amount while none of them has a total.
+    bookedThisMonth: { count: booked.bookings.length, cents: booked.bookings.length ? answerValue(bookedValue!) : 0 },
     pipelineCents: proposalsRead ? Number(pipeline?.cents ?? 0) : null,
     conversion: { rate: conversion.conversionRate, leads: conversion.leads, converted: conversion.converted },
     eventsNext7Days: eventsRead ? Number(upcoming?.count ?? 0) : null,

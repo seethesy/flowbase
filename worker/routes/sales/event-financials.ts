@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { costLineInputSchema, eventRevenueInputSchema, newCostLineInputSchema } from "../../../shared/event-financials";
+import { costLineInputSchema, costsCompleteInputSchema, eventRevenueInputSchema, newCostLineInputSchema } from "../../../shared/event-financials";
 import { requirePermission } from "../../auth";
 import { idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { touches } from "../../realtime";
@@ -7,6 +7,7 @@ import {
   addCostLine,
   archiveCostLine,
   getEventFinancials,
+  saveCostsComplete,
   saveEventRevenue,
   updateCostLine,
 } from "../../records/sales/event-financials";
@@ -26,6 +27,11 @@ export function eventFinancialsRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Event");
     const input = await parseBody(c, eventRevenueInputSchema);
     return c.json(await record(c, (db, actor) => saveEventRevenue(db, actor, id, input)));
+  });
+  routes.put("/:id/financials/costs-complete", requirePermission("payments.record"), async (c) => {
+    const id = idParam(c, "Event");
+    const input = await parseBody(c, costsCompleteInputSchema);
+    return c.json(await record(c, (db, actor) => saveCostsComplete(db, actor, id, input)));
   });
   routes.post("/:id/financials/costs", requirePermission("payments.record"), async (c) => {
     const id = idParam(c, "Event");

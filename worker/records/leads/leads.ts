@@ -73,11 +73,14 @@ import { leadTitle, selectLeads, type LeadRow } from "./lead-columns";
 // answers 404.
 export type { LeadRow };
 
+// In a query on `leads`: the leads this person is a salesperson of.
+export const ownLeads = (userId: string) => or(eq(leads.assignedSalespersonId, userId), leadHasSalesperson(userId));
+
 export function visibleLeads(actor: Actor): SQL | undefined {
   const scope = leadScope(actor);
   if (scope === "all") return undefined;
   // Any of the lead's salespeople sees it.
-  if (scope === "own") return or(eq(leads.assignedSalespersonId, actor.userId), leadHasSalesperson(actor.userId));
+  if (scope === "own") return ownLeads(actor.userId);
   return sql`false`;
 }
 

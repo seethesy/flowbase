@@ -1,0 +1,1 @@
+ALTER TABLE "event_financials" ADD COLUMN "costs_complete" boolean DEFAULT false NOT NULL;
