@@ -117,9 +117,10 @@ export function EventDetail() {
   // An address that names a lead (an old link to a record that is a lead)
   // opens the lead's page.
   if (hub.errorLeadId) return <Navigate to={leadPath(hub.errorLeadId)} replace state={keepTrailState} />;
-  // A 403 is the no-access page; other errors keep the error line.
+  // An event this person may not open is the no-access page; other errors keep
+  // the error line.
   if (hub.error)
-    return <RecordLoadError load={hub} backTo="/events/overview" trail={back}
+    return <RecordLoadError unseen load={hub} backTo="/events/overview" trail={back}
       title={<T id="events.event-detail.no-access">You can't open this event</T>} />;
   if (!hub.data) return <>{back}<RecordPlaceholder pageKey="events.detail" columns={eventColumns} /></>;
   const { event: e, sections, canEdit, canChangeStatus } = hub.data;
@@ -186,7 +187,7 @@ export function EventDetail() {
         <PageHeader pageKey="events.detail"
           eyebrowAside={editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
           title={edit.titleInput ?? e.title}
-          titleAside={statusBand}
+          titleAside={statusBand} belowTitle={edit.titleError}
           recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}>
           {/* One Edit for the page: Cancel and Save Changes take the place of
               every button while editing. */}

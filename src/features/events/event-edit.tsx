@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pencil } from "lucide-react";
 import { actorFor } from "../../../shared/access";
 import { isInternalEventType, type ClientContactChange, type FlowEvent, type LeadContactChange } from "../../../shared/core-records";
@@ -11,6 +11,7 @@ import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
+import { focusField, useEditFocus } from "../../components/shared/page-edit";
 import { focusInvalidTime, TimeInput } from "../../components/shared/time-input";
 import { isStale } from "../../components/stale-reload";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -95,6 +96,15 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   const [open, setOpen] = useState<OpenEdit | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  // The boxes an event can't be saved without are marked once a save was
+  // refused for one; each refusal puts the keyboard in the first of them.
+  const [tried, setTried] = useState(false);
+  const [refusals, setRefusals] = useState(0);
+  useEffect(() => {
+    if (!refusals) return;
+    const first = document.querySelector<HTMLElement>("[data-edit-field][data-missing]");
+    if (first) focusField(first.dataset.editField!);
+  }, [refusals]);
   const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
   const editing = open !== null;
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: editing && can("events.production_leads") });
@@ -104,15 +114,17 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     setDraftFor(id);
     setOpen(null);
     setError("");
+    setTried(false);
   }
   const idle = {
     editing: false as const, draft: null, change: () => {}, dirty: false, saving, error, internal: Boolean(event?.internal), locked: false, typed: false,
-    start: () => {}, cancel: async () => {}, save: async () => {}, seen: () => {}, titleInput: null, editor: null,
+    start: () => {}, cancel: async () => true, save: async () => {}, seen: () => {}, titleInput: null, titleError: null, missing: {}, editor: null,
   };
   if (!event) return idle;
 
   const start = () => {
     setError("");
+    setTried(false);
     setOpen(openOn(event));
   };
   if (!open) return { ...idle, start };
@@ -134,7 +146,13 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   const dirty = !same(draft, editDraftOf(base)) || leadsChanged;
   // An event with no date yet keeps none until its date is given; a time needs one.
   const undated = base.dateTbd && draft.startTime === base.startTime && (draft.endTime || null) === base.endTime;
-  const incomplete = !draft.title.trim() || !(draft.date || undated) || !draft.startTime;
+  const empty = { title: !draft.title.trim(), date: !(draft.date || undated), startTime: !draft.startTime };
+  const incomplete = empty.title || empty.date || empty.startTime;
+  const missing = tried ? {
+    title: empty.title ? <T id="events.event-edit.name-missing">Enter the event's name.</T> : undefined,
+    date: empty.date ? <T id="events.event-edit.date-missing">Choose the event's date.</T> : undefined,
+    startTime: empty.startTime ? <T id="events.event-edit.start-missing">Enter the start time.</T> : undefined,
+  } : {};
   const set = <K extends keyof EventEditDraft>(key: K, value: EventEditDraft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const change = (values: Partial<EventEditDraft>) => setDraft((current) => ({ ...current, ...values }));
@@ -154,9 +172,10 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     setDraft((current) => ({ ...withEventType(current, eventType), contact: null }));
   };
   const cancel = async () => {
-    if (dirty && !(await discardChanges())) return;
+    if (dirty && !(await discardChanges())) return false;
     setOpen(null);
     setError("");
+    return true;
   };
   const write = (updatedAt: string) => {
     const { lead, contact, ...values } = draft;
@@ -192,8 +211,12 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     }
   };
   const save = async () => {
+    if (incomplete) {
+      setTried(true);
+      setRefusals((count) => count + 1);
+      return;
+    }
     if (focusInvalidTime()) return;
-    if (incomplete) return setError("Title, date and start time are required.");
     setError("");
     setSaving(true);
     try {
@@ -243,8 +266,10 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   );
   const titleInput = locked ? null : (
     <input className="record-title-input" aria-label="Event name" value={draft.title} maxLength={200} required
-      aria-invalid={Boolean(error && !draft.title.trim()) || undefined} onChange={(event) => set("title", event.target.value)} />
+      data-edit-field="title" data-missing={missing.title ? "" : undefined} aria-invalid={missing.title ? true : undefined}
+      aria-describedby={missing.title ? "event-name-error" : undefined} onChange={(event) => set("title", event.target.value)} />
   );
+  const titleError = missing.title ? <p id="event-name-error" role="alert" className="record-title-error">{missing.title}</p> : null;
   // Only managers whose scope is every event pick the salespeople, the first
   // being the lead salesperson; for anyone else the API keeps them.
   const picksSalespeople = Boolean(actor && eventScope(actor) === "all");
@@ -286,20 +311,21 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     },
     errors: {},
   });
-  return { editing: true as const, draft, change, dirty, saving, error, internal, locked, typed, start, cancel, save, seen, titleInput, editor };
+  return { editing: true as const, draft, change, dirty, saving, error, internal, locked, typed, start, cancel, save, seen, titleInput, titleError, missing, editor };
 }
 
 export type EventEdit = ReturnType<typeof useEventEdit>;
 
 // The header's Edit, or Cancel and Save Changes while editing.
 export function EventEditButtons({ edit }: { edit: EventEdit }) {
+  const start = useEditFocus(edit.editing);
   return edit.editing ? (
     <span className="page-actions">
       <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
       <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save Changes</T></Button>
     </span>
   ) : (
-    <Button onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+    <Button ref={start} onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
   );
 }
 

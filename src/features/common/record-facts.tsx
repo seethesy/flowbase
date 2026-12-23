@@ -25,7 +25,7 @@ export type ContactDetails = { phone?: string | null; email?: string | null };
 export function ContactLines({ phone, email }: ContactDetails) {
   return <>
     {phone && <a className="glance-line" href={`tel:${phone.replace(/[^\d+,;]/g, "")}`}>{formatPhone(phone)}</a>}
-    {email && <a className="glance-line" href={`mailto:${email}`}>{email}</a>}
+    {email && <a className="glance-line" title={email} href={`mailto:${email}`}>{email}</a>}
   </>;
 }
 

@@ -286,6 +286,34 @@ it("keeps what the lead shares with its event as values for someone who can't ch
   }
 });
 
+it("takes the keyboard to the name in Edit and back to Edit after", async () => {
+  const user = userEvent.setup();
+  mount({ lead: () => Response.json(lead), proposals: [], update: (body) => Response.json({ ...lead, ...body }) });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  await user.type(screen.getByRole("textbox", { name: "Event Name" }), " dinner");
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+});
+
+it("asks about unsaved changes before Create Proposal opens", async () => {
+  const user = userEvent.setup();
+  mount({ lead: () => Response.json(lead), proposals: [] });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.type(screen.getByRole("textbox", { name: "Client Notes" }), " More.");
+  const create = screen.getAllByRole("button", { name: "Create Proposal" })[0];
+  await user.click(create);
+  await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+  expect(screen.queryByRole("heading", { name: "Create Proposal" })).not.toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Client Notes" })).toHaveValue("Plated dinner for 80. More.");
+  await user.click(create);
+  await user.click(await screen.findByRole("button", { name: "Discard" }));
+  expect(await screen.findByRole("heading", { name: "Create Proposal" })).toBeInTheDocument();
+});
+
 it("keeps Edit open and says why when a save fails", async () => {
   const user = userEvent.setup();
   mount({

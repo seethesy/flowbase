@@ -20,7 +20,7 @@ import { formatBusinessDate } from "../../shared/time";
 const day = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
 const names: Record<RecordKind, (id: string) => Promise<string | null | undefined>> = {
   clients: async (id) => (await clientsApi.get(id)).name,
-  leads: async (id) => (await leadsApi.get(id)).name,
+  leads: async (id) => { const lead = await leadsApi.get(id); return lead.eventName?.trim() || lead.name; },
   events: async (id) => (await eventsApi.get(id)).title,
   venues: async (id) => (await venuesApi.get(id)).name,
   vendors: async (id) => (await vendorsApi.get(id)).name,

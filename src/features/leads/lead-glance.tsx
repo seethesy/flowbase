@@ -55,7 +55,7 @@ export function LeadGlance({ lead, edit, eventLocked, createProposal, onAssign, 
           onChange={({ venueId, address }) => change({ venueId, location: address })} />,
       }),
       ...(avail("source") && { source: <>
-        <EditBox label={<T id="lead-detail.source-boxes.source">Source</T>}>
+        <EditBox named label={<T id="lead-detail.source-boxes.source">Source</T>}>
           <Dropdown aria-label="Source" variant="field" value={draft.source}
             options={sources.map((value) => ({ value, label: value }))} onValueChange={(value) => change({ source: value })} />
         </EditBox>

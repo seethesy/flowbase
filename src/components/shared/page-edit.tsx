@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
 import { email } from "../../../shared/schema-primitives";
 import { T } from "../../app/copy";
@@ -103,8 +103,8 @@ export type PageEdit<D> = {
   // The field that stopped the last Save changes.
   problem: EditProblem | null;
   start: () => void;
-  // Leaves Edit, asking first when anything changed.
-  cancel: () => Promise<void>;
+  // Leaves Edit, asking first when anything changed: false when they stay.
+  cancel: () => Promise<boolean>;
   // Save changes: true once saved.
   submit: () => Promise<boolean>;
   set: <K extends keyof D>(key: K, value: D[K]) => void;
@@ -176,8 +176,9 @@ export function usePageEdit<R extends { id: string }, D>({
     setDraftState(draftOf(record));
   };
   const cancel = async () => {
-    if (dirty && !(await discardChanges())) return;
+    if (dirty && !(await discardChanges())) return false;
     leave();
+    return true;
   };
   const submit = async () => {
     if (!base || !draft || saving) return false;
@@ -247,6 +248,26 @@ export function usePageEdit<R extends { id: string }, D>({
   };
 }
 
+// The keyboard's place as a page goes in and out of Edit, whose buttons replace
+// each other: Edit moves it to the name box (or the first box of At a glance),
+// Save changes and Cancel back to Edit. `ref` goes on the Edit button. Someone
+// who has moved on to another control keeps their place.
+export function useEditFocus(editing: boolean) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const was = useRef(editing);
+  useEffect(() => {
+    if (was.current === editing) return;
+    was.current = editing;
+    const now = document.activeElement;
+    if (now && now !== document.body && !now.closest(".page-heading, [role='alertdialog']")) return;
+    const box = editing
+      ? document.querySelector<HTMLElement>(".record-title-input, .at-a-glance[data-editing] :is(input, button, textarea)")
+      : ref.current;
+    box?.focus({ preventScroll: true });
+  }, [editing]);
+  return ref;
+}
+
 // The header's Edit, or Cancel and Save changes while editing, with the leave
 // guard. A page puts it in RecordHeaderActions' `edit`, inside its own
 // <LayoutItem id="<page key>.edit" name="Edit">, only when `edit.canEdit`.
@@ -255,9 +276,10 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
   edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> & { ready?: boolean };
   save?: ReactNode;
 }) {
+  const start = useEditFocus(edit.editing);
   if (!edit.editing)
     return (
-      <Button disabled={edit.ready === false} onClick={edit.start}>
+      <Button ref={start} disabled={edit.ready === false} onClick={edit.start}>
         <Pencil size={14} aria-hidden />
         <T id="shared.record-edit.edit">Edit</T>
       </Button>

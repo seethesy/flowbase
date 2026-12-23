@@ -126,8 +126,13 @@ export function LeadDetail() {
   // Admin and the lead's salespeople set any status from any status; everyone
   // else sees the pill.
   const picksStatus = canEdit && Boolean(actor && mayOverrideLeadStatus(actor, [l.assignedSalespersonId, ...(l.salespeople ?? []).map((person) => person.id)]));
-  // At a glance and the Proposals card open the same dialog.
-  const createProposal = (variant?: "outline") => can("proposals.write") ? <CreateProposalButton variant={variant} onClick={() => setCreating(true)} /> : null;
+  // At a glance and the Proposals card open the same dialog. The proposal opens
+  // on its own page, so what is typed in Edit is settled first.
+  const startProposal = async () => {
+    if (edit.dirty && !(await edit.cancel())) return;
+    setCreating(true);
+  };
+  const createProposal = (variant?: "outline") => can("proposals.write") ? <CreateProposalButton variant={variant} onClick={() => void startProposal()} /> : null;
   const statusBand = (
     <div className="record-summary"><div>
       <div className="record-heading-meta">

@@ -557,7 +557,9 @@ Applies to page blocks and to boxes in cards.
   one update from the version Edit started on; a failed save stays in Edit
   with every typed value and says what failed, and a save refused because the
   record changed reloads it and says so. Cancel asks before dropping changes,
-  and so does leaving the page (`UnsavedLeaveGuard`). Required fields are
+  and so does leaving the page (`UnsavedLeaveGuard`). Edit moves the keyboard's
+  focus to the name box (else the first box of At a glance), and Save changes
+  and Cancel move it back to Edit (`useEditFocus`). Required fields are
   marked (`InfoItem required`, `aria-required`). The shared part is
   `src/components/shared/page-edit.tsx`: `usePageEdit({ record, canEdit,
   draftOf, checks, save, load, onSaved, what })` holds the draft and returns

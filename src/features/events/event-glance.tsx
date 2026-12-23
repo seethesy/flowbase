@@ -58,7 +58,7 @@ export function EventGlance({ event, edit }: { event: FlowEvent; edit: EventEdit
             lead: { name: name ?? draft.lead.name, phone: phone ?? draft.lead.phone, email: email ?? draft.lead.email },
           })} />,
       }),
-      date: <DateBoxes required draft={{ date: draft.date, startTime: draft.startTime, endTime: draft.endTime ?? "" }}
+      date: <DateBoxes required missing={edit.missing} draft={{ date: draft.date, startTime: draft.startTime, endTime: draft.endTime ?? "" }}
         onChange={({ endTime, ...values }) => change({ ...values, ...(endTime !== undefined && { endTime: endTime || null }) })} />,
       ...(fieldAvailable("events", "venue") && {
         venue: <VenueBoxes draft={{ venueId: draft.venueId ?? "", address: draft.address ?? "" }} showsAddress={fieldAvailable("events", "address")}
@@ -69,6 +69,11 @@ export function EventGlance({ event, edit }: { event: FlowEvent; edit: EventEdit
       ...(opensLead && { lead: <T id="events.glance.lead-hint">Opens the lead</T> }),
       ...(lead && { proposal: <T id="events.glance.proposal-hint">Set on the lead</T> }),
     },
+  };
+  // The proposal opens on its own page, so what is typed in Edit is settled first.
+  const startProposal = async () => {
+    if (edit.dirty && !(await edit.cancel())) return;
+    setProposing(true);
   };
   const slots = roster.data?.shifts.flatMap((shift) => shift.slots);
   return (
@@ -82,7 +87,7 @@ export function EventGlance({ event, edit }: { event: FlowEvent; edit: EventEdit
           proposal: event.internal ? null
             : active ? <RecordBubble kind="proposal" id={active.id}>{active.title}</RecordBubble>
             : lead && !proposals.data && !proposals.error ? "—"
-            : lead && can("proposals.write") ? <CreateProposalButton variant="outline" onClick={() => setProposing(true)} />
+            : lead && can("proposals.write") ? <CreateProposalButton variant="outline" onClick={() => void startProposal()} />
             : none,
           beo: beo === "open" ? <RecordBubble kind="beo" to={docs.data!.beo.url!}><T id="events.docs.beo">BEO</T></RecordBubble>
             : beo === "create" ? (
