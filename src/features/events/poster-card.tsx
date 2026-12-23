@@ -59,7 +59,7 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
   return (
     <Section title={<T id="events.poster.title">Poster</T>}
       action={canEdit && (
-        <Button variant="outline" disabled={busy} onClick={() => input.current?.click()}>
+        <Button className="poster-card__upload" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
           <Upload aria-hidden size={14} /> <T id="events.poster.upload">Upload poster</T>
         </Button>
       )}>
@@ -74,8 +74,8 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
       {files.error ? <ErrorText message={files.error} />
         : !files.data ? <LoadingSkeleton />
         : poster ? <PosterPreview poster={poster} />
-        : <p className="muted poster-card__empty"><T id="events.poster.empty">No poster yet. Upload a picture or a PDF, or use one of the event's files.</T></p>}
-      {canEdit && files.data && (
+        : <p className="muted poster-card__empty"><T id="events.poster.empty">No poster yet. Upload a picture or a PDF, or use a file.</T></p>}
+      {canEdit && files.data && (others.length > 0 || poster) && (
         <div className="poster-card__actions">
           {others.length > 0 && (
             <Dropdown aria-label="Use a file" variant="field" value="" placeholder={pickPlaceholder} disabled={busy}

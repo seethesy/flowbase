@@ -277,18 +277,16 @@ test.describe("one look per element", () => {
 
 test.describe("field labels and values", () => {
   const label = { fontSize: "10.5px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.6px", color: "rgb(122, 135, 127)" };
-  // The Event page's own default: sentence case, 12px grey.
-  const eventLabel = { fontSize: "12px", fontWeight: "500", textTransform: "none", letterSpacing: "normal", color: "rgb(122, 135, 127)" };
   const value = { fontSize: "14px", fontWeight: "500", color: "rgb(32, 44, 39)" };
   const labels = "main :is(.layout-box > small, .layout-box-input > small, .form-field > span, dl > dt, dl > div > dt, .field-label):not(.sr-only)";
   const looks = (page: Page, selector: string, props: string[]) =>
     page.locator(selector).evaluateAll((elements, keys) => elements
       .filter((element) => element.getBoundingClientRect().width > 0)
       .map((element) => Object.fromEntries(keys.map((key) => [key, getComputedStyle(element)[key as "color"]]))), props);
-  async function expectLabelsAndValues(page: Page, where: string, withValues: boolean, look: Record<string, string> = label) {
-    const seenLabels = await looks(page, labels, Object.keys(look));
+  async function expectLabelsAndValues(page: Page, where: string, withValues: boolean) {
+    const seenLabels = await looks(page, labels, Object.keys(label));
     expect(seenLabels.length, `${where}: labels`).toBeGreaterThan(0);
-    for (const seen of seenLabels) expect(seen, where).toEqual(look);
+    for (const seen of seenLabels) expect(seen, where).toEqual(label);
     if (!withValues) return;
     const seenValues = await looks(page, "main :is(.layout-box > strong, dl > dd, dl > div > dd, .field-value)", Object.keys(value));
     expect(seenValues.length, `${where}: values`).toBeGreaterThan(0);
@@ -304,11 +302,11 @@ test.describe("field labels and values", () => {
     await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await expect(page.locator("main :is(.layout-box > strong, .field-value)").first()).toBeVisible();
-    await expectLabelsAndValues(page, "event", true, eventLabel);
+    await expectLabelsAndValues(page, "event", true);
     // The record's Edit mode, labels above the inputs (the page's one Edit).
     await page.getByRole("button", { name: "Edit", exact: true }).first().click();
     await expect(eventBasics(page)).toBeVisible();
-    await expectLabelsAndValues(page, "event in Edit mode", false, eventLabel);
+    await expectLabelsAndValues(page, "event in Edit mode", false);
     await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
     const staff = seedUsers.find((user) => user.role === "staff")!;
     await saveCodeLayout(page, `/staff/${staff.id}`);

@@ -141,8 +141,5 @@
 
 /* The chips in At a glance: a name's bubble with its remove ×, and Add. */
 .salespeople-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
-.salespeople-chip { display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
-.fb-select.salespeople-add { padding: 1px 8px; border: 1px dashed var(--border-dark); font-size: 12px; line-height: 18px; color: var(--muted); }
-.fb-select.salespeople-add:hover:not(:disabled) { border-color: var(--primary); color: var(--text); }
-.salespeople-add .fb-select__value { display: inline-flex; align-items: center; gap: 4px; }
-.salespeople-add .fb-select__chevron { display: none; }
+.salespeople-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.fb-select.salespeople-add { min-height: 22px; padding: 1px 8px; line-height: 18px; }
