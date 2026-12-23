@@ -1,4 +1,3 @@
-import { choose } from "../dropdown";
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
@@ -8,15 +7,14 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 
 // A BEO downloads as a PDF and as a Word file with every section, both made in
-// the browser from the pages the BEO shows, from the print view and the BEO page.
+// the browser from the pages the BEO shows, from the print view.
 
 const seedBeo = async () => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  return browserDb(async (db) => {
+  await browserDb(async (db) => {
     const [beo] = await db.insert(s.beos).values({ eventId: fallGala().id, components: "food, drinks" }).returning();
     await db.insert(s.beoAreas).values({ beoId: beo.id, eventId: fallGala().id, kind: "layout", name: "Ballroom" });
     await db.insert(s.beoChecklistItems).values({ beoId: beo.id, eventId: fallGala().id, section: "Load-out", label: "Strip linens" });
-    return beo;
   });
 };
 
@@ -49,15 +47,4 @@ test("the print view downloads the BEO as a PDF and as Word", async ({ page }) =
   const document = strFromU8(unzipSync(await readFile((await word.path())!))["word/document.xml"]);
   for (const part of ["EVENT SUMMARY", "LAYOUT", "CLEANUP CHECKLIST", "Fall gala", "Ballroom", "Strip linens", "food, drinks"]) expect(document).toContain(part);
   expect(outside).toEqual([]);
-});
-
-test("the BEO page's More downloads Word and PDF", async ({ page }) => {
-  test.setTimeout(120_000);
-  const beo = await seedBeo();
-  await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
-  const more = page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true });
-  const [word] = await Promise.all([page.waitForEvent("download"), choose(more, { label: "Download Word" })]);
-  expect(word.suggestedFilename()).toBe("Fall gala - BEO.docx");
-  const [pdf] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), choose(more, { label: "Download PDF" })]);
-  expect(pdf.suggestedFilename()).toBe("Fall gala - BEO.pdf");
 });

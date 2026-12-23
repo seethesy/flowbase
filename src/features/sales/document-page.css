@@ -12,11 +12,14 @@
 .document-header-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .document-card-start { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; }
 .document-card-start__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-/* Six facts share the width; where they don't fit in one row (the live editor
-   open) they take two, so no name or email breaks inside a word. */
+/* Six facts in one row, each as wide as what it says while there is room, so no
+   name or email breaks inside a word. Where the row is narrow (the live editor
+   open) they take even columns over two rows. */
 @media (min-width: 641px) {
-  .page-grid:is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .at-a-glance { container-type: inline-size; }
+  :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
+  :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tile { overflow-wrap: break-word; }
+  @container (max-width: 860px) {
+    :is([data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   }
 }

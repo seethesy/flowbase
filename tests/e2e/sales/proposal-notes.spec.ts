@@ -50,17 +50,9 @@ test("a Company note is added, read by someone else, changed and deleted; a pers
   await expect(noteText(card, "Proposal notes")).toHaveText("Swap the soup");
 });
 
-test("no proposal form or card has a notes field", async ({ page, isMobile }) => {
+test("the New proposal form has no notes field", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed();
-  await page.goto(`/#/proposals/${proposalId}`);
-  const facts = page.locator('[data-block-id="proposal-facts"]');
-  await expect(facts).toContainText("Salesperson");
-  await expect(facts.getByText("Notes", { exact: true })).toHaveCount(0);
-  await facts.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(facts.getByLabel("Title", { exact: true })).toBeVisible();
-  await expect(facts.getByLabel("Notes", { exact: true })).toHaveCount(0);
-  await facts.getByRole("button", { name: "Cancel" }).click();
   await page.goto("/#/proposals");
   await page.getByRole("button", { name: "New proposal" }).click();
   const drawer = page.getByRole("dialog", { name: "New proposal" });

@@ -25,7 +25,6 @@ test("makes a proposal with no status of its own, and refuses a file it can't re
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Gala dinner", level: 1 })).toBeVisible();
-  await expect(main.locator('[data-block-id="change-log"]')).toContainText("No changes yet.");
 
   // A file that is neither a .docx nor a PDF is refused with the
   // export hint; nothing uploads (a PDF alone is a version now).
@@ -41,7 +40,7 @@ test("makes a proposal with no status of its own, and refuses a file it can't re
   });
   await expect(main.getByRole("alert")).toHaveText(docxExportHint);
   expect(versionRequests).toBe(0);
-  await expect(main.getByText("No versions uploaded yet.")).toBeVisible();
+  await expect(main.getByText("No version yet.")).toBeVisible();
 });
 
 for (const role of ["admin", "sales_manager", "salesperson"] as const)
@@ -52,11 +51,11 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: user.id }] });
     const leadId = leadIdOf(fallGala().id);
     await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId, clientId: juniper().id, title: "Gala proposal", active: true, assignedSalespersonId: user.id }));
-    // The proposal's own page: neither its header, glance nor details.
+    // The proposal's own page: neither its header nor its glance.
     await page.goto(`/#/proposals/${proposalId}`);
     await expect(page.locator("#main-content").getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
     await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
-    for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles", '[data-block-id="proposal-facts"]'])
+    for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles"])
       await expect(page.locator(`${part} .status-pill`)).toHaveCount(0);
     // The lead's and the event's proposal cards.
     await page.goto(`/#/leads/${leadId}`);
@@ -104,5 +103,5 @@ test("a version upload that can't reach storage shows the storage message", asyn
   });
   await expect(drawer.getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");
   expect(calls).toEqual(["start", "cancel"]);
-  await expect(drawer.getByText("No versions uploaded yet.")).toBeVisible();
+  await expect(drawer.getByText("No version yet.")).toBeVisible();
 });

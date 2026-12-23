@@ -1,18 +1,15 @@
 import { test, expect, type Page } from "../auth-fixture";
-import { chairs, fallGala, juniper } from "../fixtures";
-import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
-import * as s from "../../../worker/db/schema";
+import { chairs } from "../fixtures";
+import { seedInventory } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
 import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
 import { cancelRecord, editRecord, saveRecord } from "../record-page";
 
-// The inventory item page, the staff page and the proposal page's
-// facts edit in place and follow the page layout, as the client, venue and
-// vendor pages do: a field moved into a "This record" card is
-// edited there, a field no box shows has no input, and edits in two
-// cards save in one request; Cancel discards them.
-const proposalId = "c4000000-0000-4000-8000-000000000415";
+// The inventory item page's and the staff page's facts edit in place and follow
+// the page layout, as the client, venue and vendor pages do: a field moved into
+// a "This record" card is edited there, a field no box shows has no input, and
+// edits in two cards save in one request; Cancel discards them.
 
 // A page layout: the field card shows `facts`; a "This record" card shows `moved`.
 const layoutWith = (factsCard: string, facts: string[], moved?: string) => ({
@@ -102,25 +99,4 @@ test("the staff page's Edit edits in place and follows the layout", async ({ pag
   await expect(page.locator('[data-field-card="staff-facts"]').getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
   await expect(page.locator(".page-heading").getByRole("textbox", { name: "Staff member name" })).toBeVisible();
   await cancelRecord(page, "staff.detail");
-});
-
-test("proposal page facts follow the layout (page)", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
-  });
-  await page.goto(`/#/proposals/${proposalId}`);
-  // Title is the proposal's one typed field: in a "This record" card, its input
-  // is there and not in Proposal details. The proposal has no Notes field.
-  expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["currentVersion", "createdAt"], "title"))).status).toBe(200);
-  await page.reload();
-  const main = page.locator("#main-content");
-  const card = main.locator('[data-card-id="card-1"]');
-  const facts = main.locator('[data-block-id="proposal-facts"]');
-  await facts.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(facts.getByLabel("Title", { exact: true })).toHaveCount(0);
-  await expect(facts.getByLabel("Notes", { exact: true })).toHaveCount(0);
-  await card.getByLabel("Title", { exact: true }).fill("Gala proposal v2");
-  await facts.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card.getByText("Gala proposal v2", { exact: true })).toBeVisible();
 });

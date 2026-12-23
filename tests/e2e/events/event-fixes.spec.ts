@@ -74,7 +74,7 @@ test("Production Lead and Assistants change in Event details and show on the BEO
   await expect(details).toContainText(staffer.name);
   // The BEO reads the same data.
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
-  await expect(page.locator('[data-block-id="beo-facts"]')).toContainText(kitchenLead.name);
+  await expect(page.locator('[data-block-id="document"] svg.document-preview-page').getByText(kitchenLead.name).first()).toBeVisible();
 });
 
 databaseTest("a Salesperson sees their salesperson read-only in Edit", async ({ page }) => {
