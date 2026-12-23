@@ -47,8 +47,8 @@ export async function changeItemsLocation(
     for (const list of byList.keys())
       if (!can(actor, listAction(list, "write"))) throw forbidden();
 
-    // Locked in one order, the items and then their locations, as every stock
-    // change does, so two of these at once can't wait on each other.
+    // Locked in one order, the items and then every location they touch, so two
+    // of these at once can't wait on each other.
     const items: ItemRow[] = [];
     for (const list of [...byList.keys()].sort()) {
       const table = itemTable(list);
