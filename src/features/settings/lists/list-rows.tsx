@@ -78,7 +78,7 @@ export function ArchivedSection({ count, busy, deleteAllBody, onDeleteAll, child
   return (
     <section className="list-archived" aria-labelledby={`${id}-title`}>
       <div className="list-archived__head">
-        <button type="button" className="list-archived__toggle" aria-expanded={open} aria-controls={`${id}-rows`} onClick={() => setOpened(!opened)}>
+        <button type="button" className="list-toggle" aria-expanded={open} aria-controls={`${id}-rows`} onClick={() => setOpened(!opened)}>
           <ChevronRight size={16} aria-hidden="true" />
           <strong id={`${id}-title`}><T id="settings.list-rows.archived">Archived</T></strong>{" "}
           <span className="list-archived__count"><T id="settings.list-rows.archived-count" values={{ count }}>{"{count} hidden from new records"}</T></span>

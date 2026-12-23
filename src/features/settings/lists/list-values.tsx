@@ -6,7 +6,6 @@ import { LayoutItem, LayoutRow } from "../../../app/live-edit/layout-row";
 import { Button, EmptyState, HintTip } from "../../../components/shared";
 import { ReorderList } from "../../../components/shared/reorder-list";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
-import { PositionSkillsPicker } from "../skills-settings";
 import { SaveMessages, useSaveState } from "../tabs/common";
 import { ArchiveButton, ArchivedRow, ArchivedSection, RenameButton, RenameForm } from "./list-rows";
 import "./lists.css";
@@ -53,7 +52,6 @@ export function ListValues({ listKey: key }: { listKey: ListKey }) {
                 {handle}
                 <span className="list-row__name">{value.label}</span>
                 <span className="list-row__actions"><LayoutRow rowKey="lists.value-actions">
-                  {key === "staff_position" && <PositionSkillsPicker positionId={value.id} positionLabel={value.label} />}
                   <LayoutItem id="settings.list-settings.rename" name="Rename">
                     <RenameButton name={value.label} disabled={save.busy} onClick={() => setRenaming(value.id)} />
                   </LayoutItem>

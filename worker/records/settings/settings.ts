@@ -15,7 +15,7 @@ import {
 } from "../../../shared/settings";
 import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { auditLog, listValues, positionSkills, settings, users } from "../../db/schema";
+import { auditLog, listValues, settings, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { setArchived } from "./archive";
 
@@ -331,8 +331,6 @@ export async function setListValueArchived(
 async function dropListValues(tx: DbLike, actor: Actor, rows: (typeof listValues.$inferSelect)[]) {
   if (!rows.length) return;
   const ids = rows.map((row) => row.id);
-  // A position's suggested skills go with it.
-  await tx.delete(positionSkills).where(inArray(positionSkills.positionId, ids));
   await tx.delete(listValues).where(inArray(listValues.id, ids));
   for (const row of rows)
     await writePermanentDelete(tx, actor, { entityType: "list_value", entityId: row.id, last: toListValue(row) });

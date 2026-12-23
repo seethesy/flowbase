@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { id } from "../../../shared/schema-primitives";
 import {
   bulkSkillSchema,
-  positionSkillsInputSchema,
   skillCategoryInputSchema,
   skillInputSchema,
   skillOrderSchema,
@@ -21,7 +20,6 @@ import {
   orderSkillCategories,
   orderSkills,
   renameSkillCategory,
-  setPositionSkills,
   setSkillArchived,
   setSkillCategoryArchived,
   updateSkill,
@@ -78,11 +76,6 @@ export function skillRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/order", requirePermission("staff.read"), async (c) => {
     const input = await parseBody(c, skillOrderInCategorySchema);
     return c.json(await record(c, (db, actor) => orderSkills(db, actor, input.categoryId, input.ids)));
-  });
-  routes.put("/positions/:id", requirePermission("staff.read"), async (c) => {
-    const positionId = idParam(c, "Position");
-    const input = await parseBody(c, positionSkillsInputSchema);
-    return c.json(await record(c, (db, actor) => setPositionSkills(db, actor, positionId, input.skillIds)));
   });
   routes.post("/", requirePermission("staff.read"), async (c) => {
     const input = await parseBody(c, skillInputSchema);

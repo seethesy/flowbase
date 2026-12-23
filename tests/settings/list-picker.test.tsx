@@ -30,7 +30,7 @@ const highlighted = () => document.getElementById(search().getAttribute("aria-ac
 describe("the Lists picker", () => {
   beforeEach(() => {
     viewer.role = "admin";
-    vi.spyOn(skillsApi, "catalog").mockResolvedValue({ categories: [], skills: [], positionSkills: {} });
+    vi.spyOn(skillsApi, "catalog").mockResolvedValue({ categories: [], skills: [] });
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -79,7 +79,7 @@ describe("the Lists picker", () => {
 });
 
 describe("Used In", () => {
-  beforeEach(() => void vi.spyOn(skillsApi, "catalog").mockResolvedValue({ categories: [], skills: [], positionSkills: {} }));
+  beforeEach(() => void vi.spyOn(skillsApi, "catalog").mockResolvedValue({ categories: [], skills: [] }));
   afterEach(() => { viewer.role = "admin"; vi.restoreAllMocks(); });
   const places = () => within(screen.getByRole("list", { name: "Used In" })).getAllByRole("listitem");
 

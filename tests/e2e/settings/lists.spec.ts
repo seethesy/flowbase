@@ -7,6 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { openEventWithRecordCard } from "./page-grid-helpers";
 import { listValues } from "../../../worker/db/schema";
 import type { ListKey } from "../../../shared/settings";
+import { defaultSkills } from "../../../shared/skills";
 
 // Company settings › Lists: a list is picked by section, Used In names the
 // places its values are offered or shown, and its values are below.
@@ -221,4 +222,80 @@ test("the rows fit with Archived open at 1280×800 with the editor open, and on 
   await expect(rowsOf(page, "Vehicles").filter({ hasText: "Truck 3" })).toHaveAttribute("data-landing", "before");
   await page.locator("html").dispatchEvent("pointerup", touch(to.x + 10, to.y + to.height - 4));
   await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 2", "Truck 1", "Truck 3"]);
+});
+
+test("a Staff Position's row has no skills to pick", async ({ page }) => {
+  await page.goto("/#/company-settings/lists");
+  const row = rowsOf(page, "Staff Positions").filter({ hasText: "Bartender" });
+  await expect(row.getByRole("button")).toHaveCount(3);
+  await expect(row.getByRole("combobox")).toHaveCount(0);
+});
+
+const category = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const categoryToggle = (page: Page, name: string) => category(page, name).getByRole("button", { name: new RegExp(`^${name} · \\d+ skills?$`) });
+
+test("Skills opens and closes by category, and keeps it after a reload", async ({ page }) => {
+  await page.goto("/#/company-settings/lists?list=skills");
+  // The summary counts what is below.
+  const skills = defaultSkills.flatMap((group) => group.skills);
+  await expect(page.getByText(`${defaultSkills.length} categories, ${skills.length} skills`)).toBeVisible();
+  await expect(categoryToggle(page, "Bar")).toHaveText("Bar · 3 skills");
+  await expect(page.locator(card).first()).not.toContainText(/\d+ people/);
+  await expect(categoryToggle(page, "Bar")).toHaveAttribute("aria-expanded", "true");
+  await expect(categoryToggle(page, "Kitchen")).toHaveAttribute("aria-expanded", "true");
+  await expect(categoryToggle(page, "Service")).toHaveAttribute("aria-expanded", "false");
+
+  await categoryToggle(page, "Bar").click();
+  await expect(category(page, "Bar").getByText("Bartending")).toHaveCount(0);
+  await categoryToggle(page, "Service").click();
+  await expect(category(page, "Service").getByText("Serving", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(categoryToggle(page, "Bar")).toHaveAttribute("aria-expanded", "false");
+  await expect(categoryToggle(page, "Service")).toHaveAttribute("aria-expanded", "true");
+
+  await page.getByRole("button", { name: "Expand All", exact: true }).click();
+  for (const { category: name } of defaultSkills) await expect(categoryToggle(page, name)).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "Collapse All", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Expand All", exact: true })).toBeVisible();
+  await expect(category(page, "Kitchen").getByText("Grill")).toHaveCount(0);
+});
+
+test("a skill is added in its category and dragged into place there, and categories are dragged too", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/#/company-settings/lists?list=skills");
+  const bar = category(page, "Bar");
+  await bar.getByRole("textbox", { name: "New Skill in Bar" }).fill("Coffee");
+  await bar.getByRole("button", { name: "Add to Bar", exact: true }).click();
+  await saved(page, "Coffee added.");
+  await expect(categoryToggle(page, "Bar")).toHaveText("Bar · 4 skills");
+  await expect(rowsOf(page, "Bar skills")).toHaveText(["Bartending", "Barback", "Mixology", "Coffee"]);
+
+  await dragAbove(page, bar, "Coffee", "Bartending");
+  await page.mouse.up();
+  await expect(rowsOf(page, "Bar skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
+  await saved(page, "Order saved.");
+
+  await page.getByRole("button", { name: "Expand All", exact: true }).click();
+  await page.getByRole("button", { name: "Collapse All", exact: true }).click();
+  await dragAbove(page, page, "Kitchen", "Bar");
+  const ordered = page.waitForResponse((response) => response.url().endsWith("/api/skills/categories/order"));
+  await page.mouse.up();
+  expect((await ordered).status()).toBe(200);
+  await page.reload();
+  await expect(page.getByRole("list", { name: "Skill Categories" }).getByRole("region").first()).toHaveAccessibleName("Kitchen");
+  await categoryToggle(page, "Bar").click();
+  await expect(rowsOf(page, "Bar skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
+});
+
+test("Skills fits at 1280×800 with the editor open, and on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/company-settings/lists?list=skills");
+  await startEditing(page);
+  await expect(category(page, "Kitchen").getByText("Grill")).toBeVisible();
+  await expectNoCrowding(page.locator(card).first());
+  await cancelEditing(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/company-settings/lists?list=skills");
+  await expect(categoryToggle(page, "Bar")).toBeVisible();
+  await expectNoCrowding(page.locator(card).first());
 });

@@ -205,6 +205,24 @@ a.list-used-in__chip:focus-visible {
   width: 38px;
   color: var(--muted);
 }
+/* A heading that opens and closes what is under it. */
+.list-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+  min-height: 36px;
+  text-align: left;
+}
+.list-toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.list-toggle > svg {
+  flex: none;
+  transition: transform 0.16s;
+}
+.list-toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
 .list-archived { margin-top: 18px; }
 .list-archived__head {
   display: flex;
@@ -213,35 +231,28 @@ a.list-used-in__chip:focus-visible {
   justify-content: space-between;
   gap: 8px;
 }
-.list-archived__toggle {
-  display: inline-flex;
+.list-archived__count { color: var(--muted); }
+/* Skills: a box per category. */
+.skills-summary {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  min-height: 36px;
-  text-align: left;
+  justify-content: space-between;
+  gap: 8px;
 }
-.list-archived__toggle:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-.list-archived__toggle > svg {
-  flex: none;
-  transition: transform 0.16s;
-}
-.list-archived__toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
-.list-archived__count { color: var(--muted); }
-@media (max-width: 640px) {
-  .list-row__actions .btn-icon { width: 44px; min-height: 44px; }
-  .list-row--built-in > svg { width: 44px; }
-  .list-archived__toggle { min-height: 44px; }
-}
-/* Skills: a box per category. */
+.skills-summary p { margin: 0; color: var(--muted); }
+.skill-categories > li { margin-top: 10px; }
 .skill-category {
-  margin-top: 12px;
   padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
 }
-.skill-category h3 { margin: 0; font-size: 14px; }
+.skill-category h3 { margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; }
+.skill-category h3 strong { color: var(--text); font-size: 14px; }
+.skill-category .list-rows { margin: 0; }
+@media (max-width: 640px) {
+  .list-row__actions .btn-icon { width: 44px; min-height: 44px; }
+  .list-row--built-in > svg { width: 44px; }
+  .list-toggle { min-height: 44px; }
+}

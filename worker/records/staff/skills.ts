@@ -13,7 +13,7 @@ import type {
 import { staffSkillsInputSchema } from "../../../shared/skills";
 import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { listValues, positionSkills, skillCategories, skills, staffSkills, users } from "../../db/schema";
+import { skillCategories, skills, staffSkills, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
@@ -40,6 +40,14 @@ const toCategory = (row: typeof skillCategories.$inferSelect): SkillCategory => 
   archived: row.archivedAt !== null,
 });
 
+const toSkill = (row: typeof skills.$inferSelect): Skill => ({
+  id: row.id,
+  categoryId: row.categoryId,
+  name: row.name,
+  sortOrder: row.sortOrder,
+  archived: row.archivedAt !== null,
+});
+
 async function categorySnapshot(tx: DbLike, id: string) {
   const [row] = await tx.select().from(skillCategories).where(eq(skillCategories.id, id));
   if (!row) throw notFound("Skill category");
@@ -48,34 +56,16 @@ async function categorySnapshot(tx: DbLike, id: string) {
 async function skillSnapshot(tx: DbLike, id: string) {
   const [row] = await tx.select().from(skills).where(eq(skills.id, id));
   if (!row) throw notFound("Skill");
-  return { id: row.id, categoryId: row.categoryId, name: row.name, sortOrder: row.sortOrder, archived: row.archivedAt !== null };
+  return toSkill(row);
 }
 
 // GET /api/skills.
 export async function getSkillCatalog(db: DbLike): Promise<SkillCatalog> {
   const categoryRows = await db.select().from(skillCategories).orderBy(asc(skillCategories.sortOrder), asc(skillCategories.name));
   const skillRows = await db.select().from(skills).orderBy(asc(skills.sortOrder), asc(skills.name));
-  const people = await peopleWith(db, skillRows.map((row) => row.id));
-  const suggested = await db
-    .select({ position: listValues.label, skillId: positionSkills.skillId })
-    .from(positionSkills)
-    .innerJoin(listValues, eq(listValues.id, positionSkills.positionId))
-    .innerJoin(skills, eq(skills.id, positionSkills.skillId))
-    .where(and(isNull(positionSkills.archivedAt), isNull(listValues.archivedAt), isNull(skills.archivedAt)))
-    .orderBy(asc(skills.sortOrder), asc(skills.name));
-  const positionSkillIds: Record<string, string[]> = {};
-  for (const row of suggested) (positionSkillIds[row.position] ??= []).push(row.skillId);
   return {
     categories: categoryRows.map(toCategory),
-    skills: skillRows.map((row): Skill => ({
-      id: row.id,
-      categoryId: row.categoryId,
-      name: row.name,
-      sortOrder: row.sortOrder,
-      archived: row.archivedAt !== null,
-      people: people.get(row.id) ?? 0,
-    })),
-    positionSkills: positionSkillIds,
+    skills: skillRows.map(toSkill),
   };
 }
 
@@ -174,7 +164,7 @@ export async function addSkill(db: Db, actor: Actor, input: { name: string; cate
     }).returning();
     const after = await skillSnapshot(tx, row.id);
     await writeAudit(tx, actor, { entityType: "skill", entityId: row.id, action: "create", before: null, after });
-    return { ...after, people: 0 } satisfies Skill;
+    return after;
   });
 }
 
@@ -225,16 +215,12 @@ async function peopleWith(tx: DbLike, skillIds: string[]): Promise<Map<string, n
   return new Map(rows.map((row) => [row.skillId, row.people]));
 }
 
-const toSkill = (row: typeof skills.$inferSelect) =>
-  ({ name: row.name, categoryId: row.categoryId, sortOrder: row.sortOrder, archived: row.archivedAt !== null });
-
 // Takes archived skills nobody listed has out for good, with the rows of people
 // they were taken off or who left the directory.
 async function dropSkills(tx: DbLike, actor: Actor, rows: (typeof skills.$inferSelect)[]) {
   if (!rows.length) return;
   const ids = rows.map((row) => row.id);
   await tx.delete(staffSkills).where(inArray(staffSkills.skillId, ids));
-  await tx.delete(positionSkills).where(inArray(positionSkills.skillId, ids));
   await tx.delete(skills).where(inArray(skills.id, ids));
   for (const row of rows) await writePermanentDelete(tx, actor, { entityType: "skill", entityId: row.id, last: toSkill(row) });
 }
@@ -311,32 +297,6 @@ export async function orderSkills(db: Db, actor: Actor, categoryId: string, ids:
       await writeAudit(tx, actor, { entityType: "skill", entityId: each, action: "update",
         before: { sortOrder: row.sortOrder }, after: { sortOrder } });
     }
-    return getSkillCatalog(tx);
-  });
-}
-
-// A position's suggested skills (Company settings › Lists › Staff positions).
-export async function setPositionSkills(db: Db, actor: Actor, positionId: string, skillIds: string[]) {
-  managesList(actor);
-  return db.transaction(async (tx) => {
-    const [position] = await tx.select().from(listValues)
-      .where(and(eq(listValues.id, positionId), eq(listValues.listKey, "staff_position")));
-    if (!position) throw notFound("Position");
-    const current = await tx.select().from(positionSkills)
-      .where(and(eq(positionSkills.positionId, positionId), isNull(positionSkills.archivedAt))).for("update");
-    const before = current.map((row) => row.skillId);
-    const added = skillIds.filter((skillId) => !before.includes(skillId));
-    if (added.length) {
-      const active = await tx.select({ id: skills.id }).from(skills).where(and(inArray(skills.id, added), isNull(skills.archivedAt)));
-      if (active.length !== added.length) throw new ApiError(400, "INVALID_VALUE", "Pick active skills.");
-      await tx.insert(positionSkills).values(added.map((skillId) => ({ positionId, skillId, createdBy: actor.userId, updatedBy: actor.userId })));
-    }
-    const removed = current.filter((row) => !skillIds.includes(row.skillId)).map((row) => row.id);
-    if (removed.length)
-      await tx.update(positionSkills).set({ archivedAt: new Date(), updatedBy: actor.userId }).where(inArray(positionSkills.id, removed));
-    if (added.length || removed.length)
-      await writeAudit(tx, actor, { entityType: "position_skills", entityId: positionId, action: "update",
-        before: { position: position.label, skillIds: before }, after: { position: position.label, skillIds } });
     return getSkillCatalog(tx);
   });
 }

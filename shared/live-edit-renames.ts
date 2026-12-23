@@ -215,6 +215,12 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.skills.restore",
       "settings.skills.save",
       "settings.skills.cancel",
+      // A skill is added inside its category, and a position suggests none.
+      "settings.skills.add-skill",
+      "settings.skills.new-skill.placeholder",
+      "settings.skills.people",
+      "settings.skills.suggested-count",
+      "settings.skills.suggested-none",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",

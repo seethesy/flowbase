@@ -22,7 +22,6 @@ import {
   deleteSkill,
   deleteSkillCategory,
   getSkillCatalog,
-  setPositionSkills,
   setSkillArchived,
   setSkillCategoryArchived,
   setStaffSkills,
@@ -30,8 +29,8 @@ import {
 } from "../../../worker/records/staff/skills";
 
 // Staff skills against the real database: who may change them,
-// the archive rule, bulk add and remove, new skills typed on a staff page,
-// and positions' suggested skills. Invented people only.
+// the archive rule, bulk add and remove, new skills typed on a staff page, and
+// deleting archived skills. Invented people only.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to disposable CI Postgres.");
@@ -52,10 +51,9 @@ const ids = people.map(([id]) => id);
 const seededSkills = defaultSkills.flatMap((group) => group.skills);
 const seededCategories = defaultSkills.map((group) => group.category);
 const clear = async () => {
-  // People's skills, suggestions, and skills and categories a test added; the
-  // seeded list stays.
+  // People's skills, and skills and categories a test added; the seeded list
+  // stays.
   await db.delete(schema.staffSkills);
-  await db.delete(schema.positionSkills);
   await db.delete(schema.skills).where(notInArray(schema.skills.name, seededSkills));
   await db.update(schema.skills).set({ archivedAt: null });
   await db.delete(schema.skillCategories).where(notInArray(schema.skillCategories.name, seededCategories));
@@ -172,7 +170,7 @@ describe("people's skills", () => {
     const carving = await addSkill(db, admin, { name: "Ice carving", categoryId: kitchen });
     await setStaffSkills(db, admin, casey.userId, { skills: [{ skillId: carving.id, note: "" }] });
     const catalog = await getSkillCatalog(db);
-    expect(catalog.skills.find((skill) => skill.id === carving.id)).toMatchObject({ categoryId: kitchen, people: 1 });
+    expect(catalog.skills.find((skill) => skill.id === carving.id)).toMatchObject({ categoryId: kitchen, archived: false });
     expect((await getStaffMember(db, admin, casey.userId)).skills).toMatchObject([{ name: "Ice carving", category: "Kitchen" }]);
     // Typing a new skill needs the skills right too.
     await expect(addSkill(db, jamie, { name: "Juggling", categoryId: kitchen })).rejects.toMatchObject({ status: 403 });
@@ -232,17 +230,11 @@ describe("deleting for good", () => {
 });
 
 describe("staffing", () => {
-  it("gives the sheet's people their skill ids and positions their suggested skills", async () => {
+  it("gives the sheet's people their skill ids", async () => {
     const bartending = await skillId("Bartending");
     await setStaffSkills(db, admin, jamie.userId, { skills: [{ skillId: bartending, note: "" }] });
     const sheet = await staffingSheet(db, admin, {});
     expect(sheet.staff.find((person) => person.id === jamie.userId)?.skills).toEqual([bartending]);
-    const [bartender] = await db.select().from(schema.listValues)
-      .where(and(eq(schema.listValues.listKey, "staff_position"), isNull(schema.listValues.archivedAt))).limit(1);
-    await expect(setPositionSkills(db, jamie, bartender.id, [bartending])).rejects.toMatchObject({ status: 403 });
-    const catalog = await setPositionSkills(db, admin, bartender.id, [bartending]);
-    expect(catalog.positionSkills[bartender.label]).toEqual([bartending]);
-    expect((await setPositionSkills(db, admin, bartender.id, [])).positionSkills[bartender.label]).toBeUndefined();
   });
 });
 

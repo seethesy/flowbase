@@ -4728,26 +4728,41 @@
     "settings.settings-page.how-flowbase-works-for-the": [],
     "settings.settings-page.how-flowbase-works-for-you": [],
     "settings.settings-page.settings": [],
+    "settings.skills.add": [],
     "settings.skills.add-category": [],
-    "settings.skills.add-skill": [],
+    "settings.skills.category-count.one": [
+      "count"
+    ],
+    "settings.skills.category-count.other": [
+      "count"
+    ],
     "settings.skills.category-tag": [],
+    "settings.skills.collapse-all": [],
     "settings.skills.delete-all-body": [],
     "settings.skills.delete-body": [],
     "settings.skills.delete-category-body": [],
+    "settings.skills.expand-all": [],
     "settings.skills.hint": [],
     "settings.skills.kept": [
       "names"
     ],
     "settings.skills.new-category.placeholder": [],
-    "settings.skills.new-skill.placeholder": [],
+    "settings.skills.new-skill-in.placeholder": [
+      "category"
+    ],
     "settings.skills.no-skills": [],
-    "settings.skills.people": [
+    "settings.skills.total-categories.one": [
       "count"
     ],
-    "settings.skills.suggested-count": [
+    "settings.skills.total-categories.other": [
       "count"
     ],
-    "settings.skills.suggested-none": [],
+    "settings.skills.total-skills.one": [
+      "count"
+    ],
+    "settings.skills.total-skills.other": [
+      "count"
+    ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
     "settings.sounds.effects": [],

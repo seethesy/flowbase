@@ -5,7 +5,6 @@ import { payTypes, rateUnitValues } from "../../../shared/staff-pay";
 import { timeOffKinds, timeOffStatuses } from "../../../shared/schedule";
 import type { UsualDay } from "../../../shared/availability";
 import { users } from "./access";
-import { listValues } from "./platform";
 import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 
 const activityRecordTypes = ["lead", "client", "proposal", "event", "beo", "task"] as const;
@@ -169,15 +168,14 @@ export const staffSkills = pgTable(
     index("staff_skills_skill_idx").on(table.skillId),
   ],
 ).enableRLS();
-// A position's suggested skills: the staffing person picker opens
-// filtered to them for a role of that position. Keyed by the position's
-// staff_position list value, so renaming the position keeps them.
+// The skills once suggested for a position: emptied, and no longer read or
+// written; a later release drops the table.
 export const positionSkills = pgTable(
   "position_skills",
   {
     ...baseColumns(),
-    positionId: uuid("position_id").notNull().references(() => listValues.id),
-    skillId: uuid("skill_id").notNull().references(() => skills.id),
+    positionId: uuid("position_id").notNull(),
+    skillId: uuid("skill_id").notNull(),
   },
   (table) => [
     uniqueIndex("position_skills_pair_idx").on(table.positionId, table.skillId).where(sql`${table.archivedAt} is null`),
