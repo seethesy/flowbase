@@ -68,10 +68,10 @@ describe("headings with no tab for the role", () => {
 
 describe("no-access record page", () => {
   const reference = "7f3a91c2-0000-4000-8000-000000000717";
-  const show = (load: { error?: string; errorStatus?: number; errorReference?: string }) =>
+  const show = (load: { error?: string; errorStatus?: number; errorReference?: string }, unseen = false) =>
     render(
       <MemoryRouter>
-        <RecordLoadError load={load} backTo="/sales/network" title="You can't open this client" trail={<a href="/back">All clients</a>} />
+        <RecordLoadError load={load} unseen={unseen} backTo="/sales/network" title="You can't open this client" trail={<a href="/back">All clients</a>} />
       </MemoryRouter>,
     );
   it("a 403 shows the message, Back and the reference in a small line, not an alert", () => {
@@ -81,6 +81,15 @@ describe("no-access record page", () => {
     expect(screen.getByRole("link", { name: "Back" }).getAttribute("href")).toBe("/sales/network");
     expect(screen.getByText(`Reference ${reference}`).className).toContain("no-access__reference");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("a 404 is the same card where it may only mean the person can't see the record", () => {
+    show({ error: `Event not found. Reference: ${reference}`, errorStatus: 404, errorReference: reference }, true);
+    expect(screen.getByRole("heading", { name: "You can't open this client" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("any other 404 still shows the error text", () => {
+    show({ error: `Client not found. Reference: ${reference}`, errorStatus: 404, errorReference: reference });
+    expect(screen.getByRole("alert").textContent).toContain("Client not found.");
   });
   it("a 500 still shows the error text", () => {
     show({ error: `Something went wrong. Reference: ${reference}`, errorStatus: 500, errorReference: reference });
