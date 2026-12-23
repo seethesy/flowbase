@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  deletedSkillsSchema,
   skillCatalogSchema,
   skillCategorySchema,
   skillSchema,
@@ -23,6 +24,10 @@ export const skillsApi = {
   add: (name: string, categoryId: string) => request(skillRow, "/api/skills", "POST", { name, categoryId }),
   update: (id: string, input: { name?: string; categoryId?: string }) => request(skillRow, `/api/skills/${id}`, "PATCH", input),
   setArchived: (id: string, archived: boolean) => request(skillRow, `/api/skills/${id}/${archived ? "archive" : "restore"}`, "POST"),
+  // For good, archived ones only.
+  remove: (id: string) => request(z.null(), `/api/skills/${id}`, "DELETE"),
+  removeCategory: (id: string) => request(z.null(), `/api/skills/categories/${id}`, "DELETE"),
+  removeArchived: () => request(deletedSkillsSchema, "/api/skills/archived", "DELETE"),
   order: (categoryId: string, ids: string[]) => request(skillCatalogSchema, "/api/skills/order", "POST", { categoryId, ids }),
   setPositionSkills: (positionId: string, skillIds: string[]) =>
     request(skillCatalogSchema, `/api/skills/positions/${positionId}`, "PUT", { skillIds }),

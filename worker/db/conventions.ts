@@ -7,7 +7,8 @@ import { check, integer, timestamp, uuid, type PgColumn } from "drizzle-orm/pg-c
 //   they stay nullable and unconstrained to preserve pre-auth/system history.
 // - Soft delete through archived_at; rows are never hard-deleted by the API,
 //   except the Admin's Delete permanently of a deleted record (
-//   worker/records/settings/purge.ts).
+//   worker/records/settings/purge.ts) and Delete of an archived list value or
+//   skill (settings/settings.ts, staff/skills.ts beside it).
 // - Money is stored as integer cents (use moneyCents), never floats.
 // - Every time is timestamptz (use timestamptz); display conversion happens in the app.
 // - RLS is enabled on every table with `.enableRLS()` and no browser-facing policies;

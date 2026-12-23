@@ -4,10 +4,10 @@ import { settingsCardLink } from "../../../../shared/settings-tabs";
 import { T } from "../../../app/copy";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 import { Section } from "../../../components/shared";
-import { SkillsSettings } from "../skills-settings";
 import { ListPicker } from "./list-picker";
 import { isListChoice, type ListChoice } from "./list-registry";
 import { ListValues } from "./list-values";
+import { SkillsList } from "./skills-list";
 import { UsedIn } from "./used-in";
 import "./lists.css";
 
@@ -41,7 +41,7 @@ export function ListSettings() {
           </div>
         </LayoutRow>
       </div>
-      {list === "skills" ? <SkillsSettings /> : <ListValues key={list} listKey={list} />}
+      {list === "skills" ? <SkillsList /> : <ListValues key={list} listKey={list} />}
     </Section>
   );
 }

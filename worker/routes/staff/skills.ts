@@ -14,6 +14,9 @@ import {
   addSkill,
   addSkillCategory,
   bulkStaffSkill,
+  deleteArchivedSkills,
+  deleteSkill,
+  deleteSkillCategory,
   getSkillCatalog,
   orderSkillCategories,
   orderSkills,
@@ -53,6 +56,20 @@ export function skillRoutes(options: { withDb?: RunWithDb }) {
       const categoryId = idParam(c, "Skill category");
       return c.json(await record(c, (db, actor) => setSkillCategoryArchived(db, actor, categoryId, archived)));
     });
+
+  // Delete for good: archived ones only.
+  routes.delete("/categories/:id", requirePermission("staff.read"), async (c) => {
+    const categoryId = idParam(c, "Skill category");
+    await record(c, (db, actor) => deleteSkillCategory(db, actor, categoryId));
+    return c.json(null);
+  });
+  routes.delete("/archived", requirePermission("staff.read"), async (c) =>
+    c.json(await record(c, (db, actor) => deleteArchivedSkills(db, actor))));
+  routes.delete("/:id", requirePermission("staff.read"), async (c) => {
+    const skillId = idParam(c, "Skill");
+    await record(c, (db, actor) => deleteSkill(db, actor, skillId));
+    return c.json(null);
+  });
 
   routes.post("/bulk", requirePermission("staff.read"), async (c) => {
     const input = await parseBody(c, bulkSkillSchema);

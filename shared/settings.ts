@@ -277,9 +277,13 @@ export const defaultCompanyProfile: CompanyProfile = {
 export const defaultBusinessDefaults: BusinessDefaults =
   businessDefaultsSchema.parse({});
 
-// GET /api/settings/history: recent setting and list changes, newest first.
+// DELETE /api/settings/lists/<key>/archived: how many values went.
+export const listDeleteResultSchema = z.object({ deleted: z.number().int() });
+
+// GET /api/settings/history: recent setting and list changes, newest first, and
+// the skills and skill categories deleted for good.
 export const settingsHistoryEntrySchema = historyEntrySchema.extend({
-  entityType: z.enum(["setting", "list_value"]),
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category"]),
   entityId: id,
   // What changed, e.g. "Company profile" or "Event Types: Wedding".
   subject: z.string(),

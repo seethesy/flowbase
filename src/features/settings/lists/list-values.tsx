@@ -1,125 +1,72 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, List, Lock } from "lucide-react";
-import { listLabels, type ListKey, type ListValue } from "../../../../shared/settings";
+import { List, Lock } from "lucide-react";
+import { listLabels, type ListKey } from "../../../../shared/settings";
 import { T, useCopy } from "../../../app/copy";
-import { LayoutRow } from "../../../app/live-edit/layout-row";
+import { LayoutItem, LayoutRow } from "../../../app/live-edit/layout-row";
 import { Button, EmptyState, HintTip } from "../../../components/shared";
+import { ReorderList } from "../../../components/shared/reorder-list";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
 import { PositionSkillsPicker } from "../skills-settings";
 import { SaveMessages, useSaveState } from "../tabs/common";
+import { ArchiveButton, ArchivedRow, ArchivedSection, RenameButton, RenameForm } from "./list-rows";
+import "./lists.css";
 
-// One list's values: rename, reorder, archive, restore and add.
+// One list's values: put in order by their handles, renamed, archived and added
+// to. An archived value is restored, or deleted for good.
 export function ListValues({ listKey: key }: { listKey: ListKey }) {
-  const newValuePlaceholder = useCopy("settings.list-settings.new-value.placeholder", "New value");
+  const newValuePlaceholder = useCopy("settings.list-settings.new-value.placeholder", "New Value");
   const settings = useBusinessSettings();
   const [label, setLabel] = useState("");
-  const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
   const save = useSaveState();
-  const values = settings.lists[key] ?? [];
+  const values = (settings.lists[key] ?? []).map((value) => ({ ...value, name: value.label }));
   const active = values.filter((value) => !value.archived);
   const archived = values.filter((value) => value.archived);
-  // A built-in value (Event types' Internal) stays last, with no rename,
-  // archive or move.
+  // A built-in value (Event types' Internal) stays last, with no handle,
+  // rename or archive.
   const movable = active.filter((value) => !value.builtIn);
   const builtIn = active.filter((value) => value.builtIn);
-  const move = (value: ListValue, by: -1 | 1) => {
-    const ids = movable.map((item) => item.id);
-    const from = ids.indexOf(value.id);
-    const to = from + by;
-    if (to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
-    void save.run(
-      () => settingsApi.order(key, [...ids, ...builtIn.map((item) => item.id), ...archived.map((item) => item.id)]),
-      "Order saved.",
-    );
-  };
   return (
     <>
       <SaveMessages error={save.error} notice={save.notice} />
-      <ul className="settings-list" aria-label={listLabels[key]}>
-        {movable.map((value, index) => (
-          <li key={value.id}>
-            {renaming?.id === value.id ? (
-              <form
-                className="settings-inline"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void save
-                    .run(() => settingsApi.renameValue(value.id, renaming.label), "Renamed.")
-                    .then((ok) => ok && setRenaming(null));
-                }}
-              >
-                <input
-                  aria-label={`New name for ${value.label}`}
-                  value={renaming.label}
-                  maxLength={100}
-                  autoFocus
-                  onChange={(e) => setRenaming({ id: value.id, label: e.target.value })}
-                />
-                <Button type="submit" disabled={save.busy}>
-                  <T id="settings.list-settings.save">Save</T>
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setRenaming(null)}>
-                  <T id="settings.list-settings.cancel">Cancel</T>
-                </Button>
-              </form>
-            ) : (
-              <>
-                <span>{value.label}</span>
-                <span className="settings-actions"><LayoutRow rowKey="lists.value-actions">
-                  {key === "staff_position" && <PositionSkillsPicker positionId={value.id} positionLabel={value.label} />}
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Move ${value.label} up`}
-                    disabled={save.busy || index === 0}
-                    onClick={() => move(value, -1)}
-                  >
-                    <ArrowUp size={14} />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={`Move ${value.label} down`}
-                    disabled={save.busy || index === movable.length - 1}
-                    onClick={() => move(value, 1)}
-                  >
-                    <ArrowDown size={14} />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={save.busy}
-                    onClick={() => setRenaming({ id: value.id, label: value.label })}
-                  >
-                    <T id="settings.list-settings.rename">Rename</T>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    disabled={save.busy}
-                    onClick={() =>
-                      void save.run(
-                        () => settingsApi.setArchived(value.id, true),
-                        `${value.label} archived.`,
-                      )
-                    }
-                  >
-                    <T id="settings.list-settings.archive">Archive</T>
-                  </Button>
-                </LayoutRow></span>
-              </>
-            )}
-          </li>
-        ))}
-        {builtIn.map((value) => (
-          <li key={value.id} className="settings-list__built-in">
-            <span className="settings-built-in">
-              <Lock size={14} aria-hidden="true" />
-              <span>{value.label}</span>
+      <ReorderList rows={movable} label={listLabels[key]} className="list-rows"
+        onReorder={(ids) => save.run(
+          () => settingsApi.order(key, [...ids, ...builtIn.map((item) => item.id), ...archived.map((item) => item.id)]),
+          "Order saved.",
+        )}
+        footer={builtIn.map((value) => (
+          <li key={value.id} className="list-row list-row--built-in">
+            <Lock size={14} aria-hidden="true" />
+            <span className="list-row__name">
+              {value.label}
               <HintTip field={value.label}><T id="settings.list-settings.built-in-hint">Built in. Choosing it makes an event internal.</T></HintTip>
             </span>
           </li>
-        ))}
-      </ul>
+        ))}>
+        {(value, handle) => (
+          <div className="list-row">
+            {renaming === value.id ? (
+              <RenameForm name={value.label} busy={save.busy} onCancel={() => setRenaming(null)}
+                onSave={(next) => void save.run(() => settingsApi.renameValue(value.id, next), "Renamed.").then((ok) => ok && setRenaming(null))} />
+            ) : (
+              <>
+                {handle}
+                <span className="list-row__name">{value.label}</span>
+                <span className="list-row__actions"><LayoutRow rowKey="lists.value-actions">
+                  {key === "staff_position" && <PositionSkillsPicker positionId={value.id} positionLabel={value.label} />}
+                  <LayoutItem id="settings.list-settings.rename" name="Rename">
+                    <RenameButton name={value.label} disabled={save.busy} onClick={() => setRenaming(value.id)} />
+                  </LayoutItem>
+                  <LayoutItem id="settings.list-settings.archive" name="Archive">
+                    <ArchiveButton name={value.label} disabled={save.busy}
+                      onClick={() => void save.run(() => settingsApi.setArchived(value.id, true), `${value.label} archived.`)} />
+                  </LayoutItem>
+                </LayoutRow></span>
+              </>
+            )}
+          </div>
+        )}
+      </ReorderList>
       {!active.length && <EmptyState compact icon={List} title={<T id="settings.list-settings.no-values-yet">No values yet.</T>} />}
       <form
         className="settings-inline"
@@ -143,33 +90,16 @@ export function ListValues({ listKey: key }: { listKey: ListKey }) {
           <T id="settings.list-settings.add">Add</T>
         </Button></LayoutRow>
       </form>
-      {archived.length > 0 && (
-        <details className="settings-archived">
-          <summary><T id="settings.list-settings.archived" values={{ archivedCount: archived.length }}>{"Archived ({archivedCount})"}</T></summary>
-          <ul className="settings-list">
-            {archived.map((value) => (
-              <li key={value.id}>
-                {/* Restore is one item on every archived row. */}
-                <LayoutRow rowKey="lists.archived-row">
-                <span>{value.label}</span>
-                <Button
-                  variant="outline"
-                  disabled={save.busy}
-                  onClick={() =>
-                    void save.run(
-                      () => settingsApi.setArchived(value.id, false),
-                      `${value.label} restored.`,
-                    )
-                  }
-                >
-                  <T id="settings.list-settings.restore">Restore</T>
-                </Button>
-                </LayoutRow>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <ArchivedSection count={archived.length} busy={save.busy}
+        deleteAllBody={<T id="settings.list-values.delete-all-body">Records that already use them keep the text. This cannot be undone.</T>}
+        onDeleteAll={() => void save.run(() => settingsApi.deleteArchived(key), "Archived values deleted.")}>
+        {archived.map((value) => (
+          <ArchivedRow key={value.id} name={value.label} busy={save.busy}
+            deleteBody={<T id="settings.list-values.delete-body">Records that already use it keep the text. This cannot be undone.</T>}
+            onRestore={() => void save.run(() => settingsApi.setArchived(value.id, false), `${value.label} restored.`)}
+            onDelete={() => void save.run(() => settingsApi.deleteValue(value.id), `${value.label} deleted.`)} />
+        ))}
+      </ArchivedSection>
     </>
   );
 }

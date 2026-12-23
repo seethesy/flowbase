@@ -4671,11 +4671,33 @@
     "settings.inventory.title": [],
     "settings.list-picker.none": [],
     "settings.list-picker.search": [],
-    "settings.list-settings.add": [],
-    "settings.list-settings.archive": [],
-    "settings.list-settings.archived": [
-      "archivedCount"
+    "settings.list-rows.archive": [
+      "name"
     ],
+    "settings.list-rows.archived": [],
+    "settings.list-rows.archived-count": [
+      "count"
+    ],
+    "settings.list-rows.delete": [
+      "name"
+    ],
+    "settings.list-rows.delete-all": [],
+    "settings.list-rows.delete-all-title.one": [],
+    "settings.list-rows.delete-all-title.other": [
+      "count"
+    ],
+    "settings.list-rows.delete-all-yes": [],
+    "settings.list-rows.delete-title": [
+      "name"
+    ],
+    "settings.list-rows.delete-yes": [],
+    "settings.list-rows.rename": [
+      "name"
+    ],
+    "settings.list-rows.restore": [
+      "name"
+    ],
+    "settings.list-settings.add": [],
     "settings.list-settings.bar-categories-are-built-in": [],
     "settings.list-settings.built-in-hint": [],
     "settings.list-settings.cancel": [],
@@ -4684,12 +4706,12 @@
     "settings.list-settings.lists": [],
     "settings.list-settings.new-value.placeholder": [],
     "settings.list-settings.no-values-yet": [],
-    "settings.list-settings.rename": [],
-    "settings.list-settings.restore": [],
     "settings.list-settings.save": [],
     "settings.list-settings.the-choices-offered-in-forms": [],
     "settings.list-used-in.none": [],
     "settings.list-used-in.title": [],
+    "settings.list-values.delete-all-body": [],
+    "settings.list-values.delete-body": [],
     "settings.lists.title": [],
     "settings.my-settings.title": [],
     "settings.navigation.title": [],
@@ -4708,24 +4730,20 @@
     "settings.settings-page.settings": [],
     "settings.skills.add-category": [],
     "settings.skills.add-skill": [],
-    "settings.skills.archive": [],
-    "settings.skills.archived": [
-      "archivedCount"
-    ],
-    "settings.skills.archived-category": [
-      "name"
-    ],
-    "settings.skills.cancel": [],
+    "settings.skills.category-tag": [],
+    "settings.skills.delete-all-body": [],
+    "settings.skills.delete-body": [],
+    "settings.skills.delete-category-body": [],
     "settings.skills.hint": [],
+    "settings.skills.kept": [
+      "names"
+    ],
     "settings.skills.new-category.placeholder": [],
     "settings.skills.new-skill.placeholder": [],
     "settings.skills.no-skills": [],
     "settings.skills.people": [
       "count"
     ],
-    "settings.skills.rename": [],
-    "settings.skills.restore": [],
-    "settings.skills.save": [],
     "settings.skills.suggested-count": [
       "count"
     ],
@@ -4907,6 +4925,14 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
+    "shared.reorder.handle": [
+      "name"
+    ],
+    "shared.reorder.moved": [
+      "count",
+      "name",
+      "position"
+    ],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 // Company settings › Lists' picker: the field naming the chosen list, and the
 // panel it opens.
@@ -8,4 +8,16 @@ export const listPanel = (page: Page) => page.getByRole("dialog", { name: "Searc
 export async function chooseList(page: Page, name: string) {
   await listField(page).click();
   await listPanel(page).getByRole("option", { name: new RegExp(`^${name}(,|$)`) }).click();
+}
+
+// The handle that puts a value, a skill category or a skill in order.
+export const dragHandle = (root: Page | Locator, name: string) =>
+  root.getByRole("button", { name: `Reorder ${name}. Drag, or press the arrow keys.`, exact: true });
+// Drags a row's handle over the top edge of another row and stops there, still held.
+export async function dragAbove(page: Page, root: Page | Locator, name: string, above: string) {
+  const from = (await dragHandle(root, name).boundingBox())!;
+  const to = (await dragHandle(root, above).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + 4, { steps: 8 });
 }

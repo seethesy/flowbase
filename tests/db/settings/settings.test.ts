@@ -7,6 +7,8 @@ import * as schema from "../../../worker/db/schema";
 import {
   addListValue,
   assertListLabels,
+  deleteArchivedListValues,
+  deleteListValue,
   getCachedSettings,
   getSettings,
   invalidateSettings,
@@ -25,6 +27,8 @@ import {
   listOptions,
 } from "../../../shared/settings";
 import type { Actor } from "../../../shared/access";
+import { isPermanentDelete } from "../../../shared/audit";
+import { getEvent } from "../../../worker/records/events/events";
 
 if (!process.env.DATABASE_URL)
   throw new Error("DATABASE_URL must point to disposable CI Postgres.");
@@ -35,7 +39,8 @@ const admin: Actor = {
   role: "admin",
 };
 // dress_code starts empty, so this file owns every value in it; seeded lists are
-// only read, which keeps the other DB test files independent of this one.
+// only read, or given a value the test takes out again, which keeps the other
+// DB test files independent of this one.
 const scratch = "dress_code" as const;
 
 const cleanUp = async () => {
@@ -43,7 +48,7 @@ const cleanUp = async () => {
   await db.delete(schema.settings);
   await db
     .delete(schema.auditLog)
-    .where(inArray(schema.auditLog.entityType, ["setting", "list_value"]));
+    .where(inArray(schema.auditLog.entityType, ["setting", "list_value", "skill", "skill_category"]));
 };
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
@@ -123,6 +128,65 @@ it("renames and reorders values, refusing values from another list", async () =>
   await expect(
     orderListValues(db, admin, scratch, [a.id, a.id]),
   ).rejects.toMatchObject({ status: 400 });
+});
+
+it("deletes an archived value for good, and refuses one that isn't archived", async () => {
+  const gala = await addListValue(db, admin, scratch, "Gala");
+  await expect(deleteListValue(db, admin, gala.id)).rejects.toMatchObject({ status: 409, code: "NOT_ARCHIVED" });
+  await setListValueArchived(db, admin, gala.id, true);
+  await deleteListValue(db, admin, gala.id);
+  expect((await getSettings(db)).lists[scratch]).toEqual([]);
+  await expect(setListValueArchived(db, admin, gala.id, false)).rejects.toMatchObject({ status: 404 });
+  await expect(deleteListValue(db, admin, gala.id)).rejects.toMatchObject({ status: 404 });
+  // A built-in value is never archived, so it is never deleted.
+  const internal = (await getSettings(db)).lists.event_type.find((value) => value.builtIn)!;
+  await expect(setListValueArchived(db, admin, internal.id, true)).rejects.toMatchObject({ status: 400 });
+  await expect(deleteListValue(db, admin, internal.id)).rejects.toMatchObject({ status: 409 });
+});
+
+it("deletes every archived value of one list at once", async () => {
+  await addListValue(db, admin, scratch, "Black Tie");
+  for (const label of ["Denim", "Festive", "Resort"]) {
+    const value = await addListValue(db, admin, scratch, label);
+    await setListValueArchived(db, admin, value.id, true);
+  }
+  const vehicles = (await getSettings(db)).lists.vehicle.length;
+  expect(await deleteArchivedListValues(db, admin, scratch)).toEqual({ deleted: 3 });
+  const { lists } = await getSettings(db);
+  expect(lists[scratch].map((value) => value.label)).toEqual(["Black Tie"]);
+  expect(lists.vehicle).toHaveLength(vehicles);
+  expect(await deleteArchivedListValues(db, admin, scratch)).toEqual({ deleted: 0 });
+});
+
+it("records each delete in the history, still naming the value in its older entries", async () => {
+  for (const label of ["Denim", "Festive"]) {
+    const value = await addListValue(db, admin, scratch, label);
+    await setListValueArchived(db, admin, value.id, true);
+  }
+  await deleteArchivedListValues(db, admin, scratch);
+  const history = await settingsHistory(db);
+  const deletes = history.filter(isPermanentDelete);
+  expect(deletes.map((entry) => entry.subject).sort()).toEqual(["Dress Code Presets: Denim", "Dress Code Presets: Festive"]);
+  for (const entry of deletes) {
+    expect(entry.actorId).toBe(admin.userId);
+    expect(Number.isNaN(Date.parse(entry.at))).toBe(false);
+  }
+  expect(history.filter((entry) => entry.subject === "Dress Code Presets: Denim").map((entry) => entry.action).sort())
+    .toEqual(["archive", "create", "update"]);
+});
+
+it("leaves a deleted Event Type as text on the events that used it", async () => {
+  const type = await addListValue(db, admin, "event_type", "Harvest Supper");
+  const [event] = await db.insert(schema.events)
+    .values({ title: "Synthetic supper", startsAt: new Date("2026-10-31T18:00:00Z"), eventType: type.label }).returning();
+  try {
+    await setListValueArchived(db, admin, type.id, true);
+    await deleteListValue(db, admin, type.id);
+    expect((await getEvent(db, admin, event.id)).eventType).toBe("Harvest Supper");
+  } finally {
+    await db.delete(schema.events).where(eq(schema.events.id, event.id));
+    await db.delete(schema.listValues).where(eq(schema.listValues.id, type.id));
+  }
 });
 
 it("saves the company profile and defaults and audits every change", async () => {

@@ -1,7 +1,12 @@
-import { test, expect } from "../auth-fixture";
-import { chooseList, listField, listPanel } from "../lists";
+import { test, expect, type Page } from "../auth-fixture";
+import { browserDb, seedRecords } from "../database";
+import { fallGala, juniper } from "../fixtures";
+import { chooseList, dragAbove, dragHandle, listField, listPanel } from "../lists";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { openEventWithRecordCard } from "./page-grid-helpers";
+import { listValues } from "../../../worker/db/schema";
+import type { ListKey } from "../../../shared/settings";
 
 // Company settings › Lists: a list is picked by section, Used In names the
 // places its values are offered or shown, and its values are below.
@@ -97,4 +102,123 @@ test("Lists fits at 1280×800 with the editor open and with the picker open, and
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   await listPanel(page).getByRole("option", { name: /^Photo Tags/ }).click();
   await expect(listField(page)).toHaveText(/Photo Tags · Marketing/);
+});
+
+const rowsOf = (page: Page, list: string) => page.getByRole("list", { name: list, exact: true }).getByRole("listitem");
+const saved = (page: Page, notice: string) => expect(page.getByRole("status").filter({ hasText: notice })).toBeVisible();
+const archivedValues = (listKey: ListKey, labels: string[]) => browserDb((db) =>
+  db.insert(listValues).values(labels.map((label, index) => ({ listKey, label, sortOrder: 90 + index, archivedAt: new Date() }))));
+
+test("a value is dragged to its place by its handle, and dropping it outside the list puts it back", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/company-settings/lists?list=vehicle");
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 1", "Truck 2", "Truck 3"]);
+  await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
+
+  // Held over the first row: lifted, with a line where it lands.
+  await dragAbove(page, page, "Truck 3", "Truck 1");
+  await expect(rowsOf(page, "Vehicles").filter({ hasText: "Truck 3" })).toHaveClass(/is-lifted/);
+  await expect(rowsOf(page, "Vehicles").filter({ hasText: "Truck 1" })).toHaveAttribute("data-landing", "before");
+  // Outside the list there is no line, and letting go changes nothing.
+  await page.mouse.move(20, 20, { steps: 4 });
+  await expect(page.locator("[data-landing]")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 1", "Truck 2", "Truck 3"]);
+
+  await dragAbove(page, page, "Truck 3", "Truck 1");
+  await page.mouse.up();
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 3", "Truck 1", "Truck 2"]);
+  await saved(page, "Order saved.");
+  await page.reload();
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 3", "Truck 1", "Truck 2"]);
+});
+
+test("the arrow keys on a handle move a value one place and say where it is", async ({ page }) => {
+  await page.goto("/#/company-settings/lists?list=vehicle");
+  await dragHandle(page, "Truck 1").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 2", "Truck 1", "Truck 3"]);
+  await expect(page.getByText("Truck 1 is now 2 of 3.")).toBeAttached();
+  await expect(dragHandle(page, "Truck 1")).toBeFocused();
+  await saved(page, "Order saved.");
+  await page.reload();
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 2", "Truck 1", "Truck 3"]);
+});
+
+test("Rename and Archive are icon buttons with names, and Rename edits in place", async ({ page }) => {
+  await page.goto("/#/company-settings/lists?list=vehicle");
+  const row = rowsOf(page, "Vehicles").first();
+  await expect(row.getByRole("button", { name: "Archive Truck 1", exact: true })).toHaveAttribute("title", "Archive Truck 1");
+  // Only archived values can be deleted.
+  await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(0);
+  await row.getByRole("button", { name: "Rename Truck 1", exact: true }).click();
+  await row.getByRole("textbox", { name: "New name for Truck 1" }).fill("Box Truck");
+  await row.getByRole("button", { name: "Save", exact: true }).click();
+  await saved(page, "Renamed.");
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Box Truck", "Truck 2", "Truck 3"]);
+});
+
+test("an archived value is deleted for good only once confirmed, and an event keeps its text", async ({ page }) => {
+  await archivedValues("event_type", ["Brunch"]);
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), eventType: "Brunch" }] });
+  await page.goto("/#/company-settings/lists?list=event_type");
+  await page.getByRole("button", { name: /^Archived/ }).click();
+  await page.getByRole("button", { name: "Delete Brunch", exact: true }).click();
+  const asked = page.getByRole("alertdialog");
+  await expect(asked).toContainText("Delete Brunch for good?");
+  await expect(asked).toContainText("Records that already use it keep the text. This cannot be undone.");
+  await asked.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Restore Brunch", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete Brunch", exact: true }).click();
+  await asked.getByRole("button", { name: "Delete", exact: true }).click();
+  await saved(page, "Brunch deleted.");
+  await page.reload();
+  await expect(rowsOf(page, "Event Types").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Archived/ })).toHaveCount(0);
+  await expect(await openEventWithRecordCard(page, fallGala().id, "Kind of event", ["eventType"])).toContainText("Brunch");
+  await page.goto("/#/company-settings/history");
+  await expect(page.getByText("Event Types: Brunch").first()).toBeVisible();
+});
+
+test("Delete All takes every archived value of the list after one confirmation", async ({ page }) => {
+  await archivedValues("vehicle", ["Old Van", "Trailer", "Truck 9"]);
+  await page.goto("/#/company-settings/lists?list=vehicle");
+  await expect(page.getByRole("button", { name: /^Archived/ })).toHaveText(/3 hidden from new records/);
+  await page.getByRole("button", { name: "Delete All", exact: true }).click();
+  const asked = page.getByRole("alertdialog");
+  await expect(asked).toContainText("Delete all 3 archived values for good?");
+  await expect(asked).toContainText("Records that already use them keep the text. This cannot be undone.");
+  await asked.getByRole("button", { name: "Delete All", exact: true }).click();
+  await saved(page, "Archived values deleted.");
+  await expect(page.getByRole("button", { name: /^Archived/ })).toHaveCount(0);
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 1", "Truck 2", "Truck 3"]);
+});
+
+test("the rows fit with Archived open at 1280×800 with the editor open, and on a phone, where a touch drags", async ({ page }) => {
+  await archivedValues("vehicle", ["Old Van", "Trailer"]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/company-settings/lists?list=vehicle");
+  await startEditing(page);
+  await expect(page.getByRole("button", { name: "Delete Trailer", exact: true })).toBeVisible();
+  await expectNoCrowding(page.locator(card).first());
+  await cancelEditing(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.getByRole("button", { name: /^Archived/ }).click();
+  await expect(page.getByRole("button", { name: "Delete Trailer", exact: true })).toBeVisible();
+  await expectNoCrowding(page.locator(card).first());
+  // A finger on the handle drags instead of scrolling.
+  const handle = dragHandle(page, "Truck 1");
+  await expect(handle).toHaveCSS("touch-action", "none");
+  await handle.scrollIntoViewIfNeeded();
+  const from = (await handle.boundingBox())!;
+  const to = (await dragHandle(page, "Truck 2").boundingBox())!;
+  const touch = (x: number, y: number) => ({ pointerId: 7, pointerType: "touch", isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true });
+  await handle.dispatchEvent("pointerdown", touch(from.x + 10, from.y + 10));
+  for (const y of [from.y + 20, to.y + to.height - 4]) await page.locator("html").dispatchEvent("pointermove", touch(to.x + 10, y));
+  await expect(rowsOf(page, "Vehicles").filter({ hasText: "Truck 3" })).toHaveAttribute("data-landing", "before");
+  await page.locator("html").dispatchEvent("pointerup", touch(to.x + 10, to.y + to.height - 4));
+  await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 2", "Truck 1", "Truck 3"]);
 });

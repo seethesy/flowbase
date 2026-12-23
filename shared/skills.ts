@@ -35,6 +35,11 @@ export const skillCatalogSchema = z.object({
 });
 export type SkillCatalog = z.infer<typeof skillCatalogSchema>;
 
+// DELETE /api/skills/archived: how many skills and categories went, and the
+// names of the skills kept because people still have them.
+export const deletedSkillsSchema = z.object({ deleted: z.number().int(), kept: z.array(z.string()) });
+export type DeletedSkills = z.infer<typeof deletedSkillsSchema>;
+
 // One of a person's skills, as the staff directory and the staff page show it.
 export const staffSkillSchema = z.object({
   id,

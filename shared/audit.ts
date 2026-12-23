@@ -112,6 +112,10 @@ export type AuditEntity =
   | "influencer_post"
   // A person's private calendar feed address: made and turned off.
   | "calendar_feed";
+// A row deleted for good is an update holding `deletedPermanently`
+// (writePermanentDelete in worker/audit/log.ts).
+export const isPermanentDelete = (entry: Pick<HistoryEntry, "changes">) =>
+  entry.changes.deletedPermanently?.after === true;
 export type HistoryEntry = {
   id: string;
   action: "create" | "update" | "archive" | "restore";

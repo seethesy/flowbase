@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { z } from "zod";
 import {
   businessDefaultsSchema,
   businessSettingsSchema,
   companyProfileSchema,
   fallbackSettings,
+  listDeleteResultSchema,
   listValueSchema,
   settingsHistoryEntrySchema,
   type BusinessDefaults,
@@ -83,6 +85,10 @@ export const settingsApi = {
         {},
       ),
     ),
+  // For good, archived values only.
+  deleteValue: (id: string) => refresh(request(z.null(), value(id), "DELETE")),
+  deleteArchived: (key: ListKey) =>
+    refresh(request(listDeleteResultSchema, `/api/settings/lists/${key}/archived`, "DELETE")),
   order: (key: ListKey, ids: string[]) =>
     refresh(
       request(

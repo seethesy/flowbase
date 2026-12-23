@@ -169,3 +169,79 @@ a.list-used-in__chip:focus-visible {
   .list-picker__field { min-height: 44px; }
   .list-chip { line-height: 24px; }
 }
+/* A list's rows: handle, name and icon buttons. */
+.list-rows {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 4px 0;
+}
+.list-rows > li { border-bottom: 1px solid var(--border); }
+.list-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.list-row__name s { color: var(--muted); }
+.list-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.list-row__actions .btn-ghost { color: var(--muted); }
+.list-row__actions .btn-ghost:hover { color: var(--text); }
+.list-row__form { flex: 1; min-width: 0; margin: 0; }
+/* A built-in value: its lock stands where the others have a handle. */
+.list-row--built-in > svg {
+  flex: none;
+  width: 38px;
+  color: var(--muted);
+}
+.list-archived { margin-top: 18px; }
+.list-archived__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.list-archived__toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 36px;
+  text-align: left;
+}
+.list-archived__toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.list-archived__toggle > svg {
+  flex: none;
+  transition: transform 0.16s;
+}
+.list-archived__toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.list-archived__count { color: var(--muted); }
+@media (max-width: 640px) {
+  .list-row__actions .btn-icon { width: 44px; min-height: 44px; }
+  .list-row--built-in > svg { width: 44px; }
+  .list-archived__toggle { min-height: 44px; }
+}
+/* Skills: a box per category. */
+.skill-category {
+  margin-top: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.skill-category h3 { margin: 0; font-size: 14px; }

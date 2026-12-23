@@ -6,7 +6,7 @@ import { uiLayout } from "../../../worker/db/schema";
 import { halfWidthAndMove } from "./page-grid-helpers";
 import { saveAndExit, startEditing, phoneToggle } from "../live-edit";
 import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
-import { chooseList } from "../lists";
+import { chooseList, dragHandle } from "../lists";
 
 // Company settings: a sidebar heading with one page per tab.
 const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics"];
@@ -96,8 +96,8 @@ test("old Records links open Lists, or the tab holding the card they name", asyn
 });
 
 // Event Types' built-in Internal: last, with a lock and an ⓘ hint, and no
-// Rename, Archive or move buttons.
-test("Lists shows Event Types' Internal last and locked, with no rename, archive or move", async ({ page }) => {
+// handle, Rename or Archive.
+test("Lists shows Event Types' Internal last and locked, with no handle, rename or archive", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/lists");
   await chooseList(page, "Event Types");
@@ -109,10 +109,11 @@ test("Lists shows Event Types' Internal last and locked, with no rename, archive
   await expect(internal.getByRole("button", { name: "About Internal" })).toBeVisible();
   await internal.getByRole("button", { name: "About Internal" }).focus();
   await expect(page.getByRole("tooltip")).toHaveText("Built in. Choosing it makes an event internal.");
-  for (const name of ["Rename", "Archive", "Move Internal up", "Move Internal down"])
-    await expect(internal.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await expect(internal.getByRole("button", { name: /^(Reorder|Rename|Archive|Delete) / })).toHaveCount(0);
   // The value above it can't move below it.
-  await expect(rows.filter({ hasText: "Private" }).getByRole("button", { name: "Move Private down" })).toBeDisabled();
+  await dragHandle(page, "Private").press("ArrowDown");
+  await expect(rows.last()).toContainText("Internal");
+  await expect(rows.nth(-2)).toContainText("Private");
   await startEditing(page);
   await expectNoCrowding(internal);
 });
