@@ -7,7 +7,6 @@ import { expectNoCrowding } from "../no-crowding";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, leadIdOf, seedRecords } from "../database";
-import { createApp } from "../../../worker/app";
 import type { Bindings } from "../../../worker/bindings";
 import { attachments, clientContacts, contracts, leads, proposals, proposalSignatures, proposalVersions } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
@@ -63,21 +62,22 @@ const send = async (page: Page) => {
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
   await expect(strip(page).getByTestId("signature-status").first()).toHaveText("Sent", { timeout: 30_000 });
 };
-// DocuSign's signed message about the newest envelope, and the job it queues.
-const docusignSays = (event: string) =>
-  browserDb(async (db) => {
-    const env: Bindings = {
-      ASSETS: { fetch }, DOCUSIGN_ENGINE: "test", DOCUSIGN_CONNECT_HMAC_KEY: "connect-key",
-      FILES: { head: async () => null, delete: async () => undefined, put: async () => undefined },
-    };
-    const [row] = await db.select().from(proposalSignatures).where(eq(proposalSignatures.proposalId, proposalId));
-    const body = JSON.stringify({ event, generatedDateTime: new Date().toISOString(), data: { envelopeId: row.envelopeId } });
-    const response = await createApp({ withDb: (_env, run) => run(db) }).request("/api/ingest/docusign", {
-      method: "POST", body, headers: { "X-DocuSign-Signature-1": createHmac("sha256", "connect-key").update(body).digest("base64") },
-    }, env);
-    expect(response.status).toBe(202);
-    await runDueJobs(db, registerIngestProcessing(new JobRegistry()), { maxAttempts: 1, batchSize: 200, env });
+// DocuSign's signed message about the newest envelope, sent to the test Worker,
+// and the job it queues. The key is the one in tests/e2e/wrangler.jsonc.
+const docusignSays = async (page: Page, event: string) => {
+  const [row] = await browserDb((db) => db.select().from(proposalSignatures).where(eq(proposalSignatures.proposalId, proposalId)));
+  const body = JSON.stringify({ event, generatedDateTime: new Date().toISOString(), data: { envelopeId: row.envelopeId } });
+  const response = await page.request.post("/api/ingest/docusign", {
+    data: Buffer.from(body),
+    headers: { "Content-Type": "application/json", "X-DocuSign-Signature-1": createHmac("sha256", "connect-key").update(body).digest("base64") },
   });
+  expect(response.status()).toBe(202);
+  const env: Bindings = {
+    ASSETS: { fetch }, DOCUSIGN_ENGINE: "test",
+    FILES: { head: async () => null, delete: async () => undefined, put: async () => undefined },
+  };
+  await browserDb((db) => runDueJobs(db, registerIngestProcessing(new JobRegistry()), { maxAttempts: 1, batchSize: 200, env }));
+};
 
 test("sending a proposal for signature shows Sent, and signing it closes the lead with the signed PDF", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -95,7 +95,7 @@ test("sending a proposal for signature shows Sent, and signing it closes the lea
   await expectNoCrowding(page.locator('#main-content [data-block-id="document"]'));
   await cancelEditing(page);
 
-  await docusignSays("envelope-completed");
+  await docusignSays(page, "envelope-completed");
   await page.reload();
   await expect(strip(page).getByTestId("signature-status")).toHaveText("Signed");
   await expect(strip(page).getByRole("link", { name: "Open signed PDF" })).toHaveAttribute("href", /signed\.pdf/);
@@ -118,7 +118,7 @@ test("a declined one shows Declined, and a newer version says the sent one isn't
   });
   await page.reload();
   await expect(strip(page)).toContainText("Version 1, the one sent for signature, isn't the active version.");
-  await docusignSays("envelope-declined");
+  await docusignSays(page, "envelope-declined");
   await page.reload();
   await expect(strip(page).getByTestId("signature-status")).toHaveText("Declined");
   await expect(strip(page)).not.toContainText("isn't the active version");
