@@ -18,6 +18,7 @@ import { contentApi, downloadOriginal, uploadMedia } from "../../services/conten
 import {
   checkMediaFile,
   albumStatusCount,
+  albumTotals,
   contentStatusFilters,
   contentStatusLabels,
   eventAlbumId,
@@ -35,9 +36,9 @@ import { EventPicker } from "../events/event-picker";
 import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
 
-// Marketing › Content: the content library. One card per album
-// (General first, then event albums newest first, then folders); inside an
-// album a grid of photos and videos with a status badge, multi-select with a
+// Marketing › Content: the content library. One card holds the status filters,
+// their count and a tile per album (General first, then event albums newest
+// first, then folders), every album under every filter; inside an album a grid of photos and videos with a status badge, multi-select with a
 // bar (status, move, download), a lightbox that plays videos and downloads the
 // original, and upload by drag and drop or button. Everyone signed in opens
 // it; only marketing.write sets statuses, moves and deletes.
@@ -58,6 +59,57 @@ function StatusPill({ status }: { status: ContentStatus }) {
 }
 
 const albumLabel = (album: ContentAlbum) => album.name;
+
+// "5 new", "5 ready to post", "5 posted".
+function StatusCount({ status, count }: { status: ContentStatus; count: number }) {
+  if (status === "new") return <T id="content.album.new" values={{ count }}>{"{count} new"}</T>;
+  if (status === "posted") return <T id="content.album.posted" values={{ count }}>{"{count} posted"}</T>;
+  return <T id="content.album.ready" values={{ count }}>{"{count} ready to post"}</T>;
+}
+
+// What an album with nothing in the chosen status says, on its tile and inside it.
+function NothingYet({ status }: { status: ContentStatus }) {
+  if (status === "new") return <T id="content.empty.new">Nothing new yet</T>;
+  if (status === "posted") return <T id="content.empty.posted">Nothing posted yet</T>;
+  return <T id="content.empty.ready">Nothing ready to post yet</T>;
+}
+
+// "41 items", or "5 of 41 items" under a filter.
+function ItemCount({ total, matching }: { total: number; matching?: number }) {
+  return matching === undefined
+    ? <Plural id="content.album.count" count={total} one="{count} item" other="{count} items" />
+    : <Plural id="content.album.count-of" count={total} values={{ matching }} one="{matching} of {count} item" other="{matching} of {count} items" />;
+}
+
+// One album. It stays under every filter: with nothing in the chosen status
+// its cover says so instead of showing a picture.
+function AlbumTile({ album, status }: { album: ContentAlbum; status: ContentStatus | "" }) {
+  const matching = albumStatusCount(album, status);
+  const badge = status || "ready_to_post";
+  const badgeCount = albumStatusCount(album, badge);
+  return (
+    <li className="content-album">
+      <Link to={`/marketing?album=${encodeURIComponent(album.id)}${status ? `&status=${status}` : ""}`} className="content-album__open">
+        {status && matching === 0 ? (
+          <span className="content-album__cover content-album__cover--empty">
+            <span className="content-album__icon" aria-hidden><ImageIcon size={18} /></span>
+            <span><NothingYet status={status} /></span>
+          </span>
+        ) : (
+          <span className="content-album__cover">
+            {album.cover ? <img src={album.cover} alt="" loading="lazy" /> : <span className="content-album__icon" aria-hidden><ImageIcon size={18} /></span>}
+            {badgeCount > 0 && <span className="content-album__badge"><StatusCount status={badge} count={badgeCount} /></span>}
+          </span>
+        )}
+        <strong className="content-album__name">{albumLabel(album)}</strong>
+        <span className="content-album__meta">
+          {album.kind === "event" && album.date && <>{formatBusinessDate(album.date)}{" · "}</>}
+          {album.count === 0 ? <T id="content.album.none">No items yet</T> : <ItemCount total={album.count} matching={status ? matching : undefined} />}
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 export function ContentLibraryPage() {
   const { can } = usePermissions();
@@ -197,7 +249,7 @@ export function ContentLibraryPage() {
 
   const title = album ? albumLabel(album) : <T id="content.page.title">Content</T>;
   const inAlbum = Boolean(albumId);
-  const total = inAlbum ? shown.length : (albums.data ?? []).reduce((sum, entry) => sum + entry.count, 0);
+  const totals = albumTotals(albums.data ?? [], status);
 
   const statusFilter = useFilterSet({ status: [status, (next: string) => setParam("status", next), ""] });
   const filters = (
@@ -228,7 +280,15 @@ export function ContentLibraryPage() {
       )}
       <LayoutItem id="content.count" name="Item count">
         <span className="content-count">
-          <Plural id="content.filter.count" count={total} one="{count} item" other="{count} items" />
+          {inAlbum ? items.data && <ItemCount total={items.data.length} matching={status ? shown.length : undefined} /> : albums.data && (
+            <>
+              {status ? <StatusCount status={status} count={totals.items} />
+                : <Plural id="content.filter.count" count={totals.items} one="{count} item" other="{count} items" />}
+              {" "}
+              {status ? <Plural id="content.filter.in-albums-of" count={totals.of} values={{ matching: totals.albums }} one="in {matching} of {count} album" other="in {matching} of {count} albums" />
+                : <Plural id="content.filter.in-albums" count={totals.of} one="in {count} album" other="in {count} albums" />}
+            </>
+          )}
         </span>
       </LayoutItem>
     </FilterBar>
@@ -237,31 +297,7 @@ export function ContentLibraryPage() {
   const albumCards = (
     albums.loading && !albums.data ? <LoadingSkeleton /> : (
       <ul className="content-albums" aria-label="Albums">
-        {(albums.data ?? [])
-          .filter((entry) => !status || albumStatusCount(entry, status) > 0)
-          .map((entry) => (
-            <li key={entry.id} className="content-album">
-              <Link to={`/marketing?album=${encodeURIComponent(entry.id)}${status ? `&status=${status}` : ""}`} className="content-album__open">
-                <span className="content-album__cover">
-                  {entry.cover ? <img src={entry.cover} alt="" loading="lazy" /> : <ImageIcon size={28} aria-hidden />}
-                </span>
-                <strong className="content-album__name">{albumLabel(entry)}</strong>
-                <span className="content-album__meta">
-                  {entry.kind === "event" && entry.date ? formatBusinessDate(entry.date)
-                    : entry.kind === "general" ? <T id="content.album.general-meta">Not tied to an event</T>
-                    : <T id="content.album.folder-meta">Folder</T>}
-                  {" · "}
-                  <Plural id="content.album.count" count={entry.count} one="{count} item" other="{count} items" />
-                  {entry.videoCount > 0 && <>{" · "}<Plural id="content.album.videos" count={entry.videoCount} one="{count} video" other="{count} videos" /></>}
-                </span>
-                {entry.readyCount > 0 && (
-                  <span className="pill pill--success content-album__ready">
-                    <T id="content.album.ready" values={{ count: entry.readyCount }}>{"{count} ready to post"}</T>
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
+        {(albums.data ?? []).map((entry) => <AlbumTile key={entry.id} album={entry} status={status} />)}
       </ul>
     )
   );
@@ -292,9 +328,7 @@ export function ContentLibraryPage() {
         </div>
       )}
       {items.loading && !items.data ? <LoadingSkeleton /> : shown.length === 0 ? (
-        <section className="panel">
-          <EmptyState icon={Image} title={<T id="content.empty.title">No photos or videos yet.</T>} />
-        </section>
+        <EmptyState icon={Image} title={status ? <NothingYet status={status} /> : <T id="content.empty.title">No photos or videos yet.</T>} />
       ) : (
         <ul className="content-grid" aria-label="Photos and videos">
           {shown.map((item) => (
@@ -322,7 +356,7 @@ export function ContentLibraryPage() {
           <T id="content.page.back">← Content</T>
         </TrailBackLink>
       )}
-      <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow}>
+      <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow} foldAll={false}>
         {/* The tab's note on Marketing › Notes, its designs on Overview. */}
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="content" /></LayoutItem>
         <Button onClick={() => setUploadOpen(true)}><Plus size={16} /><T id="content.page.upload">Upload</T></Button>
@@ -331,15 +365,12 @@ export function ContentLibraryPage() {
       <ErrorText message={albums.error} />
       <ErrorText message={items.error} />
       <PageGrid pageKey="marketing.photos">
-        <Block id="filters" name="Status filters" h={4}>{filters}</Block>
-        <Block id="gallery" name="Photos and videos" h={20}>{inAlbum ? grid : (
-          <>
-            {albumCards}
-            <p className="content-albums__hint">
-              <T id="content.albums.hint">Every event gets an album of its own; photos uploaded on an event page land in it. Anything not tied to an event goes to General, which is always first.</T>
-            </p>
-          </>
-        )}</Block>
+        <Block id="gallery" name="Photos and videos" h={20} fold={false} fit>
+          <section className="panel content-card">
+            {filters}
+            {inAlbum ? grid : albumCards}
+          </section>
+        </Block>
       </PageGrid>
 
       <RadixDialog.Root open={Boolean(current)} onOpenChange={(open) => !open && setOpenId(null)}>

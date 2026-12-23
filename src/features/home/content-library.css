@@ -4,36 +4,42 @@
 .content-filter.is-on { --pill-bg: var(--content-filter-on-bg); --pill-fg: var(--primary); border-color: var(--primary); }
 .content-count { margin-left: auto; font-size: 13px; color: var(--muted); align-self: center; }
 
+/* Its padding is the page header's, so the filters start under the title. */
+.panel.content-card { padding: calc(var(--space-3) - 1px); }
 .content-albums {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
   list-style: none;
   padding: 0;
   margin: 0;
 }
 .content-album { min-width: 0; }
-.content-album__open {
-  display: flex; flex-direction: column; gap: 6px; height: 100%;
-  border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface);
-  color: inherit; text-decoration: none;
-}
-.content-album__open:hover { border-color: var(--primary); }
+.content-album__open { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
 .content-album__cover {
-  display: flex; align-items: center; justify-content: center;
-  aspect-ratio: 16 / 10; background: var(--content-album-cover-bg); color: var(--muted); overflow: hidden;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 16 / 10; margin-bottom: 6px; border-radius: var(--radius); overflow: hidden;
+  background: var(--content-album-cover-bg); color: var(--muted);
 }
 .content-album__cover img { width: 100%; height: 100%; object-fit: cover; }
-.content-album__name { padding: 4px 12px 0; font-size: 14px; }
-.content-album__meta { padding: 0 12px; font-size: 12px; color: var(--muted); }
-.content-album__ready { margin: 2px 12px 12px; }
-.content-albums__hint { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.content-album__cover--empty { flex-direction: column; gap: 8px; padding: 8px; font-size: 13px; text-align: center; }
+.content-album__icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px;
+  border-radius: 50%; background: var(--empty-icon-bg); color: var(--empty-icon);
+}
+.content-album__open:hover .content-album__cover { outline: 2px solid var(--primary); }
+.content-album__badge {
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 3px 10px;
+  border-radius: 999px; background: var(--media-overlay); color: var(--on-fill); font-size: 12px; font-weight: 600;
+}
+.content-album__name { font-size: 14px; overflow-wrap: anywhere; }
+.content-album__meta { font-size: 12px; color: var(--muted); }
 
-.content-drop { display: block; margin-bottom: 14px; }
+.content-drop { margin-bottom: var(--space-3); }
 .content-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
   list-style: none;
   padding: 0;
   margin: 0;
@@ -51,7 +57,7 @@
 }
 .content-tile__check { position: absolute; top: 8px; left: 8px; z-index: var(--z-page-tag); }
 .content-tile .content-status { position: absolute; top: 8px; right: 8px; }
-.content-bulk { margin-bottom: 14px; }
+.content-bulk { margin-bottom: var(--space-3); }
 
 .content-lightbox {
   position: fixed; inset: 24px; z-index: var(--z-dialog-panel);

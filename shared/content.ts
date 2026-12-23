@@ -79,6 +79,13 @@ export function albumStatusCount(album: Pick<ContentAlbum, "count" | "readyCount
   return album.count;
 }
 
+// The count beside the filters: how many items across the albums are in a
+// status, how many albums hold them, and how many albums there are.
+export function albumTotals(albums: readonly Pick<ContentAlbum, "count" | "readyCount" | "postedCount">[], status: ContentStatus | "") {
+  const counts = albums.map((album) => albumStatusCount(album, status));
+  return { items: counts.reduce((sum, count) => sum + count, 0), albums: counts.filter((count) => count > 0).length, of: albums.length };
+}
+
 // General first, then event albums newest event first, then folders by name.
 export function sortAlbums<A extends Pick<ContentAlbum, "kind" | "name" | "date">>(albums: readonly A[]): A[] {
   const rank: Record<ContentAlbum["kind"], number> = { general: 0, event: 1, folder: 2 };

@@ -502,6 +502,12 @@ export const liveEditRenames: LiveEditRenames = {
       "beo-list.table.none-description",
       "clients.client-detail.add-contacts-from-edit",
       "content.empty.description",
+      // An album's tile says its name, an event's date and its count.
+      "content.album.folder-meta",
+      "content.album.general-meta",
+      "content.album.videos.one",
+      "content.album.videos.other",
+      "content.albums.hint",
       "documents.page.no-file-hint",
       "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint",
       "events.event-notes.empty-hint",
@@ -1874,6 +1880,8 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.influencers/canva-designs",
       "marketing.photos/notes",
       "marketing.photos/canva-designs",
+      // The status filters sit in the card that holds the albums.
+      "marketing.photos/filters",
       "marketing.partners/notes",
       "marketing.partners/canva-designs",
       "marketing.events/notes",

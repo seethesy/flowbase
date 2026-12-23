@@ -17,8 +17,9 @@ export { PageLayoutProvider, usePageLayoutContext, type PageLayout };
 export const LAYOUT_STALE_MS = 30 * 60_000;
 
 // A built-in block as the page's code declares it: its id, a name for the edit
-// chrome, and its height in the code default (its row height).
-export type BuiltinBlock = { id: string; name: string; w: number; h: number };
+// chrome, and its height in the code default (its row height). `fit`: it takes its
+// content's height instead of its row's.
+export type BuiltinBlock = { id: string; name: string; w: number; h: number; fit?: boolean };
 
 // The code default: one column, one row per built-in block in
 // code order, each row 22.5 px per unit of its height.

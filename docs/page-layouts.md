@@ -278,6 +278,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   starts. Off the page grid the screen decides. A block the code marks
   `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
   on a card in it. Nor does At a glance, whatever its saved fold says.
+- **Content height**: a block the code marks `<Block fit>` (Marketing › Content's
+  albums) ends right after its content: like At a glance and a folded card, its
+  line ignores the height set for its row, in view and while editing.
 - **Empty cards**: a built-in block whose code has nothing to put in it now
   (Payment suggestions with none to suggest) draws its name and the shared
   empty look in the same place, and a Card or Note organizer with no content

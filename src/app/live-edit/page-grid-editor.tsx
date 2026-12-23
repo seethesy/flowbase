@@ -939,7 +939,7 @@ export default function PageGridEditor({
       <FieldCardRegistry.Provider value={registerFieldCard}>
       <GridCanvas<LayoutBlock>
         fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
-        folded={contentHeightBlocks(doc.blocks, folds.folded)}
+        folded={contentHeightBlocks(doc.blocks, folds.folded, builtins)}
         gridKey={gridKey}
         page={pageTools}
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}
