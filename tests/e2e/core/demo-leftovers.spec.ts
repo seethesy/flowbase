@@ -20,7 +20,7 @@ test("Help & resources and Page not found, with no demo wording, at 1280 with th
   // Section cards have no landmark name: find them by their headings.
   await expect(page.getByRole("heading", { name: "Who to contact" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Shortcuts" })).toBeVisible();
-  await expect(page.locator(".help-shortcuts")).toContainText("search anything");
+  await expect(page.locator("#main-content .shortcut-table")).toContainText("Ctrl+K");
   await expect(page.locator("#main-content")).not.toContainText(demoWords);
   await expect(page.getByRole("heading", { name: "Room to grow" })).toHaveCount(0);
   // Ctrl+K, as Help lists, opens Search anything.
@@ -29,7 +29,7 @@ test("Help & resources and Page not found, with no demo wording, at 1280 with th
   await page.keyboard.press("Escape");
   await startEditing(page);
   await expectNoCrowding(page.locator(".help-links"));
-  await expectNoCrowding(page.locator(".help-shortcuts"));
+  await expectNoCrowding(page.locator("#main-content .shortcut-table"));
   await cancelEditing(page);
 
   await page.goto("/#/no-such-page");

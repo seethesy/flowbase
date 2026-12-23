@@ -138,7 +138,7 @@ function OneProposalPage({ id }: { id: string }) {
   // all there is, or from the default template when there is no version yet.
   const edit = editable && (
     <LayoutItem id="proposal-page.edit-document" name="Edit">
-      <Button variant="outline" asChild data-usage="proposal.edit"><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.document.edit">Edit</T></Link></Button>
+      <Button shortcut="edit-record" variant="outline" asChild data-usage="proposal.edit"><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.document.edit">Edit</T></Link></Button>
     </LayoutItem>
   );
 

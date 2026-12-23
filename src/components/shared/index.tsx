@@ -1262,7 +1262,7 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
   return <>
     {note && <span className="form-actions__note">{note}</span>}
     <Button variant="outline" type="button" onClick={onCancel} disabled={added}>{cancelLabel}</Button>
-    <Button ref={primary} type="submit" form={form} disabled={saveDisabled && !added} aria-disabled={added || undefined} data-usage={usage}
+    <Button ref={primary} type="submit" form={form} shortcut="save" disabled={saveDisabled && !added} aria-disabled={added || undefined} data-usage={usage}
       className={added ? "btn-added" : undefined} style={added && width ? { minWidth: width } : undefined}>
       {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></> : saveLabel}
     </Button>

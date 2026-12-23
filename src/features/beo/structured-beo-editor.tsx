@@ -358,7 +358,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
         )}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
           {data.canEdit && (
-            <Button disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
+            <Button shortcut="save" disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
               {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save-beo">Save</T>}
             </Button>
           )}
@@ -389,7 +389,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
                 <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
                 <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
                 {data.canEdit && (
-                  <Button disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
+                  <Button shortcut="save" disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
                     {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save-beo">Save</T>}
                   </Button>
                 )}

@@ -357,7 +357,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         <div className="structured-editor-blocks">{blockEditors}</div>
         <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated total</T><strong aria-label="Estimated total">{formatCents(total)}</strong></>}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
-          <Button disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
+          <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
             {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.phone.save">Save version</T>}
           </Button>
         </PhoneBar>
@@ -381,7 +381,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
           <>
             <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.head.preview">Client preview</T></Button>
             <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
-            <Button disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
+            <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
               {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.head.save">Save as new version</T>}
             </Button>
           </>

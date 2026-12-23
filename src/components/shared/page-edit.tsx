@@ -253,7 +253,7 @@ export function usePageEdit<R extends { id: string }, D>({
 export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> & { ready?: boolean } }) {
   if (!edit.editing)
     return (
-      <Button disabled={edit.ready === false} onClick={edit.start}>
+      <Button shortcut="edit-record" disabled={edit.ready === false} onClick={edit.start}>
         <Pencil size={14} aria-hidden />
         <T id="shared.record-edit.edit">Edit</T>
       </Button>
@@ -264,7 +264,7 @@ export function PageEditActions({ edit }: { edit: Pick<PageEdit<unknown>, "editi
       <Button variant="outline" onClick={() => void edit.cancel()}>
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
-      <Button disabled={edit.saving} onClick={() => void edit.submit()}>
+      <Button shortcut="save" disabled={edit.saving} onClick={() => void edit.submit()}>
         <T id="shared.record-edit.save-changes">Save changes</T>
       </Button>
     </span>

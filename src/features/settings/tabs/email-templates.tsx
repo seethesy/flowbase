@@ -224,7 +224,7 @@ function EmailTemplateCard({ template, start, audiences, company, onClose, onSav
           </span>
         )}
         <Button variant="outline" type="button" onClick={onClose}><T id="email-templates.card.cancel">Cancel</T></Button>
-        <Button type="button" disabled={save.busy} onClick={() => void submit()}><T id="email-templates.card.save">Save template</T></Button>
+        <Button shortcut="save" type="button" disabled={save.busy} onClick={() => void submit()}><T id="email-templates.card.save">Save template</T></Button>
       </>}>
       <div className="email-template-form">
         <ErrorText message={save.error} />

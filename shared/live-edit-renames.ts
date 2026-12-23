@@ -198,6 +198,9 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Help's Shortcuts card lists every shortcut by its action's name.
+      "help.shortcuts.close",
+      "help.shortcuts.search",
       // New task's Add Many tab took the place of its Add several button, and
       // the review list's rows are edited in place, with a blank row at the end.
       "task-lists.new-task-drawer.add-several",

@@ -58,7 +58,7 @@ export function SkillsSettings() {
     <form className="settings-inline" onSubmit={rename}>
       <input aria-label={`New name for ${label}`} value={renaming.name} maxLength={100} autoFocus
         onChange={(event) => setRenaming({ ...renaming, name: event.target.value })} />
-      <Button type="submit" disabled={save.busy}><T id="settings.skills.save">Save</T></Button>
+      <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.skills.save">Save</T></Button>
       <Button type="button" variant="outline" onClick={() => setRenaming(null)}><T id="settings.skills.cancel">Cancel</T></Button>
     </form>
   ) : null;

@@ -71,7 +71,7 @@ export function EventCardsSettingsCard() {
           </fieldset>
         ))}
         <div className="form-actions">
-          <Button type="submit" disabled={save.busy}>
+          <Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.event-cards.save">Save event cards</T>
           </Button>
         </div>

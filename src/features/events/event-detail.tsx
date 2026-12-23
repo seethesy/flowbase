@@ -690,10 +690,10 @@ export function EventDetail() {
             {editing ? (
               <span className="page-actions">
                 <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
-                <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
+                <Button shortcut="save" disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
               </span>
             ) : (
-              <Button onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+              <Button shortcut="edit-record" onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
             )}
           </LayoutItem>}
           documents={<EventDocsMenu eventId={e.id} />}
