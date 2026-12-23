@@ -1,9 +1,9 @@
 import { dueOf, MAX_TASKS_PER_REQUEST, type TaskManyRow, type TaskRowError, type TaskSuggestions } from "../../../shared/tasks";
 import { utcToBusinessTime } from "../../../shared/time";
+import { taskifyText } from "./taskify-split";
 
-// The rules of the task review list (TaskReviewDialog): Generate tasks, Add
-// several tasks and Taskify all show rows of tasks under one "For all rows"
-// strip. A row follows the strip's Due and Assignee until it is given its own;
+// The rules of the task review list: New task's Add Many, Generate tasks and
+// Taskify all show rows of tasks under one For All Rows strip. A row follows the strip's Due and Assignee until it is given its own;
 // a value given to a row stays when the strip changes later. Kept apart from
 // the screen so the rules are tested on their own.
 
@@ -105,17 +105,9 @@ export function dueFrom(dueAt: string | null): ReviewDue {
   return { date: at.date, time: at.time };
 }
 
-// Pasted text as task titles: one per line, list marks ("- ", "• ", "1. ")
-// taken off, blank lines dropped.
-export function pastedTitles(text: string): string[] {
-  return text.split(/\r?\n/)
-    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)]|\[[ xX]?\])\s+/, "").trim())
-    .filter(Boolean);
-}
-
 const sameTitle = (title: string) => title.trim().toLocaleLowerCase();
 export type RowFlag = "same-title" | "already-on";
-// Add several tasks' warnings: a title typed twice for the same record, and
+// A typed list's warnings: a title typed twice for the same record, and
 // a title matching an open task already on the record.
 export function rowFlags(rows: ReviewRow[], openTitles: readonly string[]): Map<string, RowFlag> {
   const open = new Set(openTitles.map(sameTitle));
@@ -139,7 +131,7 @@ export function untickOpen(rows: ReviewRow[], openTitles: readonly string[]): Re
   return rows.map((row) => (row.ticked && open.has(sameTitle(row.title)) ? { ...row, ticked: false } : row));
 }
 
-// A row's title typed in entry mode: a row is ticked once it first has a
+// A row's title as it is typed: a row is ticked once it first has a
 // title, unless that title is already on the record; and the list always
 // ends with one blank row.
 export function typeTitle(rows: ReviewRow[], key: string, title: string, openTitles: readonly string[]): ReviewRow[] {
@@ -152,21 +144,31 @@ export function typeTitle(rows: ReviewRow[], key: string, title: string, openTit
   return withTrailingBlank(next);
 }
 
-// Several lines pasted into a row's Task box: one row per line, each ticked
-// (unless already on the record), the first in that row.
-export function pasteTitles(rows: ReviewRow[], key: string, text: string, openTitles: readonly string[]): ReviewRow[] {
-  const titles = pastedTitles(text);
-  if (titles.length < 2) return rows;
-  const open = new Set(openTitles.map(sameTitle));
+// A list pasted into a row's name: split into tasks as Taskify splits text
+// (its headings, date lines and bullets too), each ticked unless already on the
+// record. The first takes a blank row's place; under a row with a name they are
+// all new. `leftOut` counts the lines over the limit.
+export function pasteTasks(rows: ReviewRow[], key: string, text: string, openTitles: readonly string[], now = new Date()): { rows: ReviewRow[]; leftOut: number } {
+  const split = taskifyText(text, { now });
   const at = rows.findIndex((row) => row.key === key);
-  if (at < 0) return rows;
-  const made = titles.map((title, index) => ({
-    ...(index === 0 ? rows[at] : blankRow()),
-    title,
-    ticked: !open.has(sameTitle(title)),
+  if (at < 0 || !split.rows.length) return { rows, leftOut: 0 };
+  const open = new Set(openTitles.map(sameTitle));
+  const made = split.rows.map((task) => ({
+    ...blankRow(),
+    title: task.title,
+    notes: task.notes,
+    ...(task.due ? { due: task.due } : {}),
+    ticked: !open.has(sameTitle(task.title)),
   }));
-  return withTrailingBlank([...rows.slice(0, at), ...made, ...rows.slice(at + 1)]);
+  if (hasTitle(rows[at])) return { rows: withTrailingBlank([...rows.slice(0, at + 1), ...made, ...rows.slice(at + 1)]), leftOut: split.leftOut };
+  made[0].key = rows[at].key;
+  return { rows: withTrailingBlank([...rows.slice(0, at), ...made, ...rows.slice(at + 1)]), leftOut: split.leftOut };
 }
+
+export const removeRow = (rows: ReviewRow[], key: string) => withTrailingBlank(rows.filter((row) => row.key !== key));
+
+// The list's last row: blank, waiting for the next task.
+export const isEntryRow = (rows: ReviewRow[], row: ReviewRow) => row === rows.at(-1) && !hasTitle(row) && !row.notes.trim();
 
 export function withTrailingBlank(rows: ReviewRow[]): ReviewRow[] {
   const last = rows.at(-1);

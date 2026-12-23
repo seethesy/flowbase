@@ -132,8 +132,9 @@ button.back-link {
   gap: 8px;
 }
 
-/* New task as Quick add: a large Title with an underline, a row of chips
+/* New task: its two tabs, then Add One: a large Title with an underline, a row of chips
    that wraps, then Add notes and Needs approval. */
+.task-quick__tabs { margin-bottom: var(--space-4); }
 .task-quick .task-quick__title { margin-bottom: var(--space-4); }
 .task-quick .task-quick__title > input {
   min-height: 48px;
@@ -190,7 +191,8 @@ button.back-link {
 .task-chip__remove:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .task-chip-option { display: inline-flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
 .task-chip-option small { color: var(--muted); font-weight: 400; }
-.task-quick__date { width: auto; min-height: 36px; }
+.task-quick__date,
+.task-chip-date { width: auto; min-height: 36px; }
 .task-quick__more {
   display: flex;
   flex-direction: column;

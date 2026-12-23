@@ -95,12 +95,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### tasks
 
-- `src/features/tasks/`: add-several-tasks, generate-tasks, review-rows, sops, task-dashboard, task-form, task-lists, task-review-list, task-table, task-templates, task-writes, taskify-split, tasks
+- `src/features/tasks/`: generate-tasks, review-rows, sops, task-chips, task-dashboard, task-form, task-lists, task-people, task-review-list, task-table, task-templates, task-writes, taskify-split, tasks
 - `worker/routes/tasks/`: sops, tasks
 - `worker/records/tasks/`: create-many, sops, task-templates, task-views, tasks
 - Tables: `worker/db/schema/tasks.ts`
 - Also owns: `src/services/sops.ts`, `src/services/tasks.ts`, `shared/sops.ts`, `shared/tasks.ts`
-- Tests: `tests/tasks/` (5), `tests/db/tasks/` (4), `tests/e2e/tasks/` (7)
+- Tests: `tests/tasks/` (6), `tests/db/tasks/` (4), `tests/e2e/tasks/` (7)
 
 ### core (no area)
 

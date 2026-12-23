@@ -1,32 +1,33 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type ReactNode } from "react";
-import { Plus, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { FileText, Link2, Pencil, Plus, X } from "lucide-react";
 import { taskManagerRoles } from "../../../shared/access";
-import { taskStatusLabels, type TaskStatus } from "../../../shared/tasks";
-import { formatBusinessDate, formatBusinessTime, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
+import { taskStatusLabels, type TaskCreateManyResult, type TaskStatus } from "../../../shared/tasks";
+import { isBusinessTime } from "../../../shared/time";
 import { LabelT, Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { useUnsavedEdits } from "../../app/unsavedEdits";
 import { useDebounced } from "../../app/paging";
 import { AppDialog as Dialog, Button, ErrorText, RecordBubble, confirmDialog, markCreated, showToast } from "../../components/shared";
-import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { peopleOptions } from "../../components/ui/people-picker";
 import { eventsApi } from "../../services/core";
 import { leadsApi } from "../../services/leads";
 import { tasksApi } from "../../services/tasks";
-import { useActiveStaff } from "./task-form";
+import { chipSummary, DueChip, PeopleChip } from "./task-chips";
+import { useActiveStaff } from "./task-people";
 import { createTasksTogether } from "./task-writes";
 import {
-  blankRow,
   createLimit,
   errorsByKey,
   hasTitle,
   hasWork,
+  isEntryRow,
   ownsAssignees,
   ownsDue,
-  pasteTitles,
+  pasteTasks,
+  removeRow,
   requestIdOf,
   rowAssignees,
   rowDue,
@@ -36,39 +37,35 @@ import {
   typeTitle,
   untickOpen,
   withTrailingBlank,
-  type ReviewDue,
   type ReviewRecord,
   type ReviewRow,
+  type RowFlag,
   type SharedValues,
 } from "./review-rows";
-import type { TaskCreateManyResult } from "../../../shared/tasks";
 import "./task-review-list.css";
 
-// The task review list: one dialog of task rows under a "For all rows" strip
-// (Record, Due, Assignee and, when adding, Manager), with one Create button for
-// the ticked rows, sent as one create-many request. Generate tasks, Add several
-// tasks and Taskify all use it.
+// The task review list: rows of tasks under a For All Rows strip (Record, Due,
+// Assignee, Manager), with one Create button for the ticked rows, sent as one
+// create-many request. New task's Add Many holds it beside Add One
+// (task-form.tsx); Generate tasks and Taskify open it as a dialog of its own
+// (TaskReviewDialog).
 //
-// - mode "generate": the rows are given (template suggestions, grouped by
-//   template), every box starts unticked, each row opens with Edit, Add row
-//   adds a blank one, and the strip offers "from template" for Due and Assignee.
-// - mode "entry": rows are typed in place, typing in the last row adds a
-//   blank one, several pasted lines make one row each, a row is ticked once it
-//   has a title, and titles typed twice or already open on the record are
-//   flagged. Rows given in `rows` keep their own ticked state (Taskify gives
-//   them unticked).
-// A row given its own Due or Assignee keeps it when the strip changes; the
-// others follow the strip (review-rows.ts). On a phone the dialog is a
-// full-screen sheet and each row is a card that opens to edit.
+// Each row is two lines: a tick box, the task's name and ✕, then its Due,
+// Assignee and Notes chips. The last row is always blank: typing in it makes a
+// task (ticked), Enter goes on to the next row, and a pasted list makes a row
+// per task, split as Taskify splits text. A row given its own Due or Assignee
+// keeps it when the strip changes; the others follow the strip (review-rows.ts).
+//
+// - mode "generate": the rows are template suggestions, grouped by template,
+//   all unticked, and Due and Assignee can come "From template".
+// - mode "entry": names typed twice or already open on the record are flagged.
+//   Rows given in `rows` keep their own ticked state (Taskify: unticked).
 
 export type TaskReviewGroup = { key: string; name: string };
 export type AlreadyOnTask = { taskId: string; title: string; status: TaskStatus; archived?: boolean; group?: string };
 
-export type TaskReviewDialogProps = {
-  mode: "generate" | "entry";
-  title: ReactNode;
-  rows: ReviewRow[];
-  shared: SharedValues;
+type ReviewMode = "generate" | "entry";
+type ReviewListProps = {
   // The record is fixed (Generate tasks: the event).
   fixedRecord?: boolean;
   // The groups the rows' `group` names, in order (Generate tasks: templates).
@@ -81,29 +78,36 @@ export type TaskReviewDialogProps = {
   note?: ReactNode;
   // Shown when there are no rows to tick.
   empty?: ReactNode;
+};
+export type TaskReviewDialogProps = ReviewListProps & {
+  mode: ReviewMode;
+  title: ReactNode;
+  rows: ReviewRow[];
+  shared: SharedValues;
   onClose: () => void;
   onCreated?: (result: TaskCreateManyResult) => void;
 };
 
-export function TaskReviewDialog(props: TaskReviewDialogProps) {
-  const { mode, fixedRecord = false, groups = [], alreadyOn = [] } = props;
+export type TaskReview = ReturnType<typeof useTaskReview>;
+
+// The list's state and its Create, for the dialog that holds it. `active`:
+// the list is on screen (New task keeps it while Add One shows).
+export function useTaskReview({ mode, rows: given, shared: first, active = true }: { mode: ReviewMode; rows: ReviewRow[]; shared: SharedValues; active?: boolean }) {
   const { actor, can } = usePermissions();
-  const delegates = can("tasks.delegate");
-  const staff = useActiveStaff();
   const entry = mode === "entry";
-  const [initial] = useState(() => (entry ? withTrailingBlank(props.rows) : props.rows));
+  const [initial] = useState(() => withTrailingBlank(given));
   const [rows, setRows] = useState<ReviewRow[]>(initial);
   const [shared, setShared] = useState<SharedValues>(() => {
     // Manager: you when you may manage tasks; otherwise the server's defaults.
     const mayManage = actor ? (taskManagerRoles as readonly string[]).includes(actor.role) : false;
-    return { ...props.shared, managerIds: props.shared.managerIds ?? (entry && mayManage && actor ? [actor.userId] : null) };
+    return { ...first, managerIds: first.managerIds ?? (entry && mayManage && actor ? [actor.userId] : null) };
   });
-  const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [rowErrors, setRowErrors] = useState<Map<string, string>>(new Map());
+  const [leftOut, setLeftOut] = useState(0);
   const pressed = useRef(false);
-  // One id per dialog: a press repeated after a lost answer returns the first.
+  // One id per list: a press repeated after a lost answer returns the first.
   const requestId = useRef(requestIdOf());
   const work = hasWork(rows, initial);
   useUnsavedEdits(work);
@@ -112,101 +116,137 @@ export function TaskReviewDialog(props: TaskReviewDialogProps) {
   const record = shared.record;
   const open = useResource(["tasks", "review-open", record?.kind ?? "", record?.id ?? ""],
     async () => (await tasksApi.list(record!.kind === "event" ? { eventId: record!.id } : { leadId: record!.id })).rows,
-    { enabled: entry && Boolean(record) });
+    { enabled: active && entry && Boolean(record) });
   const openTitles = useMemo(() => (entry && record ? (open.data ?? []).filter((task) => task.status !== "done").map((task) => task.title) : []),
     [entry, record, open.data]);
-  const flags = entry ? rowFlags(rows, openTitles) : new Map();
   useEffect(() => { setRows((now) => untickOpen(now, openTitles)); }, [openTitles]);
 
   const ticked = tickedRows(rows);
-  const tickable = rows.filter(hasTitle).length;
-  const nameOf = (id: string) => staff.find((member) => member.id === id)?.name ?? "";
-  const update = (key: string, change: Partial<ReviewRow>) => {
-    setRows((now) => now.map((row) => (row.key === key ? { ...row, ...change } : row)));
-    setRowErrors((now) => { if (!now.has(key)) return now; const left = new Map(now); left.delete(key); return left; });
-  };
-
-  const close = async () => {
-    if (saving) return;
-    if (work && !(await confirmDialog({
+  return {
+    mode, rows, shared, ticked, work, saving, error, rowErrors, leftOut,
+    delegates: can("tasks.delegate"),
+    actorId: actor?.userId ?? "",
+    flags: entry ? rowFlags(rows, openTitles) : new Map<string, RowFlag>(),
+    canCreate: ticked.length > 0 && ticked.length <= createLimit,
+    share: (change: Partial<SharedValues>) => setShared((now) => ({ ...now, ...change })),
+    update: (key: string, change: Partial<ReviewRow>) => {
+      setRows((now) => now.map((row) => (row.key === key ? { ...row, ...change } : row)));
+      setRowErrors((now) => { if (!now.has(key)) return now; const left = new Map(now); left.delete(key); return left; });
+    },
+    type: (key: string, title: string) => setRows((now) => typeTitle(now, key, title, openTitles)),
+    remove: (key: string) => setRows((now) => removeRow(now, key)),
+    // Whether the text was a list and became rows; one line is pasted as typed.
+    paste: (key: string, text: string) => {
+      if (!/\r?\n/.test(text.trim())) return false;
+      const pasted = pasteTasks(rows, key, text, openTitles);
+      if (pasted.rows === rows) return false;
+      setRows(pasted.rows);
+      setLeftOut(pasted.leftOut);
+      return true;
+    },
+    // Creates the ticked rows; null when nothing was created (the list says why).
+    create: async (): Promise<TaskCreateManyResult | null> => {
+      if (pressed.current || !ticked.length) return null;
+      const bad = ticked.find((row) => { const due = rowDue(row, shared); return due?.time && !isBusinessTime(due.date, due.time); });
+      if (bad) {
+        setRowErrors(new Map([[bad.key, "That time doesn't exist on that date in New York. Pick another time."]]));
+        return null;
+      }
+      pressed.current = true;
+      setSaving(true);
+      setError("");
+      const answer = await createTasksTogether(requestId.current, toManyRows(rows, shared));
+      pressed.current = false;
+      setSaving(false);
+      if (!answer.ok) {
+        setError(answer.message);
+        setRowErrors(errorsByKey(rows, answer.rows));
+        return null;
+      }
+      for (const task of answer.result.created) markCreated(task.id);
+      const skipped = answer.result.skipped.length;
+      showToast({
+        check: true,
+        lead: <Plural id="tasks.review-list.created" count={answer.result.created.length} one="{count} task created" other="{count} tasks created" />,
+        text: skipped ? <Plural id="tasks.review-list.skipped" count={skipped} one="{count} was already on this event." other="{count} were already on this event." /> : undefined,
+      });
+      return answer.result;
+    },
+    // Whether the list may close: true at once with nothing to lose.
+    mayDiscard: async () => !work || confirmDialog({
       title: <T id="tasks.review-list.discard-title">Discard these tasks?</T>,
       body: <T id="tasks.review-list.discard-body">The ticked and changed rows are not created.</T>,
       confirmLabel: <T id="tasks.review-list.discard">Discard</T>,
       cancelLabel: <T id="tasks.review-list.keep-editing">Keep editing</T>,
       tone: "danger",
-    }))) return;
-    props.onClose();
+    }),
   };
+}
 
+// The footer's words: how many rows are ticked, and the Create button's.
+export function ReviewCount({ review }: { review: TaskReview }) {
+  return <span className="task-review__count" aria-live="polite">
+    {review.mode === "entry"
+      ? <T id="tasks.review-list.ticked" values={{ count: review.ticked.length }}>{"{count} ticked"}</T>
+      : <T id="tasks.review-list.ticked-of" values={{ count: review.ticked.length, total: review.rows.filter(hasTitle).length }}>{"{count} of {total} ticked"}</T>}
+  </span>;
+}
+export function ReviewCreateLabel({ review }: { review: TaskReview }) {
+  return review.saving
+    ? <T id="tasks.review-list.creating">Creating…</T>
+    : <Plural id="tasks.review-list.create" count={review.ticked.length} one="Create {count} Task" other="Create {count} Tasks" />;
+}
+
+export function TaskReviewDialog({ mode, title, rows, shared, onClose, onCreated, ...list }: TaskReviewDialogProps) {
+  const review = useTaskReview({ mode, rows, shared });
+  const close = async () => {
+    if (!review.saving && await review.mayDiscard()) onClose();
+  };
   const create = async () => {
-    if (pressed.current || !ticked.length) return;
-    const bad = ticked.find((row) => { const due = rowDue(row, shared); return due?.time && !isBusinessTime(due.date, due.time); });
-    if (bad) {
-      setRowErrors(new Map([[bad.key, "That time doesn't exist on that date in New York. Pick another time."]]));
-      return;
-    }
-    pressed.current = true;
-    setSaving(true);
-    setError("");
-    const answer = await createTasksTogether(requestId.current, toManyRows(rows, shared));
-    pressed.current = false;
-    setSaving(false);
-    if (!answer.ok) {
-      setError(answer.message);
-      setRowErrors(errorsByKey(rows, answer.rows));
-      return;
-    }
-    for (const task of answer.result.created) markCreated(task.id);
-    const skipped = answer.result.skipped.length;
-    showToast({
-      check: true,
-      lead: <Plural id="tasks.review-list.created" count={answer.result.created.length} one="{count} task created" other="{count} tasks created" />,
-      text: skipped ? <Plural id="tasks.review-list.skipped" count={skipped} one="{count} was already on this event." other="{count} were already on this event." /> : undefined,
-    });
-    props.onCreated?.(answer.result);
-    props.onClose();
+    const result = await review.create();
+    if (!result) return;
+    onCreated?.(result);
+    onClose();
   };
-
-  const rowView = (row: ReviewRow) => (
-    <ReviewRowView key={row.key} row={row} shared={shared} entry={entry} staff={staff} delegates={delegates} actorId={actor?.userId ?? ""}
-      editing={editing === row.key} onEdit={(on) => setEditing(on ? row.key : null)} nameOf={nameOf}
-      flag={flags.get(row.key)} error={rowErrors.get(row.key)} recordKind={record?.kind ?? "event"}
-      onChange={(change) => update(row.key, change)}
-      onTitle={(title) => entry ? setRows((now) => typeTitle(now, row.key, title, openTitles)) : update(row.key, { title })}
-      onPaste={(event) => {
-        if (!entry) return;
-        const text = event.clipboardData.getData("text");
-        if (!/\r?\n/.test(text.trim())) return;
-        event.preventDefault();
-        setRows((now) => pasteTitles(now, row.key, text, openTitles));
-      }} />
+  return (
+    <Dialog open size="lg" className="task-review" title={title} onClose={() => void close()}
+      actions={<>
+        <ReviewCount review={review} />
+        <Button variant="outline" onClick={() => void close()} disabled={review.saving}><T id="tasks.review-list.cancel">Cancel</T></Button>
+        <Button onClick={() => void create()} disabled={review.saving || !review.canCreate} aria-busy={review.saving || undefined}>
+          <ReviewCreateLabel review={review} />
+        </Button>
+      </>}>
+      <ErrorText message={review.error} />
+      <TaskReviewList review={review} {...list} />
+    </Dialog>
   );
+}
+
+// The strip and the rows.
+export function TaskReviewList({ review, fixedRecord = false, groups = [], alreadyOn = [], lead, note, empty }: ReviewListProps & { review: TaskReview }) {
+  const staff = useActiveStaff();
+  const { rows, ticked } = review;
+  const rowView = (row: ReviewRow) => <ReviewRowView key={row.key} row={row} review={review} staff={staff} blank={isEntryRow(rows, row)} />;
   const grouped = groups.map((group) => ({ group, rows: rows.filter((row) => row.group === group.key) }))
     .filter((entryGroup) => entryGroup.rows.length);
   const loose = rows.filter((row) => !row.group || !groups.some((group) => group.key === row.group));
-
+  // Enter in a box never submits the form around the list (New task).
+  const keepEnter = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+  };
   return (
-    <Dialog open size="lg" className="task-review" title={props.title} onClose={() => void close()}
-      actions={<>
-        <span className="task-review__count" aria-live="polite">
-          {entry
-            ? <T id="tasks.review-list.ticked" values={{ count: ticked.length }}>{"{count} ticked"}</T>
-            : <T id="tasks.review-list.ticked-of" values={{ count: ticked.length, total: tickable }}>{"{count} of {total} ticked"}</T>}
-        </span>
-        <Button variant="outline" onClick={() => void close()} disabled={saving}><T id="tasks.review-list.cancel">Cancel</T></Button>
-        <Button onClick={() => void create()} disabled={saving || !ticked.length || ticked.length > createLimit} aria-busy={saving || undefined}>
-          {saving
-            ? <T id="tasks.review-list.creating">Creating…</T>
-            : <Plural id="tasks.review-list.create" count={ticked.length} one="Create {count} task" other="Create {count} tasks" />}
-        </Button>
-      </>}>
-      <SharedStrip shared={shared} onChange={(change) => setShared((now) => ({ ...now, ...change }))} entry={entry}
-        fixedRecord={fixedRecord} templates={!entry} staff={staff} delegates={delegates} actorId={actor?.userId ?? ""} />
-      <ErrorText message={error} />
+    <div className="task-review-list" onKeyDown={keepEnter}>
+      <SharedStrip review={review} staff={staff} fixedRecord={fixedRecord} />
       {ticked.length > createLimit && <p role="alert" className="error-message">
         <T id="tasks.review-list.too-many" values={{ count: createLimit }}>{"Create at most {count} tasks at once."}</T>
       </p>}
-      {props.lead && <p className="task-review__lead" role="status">{props.lead}</p>}
+      {lead && <p className="task-review__lead" role="status">{lead}</p>}
+      {review.leftOut > 0 && <p className="task-review__lead" role="status">
+        <Plural id="tasks.review-list.left-out" count={review.leftOut} values={{ limit: createLimit }}
+          one="{count} more task was left out: at most {limit} are made at once." other="{count} more tasks were left out: at most {limit} are made at once." />
+      </p>}
+      {!rows.some(hasTitle) && empty && <p className="task-review__empty">{empty}</p>}
       <div className="task-review__list">
         {grouped.map(({ group, rows: inGroup }) => (
           <section key={group.key} className="task-review__group" aria-label={group.name}>
@@ -215,127 +255,69 @@ export function TaskReviewDialog(props: TaskReviewDialogProps) {
             <ul className="task-review__rows">{inGroup.map(rowView)}</ul>
           </section>
         ))}
-        {loose.length > 0 && <ul className="task-review__rows">{loose.map(rowView)}</ul>}
-        {!rows.length && props.empty && <p className="task-review__empty">{props.empty}</p>}
-        {!entry && (
-          <Button variant="ghost" className="task-review__add" onClick={() => {
-            const row = blankRow();
-            setRows((now) => [...now, row]);
-            setEditing(row.key);
-          }}>
-            <Plus size={14} aria-hidden="true" /><T id="tasks.review-list.add-row">Add row</T>
-          </Button>
-        )}
-        {alreadyOn.length > 0 && (
-          <section className="task-review__group task-review__group--done" aria-label="Already on this event">
-            <h3 className="task-review__group-head"><T id="tasks.review-list.already-on">Already on this event · not offered again</T></h3>
-            <ul className="task-review__rows">
-              {alreadyOn.map((task) => (
-                <li key={task.taskId} className="task-review__row task-review__row--done">
-                  <RoundCheck checked={false} disabled aria-label={task.title} />
-                  <span className="task-review__text"><strong>{task.title}</strong></span>
-                  <span className="task-review__status">
-                    {task.archived ? <T id="tasks.review-list.removed">Removed</T>
-                      : <LabelT id="labels.task-status" value={task.status}>{taskStatusLabels[task.status]}</LabelT>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <ul className="task-review__rows">{loose.map(rowView)}</ul>
       </div>
-      {props.note && <p className="task-review__note">{props.note}</p>}
-    </Dialog>
+      {alreadyOn.length > 0 && (
+        <section className="task-review__already" aria-label="Already on this event">
+          <h3 className="task-review__group-head"><T id="tasks.review-list.already-on">Already on this event · not offered again</T></h3>
+          <ul className="task-review__rows">
+            {alreadyOn.map((task) => (
+              <li key={task.taskId} className="task-review__done-row">
+                <RoundCheck checked={false} disabled aria-label={task.title} />
+                <strong>{task.title}</strong>
+                <span>
+                  {task.archived ? <T id="tasks.review-list.removed">Removed</T>
+                    : <LabelT id="labels.task-status" value={task.status}>{taskStatusLabels[task.status]}</LabelT>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {note && <p className="task-review__note">{note}</p>}
+    </div>
   );
 }
 
 type Person = ReturnType<typeof useActiveStaff>[number];
+// Someone who can't delegate picks only themself.
+const pickable = (staff: Person[], who: "assignees" | "managers", { delegates, actorId }: TaskReview) =>
+  (delegates ? peopleOptions(staff, who) : staff.filter((member) => member.id === actorId))
+    .map((person) => ({ value: person.id, label: person.name, text: person.name }));
 
-// The "For all rows" strip.
-function SharedStrip({ shared, onChange, entry, fixedRecord, templates, staff, delegates, actorId }: {
-  shared: SharedValues;
-  onChange: (change: Partial<SharedValues>) => void;
-  entry: boolean;
-  fixedRecord: boolean;
-  templates: boolean;
-  staff: Person[];
-  delegates: boolean;
-  actorId: string;
-}) {
+// The For All Rows strip.
+function SharedStrip({ review, staff, fixedRecord }: { review: TaskReview; staff: Person[]; fixedRecord: boolean }) {
+  const { shared, share } = review;
+  const label = useCopy("tasks.review-list.for-all-rows", "For All Rows");
   const dueLabel = useCopy("tasks.review-list.due", "Due");
   const assigneeLabel = useCopy("tasks.review-list.assignee", "Assignee");
   const managerLabel = useCopy("tasks.review-list.manager", "Manager");
-  const recordLabel = useCopy("tasks.review-list.record", "Record");
-  const fromTemplate = useCopy("tasks.review-list.due-from-template", "Due from template");
-  const assigneeFromTemplate = useCopy("tasks.review-list.assignee-from-template", "Assignee from template");
-  const noDue = useCopy("tasks.review-list.no-due", "No due date");
-  const nobody = useCopy("tasks.review-list.nobody", "Nobody");
-  const oneDate = useCopy("tasks.review-list.one-date", "One date for every row");
-  const people = (delegates ? peopleOptions(staff, "assignees") : staff.filter((member) => member.id === actorId))
-    .map((person) => ({ value: person.id, label: person.name, text: person.name }));
-  const managers = (delegates ? peopleOptions(staff, "managers") : staff.filter((member) => member.id === actorId))
-    .map((person) => ({ value: person.id, label: person.name, text: person.name }));
-  const dueKind = shared.due === "template" ? "template" : shared.due ? "date" : "none";
-  const assigneeValue = shared.assigneeIds === "template" ? ["template"] : shared.assigneeIds;
+  const templates = review.mode === "generate";
   return (
-    <section className="task-review__shared" aria-label="For all rows">
-      <span className="task-review__shared-label"><T id="tasks.review-list.for-all-rows">For all rows</T></span>
-      <label className="task-review__field">
-        <span>{recordLabel}</span>
-        {fixedRecord || !entry
-          ? shared.record ? <RecordBubble kind={shared.record.kind} id={shared.record.id} oneLine>{shared.record.title}</RecordBubble> : <span>-</span>
-          : <RecordPicker value={shared.record} onChange={(record) => onChange({ record })} label={recordLabel} />}
-      </label>
-      <label className="task-review__field">
-        <span>{dueLabel}</span>
-        <Dropdown aria-label={dueLabel} value={dueKind} onValueChange={(kind) => onChange({
-          due: kind === "template" ? "template" : kind === "none" ? null : { date: shared.due && shared.due !== "template" ? shared.due.date : utcToBusinessTime(new Date()).date, time: null },
-        })} options={[
-          ...(templates ? [{ value: "template", label: fromTemplate, text: fromTemplate }] : []),
-          { value: "date", label: oneDate, text: oneDate },
-          { value: "none", label: noDue, text: noDue },
-        ]} />
-        {shared.due && shared.due !== "template" && (
-          <input type="date" aria-label={`${dueLabel}: ${oneDate}`} value={shared.due.date}
-            onChange={(event) => event.target.value && onChange({ due: { date: event.target.value, time: null } })} />
-        )}
-      </label>
-      <label className="task-review__field">
-        <span>{assigneeLabel}</span>
-        <Dropdown multiple checkboxes searchable aria-label={assigneeLabel} value={assigneeValue}
-          summary={shared.assigneeIds === "template" ? assigneeFromTemplate
-            : shared.assigneeIds.length ? shared.assigneeIds.map((id) => staff.find((member) => member.id === id)?.name ?? "").join(", ") : nobody}
-          onValueChange={(values) => {
-            // Picking "from template" again clears the people; picking a person leaves it.
-            const picked = values.filter((value) => value !== "template");
-            onChange({ assigneeIds: values.includes("template") && shared.assigneeIds !== "template" ? "template" : picked });
-          }}
-          options={[...(templates ? [{ value: "template", label: assigneeFromTemplate, text: assigneeFromTemplate }] : []), ...people]} />
-      </label>
-      {entry && (
-        <label className="task-review__field">
-          <span>{managerLabel}</span>
-          <Dropdown multiple checkboxes searchable aria-label={managerLabel} disabled={!delegates}
-            value={shared.managerIds ?? []} onValueChange={(managerIds) => onChange({ managerIds: managerIds.length ? managerIds : null })}
-            summary={shared.managerIds?.length ? shared.managerIds.map((id) => staff.find((member) => member.id === id)?.name ?? "").join(", ")
-              : <T id="tasks.review-list.default-managers">Default managers</T>}
-            options={managers} />
-        </label>
-      )}
+    <section className="task-review__shared" aria-label={label}>
+      <span className="task-review__shared-label"><T id="tasks.review-list.for-all-rows">For All Rows</T></span>
+      <RecordChip value={shared.record} fixed={fixedRecord} onChange={(record) => share({ record })} />
+      <DueChip label={dueLabel} value={shared.due} fromTemplate={templates} onChange={(due) => share({ due })} />
+      <PeopleChip label={assigneeLabel} name={<T id="tasks.review-list.assignee">Assignee</T>} value={shared.assigneeIds} staff={staff}
+        options={pickable(staff, "assignees", review)} fromTemplate={templates} onChange={(assigneeIds) => share({ assigneeIds })} />
+      <PeopleChip label={managerLabel} name={<T id="tasks.review-list.manager">Manager</T>} value={shared.managerIds ?? []} staff={staff}
+        options={pickable(staff, "managers", review)} disabled={!review.delegates}
+        empty={<T id="tasks.review-list.default-managers">Default managers</T>}
+        onChange={(ids) => share({ managerIds: ids !== "template" && ids.length ? ids : null })} />
     </section>
   );
 }
 
-// An event or a lead, searched by name.
-function RecordPicker({ value, onChange, label }: { value: ReviewRecord | null; onChange: (record: ReviewRecord | null) => void; label: string }) {
+// An event or a lead, searched by name; `fixed` only names it.
+function RecordChip({ value, fixed, onChange }: { value: ReviewRecord | null; fixed: boolean; onChange: (record: ReviewRecord | null) => void }) {
   const [search, setSearch] = useState("");
   const term = useDebounced(search.trim());
-  const placeholder = useCopy("tasks.review-list.record.placeholder", "Search events and leads");
+  const label = useCopy("tasks.review-list.record", "Record");
   const noneText = useCopy("tasks.review-list.no-record", "No record");
   const eventsGroup = useCopy("tasks.review-list.events", "Events");
   const leadsGroup = useCopy("tasks.review-list.leads", "Leads");
-  const events = useResource(["events", "picker", term], async () => (await eventsApi.list({ search: term || undefined })).rows, { reference: true, keepPrevious: true });
-  const leads = useResource(["leads", "picker", term], async () => (await leadsApi.list({ search: term || undefined })).rows, { reference: true, keepPrevious: true });
+  const events = useResource(["events", "picker", term], async () => (await eventsApi.list({ search: term || undefined })).rows, { reference: true, keepPrevious: true, enabled: !fixed });
+  const leads = useResource(["leads", "picker", term], async () => (await leadsApi.list({ search: term || undefined })).rows, { reference: true, keepPrevious: true, enabled: !fixed });
   const options = [
     { value: "", label: noneText, text: noneText },
     ...(value && ![...(events.data ?? []), ...(leads.data ?? [])].some((each) => each.id === value.id)
@@ -346,111 +328,91 @@ function RecordPicker({ value, onChange, label }: { value: ReviewRecord | null; 
       return { value: `lead:${lead.id}`, label: name, text: name, group: leadsGroup };
     }),
   ];
+  const summary = chipSummary(<Link2 size={14} aria-hidden="true" />, <T id="tasks.review-list.record">Record</T>,
+    value ? <RecordBubble kind={value.kind} id={value.id} oneLine>{value.title || "…"}</RecordBubble> : "-");
   return (
-    <span className="task-review__record">
-      <Dropdown searchable aria-label={label} placeholder={placeholder} onQueryChange={setSearch}
-        value={value ? `${value.kind}:${value.id}` : ""} options={options}
-        summary={value ? <RecordBubble kind={value.kind} id={value.id} oneLine>{value.title}</RecordBubble> : noneText}
+    <span className={`task-chip${value ? " task-chip--set" : ""}`}>
+      {fixed ? summary : <Dropdown variant="pill" searchable aria-label={label} onQueryChange={setSearch}
+        value={value ? `${value.kind}:${value.id}` : ""} options={options} summary={summary}
         onValueChange={(picked) => {
           if (!picked) return onChange(null);
           const [kind, id] = picked.split(":") as ["event" | "lead", string];
-          const option = options.find((each) => each.value === picked);
-          onChange({ kind, id, title: option?.text ?? "" });
-        }} />
-      {value && <button type="button" className="task-review__clear" aria-label={`Remove ${value.title}`} onClick={() => onChange(null)}>
-        <X size={12} aria-hidden="true" />
-      </button>}
+          onChange({ kind, id, title: options.find((each) => each.value === picked)?.text ?? "" });
+        }} />}
     </span>
   );
 }
 
-const dueText = (due: ReviewDue) => (due ? `${formatBusinessDate(due.date)}${due.time ? ` · ${formatBusinessTime(due.time)}` : ""}` : "");
+// The name box of the row after this one.
+const nextName = (from: HTMLElement) => {
+  const names = [...from.closest(".task-review__list")?.querySelectorAll<HTMLInputElement>("[data-task-name]") ?? []];
+  const own = from.closest("[data-row]")?.querySelector<HTMLInputElement>("[data-task-name]");
+  return own ? names[names.indexOf(own) + 1] : undefined;
+};
 
-function ReviewRowView({ row, shared, entry, staff, delegates, actorId, editing, onEdit, nameOf, flag, error, recordKind, onChange, onTitle, onPaste }: {
-  row: ReviewRow;
-  shared: SharedValues;
-  entry: boolean;
-  staff: Person[];
-  delegates: boolean;
-  actorId: string;
-  editing: boolean;
-  onEdit: (on: boolean) => void;
-  nameOf: (id: string) => string;
-  flag?: "same-title" | "already-on";
-  error?: string;
-  recordKind: "event" | "lead";
-  onChange: (change: Partial<ReviewRow>) => void;
-  onTitle: (title: string) => void;
-  onPaste: (event: ClipboardEvent<HTMLInputElement>) => void;
-}) {
-  const due = rowDue(row, shared);
-  const assignees = rowAssignees(row, shared);
+function ReviewRowView({ row, review, staff, blank }: { row: ReviewRow; review: TaskReview; staff: Person[]; blank: boolean }) {
+  const [noting, setNoting] = useState(false);
+  const { shared, update } = review;
+  const flag = review.flags.get(row.key);
+  const error = review.rowErrors.get(row.key);
+  const name = row.title.trim();
   const taskLabel = useCopy("tasks.review-list.task", "Task");
   const notesLabel = useCopy("tasks.review-list.notes", "Notes");
   const dueLabel = useCopy("tasks.review-list.due", "Due");
   const assigneeLabel = useCopy("tasks.review-list.assignee", "Assignee");
-  const tickLabel = useCopy("tasks.review-list.tick", "Create {title}", { title: row.title || "this task" });
-  const editLabel = useCopy("tasks.review-list.edit-row", "Edit {title}", { title: row.title || "this task" });
-  const people = (delegates ? peopleOptions(staff, "assignees") : staff.filter((member) => member.id === actorId))
-    .map((person) => ({ value: person.id, label: person.name, text: person.name }));
-  const names = assignees.map(nameOf).filter(Boolean).join(", ");
-  const open = entry || editing;
-  const id = `review-${row.key}`;
+  const placeholder = useCopy("tasks.review-list.entry.placeholder", "Type a task and press Enter, or paste a list");
+  const tickLabel = useCopy("tasks.review-list.tick", "Create {title}", { title: name || "this task" });
+  const removeLabel = useCopy("tasks.review-list.remove-row", "Remove {title}", { title: name || "this task" });
+  const of = name || taskLabel;
+  const errorId = `review-${row.key}-error`;
   return (
-    <li className={`task-review__row${open ? " is-open" : ""}${error ? " is-invalid" : ""}`} data-row={row.key}>
-      <RoundCheck checked={row.ticked} disabled={!hasTitle(row)} aria-label={tickLabel}
-        onChange={(event) => onChange({ ticked: event.target.checked })} />
-      {open ? (
-        <div className="task-review__edit">
-          <label className="task-review__cell task-review__cell--title">
-            <span>{taskLabel}</span>
-            <input id={`${id}-title`} aria-label={taskLabel} maxLength={200} value={row.title} autoFocus={editing && !entry}
-              aria-invalid={Boolean(error) || undefined} onPaste={onPaste} onChange={(event) => onTitle(event.target.value)} />
-          </label>
-          <label className="task-review__cell">
-            <span>{notesLabel}</span>
-            <input aria-label={notesLabel} maxLength={5000} value={row.notes} onChange={(event) => onChange({ notes: event.target.value })} />
-          </label>
-          <span className={`task-review__cell${ownsDue(row) ? " is-own" : " is-shared"}`}>
-            <span>{dueLabel}</span>
-            <span className="task-review__due-inputs">
-              <input type="date" aria-label={`${dueLabel}: ${row.title || taskLabel}`} value={due?.date ?? ""}
-                onChange={(event) => onChange({ due: event.target.value ? { date: event.target.value, time: due?.time ?? null } : null })} />
-              {due && <TimeInput compact aria-label={`Due time: ${row.title || taskLabel}`} value={due.time ?? ""}
-                onChange={(event) => onChange({ due: { date: due.date, time: event.target.value || null } })} />}
-              {ownsDue(row) && <button type="button" className="task-review__clear" aria-label={`Use the shared due for ${row.title || taskLabel}`}
-                onClick={() => onChange({ due: undefined })}><X size={12} aria-hidden="true" /></button>}
-            </span>
-          </span>
-          <span className={`task-review__cell${ownsAssignees(row) ? " is-own" : " is-shared"}`}>
-            <span>{assigneeLabel}</span>
-            <span className="task-review__due-inputs">
-              <Dropdown multiple checkboxes searchable aria-label={`${assigneeLabel}: ${row.title || taskLabel}`} value={assignees}
-                summary={names || <T id="tasks.review-list.needs-delegation">Needs delegation</T>}
-                onValueChange={(assigneeIds) => onChange({ assigneeIds })} options={people} />
-              {ownsAssignees(row) && <button type="button" className="task-review__clear" aria-label={`Use the shared assignee for ${row.title || taskLabel}`}
-                onClick={() => onChange({ assigneeIds: undefined })}><X size={12} aria-hidden="true" /></button>}
-            </span>
-          </span>
-          {!entry && <Button variant="outline" className="task-review__done" onClick={() => onEdit(false)}><T id="tasks.review-list.done">Done</T></Button>}
+    <li className={`task-review__row${blank ? " is-blank" : ""}${error ? " is-invalid" : ""}`} data-row={row.key}>
+      {blank
+        ? <Plus size={16} className="task-review__plus" aria-hidden="true" />
+        : <RoundCheck checked={row.ticked} disabled={!name} aria-label={tickLabel} onChange={(event) => update(row.key, { ticked: event.target.checked })} />}
+      <span key="name" className="task-review__name">
+        <input data-task-name="" aria-label={taskLabel} maxLength={200} value={row.title} placeholder={blank ? placeholder : undefined}
+          data-copy-id="tasks.review-list.entry.placeholder"
+          aria-invalid={Boolean(error) || undefined} aria-describedby={error ? errorId : undefined}
+          onChange={(event) => review.type(row.key, event.target.value)}
+          onPaste={(event) => { if (review.paste(row.key, event.clipboardData.getData("text"))) event.preventDefault(); }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            nextName(event.currentTarget)?.focus();
+          }} />
+        {!blank && <Pencil size={14} aria-hidden="true" />}
+      </span>
+      {!blank && <>
+        <button type="button" className="task-review__remove" aria-label={removeLabel} onClick={(event) => {
+          nextName(event.currentTarget)?.focus();
+          review.remove(row.key);
+        }}>
+          <X size={16} aria-hidden="true" />
+        </button>
+        <div className="task-review__chips">
+          <DueChip label={`${dueLabel}: ${of}`} value={rowDue(row, shared)} onChange={(due) => update(row.key, { due: due === "template" ? undefined : due })}
+            onFollow={ownsDue(row) ? () => update(row.key, { due: undefined }) : undefined} />
+          <PeopleChip label={`${assigneeLabel}: ${of}`} name={<T id="tasks.review-list.assignee">Assignee</T>} value={rowAssignees(row, shared)} staff={staff}
+            options={pickable(staff, "assignees", review)} empty={<T id="tasks.review-list.needs-delegation">Needs delegation</T>}
+            onChange={(ids) => update(row.key, { assigneeIds: ids === "template" ? undefined : ids })}
+            onFollow={ownsAssignees(row) ? () => update(row.key, { assigneeIds: undefined }) : undefined} />
+          <button type="button" className={`task-review__notes-chip${row.notes.trim() ? " is-set" : ""}`} aria-expanded={noting}
+            aria-label={`${notesLabel}: ${of}`} onClick={() => setNoting(!noting)}>
+            {row.notes.trim()
+              ? <><FileText size={12} aria-hidden="true" /><span>{row.notes}</span></>
+              : <><Plus size={12} aria-hidden="true" /><T id="tasks.review-list.notes">Notes</T></>}
+          </button>
         </div>
-      ) : (
-        <>
-          <span className="task-review__text">
-            <strong>{row.title || <T id="tasks.review-list.untitled">New task</T>}</strong>
-            {row.notes && <small>{row.notes}</small>}
-          </span>
-          <span className={`task-review__due${ownsDue(row) ? " is-own" : ""}`}>{dueText(due) || <T id="tasks.review-list.no-due">No due date</T>}</span>
-          <span className={`task-review__assignee${ownsAssignees(row) ? " is-own" : ""}`}>{names || <T id="tasks.review-list.needs-delegation">Needs delegation</T>}</span>
-          <Button variant="ghost" aria-label={editLabel} onClick={() => onEdit(true)}><T id="tasks.review-list.edit">Edit</T></Button>
-        </>
-      )}
+        {noting && <textarea className="task-review__notes" rows={2} maxLength={5000} aria-label={`${notesLabel} for ${of}`} autoFocus value={row.notes}
+          onChange={(event) => update(row.key, { notes: event.target.value })} />}
+      </>}
       {flag && <p className="task-review__flag">
         {flag === "same-title" ? <T id="tasks.review-list.same-title">Same title twice</T>
-          : recordKind === "lead" ? <T id="tasks.review-list.already-on-lead">Already on this lead</T>
+          : shared.record?.kind === "lead" ? <T id="tasks.review-list.already-on-lead">Already on this lead</T>
             : <T id="tasks.review-list.already-on-event">Already on this event</T>}
       </p>}
-      {error && <p role="alert" className="task-review__error">{error}</p>}
+      {error && <p role="alert" id={errorId} className="task-review__error">{error}</p>}
     </li>
   );
 }

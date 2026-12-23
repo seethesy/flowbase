@@ -1124,6 +1124,7 @@ export function DetailDrawer({
   failed,
   sheet,
   titleHint,
+  unsaved = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -1139,6 +1140,8 @@ export function DetailDrawer({
   card?: FormCardSize;
   failed?: ReactNode;
   sheet?: "bottom" | "full";
+  // The card holds work typing alone doesn't show (rows made by a paste).
+  unsaved?: boolean;
 }) {
   const previousFocus = useRef<HTMLElement | null>(
     document.activeElement as HTMLElement,
@@ -1152,7 +1155,7 @@ export function DetailDrawer({
     if (failed && dirtyAtSubmit.current) dirty.current = true;
   }, [failed]);
   const requestClose = () => {
-    if (!card || !dirty.current) return onClose();
+    if (!card || !(dirty.current || unsaved)) return onClose();
     if (asking.current) return;
     asking.current = true;
     void discardChanges().then((discard) => {
@@ -1295,6 +1298,8 @@ export function FormDrawer({
   footerNote,
   titleHint,
   usage,
+  unsaved,
+  onCancel = onClose,
   children,
 }: {
   onClose: () => void;
@@ -1319,6 +1324,10 @@ export function FormDrawer({
   footerNote?: ReactNode;
   // The save button's recording name for App usage analytics.
   usage?: UsageControl;
+  // Work the form can't see by itself, asked about on ✕ and Esc (DetailDrawer).
+  unsaved?: boolean;
+  // Cancel, when it does more than close.
+  onCancel?: () => void;
   children: ReactNode;
 }) {
   const formId = useId();
@@ -1356,8 +1365,8 @@ export function FormDrawer({
   };
   return (
     <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
-      card={size ?? (wide ? "lg" : "md")} failed={error}
-      footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
+      card={size ?? (wide ? "lg" : "md")} failed={error} unsaved={unsaved}
+      footer={<DrawerFooter form={formId} note={footerNote} onCancel={onCancel} cancelLabel={cancelLabel}
         saveLabel={saveLabel} saveDisabled={Boolean(saveDisabled || saving || submitting)} added={added} usage={usage} />}>
       <form
         id={formId}

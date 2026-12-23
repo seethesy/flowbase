@@ -54,9 +54,9 @@ test("with a pinned event the rows are on it, and ticking one row and pressing C
   await selectNoteLines(page);
   await expect(host(page).locator("[data-bar-slot='pin']")).toHaveAccessibleName(/^Pinned: /);
   await taskify(page).click();
-  await expect(review(page).getByRole("region", { name: "For all rows" })).toContainText("Fall gala");
+  await expect(review(page).getByRole("region", { name: "For All Rows" })).toContainText("Fall gala");
   await review(page).getByRole("checkbox", { name: "Create Order glassware" }).check();
-  await review(page).getByRole("button", { name: "Create 1 task" }).dblclick();
+  await review(page).getByRole("button", { name: "Create 1 Task" }).dblclick();
   await expect(review(page)).toBeHidden();
   const made = await allTasks();
   expect(made.map((task) => [task.title, task.eventId])).toEqual([["Order glassware", gala.id]]);
@@ -94,7 +94,7 @@ test("at 1280×800 the page has no crowding with the editor open, nor the bar an
   await expectNoCrowding(host(page).locator(".action-bar"));
   await taskify(page).click();
   await expect(review(page)).toBeVisible();
-  await expectNoCrowding(review(page).getByRole("region", { name: "For all rows" }));
+  await expectNoCrowding(review(page).getByRole("region", { name: "For All Rows" }));
   await expectNoCrowding(review(page).locator(".task-review__list"));
 });
 
@@ -156,9 +156,9 @@ test.describe("by voice", () => {
     await expect(panel(page)).toContainText("For: Rivera wedding");
     await transcript(page).fill("Send the tasting menu.");
     await panelButton(page, "Make tasks").click();
-    await expect(review(page).getByRole("region", { name: "For all rows" })).toContainText("Rivera wedding");
+    await expect(review(page).getByRole("region", { name: "For All Rows" })).toContainText("Rivera wedding");
     await review(page).getByRole("checkbox", { name: "Create Send the tasting menu" }).check();
-    await review(page).getByRole("button", { name: "Create 1 task" }).click();
+    await review(page).getByRole("button", { name: "Create 1 Task" }).click();
     await expect(review(page)).toBeHidden();
     await expect.poll(async () => (await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.leadId, rivera.id)))).map((task) => task.title))
       .toEqual(["Send the tasting menu"]);

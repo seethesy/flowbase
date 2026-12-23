@@ -194,6 +194,18 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // New task's Add Many tab took the place of its Add several button, and
+      // the review list's rows are edited in place, with a blank row at the end.
+      "task-lists.new-task-drawer.add-several",
+      "tasks.add-several-tasks.title",
+      "tasks.review-list.add-row",
+      "tasks.review-list.done",
+      "tasks.review-list.edit",
+      "tasks.review-list.edit-row",
+      "tasks.review-list.nobody",
+      "tasks.review-list.one-date",
+      "tasks.review-list.record.placeholder",
+      "tasks.review-list.untitled",
       // Sound effects and Message sounds each have a switch of their own.
       "app-shell.top-header.sounds",
       "settings.sounds.switch",
