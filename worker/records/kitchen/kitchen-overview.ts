@@ -28,8 +28,8 @@ import { salespeopleOf, type SalespersonRef } from "../sales/salespeople";
 const salesManagerText = (people: SalespersonRef[] | undefined) =>
   people?.length ? people.map((person) => person.name).join(", ") : null;
 import { eventDrinksFor } from "../events/drinks";
-import { findVisibleEvent, visibleEvents } from "../events/events";
-import { eventNotesText } from "../notes/record-notes";
+import { findVisibleEvent, guestRestrictionsOf, visibleEvents } from "../events/events";
+import { eventNotesSummary, eventNotesText } from "../notes/record-notes";
 
 // Kitchen › Overview: one row per event the viewer may open that is Pending,
 // that is Confirmed or Finished and starts today through the next 14 days (New
@@ -181,11 +181,13 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
 // Anyone who may open the event reads it.
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
-  const [[menu], [venue], salespeople, eventNotes] = await Promise.all([
+  const [[menu], [venue], salespeople, eventNotes, notesSummary, restrictions] = await Promise.all([
     db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt))),
     event.venueId ? db.select({ name: venues.name }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
     salespeopleOf(db, [eventId]),
     eventNotesText(db, [eventId]),
+    eventNotesSummary(db, eventId),
+    guestRestrictionsOf(db, event),
   ]);
   const salesperson = { name: salesManagerText(salespeople.get(eventId)) };
   const lines = menu
@@ -209,8 +211,9 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
     foodReadyTime: utcToBusinessTime(menu?.leavesKitchenAt ?? event.startsAt).time,
     servings: event.servingsCount ?? event.guestCount ?? null,
     salesManager: salesperson.name,
-    // The event's Company notes, where the guest allergies are written.
+    restrictions,
     eventNotes: eventNotes.get(eventId) ?? null,
+    notesSummary,
     dishes: lines.map(({ line, recipe }) => ({
       id: line.id,
       recipeId: recipe.id,
@@ -219,6 +222,7 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
       display: line.display as KitchenDisplay,
       allergens: recipe.allergens,
       dietaryTags: recipe.dietaryTags,
+      servings: line.plannedQuantity,
       notes: line.notes,
       beoNote: notes.dish(recipe.id),
     })),
