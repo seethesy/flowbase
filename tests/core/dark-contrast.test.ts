@@ -72,6 +72,15 @@ describe("Dark palette", () => {
     expect(low).toEqual([]);
   });
 
+  it("gives each chart colour its own Light and Dark value, at least 3:1 on a card", () => {
+    const series = ["--chart-1", "--chart-2", "--chart-3", "--chart-other"];
+    const darkOnly = values(darkCss);
+    expect(series.slice(0, 3).map((name) => light.get(name))).toEqual(["#2a8f62", "#3f6fb5", "#c07a1c"]);
+    expect(series.slice(0, 3).map((name) => darkOnly.get(name))).toEqual(["#3aa776", "#6491dd", "#cf8e33"]);
+    for (const [mode, map] of [["Light", light], ["Dark", dark]] as const)
+      for (const name of series) expect(contrastRatio(hex(name, map)!, hex("--surface", map)!), `${name} in ${mode}`).toBeGreaterThanOrEqual(3);
+  });
+
   it("keeps the brand green the same fill in both modes", () => {
     expect(hex("--primary")).toBe(hex("--primary", light));
   });
