@@ -1,4 +1,5 @@
 import { useState } from "react";
+import clsx from "clsx";
 import { Plus } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
@@ -30,6 +31,7 @@ export function EventFinancialsCard({ event, sees, canEdit, onEvent, onPaid }: {
 }) {
   const { docs, creating, create, error, stateOf } = useEventDocs(event.id);
   const invoice = stateOf("invoice");
+  const alone = !sees.payments && invoice === "hidden";
   return (
     <Section title={<T id="event-financials.event-financials-section.financials">Financials</T>}>
       {sees.profit && <LayoutItem id="events.financials-card.profit" name="Revenue, cost and profit">
@@ -38,8 +40,8 @@ export function EventFinancialsCard({ event, sees, canEdit, onEvent, onPaid }: {
           : <p className="muted financials-later"><T id="event-financials.card.later">Revenue, cost and profit appear when the event is Finished.</T></p>}
       </LayoutItem>}
       <LayoutItem id="events.financials-card.payments" name="Payments">
-        <div className="financials-frame"><div className="financials-money">
-          <div className="financials-facts">
+        <div className="financials-frame"><div className={alone ? undefined : "financials-money"}>
+          <div className={clsx("financials-facts", alone && "financials-facts--line")}>
             <div>
               <h3><T id="event-financials.payment-method.title">Payment Method</T></h3>
               <EventPaymentMethod event={event} canEdit={canEdit} onEvent={onEvent} />

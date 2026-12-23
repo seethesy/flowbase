@@ -54,9 +54,10 @@ type ItemForm = {
 
 const centsToDollars = (cents: number) => (cents / 100).toFixed(2);
 
-// What a scheduled payment is for: "Deposit", "Installment — Second third".
+// What a scheduled payment is for: "Deposit", "Installment — Second third". One
+// labelled with its own kind is said once.
 function ScheduleName({ item }: { item: ScheduleItem }) {
-  return <><LabelT id="labels.schedule-kind" value={item.kind}>{scheduleKindLabels[item.kind]}</LabelT>{item.label && ` — ${item.label}`}</>;
+  return <><LabelT id="labels.schedule-kind" value={item.kind}>{scheduleKindLabels[item.kind]}</LabelT>{item.label && item.label.trim().toLowerCase() !== scheduleKindLabels[item.kind].toLowerCase() && ` — ${item.label}`}</>;
 }
 
 export const useEventPayments = (eventId: string) =>
