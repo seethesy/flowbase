@@ -570,6 +570,20 @@ describe("layouts and annotations", () => {
 describe("the BEOs kept on a device", () => {
   const kept = (who: ReturnType<typeof signedInAs>, ...beoIds: string[]) => who.send<OfflineBeos>("POST", "/api/offline-beos", { beoIds }, 200);
 
+  it("carries the latest 100 changes, where the BEO's own page has them all", async () => {
+    const event = await seed(soon);
+    const beo = await created(event);
+    await db.insert(schema.beoChanges).values(Array.from({ length: 103 }, (_, index) => ({
+      beoId: beo.id!, eventId: event.id, fieldKey: "guest_count", fieldLabel: "Guests", section: "Event",
+      oldValue: String(index), newValue: String(index + 1), createdAt: new Date(Date.UTC(2026, 9, 1, 0, index)),
+    })));
+    const { changes } = await getBeo(sam, event);
+    expect(changes).toHaveLength(103);
+    expect(changes.map((change) => change.to)).toEqual(Array.from({ length: 103 }, (_, index) => String(103 - index)));
+    const [copy] = (await kept(sam, beo.id!)).beos;
+    expect(copy.beo.changes.map((change) => change.to)).toEqual(changes.slice(0, 100).map((change) => change.to));
+  });
+
   it("answers only the BEOs that were asked for, each as opening it shows it", async () => {
     const event = await seed(soon);
     const beo = await created(event);

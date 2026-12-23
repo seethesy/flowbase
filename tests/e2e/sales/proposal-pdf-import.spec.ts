@@ -80,6 +80,7 @@ test("opening an imported proposal to read it, and leaving, saves and logs nothi
   const logged = () => browserDb((db) => db.select({ id: auditLog.id }).from(auditLog));
   const before = await logged();
   await page.goto(`/#/proposals/${proposalId}`);
+  await page.getByLabel("Proposal PDF").scrollIntoViewIfNeeded();
   await expect(page.getByRole("img", { name: "Page 1 of 2" })).toBeVisible();
   await page.goto("/#/proposals");
   await expect(page.locator('[data-page-header="proposals.library"]')).toBeVisible();
