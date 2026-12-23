@@ -30,7 +30,7 @@ const salesManagerText = (people: SalespersonRef[] | undefined) =>
 import { eventDrinksFor } from "../events/drinks";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { eventNotesText } from "../notes/record-notes";
-import { tabKept } from "../events/event-tabs";
+import { removedTabsOf, tabKept } from "../events/event-tabs";
 
 // Kitchen › Overview: one row per event the viewer may open that is Pending,
 // that is Confirmed or Finished and starts today through the next 14 days (New
@@ -182,11 +182,12 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
 // Anyone who may open the event reads it.
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
-  const [[menu], [venue], salespeople, eventNotes] = await Promise.all([
+  const [[menu], [venue], salespeople, eventNotes, removed] = await Promise.all([
     db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
     event.venueId ? db.select({ name: venues.name }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
     salespeopleOf(db, [eventId]),
     eventNotesText(db, [eventId]),
+    removedTabsOf(db, eventId),
   ]);
   const salesperson = { name: salesManagerText(salespeople.get(eventId)) };
   const lines = menu
@@ -224,7 +225,7 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
       beoNote: notes.dish(recipe.id),
     })),
     drinks: kitchenDrinks(drinks.packages, notes.drink),
-    kitchenNotes: notes.groups,
+    kitchenNotes: removed.has("food") ? [] : notes.groups,
   };
 }
 

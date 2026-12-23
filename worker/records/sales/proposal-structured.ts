@@ -25,6 +25,7 @@ import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateC
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
 import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../events/drinks";
+import { removedTabsOf } from "../events/event-tabs";
 import { drinksRecordOfLead, proposalLead, refuseLostLead } from "./proposal-lead";
 import { livePackageRows } from "../inventory/drink-packages";
 import { findVisibleProposal } from "./proposals";
@@ -253,7 +254,14 @@ async function eventRow(db: DbLike, eventId: string) {
   return event;
 }
 
+// The event's drinks as a proposal takes them: none once its Drinks tab is removed.
 export async function liveDrinks(db: DbLike, eventId: string): Promise<Pick<StructuredDocument, "drinks" | "eventDrinks">> {
+  return (await removedTabsOf(db, eventId)).has("drinks") ? { eventDrinks: emptyValue, drinks: [] } : savedDrinks(db, eventId);
+}
+
+// The drinks the event keeps, whether or not it has its Drinks tab: what a BEO
+// takes, which leaves a removed tab's section out itself.
+export async function savedDrinks(db: DbLike, eventId: string) {
   const event = await eventRow(db, eventId);
   const value = await savedValue(db, eventId);
   return { eventDrinks: value, drinks: drinksCopy(await computeDrinks(db, event, value), value) };
@@ -285,7 +293,7 @@ async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
 }
 
 // A new proposal starts with the lead's salesperson and its event's production lead.
-async function startingTeam(db: DbLike, leadId: string, eventId: string | null): Promise<TeamMember[]> {
+export async function startingTeam(db: DbLike, leadId: string, eventId: string | null): Promise<TeamMember[]> {
   const lead = await proposalLead(db, leadId);
   const [event] = eventId ? await db.select({ lead: events.productionLeadId }).from(events).where(eq(events.id, eventId)) : [];
   const ids = [...new Set([lead?.assignedSalespersonId, event?.lead].filter((one): one is string => Boolean(one)))];

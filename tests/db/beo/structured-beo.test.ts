@@ -9,6 +9,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { BeoView } from "../../../shared/beo";
+import { beoPrintedSections } from "../../../shared/beo-document";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
 import type { StructuredBeo } from "../../../shared/structured-beo";
@@ -142,6 +143,43 @@ describe("structured BEO", () => {
     expect(view.changes.map((change) => [change.fieldLabel, change.to])).toEqual([["Components", "food, drinks"]]);
     const renders = await db.select().from(schema.jobs).where(and(eq(schema.jobs.type, "beo.render"), eq(schema.jobs.status, "pending")));
     expect(renders.map((job) => job.payload)).toEqual([{ beoId: before.beoId }]);
+  });
+
+  it("leaves out a removed Food or Drinks tab whatever it was built from, and shows the same again with the tab", async () => {
+    const { event, proposal } = await setUp();
+    await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
+    const setTab = (tab: "food" | "drinks", on: boolean) => send("PUT", `/api/events/${event.id}/tabs/${tab}`, { on });
+    const sections = async () => {
+      const { template, document } = (await structured(event.id)).context;
+      return beoPrintedSections(template.content.blocks, document).map((entry) => entry.key).filter((key) => key === "menu" || key === "drinks");
+    };
+    const renders = () => db.select().from(schema.jobs).where(and(eq(schema.jobs.type, "beo.render"), eq(schema.jobs.status, "pending")));
+    const storedDocument = async () => (await db.select({ document: schema.beos.document }).from(schema.beos).where(eq(schema.beos.eventId, event.id)))[0].document!;
+    expect(await sections()).toEqual(["menu", "drinks"]);
+    await db.delete(schema.jobs);
+    await setTab("food", false);
+    expect(await sections()).toEqual(["drinks"]);
+    // Its PDF is drawn again without them.
+    expect(await renders()).toHaveLength(1);
+    await setTab("drinks", false);
+    expect(await sections()).toEqual([]);
+
+    // Saving it, and bringing it up to the proposal, keep the copy for the tab.
+    const opened = await structured(event.id);
+    await saveBeo(event.id, opened, opened.context.document);
+    const { document: synced } = await send<{ document: StructuredDocument }>("POST", `/api/events/${event.id}/beo/structured/resync`, { document: opened.context.document });
+    expect(synced.drinks).toHaveLength(3);
+    expect((await storedDocument()).beo).toMatchObject({ leftOut: [] });
+    await setTab("food", true);
+    await setTab("drinks", true);
+    expect(await sections()).toEqual(["menu", "drinks"]);
+    expect((await structured(event.id)).context.document.catering.menuItems).toHaveLength(8);
+
+    // Once the event is Finished a removed tab starts empty again, here too.
+    await setTab("food", false);
+    await send("POST", `/api/events/${event.id}/status`, { status: "finished", reason: "Synthetic reason" });
+    await setTab("food", true);
+    expect(await sections()).toEqual(["drinks"]);
   });
 
   it("refuses a save for a BEO that was replaced while it was open", async () => {

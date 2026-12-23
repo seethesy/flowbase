@@ -151,6 +151,10 @@ export const beoPartsSchema = z.object({
   // the BEO is read (shared/beo-document.ts), never stored with the document.
   content: beoContentSchema.nullable().default(null),
   areaPhotos: z.array(beoAreaPhotoSchema).default([]),
+  // The sections whose tab was removed from the event's Menu card: they are on
+  // nothing the BEO is read from, whatever it was built from. Its own copy of
+  // them is kept for when the tab is back. Filled in like the records above.
+  leftOut: z.array(z.enum(["menu", "drinks"])).default([]),
 });
 export type BeoParts = z.infer<typeof beoPartsSchema>;
 

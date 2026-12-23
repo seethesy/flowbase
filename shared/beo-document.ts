@@ -3,7 +3,7 @@ import { beoContacts, beoDetails } from "./beo-model";
 import { blockTitle, fillTokens, type BlockOf, type PublishedTemplate, type RichDoc, type TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
-import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoTimelineRow, type CustomSection, type StructuredDocument } from "./structured-document";
+import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoParts, type BeoTimelineRow, type CustomSection, type StructuredDocument } from "./structured-document";
 import { tiptapToModel } from "./tiptap-doc";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 
@@ -25,14 +25,16 @@ export type BeoDocumentInput = {
   // The event's values for the template's fields.
   values: Record<string, string>;
   timeline: EventTimeline["days"];
+  // The sections whose tab the event has had removed.
+  leftOut?: BeoParts["leftOut"];
 };
 
 // A BEO built from a proposal has the proposal's schedule as its timeline until
 // the event has a timeline of its own.
-export function beoDocument({ template, stored, content, areaPhotos, values, timeline }: BeoDocumentInput): StructuredDocument {
+export function beoDocument({ template, stored, content, areaPhotos, values, timeline, leftOut = [] }: BeoDocumentInput): StructuredDocument {
   if (stored?.beo && !stored.beo.fromEvent) {
     const rows = beoTimelineRows(timeline);
-    return { ...stored, values, beo: { ...stored.beo, ...(rows.length && { timeline: rows }), content: null, areaPhotos: [] } };
+    return { ...stored, values, beo: { ...stored.beo, ...(rows.length && { timeline: rows }), content: null, areaPhotos: [], leftOut } };
   }
   const base = stored ?? structuredDocumentSchema.parse({
     documentType: "beo", templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number,
@@ -49,6 +51,7 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
       timeline: rows.length ? rows : base.beo?.timeline ?? [],
       components: content.summary.components,
       transportation: transportationOf(content),
+      leftOut,
     },
   };
 }
@@ -58,8 +61,8 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
 export function ownBeoDocument(document: StructuredDocument): StructuredDocument {
   const beo = document.beo ?? beoPartsSchema.parse({});
   const own = beo.fromEvent
-    ? { ...beo, timeline: beo.builtFrom ? beo.timeline : [], components: "", transportation: "", content: null, areaPhotos: [] }
-    : { ...beo, content: null, areaPhotos: [] };
+    ? { ...beo, timeline: beo.builtFrom ? beo.timeline : [], components: "", transportation: "", content: null, areaPhotos: [], leftOut: [] }
+    : { ...beo, content: null, areaPhotos: [], leftOut: [] };
   // Menu, Drinks, Staff and Setup are the event's unless a proposal gave them.
   const fromEvent = beo.fromEvent && !beo.builtFrom;
   return {
@@ -118,12 +121,18 @@ function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
   }
 }
 
+// Its tab was removed from the event. A copy kept on a device from before BEOs
+// said so has no list.
+const tabRemoved = (key: BeoSectionKey, document: StructuredDocument) =>
+  ((document.beo?.leftOut ?? []) as readonly BeoSectionKey[]).includes(key);
+
 // The BEO's sections in the order they print, the empty ones too: the template's
 // blocks, and for a BEO that shows its event's records the parts no template
 // block stands for, each after the section it belongs with. A section with
 // something in it that the template leaves out still has its place.
 export function beoSectionList(blocks: readonly TemplateBlock[], document: StructuredDocument): BeoSectionEntry[] {
   const content = document.beo?.content ?? null;
+  const kept = (entry: BeoSectionEntry) => !tabRemoved(entry.key, document);
   const main = blocks.find((block) => keyOfBlock(block) === "summary");
   const list = blocks.flatMap((block): BeoSectionEntry[] => {
     const key = keyOfBlock(block);
@@ -140,7 +149,7 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   const addFilled = (...keys: BeoSectionKey[]) => { for (const key of keys) if (!beoSectionEmpty(key, document)) addAfter(key); };
   if (!content) {
     addFilled("timeline", "custom");
-    return list;
+    return list.filter(kept);
   }
   if (!has("summary")) list.splice(list.map((entry) => entry.key).lastIndexOf("locked") + 1, 0, { key: "summary", block: null, details: true });
   addFilled("menu", "drinks", "staff", "timeline");
@@ -151,8 +160,8 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   addAfter("pull_lists", "cleanup");
   addFilled("photos", "custom");
   addAfter("notes");
-  // Drinks hidden on the event stay off its BEO, and so does a run of show that is off.
-  return list.filter((entry) => !(entry.key === "drinks" && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
+  // Food or Drinks removed from the event stay off its BEO, and so does a run of show that is off.
+  return list.filter((entry) => kept(entry) && !(entry.key === "drinks" && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
     && !(entry.key === "run_of_show" && !content.runOfShow.enabled));
 }
 
@@ -229,6 +238,7 @@ export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument
     const groups: string[] = [ANNOTATED_GROUP, ...areaPhotoGroups[kind].map((one) => one.group)];
     return list.some((area) => hasContent(area.notes) || beo.areaPhotos.some((photo) => photo.areaId === area.id && groups.includes(photo.group)));
   };
+  if (tabRemoved(key, document)) return true;
   switch (key) {
     case "summary": return summaryEmpty(document, [], values);
     case "menu": return event
@@ -349,7 +359,7 @@ const transportationOf = (content: BeoContent) => content.summary.transportation
 // taken from the latest read, and what was typed here stays.
 export function withEventRecords(document: StructuredDocument, latest: StructuredDocument): StructuredDocument {
   if (!document.beo || !latest.beo) return document;
-  const { timeline, content, areaPhotos } = latest.beo;
-  const next = { ...document, values: latest.values, beo: { ...document.beo, timeline, content, areaPhotos } };
+  const { timeline, content, areaPhotos, leftOut } = latest.beo;
+  const next = { ...document, values: latest.values, beo: { ...document.beo, timeline, content, areaPhotos, leftOut } };
   return document.beo.content && content ? withOwnText(next, beoOwnText(document.beo.content)) : next;
 }
