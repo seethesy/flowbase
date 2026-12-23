@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Opening acecrm.cloud without being signed in shows a short home page that explains Ace CRM, with Sign In, Privacy Policy and Terms of Service.", "area": "Other", "keys": ["FLOW-1063"] },
+  { "kind": "Improved", "text": "The sign-in page, the privacy policy and the terms of service call the app Ace CRM.", "area": "Other", "keys": ["FLOW-1063"] }
+]
