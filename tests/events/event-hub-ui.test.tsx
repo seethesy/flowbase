@@ -3,7 +3,7 @@ import { queryClient } from "../../src/app/queryClient";
 import { EventOperationsPage } from "../../src/features/events/event-operations";
 import { TestAuth } from "../auth-provider";
 import { choose } from "../dropdown-helpers";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, RouterProvider, createMemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
@@ -84,7 +84,7 @@ const history: EventActivity[] = [
   },
 ];
 
-function mountHub(hub: EventHub, operations = false) {
+function mountHub(hub: EventHub, operations = false, search = "") {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const path = String(input);
     if (path === `/api/events/${eventId}/hub`) return Response.json(hub);
@@ -97,7 +97,7 @@ function mountHub(hub: EventHub, operations = false) {
     return Response.json([]);
   });
   render(
-    <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[`/events/${eventId}`]}>
+    <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[`/events/${eventId}${search}`]}>
       <Routes>
         <Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} />
       </Routes>
@@ -248,7 +248,7 @@ it("has Edit, Operations and More in the header, and Cards, Invoice and Archive 
   expect(screen.queryByRole("combobox", { name: "Documents" })).not.toBeInTheDocument();
   await waitFor(async () => {
     await user.click(screen.getByRole("combobox", { name: "More" }));
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Cards", "Email", "Invoice", "Archive"]);
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Cards", "Email", "Invoice", "Show on Marketing", "Archive"]);
   });
 });
 
@@ -270,6 +270,46 @@ it("opens History from More with the changes grouped by day, narrowed by part", 
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(screen.getByRole("combobox", { name: "More" })).toHaveFocus();
+});
+
+it("shows the event on Marketing and hides it again from More, saved on its own", async () => {
+  const user = userEvent.setup();
+  mountHub({ event: { ...event, marketing: false }, client: null, sections: ["details"], canEdit: true, canChangeStatus: false });
+  const base = vi.mocked(fetch).getMockImplementation()!;
+  const asked: unknown[] = [];
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    if (String(input) !== `/api/events/${eventId}/marketing`) return base(input, init);
+    asked.push(JSON.parse(String(init?.body)));
+    return Response.json({ ...event, ...(asked.at(-1) as object), updatedAt: "2026-10-22T10:00:00.000Z" });
+  });
+  await user.click(await screen.findByRole("combobox", { name: "More" }));
+  await user.click(await screen.findByRole("option", { name: "Show on Marketing" }));
+  await waitFor(() => expect(asked).toEqual([{ marketing: true }]));
+  await user.click(screen.getByRole("combobox", { name: "More" }));
+  await user.click(await screen.findByRole("option", { name: "Hide from Marketing" }));
+  await waitFor(() => expect(asked).toEqual([{ marketing: true }, { marketing: false }]));
+});
+
+it.each([
+  ["someone who can't edit the event", event, false],
+  ["an archived event", { ...event, archivedAt: now }, true],
+])("has no Marketing item for %s", async (_, shown, canEdit) => {
+  mountHub({ event: shown, client: null, sections: ["details"], canEdit, canChangeStatus: false });
+  await userEvent.setup().click(await screen.findByRole("combobox", { name: "More" }));
+  expect(await screen.findByRole("option", { name: "Email" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: /Marketing/ })).not.toBeInTheDocument();
+});
+
+it("opens History from ?tab=history only when the API lists it", async () => {
+  const mounted = (sections: EventHub["sections"]) => mountHub({ event, client: null, sections, canEdit: false, canChangeStatus: false }, false, "?tab=history");
+  mounted(["details", "files"]);
+  expect(await screen.findByRole("heading", { name: "Fall gala", level: 1 })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes("/activity"))).toBe(false);
+  cleanup();
+  queryClient.clear();
+  mounted(["details", "history"]);
+  expect(await screen.findByRole("dialog", { name: "History" })).toBeInTheDocument();
 });
 
 it("leaves History out of More when the API doesn't list it", async () => {
@@ -367,10 +407,10 @@ it("edits the name, client, date and venue from the page's one Edit, and keeps e
   await waitFor(() => expect(saved).toHaveLength(1));
   expect(saved[0]).toMatchObject({
     title: "Winter gala", address: "100 Garden Way", updatedAt: now, clientId, pocContactId: event.pocContactId,
-    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala", marketing: false,
+    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala",
   });
-  // The Financials card saves it on its own.
-  expect(saved[0]).not.toHaveProperty("paymentMethod");
+  // The Financials card and More save them on their own.
+  for (const own of ["paymentMethod", "marketing"]) expect(saved[0]).not.toHaveProperty(own);
   expect(saved[0]).not.toHaveProperty("areas");
   expect(saved[0]).not.toHaveProperty("eventNotes");
 });

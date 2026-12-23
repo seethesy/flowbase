@@ -109,7 +109,8 @@ export function EventContentCard({ eventId }: { eventId: string }) {
       });
       if (!name || name === item.name) return;
       const saved = await contentApi.renameEventItem(eventId, item.id, name);
-      if (content.data) content.replace({ ...content.data, items: items.map((one) => (one.id === item.id ? saved : one)) });
+      // The list as it is now: a file may have been added or deleted while the name was typed.
+      content.update((current) => ({ ...current, items: current.items.map((one) => (one.id === item.id ? saved : one)) }));
     }),
     remove: (item) => run(async () => {
       await contentApi.archiveEventItem(eventId, item.id);

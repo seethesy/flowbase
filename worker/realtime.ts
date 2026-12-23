@@ -71,8 +71,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // Adding or removing a Menu or Pull List tab changes everything read from it.
   [/^\/api\/events\/[^/]+\/tabs(\/|$)/, ["events", "kitchen", "pull-lists", "inventory", "tasks", "production"]],
   // An event's payment method, and a Finished one's revenue and costs, feed only
-  // its own page.
-  [/^\/api\/events\/[^/]+\/(financials|payment-method)(\/|$)/, ["events"]],
+  // its own page; whether Marketing lists it feeds that list too.
+  [/^\/api\/events\/[^/]+\/(financials|payment-method|marketing)(\/|$)/, ["events"]],
   [/^\/api\/events\/[^/]+\/(staff|timeline|trucks)(\/|$)/, ["events", "staff", "tasks", "production"]],
   // An event save can schedule planning (tasks and inventory holds) and the
   // production scan.

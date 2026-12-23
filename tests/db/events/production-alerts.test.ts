@@ -9,7 +9,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import { businessTimeToUtc } from "../../../shared/time";
 import { askReadinessQuestion, getReadiness, respondToReadiness } from "../../../worker/records/events/readiness";
-import { getProductionList } from "../../../worker/records/events/production";
+import { getProductionList, getProductionOverview } from "../../../worker/records/events/production";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -63,6 +63,29 @@ it("alerts the lead, escalates after the delay, deduplicates, and records urgent
   expect(sms.map((row) => row.userId).sort()).toEqual([lead, manager].sort());
   await db.update(s.tasks).set({ status: "done" }).where(eq(s.tasks.id, taskId));
   expect(await scanProductionAlerts(db, afterDelay)).toBe(0);
+});
+
+it("opens the event's production list on Production from the daily notice, or Operations for an assistant and once the event is past", async () => {
+  const assistant = "c1530000-0000-4000-8000-000000000004";
+  await db.insert(s.users).values({ id: assistant, email: "assistant@example.test", name: "Assistant", role: "staff", status: "active", mobile: "2025550103" });
+  await db.update(s.events).set({ assistantLeadIds: [assistant] }).where(eq(s.events.id, eventId));
+  const notices = async () => (await db.select().from(s.jobs).where(eq(s.jobs.type, "event:production.alert_raised")))
+    .map((job) => job.payload as { title: string; link: string; recipientIds: string[] })
+    .filter((payload) => payload.title === "Production list: Autumn event")
+    .map(({ link, recipientIds }) => ({ link, recipientIds: [...recipientIds].sort() }))
+    .sort((a, b) => a.link.localeCompare(b.link));
+  await scanProductionAlerts(db, now);
+  expect(await notices()).toEqual([
+    { link: `/events/${eventId}/operations`, recipientIds: [assistant] },
+    { link: `/production?event=${eventId}&days=7`, recipientIds: [lead, manager].sort() },
+  ]);
+  // Whoever is sent to Production may open it, and finds the event there.
+  for (const actor of [{ userId: lead, role: "staff" as const }, { userId: manager, role: "sales_manager" as const }])
+    expect((await getProductionOverview(db, actor, 7, now)).days).toHaveLength(7);
+  await expect(getProductionOverview(db, { userId: assistant, role: "staff" }, 7, now)).rejects.toThrow();
+  await db.delete(s.jobs);
+  await scanProductionAlerts(db, new Date("2026-11-15T16:00:00.000Z"));
+  expect(await notices()).toEqual([{ link: `/events/${eventId}/operations`, recipientIds: [lead, manager, assistant].sort() }]);
 });
 
 it("keeps alerting about a Finished event the day after it, until it is closed out", async () => {

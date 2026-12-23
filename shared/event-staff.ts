@@ -172,9 +172,6 @@ export const eventRosterSchema = z.object({
   openSlots: z.number().int(),
   // The Schedule's Notes for the event (events.staffing_notes).
   notes: z.string().default(""),
-  // The event's version after this answer: saving Staffing Notes changes the
-  // event, so a page editing it carries on from this one.
-  eventUpdatedAt: timestamp.optional(),
   // Who can work the roster's days, as the Schedule shows it. Null for anyone
   // who may not see other people's availability.
   availability: z.object({ unavailable: z.array(unavailableSchema), usualWeeks: z.array(usualWeekSchema) }).nullable().default(null),

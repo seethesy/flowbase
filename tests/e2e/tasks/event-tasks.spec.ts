@@ -64,7 +64,9 @@ test("a row shows its date, time and person as chips, red once overdue, and its 
   await expect(row(page, "Pack linens").locator(".status-pill")).toHaveCount(0);
   await expect(row(page, "Order ice").locator(".status-pill")).toHaveText("Blocked");
   await expect(row(page, "Order ice").getByRole("button", { name: /^Due at/ })).toHaveCount(0);
-  await expect(chips(page, "Order ice").last()).toContainText(`${first(cook)}+1`);
+  // People assigned together are in the order of their ids.
+  const lead = cook.id < helper.id ? cook : helper;
+  await expect(chips(page, "Order ice").last()).toContainText(`${first(lead)}+1`);
   await expect(chips(page, "No date yet").last()).toHaveText("Needs Delegation");
   const red = await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--error)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
   for (const name of [/^Due .*, overdue, Call the florist$/, /^Due at 9:00 AM, overdue, Call the florist$/])
@@ -79,13 +81,14 @@ test("a row shows its date, time and person as chips, red once overdue, and its 
 test("ticking a task moves it to the Done fold and unticking brings it back", async ({ page }) => {
   await open(page, [{ title: "Pack linens" }, { title: "Order ice" }]);
   await expect(card(page)).toContainText("0 of 2 Done");
-  await card(page).getByRole("checkbox", { name: "Done: Pack linens" }).check();
+  // A ticked row leaves the list, so it is clicked rather than checked.
+  await card(page).getByRole("checkbox", { name: "Done: Pack linens" }).click();
   await expect(card(page)).toContainText("1 of 2 Done");
   await expect(named(page, "Pack linens")).toHaveCount(0);
   const fold = card(page).getByRole("button", { name: "Done · 1" });
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await fold.click();
-  await card(page).getByRole("list", { name: "Done tasks" }).getByRole("checkbox", { name: "Done: Pack linens" }).uncheck();
+  await card(page).getByRole("list", { name: "Done tasks" }).getByRole("checkbox", { name: "Done: Pack linens" }).click();
   await expect(card(page).getByRole("list", { name: "Open tasks" }).getByRole("button", { name: "Pack linens", exact: true })).toBeVisible();
   await expect(card(page)).toContainText("0 of 2 Done");
   await expect(fold).toHaveCount(0);
@@ -136,14 +139,19 @@ test("whoever manages a task changes its date, time and people from the chips, a
   const editor = page.getByRole("dialog", { name: "Due date and time, Pack linens" });
   await editor.getByLabel("Due date", { exact: true }).fill(day.date(4));
   await setTime(editor, "Due time", "14:30");
+  // A chip shows the change before it is saved.
+  const saved = (field: "dueAt" | "assigneeIds") => page.waitForResponse((response) => response.url().includes("/api/tasks/")
+    && response.request().method() === "PATCH" && field in (response.request().postDataJSON() as object));
+  const dated = saved("dueAt");
   await editor.getByRole("button", { name: "Set", exact: true }).click();
   await expect(editor).toBeHidden();
   await expect(row(page, "Pack linens")).toContainText("2:30 PM");
+  await dated;
   const people = row(page, "Pack linens").getByRole("combobox", { name: "Assignee, Pack linens" });
-  const saved = page.waitForResponse((response) => response.url().includes("/api/tasks/") && response.request().method() === "PATCH");
+  const assigned = saved("assigneeIds");
   // The list saves once it closes.
   await pick(people, cook);
-  await saved;
+  await assigned;
   await expect(people).toContainText(first(cook));
   await page.goto("/#/tasks/all");
   const line = page.getByRole("region", { name: "Tasks" }).getByRole("row", { name: /Pack linens/ });
@@ -168,7 +176,7 @@ databaseTest("someone who doesn't manage a task sees its chips and can't change 
   await expect(line.getByRole("combobox")).toHaveCount(0);
   // The name is the row's only button; its tick box still works.
   await expect(line.getByRole("button")).toHaveCount(1);
-  await line.getByRole("checkbox", { name: "Done: Pack linens" }).check();
+  await line.getByRole("checkbox", { name: "Done: Pack linens" }).click();
   await expect(card(page)).toContainText("1 of 1 Done");
 });
 

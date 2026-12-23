@@ -26,7 +26,7 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
 import { usePrintDocument } from "../../components/print/print-document";
-import { Button, EmptyState, ErrorText, FormField, LoadingSkeleton, Section } from "../../components/shared";
+import { Button, EmptyState, ErrorText, FormField, LoadingSkeleton, SaveOnBlur, Section } from "../../components/shared";
 import { Dialog } from "../../components/shared/dialog";
 import { TimeInput } from "../../components/shared/time-input";
 import { showToast } from "../../components/shared/toast";
@@ -225,14 +225,13 @@ function PullLineRow({
         )}
       </span>
       {manage ? (
-        <input
+        <SaveOnBlur
           className="pull-quantity"
           aria-label={`Quantity of ${line.name}`}
           inputMode="decimal"
           placeholder={tbdPlaceholder} data-copy-id="event-preparation.event-pull-list-section.tbd.placeholder"
-          defaultValue={line.quantity ?? ""}
-          onBlur={(e) => {
-            const text = e.target.value.trim();
+          value={String(line.quantity ?? "")}
+          onSave={(text) => {
             const next = text === "" ? null : Number(text);
             if (next !== null && !Number.isFinite(next)) return;
             if (next !== line.quantity) update({ quantity: next });
@@ -242,16 +241,13 @@ function PullLineRow({
         <span className="pull-quantity">{line.quantity ?? <T id="event-preparation.event-pull-list-section.tbd">TBD</T>}</span>
       )}
       {manage ? (
-        <input
+        <SaveOnBlur
           className="pull-notes"
           aria-label={`Notes for ${line.name}`}
           maxLength={1000}
           placeholder={notesPlaceholder} data-copy-id="event-preparation.pull-line-row.notes.placeholder"
-          defaultValue={line.notes}
-          onBlur={(e) => {
-            const next = e.target.value.trim();
-            if (next !== line.notes) update({ notes: next });
-          }}
+          value={line.notes}
+          onSave={(notes) => update({ notes })}
         />
       ) : (
         <span className="pull-notes">{line.notes}</span>
@@ -282,21 +278,18 @@ function PullLineRow({
               .map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
           </Dropdown>
           {/* where it is unloaded on site, the BEO pull list's Unload. */}
-          <input
+          <SaveOnBlur
             className="pull-unload"
             aria-label={`Unload ${line.name} at`}
             maxLength={100}
             placeholder={unloadPlaceholder} data-copy-id="event-preparation.event-pull-list-section.unload.placeholder"
-            defaultValue={line.unload}
-            onBlur={(e) => {
-              const next = e.target.value.trim();
-              if (next !== line.unload) update({ unload: next });
-            }}
+            value={line.unload}
+            onSave={(unload) => update({ unload })}
           />
           <label className="pull-setup-day">
             <RoundCheck
               aria-label={`Setup day for ${line.name}`}
-              defaultChecked={line.setupDay}
+              checked={line.setupDay}
               onChange={(e) => update({ setupDay: e.target.checked })}
             />
             <T id="event-preparation.event-pull-list-section.setup-day">Setup day</T>

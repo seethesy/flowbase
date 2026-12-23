@@ -799,6 +799,18 @@ export async function setEventPaymentMethod(db: Db, actor: Actor, id: string, pa
   return getEvent(db, actor, id);
 }
 
+// Whether Marketing › Events lists the event, picked in the event page's More.
+export async function setEventMarketing(db: Db, actor: Actor, id: string, marketing: boolean): Promise<FlowEvent> {
+  await db.transaction(async (tx) => {
+    const current = await lockVisibleEvent(tx, actor, id);
+    if (current.marketing === marketing) return;
+    await tx.update(events).set({ marketing, updatedBy: actor.userId }).where(eq(events.id, id));
+    await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before: { marketing: current.marketing }, after: { marketing } });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: id });
+  });
+  return getEvent(db, actor, id);
+}
+
 // Turning Internal on (allowed, after the app's
 // confirm). Inside the caller's transaction, with the event locked and its
 // internal flag already set: its proposals, invoice, payment schedule and

@@ -42,7 +42,7 @@ export function EventOperationsPage() {
   const { can } = usePermissions();
   const hub = useResource(["event-hub", id], () => eventsApi.hub(id));
   useOpenEvent(hub.data ? id : null);
-  const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
+  const setEvent = (event: FlowEvent) => hub.update((current) => ({ ...current, event }));
   const edit = useEventEdit({
     id,
     event: hub.data?.event,

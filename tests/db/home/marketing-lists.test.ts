@@ -118,6 +118,27 @@ describe("Marketing › Events", () => {
     expect((await marketer.call("GET", "/api/marketing/events?from=yesterday")).status).toBe(400);
   });
 
+  it("lists an event once it is shown on Marketing, and takes it off again, each in the event's History", async () => {
+    const dinner = await newEvent({ title: "Board dinner", marketing: false });
+    const titles = async () => (await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events")).rows.map((row) => row.title);
+    const path = `/api/events/${dinner.id}/marketing`;
+    expect(await titles()).toEqual([]);
+    expect(await admin.send<FlowEvent>("PUT", path, { marketing: true })).toMatchObject({ title: "Board dinner", marketing: true });
+    expect(await titles()).toEqual(["Board dinner"]);
+    // The same again writes nothing.
+    await admin.send("PUT", path, { marketing: true });
+    await admin.send("PUT", path, { marketing: false });
+    expect(await titles()).toEqual([]);
+    const history = await admin.send<{ changes: Record<string, unknown> }[]>("GET", `/api/events/${dinner.id}/history`);
+    expect(history.slice(0, 2).map((entry) => entry.changes)).toEqual([
+      { marketing: { before: true, after: false } }, { marketing: { before: false, after: true } },
+    ]);
+    // Events write changes it; Marketing's own write doesn't, and Staff can't.
+    expect((await marketer.call("PUT", path, { marketing: true })).status).toBe(403);
+    expect((await casey.call("PUT", path, { marketing: true })).status).toBe(403);
+    expect((await admin.call("PUT", path, { marketing: true, title: "Other" })).status).toBe(400);
+  });
+
   it("takes one of the event's files as its poster, counts the menu and schedule", async () => {
     const night = await newEvent();
     const other = await newEvent({ title: "Other", marketing: false });

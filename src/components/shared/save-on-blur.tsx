@@ -13,15 +13,22 @@ export function SaveOnBlur({ value, onSave, multiline, grow, fillRow, autoFocus,
   autoFocus?: boolean;
   "aria-label": string;
   placeholder?: string;
+  maxLength?: number;
+  inputMode?: "decimal";
   className?: string;
   "data-copy-id"?: string;
 }) {
   const [text, setText] = useState(value);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const growing = useRef<HTMLTextAreaElement>(null);
-  // A saved value arriving while the person is typing doesn't overwrite them.
+  // A saved value arriving while the person is typing doesn't overwrite them; a
+  // box they are in without having typed takes it, so leaving saves nothing.
+  const last = useRef(value);
   useEffect(() => {
-    if (document.activeElement !== field.current && document.activeElement !== growing.current) setText(value);
+    const before = last.current;
+    last.current = value;
+    const away = document.activeElement !== field.current && document.activeElement !== growing.current;
+    setText((text) => (away || text === before ? value : text));
   }, [value]);
   const save = () => { if (text.trim() !== value.trim()) onSave(text.trim()); };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {

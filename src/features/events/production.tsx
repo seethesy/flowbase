@@ -3,7 +3,7 @@ import { ReadinessQuestions } from "./readiness-questions";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { productionWindows, type ProductionItem, type ProductionWindow } from "../../../shared/production";
 import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 import { useResource } from "../../app/useResource";
@@ -50,8 +50,12 @@ const taskIdOf = (item: ProductionItem) => (item.id.startsWith("task:") ? item.i
 export function ProductionOverviewPage() {
   const navigate = useNavigate();
   const { can } = usePermissions();
-  const [days, setDays] = useState<ProductionWindow>(7);
-  const [eventId, setEventId] = useState<string[]>([]);
+  // A link can name an event and the days to show (productionPath).
+  const [params] = useSearchParams();
+  const linkedDays = productionWindows.find((value) => String(value) === params.get("days")) ?? 7;
+  const linkedEvent = params.getAll("event");
+  const [days, setDays] = useState<ProductionWindow>(linkedDays);
+  const [eventId, setEventId] = useState<string[]>(linkedEvent);
   const [team, setTeam] = useState<string[]>([]);
   const [type, setType] = useState<string[]>([]);
   const [showDone, setShowDone] = useState(false);
@@ -59,6 +63,13 @@ export function ProductionOverviewPage() {
   const filters = useFilterSet({
     days: [days, setDays, 7], team: [team, setTeam, []], type: [type, setType, []], eventId: [eventId, setEventId, []],
   });
+  // Another link opened from the page itself.
+  const [link, setLink] = useState(params.toString());
+  if (link !== params.toString()) {
+    setLink(params.toString());
+    setDays(linkedDays);
+    setEventId(linkedEvent);
+  }
   const [error, setError] = useState("");
   // Done work is hidden until Show done.
   const overview = useResource(["production-overview", days], () => productionApi.overview(days));

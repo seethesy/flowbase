@@ -69,9 +69,7 @@ export function useEventStaffing(eventId: string) {
   return { roster, staff };
 }
 
-// `onEvent`: Staffing Notes are part of the event, so saving them gives the
-// event a new version, which the page's Edit carries on from.
-export function EventStaffSection({ event, onEvent }: { event: FlowEvent; onEvent?: (event: FlowEvent) => void }) {
+export function EventStaffSection({ event }: { event: FlowEvent }) {
   const key = rosterKey(event.id);
   const { roster, staff } = useEventStaffing(event.id);
   const { actor } = usePermissions();
@@ -133,10 +131,7 @@ export function EventStaffSection({ event, onEvent }: { event: FlowEvent; onEven
       undo: () => void change(() => eventStaffApi.restoreRole(event.id, role.id)),
     });
   };
-  const saveNotes = async (notes: string) => {
-    const saved = await change(() => eventStaffApi.setNotes(event.id, notes));
-    if (saved?.eventUpdatedAt) onEvent?.({ ...event, updatedAt: saved.eventUpdatedAt });
-  };
+  const saveNotes = (notes: string) => change(() => eventStaffApi.setNotes(event.id, notes));
   // Two shifts on one day say which is which.
   const dayHeading = (shift: EventShift) =>
     data.shifts.filter((other) => other.date === shift.date).length > 1

@@ -242,7 +242,6 @@ export async function rostersOf(
       breakdown: staffingBreakdown(slots),
       openSlots: slots.filter((slot) => !slot.assigneeId).length,
       notes: event.staffingNotes,
-      eventUpdatedAt: event.updatedAt.toISOString(),
       availability: null,
       canEdit: can(actor, "events.write"),
       canNameLeads: can(actor, "events.production_leads"),

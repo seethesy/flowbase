@@ -40,7 +40,7 @@ beforeEach(() => {
   removed = null;
   roster = {
     eventId, productionLead: null, assistantLeads: [], breakdown: [], openSlots: 1, notes: "Doors at 6.", canEdit: true, canNameLeads: true,
-    eventUpdatedAt: now, availability: { unavailable: [], usualWeeks: [] },
+    availability: { unavailable: [], usualWeeks: [] },
     shifts: [day({ slots: [slot(11, { assignee: jamie, time: "4PM–11PM" }), slot(12, { position: "Bartender" })] })],
   };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
@@ -56,7 +56,7 @@ beforeEach(() => {
     if (method === "GET") return Response.json(path === "/roster" ? roster : []);
     sent.push({ method, path, body });
     const role = /roles\/([^/]+)/.exec(path)?.[1];
-    if (path === "/staffing/notes") roster = { ...roster, notes: String(body.notes), eventUpdatedAt: "2026-11-05T16:00:00.000Z" };
+    if (path === "/staffing/notes") roster = { ...roster, notes: String(body.notes) };
     else if (path.endsWith("/restore")) roster = { ...roster, shifts: roster.shifts.map((shift) => ({ ...shift, slots: [...shift.slots, removed!] })) };
     else if (role && path.endsWith("/archive")) eachSlot((each) => { if (each.id === role) { removed = each; return []; } return [each]; });
     else if (path.includes("/shifts/")) roster = { ...roster, shifts: roster.shifts.filter((shift) => !path.includes(shift.id)) };
@@ -70,8 +70,7 @@ beforeEach(() => {
   });
 });
 
-const onEvent = vi.fn();
-const show = () => render(<TestAuth><MemoryRouter><EventStaffSection event={gala} onEvent={onEvent} /><ToastHost /><ConfirmHost /></MemoryRouter></TestAuth>);
+const show = () => render(<TestAuth><MemoryRouter><EventStaffSection event={gala} /><ToastHost /><ConfirmHost /></MemoryRouter></TestAuth>);
 const row = (n: number) => document.querySelector<HTMLElement>(`li[data-role-id="${id(n)}"]`)!;
 
 describe("the Staffing card", () => {
@@ -132,14 +131,13 @@ describe("the Staffing card", () => {
     expect(within(row(11)).getByRole("combobox", { name: "Person" })).toHaveTextContent("Jamie Example");
   });
 
-  it("saves the Staffing Notes when the box is left, and passes on the event's new version", async () => {
+  it("saves the Staffing Notes when the box is left", async () => {
     const user = userEvent.setup();
     show();
     await user.type(await screen.findByRole("textbox", { name: "Staffing Notes" }), " Park behind the barn.");
     expect(sent).toEqual([]);
     await user.tab();
     await waitFor(() => expect(sent).toEqual([{ method: "PUT", path: "/staffing/notes", body: { notes: "Doors at 6. Park behind the barn." } }]));
-    await waitFor(() => expect(onEvent).toHaveBeenCalledWith({ ...gala, updatedAt: "2026-11-05T16:00:00.000Z" }));
   });
 
   it("asks before removing a day, and adds a role to the day its row is under", async () => {

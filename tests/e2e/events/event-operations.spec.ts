@@ -54,10 +54,11 @@ test("At a glance reads as on the event page", async ({ page }) => {
   const tiles = page.locator(".at-a-glance .glance-tile");
   await expect(tiles.locator("small")).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
   await expect(glanceTile(page, "beo")).toContainText("Create BEO");
+  // The client's phone and email come with their own load.
+  await expect(glanceTile(page, "client")).toContainText("(202) 555-0101");
   const here = await tiles.allInnerTexts();
   await page.goto(eventPath);
-  await expect(glanceTile(page, "beo")).toContainText("Create BEO");
-  expect(await tiles.allInnerTexts()).toEqual(here);
+  await expect.poll(() => tiles.allInnerTexts()).toEqual(here);
 });
 
 test("a note written here is on the event page, and one written there is here", async ({ page }) => {

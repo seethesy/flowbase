@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { eventsHeadingStatuses } from "../../../shared/leads";
+import { productionPath } from "../../../shared/production";
 import type { DbLike } from "../../db/client";
 import { beos, eventCloseouts, eventShifts, eventStaffSlots, events, jobs, paymentScheduleItems, payments, truckAssignments, users } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -81,11 +82,19 @@ async function scanBatch(db: DbLike, now: Date, today: string,
     const ids = [event.productionLeadId, ...event.assistantLeadIds].filter((id): id is string => Boolean(id));
     const initial = ids.length ? [...new Set(ids)] : managerIds;
     const eventDate = utcToBusinessTime(event.startsAt).date;
-    const digestRecipients = [...new Set([...ids, ...managerIds])];
-    if (list.items.length && digestRecipients.length && eventDate <= addLocalDays(today, 14))
-      emissions.push({ key: `production:list:${event.id}:${today}`, name: "production.alert_raised", entityId: event.id,
-        data: { recipientIds: digestRecipients, title: `Production list: ${event.title}`,
-          body: `${list.percent}% complete · ${list.complete} of ${list.total} items ready.`, link: `/events/${event.id}` } });
+    if (list.items.length && eventDate <= addLocalDays(today, 14)) {
+      // The list is on the Production page, from today on, for managers and the
+      // Production Lead (getProductionOverview). Everyone else, and the day
+      // after the event, gets the Operations page, with its tasks.
+      const opensList = eventDate < today ? []
+        : [...new Set([event.productionLeadId, ...managerIds])].filter((id): id is string => Boolean(id));
+      const digest = (recipientIds: string[], link: string, key = "") => {
+        if (recipientIds.length) emissions.push({ key: `production:list:${event.id}:${today}${key}`, name: "production.alert_raised", entityId: event.id,
+          data: { recipientIds, title: `Production list: ${event.title}`, body: `${list.percent}% complete · ${list.complete} of ${list.total} items ready.`, link } });
+      };
+      digest(opensList, productionPath(event.id, eventDate, today));
+      digest([...new Set([...ids, ...managerIds])].filter((id) => !opensList.includes(id)), `/events/${event.id}/operations`, ":operations");
+    }
     const open = list.items.filter((item) => !item.complete && (
       item.type === "readiness" || item.type === "shortage" || item.type === "staff" || item.type === "truck" ||
       item.type === "kitchen" || (item.type === "task" && (item.assignedUserIds.length === 0 || new Date(item.due) < now)) ||

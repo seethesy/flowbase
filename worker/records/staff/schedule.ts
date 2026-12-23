@@ -265,7 +265,9 @@ export function eventInputOf(event: FlowEvent) {
 }
 
 // The sheet's own event fields (Internal, phases, Notes), saved with an audit
-// entry. The event page's Staffing card saves Notes through it too.
+// entry. The event page's Staffing card saves Notes through it too. Phases and
+// Notes aren't fields the page's Edit saves, so an edit already open keeps the
+// version it started from.
 async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pick<SheetEventUpdate, "internal" | "phases" | "notes">) {
   const sheetFields = {
     ...(input.phases !== undefined && { staffingPhases: input.phases }),
@@ -279,7 +281,8 @@ async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pic
     const typeChange: { internal?: boolean; eventType?: string } = input.internal !== undefined && input.internal !== before.internal
       ? { internal: input.internal, eventType: input.internal ? internalEventType : "" }
       : {};
-    await tx.update(events).set({ ...sheetFields, ...typeChange, updatedBy: actor.userId }).where(eq(events.id, eventId));
+    await tx.update(events).set({ ...sheetFields, ...typeChange, updatedBy: actor.userId,
+      ...(typeChange.internal === undefined && { updatedAt: sql`${events.updatedAt}` }) }).where(eq(events.id, eventId));
     // Checking it makes the event internal as the event page does: the client
     // is cleared, sales records archived (the sheet asks first) and the status
     // moves to the nearest internal one.

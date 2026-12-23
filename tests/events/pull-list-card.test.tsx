@@ -91,6 +91,33 @@ describe("the Pull List card", () => {
     expect(screen.getByText("Generated").closest("[role=status]")).toHaveTextContent("Rentals, Bar and Misc");
   });
 
+  it("shows the generated values in the boxes, and leaving a box writes none of the old ones back", async () => {
+    now = pullList([{ ...line("rental", "Synthetic chair", 60, "Gold"), edited: true }]);
+    after = pullList([{ ...line("rental", "Synthetic chair", 40), setupDay: true }]);
+    show();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "More for Synthetic chair" }));
+    await user.click(screen.getByRole("button", { name: "Generate" }));
+    const ask = await screen.findByRole("dialog", { name: "Generate the pull lists again?" });
+    await user.click(within(ask).getByRole("checkbox"));
+    await waitFor(() => expect(within(ask).getByRole("button", { name: "Generate" })).toBeEnabled());
+    await user.click(within(ask).getByRole("button", { name: "Generate" }));
+    const quantity = screen.getByRole("textbox", { name: "Quantity of Synthetic chair" });
+    await waitFor(() => expect(quantity).toHaveValue("40"));
+    expect(screen.getByRole("textbox", { name: "Notes for Synthetic chair" })).toHaveValue("");
+    expect(screen.getByRole("checkbox", { name: "Setup day for Synthetic chair" })).toBeChecked();
+    const lineWrites = () => vi.mocked(fetch).mock.calls.filter(([path]) => String(path).includes("/pull-list/lines/"));
+    await user.click(quantity);
+    await user.tab();
+    await user.tab();
+    expect(lineWrites()).toEqual([]);
+    // A number typed after that still saves.
+    await user.clear(quantity);
+    await user.type(quantity, "45");
+    await user.tab();
+    await waitFor(() => expect(lineWrites().map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{ quantity: 45 }]));
+  });
+
   it("shows a puller only their list, with no Generate, Add or Remove", async () => {
     now = pullList([line("bar", "Synthetic ice", 3)], { edit: false, lists: ["bar"] });
     show(tabs([], false));

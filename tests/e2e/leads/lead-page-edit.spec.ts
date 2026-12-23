@@ -14,6 +14,9 @@ import * as s from "../../../worker/db/schema";
 
 // Working on a lead from its own page: the header's Edit turns the title, the
 // At a glance fields and Details into boxes, Cancel discards, Lost keeps its reason, and a possible duplicate merges in.
+// These specs check the real fold defaults.
+test.use({ openCards: false });
+
 const pageKey = "leads.detail";
 const card = (page: Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
