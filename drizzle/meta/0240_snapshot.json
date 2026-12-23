@@ -1,6 +1,6 @@
 {
-  "id": "ede18263-ca77-4385-a4c8-e27c31a47a75",
-  "prevId": "56bbb224-1fda-43e5-936a-1687656491f5",
+  "id": "11c4416f-72d2-48eb-a085-c1c4e6e8dbb0",
+  "prevId": "6bf072ea-44d8-4d7f-9860-1dd4bbfbbfe5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -692,6 +692,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "shortcuts": {
+          "name": "shortcuts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {
@@ -4805,9 +4812,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_status_idx": {
           "name": "leads_status_idx",
@@ -4820,9 +4827,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_salesperson_idx": {
           "name": "leads_salesperson_idx",
@@ -4835,9 +4842,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_source_idx": {
           "name": "leads_source_idx",
@@ -4856,24 +4863,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_email_lower_idx": {
           "name": "leads_email_lower_idx",
           "columns": [
             {
               "expression": "lower(\"email\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_phone_idx": {
           "name": "leads_phone_idx",
@@ -4886,9 +4893,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_client_idx": {
           "name": "leads_client_idx",
@@ -4901,9 +4908,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "leads_event_idx": {
           "name": "leads_event_idx",
@@ -4916,10 +4923,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"leads\".\"event_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "leads_name_trgm_idx": {
           "name": "leads_name_trgm_idx",
@@ -4933,9 +4940,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "leads_event_name_trgm_idx": {
           "name": "leads_event_name_trgm_idx",
@@ -4949,37 +4956,37 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "leads_client_id_clients_id_fk": {
           "name": "leads_client_id_clients_id_fk",
           "tableFrom": "leads",
+          "tableTo": "clients",
           "columnsFrom": [
             "client_id"
           ],
-          "tableTo": "clients",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "leads_merged_into_lead_id_leads_id_fk": {
           "name": "leads_merged_into_lead_id_leads_id_fk",
           "tableFrom": "leads",
+          "tableTo": "leads",
           "columnsFrom": [
             "merged_into_lead_id"
           ],
-          "tableTo": "leads",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5549,6 +5556,12 @@
         "possible_duplicate_of_id": {
           "name": "possible_duplicate_of_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "square_customer_id": {
+          "name": "square_customer_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -6459,6 +6472,31 @@
         "square_invoice_id": {
           "name": "square_invoice_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "square_invoice_url": {
+          "name": "square_invoice_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "square_sends": {
+          "name": "square_sends",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "gmail_message_id": {
+          "name": "gmail_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sending_at": {
+          "name": "sending_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -8155,6 +8193,136 @@
             },
             {
               "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.square_invoices": {
+      "name": "square_invoices",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invoice_id": {
+          "name": "invoice_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "square_invoice_id": {
+          "name": "square_invoice_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_cents": {
+          "name": "paid_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "canceled_at": {
+          "name": "canceled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "square_invoices_square_id_idx": {
+          "name": "square_invoices_square_id_idx",
+          "columns": [
+            {
+              "expression": "square_invoice_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "square_invoices_open_idx": {
+          "name": "square_invoices_open_idx",
+          "columns": [
+            {
+              "expression": "invoice_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"square_invoices\".\"canceled_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "square_invoices_invoice_idx": {
+          "name": "square_invoices_invoice_idx",
+          "columns": [
+            {
+              "expression": "invoice_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -11199,6 +11367,45 @@
           "primaryKey": false,
           "notNull": false
         },
+        "guest_allergies": {
+          "name": "guest_allergies",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "guest_dietary": {
+          "name": "guest_dietary",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "restrictions_detail": {
+          "name": "restrictions_detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "no_restrictions_at": {
+          "name": "no_restrictions_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "no_restrictions_by": {
+          "name": "no_restrictions_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "restrictions_saved_at": {
+          "name": "restrictions_saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "staffing_phases": {
           "name": "staffing_phases",
           "type": "jsonb",
@@ -11424,9 +11631,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_marketing_idx": {
           "name": "events_marketing_idx",
@@ -11439,10 +11646,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"events\".\"marketing\" and \"events\".\"archived_at\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "events_received_at_idx": {
           "name": "events_received_at_idx",
@@ -11455,9 +11662,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_status_idx": {
           "name": "events_status_idx",
@@ -11470,9 +11677,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_source_idx": {
           "name": "events_source_idx",
@@ -11491,24 +11698,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_contact_email_lower_idx": {
           "name": "events_contact_email_lower_idx",
           "columns": [
             {
               "expression": "lower(\"contact_email\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_contact_phone_idx": {
           "name": "events_contact_phone_idx",
@@ -11521,9 +11728,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_contact_name_trgm_idx": {
           "name": "events_contact_name_trgm_idx",
@@ -11537,9 +11744,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         },
         "events_client_idx": {
           "name": "events_client_idx",
@@ -11552,9 +11759,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_lead_idx": {
           "name": "events_lead_idx",
@@ -11567,10 +11774,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"events\".\"lead_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "events_venue_idx": {
           "name": "events_venue_idx",
@@ -11583,9 +11790,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_salesperson_idx": {
           "name": "events_salesperson_idx",
@@ -11598,9 +11805,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "events_title_trgm_idx": {
           "name": "events_title_trgm_idx",
@@ -11614,76 +11821,76 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "gin",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "events_venue_id_venues_id_fk": {
           "name": "events_venue_id_venues_id_fk",
           "tableFrom": "events",
+          "tableTo": "venues",
           "columnsFrom": [
             "venue_id"
           ],
-          "tableTo": "venues",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "events_client_id_clients_id_fk": {
           "name": "events_client_id_clients_id_fk",
           "tableFrom": "events",
+          "tableTo": "clients",
           "columnsFrom": [
             "client_id"
           ],
-          "tableTo": "clients",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "events_lead_id_leads_id_fk": {
           "name": "events_lead_id_leads_id_fk",
           "tableFrom": "events",
+          "tableTo": "leads",
           "columnsFrom": [
             "lead_id"
           ],
-          "tableTo": "leads",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "events_poc_contact_id_client_contacts_id_fk": {
           "name": "events_poc_contact_id_client_contacts_id_fk",
           "tableFrom": "events",
+          "tableTo": "client_contacts",
           "columnsFrom": [
             "poc_contact_id"
           ],
-          "tableTo": "client_contacts",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "events_merged_into_event_id_events_id_fk": {
           "name": "events_merged_into_event_id_events_id_fk",
           "tableFrom": "events",
+          "tableTo": "events",
           "columnsFrom": [
             "merged_into_event_id"
           ],
-          "tableTo": "events",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -11697,6 +11904,10 @@
         "events_status_check": {
           "name": "events_status_check",
           "value": "\"events\".\"status\" in ('pending', 'preparation', 'finished', 'canceled')"
+        },
+        "events_no_restrictions_check": {
+          "name": "events_no_restrictions_check",
+          "value": "\"events\".\"no_restrictions_at\" is null or (\"events\".\"guest_allergies\" = '[]'::jsonb and \"events\".\"guest_dietary\" = '[]'::jsonb)"
         },
         "events_payment_method_check": {
           "name": "events_payment_method_check",
