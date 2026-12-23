@@ -52,7 +52,9 @@ import { NothingForRole } from "./nothing-for-role";
 import { soleBlockId, SoleCardContext, useSoleCard, type SoleCard } from "./sole-card";
 
 // The entire layout toolbar and editor are loaded only when an Admin edits.
-const PageGridEditor = lazy(() => import("./page-grid-editor"));
+// Loaded with what draws a table's columns in the editor, so opening the editor
+// never puts a table's placeholder over rows that are already on screen.
+const PageGridEditor = lazy(async () => (await Promise.all([import("./page-grid-editor"), import("../../components/layout-table")]))[0]);
 import { LazyPageNote } from "../../features/notes/lazy-page-note";
 import { ContentButton, ContentList, contentTextKind } from "../../components/content-view";
 import { NotesFold, noteLabel, OrganizerFold } from "./notes-fold";
