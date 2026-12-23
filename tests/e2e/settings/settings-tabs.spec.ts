@@ -308,7 +308,7 @@ test("Defaults fits at 1280×800 with the editor open, and its only card can't b
   await startEditing(page);
   const card = page.locator('[data-field-card="defaults"]');
   for (const label of ["Rental buffer days before", "Payment reminder days", "Run of show guest threshold"]) {
-    const field = card.getByLabel(label);
+    const field = card.getByRole("spinbutton", { name: label });
     await field.scrollIntoViewIfNeeded();
     await expectNoCrowding(field.locator("xpath=ancestor::*[contains(@class,'form-field')][1]"));
   }

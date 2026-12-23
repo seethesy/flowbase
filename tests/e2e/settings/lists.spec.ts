@@ -3,7 +3,7 @@ import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { chooseList, dragAbove, dragHandle, listField, listPanel } from "../lists";
 import { cancelEditing, startEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { crowdingIn, expectNoCrowding } from "../no-crowding";
 import { openEventWithRecordCard } from "./page-grid-helpers";
 import { listValues } from "../../../worker/db/schema";
 import type { ListKey } from "../../../shared/settings";
@@ -11,7 +11,14 @@ import { defaultSkills } from "../../../shared/skills";
 
 // Company settings › Lists: a list is picked by section, Used In names the
 // places its values are offered or shown, and its values are below.
-const card = '[data-block-id="lists"]';
+const card = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Lists", exact: true }) });
+// The card and all in it fit. The hint's link is part of a sentence, so it
+// wraps with the words around it instead of standing beside them.
+async function expectCardFits(page: Page) {
+  await expect(card(page)).toBeVisible();
+  const problems = await crowdingIn(card(page));
+  expect(problems.filter(({ kind, what, other }) => kind === "outside" || ![what, other].includes('a "Locations"'))).toEqual([]);
+}
 const sections = ["Staffing", "Sales and Events", "Kitchen", "Inventory", "Marketing"];
 
 test("the List picker opens on five sections of lists with their number of values", async ({ page }) => {
@@ -89,13 +96,13 @@ test("Lists fits at 1280×800 with the editor open and with the picker open, and
   await startEditing(page);
   // The editor keeps the chosen list.
   await expect(listField(page)).toHaveText(/Event Types/);
-  await expectNoCrowding(page.locator(card).first());
+  await expectCardFits(page);
   await cancelEditing(page);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/company-settings/lists?list=allergen");
   await expect(listField(page)).toHaveText(/Allergens/);
-  await expectNoCrowding(page.locator(card).first());
+  await expectCardFits(page);
   await listField(page).click();
   await expectNoCrowding(listPanel(page));
   const box = (await listPanel(page).boundingBox())!;
@@ -202,14 +209,14 @@ test("the rows fit with Archived open at 1280×800 with the editor open, and on 
   await page.goto("/#/company-settings/lists?list=vehicle");
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Delete Trailer", exact: true })).toBeVisible();
-  await expectNoCrowding(page.locator(card).first());
+  await expectCardFits(page);
   await cancelEditing(page);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/company-settings/lists?list=vehicle");
   await page.getByRole("button", { name: /^Archived/ }).click();
   await expect(page.getByRole("button", { name: "Delete Trailer", exact: true })).toBeVisible();
-  await expectNoCrowding(page.locator(card).first());
+  await expectCardFits(page);
   // A finger on the handle drags instead of scrolling.
   const handle = dragHandle(page, "Truck 1");
   await expect(handle).toHaveCSS("touch-action", "none");
@@ -240,7 +247,7 @@ test("Skills opens and closes by category, and keeps it after a reload", async (
   const skills = defaultSkills.flatMap((group) => group.skills);
   await expect(page.getByText(`${defaultSkills.length} categories, ${skills.length} skills`)).toBeVisible();
   await expect(categoryToggle(page, "Bar")).toHaveText("Bar · 3 skills");
-  await expect(page.locator(card).first()).not.toContainText(/\d+ people/);
+  await expect(card(page)).not.toContainText(/\d+ people/);
   await expect(categoryToggle(page, "Bar")).toHaveAttribute("aria-expanded", "true");
   await expect(categoryToggle(page, "Kitchen")).toHaveAttribute("aria-expanded", "true");
   await expect(categoryToggle(page, "Service")).toHaveAttribute("aria-expanded", "false");
@@ -292,10 +299,10 @@ test("Skills fits at 1280×800 with the editor open, and on a phone", async ({ p
   await page.goto("/#/company-settings/lists?list=skills");
   await startEditing(page);
   await expect(category(page, "Kitchen").getByText("Grill")).toBeVisible();
-  await expectNoCrowding(page.locator(card).first());
+  await expectCardFits(page);
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/company-settings/lists?list=skills");
   await expect(categoryToggle(page, "Bar")).toBeVisible();
-  await expectNoCrowding(page.locator(card).first());
+  await expectCardFits(page);
 });
