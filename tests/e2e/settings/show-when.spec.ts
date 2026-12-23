@@ -19,7 +19,7 @@ const KEY = "events.detail";
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 const layoutWith = (showWhen: Condition[]) =>
-  rowsDoc([row([10000], 3000), row([10000], 3000)], [builtin("event-details", 0, 0), builtin("payments", 0, 1, 1, 1, { showWhen })]);
+  rowsDoc([row([10000], 3000), row([10000], 3000)], [builtin("event-notes", 0, 0), builtin("financials", 0, 1, 1, 1, { showWhen })]);
 
 let seeded = false;
 // The event at this status and guest count (seeded once, then updated in the database).
@@ -30,22 +30,22 @@ async function open(page: Page, status: EventStatus, guestCount: number, showWhe
   await page.goto(`/#/events/${fallGala().id}`);
   expect((await putLayout(page, KEY, layoutWith(showWhen))).status).toBe(200);
   await page.reload();
-  await expect(viewBlock(page, KEY, "event-details")).toBeVisible();
+  await expect(viewBlock(page, KEY, "event-notes")).toBeVisible();
 }
 
-test("Payments set to Status is at or after Confirmed: hidden at Pending, shown at Confirmed without a reload, and at Finished", async ({ page }) => {
+test("Financials set to Status is at or after Confirmed: hidden at Pending, shown at Confirmed without a reload, and at Finished", async ({ page }) => {
   await open(page, "pending", 120, [{ field: "status", op: "at_or_after", value: "preparation" }]);
-  await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
+  await expect(viewBlock(page, KEY, "financials")).toHaveCount(0);
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   // Its lead moves to Closed, which asks about the missing payment first.
   await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
-  await expect(viewBlock(page, KEY, "payments")).toBeVisible();
+  await expect(viewBlock(page, KEY, "financials")).toBeVisible();
   // Still shown once the event is Finished.
   await open(page, "finished", 120, [{ field: "status", op: "at_or_after", value: "preparation" }]);
-  await expect(viewBlock(page, KEY, "payments")).toBeVisible();
+  await expect(viewBlock(page, KEY, "financials")).toBeVisible();
 });
 
 test("two conditions both have to hold", async ({ page }) => {
@@ -54,11 +54,11 @@ test("two conditions both have to hold", async ({ page }) => {
     { field: "guestCount", op: "gt", value: 100 },
   ];
   await open(page, "preparation", 80, rule);
-  await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
+  await expect(viewBlock(page, KEY, "financials")).toHaveCount(0);
   await open(page, "preparation", 150, rule);
-  await expect(viewBlock(page, KEY, "payments")).toBeVisible();
+  await expect(viewBlock(page, KEY, "financials")).toBeVisible();
   await open(page, "pending", 150, rule);
-  await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
+  await expect(viewBlock(page, KEY, "financials")).toHaveCount(0);
 });
 
 test("the rule saves and reloads; an invalid field or operator is refused with its path", async ({ page }) => {
@@ -72,26 +72,26 @@ test("the rule saves and reloads; an invalid field or operator is refused with i
 
   // Set in the Visibility tab, saved and read back.
   await startEditing(page);
-  await select(page, namedBlock(page, KEY, "Payments"), "Payments");
+  await select(page, namedBlock(page, KEY, "Financials"), "Financials");
   const visibility = await inspectorTab(page, "Visibility");
   await visibility.getByRole("button", { name: "+ Add condition" }).click();
   const condition = visibility.getByRole("group", { name: "Condition 1" });
   await choose(condition.getByRole("combobox", { name: "Condition 1 operator" }), { label: "is at or after" });
   await choose(condition.getByRole("combobox", { name: "Condition 1 value" }), { label: "Confirmed" });
   // In edit mode the card shows, tagged Conditional.
-  await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveText("Conditional");
-  await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveAttribute("title", "Shows only when Status is at or after Confirmed.");
+  await expect(namedBlock(page, KEY, "Financials").locator(".layout-conditional-tag")).toHaveText("Conditional");
+  await expect(namedBlock(page, KEY, "Financials").locator(".layout-conditional-tag")).toHaveAttribute("title", "Shows only when Status is at or after Confirmed.");
   await saveAndExit(page);
-  expect((await stored())?.blocks.find((block) => block.id === "payments")?.showWhen).toEqual([{ field: "status", op: "at_or_after", value: "preparation" }]);
+  expect((await stored())?.blocks.find((block) => block.id === "financials")?.showWhen).toEqual([{ field: "status", op: "at_or_after", value: "preparation" }]);
   await page.reload();
-  await expect(viewBlock(page, KEY, "event-details")).toBeVisible();
-  await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
+  await expect(viewBlock(page, KEY, "event-notes")).toBeVisible();
+  await expect(viewBlock(page, KEY, "financials")).toHaveCount(0);
 });
 
 test("edit mode shows a conditional card with a Conditional tag", async ({ page }) => {
   await open(page, "pending", 120, [{ field: "status", op: "at_or_after", value: "preparation" }]);
-  await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
+  await expect(viewBlock(page, KEY, "financials")).toHaveCount(0);
   await startEditing(page);
-  await expect(namedBlock(page, KEY, "Payments")).toBeVisible();
-  await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveText("Conditional");
+  await expect(namedBlock(page, KEY, "Financials")).toBeVisible();
+  await expect(namedBlock(page, KEY, "Financials").locator(".layout-conditional-tag")).toHaveText("Conditional");
 });

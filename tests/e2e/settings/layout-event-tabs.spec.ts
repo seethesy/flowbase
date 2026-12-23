@@ -9,15 +9,13 @@ import { startEditing, saveAndExit } from "../live-edit";
 
 const sections = [
   ["events.trucks", "assignments", "Truck assignments"],
-  ["events.payments", "summary", "Payment summary"],
   ["events.timeline", "timeline", "Event timeline"],
-  ["events.activity", "history", "Event history"],
 ] as const;
 for (const [pageKey, id, name] of sections) {
   test(`${pageKey} saves independently for another user`, async ({ page, browser }) => {
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb((db) => db.update(s.events).set({ status: "preparation" }).where(eq(s.events.id, fallGala().id)));
-    const path = `/#/events/${fallGala().id}${pageKey === "events.payments" ? "" : "/operations"}`;
+    const path = `/#/events/${fallGala().id}/operations`;
     await page.goto(path);
     await startEditing(page);
     // A second column in its row: the block is half width, then moves.

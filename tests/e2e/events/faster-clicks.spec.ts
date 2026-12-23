@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
+import { eventCard } from "../event-page";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
@@ -9,7 +10,7 @@ import * as s from "../../../worker/db/schema";
 // A pull line's check shows at once, before the save answers; a
 // failed save puts it back; one click fetches the pull list at most once.
 
-const card = (page: Page) => page.locator('[data-pull-list="rental"]');
+const card = (page: Page) => eventCard(page, "pull-list");
 const check = (page: Page) => page.getByRole("button", { name: "Cross off Chiavari Chair" });
 const statusPath = /\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+\/status$/;
 
@@ -90,7 +91,7 @@ test("fetches the pull list at most once after a check", async ({ page }) => {
   expect(fetches).toBeLessThanOrEqual(1);
 });
 
-// verification: the pull list card is uncrowded at 1280×800 with the editor open.
+// The pull list card is uncrowded at 1280×800 with the editor open.
 test("the pull list card is uncrowded at 1280×800 with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is a desktop tool.");
   await page.setViewportSize({ width: 1280, height: 800 });

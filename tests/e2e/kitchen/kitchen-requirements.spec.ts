@@ -1,16 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { Locator } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
-
-// The Menu and pull list cards start folded.
-async function unfold(block: Locator) {
-  await expect(block.locator("h2").first()).toBeVisible();
-  const button = block.getByRole("button", { name: /^Unfold/ });
-  if (await button.count()) await button.first().click();
-}
 
 test("editing a planned dish quantity changes ingredient requirements", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -25,7 +17,6 @@ test("editing a planned dish quantity changes ingredient requirements", async ({
   await page.goto(`/#/events/${fallGala().id}`);
   // The kitchen menu is the Event page's Menu card.
   await page.locator('[data-block-id="kitchen-menu"]').scrollIntoViewIfNeeded();
-  await unfold(page.locator('[data-block-id="kitchen-menu"]'));
   const quantity = page.getByLabel("Servings of Tuscan Chicken");
   await expect(quantity).toHaveValue("120");
   await quantity.fill("60");

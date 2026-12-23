@@ -4,6 +4,7 @@ import { strToU8, zipSync } from "fflate";
 import { eq } from "drizzle-orm";
 import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
+import { glanceTile } from "../event-page";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 
@@ -18,14 +19,14 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await browserDb(async (db) => {
     await db.update(s.events).set({ endsAt: new Date("2026-11-15T03:00:00.000Z") }).where(eq(s.events.id, fallGala().id));
     await db.insert(s.recipes).values({ name: "Tuscan Chicken", category: "Mains" });
-    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true });
     await db.insert(s.proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready", docx: { key: `proposal/${proposalId}/${versionId}/proposal.docx`, fileName: "proposal.docx", contentType: DOCX_TYPE, size: word.length }, completedAt: new Date() });
     await db.update(s.proposals).set({ currentVersionId: versionId }).where(eq(s.proposals.id, proposalId));
   });
   await page.route(/proposal\.docx\?/, (route) => route.fulfill({ status: 200, body: word, contentType: DOCX_TYPE, headers: { "access-control-allow-origin": "*" } }));
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.getByRole("listitem", { name: "Gala proposal" }).getByRole("button", { name: "Gala proposal", exact: true }).click();
-  // The event's Proposals card opens the proposal's page.
+  // The event's At a glance opens the proposal's page.
+  await glanceTile(page, "proposal").getByRole("link", { name: "Gala proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
   // Its BEO is made from the reviewed values, so the review opens first.
   await page.getByRole("button", { name: "Generate BEO" }).click();
@@ -55,9 +56,8 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await expect(dialog).toBeHidden();
   // Saving it goes on to the BEO.
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/`));
-  // The proposal is its own page; the plan shows on the event.
-  await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("Tuscan Chicken");
-  await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("2 Server");
-  await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("Deposit $500 due at signing");
+  const [mapping] = await browserDb((db) => db.select().from(s.proposalMappings).where(eq(s.proposalMappings.proposalId, proposalId)));
+  expect(JSON.stringify(mapping.data)).toContain("Tuscan Chicken");
+  expect(JSON.stringify(mapping.data)).toContain("Server");
+  expect(JSON.stringify(mapping.data)).toContain("Deposit $500 due at signing");
 });

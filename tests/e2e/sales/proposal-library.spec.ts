@@ -4,6 +4,7 @@ import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
+import { glanceTile } from "../event-page";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { contracts, leads, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
@@ -235,13 +236,13 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   const draft = table.getByRole("row", { name: /Brunch second proposal/ });
   await expect(draft.getByText("Unfinished", { exact: true })).toHaveCSS("background-color", "rgb(231, 231, 234)");
   await expect(table.getByRole("row", { name: /Gala proposal/ }).getByText("Unfinished", { exact: true })).toHaveCount(0);
-  // Its own page wears the same tag; a row of its lead's or event's card doesn't.
+  // Its own page wears the same tag; its event's At a glance doesn't.
   await page.goto(`/#/proposals/${second.proposal}`);
   await expect(page.locator('[data-page-header="proposals.detail"]').getByText("Unfinished", { exact: true })).toBeVisible();
   await page.goto(`/#/events/${brunch.event}`);
-  const listed = page.locator(".proposal-row", { hasText: "Brunch second proposal" });
-  await expect(listed).toBeVisible();
-  await expect(listed.getByText("Unfinished", { exact: true })).toHaveCount(0);
+  const tile = glanceTile(page, "proposal");
+  await expect(tile.getByRole("link", { name: "Brunch second proposal" })).toBeVisible();
+  await expect(tile.getByText("Unfinished", { exact: true })).toHaveCount(0);
   await page.goto("/#/proposals");
   // The list/grid toggle keeps both.
   await page.getByRole("radio", { name: "Grid" }).click();

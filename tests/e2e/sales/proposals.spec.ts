@@ -1,5 +1,6 @@
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
+import { glanceTile } from "../event-page";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { createProposal, openCreateProposal, proposalsCard, submitProposal } from "../create-proposal";
 import { proposals } from "../../../worker/db/schema";
@@ -59,15 +60,15 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
     for (const part of ['[data-page-header="proposals.detail"]', ".glance-tiles"])
       await expect(page.locator(`${part} ${status}`)).toHaveCount(0);
-    // The lead's and the event's proposal cards.
+    // The lead's proposal card and the event's At a glance.
     await page.goto(`/#/leads/${leadId}`);
     const card = proposalsCard(page);
     await expect(card).toContainText("Gala proposal");
     await expect(card.locator(status)).toHaveCount(0);
     await page.goto(`/#/events/${fallGala().id}`);
-    const row = page.getByRole("listitem", { name: "Gala proposal" });
-    await expect(row).toBeVisible();
-    await expect(row.locator(status)).toHaveCount(0);
+    const tile = glanceTile(page, "proposal");
+    await expect(tile.getByRole("link", { name: "Gala proposal" })).toBeVisible();
+    await expect(tile.locator(status)).toHaveCount(0);
     // Sales › Proposals: no status on a row; the filter is the lead's.
     await page.goto("/#/proposals");
     const files = page.getByRole("table", { name: "Proposal files" });

@@ -2,11 +2,12 @@ import type { Page } from "@playwright/test";
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { consumable, fallGala, juniper } from "../fixtures";
+import { openEventTab } from "../event-page";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// Drink packages in Kitchen › Packages. The event's Drinks
-// card, which replaced the Bar plan. Synthetic items only.
+// Drink packages in Kitchen › Packages, and the Drinks tab of an event's Menu
+// card. Synthetic items only.
 const bar = (name: string, onHand: number) => consumable(name, { subtype: "bar", unit: "each", onHand });
 
 async function openRecords(page: Page) {
@@ -72,11 +73,11 @@ test("adds a package to an event, works out quantities, takes a shortfall from t
     await db.insert(s.drinkPackages).values({ name: "Synthetic Bubbles", lines: [
       { itemId: prosecco.id, backups: [cava.id], amount: { type: "per_guests", value: 6 } },
     ] });
-    // Drinks is hidden by default: show it on this event.
-    await db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "drinks", shown: true });
+    // An event with no drinks has no Drinks tab until it is added.
+    await db.update(s.events).set({ cardTabs: { drinks: true } });
   });
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.locator('[data-hub-section="drinks"]').scrollIntoViewIfNeeded();
+  await openEventTab(page, "kitchen-menu", "Drinks");
   await choose(page.getByRole("combobox", { name: "Add package" }), { label: "Synthetic Bubbles" });
 
   // 30 guests at 1 per 6 = 5 bottles; 3 in stock, so 2 come from backup 1.
@@ -114,9 +115,9 @@ test("adds a package to an event, works out quantities, takes a shortfall from t
 // priced as one cost and adds nothing to the bar quantities.
 test("adds a custom package with a custom drink name on the event's Drinks tab", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 45 }] });
-  await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "drinks", shown: true }));
+  await browserDb((db) => db.update(s.events).set({ cardTabs: { drinks: true } }));
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.locator('[data-hub-section="drinks"]').scrollIntoViewIfNeeded();
+  await openEventTab(page, "kitchen-menu", "Drinks");
   await page.getByRole("button", { name: "Add a custom package" }).click();
   const form = page.getByRole("form", { name: "Custom package" });
   await form.getByLabel("Custom package name").fill("Holiday Signature Cocktails");

@@ -3,11 +3,11 @@ import { test, expect } from "../auth-fixture";
 import { chairs, consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
+import { openEventTab } from "../event-page";
 import * as s from "../../../worker/db/schema";
 
-// Regenerate brings the Drinks tab's items (Bar Pull List) and the
-// associated items of the menu and the drinks (Rental Pull List). Synthetic
-// names only.
+// Generate brings the Drinks tab's items (the Bar tab) and the associated items
+// of the menu and the drinks (the Rentals tab). Synthetic names only.
 const master = (item: string, subitem = "") => ({
   ...chairs(), id: randomUUID(), code: "", subtype: "equipment",
   name: subitem ? `${item} – ${subitem}` : item, item, subitem,
@@ -16,7 +16,7 @@ const row = (item: string, subitem: string | null, extra: object = {}) => ({
   item, subitem, quantity: 1, basis: "event" as const, perGuests: null, countOnce: false, buffer: { mode: "none" as const }, ...extra,
 });
 
-test("regenerating adds drinks and associated items, asks for a Subitem and offers to show a hidden list", async ({ page }) => {
+test("Generate adds drinks and associated items and asks for a Subitem, which the next Generate keeps", async ({ page }) => {
   const red = consumable("Synthetic house red", { subtype: "bar", unit: "each", onHand: 40 });
   const stemless = master("Wine Glass", "Stemless");
   const six = master("Chafing Dish", "6 foot");
@@ -35,33 +35,33 @@ test("regenerating adds drinks and associated items, asks for a Subitem and offe
       { sourceType: "recipe", sourceId: dish.id, items: [row("Chafing Dish", null)] },
     ]);
   });
-  await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "bar-pull-list", shown: false }));
   await page.goto(`/#/events/${fallGala().id}`);
-  const rental = page.locator('[data-pull-list="rental"]');
-  await rental.getByRole("heading", { name: "Rental Pull List" }).scrollIntoViewIfNeeded();
-  await rental.getByRole("button", { name: "Regenerate", exact: true }).click();
-  await expect(rental.getByRole("region", { name: "Regeneration preview" })).toContainText("Wine Glass – Stemless");
-  await rental.getByRole("region", { name: "Regeneration preview" }).getByRole("button", { name: "Regenerate", exact: true }).click();
+  const card = page.locator('[data-block-id="pull-list"]').first();
+  const generate = card.getByRole("button", { name: "Generate", exact: true });
+  await card.scrollIntoViewIfNeeded();
+  // Nothing on the lists yet, so it makes them at once.
+  await generate.click();
+  await expect(page.getByText("Rentals, Bar and Misc")).toBeVisible();
 
   // 18 bottles × 5 glasses + 20% = 108.
-  await expect(rental.getByLabel("Quantity of Wine Glass – Stemless")).toHaveValue("108");
-  // The drink went to the Bar Pull List, hidden on this event.
-  const notice = rental.getByRole("status").filter({ hasText: "hidden on this event" });
-  await expect(notice).toHaveText(/1 line added to Bar Pull List \(hidden on this event\)/);
-  await notice.getByRole("button", { name: "Show" }).click();
-  const bar = page.locator('[data-pull-list="bar"]');
-  await expect(bar.getByRole("heading", { name: "Bar Pull List" })).toBeVisible();
-  await expect(bar.getByLabel("Quantity of Synthetic house red")).toHaveValue("18");
+  await expect(card.getByLabel("Quantity of Wine Glass – Stemless")).toHaveValue("108");
+  // The drink went to the Bar tab.
+  await openEventTab(page, "pull-list", "Bar");
+  await expect(card.getByLabel("Quantity of Synthetic house red")).toHaveValue("18");
+  await openEventTab(page, "pull-list", "Rentals");
 
   // Each event picks: a warning until a Subitem is picked in the ⋯ menu,
-  // and the pick stays on Regenerate.
-  await expect(rental.locator(".pull-lines > li", { hasText: "Chafing Dish" }).locator('[data-warning="subitem"]')).toHaveCount(1);
-  await rental.getByRole("button", { name: "More for Chafing Dish" }).click();
-  await choose(rental.getByRole("combobox", { name: "Subitem of Chafing Dish" }), six.id);
-  await expect(rental.getByLabel("Quantity of Chafing Dish – 6 foot")).toHaveValue("1");
-  await expect(rental.locator('[data-warning="subitem"]')).toHaveCount(0);
-  await rental.getByRole("button", { name: "Regenerate", exact: true }).click();
-  await expect(rental.getByRole("region", { name: "Regeneration preview" })).toContainText("Already up to date");
+  // and the pick stays on the next Generate.
+  await expect(card.locator(".pull-lines > li", { hasText: "Chafing Dish" }).locator('[data-warning="subitem"]')).toHaveCount(1);
+  await card.getByRole("button", { name: "More for Chafing Dish" }).click();
+  await choose(card.getByRole("combobox", { name: "Subitem of Chafing Dish" }), six.id);
+  await expect(card.getByLabel("Quantity of Chafing Dish – 6 foot")).toHaveValue("1");
+  await expect(card.locator('[data-warning="subitem"]')).toHaveCount(0);
+  await generate.click();
+  const dialog = page.getByRole("dialog", { name: "Generate the pull lists again?" });
+  await expect(dialog).toContainText("Already up to date");
+  await expect(dialog.getByRole("button", { name: "Generate", exact: true })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.reload();
-  await expect(page.locator('[data-pull-list="rental"]').getByLabel("Quantity of Chafing Dish – 6 foot")).toHaveValue("1");
+  await expect(card.getByLabel("Quantity of Chafing Dish – 6 foot")).toHaveValue("1");
 });

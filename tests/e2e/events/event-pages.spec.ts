@@ -31,7 +31,7 @@ const opsCard = (page: Page, id: string) => {
     ? `[data-inventory-card="${inventory}"]` : `[data-hub-section="${inventory ?? id}"]`).first();
 };
 
-test("an event's Operations opens on Notes with no lead cards; no Event details or inline BEO", async ({ page, isMobile }) => {
+test("an event's Operations opens on Notes with no lead cards and no inline BEO", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -47,8 +47,7 @@ test("an event's Operations opens on Notes with no lead cards; no Event details 
     .filter((id) => ids.includes(id));
   expect(ids.filter((id) => order.includes(id!))).toEqual(order);
   await expect(page.getByRole("heading", { name: "Lead contact", exact: true })).toHaveCount(0);
-  // No Event details card and no inline BEO; a BEO tile instead.
-  expect(ids).not.toContain("event-details");
+  // No inline BEO; a BEO tile instead.
   await expect(page.locator(".structured-editor, .document-preview-page")).toHaveCount(0);
   await expect(opsCard(page, "beo")).toContainText("BEO");
   // The header: title, status, then Documents and More › Open event; no Edit
@@ -98,7 +97,7 @@ test("a failed inventory request shows its error", async ({ page, isMobile }) =>
   await expect(holds).not.toContainText("None yet");
 });
 
-test("the event page's title row holds the actions, the client shows at most twice, and the back row is All events only", async ({ page, isMobile }) => {
+test("the event page's title row holds the actions, the client shows once, and the back row is All events only", async ({ page, isMobile }) => {
   test.skip(isMobile, "The title row is the desktop layout.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -106,20 +105,19 @@ test("the event page's title row holds the actions, the client shows at most twi
   const header = page.locator('[data-page-header="events.detail"]');
   const title = header.getByRole("heading", { name: "Fall gala", level: 1 });
   await expect(title).toBeVisible();
-  // At 1280px the title and Edit, Documents and More share one row.
+  // At 1280px the title and Edit, Operations and More share one row.
   const edit = header.getByRole("button", { name: "Edit", exact: true });
   await expect(edit).toBeVisible();
   const [titleBox, editBox] = [(await title.boundingBox())!, (await edit.boundingBox())!];
   expect(editBox.y).toBeLessThan(titleBox.y + titleBox.height);
   expect(editBox.y + editBox.height).toBeGreaterThan(titleBox.y);
-  // Operations is in the header's More; the back row is "← All events" only.
-  expect(await optionTexts(header.getByRole("combobox", { name: "More", exact: true }))).toContain("Operations");
+  await expect(header.getByRole("link", { name: "Operations", exact: true })).toBeVisible();
+  // The back row is "← All events" only.
   const backRow = page.locator("#main-content .page-top-row").first();
   await expect(backRow.getByRole("link")).toHaveText(["← All events"]);
-  // At a glance keeps Staff and Readiness.
-  await expect(page.locator(".glance-tile small")).toHaveText(["Staff", "Readiness"]);
-  // The client's name shows at most twice.
-  expect(await page.locator("#main-content").getByText(juniper().name, { exact: true }).count()).toBeLessThanOrEqual(2);
+  // The client's name shows once, in At a glance.
+  await expect(page.locator('.glance-tile[data-glance="client"]')).toContainText(juniper().name);
+  expect(await page.locator("#main-content").getByText(juniper().name, { exact: true }).count()).toBe(1);
   await startEditing(page);
   await expectNoCrowding(header);
 });

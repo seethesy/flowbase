@@ -108,7 +108,7 @@ test("Event page: the record placeholder follows the saved layout and the header
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   const saved = await putLayout(page, "events.detail",
-    rowsDoc([row([6000, 4000], 2000), row([10000], 4000)], [builtin("event-details", 0, 0), builtin("client", 1, 0), builtin("event-notes", 0, 1)]));
+    rowsDoc([row([6000, 4000], 2000), row([10000], 4000)], [builtin("staff", 0, 0), builtin("kitchen-menu", 1, 0), builtin("event-notes", 0, 1)]));
   expect(saved.status, JSON.stringify(saved.body)).toBe(200);
 
   const release = await holdResponses(page, new RegExp(`/api/events/${fallGala().id}/hub`));
@@ -117,13 +117,13 @@ test("Event page: the record placeholder follows the saved layout and the header
   await expect(placeholder).toHaveClass(/placeholder--shown/);
   await expect(placeholder).toHaveAttribute("aria-busy", "true");
   const block = (id: string) => placeholder.locator(`.page-grid-block[data-placeholder-block="${id}"]`);
-  // Event details and Client side by side, Event notes below, as saved.
-  const details = (await block("event-details").boundingBox())!;
-  const client = (await block("client").boundingBox())!;
+  // Staffing and Menu side by side, Notes below, as saved.
+  const staffing = (await block("staff").boundingBox())!;
+  const menu = (await block("kitchen-menu").boundingBox())!;
   const notes = (await block("event-notes").boundingBox())!;
-  expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
-  expect(client.x).toBeGreaterThan(details.x + details.width - 1);
-  expect(notes.y).toBeGreaterThan(details.y);
+  expect(Math.abs(staffing.y - menu.y)).toBeLessThanOrEqual(1);
+  expect(menu.x).toBeGreaterThan(staffing.x + staffing.width - 1);
+  expect(notes.y).toBeGreaterThan(staffing.y);
   const headerTop = (await placeholder.locator(".placeholder-record-header").boundingBox())!.y;
 
   release();
@@ -131,8 +131,8 @@ test("Event page: the record placeholder follows the saved layout and the header
   await expect(placeholder).toHaveCount(0);
   const heading = (await page.locator(".event-page-heading").boundingBox())!;
   expect(Math.abs(heading.y - headerTop)).toBeLessThanOrEqual(1);
-  const real = (await page.locator('.page-grid-block[data-block-id="event-details"]').first().boundingBox())!;
-  expect(Math.abs(real.x - details.x)).toBeLessThanOrEqual(1);
+  const real = (await page.locator('.page-grid-block[data-block-id="staff"]').first().boundingBox())!;
+  expect(Math.abs(real.x - staffing.x)).toBeLessThanOrEqual(1);
 });
 
 test("A drawer that fetches shows the form placeholder", async ({ page }) => {

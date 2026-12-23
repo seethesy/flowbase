@@ -5,7 +5,7 @@ import { choose } from "../dropdown";
 import { fallGala, juniper, lead } from "../fixtures";
 import { seedLeads, seedRecords } from "../database";
 import { addColumn, dragPoint } from "./page-grid-helpers";
-import { cancelEvent, editEvent } from "../event-page";
+import { cancelRecord, editRecord } from "../record-page";
 import { editPage, editorBar, saveAndExit, tool, tableSettings, blockTab, addCard, addTile, cardContent, inspector, inspectorTab, select, setCardHeading, styleSection } from "../live-edit";
 
 // A record page's field card lists and adds its fields in its
@@ -137,26 +137,26 @@ test("a role that can't read a column never gets it, and Export CSV matches the 
   await other.close();
 });
 
-test("event page: hide a field with Edit mode matching, required fields can go too, text persists and deletes", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  // The Event details card is the event page's (the ops page has none).
-  await page.goto(`/#/events/${fallGala().id}`);
-  await editEvent(page);
-  await expect(page.getByLabel("Dress code").first()).toBeVisible();
-  await cancelEvent(page);
+test("client page: hide a field with Edit mode matching, required fields can go too, text persists and deletes", async ({ page }) => {
+  await seedRecords({ clients: [juniper()] });
+  await page.goto(`/#/clients/${juniper().id}`);
+  const facts = page.locator('[data-block-id="client-facts"]').first();
+  await editRecord(page, "clients.detail");
+  await expect(facts.getByRole("textbox", { name: "Notes", exact: true })).toBeVisible();
+  await cancelRecord(page, "clients.detail");
 
   await edit(page);
   // The selected box's mini toolbar holds its Delete.
-  await expect(await tool(page, "Client", "Hide Client")).toHaveCount(1);
-  await expect(page.getByRole("toolbar", { name: "Client tools" }).getByRole("button", { name: "Delete Client", exact: true })).toHaveCount(1);
-  await (await tool(page, "Dress code", "Hide Dress code")).click();
+  await expect(await tool(page, "Name", "Hide Name")).toHaveCount(1);
+  await expect(page.getByRole("toolbar", { name: "Name tools" }).getByRole("button", { name: "Delete Name", exact: true })).toHaveCount(1);
+  await (await tool(page, "Notes", "Hide Notes")).click();
   // A heading inside the card, and a note on the page.
   // From the card's Content tab, into its first empty cell at once.
-  await (await fieldCardContent(page, "events.detail", "event-details", "Event details")).getByRole("button", { name: "+ Add text" }).click();
+  await (await fieldCardContent(page, "clients.detail", "client-facts", "Client facts")).getByRole("button", { name: "+ Add text" }).click();
   await inspector(page).getByRole("menu", { name: "Text to add" }).getByRole("menuitem", { name: "Heading", exact: true }).click();
   // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Heading text" }).first().dblclick();
-  await page.getByRole("textbox", { name: "Heading text" }).first().fill("Gala facts");
+  await page.getByRole("textbox", { name: "Heading text" }).first().fill("Billing facts");
   await addTile(page, "Note");
   // The new Note organizer's title, in its Content tab.
   await setCardHeading(inspector(page).getByRole("group", { name: "Card content" }), "Load-in notes");
@@ -164,19 +164,19 @@ test("event page: hide a field with Edit mode matching, required fields can go t
   await page.getByRole("textbox", { name: "Note text" }).last().dblclick();
   await page.getByRole("textbox", { name: "Note text" }).last().fill("Confirm the load-in window");
   await save(page);
-  await expect(page.getByRole("heading", { name: "Gala facts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Billing facts" })).toBeVisible();
   await expect(page.getByText("Confirm the load-in window")).toBeVisible();
 
   // Persist across a reload.
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Gala facts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Billing facts" })).toBeVisible();
   await expect(page.getByText("Confirm the load-in window")).toBeVisible();
 
-  // Edit mode matches: no Dress code input, Guests stays (in place).
-  await editEvent(page);
-  await expect(page.getByLabel("Dress code")).toHaveCount(0);
-  await expect(page.getByRole("spinbutton", { name: "Guests" })).toBeVisible();
-  await cancelEvent(page);
+  // Edit mode matches: no Notes input, Type stays (in place).
+  await editRecord(page, "clients.detail");
+  await expect(facts.getByRole("textbox", { name: "Notes", exact: true })).toHaveCount(0);
+  await expect(facts.getByRole("combobox", { name: "Type", exact: true })).toBeVisible();
+  await cancelRecord(page, "clients.detail");
 
   // Delete both texts.
   await edit(page);
@@ -186,7 +186,7 @@ test("event page: hide a field with Edit mode matching, required fields can go t
   await (await tool(page, "Heading", "Delete Heading")).click();
   await page.getByRole("dialog", { name: "Delete Heading?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
   await save(page);
-  await expect(page.getByRole("heading", { name: "Gala facts" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Billing facts" })).toHaveCount(0);
   await expect(page.getByText("Confirm the load-in window")).toHaveCount(0);
 });
 

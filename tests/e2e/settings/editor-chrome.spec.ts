@@ -211,7 +211,7 @@ test.describe("on the event page", () => {
       await seed();
     await page.goto(`/#/events/${fallGala().id}`);
       await startEditing(page);
-      await expect(page.locator('[data-block-id="event-details"]').first()).toBeVisible();
+      await expect(page.locator('[data-block-id="event-notes"]').first()).toBeVisible();
       const crossings = await page.evaluate(() => {
         const found: string[] = [];
         const frames = [...document.querySelectorAll<HTMLElement>(".layout-block-frame, .layout-card-box-frame")];

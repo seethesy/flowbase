@@ -1,12 +1,16 @@
 import { expect, type Page } from "@playwright/test";
+import { choose } from "./dropdown";
 
-// The event page has one Edit, in its header left of Documents. It
-// turns the name, the line under it (date, times, venue, address, guests,
-// salesperson) and Event details into one form, saved with Save changes. Notes
-// save by themselves (notes-card.ts).
+// The event page has one Edit, in its header left of Operations. It turns the
+// name and a form under it (date, times, venue, address, client, point of
+// contact, Show on Marketing) into inputs, saved with Save changes. Notes,
+// Staffing, the menu, the pull lists and Financials save by themselves.
 export const eventHeader = (page: Page) => page.locator('[data-page-header="events.detail"]');
-// The line under the name (view) or its inputs (Edit).
-export const eventBasics = (page: Page) => eventHeader(page).getByLabel("Event basics", { exact: true });
+// Edit's form under the name; the page has none outside Edit.
+export const eventBasics = (page: Page) => eventHeader(page).getByRole("group", { name: "Event basics", exact: true });
+// One of the page's cards by its id, and one tile of At a glance.
+export const eventCard = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`).first();
+export const glanceTile = (page: Page, field: string) => page.locator(`.at-a-glance [data-glance="${field}"]`);
 
 export async function editEvent(page: Page) {
   await eventHeader(page).getByRole("button", { name: "Edit", exact: true }).click();
@@ -20,4 +24,19 @@ export async function saveEvent(page: Page) {
 
 export async function cancelEvent(page: Page) {
   await eventHeader(page).getByRole("button", { name: "Cancel", exact: true }).click();
+}
+
+// Opens a tab of the Menu or Pull List card.
+export async function openEventTab(page: Page, card: "kitchen-menu" | "pull-list", tab: "Food" | "Drinks" | "Rentals" | "Bar" | "Misc") {
+  const button = eventCard(page, card).getByRole("tab", { name: tab, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-selected", "true");
+}
+
+// More › History, the dialog with every change to the event.
+export async function openEventHistory(page: Page) {
+  await choose(eventHeader(page).getByRole("combobox", { name: "More", exact: true }), { label: "History" });
+  const dialog = page.getByRole("dialog", { name: "History", exact: true });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }

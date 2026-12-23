@@ -202,7 +202,7 @@ test("an influencer is tagged on an event with posts, and the event lists on the
   await page.goto(`/#/events/${fallGala().id}`);
   // The gala isn't a marketing event and nobody is tagged, so
   // the card is off until More › Cards ticks it.
-  await expect(page.getByRole("heading", { name: "Event details", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tag influencer" })).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
   await choose(page.getByRole("combobox", { name: "Cards", exact: true }), { label: "Influencers" });

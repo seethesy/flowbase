@@ -2,6 +2,7 @@ import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { glanceTile } from "../event-page";
 import { fallGala, juniper, lead } from "../fixtures";
 import { invoices, proposals } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
@@ -270,7 +271,7 @@ test("a record page's breadcrumb is the same from its list and from a link on an
   const fromList = await crumbText(crumbs);
   // The client from its event's page: the same crumbs; the back link names the event.
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.locator('[data-block-id="client"]').getByRole("link", { name: "Juniper & Co.", exact: true }).click();
+  await glanceTile(page, "client").getByRole("link", { name: "Juniper & Co.", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   await expect(crumbs).toHaveText(clientCrumbs);

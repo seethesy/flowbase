@@ -4,7 +4,7 @@ import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
 import { editorBar, editPage, saveChanges, startEditing } from "../live-edit";
-import { editEvent, eventBasics, saveEvent } from "../event-page";
+import { editEvent, eventHeader, saveEvent } from "../event-page";
 import { notesCard, noteText, typeNote } from "../notes-card";
 import { noteFromText } from "../../../shared/notes";
 import * as s from "../../../worker/db/schema";
@@ -63,9 +63,9 @@ test("an event's Edit and its Notes still work at 390px", async ({ page }) => {
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(editPage(page)).toHaveCount(0);
   await editEvent(page);
-  await eventBasics(page).getByRole("spinbutton", { name: "Guests" }).fill("150");
+  await eventHeader(page).getByRole("textbox", { name: "Event name" }).fill("Fall gala dinner");
   await saveEvent(page);
-  await expect.poll(async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, fallGala().id))))[0].guestCount).toBe(150);
+  await expect.poll(async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, fallGala().id))))[0].title).toBe("Fall gala dinner");
   const openNote = () => notesCard(page).getByRole("list", { name: "Notes" }).getByRole("button", { name: /^Event notes/ }).click();
   const sheet = page.getByRole("dialog");
   await openNote();
@@ -75,7 +75,7 @@ test("an event's Edit and its Notes still work at 390px", async ({ page }) => {
   await expect(noteText(sheet, "Event notes")).toHaveText("Gate code 4411. Loading dock on the left.");
 });
 
-// Agents workflow §4.3: the changed control at 1280×800, with the editor open.
+// The changed control at 1280×800, with the editor open.
 test("the editor's top bar is uncrowded at 1280×800 and shows no narrow-window bar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PATH);

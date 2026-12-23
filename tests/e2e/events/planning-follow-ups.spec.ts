@@ -1,20 +1,13 @@
 import { choose } from "../dropdown";
 import { eq } from "drizzle-orm";
-import type { Locator } from "@playwright/test";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { fallGala, juniper, consumable, defaultSections } from "../fixtures";
+import { eventCard } from "../event-page";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import * as s from "../../../worker/db/schema";
-
-// The Menu and pull list cards start folded.
-async function unfold(block: Locator) {
-  await expect(block.locator("h2").first()).toBeVisible();
-  const button = block.getByRole("button", { name: /^Unfold/ });
-  if (await button.count()) await button.first().click();
-}
 
 // There is no Planning. Moving a Pending event to Confirmed queues the steps
 // that Start planning ran: the BEO draft, the pull list, the kitchen menu and the calendar.
@@ -50,7 +43,7 @@ test("pull lines can be checked off and given a section on a phone", async ({ pa
     ]);
   });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.locator('[data-pull-list="rental"]').getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
+  await expect(eventCard(page, "pull-list").getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
   // The line's section and status are in its ⋯ menu.
   await page.getByRole("button", { name: "More for Lantern" }).click();
   await choose(page.getByRole("combobox", { name: "Section of Lantern" }), defaultSections[0].id);
@@ -83,8 +76,7 @@ databaseTest("kitchen dishes open their method and scaled ingredients and prep c
     await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Chef", department: "kitchen", assigneeId: lead.id });
   });
   await page.goto(`/#/events/${fallGala().id}`);
-  const block = page.locator('[data-block-id="kitchen-menu"]');
-  await unfold(block);
+  const block = eventCard(page, "kitchen-menu");
   // The kitchen's own view: Service style, the courses and the prep tasks.
   await expect(block).toContainText("Kitchen tasks");
   await page.getByRole("textbox", { name: "Kitchen task title" }).fill("Prep chicken");

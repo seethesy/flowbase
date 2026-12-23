@@ -4,14 +4,16 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { openEventHistory } from "../event-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 
-// Documents lives in Event details as a field box. its
-// Proposal, Contract, Payment and BEO are buttons, white when there is a
-// document and greyed out when there isn't. The menu also has the
-// Invoice, and a missing Proposal, BEO or Invoice is made on click.
+// The Documents menu of the event's own pages (here Operations; the event page
+// shows its proposal and BEO in At a glance instead). Its Proposal, Contract,
+// Payment and BEO rows open the document when there is one and are greyed out
+// when there isn't. The menu also has the Invoice, and a missing Proposal, BEO
+// or Invoice is made on click.
 const labels: Record<string, string> = { proposal: "Active proposal", contract: "Contract", payment: "Payment", beo: "BEO", invoice: "Invoice" };
 const button = (page: import("@playwright/test").Page, type: string) => page.getByRole("option", { name: new RegExp(`^${labels[type]}`) });
 const openDocs = (page: import("@playwright/test").Page) => page.getByRole("combobox", { name: "Documents", exact: true }).click();
@@ -48,7 +50,7 @@ async function seedDocuments({ contract = false } = {}) {
 
 test("an event with no documents: Contract and Payment are None yet, Proposal, BEO and Invoice can be made", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   for (const type of ["contract", "payment"]) {
     await expect(button(page, type)).toHaveAttribute("aria-disabled", "true");
@@ -64,7 +66,7 @@ test("an event with no documents: Contract and Payment are None yet, Proposal, B
 test("Proposal and BEO are white, Contract and Payment grey; a grey button does nothing", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments();
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await expect(button(page, "beo")).not.toHaveAttribute("aria-disabled", "true");
   await expect(button(page, "contract")).toHaveAttribute("aria-disabled", "true");
@@ -74,7 +76,7 @@ test("Proposal and BEO are white, Contract and Payment grey; a grey button does 
   // A grey button stays put (force: Playwright won't click an
   // aria-disabled element on its own).
   await button(page, "contract").click({ force: true });
-  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/operations$`));
 
   // Proposal opens the Active proposal's page, not the older one.
   await button(page, "proposal").click();
@@ -84,7 +86,7 @@ test("Proposal and BEO are white, Contract and Payment grey; a grey button does 
 test("Contract opens the signed contract in the document view, with no download", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments({ contract: true });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   let downloaded = false;
   page.on("download", () => { downloaded = true; });
@@ -100,23 +102,25 @@ databaseTest("a viewer who can't see payments doesn't get a Payment button", asy
   await mockBrowserAuth(page, { userId: lead.id });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), productionLeadId: lead.id }] });
   await seedDocuments({ contract: true });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await expect(button(page, "beo")).toBeVisible();
   await expect(button(page, "payment")).toHaveCount(0);
 });
 
 
-test("Payment opens a folded Payments card even when Cards hid it", async ({ page }) => {
+test("Payment opens the event page's Financials card even when Cards hid it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments({ contract: true });
-  await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "payments", shown: false }));
+  await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "financials", shown: false }));
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.locator('[data-block-id="payments"]')).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
+  await expect(page.locator('[data-block-id="financials"]')).toHaveCount(0);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await button(page, "payment").click();
-  await expect(page.locator('[data-block-id="payments"]')).toBeVisible();
-  await expect(page.getByRole("button", { name: "Fold Payments", exact: true })).toBeVisible();
+  await expect(page.locator('[data-block-id="financials"]')).toContainText("Payment History");
+  await expect(page.getByRole("button", { name: "Fold Financials", exact: true })).toBeVisible();
 });
 
 // A missing Proposal, BEO or Invoice is made from the menu.
@@ -133,13 +137,13 @@ const count = (table: typeof s.proposals | typeof s.beos | typeof s.invoices, ev
 
 test("BEO and Invoice are made from the menu and open their pages", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await button(page, "beo").click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]+$`));
   expect(await count(s.beos, fallGala().id)).toBe(1);
 
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await expect(button(page, "beo")).not.toContainText("Not created yet");
   await button(page, "invoice").click();
@@ -149,7 +153,7 @@ test("BEO and Invoice are made from the menu and open their pages", async ({ pag
 
 test("two clicks at once still leave one proposal, one BEO and one invoice", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   // A double click on the row: both clicks land before the menu closes.
   await openDocs(page);
   await button(page, "beo").evaluate((row: HTMLElement) => { row.click(); row.click(); });
@@ -173,33 +177,34 @@ databaseTest("a viewer who can't make a document sees None yet and makes nothing
   const kitchenLead = seedUsers.find((user) => user.role === "kitchen_lead")!;
   await mockBrowserAuth(page, { userId: kitchenLead.id });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), productionLeadId: kitchenLead.id }] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await expect(button(page, "beo")).toHaveAttribute("aria-disabled", "true");
   await expect(button(page, "beo")).toContainText("None yet");
   await expect(button(page, "proposal")).toHaveCount(0);
   await expect(button(page, "invoice")).toHaveCount(0);
   await button(page, "beo").click({ force: true });
-  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/operations$`));
   expect((await ensure(page, fallGala().id, "beo")).status).toBe(403);
   expect(await count(s.beos, fallGala().id)).toBe(0);
 });
 
-test("the event's History shows who made the document from the Documents menu", async ({ page }) => {
+test("the event's History says who made a document", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await button(page, "invoice").click();
   await expect(page).toHaveURL(/#\/sales\/invoices\/[0-9a-f-]+$/);
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await expect(page.getByRole("list", { name: "Event history" })).toContainText("Invoice: — → Created from the Documents menu");
+  await page.goto(`/#/events/${fallGala().id}`);
+  const entry = (await openEventHistory(page)).locator("li.event-history-entry").filter({ hasText: "created the invoice" });
+  await expect(entry.locator(".event-history-who")).toHaveText("Test Admin");
 });
 
 test("the Documents menu's one-line rows at 1280×800 are uncrowded, and so is the Documents control with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   for (const type of ["proposal", "beo", "invoice", "contract", "payment"]) await expectNoCrowding(button(page, type).locator(".event-doc-row"));
   await page.keyboard.press("Escape");
@@ -222,7 +227,7 @@ test("Proposal, BEO and Invoice rows are one line with + Create, hovered or not"
   test.skip(isMobile, "Hover is a desktop check.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   for (const type of ["proposal", "beo", "invoice"]) {
     const row = button(page, type);
@@ -239,7 +244,7 @@ test("Proposal, BEO and Invoice rows are one line with + Create, hovered or not"
 
 test("Contract and Payment show None yet with no button, below the divider", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   for (const type of ["contract", "payment"]) {
     await expect(button(page, type)).toContainText("None yet");
@@ -253,11 +258,11 @@ test("Contract and Payment show None yet with no button, below the divider", asy
 
 test("+ Create on BEO makes it, and the row then shows the date it last changed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await button(page, "beo").locator(".event-doc-create-button").click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]+$`));
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   const row = button(page, "beo");
   await expect(row).not.toContainText("Not created yet");
@@ -269,7 +274,7 @@ test("+ Create on BEO makes it, and the row then shows the date it last changed"
 test("an existing proposal's row shows its version and date", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments();
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/events/${fallGala().id}/operations`);
   await openDocs(page);
   await expect(button(page, "proposal").locator(".event-doc-state")).toHaveText(/^v1 · [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
 });

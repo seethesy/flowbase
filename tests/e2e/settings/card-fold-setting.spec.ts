@@ -18,65 +18,63 @@ const card = (page: Page, name: string) => page.locator("section.panel", { has: 
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 
-async function open(page: Page, details: CardFoldConfig | undefined, payments: CardFoldConfig | undefined) {
+async function open(page: Page, notes: CardFoldConfig | undefined, financials: CardFoldConfig | undefined) {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(card(page, "Event details")).toBeVisible();
+  await expect(card(page, "Notes")).toBeVisible();
   const doc = rowsDoc(
     [row([10000], 3000), row([10000], 3000)],
-    [builtin("event-details", 0, 0, 1, 1, details ? { fold: details } : {}), builtin("payments", 0, 1, 1, 1, payments ? { fold: payments } : {})],
+    [builtin("event-notes", 0, 0, 1, 1, notes ? { fold: notes } : {}), builtin("financials", 0, 1, 1, 1, financials ? { fold: financials } : {})],
   );
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
   await page.reload();
-  await expect(viewBlock(page, KEY, "payments")).toBeVisible();
+  await expect(viewBlock(page, KEY, "financials")).toBeVisible();
 }
 
 test("a card saved as can't collapse (in the older form) still folds, and Starts collapsed opens collapsed for a new viewer", async ({ page }) => {
   await open(page, { allowed: false, start: "open" }, { allowed: true, start: "collapsed", stamp: "s1" });
-  await expect(card(page, "Event details").getByRole("button", { name: "Fold Event details" })).toHaveAttribute("aria-expanded", "true");
-  await expect(card(page, "Payments").getByRole("button", { name: "Unfold Payments" })).toHaveAttribute("aria-expanded", "false");
+  await expect(card(page, "Notes").getByRole("button", { name: "Fold Notes" })).toHaveAttribute("aria-expanded", "true");
+  await expect(card(page, "Financials").getByRole("button", { name: "Unfold Financials" })).toHaveAttribute("aria-expanded", "false");
 });
 
 test("a viewer's own choice is reset once when the Admin changes how the card starts, then remembered again", async ({ page }) => {
   await open(page, undefined, { allowed: true, start: "collapsed", stamp: "s1" });
-  await card(page, "Payments").getByRole("button", { name: "Unfold Payments" }).click();
+  await card(page, "Financials").getByRole("button", { name: "Unfold Financials" }).click();
   await page.reload();
-  await expect(card(page, "Payments").getByRole("button", { name: "Fold Payments" })).toHaveAttribute("aria-expanded", "true");
+  await expect(card(page, "Financials").getByRole("button", { name: "Fold Financials" })).toHaveAttribute("aria-expanded", "true");
   // The Admin changes the start state: a new stamp.
   const doc = (await stored())!;
-  const next = { ...doc, blocks: doc.blocks.map((block) => (block.id === "payments" ? { ...block, fold: { allowed: true, start: "collapsed" as const, stamp: "s2" } } : block)) };
+  const next = { ...doc, blocks: doc.blocks.map((block) => (block.id === "financials" ? { ...block, fold: { allowed: true, start: "collapsed" as const, stamp: "s2" } } : block)) };
   expect((await putLayout(page, KEY, next)).status).toBe(200);
   await page.reload();
-  await expect(card(page, "Payments").getByRole("button", { name: "Unfold Payments" })).toHaveAttribute("aria-expanded", "false");
-  await card(page, "Payments").getByRole("button", { name: "Unfold Payments" }).click();
+  await expect(card(page, "Financials").getByRole("button", { name: "Unfold Financials" })).toHaveAttribute("aria-expanded", "false");
+  await card(page, "Financials").getByRole("button", { name: "Unfold Financials" }).click();
   await page.reload();
-  await expect(card(page, "Payments").getByRole("button", { name: "Fold Payments" })).toHaveAttribute("aria-expanded", "true");
+  await expect(card(page, "Financials").getByRole("button", { name: "Fold Financials" })).toHaveAttribute("aria-expanded", "true");
 });
 
 test("Collapse all folds every card, one saved as can't collapse included", async ({ page }) => {
   await open(page, { allowed: false, start: "open" }, { allowed: true, start: "open", stamp: "s1" });
   // Every event card has mounted and registered its fold first (as in
-  // fold-all.spec.ts); some start folded, so the control reads Expand.
-  // Notes starts open, so it shows Fold.
-  await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Unfold Venue", exact: true })).toBeVisible();
+  // fold-all.spec.ts); each starts open.
+  for (const name of ["Notes", "Menu", "Staffing", "Pull List", "Financials"])
+    await expect(page.getByRole("button", { name: `Fold ${name}`, exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Expand", exact: true }).click();
   await page.getByRole("button", { name: "Collapse", exact: true }).click();
-  await expect(card(page, "Payments").getByRole("button", { name: "Unfold Payments" })).toBeVisible();
-  await expect(card(page, "Event details").getByRole("button", { name: "Unfold Event details" })).toBeVisible();
+  await expect(card(page, "Financials").getByRole("button", { name: "Unfold Financials" })).toBeVisible();
+  await expect(card(page, "Notes").getByRole("button", { name: "Unfold Notes" })).toBeVisible();
 });
 
 test("the Admin sets it in the inspector's Layout tab, and it saves with a stamp", async ({ page }) => {
   await open(page, undefined, undefined);
   await startEditing(page);
-  await select(page, namedBlock(page, KEY, "Payments"), "Payments");
+  await select(page, namedBlock(page, KEY, "Financials"), "Financials");
   const layout = await inspectorTab(page, "Layout");
   await layout.getByRole("group", { name: "Starts" }).getByRole("button", { name: "Collapsed", exact: true }).click();
   await saveAndExit(page);
-  const fold = (await stored())?.blocks.find((block) => block.id === "payments")?.fold;
+  const fold = (await stored())?.blocks.find((block) => block.id === "financials")?.fold;
   expect(fold).toMatchObject({ allowed: true, start: "collapsed" });
   expect(fold?.stamp).toBeTruthy();
   await page.reload();
-  await expect(card(page, "Payments").getByRole("button", { name: "Unfold Payments" })).toHaveAttribute("aria-expanded", "false");
+  await expect(card(page, "Financials").getByRole("button", { name: "Unfold Financials" })).toHaveAttribute("aria-expanded", "false");
 });

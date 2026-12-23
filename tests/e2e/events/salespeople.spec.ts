@@ -6,14 +6,15 @@ import * as s from "../../../worker/db/schema";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
-import { select, startEditing } from "../live-edit";
-import { editEvent, eventBasics, saveEvent } from "../event-page";
+import { startEditing } from "../live-edit";
+import { editEvent, saveEvent } from "../event-page";
+import { openEventWithRecordCard } from "../settings/page-grid-helpers";
 import { chosenSalespeople, openSalespeople, pickSalespeople } from "../salespeople-picker";
 import { expectNextTo, expectOnTop } from "../on-top";
 
 // The event form's salespeople on the real Worker and database: the
 // Salespeople picker (several people, the first marked Lead) in the event
-// page's Edit and New lead; tables and the Owner filter show and match every
+// page's Edit, on a card an Admin added, and New lead; tables and the Owner filter show and match every
 // salesperson; Kitchen Staff and Staff are never offered.
 
 const [jamie, jenna] = seedUsers.filter((user) => user.role === "salesperson");
@@ -35,33 +36,32 @@ test("Edit picks Jamie and Jenna; both show as bubbles and Jamie is the Lead", a
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await nameSalespeople();
-  await page.goto(`/#/events/${fallGala().id}`);
+  const people = await openEventWithRecordCard(page, fallGala().id, "People", ["assignedSalespersonId"]);
   await editEvent(page);
-  const basics = eventBasics(page);
-  await pickSalespeople(basics, ["Jamie Lee", "Jenna Cho"]);
-  expect(await chosenSalespeople(basics)).toEqual(["Jamie Lee", "Jenna Cho"]);
-  await expect(basics.locator(".salespeople-bubble.is-lead")).toContainText("Jamie Lee");
-  await expect(basics.locator(".salespeople-bubble.is-lead .salespeople-bubble__lead")).toHaveText("Lead");
-  // The picker open at 1280×800 doesn't crowd the header.
-  await expectNoCrowding(basics);
+  await pickSalespeople(people, ["Jamie Lee", "Jenna Cho"]);
+  expect(await chosenSalespeople(people)).toEqual(["Jamie Lee", "Jenna Cho"]);
+  await expect(people.locator(".salespeople-bubble.is-lead")).toContainText("Jamie Lee");
+  await expect(people.locator(".salespeople-bubble.is-lead .salespeople-bubble__lead")).toHaveText("Lead");
+  // The picker open at 1280×800 doesn't crowd its card.
+  await expectNoCrowding(people);
   await saveEvent(page);
   await expect.poll(() => salespeopleOf(fallGala().id)).toEqual([jamie.id, jenna.id]);
   expect((await eventRow(fallGala().id)).assignedSalespersonId).toBe(jamie.id);
-  // Both as person bubbles in the line under the name.
-  const bubbles = basics.locator('.record-bubble[data-record-kind="person"]');
+  // Both as person bubbles on the card.
+  const bubbles = people.locator('.record-bubble[data-record-kind="person"]');
   await expect(bubbles).toHaveCount(2);
   await expect(bubbles.nth(0)).toHaveAttribute("href", new RegExp(`/staff/${jamie.id}$`));
   await expect(bubbles.nth(1)).toHaveAttribute("href", new RegExp(`/staff/${jenna.id}$`));
   // Making Jenna the lead reorders the list.
   await editEvent(page);
-  await basics.getByRole("button", { name: "Make Jenna Cho lead" }).click();
-  expect(await chosenSalespeople(basics)).toEqual(["Jenna Cho", "Jamie Lee"]);
+  await people.getByRole("button", { name: "Make Jenna Cho lead" }).click();
+  expect(await chosenSalespeople(people)).toEqual(["Jenna Cho", "Jamie Lee"]);
   await saveEvent(page);
   await expect.poll(() => salespeopleOf(fallGala().id)).toEqual([jenna.id, jamie.id]);
-  // The event-details card in live edit at 1280×800.
+  // The card in live edit at 1280×800.
   await startEditing(page);
-  await select(page, page.locator('[data-block-id="event-details"]').first(), "Event details");
-  await expectNoCrowding(page.locator('[data-block-id="event-details"]').first());
+  await expect(page.locator('[data-block-id="card-1"]').first()).toBeVisible();
+  await expectNoCrowding(page.locator('[data-block-id="card-1"]').first());
 });
 
 test("the Leads table shows both salespeople and Owner = Jenna lists the shared lead", async ({ page }) => {
@@ -147,7 +147,7 @@ test("New lead and the event page's Edit list the salespeople under the box", as
   await expectListUnderBox(page.getByRole("dialog", { name: "New lead" }));
   await page.keyboard.press("Escape");
 
-  await page.goto(`/#/events/${fallGala().id}`);
+  const people = await openEventWithRecordCard(page, fallGala().id, "People", ["assignedSalespersonId"]);
   await editEvent(page);
-  await expectListUnderBox(eventBasics(page));
+  await expectListUnderBox(people);
 });

@@ -5,7 +5,8 @@ import * as s from "../../../worker/db/schema";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
-import { editEvent, eventBasics, eventHeader, saveEvent } from "../event-page";
+import { editEvent, eventCard, eventHeader, saveEvent } from "../event-page";
+import { openEventWithRecordCard } from "../settings/page-grid-helpers";
 import { openSalespeople, pickSalespeople } from "../salespeople-picker";
 
 // Roles and invites on the real Worker and database:
@@ -26,21 +27,20 @@ test("the Salespeople picker offers Marketing and never Part Time Staff, and sav
     await db.update(s.users).set({ name: "Robin Parks" }).where(eq(s.users.id, partTimer.id));
     await db.update(s.users).set({ name: "Dylan Marsh" }).where(eq(s.users.id, marketing.id));
   });
-  await page.goto(`/#/events/${gala().id}`);
-  // The page's one Edit; the salespeople are picked in the line under the name.
+  // The salespeople are picked on a card an Admin added, in the page's one Edit.
+  const people = await openEventWithRecordCard(page, gala().id, "People", ["assignedSalespersonId"]);
   await editEvent(page);
-  const basics = eventBasics(page);
-  const list = await openSalespeople(basics);
+  const list = await openSalespeople(people);
   await expect(list.getByRole("option", { name: /Dylan Marsh/ })).toBeVisible();
   await expect(list.getByRole("option", { name: /Robin Parks/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await pickSalespeople(basics, ["Dylan Marsh"]);
-  await expectNoCrowding(basics);
+  await pickSalespeople(people, ["Dylan Marsh"]);
+  await expectNoCrowding(people);
   await saveEvent(page);
   await expect
     .poll(async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, gala().id))))[0].assignedSalespersonId)
     .toBe(marketing.id);
-  await expect(eventBasics(page)).toContainText("Dylan Marsh");
+  await expect(people).toContainText("Dylan Marsh");
 });
 
 databaseTest("Marketing sees every event read-only, with no payments or clients", async ({ page }) => {
@@ -53,11 +53,10 @@ databaseTest("Marketing sees every event read-only, with no payments or clients"
   await expect(chip).toContainText("Fall gala");
   await chip.click();
   await expect(page).toHaveURL(new RegExp(`#/events/${gala().id}$`));
-  const details = page.locator('[data-block-id="event-details"]').first();
-  await expect(details).toBeVisible();
+  await expect(eventCard(page, "at-a-glance")).toBeVisible();
   // Read-only: no Edit (the page's one Edit, in its header), and no payment amounts.
   await expect(eventHeader(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Payments", exact: true })).toHaveCount(0);
+  for (const id of ["payments-total", "payments-balance", "financials-revenue"]) await expect(page.getByTestId(id)).toHaveCount(0);
   // No Clients, no Payment tab, no leads table.
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("heading", { name: "Venues", exact: true })).toBeVisible();
