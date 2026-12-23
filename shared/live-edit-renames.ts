@@ -65,7 +65,6 @@ export const liveEditRenames: LiveEditRenames = {
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
     "calendar.google.disconnect": "settings.google-calendar.disconnect",
     // The pull list cards' button is just Regenerate.
-    "event-preparation.event-pull-list-section.regenerate-pull-list": "event-preparation.event-pull-list-section.regenerate",
     // Time tracking's By event card is Time by event.
     "time-tracking.time-reports.effort-per-booking": "time-tracking.time-reports.time-by-event",
     // The Sales tracker and Invoices tables moved onto DataTable.
@@ -178,8 +177,6 @@ export const liveEditRenames: LiveEditRenames = {
     "documents.library/list": "documents-table",
     // The Inventory block is four; Equipment holds keeps its place.
 
-    // The pull list is three cards; the Rental Pull List keeps its place.
-    "events.detail/pull-list": "rental-pull-list",
     // The SOP page's header facts are its At a glance.
     "sops.detail/sop-header-facts": "at-a-glance",
     // By channel has the full width; By status is a block of its own.
@@ -192,6 +189,13 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      "event-preparation.event-pull-list-section.lines-added-hidden.one",
+      "event-preparation.event-pull-list-section.lines-added-hidden.other",
+      "event-preparation.event-pull-list-section.qty.placeholder",
+      "event-preparation.event-pull-list-section.regenerate",
+      "event-preparation.event-pull-list-section.regenerate-pull-list",
+      "event-preparation.event-pull-list-section.show-hidden-list",
+      "event-preparation.pull-add-row.item.placeholder",
       "event-drinks.drinks",
       "event-activity.event-history-section.changed",
       "event-activity.event-history-section.flowbase",
@@ -1763,6 +1767,9 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      "events.detail/bar-pull-list",
+      "events.detail/misc-pull-list",
+      "events.detail/rental-pull-list",
       "events.detail/drinks",
       "events.activity/history",
       "events.activity/status-history",

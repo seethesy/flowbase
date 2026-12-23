@@ -1264,14 +1264,6 @@
     "event-preparation.event-pull-list-section.all-count": [
       "count"
     ],
-    "event-preparation.event-pull-list-section.lines-added-hidden.one": [
-      "count",
-      "list"
-    ],
-    "event-preparation.event-pull-list-section.lines-added-hidden.other": [
-      "count",
-      "list"
-    ],
     "event-preparation.event-pull-list-section.lines-need-a-quantity.one": [
       "count"
     ],
@@ -1293,15 +1285,12 @@
       "scheduledTime",
       "value"
     ],
-    "event-preparation.event-pull-list-section.qty.placeholder": [],
     "event-preparation.event-pull-list-section.readiness-check-missing-schedule-pullers": [],
-    "event-preparation.event-pull-list-section.regenerate": [],
     "event-preparation.event-pull-list-section.search.placeholder": [],
     "event-preparation.event-pull-list-section.setup-day": [],
     "event-preparation.event-pull-list-section.short": [
       "shortfall"
     ],
-    "event-preparation.event-pull-list-section.show-hidden-list": [],
     "event-preparation.event-pull-list-section.start-pulling-date": [],
     "event-preparation.event-pull-list-section.start-pulling-time": [],
     "event-preparation.event-pull-list-section.status-by": [
@@ -1316,7 +1305,6 @@
     ],
     "event-preparation.menu.add-package": [],
     "event-preparation.pull-add-row.add": [],
-    "event-preparation.pull-add-row.item.placeholder": [],
     "event-preparation.pull-add-row.notes.placeholder": [],
     "event-preparation.pull-add-row.on-hand": [
       "count"
@@ -1369,6 +1357,20 @@
     ],
     "event-proposals.proposal-row.budget-not-set": [],
     "event-proposals.proposal-row.unfinished": [],
+    "event-pull-list.add.item.placeholder": [],
+    "event-pull-list.add.quantity.placeholder": [],
+    "event-pull-list.column.item": [],
+    "event-pull-list.column.notes": [],
+    "event-pull-list.column.quantity": [],
+    "event-pull-list.generate": [],
+    "event-pull-list.generate.title": [],
+    "event-pull-list.generated": [],
+    "event-pull-list.names": [
+      "first",
+      "last"
+    ],
+    "event-pull-list.none": [],
+    "event-pull-list.title": [],
     "event-staff.shift-form.cancel": [],
     "event-staff.shift-form.date": [],
     "event-staff.shift-form.day": [],
@@ -6315,16 +6317,14 @@
     "events.detail": {
       "blocks": [
         "at-a-glance",
-        "bar-pull-list",
         "canva-designs",
         "event-notes",
         "financials",
         "influencers",
         "kitchen-menu",
-        "misc-pull-list",
         "payments",
         "poster",
-        "rental-pull-list",
+        "pull-list",
         "staff"
       ],
       "fieldCards": []

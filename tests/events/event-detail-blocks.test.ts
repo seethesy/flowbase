@@ -52,18 +52,15 @@ describe("the Event page's Inventory cards", () => {
   });
 });
 
-// The pull list is three cards; the Rental Pull List keeps the old
-// block's place. The Bar plan block is retired for the Drinks tab.
-describe("the Event page's pull list cards", () => {
-  it("renames the saved Pull list block to the Rental Pull List and retires Bar plan", () => {
-    expect(liveEditRenames.blocks["events.detail/pull-list"]).toBe("rental-pull-list");
-    expect(liveEditRenames.removed.blocks).toContain("events.detail/bar-plan");
-  });
-
-  it("lists the pull list cards, and no Drinks or Bar plan block", () => {
+// The food and drinks are tabs of the Menu card, and the three pull lists tabs
+// of the Pull List card.
+describe("the Event page's cards with tabs", () => {
+  it("has one Menu and one Pull List card, and retires the cards their tabs replace", () => {
     const blocks = (manifest.layout as Record<string, { blocks: string[] }>)["events.detail"].blocks;
-    expect(blocks).toEqual(expect.arrayContaining(["rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu"]));
-    expect(blocks).not.toContain("drinks");
-    expect(blocks).not.toContain("bar-plan");
+    expect(blocks).toEqual(expect.arrayContaining(["kitchen-menu", "pull-list"]));
+    for (const id of ["drinks", "rental-pull-list", "bar-pull-list", "misc-pull-list", "bar-plan"]) {
+      expect(blocks).not.toContain(id);
+      expect(liveEditRenames.removed.blocks).toContain(`events.detail/${id}`);
+    }
   });
 });

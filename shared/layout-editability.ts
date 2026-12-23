@@ -154,7 +154,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.closeout", "planning", ["pull-list"]),
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
   ...parts("events.detail", "record", ["at-a-glance", "event-notes"]),
-  ...parts("events.detail", "planning", ["rental-pull-list", "bar-pull-list", "misc-pull-list", "staff"]),
+  ...parts("events.detail", "planning", ["pull-list", "staff"]),
   ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "financials", "canva-designs", "poster", "influencers"]),
   ...parts("events.operations", "beo", ["beo"]),
   ...parts("events.operations", "record", ["event-notes", "closeout"]),

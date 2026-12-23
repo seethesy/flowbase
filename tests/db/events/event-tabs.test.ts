@@ -121,6 +121,11 @@ async function withDrinks() {
 const drinkNames = async (eventId: string) =>
   (await admin.send<EventDrinks>("GET", `/api/events/${eventId}/drinks`)).packages.map((each) => each.name);
 
+// A data migration again, over rows as they were stored before it.
+async function runMigration(name: string) {
+  for (const statement of readFileSync(`drizzle/${name}.sql`, "utf8").split("--> statement-breakpoint")) await db.execute(sql.raw(statement));
+}
+
 describe("the Menu card's tabs", () => {
   const recipeIds: string[] = [];
   afterAll(async () => { if (recipeIds.length) await db.delete(schema.recipes).where(inArray(schema.recipes.id, recipeIds)); });
@@ -227,13 +232,112 @@ describe("the Menu card's tabs", () => {
       { eventId: shown.id, cardId: "kitchen-menu", shown: false },
       { eventId: shown.id, cardId: "staff", shown: false },
     ]);
-    const [, ...statements] = readFileSync("drizzle/0232_flow_1036_menu_tabs.sql", "utf8").split("--> statement-breakpoint");
-    for (const statement of statements) await db.execute(sql.raw(statement));
+    await runMigration("0233_flow_1036_menu_tab_choices");
     expect(await tabOf(event.id, "drinks")).toMatchObject({ on: false, rows: 2 });
     expect(await tabOf(event.id, "food")).toMatchObject({ on: true });
     expect(await barNeeds(event.id)).toEqual([]);
     expect(await tabOf(shown.id, "drinks")).toMatchObject({ on: true });
     expect(await tabOf(shown.id, "food")).toMatchObject({ on: false });
     expect((await db.select().from(schema.eventCardChoices)).map((row) => row.cardId)).toEqual(["staff"]);
+  });
+});
+
+describe("the Pull List card's tabs", () => {
+  const addLine = (eventId: string, list: "rental" | "bar" | "misc", name: string, quantity = 2, itemId?: string) =>
+    admin.send<PullList>("POST", `/api/events/${eventId}/pull-list/lines`, { list, quantity, ...(itemId ? { itemId } : { name }) }, 201);
+  const supplyNeeds = async (eventId: string) =>
+    (await db.select().from(schema.eventRequirements).where(and(
+      eq(schema.eventRequirements.eventId, eventId), eq(schema.eventRequirements.source, "supply"), isNull(schema.eventRequirements.archivedAt),
+    ))).map((row) => [row.itemId, row.quantity]);
+
+  it("generates every list at once and keeps a line added by hand", async () => {
+    const { event } = await withDrinks();
+    await addLine(event.id, "bar", "Synthetic hand line");
+    await addLine(event.id, "misc", "Synthetic sign");
+    const preview = await admin.send<{ changes: { kind: string; label: string }[] }>("POST", `/api/events/${event.id}/pull-list/regenerate/preview`, { discardEdits: true });
+    expect(preview.changes.map((change) => change.kind)).toEqual(["added"]);
+    await generate(event.id);
+    expect(await linesOf(event.id, "bar")).toEqual(expect.arrayContaining([["Synthetic prosecco", 13], ["Synthetic hand line", 2]]));
+    expect(await linesOf(event.id, "misc")).toEqual([["Synthetic sign", 2]]);
+  });
+
+  it("keeps a line already checked off, and its check, when generating again", async () => {
+    const { event } = await withDrinks();
+    await generate(event.id);
+    const line = (await pullList(event.id)).lists.find((each) => each.list === "bar")!.lines[0];
+    await admin.send("POST", `/api/events/${event.id}/pull-list/lines/${line.id}/status`, { status: "pulled" });
+    await generate(event.id);
+    const [again] = (await pullList(event.id)).lists.find((each) => each.list === "bar")!.lines;
+    expect(again).toMatchObject({ id: line.id, status: "pulled" });
+  });
+
+  it("hides a removed list's lines, skips it when generating, and shows them once it is back", async () => {
+    const { event } = await withDrinks();
+    const [cups] = await insertItems(db, { kind: "consumable", subtype: "supply", name: "Synthetic cups", unit: "each" });
+    await addLine(event.id, "misc", "", 4, cups.id);
+    expect(await supplyNeeds(event.id)).toEqual([[cups.id, 4]]);
+    await setTab(event.id, "misc", false);
+    expect(await linesOf(event.id, "misc")).toEqual([]);
+    expect(await supplyNeeds(event.id)).toEqual([]);
+    expect((await admin.call("POST", `/api/events/${event.id}/pull-list/lines`, { list: "misc", name: "Synthetic late line" })).status).toBe(409);
+    await setTab(event.id, "bar", false);
+    await generate(event.id);
+    expect((await pullList(event.id)).lists.map((each) => [each.list, each.hidden, each.lines.length])).toEqual([["rental", false, 0], ["bar", true, 0], ["misc", true, 0]]);
+    await setTab(event.id, "misc", true);
+    expect(await linesOf(event.id, "misc")).toEqual([["Synthetic cups", 4]]);
+    // Bar doesn't depend on Drinks: the drinks stayed, and Generate fills Bar once it is back.
+    expect(await drinkNames(event.id)).toHaveLength(2);
+    await setTab(event.id, "bar", true);
+    expect(await linesOf(event.id, "bar")).toEqual([]);
+    await generate(event.id);
+    expect(await linesOf(event.id, "bar")).toEqual([["Synthetic prosecco", 13]]);
+  });
+
+  it("leaves a removed list's own lines as they were when generating", async () => {
+    const { event } = await withDrinks();
+    await generate(event.id);
+    const line = (await pullList(event.id)).lists.find((each) => each.list === "bar")!.lines[0];
+    await admin.send("PATCH", `/api/events/${event.id}/pull-list/lines/${line.id}`, { quantity: 20 });
+    await setTab(event.id, "bar", false);
+    await admin.send("POST", `/api/events/${event.id}/pull-list/regenerate`, { discardEdits: true });
+    await setTab(event.id, "bar", true);
+    expect(await linesOf(event.id, "bar")).toEqual([["Synthetic prosecco", 20]]);
+  });
+
+  it("deletes a removed list's lines when the event is Finished, and leaves the other lists", async () => {
+    const event = await newEvent(20);
+    await addLine(event.id, "misc", "Synthetic sign");
+    await addLine(event.id, "rental", "Synthetic arch");
+    await setTab(event.id, "misc", false);
+    await setStatus(event.id, "finished");
+    expect((await db.select().from(schema.pullListLines)).map((row) => row.name)).toEqual(["Synthetic arch"]);
+    await setTab(event.id, "misc", true);
+    expect(await linesOf(event.id, "misc")).toEqual([]);
+  });
+
+  it("turns a list hidden on an event, or by the Settings default, into a removed tab with its lines kept", async () => {
+    const own = await newEvent(20);
+    const usual = await newEvent(20);
+    await addLine(own.id, "rental", "Synthetic arch");
+    await addLine(usual.id, "misc", "Synthetic sign");
+    await db.insert(schema.eventCardChoices).values([
+      { eventId: own.id, cardId: "rental-pull-list", shown: false },
+      { eventId: own.id, cardId: "misc-pull-list", shown: true },
+    ]);
+    const settings = await db.select().from(schema.settings).where(eq(schema.settings.key, "defaults"));
+    try {
+      await db.delete(schema.settings).where(eq(schema.settings.key, "defaults"));
+      await db.insert(schema.settings).values({ key: "defaults", value: { hiddenEventCards: ["misc-pull-list", "staff"] } });
+      await runMigration("0234_flow_1037_pull_list_tabs");
+      const [stored] = await db.select().from(schema.settings).where(eq(schema.settings.key, "defaults"));
+      expect(stored.value).toEqual({ hiddenEventCards: ["staff"] });
+    } finally {
+      await db.delete(schema.settings).where(eq(schema.settings.key, "defaults"));
+      if (settings.length) await db.insert(schema.settings).values(settings);
+    }
+    const choices = new Map((await db.select().from(schema.events)).map((row) => [row.id, row.cardTabs]));
+    expect(choices.get(own.id)).toEqual({ rental: false });
+    expect(choices.get(usual.id)).toEqual({ misc: false });
+    expect(await tabOf(usual.id, "misc")).toMatchObject({ on: false, rows: 1 });
   });
 });

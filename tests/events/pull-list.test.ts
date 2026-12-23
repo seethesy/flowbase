@@ -8,7 +8,6 @@ import {
   type PullList,
   pullItemSuggestions,
   pullLineInputSchema,
-  pullListCards,
   pullListSources,
   pullPullersInputSchema,
   searchPullLines,
@@ -40,8 +39,7 @@ describe("pull lists", () => {
     expect(pullLineInputSchema.safeParse({ list: "decor", name: "Ice bin" }).success).toBe(false);
   });
 
-  it("names each list's card and where its items come from", () => {
-    expect(pullListCards).toEqual({ rental: "rental-pull-list", bar: "bar-pull-list", misc: "misc-pull-list" });
+  it("names where each list's items come from", () => {
     expect(pullListSources).toEqual({ rental: ["master"], bar: ["bar", "master"], misc: ["master"] });
   });
 

@@ -56,7 +56,8 @@
   border: 1px solid var(--border);
   border-radius: 8px;
 }
-.regen-preview ul {
+.regen-preview ul,
+.regen-changes ul {
   margin: 8px 0 0;
   padding-left: 18px;
 }
@@ -155,9 +156,38 @@
   vertical-align: -2pt;
 }
 
-/* The pull list as a checklist. One row per line: check | quantity |
-   item | notes | ⋯. A checked line is crossed off in place. Warnings are a
-   yellow icon whose reason shows on hover or focus. */
+/* The pull list as a checklist. One row per line: check | Item Name | Quantity |
+   Notes | ⋯ and ×, in the same columns as the headings above and the add row
+   below. A checked line is crossed off in place. Warnings are a yellow icon
+   whose reason shows on hover or focus. */
+.pull-table {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.4fr) 68px minmax(0, 1fr) auto;
+  column-gap: 10px;
+}
+.pull-table > .pull-lines { display: contents; }
+.pull-columns,
+.pull-table .pull-lines > li,
+.pull-table .pull-add-line,
+.pull-table .pull-add-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.pull-columns {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+.pull-columns > :first-child { grid-column: 1 / span 2; }
+.pull-table .pull-quantity { width: 100%; min-width: 0; }
+.pull-table .pull-notes { width: 100%; }
+.pull-line-end { display: flex; justify-content: flex-end; gap: 6px; }
+.pull-table .pull-add-line { gap: 0 10px; }
+.pull-line-end:empty { display: none; }
+.pull-table .pull-add-item { grid-column: 1 / span 2; }
 .pull-search {
   width: 100%;
   margin: 8px 0 12px;
@@ -201,7 +231,7 @@
   min-width: 0;
 }
 .pull-line-details {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -263,20 +293,10 @@
   border-radius: 10px;
   background: var(--warning-panel-bg);
 }
-.pull-add-line {
-  flex-direction: column;
-  align-items: stretch;
-}
-.pull-add-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .pull-add-item {
   position: relative;
-  flex: 1 1 220px;
   display: flex;
+  min-width: 0;
 }
 .pull-add-item > input {
   flex: 1 1 auto;
@@ -311,10 +331,19 @@
 .pull-suggestions small {
   color: var(--muted);
 }
+/* In a narrow card the notes go on a second line under the item. */
+@container event-tab-panel (max-width: 400px) {
+  .pull-table { grid-template-columns: 22px minmax(0, 1fr) 68px auto; }
+  .pull-columns > .pull-notes { display: none; }
+  .pull-table .pull-lines > li,
+  .pull-table .pull-add-row { row-gap: 6px; }
+  .pull-table .pull-lines > li > .pull-notes { grid-row: 2; grid-column: 2 / span 2; }
+  .pull-table .pull-lines > li > .pull-notes:empty { display: none; }
+  .pull-table .pull-add-row > .pull-notes { grid-row: 2; grid-column: 1 / span 3; }
+}
 @media (max-width: 640px) {
   .pull-add-row > input,
   .pull-add-item {
-    flex: 1 1 100%;
     min-height: 44px;
   }
   .pull-check {
@@ -333,7 +362,7 @@
   .pull-search, .pull-warn-tip { display: none !important; }
 }
 
-/* The pull list's footer: progress, then Regenerate at the right. */
+/* Under the pull list: when it is pulled and how many lines there are. */
 .pull-list-footer {
   display: flex;
   flex-wrap: wrap;
@@ -341,9 +370,6 @@
   justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
-}
-.pull-list-footer > :last-child {
-  margin-left: auto;
 }
 
 /* A line or dish added by hand, the remove ×, and the Menu card. */

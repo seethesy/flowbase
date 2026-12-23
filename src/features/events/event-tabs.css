@@ -37,3 +37,4 @@
   .event-tabs [role="tab"] { min-height: 44px; }
   .event-tabs__menu .fb-select, .event-tabs__add .fb-select { min-height: 36px; }
 }
+.event-tab-panel { container: event-tab-panel / inline-size; }

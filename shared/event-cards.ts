@@ -9,7 +9,7 @@ import { eventTabStateSchema } from "./event-tabs";
 // and "Show only when": a card shows only if all of
 // them allow it. Ids are the event page's block ids.
 
-export const eventCardGroups = ["Event", "Food & drinks", "Pull lists", "Operations", "Sales", "Marketing"] as const;
+export const eventCardGroups = ["Event", "Food & drinks", "Operations", "Sales", "Marketing"] as const;
 export type EventCardGroup = (typeof eventCardGroups)[number];
 
 export type EventCard = { id: string; name: string; group: EventCardGroup };
@@ -18,9 +18,7 @@ export type EventCard = { id: string; name: string; group: EventCardGroup };
 export const eventCards: readonly EventCard[] = [
   { id: "event-notes", name: "Notes", group: "Event" },
   { id: "kitchen-menu", name: "Menu", group: "Food & drinks" },
-  { id: "rental-pull-list", name: "Rental Pull List", group: "Pull lists" },
-  { id: "bar-pull-list", name: "Bar Pull List", group: "Pull lists" },
-  { id: "misc-pull-list", name: "Misc Pull List", group: "Pull lists" },
+  { id: "pull-list", name: "Pull List", group: "Operations" },
   { id: "staff", name: "Staffing", group: "Operations" },
   { id: "payments", name: "Payments", group: "Sales" },
   // Revenue, costs and profit. Only a Finished event has the card, so the

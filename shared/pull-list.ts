@@ -2,7 +2,7 @@ import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
 // The inventory pull list. Each event has three pull
-// lists, each its own card with its own pullers: Rental, Bar and Misc. The list
+// lists, each a tab of the Pull List card with its own pullers: Rental, Bar and Misc. The list
 // a line is on replaces the old groups (Kitchen equipment, Decor, Supplies,
 // custom groups), which are gone.
 export const pullListKeys = ["rental", "bar", "misc"] as const;
@@ -12,12 +12,6 @@ export const pullListLabels: Record<PullListKey, string> = {
   rental: "Rental Pull List",
   bar: "Bar Pull List",
   misc: "Misc Pull List",
-};
-// Each list's card on the event page (shared/event-cards.ts).
-export const pullListCards: Record<PullListKey, string> = {
-  rental: "rental-pull-list",
-  bar: "bar-pull-list",
-  misc: "misc-pull-list",
 };
 // What each list's add row offers: Rental and Misc pick from Master Inventory;
 // Bar from Bar Inventory and Master Inventory. A typed name works on any list.

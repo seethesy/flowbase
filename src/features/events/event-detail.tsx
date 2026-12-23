@@ -9,7 +9,6 @@ import type { FlowEvent } from "../../../shared/core-records";
 import type { EventTabState } from "../../../shared/event-tabs";
 import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
-import { pullListCards, pullListKeys, pullListLabels } from "../../../shared/pull-list";
 import { eventsApi } from "../../services/core";
 import { preparationApi } from "../../services/preparation";
 import { usePermissions } from "../../app/permissions";
@@ -32,7 +31,7 @@ import { EventFinancialsSection } from "./event-financials";
 import { EventInfluencersCard } from "./event-influencers";
 import { EventMenuCard } from "./event-menu-card";
 import { EventPaymentsSection } from "./event-payments";
-import { EventPullListSection } from "./event-preparation";
+import { EventPullListCard } from "./event-pull-list";
 import { EventStaffSection } from "./event-staff";
 import { EventStatusBand } from "./event-status";
 import { PosterCard } from "./poster-card";
@@ -46,7 +45,7 @@ const { columns: eventColumns, heights } = eventPage;
 // ?tab= values of cards on the event's Operations page.
 const operationsTabs = ["timeline", "trucks", "closeout", "files", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"];
 
-// The Menu card waits for the tabs the event has.
+// The Menu and Pull List cards wait for the tabs the event has.
 const TabbedCardPending = ({ error }: { error?: string }) => (error ? <ErrorText message={error} /> : <LoadingSkeleton />);
 
 export function EventDetail() {
@@ -55,8 +54,8 @@ export function EventDetail() {
   // The cards this event shows or hides, and the ones this viewer
   // could see on the page (for the Cards menu).
   const cards = useResource(["event-cards", id], () => eventsApi.cards(id));
-  // A non-Admin is sent only the pull lists they pull, so only those
-  // cards are on the page (and in the Cards menu). Shared with each card's load.
+  // A non-Admin is sent only the pull lists they pull; with none, the page has
+  // no Pull List card. Shared with the card's own load.
   const pulls = useResource(["event-pull-list", id], () => preparationApi.pullList(id), {
     enabled: Boolean(hub.data?.sections.includes("pull_list")),
   });
@@ -216,7 +215,7 @@ export function EventDetail() {
             pageKey="events.detail"
             columns={eventColumns}
             record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list", "poster", "canva-designs", "influencers", "financials", "payments"]}
+            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials", "payments"]}
             hiddenHere={hiddenHere}
             onVisibleIds={setVisibleIds}
           >
@@ -227,11 +226,9 @@ export function EventDetail() {
               ? <EventMenuCard key={`menu:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} first={tab === "drinks" ? "drinks" : undefined} />
               : <TabbedCardPending error={cards.error} />)}</Block>}
             {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e} editing={editing} />)}</Block>}
-            {has("pull_list") && pullListKeys.filter((key) => pulls.error || pulls.data?.lists.some((each) => each.list === key)).map((key) => (
-              <Block key={pullListCards[key]} id={pullListCards[key]} name={pullListLabels[key]} h={heights[pullListCards[key] as "rental-pull-list"]}>
-                {card("pull_list", <EventPullListSection key={`${key}:${e.id}`} event={e} list={key} />)}
-              </Block>
-            ))}
+            {has("pull_list") && Boolean(pulls.error || pulls.data?.lists.length) && <Block id="pull-list" name="Pull List" h={heights["pull-list"]}>{card("pull_list", cards.data
+              ? <EventPullListCard key={`pull-list:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} />
+              : <TabbedCardPending error={cards.error} />)}</Block>}
             {/* The poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
             <Block id="poster" name="Poster" h={heights.poster}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>
             {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={heights["canva-designs"]}><CanvaDesignsCard eventId={e.id} /></Block>}

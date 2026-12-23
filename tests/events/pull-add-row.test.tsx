@@ -2,10 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { TestAuth } from "../auth-provider";
-import { PullAddRow, PullWarning } from "../../src/features/events/event-preparation";
+import { PullAddRow, PullWarning } from "../../src/features/events/event-pull-list";
 
 // The pull list's type-ahead add row and its warning icon.
-// The row adds to its card's list; there is no Category.
+// The row adds to its tab's list; there is no Category.
 const inventory = [
   { id: "a0000000-0000-4000-8000-000000000001", name: "Chafing dish", kind: "rental", subtype: "equipment", totalQuantity: 12 },
   { id: "a0000000-0000-4000-8000-000000000002", name: "Gold chafer", kind: "rental", subtype: "decor", totalQuantity: 4 },
@@ -18,21 +18,21 @@ function setup(list: "rental" | "bar" | "misc" = "rental") {
   return { onAdd, user: userEvent.setup() };
 }
 
-it("lists matching items with their on-hand count; Enter picks the first, Tab goes to notes and Enter adds", async () => {
+it("lists matching items with their on-hand count; Enter picks the first, Tab goes to Quantity, then Notes, and Enter adds", async () => {
   const { onAdd, user } = setup();
-  await user.click(screen.getByLabelText("New line quantity"));
-  await user.keyboard("4");
-  await user.tab();
-  expect(screen.getByRole("combobox", { name: "New line item" })).toHaveFocus();
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("chaf");
   const options = screen.getAllByRole("option");
   expect(options.map((o) => o.textContent)).toEqual(["Chafing dish12 on hand", "Gold chafer4 on hand"]);
   expect(options[0]).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{Enter}");
   expect(screen.queryByRole("listbox")).toBeNull();
-  expect(screen.getByRole("combobox", { name: "New line item" })).toHaveValue("Chafing dish");
+  expect(screen.getByRole("combobox", { name: "Item Name" })).toHaveValue("Chafing dish");
   await user.tab();
-  expect(screen.getByLabelText("New line notes")).toHaveFocus();
+  expect(screen.getByLabelText("Quantity")).toHaveFocus();
+  await user.keyboard("4");
+  await user.tab();
+  expect(screen.getByLabelText("Notes")).toHaveFocus();
   await user.keyboard("spare fuel{Enter}");
   expect(onAdd).toHaveBeenCalledWith({
     list: "rental",
@@ -41,14 +41,15 @@ it("lists matching items with their on-hand count; Enter picks the first, Tab go
     quantity: 4,
     notes: "spare fuel",
   });
-  // Ready for the next line: cleared, focus back on the quantity.
-  expect(screen.getByLabelText("New line quantity")).toHaveFocus();
-  expect(screen.getByRole("combobox", { name: "New line item" })).toHaveValue("");
+  // Ready for the next line: cleared, focus back on Item Name.
+  expect(screen.getByLabelText("Quantity")).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "Item Name" })).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "Item Name" })).toHaveValue("");
 });
 
-it("moves the highlight with the arrow keys and adds to the card's own list", async () => {
+it("moves the highlight with the arrow keys and adds to the open tab's list", async () => {
   const { onAdd, user } = setup("misc");
-  await user.click(screen.getByRole("combobox", { name: "New line item" }));
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("chaf{ArrowDown}");
   expect(screen.getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
   await user.keyboard("{ArrowDown}");
@@ -57,17 +58,17 @@ it("moves the highlight with the arrow keys and adds to the card's own list", as
   expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ list: "misc", itemId: inventory[1].id, quantity: null }));
 });
 
-it("has no Category: the line goes on the card's list whatever the item", async () => {
+it("has no Category: the line goes on the open tab's list whatever the item", async () => {
   const { onAdd, user } = setup("bar");
   expect(screen.queryByRole("combobox", { name: "Category" })).toBeNull();
-  await user.click(screen.getByRole("combobox", { name: "New line item" }));
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("vase{Enter}{Enter}");
   expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ list: "bar", itemId: inventory[2].id }));
 });
 
 it("adds a typed name that matches no item as an unlinked line", async () => {
   const { onAdd, user } = setup();
-  await user.click(screen.getByRole("combobox", { name: "New line item" }));
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("Balloon arch kit");
   expect(screen.queryByRole("listbox")).toBeNull();
   await user.keyboard("{Enter}");
@@ -76,7 +77,7 @@ it("adds a typed name that matches no item as an unlinked line", async () => {
 
 it("closes the suggestions on Escape so Enter adds the typed name", async () => {
   const { onAdd, user } = setup();
-  await user.click(screen.getByRole("combobox", { name: "New line item" }));
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
   await user.keyboard("Vas{Escape}");
   expect(screen.queryByRole("listbox")).toBeNull();
   await user.keyboard("{Enter}");
