@@ -1,6 +1,6 @@
 {
-  "id": "0a5f564f-e560-46ae-b554-2c13df5416a1",
-  "prevId": "85761021-0db6-4069-8afb-f56ffa831df4",
+  "id": "db5d4cf4-80e2-450e-9139-c044d42507a2",
+  "prevId": "11c4416f-72d2-48eb-a085-c1c4e6e8dbb0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -692,6 +692,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "shortcuts": {
+          "name": "shortcuts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         }
       },
       "indexes": {
@@ -5551,6 +5558,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "square_customer_id": {
+          "name": "square_customer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6459,6 +6472,31 @@
         "square_invoice_id": {
           "name": "square_invoice_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "square_invoice_url": {
+          "name": "square_invoice_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "square_sends": {
+          "name": "square_sends",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "gmail_message_id": {
+          "name": "gmail_message_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sending_at": {
+          "name": "sending_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -8155,6 +8193,136 @@
             },
             {
               "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.square_invoices": {
+      "name": "square_invoices",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invoice_id": {
+          "name": "invoice_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "square_invoice_id": {
+          "name": "square_invoice_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_cents": {
+          "name": "paid_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "canceled_at": {
+          "name": "canceled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "square_invoices_square_id_idx": {
+          "name": "square_invoices_square_id_idx",
+          "columns": [
+            {
+              "expression": "square_invoice_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "square_invoices_open_idx": {
+          "name": "square_invoices_open_idx",
+          "columns": [
+            {
+              "expression": "invoice_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"square_invoices\".\"canceled_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "square_invoices_invoice_idx": {
+          "name": "square_invoices_invoice_idx",
+          "columns": [
+            {
+              "expression": "invoice_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -11206,6 +11374,45 @@
           "primaryKey": false,
           "notNull": false
         },
+        "guest_allergies": {
+          "name": "guest_allergies",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "guest_dietary": {
+          "name": "guest_dietary",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "restrictions_detail": {
+          "name": "restrictions_detail",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "no_restrictions_at": {
+          "name": "no_restrictions_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "no_restrictions_by": {
+          "name": "no_restrictions_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "restrictions_saved_at": {
+          "name": "restrictions_saved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "staffing_phases": {
           "name": "staffing_phases",
           "type": "jsonb",
@@ -11704,6 +11911,10 @@
         "events_status_check": {
           "name": "events_status_check",
           "value": "\"events\".\"status\" in ('pending', 'preparation', 'finished', 'canceled')"
+        },
+        "events_no_restrictions_check": {
+          "name": "events_no_restrictions_check",
+          "value": "\"events\".\"no_restrictions_at\" is null or (\"events\".\"guest_allergies\" = '[]'::jsonb and \"events\".\"guest_dietary\" = '[]'::jsonb)"
         },
         "events_payment_method_check": {
           "name": "events_payment_method_check",

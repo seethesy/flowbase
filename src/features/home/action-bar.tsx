@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { ChevronDown } from "lucide-react";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
+import { useShortcutTitle } from "../../app/shortcuts";
 import { BarButton, keepFocus } from "./action-bar-button";
 import { PinnedRecordSlot } from "./pinned-record";
 import { useVoiceCapture } from "./voice-capture";
@@ -136,6 +137,7 @@ function Bar({ userId }: { userId: string }) {
   const roving = useRovingFocus(toolbar);
   const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick actions");
   const collapseLabel = useCopy("home.action-bar.collapse", "Collapse action bar");
+  const tabTitle = useShortcutTitle("quick-actions");
   const setCollapsed = (value: boolean) => {
     setCollapsedState(value);
     storeCollapsed(userId, value);
@@ -151,7 +153,7 @@ function Bar({ userId }: { userId: string }) {
       <div ref={host} className="action-bar-host" data-action-bar="" aria-live="polite"
         style={{ "--action-bar-lift": `${lift}px` } as React.CSSProperties}>
         {collapsed ? (
-          <button type="button" className="action-bar-tab"
+          <button type="button" className="action-bar-tab" title={tabTitle} data-shortcut="quick-actions"
             onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => setCollapsed(false)}>
             <T id="home.action-bar.tab">Actions</T>
           </button>

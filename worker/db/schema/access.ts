@@ -6,6 +6,7 @@ import { areaKeys, levels } from "../../../shared/role-permissions";
 import { userStatuses } from "../../../shared/users";
 import { appearances } from "../../../shared/appearance";
 import type { DashboardLayout } from "../../../shared/dashboard-layout";
+import type { ShortcutChanges } from "../../../shared/shortcuts";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
 // Every table: spread baseColumns() and finish with .enableRLS() (see conventions.ts).
@@ -84,6 +85,9 @@ export const users = pgTable(
     // Whether the app shows its animations to this person (on by default),
     // on their user so it follows them to every device.
     animations: boolean("animations").notNull().default(true),
+    // The keyboard shortcuts this person changed (shared/shortcuts.ts), on
+    // their user so they follow them to every device; {} is the defaults.
+    shortcuts: jsonb("shortcuts").$type<ShortcutChanges>().notNull().default({}),
   },
   (table) => [
     // Staff without accounts have no email, so only real addresses are unique.

@@ -70,7 +70,7 @@ export function UsagePage() {
           </span>
         </FormField>)}
         <div className="form-actions">
-          <Button type="submit" disabled={save.busy}><T id="usage.usage-page.save-limits">Save limits</T></Button>
+          <Button shortcut="save" type="submit" disabled={save.busy}><T id="usage.usage-page.save-limits">Save limits</T></Button>
         </div>
       </form>
       <p className="settings-hint"><T id="usage.usage-page.sms-uses-the-monthly-cap">SMS uses the monthly cap in Company settings → Company → SMS.</T></p>

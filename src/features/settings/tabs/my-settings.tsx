@@ -18,6 +18,7 @@ import type { GoogleConnectResult } from "../../../../shared/google-calendar";
 import { EmailSettings } from "../../home/notifications";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
 import { CalendarFeedCard } from "./calendar-feed";
+import { KeyboardShortcutsCard } from "./keyboard-shortcuts";
 
 // Settings: each person's own settings, the Admin's included.
 // Whoever sees the calendar also gets a Calendar feed card (calendar-feed.tsx).
@@ -35,6 +36,7 @@ export function MySettingsPage() {
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
     <Block id="sounds" name="Sounds" h={6}><SoundsCard /></Block>
     <Block id="animations" name="Animations" h={4}><AnimationsCard /></Block>
+    <Block id="keyboard-shortcuts" name="Keyboard shortcuts" h={18}><KeyboardShortcutsCard /></Block>
   </PageGrid>;
 }
 

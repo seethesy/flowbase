@@ -1,0 +1,36 @@
+/* The list of keyboard shortcuts: Show shortcuts, Help and Settings. */
+.shortcut-table {
+  width: 100%;
+}
+.shortcut-table :is(th, td) {
+  white-space: normal;
+  text-align: left;
+  vertical-align: middle;
+  padding: 6px var(--space-2);
+}
+.shortcut-table .shortcut-group th {
+  padding-top: var(--space-3);
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+}
+.shortcut-table .shortcut-line td {
+  padding-top: 0;
+}
+.shortcut-keys {
+  color: var(--muted);
+}
+.shortcut-table kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--border-dark);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface);
+}

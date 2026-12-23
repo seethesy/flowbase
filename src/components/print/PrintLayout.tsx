@@ -11,11 +11,14 @@ import { Button } from "../ui/button";
 export function PrintLayout({
   title,
   subtitle,
+  runningLine,
   toolbar,
   children,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  // One line under the header of every page after the first.
+  runningLine?: string;
   // More actions beside Print.
   toolbar?: ReactNode;
   children: ReactNode;
@@ -51,15 +54,23 @@ export function PrintLayout({
         </Button>
         {toolbar}
       </div>
-      <table className="print-page">
+      <table className={runningLine ? "print-page print-page--running" : "print-page"}>
         <thead>
           <tr>
-            <td>{header}</td>
+            <td>
+              {header}
+              {runningLine && <p className="print-running-line" data-running-line>{runningLine}</p>}
+            </td>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td className="print-body">{children}</td>
+            <td className="print-body">
+              {/* The header group is the same on every page, so on the first one the
+                  body covers the line: the same words, clear on paper white. */}
+              {runningLine && <p className="print-running-line print-running-line--cover" aria-hidden>{runningLine}</p>}
+              {children}
+            </td>
           </tr>
         </tbody>
       </table>

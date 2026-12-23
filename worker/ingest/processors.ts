@@ -11,6 +11,8 @@ import { z } from "zod";
 import { recordGithubUsage } from "../records/settings/usage";
 import { connectMessageSchema, statusOfEvent } from "../../shared/signatures";
 import { applyEnvelopeStatus } from "../records/sales/signatures";
+import { applySquareCancellation, applySquarePayment } from "../records/sales/invoice-delivery";
+import { squareInvoiceChange } from "../payments/square-webhook";
 
 // Turns stored receipts into records, by ingest source. A receipt that
 // doesn't parse fails its job, so it shows in the admin receipts list for replay.
@@ -61,6 +63,16 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
           envelopeId: message.data.envelopeId.toLowerCase(), status,
           at: Number.isNaN(generated) ? receipt.createdAt : new Date(generated),
         });
+    },
+  ],
+  // Square: payments on an invoice, and invoices canceled there. Other events,
+  // and invoices Flowbase didn't make, change nothing.
+  [
+    "square",
+    async (receipt, { db, env }) => {
+      const change = squareInvoiceChange(JSON.parse(receipt.body), receipt.createdAt);
+      if (change?.kind === "paid") await applySquarePayment(db, env ?? {}, change);
+      else if (change?.kind === "canceled") await applySquareCancellation(db, env ?? {}, change.squareInvoiceId);
     },
   ],
   // Website inquiry form, channel "webhook", source Website. The same

@@ -41,7 +41,7 @@ test("no card has its own Edit; the page has one Edit, left of Operations, then 
   // The record header rule: Edit, Operations and More, nothing else.
   expect(actions).toEqual(["events.detail.edit", "events.detail.operations", "record-header.more"]);
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
-  for (const block of ["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "financials"])
+  for (const block of ["at-a-glance", "event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "financials"])
     await expect(page.locator(`[data-block-id="${block}"]`).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   // Editing: the eyebrow says so, and Cancel and Save Changes take Edit's place.
   await editEvent(page);
@@ -198,7 +198,7 @@ test("the line under the header names the cards that save on their own, and a no
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   await expect(page.locator(".page-edit-note")).toHaveText(
-    /^Editing\. Every boxed field can be changed, and nothing is saved until Save Changes\. Notes, Menu, Staffing, Pull List and Financials save on their own, as always\.$/);
+    /^Editing\. Every boxed field can be changed, and nothing is saved until Save Changes\. Notes, Guest restrictions, Menu, Staffing, Pull List and Financials save on their own, as always\.$/);
   await eventBasics(page).getByRole("combobox", { name: "Address" }).fill("7 Synthetic Lane");
   await newNote(page, notesCard(page), "Load-in");
   await typeNote(page, notesCard(page), "Load-in", "Ramp at the back");

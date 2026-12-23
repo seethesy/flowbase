@@ -253,7 +253,7 @@ export function StaffAccessCard() {
           catch (cause) { setError((cause as Error).message); }
           finally { setBusy(false); }
         }}><input aria-label="Primary contact email" type="email" required maxLength={254} value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} />
-          <Button type="submit" disabled={busy}><T id="users.user-list.save-email">Save email</T></Button>
+          <Button shortcut="save" type="submit" disabled={busy}><T id="users.user-list.save-email">Save email</T></Button>
           <Button type="button" variant="outline" onClick={() => setEditingEmail(null)}><T id="users.user-list.cancel-email">Cancel</T></Button></form>}
       </span>;
     } },

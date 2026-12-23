@@ -17,6 +17,7 @@ import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { shortcutsSchema } from "../../shared/shortcuts";
 import { juniper } from "../e2e/fixtures";
 import { productionListSchema, productionOverviewSchema } from "../../shared/production";
 import { readinessCheckSchema } from "../../shared/readiness";
@@ -150,6 +151,12 @@ it("maps the Sounds setting to its shared contract", () => {
 it("maps the Animations setting to its shared contract", () => {
   expect(responseSchema("/api/auth/animations", "GET", 200)).toBe(animationsSchema);
   expect(responseSchema("/api/auth/animations", "PUT", 200)).toBe(animationsSchema);
+});
+
+// Settings › Keyboard shortcuts.
+it("maps the Keyboard shortcuts setting to its shared contract", () => {
+  expect(responseSchema("/api/auth/shortcuts", "GET", 200)).toBe(shortcutsSchema);
+  expect(responseSchema("/api/auth/shortcuts", "PUT", 200)).toBe(shortcutsSchema);
 });
 
 // The order list page's Add items answers with the lines to add.

@@ -10,6 +10,13 @@
 .offline-heading p {
   margin-top: 4px;
 }
+.offline-heading .offline-updated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
 .offline-page .panel h2 {
   margin-bottom: 8px;
 }

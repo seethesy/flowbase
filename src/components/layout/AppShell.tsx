@@ -43,6 +43,8 @@ const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((m
 import { useGuideOverlay } from "../../features/help/guide-state";
 import { ActionBar } from "../../features/home/action-bar";
 import { PageJump } from "./page-jump";
+import { ShortcutActions } from "./shortcut-actions";
+import { shortcutTo, useShortcutTitle } from "../../app/shortcuts";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
 import {
@@ -248,6 +250,8 @@ function Sidebar({
   const { actor } = usePermissions();
   const { match, pathname } = useNavMatch();
   const displayName = auth?.user.name ?? "Profile";
+  const edgeName = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const edgeTitle = useShortcutTitle("sidebar", edgeName);
   useNavigationVersion();
   const groups = visibleGroups(actor);
   const logoAlt = useCopy("app-shell.sidebar.logo-alt", "Events by DMV Cater");
@@ -274,7 +278,7 @@ function Sidebar({
         <div className="nav-label sidebar-text"><T id="app-shell.sidebar.workspace">WORKSPACE</T></div>
         <nav className="primary-nav" aria-label="Main">
           {groups.map((shown) => (
-            <SidebarHeading key={shown.copyId} shown={shown} active={match?.group.copyId === shown.copyId} close={() => setMobile(false)} />
+            <SidebarHeading key={shown.copyId} shown={shown} active={match?.group.copyId === shown.copyId} collapsed={collapsed} close={() => setMobile(false)} />
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -320,8 +324,9 @@ function Sidebar({
       <button
         type="button"
         className="sidebar-edge"
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        aria-label={edgeName}
+        title={edgeTitle}
+        data-shortcut="sidebar"
         onClick={() => setCollapsed(!collapsed)}
       >
         <span className="sidebar-edge-bar" aria-hidden="true">
@@ -332,18 +337,21 @@ function Sidebar({
   );
 }
 // One heading in the sidebar, with its live-edit controls (405, 406).
-function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boolean; close: () => void }) {
+function SidebarHeading({ shown, active, collapsed, close }: { shown: NavGroup; active: boolean; collapsed: boolean; close: () => void }) {
   const group = arrangedGroups(true).find((each) => each.copyId === shown.copyId) ?? shown;
   const hidden = useHiddenClass(group);
   // The icon chosen in Company settings › Navigation, else the built-in one.
   const Icon = groupIcon(group);
   const { match, search } = useNavMatch();
+  const title = useShortcutTitle(shortcutTo(shown.tabs[0].to), shown.name);
   return (
     <>
       <Link
         to={linkFrom(match, search, shown.tabs[0].to)}
         state={{ navGroup: shown.name }}
-        title={shown.name}
+        title={title}
+        // Collapsed, the heading's words are hidden and the tooltip would name it, keys and all.
+        aria-label={collapsed && title !== shown.name ? shown.name : undefined}
         className={`${active ? "active" : ""}${hidden}` || undefined}
         aria-current={active ? "page" : undefined}
         onClick={close}
@@ -369,11 +377,14 @@ function SectionTab({ group, tab, to, active }: { group: NavGroup; tab: NavTab; 
   const hidden = useHiddenClass(group, tab);
   // A tab shows an icon only when one was chosen for it.
   const Icon = tabIcon(tab);
+  const shortcut = shortcutTo(tab.to);
+  const title = useShortcutTitle(shortcut, tab.name);
   return (
     <>
       <Link
         to={to}
         state={{ navGroup: group.name }}
+        title={shortcut && title}
         className={`${active ? "active" : ""}${hidden}` || undefined}
         aria-current={active ? "page" : undefined}
       >
@@ -491,6 +502,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
   const [global, setGlobal] = useState(false);
   const [profile, setProfile] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const searchTitle = useShortcutTitle("search");
   // The profile menu closes on an outside click, Escape, or navigation.
   useEffect(() => setProfile(false), [location.key, location.pathname]);
   useEffect(() => {
@@ -508,16 +520,6 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       document.removeEventListener("keydown", escape);
     };
   }, [profile]);
-  // Ctrl+K (⌘K on a Mac) opens Search anything, as Help lists.
-  useEffect(() => {
-    const open = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
-      event.preventDefault();
-      setGlobal(true);
-    };
-    document.addEventListener("keydown", open);
-    return () => document.removeEventListener("keydown", open);
-  }, []);
   return (
     <>
       <header className="top-header">
@@ -533,6 +535,8 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
           <button
             className="global-search-trigger"
             aria-label="Search anything"
+            title={searchTitle}
+            data-shortcut="search"
             onClick={() => setGlobal(true)}
           >
             <Search size={16} />
@@ -668,6 +672,7 @@ export function AppShell() {
         </footer>
       </div>
       <ToastHost />
+      <ShortcutActions />
       {/* Quick actions at the bottom of the page; not over the editor. */}
       <ActionBar />
       {/* Back to top and Jump to bottom on a long page; not over the editor. */}
