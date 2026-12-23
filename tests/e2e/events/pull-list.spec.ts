@@ -134,7 +134,9 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   await expect(details.getByRole("combobox", { name: "Section of Chiavari Chair" })).toHaveText(/Warehouse/);
   await details.getByLabel("Unload Chiavari Chair at").fill("Buffet");
   await details.getByLabel("Unload Chiavari Chair at").blur();
-  await details.getByLabel("Setup day for Chiavari Chair").check();
+  // Not check(), which reads the box before the app has drawn the tick.
+  await details.getByLabel("Setup day for Chiavari Chair").click();
+  await expect(details.getByLabel("Setup day for Chiavari Chair")).toBeChecked();
   await choose(details.getByRole("combobox", { name: "Status of Chiavari Chair" }), "loaded");
   await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
   await choose(details.getByRole("combobox", { name: "Move Chiavari Chair to list" }), { label: "Misc Pull List" });

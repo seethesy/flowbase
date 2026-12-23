@@ -1,3 +1,6 @@
+/* An event's invoices, each with its status and what is still due. */
+.event-invoices { display: grid; gap: var(--space-2); }
+.event-invoices > span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .invoice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 /* The row's buttons on one line, and the Actions column pinned to
    the table's right edge so Send and Mark paid are never cut off. */
