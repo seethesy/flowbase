@@ -24,6 +24,7 @@ layout a page renders exactly as its code does.
 | `fields=` projection and card queries | `worker/fields.ts`, `worker/card-sql.ts` |
 | `GET/PUT/DELETE /api/layout/:pageKey` (`layout.edit`, Admin), audit-logged | `worker/routes/settings/layout.ts`, `worker/records/settings/layout.ts` |
 | Page grid in view mode (`PageGrid`, `Block`, `useGridFrame`) | `src/app/live-edit/page-grid.tsx`, `grid-layout.tsx` |
+| A page whose layout hides every card: its message and Show All Cards | `src/app/live-edit/all-cards-hidden.tsx`; `allCardsHidden` in `shared/page-grid.ts`, `showAllCards` and `lastCardProblem` in `shared/page-grid-edit.ts` |
 | Page grid editor and its `PageTools` for the editor panel's tabs | `src/app/live-edit/page-grid-editor.tsx` |
 | Canvas guides, dividers and row actions (page and card grids) | `src/app/live-edit/grid-canvas.tsx` |
 | Card grid editor (boxes in cards and field cards) | `src/app/live-edit/card-grid-editor.tsx` |
@@ -120,6 +121,22 @@ a `Block`: with a saved layout only blocks render.
   added beside a wider one gets three. A row saved with more keeps its
   columns, and takes another only once it has fewer than three. A grid inside a
   card or an organizer has no such limit.
+- **A page never stays blank because of its layout.** A built-in the layout
+  lacks is put back (`withCodeBlocks`, under The page grid). A page whose cards
+  the layout all hides, or deleted, says so ("Every card on this page is
+  hidden.") with **Show All Cards**, which brings them back and saves at once;
+  whoever can't edit layouts, or is under "Preview as", reads "Nothing to show
+  here. Ask an Admin to check this page's layout." A hidden card counts only
+  while the code has something to draw there, so a page still loading, a card
+  limited to some roles, one whose "Show only when…" isn't met and one switched
+  off on this record change nothing. The editor keeps the last card on the
+  page: its Hide and Delete are off with the reason (`lastCardProblem`), for a
+  selection of every card too. A card is a built-in or an Admin's own
+  organizer or text; a loose Divider isn't one. "Hide on phone" counts only
+  while another card shows on phones.
+- A stored layout no version can be read from (not a document, no blocks, no
+  rows) counts as none: the page shows its code default, and the next Save
+  replaces it (`readable` in `worker/records/settings/layout.ts`).
 - A card never renders blank (`cardProblem`): with no source on this
   page it says "This card's source isn't available on this page."; with rows
   but no field the viewer can be shown, "None of this card's fields can be
@@ -216,11 +233,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `h`: at the foot of the right-most column of the main row of columns, the
   lowest row with two or more cells or merged areas (a new sub-row of that
   column's stack; an empty cell takes it; a cell holding one element becomes
-  a stack with the new one under it). With no such row, or when that column
-  is merged across rows, it takes a new full-width row
-  at the bottom. Several join in code order; nothing already placed moves or
-  changes size. At the row limit (40 rows, or 40 sub-rows in that stack) it
-  joins hidden. A removed or hidden built-in stays as it is. In the editor a
+  a stack with the new one under it). With no such row, when that column is
+  merged across rows or its stack is full, or when the layout shows no card at
+  all, it takes a new full-width row at the bottom; at the limit of 40 rows it
+  takes the first row that holds nothing, and joins hidden only when every row
+  holds a card. Several join in code order; nothing already placed moves or
+  changes size. A removed or hidden built-in stays as it is. In the editor a
   joined card has a "New" chip in its name tag until the layout is next
   saved. One the code dropped isn't returned by `GET /api/layout` and its
   cell stays empty.
@@ -271,7 +289,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   otherwise the cell stays empty so neighbours stay put. A row of the page
   that holds nothing at all takes no space either (`emptyRows` in
   `shared/page-grid.ts`); only edit mode draws it. "Hide on phone"
-  (`hidePhone`) drops an element below 900 px and leaves its cell empty.
+  (`hidePhone`) drops an element below 900 px and leaves its cell empty, unless
+  no other card on the page shows there.
 - **Every organizer folds**: on a page grid a block's outermost
   card (a `Section`, a custom organizer) always has the fold arrow; a block
   with no card that folds (a table under its filter row, a Note)
@@ -798,7 +817,9 @@ Their elements can be reordered, styled, hidden and deleted independently.
 - The **Deleted** panel lists each with its kind, who deleted it and when;
   **Restore** keeps position, size, style and roles; **Delete forever** removes
   custom items and keeps a tombstone (`removed`) for built-ins, which only
-  "Reset this page to the original…" brings back.
+  "Reset this page to the original…" brings back. Show All Cards (Rules) shows
+  hidden cards and leaves deleted ones deleted, but when the page has no other
+  card it brings those back too, tombstones included.
 - Deleted field boxes suppress their fields in a card's edit form. Stored record
   values, SOP content and table data never change. Layout audit snapshots
   record delete, restore and permanent delete.
@@ -1382,7 +1403,8 @@ Each page grid registers its `PageTools` (nested grids too).
   `multi-select.test.ts`, `show-when.test.ts`, `layout.test.ts`,
   `layout-deletion.test.ts`, `layout-editability.test.ts`, `table-filters.test.ts`,
   `filter-bar-editing.test.tsx`,
-  `navigation-layout.test.ts`, `edit-history.test.ts`.
+  `navigation-layout.test.ts`, `edit-history.test.ts`,
+  `all-cards-hidden.test.tsx` (the two messages, Show All Cards, the last card).
 - Controls and looks: `row-actions.test.tsx`, `edit-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
   `layout-blocks.test.ts`, `spacing-presets.test.tsx`, `layout-spacing.test.tsx`,
@@ -1398,7 +1420,8 @@ Each page grid registers its `PageTools` (nested grids too).
   table look, element looks, wrapping and field labels, with a sweep of every
   routed page),
   `style-presets.spec.ts`, `color-palette.spec.ts`, `layout-every-screen.spec.ts`,
-  `layout-coverage.spec.ts`, `layout-deletion.spec.ts`, `edit-every-card.spec.ts`
+  `layout-coverage.spec.ts`, `layout-deletion.spec.ts`, `settings-tabs.spec.ts`
+  (a page whose cards are all hidden), `edit-every-card.spec.ts`
   (every built-in card's and table's inspector), `nav-layout.spec.ts`. Specs use
   the helpers in `tests/e2e/live-edit.ts` (`startEditing`, `saveAndExit`,
   `select`, `tool`, `selectElement`, `inspectorTab`, `blockTab`, `styleSection`,

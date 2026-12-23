@@ -10,7 +10,9 @@ import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion"
 import {
   boxGridOf,
   defaultBoxGrid,
+  blockShown,
   getLine,
+  isPageCard,
   sameSlot,
   slotAt,
   slotKey,
@@ -29,6 +31,7 @@ import {
   MAX_PAGE_COLUMNS,
   allSlots,
   emptySlots,
+  lastCardProblem,
   moveBlock,
   occupants,
   placeName,
@@ -225,6 +228,9 @@ export default function PageGridEditor({
     return () => window.clearTimeout(timer);
   }, [message]);
   const commit = (next: LayoutDoc) => layout.update(() => next);
+  // Why this can't be hidden or deleted: it is locked, or the page would show no card.
+  const keepReason = (block: LayoutBlock) =>
+    block.locked ? `${blockName(block, builtins)} is locked. Unlock it first.` : lastCardProblem(doc.blocks, content, [block.id]);
   const patch = (id: string, values: Partial<LayoutBlock>) =>
     commit({ ...doc, blocks: doc.blocks.map((block) => (block.id === id ? ({ ...block, ...values } as LayoutBlock) : block)) });
   const remove = (block: LayoutBlock) => {
@@ -389,7 +395,7 @@ export default function PageGridEditor({
   };
   const actionsFor = (block: LayoutBlock, name: string, frame: ItemFrame): MiniAction[] => [...gridActions({
     name, frame, locked: Boolean(block.locked), edit: editAction(block, name),
-    hideDisabled: block.kind !== "builtin" ? "Only the page's own cards can be hidden; delete this one instead." : undefined,
+    hideDisabled: block.kind !== "builtin" ? "Only the page's own cards can be hidden; delete this one instead." : keepReason(block),
     hide: () => { patch(block.id, { hidden: true }); editor?.select(null); },
     onLock: () => {
       patch(block.id, { locked: block.locked ? undefined : true });
@@ -429,10 +435,12 @@ export default function PageGridEditor({
     patchMany(groupIds, (block) => ({ ...block, locked: groupAllLocked ? undefined : true }) as LayoutBlock);
     say(groupAllLocked ? `Unlocked ${plural(groupBlocks.length)}.` : `Locked ${plural(groupBlocks.length)}: they can't be moved, resized or deleted until you unlock them.`);
   };
+  // The unlocked ones together are every card the page shows.
+  const groupKeeps = lastCardProblem(doc.blocks, content, groupUnlocked.map((block) => block.id));
   // Hide: only the page's own cards can be hidden, so only when all are.
   const groupHideReason = groupBlocks.some((block) => block.kind !== "builtin")
     ? "Only the page's own cards can be hidden; a custom card or text in the selection can't."
-    : !groupUnlocked.length ? "Every selected card is locked. Unlock them first." : undefined;
+    : !groupUnlocked.length ? "Every selected card is locked. Unlock them first." : groupKeeps;
   const groupHide = () => {
     patchMany(groupUnlocked.map((block) => block.id), (block) => ({ ...block, hidden: true }) as LayoutBlock);
     editor?.select(null);
@@ -464,12 +472,12 @@ export default function PageGridEditor({
         }]
       : []),
   ];
-  const allLocked = "Every selected item is locked. Unlock them first.";
+  const groupDeleteReason = groupUnlocked.length ? groupKeeps : "Every selected item is locked. Unlock them first.";
   const groupDeleteButton = (words?: string) =>
-    groupUnlocked.length ? (
+    !groupDeleteReason ? (
       <DeleteLayoutButton name={plural(groupUnlocked.length)} onDelete={groupDelete} label={words} />
     ) : (
-      <button type="button" className={words ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={`Delete ${groupName}`} title={allLocked} disabled>
+      <button type="button" className={words ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={`Delete ${groupName}`} title={groupDeleteReason} disabled>
         {words ?? "Delete"}
       </button>
     );
@@ -481,7 +489,7 @@ export default function PageGridEditor({
     return (
       <InspectorPortal
         name={groupName}
-        removal={{ name: plural(groupUnlocked.length), onDelete: groupDelete, disabled: groupUnlocked.length ? undefined : allLocked }}
+        removal={{ name: plural(groupUnlocked.length), onDelete: groupDelete, disabled: groupDeleteReason }}
         tabs={{
           layout: (
             <InspectorCheck label="Locked" checked={groupAllLocked} onChange={() => groupLock()} hint={groupAllLocked ? undefined : groupSkipped ? "Mixed: some are locked." : undefined} />
@@ -512,6 +520,7 @@ export default function PageGridEditor({
               onHide={groupBlocks.every((block) => block.kind === "builtin") ? groupHide : undefined}
               hideDisabled={groupHideReason}
               onDelete={groupUnlocked.length ? groupDelete : undefined}
+              deleteDisabled={groupKeeps}
               extra={
                 roleBlocks.length === groupBlocks.length ? (
                   <>
@@ -579,7 +588,7 @@ export default function PageGridEditor({
   const inspectorFor = (block: LayoutBlock) => {
     const name = blockName(block, builtins);
     const locked = Boolean(block.locked);
-    const lockedReason = locked ? `${name} is locked. Unlock it first.` : undefined;
+    const kept = keepReason(block);
     // Text on the page itself has its spacing in the Style tab.
     const looseText = block.kind === "text" && block.variant !== "note";
     const builtinConfig = block.kind === "builtin" ? builtinCard(layout.pageKey, block.id, block.data) : null;
@@ -649,7 +658,7 @@ export default function PageGridEditor({
       <InspectorPortal kind={blockElementKind(block)} context="page"
         name={name}
         spacingIn={looseText ? "style" : "layout"}
-        removal={{ name, onDelete: () => remove(block), disabled: lockedReason }}
+        removal={{ name, onDelete: () => remove(block), disabled: kept }}
         tabs={{
           content: builtinTitle ? <div className="layout-card-content">{builtinTitle}{content}</div> : content,
           layout: (
@@ -670,6 +679,8 @@ export default function PageGridEditor({
                 onLock={(on) => patch(block.id, { locked: on ? true : undefined })}
                 phone={!block.hidePhone}
                 onPhone={(shown) => patch(block.id, { hidePhone: shown ? undefined : true })}
+                phoneHint={block.hidePhone && !doc.blocks.some((each) => isPageCard(each) && blockShown(each) && !each.hidePhone)
+                  ? "It still shows on phones while no other card on the page does." : undefined}
               />
               {/* can people collapse the card, and how it starts (not text; a Note can; At a glance never folds). */}
               {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
@@ -713,9 +724,9 @@ export default function PageGridEditor({
                     }
                   : undefined
               }
-              hideDisabled={lockedReason}
+              hideDisabled={kept}
               onDelete={() => remove(block)}
-              deleteDisabled={lockedReason}
+              deleteDisabled={kept}
               extra={
                 // Only on a record's page.
                 conditionSource && (
@@ -840,7 +851,8 @@ export default function PageGridEditor({
         setHidden: (id) => {
           const block = doc.blocks.find((b) => b.id === id);
           if (!block) return;
-          if (block.locked) return say(`${blockName(block, builtins)} is locked. Unlock it first.`, true);
+          const why = keepReason(block);
+          if (why) return say(why, true);
           if (block.kind !== "builtin") return say("Only the page's own cards can be hidden; delete this one instead.", true);
           patch(id, { hidden: true });
           say(`${blockName(block, builtins)} is hidden. Show it from the Deleted panel.`);
@@ -1021,8 +1033,8 @@ export default function PageGridEditor({
                   actions={actionsFor(block, name, item)}
                   extra={
                     <>
-                      {block.locked ? (
-                        <button type="button" className="layout-delete" aria-label={`Delete ${name}`} title={`${name} is locked. Unlock it first.`} disabled>
+                      {keepReason(block) ? (
+                        <button type="button" className="layout-delete" aria-label={`Delete ${name}`} title={keepReason(block)} disabled>
                           Delete
                         </button>
                       ) : (

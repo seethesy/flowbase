@@ -121,3 +121,16 @@ it("saves over a stored layout without tables or field boxes, and logs what was 
   const [audit] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "ui_layout"));
   expect(audit.changes.lifecycle.after).toEqual([{ key: "block/email-settings", action: "delete" }, { key: "block/sounds", action: "restore" }]);
 });
+
+it("a stored layout no version can be read from counts as none, and the next save replaces it", async () => {
+  const malformed = [null, [], {}, { version: 8, blocks: [], tables: {}, fieldBoxes: {} }, { ...emptyLayout(), blocks: [null] }];
+  for (const stored of malformed) {
+    // A JSON null, not an SQL one.
+    await db.execute(sql`insert into ui_layout (page_key, layout) values ('leads.detail', ${JSON.stringify(stored)}::text::jsonb)`);
+    expect(await getLayout(db, "leads.detail")).toBeNull();
+    expect(await listLayouts(db)).toEqual([]);
+    expect((await saveLayout(db, admin, "leads.detail", layout))?.layout).toEqual(layout);
+    expect((await getLayout(db, "leads.detail"))?.layout).toEqual(layout);
+    await resetLayout(db, admin, "leads.detail");
+  }
+});

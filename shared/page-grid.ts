@@ -208,6 +208,14 @@ const gone = (block: GridItem) => Boolean(block.deleted || block.removed);
 // Shown on the grid: not deleted, removed or hidden. Hidden and deleted blocks
 // keep their last placement only as a restore hint.
 export const blockShown = (block: GridItem) => !gone(block) && !(block.kind === "builtin" && block.hidden);
+// A page's cards are its own and the Admin's organizers; a loose Divider is none.
+export const isPageCard = (block: LayoutBlock) => !(block.kind === "text" && block.variant === "divider");
+// The layout hides or deleted every card, though the code has something to show
+// here (`rendered`, the built-ins it drew this time). A shown card the code
+// didn't draw (still loading, another tab), or the viewer may not see, is no
+// layout fault, so such a page isn't one with every card hidden.
+export const allCardsHidden = (blocks: readonly LayoutBlock[], rendered: { has: (id: string) => boolean }) =>
+  !blocks.some((block) => isPageCard(block) && blockShown(block)) && blocks.some((block) => block.kind === "builtin" && rendered.has(block.id));
 
 // ---- Validation (schema and server) ---------------------------------------------
 
@@ -395,11 +403,10 @@ const replaceRow = (doc: LayoutDoc, y: number, row: GridRow, blocks: LayoutBlock
 // of columns, the lowest row with two or more (cells or merged areas). A stack
 // there gets a sub-row as tall as the block's code height; an empty cell takes
 // the block; a cell holding one element becomes a stack of that element, at
-// the cell's height, and the new block under it. "full" when that stack has
-// no room for another sub-row; null when there is no such column (no row of
-// columns, or its right-most cell is merged across rows), so the block takes a
-// new full-width row at the bottom.
-function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): LayoutDoc | "full" | null {
+// the cell's height, and the new block under it. Null when there is no such
+// column (no row of columns, its right-most cell merged across rows, or a stack
+// with no room for another sub-row), so the block takes a full-width row.
+function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): LayoutDoc | null {
   let y = doc.grid.rows.length - 1;
   while (y >= 0 && rowSpans(doc.grid.rows[y]).length < 2) y--;
   if (y < 0) return null;
@@ -407,7 +414,7 @@ function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): La
   const right = rowSpans(row).at(-1)!;
   const stack = row.stacks.find((each) => each.x === right.x);
   if (stack) {
-    if (stack.rows.length >= MAX_GRID_ROWS) return "full";
+    if (stack.rows.length >= MAX_GRID_ROWS) return null;
     const stacks = row.stacks.map((each) => (each === stack ? { ...each, rows: [...each.rows, newLine([SHARE_TOTAL], height)] } : each));
     return replaceRow(doc, y, { ...row, stacks }, [...doc.blocks, { ...fresh, y, x: 0, w: 1, at: stack.x, sub: stack.rows.length }]);
   }
@@ -422,12 +429,26 @@ function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): La
   return replaceRow(doc, y, { ...row, stacks: [...row.stacks, stacked].sort((a, b) => a.x - b.x) }, [...blocks, place(fresh, { y, at: right.x, sub: 1, x: 0, w: 1 })]);
 }
 
+// A new built-in in a full-width row of its own: a new one at the bottom, or,
+// at the row limit, the first row that holds nothing. Hidden only when every one
+// of those rows holds a card, so the page is never left empty by it.
+function joinOwnRow(doc: LayoutDoc, fresh: LayoutBlock, height: number): LayoutDoc {
+  const { rows } = doc.grid;
+  const own = newRow([SHARE_TOTAL], height);
+  if (rows.length < MAX_GRID_ROWS) return { ...doc, grid: { rows: [...rows, own] }, blocks: [...doc.blocks, { ...fresh, y: rows.length }] };
+  const empty = emptyRows(doc.grid, doc.blocks);
+  const y = rows.findIndex((row, index) => empty.has(index) && !row.downs?.length && !coveredSpans(doc.grid, index).length);
+  if (y < 0) return { ...doc, blocks: [...doc.blocks, { ...fresh, y: rows.length - 1, hidden: true } as LayoutBlock] };
+  return replaceRow(doc, y, own, [...doc.blocks, { ...fresh, y }]);
+}
+
 // A saved document against the built-ins the code has now. A
-// built-in added since the save (or rendered only after edit mode started)
-// joins at the foot of the right-most column of the main row of columns
-// (joinRightColumn), as tall as its code height, or, with no row of columns,
-// in a new full-width row at the bottom; several join in code order. Nothing
-// placed moves or changes size. At the row limit it joins hidden. With
+// built-in the document lacks (added since the save, or rendered only after edit
+// mode started) joins at the foot of the right-most column of the main row of
+// columns (joinRightColumn), as tall as its code height, or in a full-width row
+// of its own (joinOwnRow), as every one does when the document shows nothing
+// yet, whatever columns it was left with; several join in code order. Nothing
+// placed moves or changes size. With
 // `codeIds`, built-ins the code dropped leave their cell empty; without it
 // they stay (absent blocks).
 export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: readonly string[]): LayoutDoc {
@@ -436,13 +457,11 @@ export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: 
   let next: LayoutDoc = codeIds
     ? { ...doc, blocks: doc.blocks.filter((block) => block.kind !== "builtin" || codeIds.includes(block.id)) }
     : doc;
+  const bare = !next.blocks.some(blockShown);
   for (const block of builtins) {
     if (next.blocks.some((b) => b.kind === "builtin" && b.id === block.id)) continue;
     const fresh: LayoutBlock = { kind: "builtin", id: block.id, x: 0, y: 0, w: 1, h: 1 };
-    const joined = next.grid.rows.length >= MAX_GRID_ROWS ? "full" : joinRightColumn(next, fresh, codeRow(block.h));
-    if (joined === "full") next = { ...next, blocks: [...next.blocks, { ...fresh, y: next.grid.rows.length - 1, hidden: true }] };
-    else if (joined) next = joined;
-    else next = { ...next, grid: { rows: [...next.grid.rows, newRow([SHARE_TOTAL], codeRow(block.h))] }, blocks: [...next.blocks, { ...fresh, y: next.grid.rows.length }] };
+    next = (bare ? null : joinRightColumn(next, fresh, codeRow(block.h))) ?? joinOwnRow(next, fresh, codeRow(block.h));
   }
   return next;
 }
