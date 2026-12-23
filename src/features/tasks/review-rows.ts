@@ -3,9 +3,10 @@ import { utcToBusinessTime } from "../../../shared/time";
 import { taskifyText } from "./taskify-split";
 
 // The rules of the task review list: New task's Add Many, Generate tasks and
-// Taskify all show rows of tasks under one For All Rows strip. A row follows the strip's Due and Assignee until it is given its own;
-// a value given to a row stays when the strip changes later. Kept apart from
-// the screen so the rules are tested on their own.
+// Taskify all show rows of tasks under one For All Rows strip. A row follows
+// the strip's Due and Assignee until it is given its own; a value given to a
+// row stays when the strip changes later. Kept apart from the screen so the
+// rules are tested on their own.
 
 // A due date with an optional time (null: no due date).
 export type ReviewDue = { date: string; time: string | null } | null;

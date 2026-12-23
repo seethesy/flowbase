@@ -186,8 +186,9 @@ export function NewTaskDrawer({
     onCreated();
     onClose();
   };
+  // Add Many's rows are asked about from either tab.
   const cancel = async () => {
-    if (!many || await review.mayDiscard()) onClose();
+    if (await review.mayDiscard()) onClose();
   };
   const managedByYou = selectedManagers.length === 1 && selectedManagers[0] === actor.userId;
   const nameOf: Record<Required, string> = { title: "Title", managers: "Manager" };
