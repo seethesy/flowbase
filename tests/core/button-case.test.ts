@@ -16,8 +16,8 @@ const defaults = (text: string) =>
 const all = sources("src/features").flatMap((file) => defaults(readFileSync(file, "utf8")).map((entry) => ({ ...entry, file })));
 
 // Named like titles: New task's two tabs, Add One and Add Many, and the lead
-// page's own buttons.
-const titled = new Set(["task-lists.new-task-drawer.add-one", "task-lists.new-task-drawer.add-many", "lead-detail.proposal.create"]);
+// page's own buttons (Create Proposal, a proposal row's trash can).
+const titled = new Set(["task-lists.new-task-drawer.add-one", "task-lists.new-task-drawer.add-many", "lead-detail.proposal.create", "proposals.delete.icon"]);
 
 it("no action label has a capitalised second word", () => {
   const verbs = /^(New|Add|Upload|Open|Save|Create|Edit|Delete|Remove|Export|Import|Send|Mark|Already) [A-Z][a-z]/;

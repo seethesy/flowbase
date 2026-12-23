@@ -7,8 +7,8 @@ import "./active-proposal.css";
 
 // Each event has one Active proposal, the one that drives its
 // status, its Event details Proposal button and its BEO. It wears a green
-// "Active" pill; the event's other proposals offer "Make active" in their row
-// actions and on their proposal page.
+// "Active" pill; the lead's other proposals offer "Make Active" in their row
+// and on their proposal page.
 // The proposal page's header says "Active proposal".
 export function ActiveProposalBadge({ header = false }: { header?: boolean }) {
   return header
@@ -42,7 +42,7 @@ export function MakeActiveButton({ proposal, onChanged, header = false }: {
     <Button variant="outline" disabled={busy}
       className={header ? "proposal-make-active proposal-make-active--header" : "proposal-make-active"}
       aria-label={`Make ${proposal.title} the active proposal`} onClick={() => void activate()}>
-      <T id="proposals.active.make-active">Make active</T>
+      <T id="proposals.active.make-active">Make Active</T>
     </Button>
     <ErrorText message={error} />
   </span>;

@@ -136,7 +136,7 @@ test("an event made from a lead shows a Lead card with Open lead, and none of th
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
 });
 
-test("the lead's proposal shows read-only on the event, and Open proposal opens it from the lead", async ({ page }) => {
+test("the lead's proposal shows read-only on the event, and its row opens it", async ({ page }) => {
   const proposalId = "f0000000-0000-4000-8000-000000000899";
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
@@ -149,8 +149,9 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   await expect(proposals.locator(".proposal-row .status-pill:not(.proposal-active)")).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
-  await proposals.getByRole("link", { name: "Open proposal" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}/edit`));
+  await expect(proposals.getByRole("link", { name: "Open proposal" })).toHaveCount(0);
+  await proposals.getByRole("button", { name: "Gala proposal" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
 });
 
 test("an event made without a lead has no Lead card and no Proposals card, and offers the same four statuses", async ({ page }) => {

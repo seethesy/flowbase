@@ -168,6 +168,9 @@ export const proposalSchema = z.object({
   leadStatus: pipelineStatusSchema,
   // The number of the current version; null before the first upload.
   currentVersion: z.number().nullable(),
+  // The current version's total; null while it has no prices (an uploaded file,
+  // or nothing priced yet) and while there is no version.
+  totalCents: z.number().int().nullable().default(null),
   // The current version is a generated draft with details or
   // [placeholders] still missing (grey "Unfinished").
   unfinished: z.boolean().default(false),

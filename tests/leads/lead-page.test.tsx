@@ -67,6 +67,7 @@ const proposal = (id: string, extra: Record<string, unknown> = {}) => ({
   leadStatus: "p_creation",
   active: false,
   currentVersion: null,
+  totalCents: null,
   assignedSalesperson: null,
   unfinished: false,
   canDelete: false,
@@ -298,6 +299,33 @@ it("a lead with no proposal says so, and its proposal address goes back to the l
   await waitFor(() => expect(where()).toBe(`/leads/${leadId}`));
   const card = (await screen.findByRole("heading", { name: "Proposals" })).closest("section")!;
   expect(await within(card).findByText("No proposal yet.")).toBeInTheDocument();
+});
+
+it("lists the lead's proposals: title, salesperson, Active or Make Active, Budget and the trash can, and nothing else", async () => {
+  const user = userEvent.setup();
+  const api: Api = {
+    lead: () => Response.json(lead),
+    proposals: [
+      proposal(proposalId, { title: "Stations menu", active: true, currentVersion: 3, totalCents: 1_840_000, unfinished: true, assignedSalesperson: { id: "a0000000-0000-4000-8000-000000000002", name: "Alex Chen" }, canDelete: true }),
+      proposal(olderProposalId, { title: "Buffet menu", currentVersion: 1 }),
+    ],
+  };
+  mount(api);
+  const card = (await screen.findByRole("heading", { name: "Proposals" })).closest("section")!;
+  const [active, other] = await within(card).findAllByRole("listitem");
+  expect(active.textContent).toBe("Stations menuAlex ChenActiveBudget: $18,400.00");
+  expect(other.textContent).toBe("Buffet menuUnassignedMake ActiveBudget: Not Set");
+  // The trash can has no text, and is there only for whoever may delete the proposal.
+  expect(within(active).getByRole("button", { name: "Delete Proposal" })).toHaveAttribute("title", "Delete Proposal");
+  expect(within(other).queryByRole("button", { name: "Delete Proposal" })).not.toBeInTheDocument();
+  expect(within(card).queryByRole("link", { name: /Open proposal|New from template/ })).not.toBeInTheDocument();
+  // Deleting asks first and doesn't open the proposal.
+  await user.click(within(active).getByRole("button", { name: "Delete Proposal" }));
+  expect(await screen.findByRole("dialog", { name: "Delete proposal?" })).toHaveTextContent("Stations menu");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(where()).toBe(`/leads/${leadId}`);
+  await user.click(other);
+  expect(where()).toBe(`/proposals/${olderProposalId}`);
 });
 
 it("an event address that names a lead lands on the lead's page", async () => {

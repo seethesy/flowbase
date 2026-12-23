@@ -63,7 +63,7 @@ export function LeadDetail() {
     if (inquiryId) usageStep("lead.inquiry-opened", { kind: "lead", id: inquiryId });
   }, [inquiryId]);
   const back = l?.event && can("events.read") ? (
-    <TrailBackLink fixed to={`/events/${l.event.id}`}>← {l.event.name}</TrailBackLink>
+    <TrailBackLink fixed usage="lead.open-event" to={`/events/${l.event.id}`}>← {l.event.name}</TrailBackLink>
   ) : (
     <TrailBackLink to="/leads">
       <T id="lead-detail.lead-detail.all-leads">← All leads</T>

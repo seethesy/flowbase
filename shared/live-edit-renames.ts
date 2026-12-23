@@ -196,6 +196,11 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A lead's proposal row shows no version or template button, and its card has only Create Proposal.
+      "event-proposals.event-proposals-section.open-proposal",
+      "event-proposals.proposal-row.new-from-template",
+      "event-proposals.proposal-row.no-version-yet",
+      "event-proposals.proposal-row.version",
       // The lead page's event banner and its Inquiry, Contact, Source and Salesperson cards: At a glance and Details have the facts.
       "lead-detail.event-banner.canceled",
       "event-proposals.event-proposals-section.new-proposal",

@@ -78,6 +78,10 @@ export const mayDeleteProposal = (actor: Actor, row: { assignedSalespersonId: st
   can(actor, "proposals.write") &&
   (isAdmin(actor) || (!!row.assignedSalespersonId && row.assignedSalespersonId === actor.userId));
 
+// A version's total; null while nothing on it has a price.
+const pricedTotal = (pricing: ProposalPricing | null | undefined) =>
+  pricing && (pricing.totalCents > 0 || pricing.lines.some((line) => (line.unitPriceCents ?? 0) > 0)) ? pricing.totalCents : null;
+
 async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Promise<Proposal[]> {
   if (!rows.length) return [];
   const versionIds = rows
@@ -90,7 +94,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
     ),
     versionIds.length
       ? db
-          .select({ id: proposalVersions.id, number: proposalVersions.number, draft: proposalVersions.draft })
+          .select({ id: proposalVersions.id, number: proposalVersions.number, draft: proposalVersions.draft, pricing: proposalVersions.pricing })
           .from(proposalVersions)
           .where(inArray(proposalVersions.id, versionIds))
       : Promise.resolve([]),
@@ -121,6 +125,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
     currentVersion:
       (row.currentVersionId && numberOf.get(row.currentVersionId)?.number) ||
       null,
+    totalCents: pricedTotal(numberOf.get(row.currentVersionId ?? "")?.pricing),
     // The current version is a generated draft that isn't complete.
     unfinished: (() => {
       const draft = row.currentVersionId ? numberOf.get(row.currentVersionId)?.draft : null;
@@ -148,6 +153,8 @@ async function proposalSnapshot(db: DbLike, id: string) {
   delete snapshot.leadStatus;
   delete snapshot.assignedSalesperson;
   delete snapshot.canDelete;
+  // Its version's, which has a history of its own.
+  delete snapshot.totalCents;
   return snapshot;
 }
 

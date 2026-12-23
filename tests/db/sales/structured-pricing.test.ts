@@ -10,7 +10,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { LinkedInventory } from "../../../shared/linked-inventory";
-import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
+import { DOCX_TYPE, PDF_TYPE, type Proposal, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
 import type { RentalLine, StructuredCatalog, StructuredContext } from "../../../shared/structured-document";
 import { insertItems } from "../../fixtures/inventory-tables";
 
@@ -123,6 +123,14 @@ describe("structured proposal priced sections", () => {
     const next = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
     expect(next.document.catering.perGuestCents).toBe(4_500);
     expect(next.document.rentals).toHaveLength(5);
+
+    // The lead's list names each proposal's own total, and none for one with no prices.
+    const unpriced = await send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Second menu" }, 201);
+    const listed = await send<Proposal[]>("GET", `/api/proposals?eventId=${event.id}`);
+    expect(listed.map((each) => [each.title, each.totalCents])).toEqual([["Gala dinner", version.pricing!.totalCents], ["Second menu", null]]);
+    const empty = await send<StructuredContext>("POST", `/api/proposals/${unpriced.id}/structured/new`, {});
+    await saveVersion(unpriced.id, { ...empty.document, values: empty.values, rentals: [], catering: { perGuestCents: null, menuItems: [], customItems: [] }, drinks: [], staffing: [], fees: [] });
+    expect((await send<Proposal>("GET", `/api/proposals/${unpriced.id}`)).totalCents).toBeNull();
   });
 
   it("refuses a Rentals line that isn't a live rental item, or one listed twice", async () => {

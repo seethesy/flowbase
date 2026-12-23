@@ -7,7 +7,7 @@ import { createProposal } from "../create-proposal";
 // As the seeded Admin on the real Worker and database: a PDF proposal
 // uploaded from Documents is a real proposal, listed in Sales › Proposals and in
 // Documents, opening its proposal page from both; an event with two
-// proposals shows no warning and one Active proposal, and Make active
+// proposals shows no warning and one Active proposal, and Make Active
 // moves the mark.
 
 const pdf = { name: "Gala menu.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") };
@@ -58,7 +58,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await expect(table.getByRole("row", { name: "Open Buffet option", exact: true }).getByText("Active", { exact: true })).toBeVisible();
   await expect(listed.getByText("Active", { exact: true })).toHaveCount(0);
 
-  // Make active on the proposal page moves the mark back.
+  // Make Active on the proposal page moves the mark back.
   await page.goto(firstUrl);
   await page.getByRole("button", { name: "Make Gala menu the active proposal" }).click();
   await expect(page.getByRole("button", { name: "Make Gala menu the active proposal" })).toHaveCount(0);

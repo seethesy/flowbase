@@ -30,7 +30,7 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
   // The row's Delete is outlined red (red text and border, no fill).
   await expect(table.getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
+  await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Proposal" })).toHaveClass(/btn-danger-ghost/);
   await page.goto("/#/proposals");
   await table.getByRole("button", { name: "Delete Gala proposal" }).click();
   await expect(page.getByText('"Gala proposal" and all its versions will be deleted.', { exact: false })).toBeVisible();

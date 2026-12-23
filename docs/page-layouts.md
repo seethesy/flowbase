@@ -1259,8 +1259,8 @@ Each page grid registers its `PageTools` (nested grids too).
   `.badge` or a card. Inputs are 12 px with 7 px corners.
 - **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
-  a list row (a proposal row) wraps its pills, amount and actions onto a
-  second line; a wide table scrolls inside its card (`.table-scroll`).
+  a list row wraps its pills, amount and actions onto a second line (a
+  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`).
 - **Field labels and values**: every field label (field boxes,
   At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,

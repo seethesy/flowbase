@@ -1230,7 +1230,6 @@
       "count"
     ],
     "event-proposals.event-proposals-section.no-proposals-yet": [],
-    "event-proposals.event-proposals-section.open-proposal": [],
     "event-proposals.event-proposals-section.open-sent": [
       "stamp"
     ],
@@ -1258,12 +1257,11 @@
     "event-proposals.proposal-form.hint": [],
     "event-proposals.proposal-form.save-proposal": [],
     "event-proposals.proposal-form.title": [],
-    "event-proposals.proposal-row.new-from-template": [],
-    "event-proposals.proposal-row.no-version-yet": [],
-    "event-proposals.proposal-row.unfinished": [],
-    "event-proposals.proposal-row.version": [
-      "currentVersion"
+    "event-proposals.proposal-row.budget": [
+      "amount"
     ],
+    "event-proposals.proposal-row.budget-not-set": [],
+    "event-proposals.proposal-row.unfinished": [],
     "event-proposals.sign-addendum.record-signed": [],
     "event-staff.shift-form.cancel": [],
     "event-staff.shift-form.date": [],
@@ -3656,6 +3654,7 @@
     ],
     "proposals.delete.button": [],
     "proposals.delete.confirm": [],
+    "proposals.delete.icon": [],
     "proposals.delete.title": [],
     "proposals.library.actions": [],
     "proposals.library.all-statuses": [],

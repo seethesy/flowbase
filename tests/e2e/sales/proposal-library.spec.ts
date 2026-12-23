@@ -200,7 +200,7 @@ test("opens the proposal page from anywhere on a row or card, never downloading"
 });
 
 // An event with two proposals shows no warning; one is marked Active
-// and the other offers Make active. A generated draft with details
+// and the other offers Make Active. A generated draft with details
 // missing is tagged "Unfinished".
 test("marks the Active proposal of an event with two and tags an unfinished generated draft", async ({ page }) => {
   await seedLibrary();
@@ -226,7 +226,7 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   await expect(first.getByText("Active", { exact: true })).toHaveCSS("background-color", "rgb(220, 252, 231)");
   await expect(other.getByText("Active", { exact: true })).toHaveCount(0);
   await expect(first.getByRole("button", { name: /Make .* the active proposal/ })).toHaveCount(0);
-  // Make active moves the mark, without opening the proposal.
+  // Make Active moves the mark, without opening the proposal.
   await other.getByRole("button", { name: "Make Brunch second proposal the active proposal" }).click();
   await expect(other.getByText("Active", { exact: true })).toBeVisible();
   await expect(first.getByText("Active", { exact: true })).toHaveCount(0);
@@ -235,9 +235,13 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   const draft = table.getByRole("row", { name: /Brunch second proposal/ });
   await expect(draft.getByText("Unfinished", { exact: true })).toHaveCSS("background-color", "rgb(231, 231, 234)");
   await expect(table.getByRole("row", { name: /Gala proposal/ }).getByText("Unfinished", { exact: true })).toHaveCount(0);
-  // The event page shows the same grey tag on the proposal.
+  // Its own page wears the same tag; a row of its lead's or event's card doesn't.
+  await page.goto(`/#/proposals/${second.proposal}`);
+  await expect(page.locator('[data-page-header="proposals.detail"]').getByText("Unfinished", { exact: true })).toBeVisible();
   await page.goto(`/#/events/${brunch.event}`);
-  await expect(page.locator(".proposal-row", { hasText: "Brunch second proposal" }).getByText("Unfinished", { exact: true })).toBeVisible();
+  const listed = page.locator(".proposal-row", { hasText: "Brunch second proposal" });
+  await expect(listed).toBeVisible();
+  await expect(listed.getByText("Unfinished", { exact: true })).toHaveCount(0);
   await page.goto("/#/proposals");
   // The list/grid toggle keeps both.
   await page.getByRole("radio", { name: "Grid" }).click();

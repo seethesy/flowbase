@@ -57,7 +57,7 @@ const withLead = (status: FlowEvent["status"], leadStatus: NonNullable<FlowEvent
 });
 const proposal = {
   id: proposalId, leadId, eventId, clientId: null, title: "Gala proposal", leadStatus: "negotiation", active: true,
-  currentVersion: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
+  currentVersion: null, totalCents: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 
 function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[] } = {}) {
@@ -104,13 +104,14 @@ it("shows one Lead card with Open lead on an event made from a lead, and none of
   expect(within(card).getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/leads/${leadId}`);
   for (const name of ["Inquiry", "Contact", "Source", "Lead contact", "Lead source", "Possible duplicates"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
-  // The lead's proposal, read-only: it opens from the lead.
+  // The lead's proposal, read-only.
   const proposals = (await screen.findByRole("heading", { name: "Proposals" })).closest("section")!;
   expect(await within(proposals).findByText("Gala proposal")).toBeInTheDocument();
-  expect(within(proposals).getByRole("link", { name: "Open proposal" })).toHaveAttribute("href", `/leads/${leadId}/proposal`);
-  for (const name of ["New proposal", "Delete", "Make active"])
-    expect(within(proposals).queryByRole("button", { name: new RegExp(name) })).not.toBeInTheDocument();
-  expect(within(proposals).queryByRole("link", { name: /New from template/ })).not.toBeInTheDocument();
+  expect(within(proposals).getByText("Budget: Not Set")).toBeInTheDocument();
+  // The row's title is its only button.
+  const row = within(within(proposals).getByRole("listitem", { name: "Gala proposal" }));
+  expect(row.getAllByRole("button").map((button) => button.textContent)).toEqual(["Gala proposal"]);
+  expect(within(proposals).queryByRole("link", { name: /Open proposal|New from template/ })).not.toBeInTheDocument();
 });
 
 it("shows no Lead card and no Proposals card on an event made without a lead", async () => {
