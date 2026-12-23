@@ -4,17 +4,18 @@ import { expectNoCrowding } from "../no-crowding";
 
 // Company settings sub-tabs on the real Worker and database.
 
-// The Navigation matrix fits 1280px, Marketing column included.
-test("the Navigation matrix shows the Marketing column at 1280px", async ({ page }) => {
+// The Navigation matrix fits 1280px, its last column included.
+test("the Navigation matrix shows every role's column at 1280px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/staff?tab=navigation");
   const grid = page.getByRole("table", { name: "Navigation by role" });
   await expect(grid).toBeVisible();
-  await expect(grid.getByRole("columnheader", { name: "Marketing", exact: true })).toBeInViewport({ ratio: 1 });
+  for (const name of ["Marketing", "Software Engineer"])
+    await expect(grid.getByRole("columnheader", { name, exact: true })).toBeInViewport({ ratio: 1 });
   const scroll = grid.locator("xpath=..");
   expect(await scroll.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
   await startEditing(page);
-  await expect(grid.getByRole("columnheader", { name: "Marketing", exact: true })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "Software Engineer", exact: true })).toBeVisible();
   await expectNoCrowding(grid.locator("thead tr"));
   await cancelEditing(page);
 });

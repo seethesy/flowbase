@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { backupMissed, jobsHealth, BACKUP_MISSED_MS, CRON_STALLED_MS } from "../../shared/system-health";
 import { createApp } from "../../worker/app";
-import { roleSchema } from "../../shared/access";
+import { isAdminRole, roleSchema } from "../../shared/access";
 const now = new Date("2026-12-08T12:00:00Z");
 it("uses strict 15-minute and 36-hour boundaries, including missing reports", () => {
   expect(jobsHealth(null, now)).toBe("stalled");
@@ -16,7 +16,7 @@ it.each(["ok", "stalled"] as const)("public health exposes only the jobs state (
   const response = await app.request("/api/health");
   expect(await response.json()).toEqual({ ok: true, version: expect.any(String), database: "reachable", jobs });
 });
-it.each(roleSchema.options.filter((role) => role !== "admin"))("refuses system status for %s", async (role) => {
+it.each(roleSchema.options.filter((role) => !isAdminRole(role)))("refuses system status for %s", async (role) => {
   const withDb = vi.fn();
   const app = createApp({ withDb, resolveActor: async () => ({ userId: crypto.randomUUID(), role, employmentType: "full_time" }) });
   expect((await app.request("/api/admin/system-status")).status).toBe(403);

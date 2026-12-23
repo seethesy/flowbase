@@ -1,5 +1,9 @@
-import { test, databaseTest, expect, mockBrowserAuth } from "../auth-fixture";
+import type { Locator } from "@playwright/test";
+import { test, databaseTest, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { choose } from "../dropdown";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { openAs, personOf } from "../notes-card";
 import { seedUsers } from "../../../worker/db/seed";
 
 // Roles & permissions, cards on Company settings › Staff's
@@ -129,4 +133,66 @@ test("an Admin creates, renames, assigns, removes and restores a role", async ({
   await archivedRole.getByRole("button", { name: "Restore role" }).click();
   await page.goto(rolesTab);
   await expect(page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /Event Lead/ })).toBeVisible();
+});
+
+// Only a Software Engineer gives and takes the Software Engineer role; an Admin
+// sees who has it, and nothing on those people's rows gives or takes access.
+const staffAccess = (page: Page) => page.locator("section.panel", { hasText: "Staff access" });
+async function accessRow(page: Page, name: string) {
+  await page.goto("/#/company-settings/staff");
+  await staffAccess(page).getByRole("textbox", { name: "Search", exact: true }).fill(name);
+  const row = staffAccess(page).getByRole("row").filter({ hasText: name });
+  await expect(row).toBeVisible();
+  return row;
+}
+const roleOptions = async (page: Page, picker: Locator) => {
+  await picker.click();
+  const names = await page.getByRole("listbox").last().getByRole("option").allTextContents();
+  await page.keyboard.press("Escape");
+  return names;
+};
+
+test("an Admin sees who is a Software Engineer and can't give, take or change it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const engineer = personOf("software_engineer");
+  const row = await accessRow(page, engineer.name);
+  await expect(row).toContainText("Software Engineer");
+  await expect(row.getByRole("combobox")).toHaveCount(0);
+  await expect(row.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
+  const other = await accessRow(page, staff.name);
+  expect(await roleOptions(page, other.getByRole("combobox", { name: `Role for ${staff.name}` }))).not.toContain("Software Engineer");
+  const invite = page.locator("section.panel", { hasText: "Invite a user" });
+  expect(await roleOptions(page, invite.getByRole("combobox", { name: "Role" }))).not.toContain("Software Engineer");
+  await startEditing(page);
+  await expectNoCrowding(staffAccess(page).locator(".filter-row").first());
+  await cancelEditing(page);
+
+  // Built in, locked to Write, and nothing on it to rename or remove.
+  await page.goto(rolesTab);
+  const role = page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /^Software Engineer Built-in/ });
+  await expect(role).toBeVisible();
+  await expect(role.getByRole("button")).toHaveCount(0);
+  await expect(page.getByLabel("Inventory and Bar for Software Engineer: Write, locked")).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(role);
+  await cancelEditing(page);
+});
+
+databaseTest("a Software Engineer gives the role to someone and takes it back", async ({ browser }) => {
+  const page = await openAs(browser, "software_engineer");
+  try {
+    const picker = (await accessRow(page, staff.name)).getByRole("combobox", { name: `Role for ${staff.name}` });
+    await choose(picker, { label: "Software Engineer" });
+    await expect(picker).toContainText("Software Engineer");
+    await page.reload();
+    const again = (await accessRow(page, staff.name)).getByRole("combobox", { name: `Role for ${staff.name}` });
+    await expect(again).toContainText("Software Engineer");
+    await choose(again, { label: "Staff" });
+    await expect(again).toHaveText("Staff");
+    // They do what an Admin does: the permissions cards are theirs to change.
+    await page.goto(rolesTab);
+    await expect(page.getByLabel("Inventory and Bar for Staff", { exact: true })).toBeEnabled();
+  } finally {
+    await page.context().close();
+  }
 });

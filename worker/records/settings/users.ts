@@ -15,6 +15,7 @@ import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { writeAudit } from "../../audit/log";
+import { assertMayChangeAccount, assertMayGiveRole, assertMayTakeRole } from "./engineer-role";
 
 export const toUser = (row: typeof users.$inferSelect) =>
   userSchema.parse({
@@ -30,6 +31,7 @@ export const listUsers = async (db: Db) =>
 export async function inviteUser(db: Db, actor: Actor, input: InviteInput) {
   // Only a stored, active role can be given.
   if (!activeRoleKeys().includes(input.role)) throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
+  assertMayGiveRole(actor, input.role);
   // Only revoked invitations may be reissued. Preserve their stable staff id.
   return db.transaction(async (tx) => {
     const existsError = () =>
@@ -88,6 +90,8 @@ export async function changeUser(
         "INVALID_USER_STATE",
         "This action isn't available for this user's current status.",
       );
+    if (action === "deactivate" || action === "revoke") await assertMayTakeRole(tx, actor, row);
+    if (action === "reactivate") assertMayChangeAccount(actor, row);
     if (id === actor.userId && action === "deactivate")
       throw new ApiError(
         409,
@@ -111,6 +115,8 @@ export async function changeUserEmail(db: Db, actor: Actor, id: string, email: s
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(users).where(eq(users.id, id)).for("update");
     if (!row || !row.hasAccount || row.archivedAt || row.status === "revoked") throw notFound("User");
+    // Until the first sign-in, whoever holds the address gets the account's role.
+    if (!row.authId) assertMayChangeAccount(actor, row);
     const [taken] = await tx.select({ id: users.id }).from(users)
       .where(and(sql`lower(${users.email}) = ${email.toLowerCase()}`, isNull(users.archivedAt)));
     if (taken && taken.id !== id) throw new ApiError(409, "USER_EXISTS", "This email already belongs to another user.");

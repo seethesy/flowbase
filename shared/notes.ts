@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { JSONContent } from "@tiptap/core";
-import { roleKeyOf, roleKeySchema, type Actor } from "./access";
+import { isAdminRole, roleKeyOf, roleKeySchema, type Actor } from "./access";
 import { isRichTextEmpty } from "./rich-text-plain";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
@@ -55,12 +55,12 @@ export type NoteEditRoles = z.infer<typeof noteEditRolesSchema>;
 // Who may change a doc: Admin always, else a role in its edit roles (null:
 // every role). The Worker checks it on every write.
 export const mayEditNote = (actor: Actor, editRoles: string[] | null) =>
-  actor.role === "admin" || editRoles === null || editRoles.includes(roleKeyOf(actor));
+  isAdminRole(actor.role) || editRoles === null || editRoles.includes(roleKeyOf(actor));
 
 // Who may edit a new notes doc: Admin, Technical and Sales
 // Manager. Only an Admin changes a doc's edit roles, in live edit.
 export const defaultNoteEditRoles = ["admin", "technical", "sales_manager"];
-export const mayChangeNoteAccess = (actor: Actor) => actor.role === "admin";
+export const mayChangeNoteAccess = (actor: Actor) => isAdminRole(actor.role);
 
 export const noteTitleSchema = text(200).min(1, "Enter a title.");
 

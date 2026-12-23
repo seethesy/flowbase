@@ -1,6 +1,7 @@
 import { connectionStatuses } from "../../../shared/connections";
 import { readConnectionActivity } from "./connections";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { adminRoles } from "../../../shared/access";
 import type { Db, DbLike } from "../../db/client";
 import type { Bindings } from "../../bindings";
 import { backupRuns, jobs, notifications, systemHealth, users } from "../../db/schema";
@@ -45,7 +46,7 @@ export async function scanSystemHealth(db: Db, now = new Date()) {
     for (const state of states) if (state.active && !problems.has(state.key))
       await tx.update(systemHealth).set({ active: false }).where(eq(systemHealth.id, state.id));
     const admins = await tx.select({ id: users.id }).from(users)
-      .where(and(eq(users.role, "admin"), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
+      .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
     for (const [key, problem] of problems) {
       const old = states.find((state) => state.key === key);
       if (old?.active) continue;

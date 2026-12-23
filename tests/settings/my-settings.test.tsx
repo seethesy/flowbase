@@ -80,7 +80,7 @@ describe("Company settings", () => {
     ["/settings?view=records&card=locations", "/company-settings/inventory", "Inventory page"],
     ["/settings?view=analytics", "/company-settings/analytics", "App analytics page"],
   ])("the old address %s opens %s", (from, to, page) => {
-    open(from, "admin");
+    open(from, "software_engineer");
     expect(address()).toBe(to);
     expect(screen.getByText(page)).toBeTruthy();
   });

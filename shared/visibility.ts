@@ -1,4 +1,4 @@
-import type { Actor } from "./access";
+import { adminRoles, isAdminRole, type Actor } from "./access";
 import { can, clientScope, leadScope } from "./policy";
 
 // Contact details and costs follow the Roles & permissions areas of
@@ -35,7 +35,8 @@ const fieldRules: Record<
   lead_contact: (actor) => leadScope(actor) !== "none",
   internal_cost: seesCosts,
   financials: (actor, context) =>
-    ["admin", "technical", "sales_manager"].includes(actor.role) ||
+    isAdminRole(actor.role) ||
+    ["technical", "sales_manager"].includes(actor.role) ||
     (actor.role === "salesperson" &&
       (context.assignedSalespersonId === actor.userId ||
         (context.salespersonIds ?? []).includes(actor.userId))),
@@ -74,7 +75,7 @@ export const canSeePayments = (
 // Everyone else keeps My schedule. A custom role acts as its based-on role.
 // It lives here, not with the schedule schemas, because the sidebar reads it
 // on first load.
-export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
+export const SCHEDULE_EDITOR_ROLES = [...adminRoles, "sales_manager"] as const;
 export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
   actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Button } from "../../components/ui/button";
-import { activeRoleKeys } from "../../../shared/access";
+import { activeRoleKeys, followsAdmin, rolesInclude } from "../../../shared/access";
 import { roleLabel } from "../../services/users";
 import { useEditor, type Inspected, type Removal } from "./editor-context";
 import { DeleteLayoutButton } from "./layout-deletion";
@@ -121,18 +121,19 @@ export function VisibleToChecks({
   onChange: (visibleTo: string[] | undefined) => void;
 }) {
   const all = activeRoleKeys();
-  const hiddenFrom = visibleTo ? all.filter((role) => !visibleTo.includes(role)) : [];
+  const current = visibleTo ? all.filter((role) => rolesInclude(visibleTo, role)) : all;
+  const hiddenFrom = all.filter((role) => !current.includes(role));
   return (
     <fieldset className="layout-color layout-visible-roles">
       <legend>Visible to</legend>
       {all.map((role) => {
-        const shown = !visibleTo || visibleTo.includes(role);
+        const locked = followsAdmin(visibleTo, role);
         return (
-          <label key={role} className="layout-visible-to">
+          <label key={role} className="layout-visible-to" title={locked ? "Sees what Admin sees" : undefined}>
             <RoundCheck
-              checked={shown}
+              checked={current.includes(role)}
+              disabled={locked}
               onChange={(event) => {
-                const current = visibleTo ?? all;
                 const next = event.target.checked ? all.filter((r) => r === role || current.includes(r)) : current.filter((r) => r !== role);
                 onChange(next.length === all.length ? undefined : next);
               }}

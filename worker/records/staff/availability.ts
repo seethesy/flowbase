@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
-import type { Actor } from "../../../shared/access";
+import { adminRoles, type Actor } from "../../../shared/access";
 import {
   dayState,
   DAY,
@@ -164,7 +164,7 @@ async function noticeConflicts(tx: DbLike, actor: Actor, userId: string, before:
   });
   if (!lines.length) return;
   const recipients = await tx.select({ id: users.id }).from(users)
-    .where(and(inArray(users.role, ["admin", "sales_manager"]), eq(users.status, "active"), isNull(users.archivedAt), ne(users.id, actor.userId)));
+    .where(and(inArray(users.role, [...adminRoles, "sales_manager"]), eq(users.status, "active"), isNull(users.archivedAt), ne(users.id, actor.userId)));
   if (!recipients.length) return;
   const { name } = await personOf(tx, userId);
   await emitDomainEvent(tx, {

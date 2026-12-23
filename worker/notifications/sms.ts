@@ -1,5 +1,6 @@
 import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../shared/settings";
+import { adminRoles } from "../../shared/access";
 import { companySettingsLink } from "../../shared/settings-tabs";
 import type { NotificationType } from "../../shared/notifications";
 import type { DbLike } from "../db/client";
@@ -68,7 +69,7 @@ export async function routeSms(
   }
   if (fallback.size) {
     const activeAdmins = await db.select({ id: users.id }).from(users)
-      .where(and(eq(users.role, "admin"), eq(users.status, "active"), isNull(users.archivedAt)));
+      .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), isNull(users.archivedAt)));
     const sourceKey = `sms-cap:${start.toISOString()}`;
     for (const admin of activeAdmins) {
       const [alert] = await db.insert(notifications).values({ userId: admin.id,

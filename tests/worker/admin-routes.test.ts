@@ -4,7 +4,7 @@ import { createApp } from "../../worker/app";
 import type { Actor, Role } from "../../shared/access";
 import type { RunWithDb } from "../../worker/hono";
 import { can } from "../../worker/policy";
-import { roleSchema } from "../../shared/access";
+import { isAdminRole, roleSchema } from "../../shared/access";
 
 const env = { ASSETS: { fetch } };
 // A Mock loses RunWithDb's generic signature, so it is cast where it is wired in.
@@ -31,7 +31,7 @@ it.each(paths)("%s %s answers 401 without a signed-in user", async (method, path
   expect((await response.json()).error.code).toBe("UNAUTHENTICATED");
   expect(withDb).not.toHaveBeenCalled();
 });
-it.each(roleSchema.options.filter((role) => role !== "admin"))(
+it.each(roleSchema.options.filter((role) => !isAdminRole(role)))(
   "limits the %s role on admin routes",
   async (role) => {
     const withDb = vi.fn<RunWithDb>().mockResolvedValue([]);

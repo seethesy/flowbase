@@ -92,11 +92,47 @@ it("hides the empty Marketing tabs for every role", async () => {
   // A later migration took Movies and Other Events off every list.
   expect(marketing).toEqual(["marketing.seo", "marketing.socials", "marketing.website"]);
   expect(Object.keys(hidden).sort()).toEqual(["admin", "event_host", "kitchen_lead", "kitchen_staff", "marketing", "part_time_staff",
-    "sales_manager", "salesperson", "staff", "technical"]);
+    "sales_manager", "salesperson", "software_engineer", "staff", "technical"]);
   // Only the Leads heading, or only Sales, was hidden: its pages are, one by one.
   expect(hidden.staff).toEqual([...marketing, ...leadsPages]);
   expect(hidden.marketing).toEqual([...marketing, ...salesPages]);
-  for (const role of ["admin", "event_host", "kitchen_staff", "salesperson"]) expect(hidden[role], role).toEqual(marketing);
+  for (const role of ["admin", "event_host", "kitchen_staff", "salesperson", "software_engineer"]) expect(hidden[role], role).toEqual(marketing);
+}, 30_000);
+
+// The Software Engineer role arrives with Admin's sidebar and calendar default.
+// A role an Admin had made under the same key keeps its people, levels and
+// sidebar under a key of its own, in the saved lists of roles too.
+it("adds Software Engineer beside a custom role that had its key, changing nobody's access", async () => {
+  const { hidden, read } = await upgradeFrom("_flow_1015_software_engineer_role", async (client) => {
+    await client`insert into roles (id, key, label, based_on, sort_order) values
+      ('0fab1015-0000-4000-8000-000000000001', 'software_engineer', 'Software engineer', 'technical', 40)`;
+    await client`insert into users (email, name, role, mobile, status) values
+      ('mine@upgrade.example', 'Synthetic Person', 'software_engineer', '2025550100', 'active'),
+      ('admin@upgrade.example', 'Synthetic Admin', 'admin', '2025550101', 'active')`;
+    await client`insert into role_permissions (role, area, level) values ('software_engineer', 'leads', 'none')`;
+    await client`insert into role_nav_hidden (role, hidden) values ('software_engineer', '["kitchen"]'::jsonb), ('admin', '["marketing.seo"]'::jsonb)
+      on conflict (role) do update set hidden = excluded.hidden`;
+    await client`insert into calendar_views (role, filter) values ('admin', '{"view":"week"}'::jsonb)`;
+    await client`insert into ui_layout (page_key, layout) values
+      ('dashboard.home', '{"version":3,"blocks":[{"id":"events","visibleTo":["admin","software_engineer"]},{"id":"tasks","visibleTo":["staff"]}]}'::jsonb)`;
+  }, async (client) => ({
+    roles: await client`select key, label, built_in, based_on, sort_order from roles where key like 'software_engineer%' order by sort_order`,
+    people: await client`select email, role from users order by email`,
+    levels: await client`select role, area, level from role_permissions where role like 'software_engineer%'`,
+    views: await client`select role, filter from calendar_views where role = 'software_engineer'`,
+    layout: await client`select layout->'blocks'->0->'visibleTo' as first, layout->'blocks'->1->'visibleTo' as second from ui_layout where page_key = 'dashboard.home'`,
+  }));
+  const own = "software_engineer_0fab1015";
+  expect(read!.roles.map((row) => ({ ...row }))).toEqual([
+    { key: own, label: "Software engineer", built_in: false, based_on: "technical", sort_order: 40 },
+    { key: "software_engineer", label: "Software Engineer", built_in: true, based_on: "admin", sort_order: 41 },
+  ]);
+  expect(read!.people.map((row) => row.role)).toEqual(["admin", own]);
+  expect(read!.levels.map((row) => ({ ...row }))).toEqual([{ role: own, area: "leads", level: "none" }]);
+  expect(hidden[own]).toEqual(["kitchen"]);
+  expect(hidden.software_engineer).toEqual(hidden.admin);
+  expect(read!.views.map((row) => ({ ...row }))).toEqual([{ role: "software_engineer", filter: { view: "week" } }]);
+  expect(read!.layout.map((row) => ({ ...row }))).toEqual([{ first: ["admin", own], second: ["staff"] }]);
 }, 30_000);
 
 // Movies and Other Events become one Events tab. Both Notes texts move

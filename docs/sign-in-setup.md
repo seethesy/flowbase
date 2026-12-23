@@ -80,6 +80,12 @@ disabled.
    then clear those shell variables. The script uses Drizzle for the data write
    and refuses if a pending/active Admin exists. It creates a pending allowlist
    entry only; sign in with Google to activate it. The script sends no email.
+
+   Give the first Software Engineer their role the same way, once their account
+   exists: set `DATABASE_URL` and `FLOWBASE_ENGINEER_EMAIL` to their account's
+   email, and run `node scripts/bootstrap-software-engineer.mjs`. It prints
+   `1 account updated`, or says no account has that address and changes nothing.
+   From then on a Software Engineer gives the role in the app; an Admin can't.
 8. Live updates (ADR-11): in Supabase **Realtime → Settings**,
    turn **Allow public access** off once migration `0142_flow_644_private_realtime`
    has run on the project. Flowbase pings the **private** broadcast

@@ -48,6 +48,9 @@ describe("navigation by role", () => {
     expect(tabBlocked(group("sales"), tab("sales", "network"), "part_time_staff")).toBeNull();
     expect(tabBlocked(group("sales"), tab("sales", "leads"), "admin")).toBeNull();
     expect(headingBlocked(group("sales"), "part_time_staff")).toBeNull();
+    // A tab that is a Software Engineer's alone isn't Admin's to show.
+    expect(tabBlocked(group("company-settings"), tab("company-settings", "app-analytics"), "admin")).toBe("This role can't open it");
+    expect(tabBlocked(group("company-settings"), tab("company-settings", "app-analytics"), "software_engineer")).toBeNull();
   });
 
   it("hides a page without a tab by its own key", () => {

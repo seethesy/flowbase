@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../worker/app";
 import type { Actor, Role } from "../../shared/access";
-import { roleSchema } from "../../shared/access";
+import { isAdminRole, roleSchema } from "../../shared/access";
 import type { RunWithDb } from "../../worker/hono";
 import { connectionSecrets, connectionStatuses, connectionsSchema, type ConnectionActivityInput } from "../../shared/connections";
 import { emailRunCounts, emailRunSummary } from "../../shared/collector";
@@ -40,7 +40,7 @@ describe("GET /api/admin/connections", () => {
     expect(body.find((connection) => connection.service === "lead-mailbox")?.last).toEqual(mailbox);
   });
 
-  it.each(roleSchema.options.filter((role) => role !== "admin"))("refuses the %s role", async (role) => {
+  it.each(roleSchema.options.filter((role) => !isAdminRole(role)))("refuses the %s role", async (role) => {
     const withDb = vi.fn();
     const app = createApp({ withDb: asDb(withDb), resolveActor: async () => actor(role) });
     const response = await app.request("/api/admin/connections", {}, { ASSETS: { fetch }, ...secrets });

@@ -15,7 +15,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { activeRoleKeys, roleKeySchema } from "../../../shared/access";
+import { activeRoleKeys, isAdminRole, mayGiveRole, roleKeySchema } from "../../../shared/access";
 
 // A stored role key, custom roles too.
 type Role = string;
@@ -100,8 +100,10 @@ const roleOf = (member: StaffMember) => (member.role ? roleLabel(member.role) : 
 // scheduled for on the staffing sheet.
 const shownPositions = (member: StaffMember) =>
   member.positions.length ? member.positions : (member.scheduledPositions ?? []);
-const assignableRoles = (adminToo: boolean) =>
-  activeRoleKeys().filter((role) => adminToo || role !== "admin");
+// Which roles someone may give: Admin only where `adminToo`, and Software
+// Engineer only if they are one.
+const assignableRoles = (giver: string | undefined, adminToo: boolean) =>
+  activeRoleKeys().filter((role) => mayGiveRole(giver, role) && (adminToo || !isAdminRole(role)));
 
 // Staffing › Staff directory: Name, Positions, Role (Admin and
 // Technical only), Phone, Email and Status. Clicking a row opens the profile.
@@ -320,7 +322,7 @@ export function StaffDirectory() {
                     value=""
                     options={[
                       { value: "", label: <T id="staff.staff-directory.change-role">Change role</T>, text: "Change role" },
-                      ...assignableRoles(manage).map((value) => ({ value, label: <RoleText role={value} />, text: roleLabel(value) })),
+                      ...assignableRoles(actor?.role, manage).map((value) => ({ value, label: <RoleText role={value} />, text: roleLabel(value) })),
                     ]}
                     onValueChange={(next) => next && void changeRoles(ids, clear, roleKeySchema.parse(next))}
                   />}
@@ -656,7 +658,7 @@ function staffInputOf(member: StaffMember, draft: Draft, manage: boolean, own: b
 // The page's inputs by field key: each shows in the box that shows
 // its field; null shows the value (not this person's to change, or calculated).
 // The name is edited in the page's title, or here where the page has none.
-function staffInputs(member: StaffMember, edit: StaffEdit, draft: Draft, { manage, own, nameInTitle }: { manage: boolean; own: boolean; nameInTitle: boolean }): Partial<Record<string, ReactNode | null>> {
+function staffInputs(member: StaffMember, edit: StaffEdit, draft: Draft, { manage, own, nameInTitle, giver }: { manage: boolean; own: boolean; nameInTitle: boolean; giver: string | undefined }): Partial<Record<string, ReactNode | null>> {
   const { set } = edit;
   const yesNo = (key: "drives" | "hasCar", label: string) => (
     <Dropdown aria-label={label} variant="field" value={yesNoValue(draft[key])} options={yesNoOptions}
@@ -671,9 +673,9 @@ function staffInputs(member: StaffMember, edit: StaffEdit, draft: Draft, { manag
       ? <input aria-label="Mobile" type="tel" value={draft.mobile} maxLength={40} onChange={(event) => set("mobile", event.target.value)}
           {...edit.field("mobile", member.hasAccount)} />
       : null,
-    role: manage && member.hasAccount && !own ? (
+    role: manage && member.hasAccount && !own && mayGiveRole(giver, member.role) ? (
       <Dropdown aria-label="Role" variant="field" value={draft.role ?? ""}
-        options={assignableRoles(true).map((role) => ({ value: role, label: roleLabel(role) }))}
+        options={assignableRoles(giver, true).map((role) => ({ value: role, label: roleLabel(role) }))}
         onValueChange={(next) => set("role", next)} />
     ) : null,
     positions: manage ? <ListCheckboxes list="staff_position" legend="Positions" values={draft.positions} onChange={(positions) => set("positions", positions)} /> : null,
@@ -741,7 +743,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
   const { draft, set } = edit;
   const permissions = usePermissions();
   const positions = useListLabels("staff_position");
-  const inputs = draft ? staffInputs(member, edit, draft, { manage, own, nameInTitle }) : {};
+  const inputs = draft ? staffInputs(member, edit, draft, { manage, own, nameInTitle, giver: permissions.actor?.role }) : {};
   // Every field box on the page (Employee profile, and any "This record" card)
   // edits the same draft.
   const editor = draft ? recordFieldEditor({ source: "staff", inputs }) : null;

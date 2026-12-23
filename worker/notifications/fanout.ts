@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { adminRoles, isAdminRole } from "../../shared/access";
 import { shiftKindLabels } from "../../shared/event-staff";
 import {
   notificationCatalog,
@@ -105,7 +106,7 @@ export async function deliver(
           inArray(users.id, [...byUser.keys()]),
           eq(users.status, "active"),
           eq(users.hasAccount, true),
-          type === "system_health" ? eq(users.role, "admin") : undefined,
+          type === "system_health" ? inArray(users.role, adminRoles) : undefined,
           isNull(users.archivedAt),
         ),
       );
@@ -417,7 +418,7 @@ export async function sendNotificationEmail(
     .where(eq(notifications.id, notificationId));
   if (!row || row.notification.emailedAt || row.notification.archivedAt) return;
   if (row.status !== "active" || row.archivedAt) return;
-  if (row.notification.type === "system_health" && row.role !== "admin") return;
+  if (row.notification.type === "system_health" && !isAdminRole(row.role)) return;
   const on = await emailOn(db, [row.notification.userId], liveType(row.notification.type));
   if (!on.size && payloadOf(job).force !== true) {
     log("notification_email_skipped", { notificationId, reason: "turned_off" });

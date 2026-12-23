@@ -104,6 +104,7 @@ it("scopes records by role", () => {
   );
   expect(scopes).toEqual({
     admin: ["all", "all", true],
+    software_engineer: ["all", "all", true],
     technical: ["all", "all", true],
     sales_manager: ["all", "all", true],
     salesperson: ["own", "own", true],

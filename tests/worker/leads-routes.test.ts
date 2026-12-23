@@ -72,6 +72,7 @@ it("scopes leads by role", () => {
   );
   expect(rows).toEqual({
     admin: ["all", true, true, true],
+    software_engineer: ["all", true, true, true],
     technical: ["all", false, true, true],
     sales_manager: ["all", false, true, true],
     salesperson: ["own", false, true, true],
@@ -205,7 +206,7 @@ it("exposes the shared pipeline moves", () => {
 it("lets only roles that sell resolve duplicates, before touching the database", async () => {
   expect(
     roleSchema.options.filter((role) => can(actor(role), "leads.merge")),
-  ).toEqual(["admin", "technical", "sales_manager", "salesperson"]);
+  ).toEqual(["admin", "technical", "sales_manager", "salesperson", "software_engineer"]);
   const { mock, withDb } = mockDb();
   const staff = createApp({ withDb, resolveActor: async () => actor("staff") });
   for (const action of ["merge", "dismiss"])
@@ -246,7 +247,7 @@ it("answers 401 on the communication log without a signed-in user, and 400 witho
 it("lets only roles that sell enter leads by hand, before touching the database", async () => {
   expect(
     roleSchema.options.filter((role) => can(actor(role), "leads.create")),
-  ).toEqual(["admin", "technical", "sales_manager", "salesperson"]);
+  ).toEqual(["admin", "technical", "sales_manager", "salesperson", "software_engineer"]);
   const { mock, withDb } = mockDb();
   const staff = createApp({ withDb, resolveActor: async () => actor("staff") });
   expect(

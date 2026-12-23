@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Dropdown } from "../components/ui/Dropdown";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../components/shared";
-import { activeRoleKeys } from "../../shared/access";
+import { activeRoleKeys, followsAdmin, isAdminRole, rolesInclude } from "../../shared/access";
 
 // Every assignable role, custom ones too, in the Admin's order.
 type Role = string;
@@ -40,7 +40,8 @@ import { RoleManager } from "./role-manager";
 // grid of areas × roles, each cell a colored pill dropdown (None / Read / Own /
 // Write), a grid for which roles see each dashboard and custom card, and one for
 // the sidebar. The three grids share one draft (PermissionsEditor, around the
-// tab's page grid) behind a sticky bar until Save; Admin's column is locked.
+// tab's page grid) behind a sticky bar until Save; Admin's and Software
+// Engineer's columns are locked.
 // Admin configuration chrome, so its wording isn't wrapped in <T> (like the
 // live-edit chrome in src/app); the card titles are.
 
@@ -90,10 +91,10 @@ const useEditor = () => {
   return editor;
 };
 
-// Only Admin edits roles and permissions.
+// Only Admin and Software Engineer edit roles and permissions.
 export function useCanEditPermissions() {
   const { can, actor } = usePermissions();
-  return actor?.role === "admin" && can("users.manage");
+  return isAdminRole(actor?.role) && can("users.manage");
 }
 
 // The permissions cards' shared draft, its messages and the Save bar. Renders
@@ -133,7 +134,8 @@ function Loaded({ children }: { children: ReactNode }) {
     cards,
     toggleCard: (id, role, shown) =>
       setCards((current) => {
-        const base = current[id] ?? activeRoleKeys();
+        const list = current[id];
+        const base = activeRoleKeys().filter((r) => !list || rolesInclude(list, r));
         const next = shown ? activeRoleKeys().filter((r) => r === role || base.includes(r)) : base.filter((r) => r !== role);
         return { ...current, [id]: next.length === activeRoleKeys().length ? undefined : next };
       }),
@@ -222,7 +224,7 @@ export function AreaPermissionsCard() {
   const { matrix, setLevel } = useEditor();
   return (
     <Section title={<T id="roles-permissions.areas.areas">Areas</T>} collapsible>
-      <LayoutRow rowKey="areas.hint"><p className="muted"><T id="roles-permissions.areas.hint">None hides the area. Read lets a role view every record. Own lets a role work only on records assigned to them. Write lets a role change every record. Admin always has Write.</T></p></LayoutRow>
+      <LayoutRow rowKey="areas.hint"><p className="muted"><T id="roles-permissions.areas.hint">None hides the area. Read lets a role view every record. Own lets a role work only on records assigned to them. Write lets a role change every record. Admin and Software Engineer always have Write.</T></p></LayoutRow>
       {!matrix ? <LoadingSkeleton /> : (
         <div className="table-scroll">
           <table className="perm-grid table-sticky-first" aria-label="Area permissions by role">
@@ -242,7 +244,7 @@ export function AreaPermissionsCard() {
                   <th scope="row">{area.label}</th>
                   {activeRoleKeys().filter((role) => matrix[role]).map((role) => (
                     <td key={role}>
-                      {role === "admin" ? (
+                      {isAdminRole(role) ? (
                         <span
                           className={pillClass("write")}
                           aria-label={`${area.label} for ${roleLabel(role)}: Write, locked`}
@@ -295,7 +297,15 @@ export function CardVisibilityCard() {
                   <th scope="row">{row.name}</th>
                   {activeRoleKeys().map((role) => (
                     <td key={role}>
-                      <Dropdown
+                      {followsAdmin(cards[row.id], role) ? (
+                        <span
+                          className={pillClass("write")}
+                          title="Sees what Admin sees"
+                          aria-label={`${row.name} for ${roleLabel(role)}: Visible, locked`}
+                        >
+                          Visible
+                        </span>
+                      ) : <Dropdown
                         variant="pill"
                         aria-label={`${row.name} for ${roleLabel(role)}`}
                         value={cardShown(cards[row.id], role) ? "visible" : "hidden"}
@@ -305,7 +315,7 @@ export function CardVisibilityCard() {
                           { value: "hidden", label: "Hidden" },
                         ]}
                         onValueChange={(next) => toggleCard(row.id, role, next === "visible")}
-                      />
+                      />}
                     </td>
                   ))}
                 </tr>
@@ -334,7 +344,7 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
     const blocked = headingOff ? `${group.name} is hidden` : tab ? tabBlocked(group, tab, role) : headingBlocked(group, role);
     const shown = !headingOff && !(hidden[role] ?? []).includes(keyOf(group, tab));
     return (
-      <span className="perm-nav-cell" title={always ? "Always shown to Admin" : (blocked ?? undefined)}>
+      <span className="perm-nav-cell" title={always ? `Always shown to ${roleLabel(role)}` : (blocked ?? undefined)}>
         <RoundCheck
           aria-label={`${name} for ${roleLabel(role)}`}
           checked={shown && !blocked}
@@ -343,7 +353,7 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
         />
         {/* the reason is the cell's tip (and read aloud), so the
             grid keeps every role's column in view at 1280px. */}
-        {(always || blocked) && <small className="sr-only">{always ? "Always shown to Admin" : blocked}</small>}
+        {(always || blocked) && <small className="sr-only">{always ? `Always shown to ${roleLabel(role)}` : blocked}</small>}
       </span>
     );
   };

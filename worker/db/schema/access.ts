@@ -11,11 +11,11 @@ import { baseColumns, oneOf, timestamptz } from "../conventions";
 // Every table: spread baseColumns() and finish with .enableRLS() (see conventions.ts).
 // CI fails if a migrated table in the public schema lacks RLS.
 
-// Roles as stored records. The nine built-in roles are seeded with
+// Roles as stored records. The ten built-in roles are seeded with
 // their keys and labels (migration); an Admin adds more. A custom role is "based
 // on" a built-in role, which supplies the behavior code still hard-wires.
-// Built-in roles can be renamed but not removed. Every table that names a
-// role refers to roles.key, so an unknown role can't be stored.
+// Software Engineer is based on Admin. Every table that names a role refers to
+// roles.key, so an unknown role can't be stored.
 export const roleRecords = pgTable(
   "roles",
   {

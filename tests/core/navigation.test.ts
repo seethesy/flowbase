@@ -56,7 +56,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     // How the business works, last.
     expect(tabs(admin, "Company settings")).toEqual([
-      "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics",
+      "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation",
     ]);
   });
 

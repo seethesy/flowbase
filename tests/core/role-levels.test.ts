@@ -37,7 +37,7 @@ describe("Part Time Staff is an ordinary role", () => {
 
   it("offers the Salespeople picker by role, not by Leads or Events level", () => {
     // Admin, Sales Manager, Salesperson and Marketing, whatever their levels.
-    for (const role of ["admin", "sales_manager", "salesperson", "marketing"] as const) expect(canBeSalesperson(role), role).toBe(true);
+    for (const role of ["admin", "software_engineer", "sales_manager", "salesperson", "marketing"] as const) expect(canBeSalesperson(role), role).toBe(true);
     for (const role of ["kitchen_staff", "staff", "part_time_staff"] as const) expect(canBeSalesperson(role), role).toBe(false);
     setPolicyMatrix(edited("part_time_staff", "events", "write", edited("part_time_staff", "leads", "write")));
     expect(canBeSalesperson("part_time_staff")).toBe(false);
@@ -51,7 +51,7 @@ describe("Part Time Staff is an ordinary role", () => {
     ]);
     expect(canBeSalesperson("owner")).toBe(true);
     expect(canBeSalesperson("line_cook")).toBe(false);
-    expect(salespersonRoleKeys()).toEqual(["admin", "sales_manager", "salesperson", "marketing", "owner"]);
+    expect(salespersonRoleKeys()).toEqual(["admin", "sales_manager", "salesperson", "marketing", "software_engineer", "owner"]);
     // A role key nobody stored is never offered.
     expect(canBeSalesperson("nobody_knows")).toBe(false);
   });

@@ -1,4 +1,5 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { adminRoles } from "../../../shared/access";
 import type { Db, DbLike } from "../../db/client";
 import { collectorRuns, collectorSites, users } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -80,7 +81,7 @@ export async function scanCollectorHealth(db: Db, now = new Date()) {
       await tx.update(collectorSites).set({ alertState: reason }).where(eq(collectorSites.id, site.id));
       if (reason === "ok") return;
       const admins = await tx.select({ id: users.id }).from(users)
-        .where(and(eq(users.role, "admin"), eq(users.status, "active"), isNull(users.archivedAt)));
+        .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), isNull(users.archivedAt)));
       if (!admins.length) return;
       await emitDomainEvent(tx, { name: "collector.failed", entityId: site.id,
         data: { recipientIds: admins.map((admin) => admin.id),
