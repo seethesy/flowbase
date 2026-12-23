@@ -196,6 +196,13 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // The Communication Log's form is always open, with kind buttons; the follow-up line names its state.
+      "communications.communication-log.cancel",
+      "communications.communication-log.follow-up-done",
+      "communications.communication-log.follow-up-open",
+      "communications.communication-log.log-a-conversation",
+      "communications.communication-log.summary",
+      "communications.communication-log.type",
       // The Create Proposal dialog has its own wording.
       "event-proposals.proposal-form.cancel",
       "event-proposals.proposal-form.files",

@@ -207,7 +207,7 @@ it("has no lead cards and no Edit on Operations, and marks the lead's conversati
     operations: true,
     communications: [entry("a0000000-0000-4000-8000-0000000000c1", "Asked about parking", true), entry("a0000000-0000-4000-8000-0000000000c2", "Confirmed load-in", false)],
   });
-  await user.click(await screen.findByRole("button", { name: "Unfold Communication log" }));
+  await user.click(await screen.findByRole("button", { name: "Unfold Communication Log" }));
   const fromLead = (await screen.findByText("Asked about parking")).closest("li")!;
   expect(within(fromLead).getByText("On lead")).toBeInTheDocument();
   expect(within(screen.getByText("Confirmed load-in").closest("li")!).queryByText("On lead")).not.toBeInTheDocument();

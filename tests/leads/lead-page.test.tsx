@@ -143,7 +143,7 @@ it("titles the page with the lead's Event Name and shows its six facts, then its
   expect(source).toHaveAttribute("target", "_blank");
   await screen.findByRole("heading", { name: "Proposals" });
   expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent).filter((text) => text !== "At a glance"))
-    .toEqual(["Notes", "Communication log", "Details", "Proposals", "History"]);
+    .toEqual(["Notes", "Communication Log", "Details", "Proposals", "History"]);
   // No event yet: the back link goes to the leads.
   expect(screen.getByRole("link", { name: "← All leads" })).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "pitching");

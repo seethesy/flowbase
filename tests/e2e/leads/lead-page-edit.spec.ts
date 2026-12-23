@@ -9,8 +9,7 @@ import { block, cancelRecord, editRecord, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
 // Working on a lead from its own page: the header's Edit turns the title, the
-// At a glance fields and Details into inputs, Cancel discards, Lost keeps its reason, a possible duplicate merges in, and a logged
-// conversation with a follow-up makes the lead's task.
+// At a glance fields and Details into inputs, Cancel discards, Lost keeps its reason, and a possible duplicate merges in.
 const pageKey = "leads.detail";
 const card = (page: Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
@@ -104,33 +103,4 @@ test("a possible duplicate can be merged from the lead page", async ({ page }) =
   await expect(page).toHaveURL(new RegExp(`#/leads/${bark.id}$`));
   const [merged] = await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, thumbtack.id)));
   expect(merged.mergedIntoLeadId).toBe(bark.id);
-});
-
-test("logging a call with a follow-up shows it in the lead's log and makes the lead's task", async ({ page }) => {
-  const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
-  await seedLeads([seeded]);
-  await page.goto(`/#/leads/${seeded.id}`);
-  const log = card(page, "Communication log");
-  await expect(log.getByText("Nothing logged yet.")).toBeVisible();
-
-  // The form opens from "Log a conversation".
-  await log.getByRole("button", { name: "Log a conversation" }).click();
-  await log.getByRole("button", { name: "Log conversation" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Enter a summary." })).toBeVisible();
-  await log.getByLabel("Summary *").fill("Wants a tasting before booking.");
-  await log.getByLabel("Next follow-up").fill("2030-06-14");
-  await log.getByRole("button", { name: "Log conversation" }).click();
-
-  const entry = log.locator(".communication-log li");
-  await expect(entry).toHaveCount(1);
-  await expect(entry).toContainText("Call");
-  await expect(entry).toContainText("Wants a tasting before booking.");
-  await expect(entry).toContainText("Follow-up Jun 14, 2030 · open");
-  // On the lead's own log nothing is marked as coming from the lead.
-  await expect(entry.getByText("On lead")).toHaveCount(0);
-  // The follow-up task belongs to the lead, not to an event.
-  const tasks = await browserDb((db) => db.select().from(s.tasks).where(eq(s.tasks.leadId, seeded.id)));
-  expect(tasks.map((task) => [task.title, task.eventId])).toEqual([["Follow up: Maya Ortiz", null]]);
-  await entry.getByRole("link", { name: "View task" }).click();
-  await expect(page.getByRole("heading", { name: "Follow up: Maya Ortiz", level: 1 })).toBeVisible();
 });

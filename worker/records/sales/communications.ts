@@ -1,16 +1,17 @@
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
 import {
   communicationInputSchema,
   communicationTargetSchema,
-  followUpDueTime,
   type Communication,
+  type CommunicationFollowUp,
   type CommunicationInput,
 } from "../../../shared/communications";
 import { taskInputSchema } from "../../../shared/tasks";
 import { businessTimeToUtc } from "../../../shared/time";
 import type { Db, DbLike } from "../../db/client";
-import { communications, tasks, users } from "../../db/schema";
+import { communications, taskAssignees, tasks, users } from "../../db/schema";
 import { ApiError } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { findVisibleClient } from "./clients";
@@ -58,43 +59,74 @@ async function findTarget(db: DbLike, actor: Actor, target: Target) {
 type Row = {
   entry: typeof communications.$inferSelect;
   loggedBy: string | null;
-  taskStatus: string | null;
-  taskArchivedAt: Date | null;
+  task: typeof tasks.$inferSelect | null;
+  assignees: string[] | null;
+  doneBy: string | null;
 };
-const toCommunication = ({
-  entry,
-  loggedBy,
-  taskStatus,
-  taskArchivedAt,
-}: Row, fromLead = false): Communication => ({
-  id: entry.id,
-  leadId: entry.leadId,
-  clientId: entry.clientId,
-  eventId: entry.eventId,
-  fromLead,
-  kind: entry.kind,
-  occurredAt: entry.occurredAt.toISOString(),
-  summary: entry.summary,
-  loggedById: entry.createdBy,
-  loggedByName: loggedBy ?? "",
-  followUpDate: entry.followUpDate,
-  followUpTaskId: entry.followUpTaskId,
-  followUpOpen:
-    taskStatus !== null && taskStatus !== "done" && taskArchivedAt === null,
-  createdAt: entry.createdAt.toISOString(),
-});
 
+// The follow-up line as its task stands now. Deleting an open task drops the
+// follow-up; a done one stays done, with no task left to open.
+const toFollowUp = ({ task, assignees, doneBy }: Row): CommunicationFollowUp | null => {
+  if (!task) return null;
+  if (task.status === "done")
+    return {
+      state: "done",
+      taskId: task.archivedAt ? null : task.id,
+      doneAt: task.completedAt?.toISOString() ?? null,
+      doneBy: doneBy ?? "",
+    };
+  if (task.archivedAt) return null;
+  return {
+    state: "due",
+    taskId: task.id,
+    dueAt: task.dueAt?.toISOString() ?? null,
+    dueHasTime: task.dueHasTime,
+    people: assignees ?? [],
+  };
+};
+
+const toCommunication = (row: Row, fromLead = false): Communication => {
+  const { entry, loggedBy } = row;
+  const followUp = toFollowUp(row);
+  return {
+    id: entry.id,
+    leadId: entry.leadId,
+    clientId: entry.clientId,
+    eventId: entry.eventId,
+    fromLead,
+    kind: entry.kind,
+    occurredAt: entry.occurredAt.toISOString(),
+    summary: entry.summary,
+    loggedById: entry.createdBy,
+    loggedByName: loggedBy ?? "",
+    followUpDate: entry.followUpDate,
+    followUpTaskId: entry.followUpTaskId,
+    followUpOpen: followUp?.state === "due",
+    followUp,
+    createdAt: entry.createdAt.toISOString(),
+  };
+};
+
+const finisher = alias(users, "finisher");
 const selectRows = (db: DbLike) =>
   db
     .select({
       entry: communications,
       loggedBy: users.name,
-      taskStatus: tasks.status,
-      taskArchivedAt: tasks.archivedAt,
+      task: tasks,
+      // Who has the follow-up task, by name.
+      assignees: sql<string[] | null>`(
+        select json_agg(person.name order by person.name)
+        from ${taskAssignees} assigned
+        join ${users} person on person.id = assigned.user_id
+        where assigned.task_id = ${communications.followUpTaskId} and assigned.archived_at is null
+      )`,
+      doneBy: finisher.name,
     })
     .from(communications)
     .leftJoin(users, eq(users.id, communications.createdBy))
-    .leftJoin(tasks, eq(tasks.id, communications.followUpTaskId));
+    .leftJoin(tasks, eq(tasks.id, communications.followUpTaskId))
+    .leftJoin(finisher, eq(finisher.id, tasks.completedBy));
 
 // Newest first, with who logged each entry. An event's log also lists the
 // entries logged on the lead it was made from, each marked `fromLead`.
@@ -145,8 +177,8 @@ export async function listCommunications(
 }
 
 // Logs a conversation. With a follow-up date it also creates a task for the
-// record's salesperson (the actor when none is assigned), due at the end of that
-// day, in the same transaction.
+// record's salesperson (the actor when none is assigned), due at that date and
+// time, in the same transaction.
 export async function logCommunication(
   db: Db,
   actor: Actor,
@@ -165,7 +197,7 @@ export async function logCommunication(
           description: entry.summary,
           dueAt: businessTimeToUtc(
             entry.followUpDate,
-            followUpDueTime,
+            entry.followUpTime,
           ).toISOString(),
           assigneeIds: [record.ownerId ?? actor.userId],
           ...record.links,

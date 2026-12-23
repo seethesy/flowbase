@@ -19,7 +19,7 @@ import { PageEditActions, RecordTitleInput } from "../../components/shared/page-
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { leadsApi } from "../../services/leads";
-import { CommunicationLog } from "../common/communications";
+import { CommunicationLog, followUpPerson } from "../common/communications";
 import { EmailButton, emailPermission } from "../common/email-draft";
 import { NotesCard } from "../notes/notes-card";
 import { useLeadCards } from "./lead-cards";
@@ -156,7 +156,7 @@ export function LeadDetail() {
           {/* Its clients.read gate: without it the block isn't rendered. */}
           {can("clients.read") && (
             <Block id="communication-log" name="Communication Log" h={heights["communication-log"]}>
-              <FoldableSections defaultOpen><CommunicationLog target={{ leadId: l.id }} /></FoldableSections>
+              <FoldableSections defaultOpen><CommunicationLog target={{ leadId: l.id }} salesperson={followUpPerson(l)} /></FoldableSections>
             </Block>
           )}
           <Block id="details" name="Details" h={heights.details}><FoldableSections defaultOpen>{cards.details}</FoldableSections></Block>

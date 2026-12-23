@@ -426,22 +426,34 @@
     "collector-health.collector-health-page.stub-messages-are-recorded-here": [],
     "collector-health.collector-health-page.unable-to-load-collector-health": [],
     "collector-health.collector-health-page.unable-to-load-sms-outbox": [],
-    "communications.communication-log.cancel": [],
     "communications.communication-log.communication-log": [],
-    "communications.communication-log.follow-up-done": [
-      "day"
-    ],
-    "communications.communication-log.follow-up-open": [
-      "day"
-    ],
+    "communications.communication-log.follow-up.done": [],
+    "communications.communication-log.follow-up.due": [],
+    "communications.communication-log.form": [],
+    "communications.communication-log.kind": [],
     "communications.communication-log.load-more-entries": [],
-    "communications.communication-log.log-a-conversation": [],
     "communications.communication-log.log-conversation": [],
     "communications.communication-log.next-follow-up": [],
+    "communications.communication-log.no-follow-up": [],
     "communications.communication-log.nothing-logged-yet": [],
     "communications.communication-log.on-lead": [],
-    "communications.communication-log.summary": [],
-    "communications.communication-log.type": [],
+    "communications.communication-log.outcome.none": [],
+    "communications.communication-log.outcome.person": [
+      "due",
+      "name"
+    ],
+    "communications.communication-log.outcome.salesperson": [
+      "due"
+    ],
+    "communications.communication-log.outcome.skipped": [],
+    "communications.communication-log.outcome.you": [
+      "due"
+    ],
+    "communications.communication-log.overdue": [],
+    "communications.communication-log.summary-field": [],
+    "communications.communication-log.summary-hint": [],
+    "communications.communication-log.time": [],
+    "communications.communication-log.time-field": [],
     "communications.communication-log.view-task": [],
     "content.album.count.one": [
       "count"
