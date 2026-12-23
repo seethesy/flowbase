@@ -254,6 +254,8 @@ export const getRouter = () =>
       errorElement: <RouteError />,
       children: [
         { path: "/", element: <Dashboard /> },
+        // The signed-out sign-in page's address (home-page.ts), opened signed in.
+        { path: "/sign-in", element: <Navigate replace to="/" /> },
         { path: "/leads", element: <LeadInbox /> },
         { path: "/leads/contracts", element: <ContractsPage /> },
         { path: "/leads/payment", element: <PaymentPage /> },

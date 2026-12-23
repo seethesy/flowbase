@@ -26,10 +26,11 @@ const subscribe = (listener: () => void) => {
 };
 
 // The tab's title and the loading screen's name, which the static page fills in
-// with its own until the app has loaded.
-function nameThePage() {
+// with its own until the app has loaded. The public home page is static, so the
+// tab keeps the static name while it is on the page (home-page.ts).
+export function nameThePage() {
   if (typeof document === "undefined") return;
-  document.title = current;
+  document.title = document.getElementById("home") ? STATIC_CRM_NAME : current;
   const loading = document.querySelector("#splash span");
   if (loading) loading.textContent = current;
 }

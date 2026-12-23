@@ -50,13 +50,23 @@ databaseTest("everyone sees the name, and it fits the sidebar at its longest", a
 databaseTest("the sign-in page names the CRM, signed out", async ({ page }) => {
   await named("Harbor CRM");
   await mockBrowserAuth(page, { signedIn: false });
-  await page.goto("/");
+  await page.goto("/#/sign-in");
   await expect(page.getByRole("heading", { name: "Sign in to Harbor CRM" })).toBeVisible();
   await expect(page).toHaveTitle("Harbor CRM");
 });
 
-databaseTest("the static pages still say Ace CRM", async ({ page }) => {
+databaseTest("the public home page and the static pages still say Ace CRM", async ({ page }) => {
   await named("Harbor CRM");
+  await mockBrowserAuth(page, { signedIn: false });
+  // Come back to, the home page has its own name again.
+  await page.goto("/#/sign-in");
+  await page.getByRole("link", { name: "Back to the home page" }).click();
+  for (const visit of ["from the sign-in page", "opened again"]) {
+    await expect(page.getByRole("heading", { level: 1 }), visit).toHaveText("Ace CRM");
+    await expect(page, visit).toHaveTitle("Ace CRM");
+    await expect(page.locator("#home"), visit).not.toContainText("Harbor CRM");
+    await page.reload();
+  }
   for (const [path, title] of [["/", "Ace CRM"], ["/privacy.html", "Ace CRM privacy policy"], ["/terms.html", "Ace CRM terms of service"]]) {
     const html = await (await page.request.get(path)).text();
     expect(html, path).toContain(`<title>${title}</title>`);

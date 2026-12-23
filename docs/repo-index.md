@@ -109,11 +109,11 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, reorder-list, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (106), `tests/worker/` (70), `tests/e2e/core/` (39)
+- Tests: `tests/core/` (107), `tests/worker/` (70), `tests/e2e/core/` (40)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -205,6 +205,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/print/kitchen/events/:id` | `KitchenEventMenuPrint` | `src/features/kitchen/kitchen-event-menu.tsx` | kitchen |
 | `/print/recipes/:id` | `KitchenRecipePrint` | `src/features/kitchen/recipe-books.tsx` | kitchen |
 | `/` | `Dashboard` | `src/features/home/dashboard.tsx` | home |
+| `/sign-in` | redirects to `/` | | |
 | `/leads` | `LeadInbox` | `src/features/leads/leads.tsx` | leads |
 | `/leads/contracts` | `ContractsPage` | `src/features/leads/financial-lists.tsx` | leads |
 | `/leads/payment` | `PaymentPage` | `src/features/leads/financial-lists.tsx` | leads |
