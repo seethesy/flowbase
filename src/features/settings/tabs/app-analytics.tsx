@@ -25,7 +25,7 @@ import { roles as builtinRoles } from "../../../../shared/access";
 import { addLocalDays, businessToday } from "../../../../shared/time";
 import "../app-analytics.css";
 
-// Settings › App analytics (Admin only): where the app costs the team time,
+// Company settings › App analytics (Admin only): where the app costs the team time,
 // from counts and timings that name no one. Every figure comes from
 // GET /api/app-usage/report; a figure built from too few people comes back
 // without its number and shows "Not enough people to show this".

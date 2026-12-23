@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { sentMethods, type RecordContractInput, type ProposalSentInput, type StatusRecordsInput } from "../../../shared/contracts";
 import type { EventStatus } from "../../../shared/core-records";
-import { leadStatusForEvent, type LeadStatus } from "../../../shared/leads";
+import { hasEventAt, leadStatusForEvent, type LeadStatus } from "../../../shared/leads";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
 import { primaryProposal, proposalPath, type ProposalDetail } from "../../../shared/proposals";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -23,7 +23,7 @@ import "./lead-move.css";
 
 // What a person's move of one lead asks, the same wherever its status is
 // picked: the lead page, the lead and pipeline lists, and its event's status
-// (Pending and Preparation move the lead to Closing and Closed).
+// (Pending and Confirmed move the lead to Closing and Closed).
 //   Lost     why, kept as the lead's Lost reason.
 //   Closing  the payment method, if known.
 //   P Sent   when the Active proposal went out, and how.
@@ -103,8 +103,9 @@ export function useLeadMove(onError: (message: string) => void): {
   const moveEvent = async (event: { leadId?: string | null; internal?: boolean; title: string }, to: EventStatus, save: Save) => {
     const status = event.internal || !event.leadId ? null : leadStatusForEvent(to);
     const lead = status && event.leadId ? await quietly(() => leadsApi.get(event.leadId!)) : null;
-    // The lead is there already (a Finished event reopened): nothing to ask.
-    if (!status || !lead || lead.status === status) return report(save({}));
+    // The lead is there already (a Finished event reopened), or it stays where
+    // it is (a canceled event brought back): nothing to ask.
+    if (!status || !lead || lead.status === status || !hasEventAt(lead.status)) return report(save({}));
     await move({ id: lead.id, name: event.title }, status, save);
   };
 

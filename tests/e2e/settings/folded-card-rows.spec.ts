@@ -17,22 +17,21 @@ import {
 // whose cards are all folded shrinks to them so the cards below move up.
 // Unfolding restores the set sizes; live edit keeps them whatever is folded.
 
-// Settings › Inventory (Company has one card per sub-tab).
+// Company settings › Inventory (Company has one card per sub-tab).
 const KEY = "settings.inventory";
 // Per-guest ratio defaults alone on row 1, Categories and types and Locations
-// side by side on row 2, then Pull list buffer and Drink packages a row each
-// (placed, so neither joins Locations' column).
-const doc = gridDoc([5000, 5000], [4000, 4000, 2000, 2000], [
+// side by side on row 2, then Pull list buffer on its own row
+// (placed, so it does not join Locations' column).
+const doc = gridDoc([5000, 5000], [4000, 4000, 2000], [
   builtin("ratio-defaults", 0, 0, 2, 1),
   builtin("categories", 0, 1),
   builtin("locations", 1, 1),
   builtin("pull-list-buffer", 0, 2, 2, 1),
-  builtin("drink-packages", 0, 3, 2, 1),
-], [{ x: 0, y: 0, w: 2, h: 1 }, { x: 0, y: 2, w: 2, h: 1 }, { x: 0, y: 3, w: 2, h: 1 }]);
+], [{ x: 0, y: 0, w: 2, h: 1 }, { x: 0, y: 2, w: 2, h: 1 }]);
 
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/settings?view=inventory");
+  await page.goto("/#/company-settings/inventory");
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
   // The cards first render built-in values, then the saved settings arrive.
   // Measure only after that request settles so folding is the only change.

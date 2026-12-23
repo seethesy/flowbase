@@ -112,7 +112,7 @@ export function NotificationBell() {
                 </Button>
               )}
               {/* dates and times are hidden until asked for; email
-                  preferences moved to Settings › Email settings. */}
+                  preferences moved to Company settings › Email settings. */}
               {/* no toggle when there is nothing to show. */}
               {inbox.data.notifications.length > 0 && <Button variant="ghost" aria-pressed={showTimes} onClick={() => setShowTimes((shown) => !shown)}>
                 {showTimes

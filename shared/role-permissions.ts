@@ -53,7 +53,8 @@ export type AreaKey =
   | "settings_users"
   | "live_editing"
   | "contacts"
-  | "costs";
+  | "costs"
+  | "completed_tasks";
 
 export type AreaDef = {
   key: AreaKey;
@@ -97,6 +98,8 @@ export const areas: readonly AreaDef[] = [
   { key: "contacts", label: "Contact details", read: ["contacts.read"], write: [] },
   // Consumable unit costs and recipe costs.
   { key: "costs", label: "Costs", read: ["costs.read"], write: [] },
+  // The Completed Tasks card on other people's staff pages; everyone sees their own.
+  { key: "completed_tasks", label: "Completed Tasks", read: ["tasks.completed.read"], write: [] },
 ];
 export const areaKeys = areas.map((area) => area.key);
 export const areaSchema = z.enum(areaKeys as [AreaKey, ...AreaKey[]]);

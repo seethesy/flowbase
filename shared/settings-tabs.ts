@@ -1,4 +1,4 @@
-// Settings › Records split into four tabs. Each tab is its own page
+// Company settings › Records split into four tabs, now under Company settings. Each tab is its own page
 // layout; migration 0136 copied a saved Records layout to each tab, keeping
 // only the cards, field cards and tables that tab holds (custom cards and
 // text went to Lists). The lists below are the migration's, plus the cards
@@ -22,7 +22,7 @@ export const recordsTabs: readonly RecordsTab[] = [
   {
     view: "inventory",
     pageKey: "settings.inventory",
-    blocks: ["categories", "locations", "ratio-defaults", "pull-list-buffer", "drink-packages"],
+    blocks: ["categories", "locations", "ratio-defaults", "pull-list-buffer"],
     fieldCards: ["ratio-defaults", "pull-list-buffer"],
     tables: ["settings.categories", "settings.locations"],
   },
@@ -32,22 +32,50 @@ export const recordsTabs: readonly RecordsTab[] = [
 // Cards a tab got after the split, which no saved Records layout holds.
 export const addedRecordsCards: readonly string[] = ["cost-categories"];
 
-// My settings: each person's own settings (notifications, Google Calendar,
-// appearance), for everyone, the Admin included. Its view keeps the id and page
-// layout (settings.notifications) of the "My notifications" tab it grew from,
-// so saved layouts and links still apply.
-export const MY_SETTINGS_VIEW = "notifications";
-export const mySettingsLink = `/settings?view=${MY_SETTINGS_VIEW}`;
+// Settings (the gear): each person's own settings (notifications, Google
+// Calendar, appearance), for everyone, the Admin included. Its page layout is
+// still settings.notifications, the page it grew from, so a saved layout applies.
+export const mySettingsLink = "/settings";
 
-// The tab an old Records link opens: the tab holding `card` when it names one
-// of Records' cards, otherwise Lists. The Admin's former Company › Notifications
-// sub-tab (?view=company&tab=notifications) opens My settings. Any other view is
-// returned as it is.
-export function settingsView(view: string | null, card: string | null = null, tab: string | null = null): string | null {
-  if (view === "company" && tab === "notifications") return MY_SETTINGS_VIEW;
-  if (view !== "records") return view;
-  return recordsTabs.find((tab) => card !== null && tab.blocks.includes(card))?.view ?? "lists";
+// Company settings: how the business works, a sidebar heading with one tab per
+// view (src/app/navigation.ts). A view's page keys (settings.<view>) and its
+// sub-tabs' (?tab=) don't depend on its address.
+export const COMPANY_SETTINGS_PATH = "/company-settings";
+export const companySettingsViews = [
+  "company", "staff", "lists", "events", "inventory", "imports", "templates", "connections", "history", "navigation", "analytics",
+] as const;
+export type CompanySettingsView = (typeof companySettingsViews)[number];
+export const companySettingsLink = (view: CompanySettingsView, tab?: string) =>
+  `${COMPANY_SETTINGS_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
+
+// The Company settings view of one of Records' former cards, Lists by default.
+const recordsView = (card: string | null) =>
+  (recordsTabs.find((tab) => card !== null && tab.blocks.includes(card))?.view ?? "lists") as CompanySettingsView;
+// Drink packages are in Kitchen › Packages.
+export const settingsCardLink = (card: string) =>
+  card === "drink-packages" ? "/kitchen/packages" : companySettingsLink(recordsView(card));
+
+// Where an old Settings address (/settings?view=<view>, with its tab and card)
+// is now, or null for the Settings page's own address. Company and personal
+// settings were tabs of one page: ?view=notifications (and the older
+// ?view=company&tab=notifications) is the person's own settings, ?view=records
+// the tab holding `card`, and any other parameter goes along. A link that
+// names the Drink packages card opens it in Kitchen.
+export function settingsAddress(search: string): string | null {
+  const params = new URLSearchParams(search);
+  const requested = params.get("view");
+  if (requested === null) return null;
+  if (params.get("card") === "drink-packages") return settingsCardLink("drink-packages");
+  params.delete("view");
+  let path = mySettingsLink;
+  if (requested === "company" && params.get("tab") === "notifications") params.delete("tab");
+  else if (requested === "records") {
+    path = settingsCardLink(params.get("card") ?? "");
+    params.delete("card");
+  } else {
+    const view = companySettingsViews.find((each) => each === requested);
+    if (view) path = companySettingsLink(view);
+  }
+  const rest = params.toString();
+  return rest ? `${path}?${rest}` : path;
 }
-
-// The Settings link for one of Records' former cards.
-export const settingsCardLink = (card: string) => `/settings?view=${settingsView("records", card)}`;

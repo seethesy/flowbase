@@ -48,7 +48,7 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
 
 // The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
-const tables = sql`truncate table marketing_orders, event_drinks, drink_packages, recipes, consumable_allocations, event_requirements, event_bar_tiers, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients, event_inventory_links, proposal_edit_locks, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, attachments, jobs cascade`;
+const tables = sql`truncate table marketing_orders, event_drinks, food_packages, drink_packages, recipes, consumable_allocations, event_requirements, event_bar_tiers, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients, event_inventory_links, proposal_edit_locks, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, attachments, jobs cascade`;
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
   stored.clear();
@@ -200,4 +200,23 @@ describe("structured proposal The Team", () => {
     const [version] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.proposalId, proposal.id));
     expect(structuredDocumentSchema.parse(version.document).team[0]).toMatchObject({ userId: chefId, title: "Head Chef", bio: "Cooks invented food for invented guests." });
   });
+});
+
+it("preserves a quoted food package across kitchen edits and archive but refuses a new archived choice", async () => {
+  const { proposal } = await setUp();
+  const [dish] = await db.insert(schema.recipes).values({ name: "Synthetic rolls", category: "Lunch" }).returning();
+  const [pack, other] = await db.insert(schema.foodPackages).values(["Lunch", "Tea"].map((name) => ({
+    name, menuItems: [dish.id], mode: "per_guest" as const, priceCents: 500,
+  }))).returning();
+  const path = `/api/proposals/${proposal.id}`;
+  const fresh = await send<StructuredContext>("POST", path + "/structured/new", {});
+  const copy = { id: pack.id, name: pack.name, mode: pack.mode, priceCents: 500, clientDescription: "", menuItems: [{ recipeId: dish.id, name: dish.name }] };
+  const document = { ...fresh.document, catering: { ...fresh.document.catering, packages: [copy] } };
+  await saveVersion(proposal.id, document);
+  await db.update(schema.foodPackages).set({ archivedAt: new Date(), priceCents: 975 });
+  const reopened = await send<StructuredContext>("GET", path + "/structured");
+  expect(reopened.document.catering.packages).toEqual([copy]);
+  await saveVersion(proposal.id, reopened.document);
+  const bad = { ...document, catering: { ...document.catering, packages: [{ ...copy, id: other.id }] } };
+  expect((await call("POST", path + "/versions", { ...files, document: bad })).status).toBe(400);
 });

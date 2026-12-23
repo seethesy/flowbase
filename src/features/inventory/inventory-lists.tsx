@@ -45,7 +45,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { T, useCopy, LabelT, joined } from "../../app/copy";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 
 // Unit cost in a CSV file: dollars without formatting, blank when unknown.
 const costCsv = (item: InventoryItem) => {
@@ -73,23 +73,27 @@ function SectionFilter({
   return <MultiFilter label={label} options={(sections.data ?? []).map((section) => ({ value: section.id, label: section.name }))} value={value} onChange={onChange} />;
 }
 
-// Category, then Type: the types of the chosen categories (of every category
-// on the list when none is chosen), under their category's name.
-function ClassificationFilters({ kind, categoryId, typeId, onCategory, onType }: {
-  kind: string;
-  categoryId: string[];
-  typeId: string[];
-  onCategory: (ids: string[]) => void;
-  onType: (ids: string[]) => void;
-}) {
+// The list's inventory categories, and the types of the chosen ones (of every
+// category on the list when none is chosen).
+function useClassification(kind: string) {
   const catalog = useResource(["inventory-categories"], inventoryCategoriesApi.list, { reference: true });
   const categories = (catalog.data?.categories ?? []).filter((entry) => entry.kind === kind ||
     // The Master list holds rentals, services and supplies.
     (kind === "master" && ["rental", "service", "supply"].includes(entry.kind)));
   const typesOf = (chosen: string[]) => (catalog.data?.types ?? []).filter((entry) =>
     chosen.length ? chosen.includes(entry.categoryId) : categories.some((category) => category.id === entry.categoryId));
-  const nameOf = (id: string) => categories.find((category) => category.id === id)?.name;
-  return <>
+  return { categories, typesOf };
+}
+// Choosing categories drops the chosen types that aren't in them.
+function InventoryCategoryFilter({ kind, categoryId, typeId, onCategory, onType }: {
+  kind: string;
+  categoryId: string[];
+  typeId: string[];
+  onCategory: (ids: string[]) => void;
+  onType: (ids: string[]) => void;
+}) {
+  const { categories, typesOf } = useClassification(kind);
+  return (
     <MultiFilter label="Inventory category" value={categoryId}
       options={categories.map((entry) => ({ value: entry.id, label: kind === "master" ? `${entry.kind} · ${entry.name}` : entry.name }))}
       onChange={(next) => {
@@ -97,10 +101,22 @@ function ClassificationFilters({ kind, categoryId, typeId, onCategory, onType }:
         const kept = typesOf(next).map((entry) => entry.id);
         if (typeId.some((id) => !kept.includes(id))) onType(typeId.filter((id) => kept.includes(id)));
       }} />
+  );
+}
+// Each type sits under its category's name.
+function InventoryTypeFilter({ kind, categoryId, typeId, onType }: {
+  kind: string;
+  categoryId: string[];
+  typeId: string[];
+  onType: (ids: string[]) => void;
+}) {
+  const { categories, typesOf } = useClassification(kind);
+  const nameOf = (id: string) => categories.find((category) => category.id === id)?.name;
+  return (
     <MultiFilter label="Inventory type" value={typeId}
       options={typesOf(categoryId).map((entry) => ({ value: entry.id, label: entry.name, group: nameOf(entry.categoryId) }))}
       onChange={onType} />
-  </>;
+  );
 }
 
 // How a consumable is bought, one stored field per column: purchase
@@ -374,18 +390,31 @@ export function InventoryList() {
       <PageGrid pageKey="inventory.list">
         <Block id="list" name="List" h={24}>
           <FilterBar table="inventory-lists.inventory-list" state={filters}>
-            <ClassificationFilters kind="master" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
-            <MultiFilter label="Vendor" value={vendor} onChange={setVendor}
-              options={[...new Set([...vendors, ...vendor])].map((name) => ({ value: name, label: name }))} />
-            <SectionFilter value={sectionId} onChange={setSectionId} kind="location" />
-            <label className="checkbox-filter">
-              <RoundCheck checked={belowPar} onChange={(e) => setBelowPar(e.target.checked)} />
-              <T id="inventory-lists.inventory-list.below-par-only">Below par only</T>
-            </label>
-            <label className="checkbox-filter">
-              <RoundCheck checked={archived} onChange={(e) => setArchived(e.target.checked)} />
-              <T id="inventory-lists.inventory-list.show-archived">Show archived</T>
-            </label>
+            <FilterItem id="inventory-category" name="Inventory category" keys={["categoryId"]}>
+              <InventoryCategoryFilter kind="master" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
+            </FilterItem>
+            <FilterItem id="inventory-type" name="Inventory type" keys={["typeId"]}>
+              <InventoryTypeFilter kind="master" categoryId={categoryId} typeId={typeId} onType={setTypeId} />
+            </FilterItem>
+            <FilterItem id="vendor" name="Vendor">
+              <MultiFilter label="Vendor" value={vendor} onChange={setVendor}
+                options={[...new Set([...vendors, ...vendor])].map((name) => ({ value: name, label: name }))} />
+            </FilterItem>
+            <FilterItem id="location" name="Location" keys={["sectionId"]}>
+              <SectionFilter value={sectionId} onChange={setSectionId} kind="location" />
+            </FilterItem>
+            <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
+              <label className="checkbox-filter">
+                <RoundCheck checked={belowPar} onChange={(e) => setBelowPar(e.target.checked)} />
+                <T id="inventory-lists.inventory-list.below-par-only">Below par only</T>
+              </label>
+            </FilterItem>
+            <FilterItem id="archived" name="Show archived">
+              <label className="checkbox-filter">
+                <RoundCheck checked={archived} onChange={(e) => setArchived(e.target.checked)} />
+                <T id="inventory-lists.inventory-list.show-archived">Show archived</T>
+              </label>
+            </FilterItem>
           </FilterBar>
           {bulkError && <ErrorText message={<T id="inventory-lists.inventory-list.skipped" values={{ names: bulkError }}>{"Skipped: {names}"}</T>} />}
           {items.error ? (
@@ -600,30 +629,45 @@ export function IngredientList() {
       <PageGrid pageKey="inventory.consumables">
         <Block id="list" name="List" h={24}>
           <FilterBar table="inventory-lists.ingredient-list" state={filters}>
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder={searchIngredientsPlaceholder}
-              copyId="inventory-lists.ingredient-list.search-ingredients.placeholder"
-            />
-            <MultiFilter label="Category" options={categories.map((option) => ({ value: option, label: option }))} value={category} onChange={setCategory} />
-            <ClassificationFilters kind="ingredient" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
-            {/* a text filter is a fixed-width search pill. */}
-            <SearchInput className="filter-search-pill" value={vendor} onChange={setVendor}
-              placeholder={vendorPlaceholder} copyId="inventory-lists.ingredient-list.vendor.placeholder" />
-            <SectionFilter
-              value={sectionId}
-              onChange={setSectionId}
-              kind="storage"
-              label="Storage area"
-            />
-            <label className="checkbox-filter">
-              <RoundCheck
-                checked={belowPar}
-                onChange={(e) => setBelowPar(e.target.checked)}
+            <FilterItem id="search" name="Search">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={searchIngredientsPlaceholder}
+                copyId="inventory-lists.ingredient-list.search-ingredients.placeholder"
               />
-              <T id="inventory-lists.ingredient-list.below-par-only">Below par only</T>
-            </label>
+            </FilterItem>
+            <FilterItem id="category" name="Category">
+              <MultiFilter label="Category" options={categories.map((option) => ({ value: option, label: option }))} value={category} onChange={setCategory} />
+            </FilterItem>
+            <FilterItem id="inventory-category" name="Inventory category" keys={["categoryId"]}>
+              <InventoryCategoryFilter kind="ingredient" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
+            </FilterItem>
+            <FilterItem id="inventory-type" name="Inventory type" keys={["typeId"]}>
+              <InventoryTypeFilter kind="ingredient" categoryId={categoryId} typeId={typeId} onType={setTypeId} />
+            </FilterItem>
+            {/* a text filter is a fixed-width search pill. */}
+            <FilterItem id="vendor" name="Vendor">
+              <SearchInput className="filter-search-pill" value={vendor} onChange={setVendor}
+                placeholder={vendorPlaceholder} copyId="inventory-lists.ingredient-list.vendor.placeholder" />
+            </FilterItem>
+            <FilterItem id="storage-area" name="Storage area" keys={["sectionId"]}>
+              <SectionFilter
+                value={sectionId}
+                onChange={setSectionId}
+                kind="storage"
+                label="Storage area"
+              />
+            </FilterItem>
+            <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
+              <label className="checkbox-filter">
+                <RoundCheck
+                  checked={belowPar}
+                  onChange={(e) => setBelowPar(e.target.checked)}
+                />
+                <T id="inventory-lists.ingredient-list.below-par-only">Below par only</T>
+              </label>
+            </FilterItem>
             <span className="result-count">
               {data.length}
               {items.hasMore ? "+" : ""} <T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>
@@ -858,30 +902,47 @@ export function BarList() {
           <FilterBar table="inventory-lists.bar-list" state={filters}>
             {/* the name search is a fixed-width pill too, so the
                 filters take as little of the row as they can. */}
-            <SearchInput className="filter-search-pill"
-              value={search}
-              onChange={setSearch}
-              placeholder={searchNameOrBrandPlaceholder} copyId="inventory-lists.bar-list.search-name-or-brand.placeholder"
-            />
-            <ClassificationFilters kind="bar" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
-            <MultiFilter label="Category" options={barCategories.map((option) => ({ value: option, label: option }))} value={category}
-              onChange={(next) => {
-                setCategory(next);
-                const kept = subcategoriesOf(next).map((option) => option.value);
-                if (subcategory.some((option) => !kept.includes(option))) setSubcategory(subcategory.filter((option) => kept.includes(option)));
-              }} />
-            <MultiFilter label="Subcategory" options={subcategoriesOf(category)} value={subcategory} onChange={setSubcategory} />
-            <MultiFilter label="Tier" options={barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))} value={tier} onChange={setTier} />
-            {/* a text filter is a fixed-width search pill. */}
-            <SearchInput className="filter-search-pill" value={distributor} onChange={setDistributor}
-              placeholder={distributorPlaceholder} copyId="inventory-lists.bar-list.distributor.placeholder" />
-            <label className="checkbox-filter">
-              <RoundCheck
-                checked={belowPar}
-                onChange={(e) => setBelowPar(e.target.checked)}
+            <FilterItem id="search" name="Search">
+              <SearchInput className="filter-search-pill"
+                value={search}
+                onChange={setSearch}
+                placeholder={searchNameOrBrandPlaceholder} copyId="inventory-lists.bar-list.search-name-or-brand.placeholder"
               />
-              <T id="inventory-lists.bar-list.below-par-only">Below par only</T>
-            </label>
+            </FilterItem>
+            <FilterItem id="inventory-category" name="Inventory category" keys={["categoryId"]}>
+              <InventoryCategoryFilter kind="bar" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
+            </FilterItem>
+            <FilterItem id="inventory-type" name="Inventory type" keys={["typeId"]}>
+              <InventoryTypeFilter kind="bar" categoryId={categoryId} typeId={typeId} onType={setTypeId} />
+            </FilterItem>
+            <FilterItem id="category" name="Category">
+              <MultiFilter label="Category" options={barCategories.map((option) => ({ value: option, label: option }))} value={category}
+                onChange={(next) => {
+                  setCategory(next);
+                  const kept = subcategoriesOf(next).map((option) => option.value);
+                  if (subcategory.some((option) => !kept.includes(option))) setSubcategory(subcategory.filter((option) => kept.includes(option)));
+                }} />
+            </FilterItem>
+            <FilterItem id="subcategory" name="Subcategory">
+              <MultiFilter label="Subcategory" options={subcategoriesOf(category)} value={subcategory} onChange={setSubcategory} />
+            </FilterItem>
+            <FilterItem id="tier" name="Tier">
+              <MultiFilter label="Tier" options={barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))} value={tier} onChange={setTier} />
+            </FilterItem>
+            {/* a text filter is a fixed-width search pill. */}
+            <FilterItem id="distributor" name="Distributor">
+              <SearchInput className="filter-search-pill" value={distributor} onChange={setDistributor}
+                placeholder={distributorPlaceholder} copyId="inventory-lists.bar-list.distributor.placeholder" />
+            </FilterItem>
+            <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
+              <label className="checkbox-filter">
+                <RoundCheck
+                  checked={belowPar}
+                  onChange={(e) => setBelowPar(e.target.checked)}
+                />
+                <T id="inventory-lists.bar-list.below-par-only">Below par only</T>
+              </label>
+            </FilterItem>
             <span className="result-count">
               {items.hasMore ? <T id="inventory-lists.bar-list.bar-items" values={{ dataCount: data.length }}>{"{dataCount}+ bar items"}</T> : <T id="inventory-lists.bar-list.bar-items-2" values={{ dataCount: data.length }}>{"{dataCount} bar items"}</T>}
             </span>

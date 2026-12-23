@@ -4,8 +4,8 @@ import { browserDb } from "../database";
 import { uiLayout } from "../../../worker/db/schema";
 import type { LayoutDoc } from "../../../shared/layout";
 import { choose } from "../dropdown";
-import { builtin, dragPoint, editBlock, editGrid, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
-import { cancelEditing, editorBar, editorPanel, editPage, inspectorTab, openPanel, saveAndExit, select, startEditing } from "../live-edit";
+import { builtin, editBlock, editGrid, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { cancelEditing, editorBar, editorPanel, editPage, openPanel, saveAndExit, select, startEditing } from "../live-edit";
 
 // On the real Worker and database:
 // The header's Edit page button is a round pencil, named "Edit page".
@@ -137,12 +137,12 @@ test("Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the sel
   await expect(panel(page)).toHaveAttribute("data-mode", "docked");
 });
 
-test("the editor has no Menu panel; who sees each heading is set in Settings › Navigation", async ({ page }) => {
+test("the editor has no Menu panel; who sees each heading is set in Company settings › Navigation", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
   await cancelEditing(page);
-  await page.goto("/#/settings?view=navigation");
+  await page.goto("/#/company-settings/navigation");
   const tree = page.getByRole("list", { name: "Sidebar headings" });
   await tree.getByRole("button", { name: "Visible to: Sales", exact: true }).click();
   await expect(tree.getByRole("group", { name: "Visible to Sales" })).toBeVisible();
@@ -249,41 +249,6 @@ test("at 70%, a 100 px drag of a row's edge changes its height as a 143 px drag 
   // Seeded at 30% of the reference screen: 270 px.
   expect(at100).toBeGreaterThan(270);
   expect(Math.abs(at70 - at100), `${at70} vs ${at100}`).toBeLessThanOrEqual(2);
-});
-
-test("at 70%, free placement and arrow-key nudges store the same position as at 100%", async ({ page }) => {
-  await seed(page, rowsDoc([row([10000], 4000), row([10000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
-  await editAtZoom(page, 70);
-  await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
-  const layout = await inspectorTab(page, "Layout");
-  await layout.getByRole("group", { name: "Placement" }).getByRole("button", { name: "Free", exact: true }).click();
-  await expect(status(page)).toContainText("Photo gallery is placed freely");
-  const list = page.locator(`[data-grid-key="page:${KEY}"][data-item-id="gallery"]`);
-  await select(page, list, "Photo gallery");
-  // The same drags as the free-placement ones at 100% (free-placement.spec.ts), in screen px
-  // at 70%: half the cell each way from the lower right handle, then a quarter
-  // of the cell to the right by the name tag.
-  const area = (await page.locator(`[data-grid-key="page:${KEY}"][data-free-area="1:0"]`).boundingBox())!;
-  const drag = async (from: { x: number; y: number }, dx: number, dy: number) => {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(from.x + dx / 2, from.y + dy / 2, { steps: 6 });
-    await page.mouse.move(from.x + dx, from.y + dy, { steps: 6 });
-    await page.mouse.up();
-  };
-  const handle = (await list.locator('[data-handle="se"]').boundingBox())!;
-  await drag({ x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }, -area.width / 2, -area.height / 2);
-  await expect(status(page)).toHaveText("Photo gallery is 50% wide and 50% tall in its cell.");
-  await drag(await dragPoint(list), area.width / 4, 0);
-  await expect(status(page)).toHaveText("Photo gallery is at 25% across, 0% down of its cell.");
-  // The arrow keys nudge by 0.5%, Shift+arrow by 5%, whatever the zoom.
-  await list.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(status(page)).toHaveText("Photo gallery is at 25.5% across, 0% down of its cell.");
-  await page.keyboard.press("Shift+ArrowDown");
-  await expect(status(page)).toHaveText("Photo gallery is at 25.5% across, 5% down of its cell.");
-  await saveAndExit(page);
-  expect((await stored())!.blocks.find((block) => block.id === "gallery")).toMatchObject({ free: { x: 2550, y: 500, w: 5000, h: 5000 } });
 });
 
 test("Preview as uses the zoom, and a drawer opened while zoomed is drawn at normal size", async ({ page }) => {

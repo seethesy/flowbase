@@ -11,9 +11,15 @@ import { allRoleKeys, roles, type Role } from "./access";
 
 export const navTabKey = (groupId: string, tabId: string) => `${groupId}.${tabId}`;
 
+// Admin always sees the Company settings heading and its Navigation tab: they
+// are where a hidden heading or tab is shown again. Saving a list that hides
+// one from Admin is refused (nav-visibility-schema.ts), and an entry has no effect.
+const adminKeys: readonly string[] = ["company-settings", navTabKey("company-settings", "navigation")];
+export const adminAlwaysSees = (role: string, key: string) => role === "admin" && adminKeys.includes(key);
+
 // Marketing tabs that hold only notes. Migration 0165
 // added them to every role's list, so they start hidden; an Admin shows them
-// in Settings › Navigation. Migration 0173 took Movies and Other
+// in Company settings › Navigation. Migration 0173 took Movies and Other
 // Events off every list: they are the Events tab, which starts visible.
 // Saving the first Socials link shows Socials for every role.
 export const marketingTabsHiddenByDefault = ["socials", "seo", "website"]
@@ -43,7 +49,7 @@ export const normalizeNavHidden = (hidden: Partial<Record<string, readonly unkno
 // loads, and also outside the app, in unit tests.
 let current: NavHidden = emptyNavHidden();
 export const navHidden = (): NavHidden => current;
-// Screens that show the setting (the sidebar, Settings › Navigation)
+// Screens that show the setting (the sidebar, Company settings › Navigation)
 // hear when it changes, wherever the change came from.
 const hiddenListeners = new Set<() => void>();
 export function onNavHiddenChanged(listener: () => void) {
@@ -81,6 +87,6 @@ export function navHides(hidden: NavHidden, role: string, groupId: string, tabId
 }
 // The setting alone, whatever mode the screen is in.
 export function navHiddenBy(hidden: NavHidden, role: string, groupId: string, tabId?: string) {
-  const list = hidden[role] ?? [];
+  const list = (hidden[role] ?? []).filter((key) => !adminAlwaysSees(role, key));
   return list.includes(groupId) || (tabId !== undefined && list.includes(navTabKey(groupId, tabId)));
 }

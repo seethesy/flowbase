@@ -8,11 +8,13 @@ import { Plural } from "../copy";
 // organizer) lets that card fold it: the card claims the block. A block with
 // nothing that folds (a table under its filter row, a Note's doc, a row of
 // tiles) folds here instead: the fold arrow at the top right ("Fold <title>")
-// and, while folded, the organizer's title and a one-line summary. Remembered per person;
+// and, while folded, the organizer's title with, for a table, how many rows it
+// has and, for notes (`textSummary`), their first line. Any other shows its
+// title alone. Remembered per person;
 // the Admin's "Starts" setting says how it starts.
 // A card that mounts later (after its data loads) still claims the block: the
 // head goes away and the wrapper stays, so nothing in the block remounts.
-export function OrganizerFold({ label, foldKey, children }: { label: string; foldKey: string; children: ReactNode }) {
+export function OrganizerFold({ label, foldKey, textSummary = false, children }: { label: string; foldKey: string; textSummary?: boolean; children: ReactNode }) {
   const [claimed, setClaimed] = useState(false);
   const claim = useCallback(() => setClaimed(true), []);
   // Children's layout effects run first: a card inside that claims has done so
@@ -30,7 +32,7 @@ export function OrganizerFold({ label, foldKey, children }: { label: string; fol
   // too, so it doesn't keep its folded body's space while editing.
   const fold = { ...useCardFolding({ label, cardKey: foldKey, own }), keepSpace: false };
   const body = useRef<HTMLDivElement>(null);
-  const summary = useFoldSummary(body, own && fold.folded);
+  const summary = useFoldSummary(body, own && fold.folded, textSummary);
   const content = <BlockFoldClaimContext.Provider value={claim}>{children}</BlockFoldClaimContext.Provider>;
   if (!own && !wrapped) return content;
   return (
@@ -39,7 +41,7 @@ export function OrganizerFold({ label, foldKey, children }: { label: string; fol
         {/* Open, the arrow ("Fold <title>") names it; the title would only
             repeat words already on the card. */}
         {fold.folded && <span className="organizer-fold__title">{label}</span>}
-        {fold.folded && summary && <span className="organizer-fold__summary">{summary}</span>}
+        {fold.folded && summary && summary !== label && <span className="organizer-fold__summary">{summary}</span>}
         {fold.arrow}
       </div>}
       <div ref={body} id={fold.bodyId} className="organizer-fold__body" hidden={fold.folded}>
@@ -49,24 +51,28 @@ export function OrganizerFold({ label, foldKey, children }: { label: string; fol
   );
 }
 
-// Kept for the Notes callers: a Notes block folds like every other.
-export const NotesFold = OrganizerFold;
+// A note's fold: folded, it shows the note's first line.
+export const NotesFold = (props: { label: string; foldKey: string; children: ReactNode }) => <OrganizerFold {...props} textSummary />;
 
 // What a folded organizer says beside its title: how many rows its
-// table has, else its first line of text (80 characters at most).
-export function foldSummaryOf(element: HTMLElement | null): { rows: number } | { text: string } | null {
+// table has, else, for notes, the first line of text (80 characters at most).
+export function foldSummaryOf(element: HTMLElement | null, text: boolean): { rows: number } | { text: string } | null {
   if (!element) return null;
   const table = element.querySelector("table");
   if (table) return { rows: table.querySelectorAll("tbody tr").length };
-  const line = (element.textContent ?? "").split("\n").map((part) => part.replace(/\s+/g, " ").trim()).find(Boolean);
+  if (!text) return null;
+  // The note's own words, not the buttons and save line around them.
+  const note = element.querySelector(".note-doc-text, .note-doc-view");
+  const lines = note ? [...note.querySelectorAll("h1, h2, h3, h4, p, li")].map((part) => part.textContent ?? "").join("\n") : element.textContent ?? "";
+  const line = lines.split("\n").map((part) => part.replace(/\s+/g, " ").trim()).find(Boolean);
   return line ? { text: line.length > 80 ? `${line.slice(0, 79)}…` : line } : null;
 }
 
-function useFoldSummary(body: RefObject<HTMLDivElement | null>, folded: boolean): ReactNode {
+function useFoldSummary(body: RefObject<HTMLDivElement | null>, folded: boolean, text: boolean): ReactNode {
   const [found, setFound] = useState<ReturnType<typeof foldSummaryOf>>(null);
   useLayoutEffect(() => {
-    if (folded) setFound(foldSummaryOf(body.current));
-  }, [folded, body]);
+    if (folded) setFound(foldSummaryOf(body.current, text));
+  }, [folded, body, text]);
   if (!found) return null;
   if ("text" in found) return found.text;
   return <Plural id="layout.organizer-fold.rows" count={found.rows} one="{count} row" other="{count} rows" />;

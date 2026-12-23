@@ -85,7 +85,7 @@ test("a filtered Clients table says no clients match, and Clear filters brings t
 test("someone who can't add clients sees the empty Clients table with no New client", async ({ page, browser }) => {
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
   // The Admin makes Clients read-only for Salespeople.
-  await page.goto("/#/settings?view=staff&tab=roles");
+  await page.goto("/#/company-settings/staff?tab=roles");
   const cell = page.getByLabel("Clients for Salesperson", { exact: true });
   await choose(cell, { label: "Read" });
   await page.getByRole("button", { name: "Save permissions" }).click();

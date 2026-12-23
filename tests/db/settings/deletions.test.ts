@@ -13,7 +13,7 @@ import type { DeletedRecord, DeleteResult } from "../../../shared/deletions";
 
 // Bulk delete with Undo: delete archives the record and opens a
 // deletions row; blocked records are skipped with their reason; Undo and the
-// Admin's Settings › Archived restore it.
+// Admin's Company settings › Archived restore it.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -76,6 +76,38 @@ describe("bulk delete", () => {
     expect(await admin("POST", "/api/deletions/client/restore", { ids })).toEqual({ restored: expect.arrayContaining(ids) });
     expect((await admin<Client[]>("GET", "/api/clients")).map((row) => row.name).sort()).toEqual(["Alder", "Birch", "Cedar"]);
     expect((await db.select().from(deletions)).every((row) => row.restoredAt !== null)).toBe(true);
+  });
+
+  it("leaves the record as it was when its deletions row can't be written", async () => {
+    const [alder, birch] = await Promise.all(["Alder", "Birch"].map(newClient));
+    const archivedAt = async (id: string) => (await db.select().from(clients).where(eq(clients.id, id)))[0].archivedAt;
+    const failing = async (run: () => Promise<unknown>) => {
+      await db.execute(sql`
+        create or replace function deletions_fail() returns trigger language plpgsql as $$
+        begin raise exception 'forced failure'; end $$`);
+      await db.execute(sql`create trigger deletions_fail before insert or update on deletions for each row execute function deletions_fail()`);
+      try {
+        await run();
+      } finally {
+        await db.execute(sql`drop trigger if exists deletions_fail on deletions`);
+        await db.execute(sql`drop function if exists deletions_fail()`);
+      }
+    };
+    // A bulk delete lists the record it couldn't delete as skipped.
+    await failing(async () => {
+      const result = await admin<DeleteResult>("POST", "/api/deletions/client", { ids: [alder.id] });
+      expect(result).toEqual({ deleted: [], skipped: [expect.objectContaining({ id: alder.id, name: "Alder" })] });
+    });
+    expect(await archivedAt(alder.id)).toBeNull();
+    expect(await db.select().from(deletions)).toEqual([]);
+
+    // Undo: the client stays deleted, still listed as deleted, and can be tried again.
+    await admin("POST", "/api/deletions/client", { ids: [birch.id] });
+    await failing(() => admin("POST", "/api/deletions/client/restore", { ids: [birch.id] }, 500));
+    expect(await archivedAt(birch.id)).not.toBeNull();
+    expect((await admin<DeletedRecord[]>("GET", "/api/deletions")).map((row) => row.entityId)).toEqual([birch.id]);
+    expect(await admin("POST", "/api/deletions/client/restore", { ids: [birch.id] })).toEqual({ restored: [birch.id] });
+    expect(await archivedAt(birch.id)).toBeNull();
   });
 
   it("skips a client with events, with its reason, and deletes the rest", async () => {

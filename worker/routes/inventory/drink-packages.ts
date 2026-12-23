@@ -9,7 +9,7 @@ import {
   updateDrinkPackage,
 } from "../../records/inventory/drink-packages";
 
-// Settings › Records › Drink packages, mounted at /api/drink-packages.
+// Kitchen › Packages, mounted at /api/drink-packages.
 // Event planners (events.write) read them; the Admin (settings.manage) keeps them.
 export function drinkPackageRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();

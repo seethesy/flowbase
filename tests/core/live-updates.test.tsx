@@ -344,6 +344,8 @@ it("maps query keys to areas, refetching unknown keys on any change", () => {
   expect(affectedBy(["some-new-screen"], ["kitchen"])).toBe(true);
   expect(affectedBy(["layout-card", "leads", "card-1", "/api/leads"], ["leads"])).toBe(true);
   expect(affectedBy(["layout-card", "leads", "card-1", "/api/leads"], ["kitchen"])).toBe(false);
+  // Someone clocked in on an event shows as working there.
+  expect(affectedBy(["layout-card", "working-staff", "card-1", "/api/home/working-staff"], ["events"])).toBe(true);
 });
 
 // The changes channel is private, so the socket takes the session's

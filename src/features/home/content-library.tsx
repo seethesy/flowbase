@@ -4,7 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { clsx } from "clsx";
 import { CheckCircle2, ChevronLeft, ChevronRight, Download, FolderInput, Image, Image as ImageIcon, Play, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
+import { useFilterSet } from "../../components/filter-row";
 import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -198,9 +199,10 @@ export function ContentLibraryPage() {
   const inAlbum = Boolean(albumId);
   const total = inAlbum ? shown.length : (albums.data ?? []).reduce((sum, entry) => sum + entry.count, 0);
 
+  const statusFilter = useFilterSet({ status: [status, (next: string) => setParam("status", next), ""] });
   const filters = (
-    <FilterBar>
-      <LayoutItem id="content.status" name="Status filters">
+    <FilterBar state={statusFilter} clear={false}>
+      <FilterItem id="content.status" name="Status filters" keys={["status"]}>
         <div className="content-status-filters" role="group" aria-label="Status">
           <button type="button" className={clsx("pill content-filter", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
             <T id="content.filter.all">All</T>
@@ -216,7 +218,7 @@ export function ContentLibraryPage() {
             <T id="content.filter.posted">Posted</T>
           </button>
         </div>
-      </LayoutItem>
+      </FilterItem>
       {inAlbum && shown.length > 0 && (
         <LayoutItem id="content.select-all" name="Select all">
           <Button variant="outline" onClick={() => setSelected(picked.length === shown.length ? [] : shown.map((item) => item.id))}>

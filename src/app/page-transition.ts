@@ -1,5 +1,6 @@
 import { lazy, type ComponentType } from "react";
 import type { createHashRouter, To } from "react-router-dom";
+import { reduceMotion } from "./motion";
 import { queryClient } from "./queryClient";
 
 // Page changes crossfade the page area (the CSS is in entrance.css). Every
@@ -8,7 +9,7 @@ import { queryClient } from "./queryClient";
 // change the path; React Router then crossfades Back and Forward between the
 // same pages too. A change of only a tab, filter or other query value, a
 // drawer or a dialog stays on the same path and doesn't crossfade. Browsers
-// without view transitions, and reduce motion, change pages with no animation
+// without view transitions, and motion turned off (motion.ts), change pages with no animation
 // (onPlainPageChange announces those, for the page-change sound).
 //
 // The old page starts fading out at once. The new page stays hidden (the page
@@ -34,7 +35,7 @@ export function onPageCrossfade(listener: () => void): () => void {
   crossfadeListeners.add(listener);
   return () => crossfadeListeners.delete(listener);
 }
-// Called when the page changes with no crossfade (reduce motion, a browser
+// Called when the page changes with no crossfade (motion turned off, a browser
 // without view transitions, Back or Forward to a page not reached by a
 // crossfade). A redirect, which replaces the address, doesn't count.
 const plainChangeListeners = new Set<() => void>();
@@ -95,8 +96,7 @@ export function startsPageTransition(from: string, to: To | number | null): bool
 }
 
 const canCrossfade = () =>
-  typeof document !== "undefined" && "startViewTransition" in document &&
-  !(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  typeof document !== "undefined" && "startViewTransition" in document && !reduceMotion();
 
 // The new page is hidden while <html> has .page-waiting and fades in while it
 // has .page-arriving (entrance.css).
@@ -141,7 +141,9 @@ export function crossfadePageChanges(router: Router): Router {
       const path = state.location?.pathname;
       const moved = fresh && path !== shownPath;
       if (fresh) shownPath = path;
-      if (!viewTransitionOpts || typeof document === "undefined" || typeof document.startViewTransition !== "function") {
+      // Motion turned off since the page was opened: Back and Forward to it
+      // don't crossfade either.
+      if (!viewTransitionOpts || !canCrossfade()) {
         if (moved && state.historyAction !== "REPLACE") plainChangeListeners.forEach((each) => each());
         listener(state, options);
         return;

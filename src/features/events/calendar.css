@@ -18,7 +18,7 @@
   color: var(--status-fg, var(--text));
 }
 /* Calendar statuses take the event status pills' colours: Pending,
-   Preparation (the confirmed group) and Finished (done). A dot is drawn in the
+   Confirmed (the confirmed group) and Finished (done). A dot is drawn in the
    status's text colour, so it shows on the grid. */
 .calendar-panel .calendar-group-pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); --status-dot: var(--calendar-pending-dot); }
 .calendar-panel .calendar-group-confirmed { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); --status-dot: var(--status-preparation-fg); }

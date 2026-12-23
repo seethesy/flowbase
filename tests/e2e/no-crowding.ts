@@ -2,10 +2,10 @@ import { expect, type Locator } from "@playwright/test";
 
 // Fails when a visible control inside `root` overlaps a sibling,
 // sits less than 4 px from a sibling on the same line, or extends past the
-// root's box. Siblings are elements with the same parent; controls are
-// buttons, inputs, links, labels (a check with its name) and the like. A
-// stepper's joined − value + parts count as one control. A
-// menu or popover laid over the page (position absolute or fixed) is left
+// root's box (its whole height when it scrolls). Siblings are elements with
+// the same parent; controls are buttons, inputs, links, labels (a check with
+// its name) and the like. A stepper's joined − value + parts count as one
+// control. A menu or popover laid over the page (position absolute or fixed) is left
 // out, as are screen-reader-only and zero-size elements.
 export const CONTROL = "button, input, select, textarea, a, label, [role='button'], [role='tab'], [role='checkbox'], [role='switch'], [role='textbox'], [role='combobox']";
 export const MIN_GAP = 4;
@@ -27,7 +27,11 @@ export async function crowdingIn(root: Locator, minGap = MIN_GAP): Promise<Crowd
           if (["absolute", "fixed"].includes(getComputedStyle(at).position)) return false;
         return true;
       };
-      const outer = element.getBoundingClientRect();
+      const frame = element.getBoundingClientRect();
+      // A root that scrolls up and down holds all its content, on screen or not.
+      const scrolls = ["auto", "scroll"].includes(getComputedStyle(element).overflowY);
+      const top = frame.top - (scrolls ? element.scrollTop : 0);
+      const outer = { left: frame.left, right: frame.right, top, bottom: scrolls ? top + element.scrollHeight : frame.bottom };
       const controls = [...element.querySelectorAll(selector)].filter(shown);
       for (const control of controls) {
         const box = control.getBoundingClientRect();
@@ -65,4 +69,12 @@ export async function crowdingIn(root: Locator, minGap = MIN_GAP): Promise<Crowd
 export async function expectNoCrowding(root: Locator, minGap = MIN_GAP) {
   await expect(root).toBeVisible();
   expect(await crowdingIn(root, minGap)).toEqual([]);
+}
+
+// A row that scrolls sideways when it is long (a heading's tabs, each with its
+// "Who sees" eye while the editor is open): controls past its edge are reached
+// by scrolling, so only overlaps and tight gaps count.
+export async function expectNoCrowdingInRow(row: Locator, minGap = MIN_GAP) {
+  await expect(row).toBeVisible();
+  expect((await crowdingIn(row, minGap)).filter((problem) => problem.kind !== "outside")).toEqual([]);
 }

@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Handshake, Plus } from "lucide-react";
@@ -108,7 +109,9 @@ export function MarketingPartnersTable() {
         actions={writer && (
           <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-partners.add">Add partner</T></Button>
         )}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-partners.search.placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-partners.search.placeholder" />
+        </FilterItem>
       </FilterBar>
       {partners.error ? <ErrorText message={partners.error} />
         : (

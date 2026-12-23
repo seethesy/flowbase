@@ -1,6 +1,7 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import type { HistoryEntry } from "../../../shared/audit";
-import { eventStatusDetailLabels, internalStatusLabels, isInternalStatus, type EventStatus } from "../../../shared/core-records";
+import { eventStatusSchema } from "../../../shared/core-records";
+import { EventStatusName } from "../../components/ui/status-pill";
 import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
 import { formatCents } from "../../../shared/payments";
 import { formatBusinessDateTime } from "../../../shared/time";
@@ -80,8 +81,8 @@ function shown(field: string, value: unknown): ReactNode {
   if (field === "revenueCents" && typeof value === "number") return formatCents(value);
   if (field === "status" && typeof value === "string") {
     // An older change may name a status the record had as a lead.
-    const label = eventStatusDetailLabels[value as EventStatus];
-    if (label) return <LabelT id="labels.event-status" value={value}>{label}</LabelT>;
+    const status = eventStatusSchema.safeParse(value);
+    if (status.success) return <EventStatusName status={status.data} />;
     const leadLabel = pipelineLabels[value as PipelineStatus];
     return leadLabel ? <LabelT id="labels.pipeline-status" value={value}>{leadLabel}</LabelT> : value;
   }
@@ -130,20 +131,11 @@ function FailedPreparationSteps({ eventId }: { eventId: string }) {
   );
 }
 
-// An internal event's statuses read Scheduled, Done and Canceled.
-function StatusName({ status, internal }: { status: EventStatus; internal?: boolean }) {
-  return internal && isInternalStatus(status)
-    ? <LabelT id="labels.internal-status" value={status}>{internalStatusLabels[status]}</LabelT>
-    : <LabelT id="labels.event-status" value={status}>{eventStatusDetailLabels[status]}</LabelT>;
-}
-
 export function EventHistorySection({
   eventId,
   version,
-  internal,
 }: {
   eventId: string;
-  internal?: boolean;
   // The event's updatedAt: an edit on the page loads the history again.
   version: string;
 }) {
@@ -175,8 +167,8 @@ export function EventHistorySection({
             <li key={entry.id}>
               <strong>
                 {entry.from
-                  ? <><StatusName status={entry.from} internal={internal} /> → <StatusName status={entry.to} internal={internal} /></>
-                  : <T id="events.event-status-panel.created-as" values={{ eventStatusDetailLabels: <StatusName status={entry.to} internal={internal} /> }}>{"Created as {eventStatusDetailLabels}"}</T>}
+                  ? <><EventStatusName status={entry.from} /> → <EventStatusName status={entry.to} /></>
+                  : <T id="events.event-status-panel.created-as" values={{ eventStatusDetailLabels: <EventStatusName status={entry.to} /> }}>{"Created as {eventStatusDetailLabels}"}</T>}
               </strong>{" "}
               <small>
                 {stamp(entry.at)}

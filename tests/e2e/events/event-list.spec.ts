@@ -8,9 +8,10 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { events } from "../../../worker/db/schema";
 
-// The events table on Events › Overview: it lists Pending, Preparation and
-// Finished events with their status pills, a Canceled one only when the
-// Status filter asks, and never a lead that has no event yet.
+// The events table on Events › Overview: it lists Pending, Confirmed and
+// Finished events with their status, a Canceled one only when the Status
+// filter asks, and never a lead that has no event yet. The status is the event
+// page's menu for those who may change it.
 const at = (n: number, title: string, status: "pending" | "preparation" | "finished" | "canceled" | "negotiation") => ({
   ...fallGala(),
   id: `e0000000-0000-4000-8000-0000000007f${n}`,
@@ -24,7 +25,7 @@ const seedStatuses = () => seedRecords({
   clients: [juniper()],
   events: [
     at(1, "Pending supper", "pending"),
-    at(2, "Preparation lunch", "preparation"),
+    at(2, "Confirmed lunch", "preparation"),
     at(3, "Finished brunch", "finished"),
     at(4, "Canceled picnic", "canceled"),
     at(5, "Negotiating dinner", "negotiation"),
@@ -33,24 +34,24 @@ const seedStatuses = () => seedRecords({
 const table = (page: Page) => page.locator(".calendar-events-table");
 const rowOf = (page: Page, title: string) => table(page).getByRole("row", { name: new RegExp(title) });
 
-test("lists Pending, Preparation and Finished events, and a Canceled one once Canceled is ticked in the filter", async ({ page }) => {
+test("lists Pending, Confirmed and Finished events, and a Canceled one once Canceled is ticked in the filter", async ({ page }) => {
   await seedStatuses();
   await page.goto("/#/events/overview?date=2026-09-17");
   await expect(rowOf(page, "Pending supper").locator(".status-pill")).toHaveText("Pending");
-  await expect(rowOf(page, "Preparation lunch").locator(".status-pill")).toHaveText("Preparation");
+  await expect(rowOf(page, "Confirmed lunch").locator(".status-pill")).toHaveText("Confirmed");
   await expect(rowOf(page, "Finished brunch").locator(".status-pill")).toHaveText("Finished");
   await expect(rowOf(page, "Canceled picnic")).toHaveCount(0);
   // The filter offers the three statuses, then Canceled, none ticked.
   const status = page.getByRole("combobox", { name: "Status", exact: true });
   await status.click();
   const options = page.getByRole("listbox").last().getByRole("option");
-  await expect(options).toHaveText(["Pending", "Preparation", "Finished", "Canceled"]);
+  await expect(options).toHaveText(["Pending", "Confirmed", "Finished", "Canceled"]);
   await expect(options.and(page.locator('[aria-selected="true"]'))).toHaveCount(0);
   await page.keyboard.press("Escape");
   await choose(status, ["Canceled"]);
   await expect(rowOf(page, "Canceled picnic").locator(".status-pill")).toHaveText("Canceled");
   await expect(rowOf(page, "Pending supper")).toHaveCount(0);
-  await choose(status, ["Pending", "Preparation", "Finished", "Canceled"]);
+  await choose(status, ["Pending", "Confirmed", "Finished", "Canceled"]);
   await expect(table(page).locator("tbody tr")).toHaveCount(4);
 });
 
@@ -59,22 +60,22 @@ test("the status pills are muted pastels with dark text, uncrowded with the edit
   await seedStatuses();
   await page.goto("/#/events/overview?date=2026-09-17");
   const pill = (title: string) => rowOf(page, title).locator(".status-pill");
-  await expect(pill("Preparation lunch")).toHaveCSS("background-color", "rgb(243, 217, 213)");
-  await expect(pill("Preparation lunch")).toHaveCSS("color", "rgb(140, 58, 49)");
+  await expect(pill("Confirmed lunch")).toHaveCSS("background-color", "rgb(243, 217, 213)");
+  await expect(pill("Confirmed lunch")).toHaveCSS("color", "rgb(140, 58, 49)");
   await expect(pill("Pending supper")).toHaveCSS("background-color", "rgb(251, 228, 167)");
   await expect(pill("Pending supper")).toHaveCSS("color", "rgb(70, 59, 41)");
   await expect(pill("Finished brunch")).toHaveCSS("background-color", "rgb(226, 232, 227)");
   await expect(pill("Finished brunch")).toHaveCSS("color", "rgb(32, 84, 63)");
   test.skip(isMobile, "The editor is a desktop tool.");
   await startEditing(page);
-  await expectNoCrowding(rowOf(page, "Preparation lunch"));
+  await expectNoCrowding(rowOf(page, "Confirmed lunch"));
   await expectNoCrowding(page.getByTestId("calendar-legend"));
 });
 
 test("a lead at Negotiation has no row", async ({ page }) => {
   await seedStatuses();
   await page.goto("/#/events/overview?date=2026-09-17");
-  await expect(rowOf(page, "Preparation lunch")).toBeVisible();
+  await expect(rowOf(page, "Confirmed lunch")).toBeVisible();
   await expect(rowOf(page, "Negotiating dinner")).toHaveCount(0);
   await expect(page.locator(".calendar-event", { hasText: "Negotiating dinner" })).toHaveCount(0);
   // Not through the Pending filter either.
@@ -83,7 +84,7 @@ test("a lead at Negotiation has no row", async ({ page }) => {
   await expect(rowOf(page, "Negotiating dinner")).toHaveCount(0);
 });
 
-test("an event saved from the New event form shows Preparation in the list", async ({ page }) => {
+test("an event saved from the New event form shows Confirmed in the list", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview?date=2027-04-02");
   await page.getByRole("button", { name: "New event" }).click();
@@ -98,5 +99,5 @@ test("an event saved from the New event form shows Preparation in the list", asy
   const [row] = await browserDb((db) => db.select().from(events).where(eq(events.title, "Walk-in luncheon")));
   expect(row).toMatchObject({ status: "preparation", leadId: null });
   await page.goto("/#/events/overview?date=2027-04-02");
-  await expect(rowOf(page, "Walk-in luncheon").locator(".status-pill")).toHaveText("Preparation");
+  await expect(rowOf(page, "Walk-in luncheon").locator(".status-pill")).toHaveText("Confirmed");
 });

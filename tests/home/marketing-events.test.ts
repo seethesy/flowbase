@@ -41,7 +41,7 @@ describe("Marketing › Events search", () => {
     expect(marketingEventMatches(hall, "TASTING")).toBe(true);
     expect(marketingEventMatches(street, "synthetic street")).toBe(true);
     expect(marketingEventMatches(street, "12 dishes")).toBe(true);
-    expect(marketingEventMatches(hall, "preparation")).toBe(true);
+    expect(marketingEventMatches(hall, "confirmed")).toBe(true);
   });
 
   it("leaves out rows that don't match, and an empty search matches all", () => {

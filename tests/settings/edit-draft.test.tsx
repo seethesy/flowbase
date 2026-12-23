@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CopyProvider, draftKey, T, useLiveEdit, type Staged } from "../../src/app/copy";
 import { DRAFT_MAX_AGE, draftChanges, readDraft, writeDraft, type LiveEditDraft } from "../../src/app/live-edit/edit-draft";
+import { emptyLayout, type LayoutDoc } from "../../shared/layout";
+import { newRow } from "../../shared/page-grid";
 import { EditorControls, startEditing } from "./editor-controls";
 import { TestAuth } from "../auth-provider";
 
@@ -68,6 +70,16 @@ describe("keeping and reading drafts", () => {
     expect(readDraft(USER)).toBeNull();
     writeDraft(USER, draft({}));
     expect(readDraft(USER)).toBeNull();
+  });
+
+  it("reads a page kept by an older version as a saved one is read: every piece in its cell", () => {
+    const free = (z: number) => ({ x: 0, y: 0, w: 5000, h: 5000, z });
+    const piece = (id: string, z: number) => ({ kind: "builtin", id, x: 0, y: 0, w: 1, h: 1, free: free(z) });
+    const page = { ...emptyLayout(), grid: { rows: [newRow([10000], 300)] }, blocks: [piece("a", 1), piece("b", 0)] } as LayoutDoc;
+    writeDraft(USER, draft({ layoutPending: { "venues.list": page, "events.detail": null } }));
+    const read = readDraft(USER)!.staged.layoutPending;
+    expect(read["events.detail"]).toBeNull();
+    expect(read["venues.list"]!.blocks.map((block) => [block.id, block.sub, block.free])).toEqual([["a", 1, undefined], ["b", 0, undefined]]);
   });
 
   it("names the pages another Admin saved since, then Wording and Menu", () => {

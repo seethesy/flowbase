@@ -102,6 +102,14 @@ export const emailUsedSchema = z.union([
   z.object({ influencerId: id }),
 ]);
 export type EmailUsed = z.infer<typeof emailUsedSchema>;
+// POST /api/email-templates/used: the same note for an email written without a
+// template, with its subject, which may be blank. A long one is cut.
+const draftedSubject = z.string().default("").transform((value) => value.trim().slice(0, 300));
+export const emailDraftedSchema = z.union([
+  z.object({ eventId: id, subject: draftedSubject }),
+  z.object({ influencerId: id, subject: draftedSubject }),
+]);
+export const emailDraftedSummary = (subject: string) => (subject ? `Email drafted: ${subject}` : "Email drafted");
 // Where an email is drafted from: an event (Clients templates) or an
 // influencer (Influencers templates).
 export type EmailTarget = { eventId: string; influencerId?: undefined } | { influencerId: string; eventId?: undefined };

@@ -36,7 +36,7 @@ export const pinnedRecordSchema = z.object({
   name: z.string(),
   leadId: z.string().nullable(),
   eventId: z.string().nullable(),
-  // An internal event's statuses read Scheduled, Done and Canceled.
+  // The event is internal (its type is Internal).
   internal: z.boolean(),
   // The lead's proposals the person can open, so a proposal page counts as
   // a page of the pinned record.

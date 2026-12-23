@@ -136,11 +136,11 @@ test("moving from Tasks to Events crossfades the page area; a Settings tab doesn
   const css = await page.evaluate(`[...document.styleSheets].flatMap((sheet) => { try { return [...sheet.cssRules].map((rule) => rule.cssText); } catch { return []; } }).join("\\n")`);
   expect(css).toMatch(/:root:active-view-transition #main-content \{ view-transition-name: main-content; \}/);
 
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
   await expect.poll(transitions).toBe(1);
-  const tabs = page.getByRole("tablist").first();
+  const tabs = page.getByRole("tablist", { name: "Sections" });
   await tabs.getByRole("tab").nth(1).click();
-  await expect(page).toHaveURL(/#\/settings\?/);
+  await expect(page).toHaveURL(/#\/company-settings\/company\?tab=/);
   expect(await transitions()).toBe(1);
 
   // 1280×800 with the editor open, the Dashboard after the entrance doesn't crowd.
@@ -220,8 +220,8 @@ test.describe("page changes", () => {
     const watch = await watchPageChanges(page);
     await delay(page, "**/api/leads**", 600);
 
-    await mainLink(page, "Leads").click();
-    await expect(page).toHaveURL(/#\/leads/);
+    await mainLink(page, "Sales").click();
+    await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect.poll(async () => (await watch.read()).shown.length).toBe(1);
     const leads = await watch.read();
@@ -257,7 +257,7 @@ test.describe("page changes", () => {
     const watch = await watchPageChanges(page);
     await delay(page, "**/api/leads**", 3000);
 
-    await mainLink(page, "Leads").click();
+    await mainLink(page, "Sales").click();
     await expect.poll(async () => (await watch.read()).shown.length, { timeout: 2500 }).toBe(1);
     const { crossfades, shown } = await watch.read();
     expect(shown[0] - crossfades[0]).toBeGreaterThan(1300);
@@ -272,11 +272,11 @@ test.describe("page changes", () => {
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await delay(page, "**/api/events**", 1000);
     await mainLink(page, "Events").click();
-    await mainLink(page, "Leads").click();
-    await expect(page).toHaveURL(/#\/leads/);
+    await mainLink(page, "Sales").click();
+    await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await page.waitForTimeout(1500);
-    await expect(page).toHaveURL(/#\/leads/);
+    await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("html.page-waiting")).toHaveCount(0);
   });

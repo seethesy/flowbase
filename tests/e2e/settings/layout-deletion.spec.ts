@@ -69,7 +69,8 @@ for (const entry of [
   const otherContext = await browser.newContext(); const other = await otherContext.newPage();
   await mockBrowserAuth(other, { userId: seedUsers.find((u) => u.role === "sales_manager")!.id });
   await other.goto(path);
-  await expect(other.locator(`[data-page-layout="${entry.key}"]`)).toBeVisible();
+  // Its rows emptied take no space, so a page left with nothing has no height.
+  await expect(other.locator(`[data-page-layout="${entry.key}"]`)).toBeAttached();
   for (const id of [entry.id, "note-1", "card-1"]) await expect(other.locator(`.page-grid[data-page-layout="${entry.key}"] [data-block-id="${id}"]`)).toHaveCount(0);
   await expect(other.getByRole("button", { name: /Delete|Deleted items|Hidden items/ })).toHaveCount(0);
   await otherContext.close();

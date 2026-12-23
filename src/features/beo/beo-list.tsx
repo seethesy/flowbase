@@ -20,10 +20,10 @@ import { calendarWhenParts, weekday } from "../events/calendar-entries";
 import { EventsHeading } from "../events/events-heading";
 import { NewBeoButton } from "./new-beo";
 import { ImportBeoButton } from "./import-beo";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
-// One BEO list for Leads › BEOs, Events › BEOs and Documents › BEOs:
+// One BEO list for /beos, Events › BEOs and Documents › BEOs:
 // every event's BEO the viewer may open, with Event,
 // Date, Owner and Updated.
 // Guests, the last editor and the PDF saved in Documents are columns an Admin can add in live edit's Columns. BEO content
@@ -39,7 +39,7 @@ const eventDay = (row: BeoListRow) => {
   return <DateTimeCell date={parts.date} time={parts.time} />;
 };
 
-// Leads › BEOs: the Leads heading reads "All BEOs".
+// /beos, titled "All BEOs".
 export function BeoListPage() {
   return (
     <>
@@ -99,7 +99,7 @@ export function BeoList() {
   return (
     <>
       <FilterBar state={filters} actionsOf="beo-list.table">
-        <LayoutItem id="beo-list.when" name="When"><Dropdown
+        <FilterItem id="beo-list.when" name="When" keys={["when"]}><Dropdown
           variant="filter"
           aria-label="When"
           value={when}
@@ -109,13 +109,13 @@ export function BeoList() {
             text: beoListWhenLabels[value],
           }))}
           onValueChange={(next) => setWhen(next as BeoListWhen)}
-        /></LayoutItem>
-        <LayoutItem id="beo-list.owner" name="Owner"><MultiFilter
+        /></FilterItem>
+        <FilterItem id="beo-list.owner" name="Owner" keys={["owner"]}><MultiFilter
           label="Owner"
           value={owner}
           options={owners.map(([id, name]) => ({ value: id, label: name }))}
           onChange={setOwner}
-        /></LayoutItem>
+        /></FilterItem>
       </FilterBar>
       <ErrorText message={beos.error} />
       {!beos.error && (

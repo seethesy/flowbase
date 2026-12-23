@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { emailAudienceSchema, emailTemplateInputSchema, emailUsedSchema } from "../../../shared/email-templates";
+import { emailAudienceSchema, emailDraftedSchema, emailTemplateInputSchema, emailUsedSchema } from "../../../shared/email-templates";
 import { id as uuid } from "../../../shared/schema-primitives";
 import { requireActor, requireAnyPermission, type ResolveActor } from "../../auth";
 import { ApiError, idParam, parseBody, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
@@ -16,7 +16,7 @@ import {
   updateEmailTemplate,
 } from "../../records/settings/email-templates";
 
-// /api/email-templates: Settings › Templates › Email templates, and
+// /api/email-templates: Company settings › Templates › Email templates, and
 // drafting an email from an event or lead. Who may read and change each
 // template is checked in the record functions: company templates by their
 // audience's managers (Clients: email_templates.manage; Influencers:
@@ -75,13 +75,22 @@ export function emailTemplateRoutes(options: { withDb?: RunWithDb; resolveActor?
     const id = templateId(c);
     return c.json(await record(c, (db, actor) => promoteEmailTemplate(db, actor, id)), 201);
   });
-  routes.post("/:id/used", requireAnyPermission("clients.write", "marketing.read"), async (c) => {
+  // An email written without a template: noted with its subject.
+  const drafter = requireAnyPermission("clients.write", "marketing.read");
+  routes.post("/used", drafter, async (c) => {
+    const drafted = await parseBody(c, emailDraftedSchema);
+    if ("influencerId" in drafted) {
+      return c.json(await record(c, (db, actor) => noteInfluencerEmailDrafted(db, actor, drafted.influencerId, { subject: drafted.subject })), 201);
+    }
+    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, drafted.eventId, { subject: drafted.subject })), 201);
+  });
+  routes.post("/:id/used", drafter, async (c) => {
     const id = templateId(c);
     const used = await parseBody(c, emailUsedSchema);
     if ("influencerId" in used) {
-      return c.json(await record(c, (db, actor) => noteInfluencerEmailDrafted(db, actor, id, used.influencerId)), 201);
+      return c.json(await record(c, (db, actor) => noteInfluencerEmailDrafted(db, actor, used.influencerId, { templateId: id })), 201);
     }
-    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, id, used.eventId)), 201);
+    return c.json(await record(c, (db, actor) => noteEmailDrafted(db, actor, used.eventId, { templateId: id })), 201);
   });
   return routes;
 }

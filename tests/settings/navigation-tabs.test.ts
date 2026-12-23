@@ -7,7 +7,7 @@ import { navigationGroups, setNavLayout, useNavigationVersion } from "../../src/
 import { seenByRoles } from "../../src/app/navigation-settings";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// Settings › Navigation shows what live edit set, refreshes when it
+// Company settings › Navigation shows what live edit set, refreshes when it
 // changes, and catches a tab name that is taken before Save. deleting
 // and renaming the Admin's own tabs.
 
@@ -39,7 +39,7 @@ describe("a tab name that is taken", () => {
   });
 
   it("finds a built-in at home and a tab of the Admin's own, but not the tab being renamed", () => {
-    expect(tabKeyClash(groups, "sales", "pricing")?.group.id).toBe("sales");
+    expect(tabKeyClash(groups, "sales", "proposals")?.group.id).toBe("sales");
     expect(tabKeyClash(groups, "sales", "vendors-list")?.tab.custom).toBe(true);
     expect(tabKeyClash(groups, "sales", "vendors-list", "vendors-list")).toBeNull();
     expect(tabKeyClash(groups, "sales", "suppliers")).toBeNull();

@@ -10,7 +10,7 @@ import { actsOnPress, CardParts, LayoutItem, splitHeadingActions } from "../../s
 import { Section } from "../../src/components/shared";
 import { TestAuth } from "../auth-provider";
 
-// Every part of a built-in card is a layout item. Settings ›
+// Every part of a built-in card is a layout item. Company settings ›
 // Records' Event cards (a parts block) and the dashboard's My Leads (a card
 // builder card, not one of parts) stand in for the real pages.
 const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Save event cards" };

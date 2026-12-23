@@ -278,6 +278,10 @@ describe("the influencer Email button", () => {
     expect(note).toMatchObject({ kind: "email", summary: "Email drafted from Invitation to an event", actorName: "Synthetic Marketer" });
     const activity = await partTimer.send<InfluencerActivity[]>("GET", `/api/influencers/${influencer.id}/activity`);
     expect(activity.map((entry) => entry.summary)).toEqual(["Email drafted from Invitation to an event"]);
+    // An email written without a template is noted with its subject.
+    await marketer.send<InfluencerActivity>("POST", "/api/email-templates/used", { influencerId: influencer.id, subject: "Brunch on Sunday" }, 201);
+    expect((await partTimer.send<InfluencerActivity[]>("GET", `/api/influencers/${influencer.id}/activity`)).map((entry) => entry.summary))
+      .toContain("Email drafted: Brunch on Sunday");
     // Only Influencers templates are drafted from an influencer; a Clients
     // template is not even visible to someone without clients.read.
     expect((await marketer.call("POST", `/api/email-templates/${clientsTemplate.id}/used`, { influencerId: influencer.id })).status).toBe(404);

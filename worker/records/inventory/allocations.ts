@@ -234,7 +234,7 @@ export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()
           archivedAt: null,
         },
       });
-  // Events that no longer need it, or are no longer in Preparation.
+  // Events that no longer need it, or are no longer Confirmed.
   const current = results.map((result) => result.eventId);
   await tx
     .update(consumableAllocations)
@@ -432,7 +432,7 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
         ),
       );
   }
-  // Tier lines of events not in Preparation have no result.
+  // Tier lines of events not Confirmed have no result.
   const decided = new Map(results.tiers.map((result) => [result.lineId, result]));
   for (const { line } of tierLines) {
     const result = decided.get(line.id);

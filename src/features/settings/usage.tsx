@@ -19,7 +19,7 @@ type Draft = Record<LimitKey, string>;
 const draftOf = (limits: Record<LimitKey, number>): Draft =>
   Object.fromEntries(limitFields.map((field) => [field.key, limitText(field, limits[field.key])])) as Draft;
 
-// Settings › Connections › Usage (the /settings/usage page before):
+// Company settings › Connections › Usage (the /settings/usage page before):
 // current usage against the free-tier limits, and the limits, storage in GB.
 export function UsagePage() {
   const manage = usePermissions().can("settings.manage");
@@ -73,7 +73,7 @@ export function UsagePage() {
           <Button type="submit" disabled={save.busy}><T id="usage.usage-page.save-limits">Save limits</T></Button>
         </div>
       </form>
-      <p className="settings-hint"><T id="usage.usage-page.sms-uses-the-monthly-cap">SMS uses the monthly cap in Settings → Company → SMS.</T></p>
+      <p className="settings-hint"><T id="usage.usage-page.sms-uses-the-monthly-cap">SMS uses the monthly cap in Company settings → Company → SMS.</T></p>
     </Section></Block>}
   </PageGrid>;
 }

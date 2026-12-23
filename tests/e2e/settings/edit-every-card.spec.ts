@@ -65,21 +65,21 @@ const tablePages: Record<string, string> = {
   "sops.library": "/#/sops",
   "recipes.recipe-list": "/#/recipes",
   "documents.library": "/#/documents",
-  "settings.staff-access": "/#/settings?view=staff",
-  "settings.deleted-records": "/#/settings?view=history",
-  "settings.settings-history": "/#/settings?view=history",
-  "settings.locations": "/#/settings?view=inventory",
-  "settings.categories": "/#/settings?view=inventory",
-  "settings.import-log": "/#/settings?view=imports",
+  "settings.staff-access": "/#/company-settings/staff",
+  "settings.deleted-records": "/#/company-settings/history",
+  "settings.settings-history": "/#/company-settings/history",
+  "settings.locations": "/#/company-settings/inventory",
+  "settings.categories": "/#/company-settings/inventory",
+  "settings.import-log": "/#/company-settings/imports",
 };
 
 const fieldCardPages: Record<string, string> = {
-  "settings.company/company": "/#/settings?view=company",
-  "settings.defaults/defaults": "/#/settings?view=company&tab=defaults",
-  "settings.sms/sms-settings": "/#/settings?view=company&tab=sms",
-  "settings.staff/invite": "/#/settings?view=staff",
-  "settings.inventory/ratio-defaults": "/#/settings?view=inventory",
-  "settings.inventory/pull-list-buffer": "/#/settings?view=inventory",
+  "settings.company/company": "/#/company-settings/company",
+  "settings.defaults/defaults": "/#/company-settings/company?tab=defaults",
+  "settings.sms/sms-settings": "/#/company-settings/company?tab=sms",
+  "settings.staff/invite": "/#/company-settings/staff",
+  "settings.inventory/ratio-defaults": "/#/company-settings/inventory",
+  "settings.inventory/pull-list-buffer": "/#/company-settings/inventory",
 };
 
 test("the sweep covers every built-in card and every table with a source", () => {
@@ -138,7 +138,7 @@ for (const [key, path] of Object.entries(fieldCardPages))
 test("hiding Logo keeps its saved value when Company profile is saved", async ({ page, isMobile }) => {
   test.skip(isMobile, "Live edit is a desktop tool.");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/settings?view=company");
+  await page.goto("/#/company-settings/company");
   await page.getByLabel("Logo").setInputFiles({
     name: "logo.png", mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==", "base64"),
@@ -151,7 +151,7 @@ test("hiding Logo keeps its saved value when Company profile is saved", async ({
   const originalLogo = (await readCompany()).logo;
   expect(originalLogo).toMatch(/^data:image\//);
 
-  await opened(page, "/#/settings?view=company");
+  await opened(page, "/#/company-settings/company");
   await (await tool(page, "Logo", "Hide Logo")).click();
   await saveAndExit(page);
   await expect(page.getByLabel("Logo")).toHaveCount(0);

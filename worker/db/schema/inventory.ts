@@ -665,3 +665,16 @@ export const consumableAllocations = pgTable(
     index("consumable_allocations_item_idx").on(table.itemId),
   ],
 ).enableRLS();
+
+export const foodPackages = pgTable("food_packages", {
+  ...baseColumns(),
+  name: text("name").notNull(),
+  clientDescription: text("client_description").notNull().default(""),
+  mode: text("mode", { enum: ["per_guest", "flat"] }).notNull(),
+  priceCents: integer("price_cents").notNull(),
+  menuItems: jsonb("menu_items").$type<string[]>().notNull(),
+}, (table) => [
+  uniqueIndex("food_package_name").on(sql`lower(trim(${table.name}))`),
+  oneOf("food_packages_mode_check", table.mode, ["per_guest", "flat"]),
+  check("food_package_valid", sql`trim(${table.name}) <> '' and ${table.priceCents} >= 0 and jsonb_array_length(${table.menuItems}) > 0`),
+]).enableRLS();

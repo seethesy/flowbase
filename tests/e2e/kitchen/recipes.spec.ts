@@ -149,7 +149,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
 // An allergen and a category Admin adds in Settings are offered on
 // the recipe form and shown on the recipe, with no deploy.
 test("an allergen and a category added in Settings are used on a recipe", async ({ page }) => {
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   for (const [list, value] of [
     ["Allergens", "Coconut"],
     ["Recipe categories", "Brunch"],
@@ -190,7 +190,7 @@ test("an allergen and a category added in Settings are used on a recipe", async 
 });
 
 test("an archived dietary tag stays marked on a recipe but leaves the new recipe picker", async ({ page }) => {
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   await choose(page.getByLabel(/^List/), { label: "Dietary tags" });
   await page.getByLabel("Add to Dietary tags").fill("Nut-free");
   await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -206,7 +206,7 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   await expect(dialog).toHaveCount(0);
   const recipeUrl = page.url();
 
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   await choose(page.getByLabel(/^List/), { label: "Dietary tags" });
   await page.getByRole("list", { name: "Dietary tags" })
     .getByRole("listitem").filter({ hasText: "Nut-free" })

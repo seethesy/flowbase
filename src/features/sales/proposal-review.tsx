@@ -12,6 +12,7 @@ import { allPages, venuesApi } from "../../services/core";
 import { carryPreviousProposalReview, extractProposalTemplate } from "./proposal-template-rules";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, useCopy } from "../../app/copy";
+import { scrollMotion } from "../../app/motion";
 
 const fieldLabels: Record<string, string> = {
   // The client's name, phone and email, and the price per guest (cents).
@@ -121,7 +122,7 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
     <span className="proposal-source-picker"><Dropdown aria-label="Source paragraph" value={value ?? ""} disabled={!canWrite} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">Manual entry</option>
       {blocks.map((block) => <option key={block.id} value={block.id}>{block.id}: {block.text.slice(0, 70)}</option>)}
-    </Dropdown>{value && <button type="button" onClick={() => document.getElementById(value)?.scrollIntoView({ behavior: "smooth" })}><T id="proposal-review.source-select.view-source">View source</T></button>}</span>
+    </Dropdown>{value && <button type="button" onClick={() => document.getElementById(value)?.scrollIntoView({ behavior: scrollMotion() })}><T id="proposal-review.source-select.view-source">View source</T></button>}</span>
   );
   const pointed = pointedBlocks(draft);
   const unextracted = blocks.filter((block) => !pointed.has(block.id));
@@ -190,7 +191,7 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
       {listSection("timeline", "Timeline")}
       {listSection("charges", "Charges and totals")}
       {listSection("paymentSchedule", "Payment schedule")}
-      <section><h4><T id="proposal-review.proposal-review.not-extracted-2">Not extracted</T></h4><ul>{unextracted.map((block) => <li key={block.id}><a href={`#${block.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(block.id)?.scrollIntoView({ behavior: "smooth" }); }}>{block.text.slice(0, 120)}</a></li>)}</ul></section>
+      <section><h4><T id="proposal-review.proposal-review.not-extracted-2">Not extracted</T></h4><ul>{unextracted.map((block) => <li key={block.id}><a href={`#${block.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(block.id)?.scrollIntoView({ behavior: scrollMotion() }); }}>{block.text.slice(0, 120)}</a></li>)}</ul></section>
       {children}
     </div>
   </div>;

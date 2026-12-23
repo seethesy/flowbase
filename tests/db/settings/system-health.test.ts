@@ -38,7 +38,7 @@ it("notifies active Admins once, including concurrent scans and more failures of
   for (let i = 0; i < 3; i++) { await failJob(); await scanSystemHealth(db, now); }
   const rows = await notices();
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({ userId: adminId, link: "/settings?view=connections", body: "The service could not be reached." });
+  expect(rows[0]).toMatchObject({ userId: adminId, link: "/company-settings/connections", body: "The service could not be reached." });
   expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "notification.email"))).toHaveLength(1);
 });
 it("keeps in-app alerts when Admin email is off", async () => {

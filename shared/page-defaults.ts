@@ -154,6 +154,13 @@ export const lookKeys = [
   "tableStripes",
 ] as const satisfies readonly (keyof BlockStyle)[];
 export const ownsLook = (style: BlockStyle | undefined) => lookKeys.some((key) => style?.[key] !== undefined);
+// The style At a glance keeps: it sits straight on the page, so no card look,
+// title color or padding reaches it.
+export function glanceStyle(style: BlockStyle | undefined): BlockStyle | undefined {
+  if (!style) return style;
+  const none = new Set<string>([...lookKeys, "padding", "paddingPx"]);
+  return Object.fromEntries(Object.entries(style).filter(([key]) => !none.has(key))) as BlockStyle;
+}
 const buttonKeys = ["buttonShape", "buttonSize", "buttonVariant", "buttonFill", "buttonText", "buttonBorder"] as const satisfies readonly (keyof BlockStyle)[];
 
 // An organizer's style as the page draws it: its own values, and the page's

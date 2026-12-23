@@ -85,7 +85,7 @@ async function google(key: string, path: string, init: RequestInit & { fieldMask
   return response.json() as Promise<Record<string, unknown>>;
 }
 
-// Where the business is: the company address (Settings › Company), looked up
+// Where the business is: the company address (Company settings › Company), looked up
 // once per isolate and address. Without one, suggestions are US-wide.
 async function businessArea(c: AppContext, key: string, withDb?: RunWithDb): Promise<LatLng | null> {
   let address: string;

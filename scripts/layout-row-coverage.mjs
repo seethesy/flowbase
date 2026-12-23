@@ -6,9 +6,13 @@
 // those can't be edited, so this scan reports it.
 //
 // Containers: <PageHeader> children (with a <RecordHeaderActions>'s `main`
-// and `edit`), <FilterBar> children (a FilterBar with a
-// `table` uses FilterItems), <Section action={…}>, and any component
+// and `edit`), <Section action={…}>, and any component
 // that passes its own `children` into a PageHeader (EventsHeading and the like).
+//
+// Every filter in a <FilterBar> must be a <FilterItem>, so the Admin can hide
+// and delete it, and the values it sets must be in the bar's `state`, so a
+// filter off the bar stops filtering. Other controls there (a view toggle) are
+// <LayoutItem>s; a result count (words alone) stays where the code puts it.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -23,6 +27,9 @@ const HEADER_RULE = "RecordHeaderActions";
 const HEADER_RULE_PROPS = ["main", "edit"];
 // Props LayoutRow also searches for a <T id> (rowItemOf in layout-row.tsx).
 const LABEL_PROPS = ["label", "placeholder", "summary", "title"];
+// Tags that only show words, and the controls a filter is made of.
+const WORD_TAGS = new Set(["span", "small", "b", "T", "LabelT", "Plural"]);
+const FILTER_CONTROLS = new Set(["Dropdown", "MultiFilter", "SearchInput", "DateFilter", "Select", "PeoplePicker", "SegmentedControl", "RoundCheck", "input", "select"]);
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -78,6 +85,41 @@ function childHasId(child) {
   return hasId(child);
 }
 
+// Every tag in a node, itself included.
+function tagsIn(node, out = []) {
+  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) out.push(tagName(node));
+  ts.forEachChild(node, (child) => void tagsIn(child, out));
+  return out;
+}
+const textOf = (attr) => (attr?.initializer && ts.isStringLiteral(attr.initializer) ? attr.initializer.text : null);
+// The keys a bar's `state` holds, from the useFilterSet({…}) or
+// paramFilters([…]) it comes from in the same file; null when it is built
+// another way.
+function stateKeys(expression, ast) {
+  if (ts.isIdentifier(expression)) {
+    let found = null;
+    const visit = (node) => {
+      if (ts.isVariableDeclaration(node) && node.initializer && node.name.getText() === expression.text && node.pos < expression.pos) found = node.initializer;
+      ts.forEachChild(node, visit);
+    };
+    visit(ast);
+    return found && stateKeys(found, ast);
+  }
+  if (ts.isCallExpression(expression)) {
+    const [first] = expression.arguments;
+    const name = expression.expression.getText();
+    if (name === "paramFilters" && ts.isArrayLiteralExpression(first)) return first.elements.map((each) => each.text);
+    if (name === "useFilterSet" && ts.isObjectLiteralExpression(first)) return first.properties.flatMap((each) => (each.name ? [each.name.getText()] : []));
+    return null;
+  }
+  // `{ ...filters, also: more }`
+  if (ts.isObjectLiteralExpression(expression) && expression.properties.some(ts.isSpreadAssignment)) {
+    const parts = expression.properties.map((each) => stateKeys(ts.isSpreadAssignment(each) ? each.expression : each.initializer, ast));
+    return parts.includes(null) ? null : parts.flat();
+  }
+  return null;
+}
+
 // `overrides`: file path → source text, for tests.
 export function layoutRowCoverage(root, overrides = {}) {
   const paths = [...new Set([...files(join(root, "src")), ...Object.keys(overrides)])];
@@ -117,11 +159,36 @@ export function layoutRowCoverage(root, overrides = {}) {
         } else if (!hasId(item)) missing.push(`${where(item)}: <${ts.isJsxFragment(item) ? "" : tagName(item)}> in <${container}> needs a <LayoutItem id> or a <T id> inside it.`);
       }
     };
+    const checkBar = (bar) => {
+      const state = attribute(bar, "state")?.initializer?.expression;
+      const keys = state ? stateKeys(state, ast) : null;
+      const ids = new Set();
+      for (const item of itemsOf(bar.children)) {
+        const tag = ts.isJsxFragment(item) ? "" : tagName(item);
+        const say = (problem) => missing.push(`${where(item)}: <${tag}> in <FilterBar> ${problem}`);
+        if (tag === "LayoutItem") {
+          if (tagsIn(item).some((each) => FILTER_CONTROLS.has(each))) say("holds a filter: use <FilterItem id name>.");
+          continue;
+        }
+        if (tag !== "FilterItem") {
+          if (!tagsIn(item).every((each) => WORD_TAGS.has(each))) say("needs a <FilterItem id name> around it (a <LayoutItem id> when it isn't a filter).");
+          continue;
+        }
+        const id = textOf(attribute(item, "id"));
+        if (!id || ids.has(id)) { say("needs an id of its own."); continue; }
+        ids.add(id);
+        if (attribute(bar, "table") && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) say(`needs an id in lower-case words joined by "-", not "${id}".`);
+        if (!state) { say("needs the bar's state, so it stops filtering when it is off the bar."); continue; }
+        const given = attribute(item, "keys")?.initializer?.expression;
+        for (const key of given ? given.elements.map((each) => each.text) : [id])
+          if (keys && !keys.includes(key)) say(`sets "${key}", which isn't in the bar's state.`);
+      }
+    };
     const visit = (node) => {
       if (ts.isJsxElement(node)) {
         const tag = tagName(node);
         if (containers.has(tag) && !(tag === "PageHeader" && file.endsWith("components/shared/index.tsx"))) check(itemsOf(node.children), tag);
-        if (tag === "FilterBar" && !attribute(node, "table")) check(itemsOf(node.children), tag);
+        if (tag === "FilterBar") checkBar(node);
       }
       if ((ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) && tagName(node) === "Section") {
         const action = attribute(node, "action");

@@ -37,7 +37,7 @@ export function adminRoutes(options: {
     c.json(await runDb(options.withDb, c, (db) => db.select().from(smsOutbox)
       .orderBy(desc(smsOutbox.createdAt)).limit(100))),
   );
-  // Settings › Connections, Admin only: each service's status from
+  // Company settings › Connections, Admin only: each service's status from
   // which of its Worker secrets exist. Only the missing secrets' names are
   // sent, never a value.
   admin.get("/connections", requirePermission("connections.read"), async (c) => {

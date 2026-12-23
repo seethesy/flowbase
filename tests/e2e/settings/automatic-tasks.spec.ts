@@ -9,10 +9,10 @@ import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Settings › Events › Suggested tasks: which events each task template is
+// Company settings › Events › Suggested tasks: which events each task template is
 // suggested for, and who gets each item's task, on the real Worker and
 // database. Saving a choice never adds tasks to events.
-const page_ = "/#/settings?view=events&tab=automatic-tasks";
+const page_ = "/#/company-settings/events?tab=automatic-tasks";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const ahead = (days: number) => addLocalDays(businessToday(), days);
 // Two upcoming booked weddings (each with a salesperson) and a corporate event.
@@ -124,7 +124,7 @@ test("the template editor has no Event type match and says where it is suggested
   await expect(editor.getByLabel("Event type", { exact: true })).toHaveCount(0);
   await expect(editor).toContainText("Service offering");
   await expect(editor).toContainText("Suggested for: Off");
-  await expect(editor.getByRole("link", { name: "Change in Suggested tasks" })).toHaveAttribute("href", /view=events&tab=automatic-tasks/);
+  await expect(editor.getByRole("link", { name: "Change in Suggested tasks" })).toHaveAttribute("href", /company-settings\/events\?tab=automatic-tasks$/);
   await expect(editor.getByRole("listitem", { name: "Task 1" }).getByRole("combobox", { name: /^Assignee for/ })).toBeVisible();
   // Edit template from Settings opens that template.
   const [prep] = await browserDb((db) => db.select().from(s.taskTemplates).where(eq(s.taskTemplates.name, "Wedding prep")));

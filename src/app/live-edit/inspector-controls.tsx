@@ -32,7 +32,10 @@ export function Choice<V extends string>({
   names,
   onChange,
   selected = true,
+  control,
 }: {
+  // Which look control it is, for the edit mode's Quick Actions.
+  control?: string;
   label: string;
   value: V | undefined;
   options: readonly V[];
@@ -42,7 +45,7 @@ export function Choice<V extends string>({
   selected?: boolean;
 }) {
   return (
-    <fieldset className="layout-style-choice">
+    <fieldset className="layout-style-choice" data-control={control}>
       <legend>{label}</legend>
       {options.map((option) => (
         <button
@@ -129,6 +132,7 @@ export function SpacingField({
   return (
     <fieldset
       className="layout-style-choice layout-spacing"
+      data-control="spacing"
       onPointerEnter={() => onReveal?.(true)}
       onPointerLeave={(event) => {
         if (!event.currentTarget.contains(document.activeElement)) onReveal?.(false);

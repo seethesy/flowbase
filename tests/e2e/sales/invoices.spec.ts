@@ -101,17 +101,17 @@ databaseTest("staff without Payments permission cannot see the tab or invoice sc
 });
 test("company invoice instructions fit with editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=company");
+  await page.goto("/#/company-settings/company");
   await startEditing(page);
   await expect(page.getByLabel("Zelle", { exact: true })).toBeVisible();
   await expectNoCrowding(page.locator(".invoice-payment-settings"));
 });
 
-// Settings › Company Email and Phone print in the invoice PDF header.
+// Company settings › Company Email and Phone print in the invoice PDF header.
 test("company email and phone save, fit with the editor open and print on the invoice PDF", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=company");
+  await page.goto("/#/company-settings/company");
   const profile = page.locator("form.settings-form").filter({ has: page.getByLabel("Company name *") });
   const email = profile.getByLabel("Email", { exact: true });
   const phone = profile.getByLabel("Phone", { exact: true });

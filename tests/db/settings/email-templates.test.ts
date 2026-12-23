@@ -59,6 +59,7 @@ const asUser = (userId: string, role: Role) => {
     archive: (id: string, status = 204) => expectStatus<null>("POST", `/api/email-templates/${id}/archive`, status, {}),
     promote: (id: string, status = 201) => expectStatus<EmailTemplate>("POST", `/api/email-templates/${id}/promote`, status, {}),
     fill: (eventId: string, status = 200) => expectStatus<EmailFill>("GET", `/api/email-templates/fill?eventId=${eventId}`, status),
+    drafted: (eventId: string, subject: string, status = 201) => expectStatus<Communication>("POST", "/api/email-templates/used", status, { eventId, subject }),
     used: (id: string, eventId: string, status = 201) => expectStatus<Communication>("POST", `/api/email-templates/${id}/used`, status, { eventId }),
   };
 };
@@ -269,5 +270,16 @@ describe("drafting from an event", () => {
     expect(entry).toMatchObject({ eventId, kind: "email", summary: "Email drafted from Proposal sent" });
     const [influencer] = await as("admin").list("?audience=influencers");
     await as("admin").used(influencer.id, eventId, 400);
+  });
+
+  it("notes an email written without a template with its subject", async () => {
+    const entry = await as("sam").drafted(eventId, " Parking for Saturday ");
+    expect(entry).toMatchObject({ eventId, kind: "email", summary: "Email drafted: Parking for Saturday" });
+    expect(await as("sam").drafted(eventId, "")).toMatchObject({ summary: "Email drafted" });
+    const rows = await db.select().from(schema.communications).where(sql`${schema.communications.eventId} = ${eventId}`);
+    expect(rows.map((row) => row.summary).sort()).toEqual(["Email drafted", "Email drafted: Parking for Saturday"]);
+    // The same people as with a template: those who may log with clients.
+    await as("staff").drafted(eventId, "Hello", 403);
+    await as("sam").drafted("c8070000-0000-4000-8000-0000000000ee", "Hello", 404);
   });
 });

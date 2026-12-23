@@ -224,11 +224,20 @@ function tableWhere(c: Parameters<MiddlewareHandler<AppEnv>>[0]): { source: Sour
   return { source: route.source, values: result.data };
 }
 
+// The fields `fields=` asks for; an unknown one is a 400.
+function fieldKeys(source: SourceKey, fields: string) {
+  const parsed = parseFieldList(source, fields);
+  if ("unknown" in parsed)
+    throw new ApiError(400, "UNKNOWN_FIELD", `Unknown field: ${parsed.unknown.join(", ")}.`);
+  return parsed.keys;
+}
+
 export function fieldProjection(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const fields = c.req.query("fields");
     const table = tableWhere(c);
     if (table) {
+      const keys = fields === undefined ? null : fieldKeys(table.source, fields);
       if (c.req.path === fieldRegistry[table.source].listPath) {
         const where = tableWhereSql(table.source, table.values);
         if (where) c.set("tableFilter", where);
@@ -239,18 +248,19 @@ export function fieldProjection(): MiddlewareHandler<AppEnv> {
       if (!Array.isArray(body)) return;
       const headers = new Headers(c.res.headers);
       headers.delete("content-length");
-      c.res = new Response(JSON.stringify(filterRows(c.get("actor"), table.source, body as Row[], table.values)), { status: 200, headers });
+      // Filtered on the whole rows first: a filter may use a field `fields=` leaves out.
+      const rows = filterRows(c.get("actor"), table.source, body as Row[], table.values);
+      const shown = keys ? rows.map((row) => projectRecord(c.get("actor"), table.source, row, keys)) : rows;
+      c.res = new Response(JSON.stringify(shown), { status: 200, headers });
       return;
     }
     if (c.req.method !== "GET" || fields === undefined) return next();
     const route = fieldRoute(c.req.path);
     if (!route) return next();
     const actor = c.get("actor");
-    const parsed = parseFieldList(route.source, fields);
-    if ("unknown" in parsed)
-      throw new ApiError(400, "UNKNOWN_FIELD", `Unknown field: ${parsed.unknown.join(", ")}.`);
+    const keys = fieldKeys(route.source, fields);
     const card = route.detail ? null : parseCardQuery(route.source, new URL(c.req.url).searchParams);
-    const project = (row: Row) => projectRecord(actor, route.source, row, parsed.keys);
+    const project = (row: Row) => projectRecord(actor, route.source, row, keys);
     const now = new Date();
     // A card query: the list endpoint itself runs it, as the viewer,
     // in one query. On the source's main list its filters, sort and limit go

@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "animations" boolean DEFAULT true NOT NULL;

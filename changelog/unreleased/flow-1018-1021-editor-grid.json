@@ -1,0 +1,6 @@
+[
+  { "kind": "Improved", "text": "In edit mode each row's bar adds a row above or below, adds a column on either side and deletes a column.", "area": "Settings", "keys": ["FLOW-1018"] },
+  { "kind": "Improved", "text": "Rows on a page hold three columns at most, and cards always sit in a cell of the grid.", "area": "Settings", "keys": ["FLOW-1019"] },
+  { "kind": "Improved", "text": "Drag across cells in edit mode to select and merge them, and the Grid panel shows the grid of whatever is selected.", "area": "Settings", "keys": ["FLOW-1020"] },
+  { "kind": "New", "text": "A Quick Actions button floats over the page in edit mode, for changing the grid, adding content, styling and deleting.", "area": "Settings", "keys": ["FLOW-1021"] }
+]

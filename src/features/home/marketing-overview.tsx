@@ -55,7 +55,7 @@ export function UpcomingEventsCard() {
                   <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
                   <small className="marketing-card__meta">{dateLabel(row.date)} · {timeRange(row)}</small>
                 </span>
-                <StatusPill status={row.status} internal={row.internal} />
+                <StatusPill status={row.status} />
               </li>
             ))}
           </ul>

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CalendarDays, Mail, StickyNote } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { GlanceTiles, RecordPageLayout } from "../../app/live-edit/record-page";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Plural, T } from "../../app/copy";
@@ -283,11 +283,17 @@ export function InfluencerPage() {
               : (
                 <>
                 <FilterBar table="marketing.influencer.events" state={filters}>
-                  <DateFilter label={<T id="influencer-page.events.from">From</T>} aria-label="Events from" value={from} max={to || undefined}
-                    onChange={(e) => setFrom(e.target.value)} />
-                  <DateFilter label={<T id="influencer-page.events.to">To</T>} aria-label="Events to" value={to} min={from || undefined}
-                    onChange={(e) => setTo(e.target.value)} />
-                  <MultiFilter label="What they did" options={optionsOf(influencerRoleLabels, influencerRoles)} value={roles} onChange={setRoles} />
+                  <FilterItem id="from" name="From">
+                    <DateFilter label={<T id="influencer-page.events.from">From</T>} aria-label="Events from" value={from} max={to || undefined}
+                      onChange={(e) => setFrom(e.target.value)} />
+                  </FilterItem>
+                  <FilterItem id="to" name="To">
+                    <DateFilter label={<T id="influencer-page.events.to">To</T>} aria-label="Events to" value={to} min={from || undefined}
+                      onChange={(e) => setTo(e.target.value)} />
+                  </FilterItem>
+                  <FilterItem id="roles" name="What they did">
+                    <MultiFilter label="What they did" options={optionsOf(influencerRoleLabels, influencerRoles)} value={roles} onChange={setRoles} />
+                  </FilterItem>
                 </FilterBar>
                 <DataTable allRows search={false} copyKey="marketing.influencer.events" data={shownEvents} columns={columns}
                   rowHref={(row) => `/events/${row.eventId}`}

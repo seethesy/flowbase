@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useCopy } from "../../app/copy";
+import { scrollMotion } from "../../app/motion";
 import "./jump-links.css";
 
 // A record page's jump links: one row of links under the page header, each
@@ -70,8 +71,7 @@ export function JumpLinks({ links, copyId }: { links: JumpLink[]; copyId: string
     event.preventDefault();
     const target = document.getElementById(id);
     if (!target) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    target.scrollIntoView({ behavior: scrollMotion(), block: "start" });
     target.focus({ preventScroll: true });
     clicked.current = id;
     setActive(id);

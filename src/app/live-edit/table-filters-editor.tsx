@@ -9,9 +9,13 @@ import { usePageLayoutContext } from "./layout-context";
 import { usePermissions } from "../permissions";
 import { DeleteLayoutButton, useDeletion } from "./layout-deletion";
 
+// A built-in filter's value in "Add filter…", apart from the field keys.
+const BUILTIN = "builtin:";
+
 // A table's filters in live edit: add a filter on any filterable
-// field of the table's source, rename an added one, hide or show a built-in,
-// delete an added one, and reorder them. Shown in the inspector of the table
+// field of the table's source (none on a table without one), rename an added
+// one, hide, show or delete a built-in and add it back, delete an added one,
+// and reorder them. Shown in the inspector of the table
 // and of its filter bar (the Filters popover is gone). Saved in the
 // page layout with the live-edit Save; Reset page layout brings the code's
 // filters back. Edit chrome: its wording isn't wrapped in <T>.
@@ -21,7 +25,7 @@ export function FiltersList({
   builtins,
 }: {
   table: string;
-  source: SourceKey;
+  source: SourceKey | null;
   builtins: { id: string; name: string }[];
 }) {
   const layout = usePageLayoutContext()!;
@@ -33,12 +37,18 @@ export function FiltersList({
   const patch = (index: number, values: Partial<TableFilterItem>) =>
     set(items.map((item, k) => (k === index ? { ...item, ...values } : item)));
   const nameOf = (item: TableFilterItem) =>
-    item.field ? (item.label ?? fieldDef(source, item.field)?.label ?? item.field) : (builtins.find((each) => each.id === item.id)?.name ?? item.id);
+    item.field ? (item.label ?? (source && fieldDef(source, item.field)?.label) ?? item.field) : (builtins.find((each) => each.id === item.id)?.name ?? item.id);
   const live = items.filter((item) => !item.deleted && !item.removed);
   const used = new Set(live.flatMap((item) => (item.field ? [item.field] : [])));
   // Not a field the table hides.
   const hidden = layoutTables[table]?.hiddenFields ?? [];
-  const addable = actor ? readableFields(actor, source).filter((field) => field.filterable && !used.has(field.key) && !hidden.includes(field.key)) : [];
+  // Deleted built-ins, to put back where they were (not one deleted forever).
+  const gone = items.filter((item) => !item.field && item.deleted && !item.removed);
+  // A field named as a deleted built-in is left out, so a name is listed once.
+  const goneNames = new Set(gone.map(nameOf));
+  const addable = actor && source && live.length < MAX_TABLE_FILTERS
+    ? readableFields(actor, source).filter((field) => field.filterable && !used.has(field.key) && !hidden.includes(field.key) && !goneNames.has(field.label))
+    : [];
   return (
     <div className="table-filters-editor" role="group" aria-label="Filters">
           <ul>
@@ -55,7 +65,7 @@ export function FiltersList({
                       maxLength={60}
                       onBlur={(event) => {
                         const label = event.target.value.trim();
-                        const field = fieldDef(source, item.field!)?.label;
+                        const field = source && fieldDef(source, item.field!)?.label;
                         if (label && label !== name) patch(index, { label: label === field ? undefined : label });
                       }}
                     />
@@ -85,18 +95,28 @@ export function FiltersList({
               );
             })}
           </ul>
-          {addable.length > 0 && live.length < MAX_TABLE_FILTERS && (
+          {addable.length + gone.length > 0 && (
             <Dropdown
               aria-label="Add filter"
               value=""
               onChange={(event) => {
                 const field = event.target.value;
                 if (!field) return;
+                const back = gone.find((item) => `${BUILTIN}${item.id}` === field);
+                if (back) {
+                  patch(items.indexOf(back), { hidden: undefined, deleted: undefined });
+                  return;
+                }
                 const id = navSlug(`f-${field}`, items.map((item) => item.id));
                 set([...items, { id, field }]);
               }}
             >
               <option value="">Add filter…</option>
+              {gone.map((item) => (
+                <option key={item.id} value={`${BUILTIN}${item.id}`}>
+                  {nameOf(item)}
+                </option>
+              ))}
               {addable.map((field) => (
                 <option key={field.key} value={field.key}>
                   {field.label}

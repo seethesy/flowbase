@@ -19,8 +19,8 @@ import { changeLeadStatusTx } from "../../../worker/records/leads/lead-status";
 import { importLeadInputSchema } from "../../../shared/import-file-match";
 
 // A lead reaching Closing or Closed makes its event and BEO, once; the two then
-// move together, and a lead moved back or lost cancels the event and keeps the
-// BEO. Synthetic people and records only.
+// move together: a lead moved back or lost cancels the event and keeps the BEO,
+// and an event a person cancels moves its lead to Lost. Synthetic people and records only.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -156,7 +156,7 @@ describe("making the event", () => {
     expect(await listed()).toEqual([event.id]);
   });
 
-  it("makes an event in Preparation with a blank BEO and no tasks when a lead at Inquiry moves straight to Closed", async () => {
+  it("makes a Confirmed event with a blank BEO and no tasks when a lead at Inquiry moves straight to Closed", async () => {
     await admin.send("POST", "/api/tasks/templates", {
       name: "Every event", autoAdd: "all", items: [{ title: "Order linens", type: "production", offsetDays: -2, time: "09:00" }],
     }, 201);
@@ -194,7 +194,7 @@ describe("making the event", () => {
 });
 
 describe("keeping the two in step", () => {
-  it("moves the event to Preparation when the lead moves from Closing to Closed, and back, with one BEO throughout", async () => {
+  it("moves the event to Confirmed when the lead moves from Closing to Closed, and back, with one BEO throughout", async () => {
     const lead = await newLead();
     await move(lead, "closing");
     const [event] = await eventsOf(lead.id);
@@ -243,7 +243,7 @@ describe("keeping the two in step", () => {
     expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
   });
 
-  it("moves the lead to Closed when its event is changed from Pending to Preparation, and back, in the same save", async () => {
+  it("moves the lead to Closed when its event is changed from Pending to Confirmed, and back, in the same save", async () => {
     const lead = await newLead();
     await move(lead, "closing");
     const [event] = await eventsOf(lead.id);
@@ -386,7 +386,7 @@ describe("the BEO and what the proposal holds, whoever moved the lead", () => {
     expect((await slotsOf(event.id)).map((slot) => slot.position)).toEqual(["Server", "Server"]);
   });
 
-  it("makes the BEO as nobody's draft when no person stands behind the move, and the Preparation step drafts one the same way", async () => {
+  it("makes the BEO as nobody's draft when no person stands behind the move, and the preparation step drafts one the same way", async () => {
     const lead = await arrived();
     await db.transaction((tx) => changeLeadStatusTx(tx, lead.id, { to: "closed", reason: "", manual: false, actor: null }));
     const [event] = await eventsOf(lead.id);
@@ -443,48 +443,74 @@ describe("an event that comes back from Canceled", () => {
   });
 });
 
-describe("a lead's event is canceled, and brought back, by its lead", () => {
-  const changeEvent = (eventId: string, status: string) =>
-    admin.call("POST", `/api/events/${eventId}/status`, { status, reason: "Changed on the event" });
+describe("canceling a lead's event on the event", () => {
+  const changeEvent = (eventId: string, status: string, reason = "Changed on the event", who = admin) =>
+    who.call("POST", `/api/events/${eventId}/status`, { status, reason });
+  const leadOf = (id: string) => admin.send<Lead>("GET", `/api/leads/${id}`);
 
-  it("refuses to cancel the event of a lead on the event, and to bring a canceled one back there", async () => {
-    const lead = await newLead();
-    await move(lead, "closing");
-    const [event] = await eventsOf(lead.id);
-    const cancel = await changeEvent(event.id, "canceled");
-    expect(cancel.status).toBe(409);
-    expect((await cancel.json()).error).toMatchObject({
-      code: "INVALID_TRANSITION",
-      message: "This event follows its lead. To cancel it, move the lead back before Closing or mark the lead Lost.",
-    });
-    expect((await eventsOf(lead.id))[0].status).toBe("pending");
-    // A Finished event stays Finished when its lead moves, so it goes back to Preparation first.
-    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "finished", reason: "" });
-    const finished = await changeEvent(event.id, "canceled");
-    expect(finished.status).toBe(409);
-    expect((await finished.json()).error.message).toBe(
-      "This event follows its lead. To cancel it, move it back to Preparation first, then move the lead back before Closing or mark the lead Lost.",
-    );
-    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "preparation", reason: "" });
-
-    await move(lead, "negotiation");
-    for (const status of ["pending", "preparation", "finished"]) {
-      const back = await changeEvent(event.id, status);
-      expect(back.status, status).toBe(409);
-      expect((await back.json()).error).toMatchObject({
-        code: "INVALID_TRANSITION",
-        message: "This event was canceled by its lead. Move the lead to Closing or Closed to bring the event back.",
-      });
+  it("moves the lead to Lost with the reason, in the same save, from any status", async () => {
+    for (const from of ["pending", "preparation", "finished"]) {
+      const lead = await newLead({ email: `${from}@example.test` });
+      await move(lead, "closing");
+      const [event] = await eventsOf(lead.id);
+      if (from !== "pending") expect((await changeEvent(event.id, from)).status).toBe(200);
+      const canceled = await changeEvent(event.id, "canceled", "Client moved away", sam);
+      expect(canceled.status, await canceled.clone().text()).toBe(200);
+      expect(await canceled.json()).toMatchObject({ status: "canceled", lead: { id: lead.id, status: "lost" } });
+      expect(await leadOf(lead.id)).toMatchObject({ status: "lost", lostReason: "Client moved away" });
+      const [change] = await db.select().from(schema.leadStatusHistory)
+        .where(and(eq(schema.leadStatusHistory.leadId, lead.id), eq(schema.leadStatusHistory.toStatus, "lost")));
+      expect(change).toMatchObject({ reason: "Client moved away", manual: true, createdBy: people.sam });
+      expect(await eventsOf(lead.id)).toHaveLength(1);
+      // One change of the event, not a second one sent back by the lead.
+      expect(await db.select().from(schema.eventStatusHistory)
+        .where(and(eq(schema.eventStatusHistory.eventId, event.id), eq(schema.eventStatusHistory.toStatus, "canceled")))).toHaveLength(1);
     }
+  });
+
+  it("needs the reason, and changes neither without it", async () => {
+    const lead = await newLead();
+    await move(lead, "closed");
+    const [event] = await eventsOf(lead.id);
+    expect((await changeEvent(event.id, "canceled", " ")).status).toBe(400);
+    expect((await eventsOf(lead.id))[0].status).toBe("preparation");
+    expect((await leadOf(lead.id)).status).toBe("closed");
+  });
+
+  it("cancels neither for someone who may change the event but not its lead, and says why", async () => {
+    const lead = await newLead();
+    await move(lead, "closed");
+    const [event] = await eventsOf(lead.id);
+    // The lead is someone else's now; the event is still Sam's.
+    await db.delete(schema.leadSalespeople).where(eq(schema.leadSalespeople.leadId, lead.id));
+    await db.update(schema.leads).set({ assignedSalespersonId: people.admin }).where(eq(schema.leads.id, lead.id));
+    const refused = await changeEvent(event.id, "canceled", "Client moved away", sam);
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).error.message).toBe("The event wasn't canceled: its lead would move to Lost, and you can't change that lead.");
+    expect((await eventsOf(lead.id))[0].status).toBe("preparation");
+    expect((await leadOf(lead.id)).status).toBe("closed");
+  });
+
+  it("brings a canceled event back without moving its lead, and cancels it again with nothing more to ask", async () => {
+    const lead = await newLead();
+    await move(lead, "closed");
+    const [event] = await eventsOf(lead.id);
+    await move(lead, "lost");
     expect((await eventsOf(lead.id))[0].status).toBe("canceled");
-    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).status).toBe("negotiation");
-    // The lead does both.
+    for (const status of ["preparation", "pending", "finished"]) {
+      const back = await changeEvent(event.id, status, "");
+      expect(back.status, status).toBe(200);
+      expect(await back.json()).toMatchObject({ status, lead: { status: "lost" } });
+    }
+    expect((await changeEvent(event.id, "canceled", "")).status).toBe(200);
+    expect(await leadOf(lead.id)).toMatchObject({ status: "lost", lostReason: "Went elsewhere" });
+    // The lead still brings its event back too.
     expect((await move(lead, "closed")).event).toMatchObject({ id: event.id, status: "preparation" });
   });
 
-  it("leaves an event with no lead to be canceled and brought back on the event", async () => {
+  it("cancels an event with no lead with no reason needed, and brings it back", async () => {
     const event = await sam.send<FlowEvent>("POST", "/api/events", { title: "Walk-in tasting", date: "2027-04-02", startTime: "18:00" }, 201);
-    expect((await changeEvent(event.id, "canceled")).status).toBe(200);
+    expect((await changeEvent(event.id, "canceled", "")).status).toBe(200);
     expect((await changeEvent(event.id, "pending")).status).toBe(200);
     expect((await admin.send<FlowEvent>("GET", `/api/events/${event.id}`)).status).toBe("pending");
   });
@@ -520,7 +546,7 @@ describe("two people changing a lead and its event at once", () => {
 });
 
 describe("events without a lead", () => {
-  it("starts a new event from the New event form in Preparation with no lead", async () => {
+  it("starts a new event from the New event form as Confirmed with no lead", async () => {
     const event = await sam.send<FlowEvent>("POST", "/api/events", { title: "Walk-in tasting", date: "2027-04-02", startTime: "18:00" }, 201);
     expect(event).toMatchObject({ status: "preparation", lead: null });
     const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
@@ -533,14 +559,14 @@ describe("events without a lead", () => {
 });
 
 describe("the Events list", () => {
-  it("shows Pending, Preparation and Finished events, a Canceled one only when the status filter names it, and no lead before Closing", async () => {
+  it("shows Pending, Confirmed and Finished events, a Canceled one only when the status filter names it, and no lead before Closing", async () => {
     const make = async (title: string, status: string) => {
       const event = await sam.send<FlowEvent>("POST", "/api/events", { title, date: "2027-04-02", startTime: "18:00" }, 201);
       if (status !== "preparation") await admin.send("POST", `/api/events/${event.id}/status`, { status, reason: "" });
       return event.id;
     };
     const pending = await make("Pending supper", "pending");
-    const preparation = await make("Preparation lunch", "preparation");
+    const preparation = await make("Confirmed lunch", "preparation");
     const finished = await make("Finished brunch", "finished");
     const canceled = await make("Canceled picnic", "canceled");
     await move(await newLead(), "negotiation");

@@ -28,7 +28,7 @@ const exportCsv = (rows: (string | number)[][]) => {
 };
 
 // The reports only. Collector health, the SMS outbox and usage are
-// on Settings › Connections (Admin).
+// on Company settings › Connections (Admin).
 export function OperationalReports({ embedded = false }: { embedded?: boolean } = {}) {
   const { can } = usePermissions();
   return <OperationalReportsContent embedded={embedded} allowed={can("reports.operations.read")} />;

@@ -9,7 +9,8 @@ import {
 import { activeRoleKeys, isBuiltinRole, roles as builtinRoles, type Actor, type Role } from "../../../shared/access";
 import type { Db } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
-import { DEFAULT_SOUNDS, type SoundsSetting } from "../../../shared/sounds";
+import { DEFAULT_SOUNDS, type SoundsChange, type SoundsSetting } from "../../../shared/sounds";
+import { DEFAULT_ANIMATIONS, type AnimationsSetting } from "../../../shared/animations";
 import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -22,7 +23,7 @@ export const toUser = (row: typeof users.$inferSelect) =>
     invitedAt: row.invitedAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
   });
-// Settings › Users lists accounts; staff without one live only in the directory.
+// Company settings › Users lists accounts; staff without one live only in the directory.
 export const listUsers = async (db: Db) =>
   (await db.select().from(users).where(eq(users.hasAccount, true)).orderBy(desc(users.createdAt))).map(toUser);
 
@@ -237,20 +238,37 @@ export async function saveAppearance(db: Db, actor: Actor, appearance: Appearanc
   return { appearance };
 }
 
-// Whether the app plays sounds for the signed-in person (on by default),
-// on their user so it follows them to every device. Their own record only; it
-// leaves updated_at alone so no staff edit goes stale.
+// The signed-in person's two sound switches (Sound effects off and Message
+// sounds on by default), kept on their user so they are the same on every device.
+const soundColumns = { soundEffects: users.soundEffects, messageSounds: users.messageSounds };
 export async function userSounds(db: Db, actor: Actor): Promise<SoundsSetting> {
-  const [row] = await db.select({ sounds: users.sounds }).from(users).where(eq(users.id, actor.userId));
-  return { sounds: row?.sounds ?? DEFAULT_SOUNDS };
+  const [row] = await db.select(soundColumns).from(users).where(eq(users.id, actor.userId));
+  return row ?? DEFAULT_SOUNDS;
+}
+// Changes only the switches given. Not an edit of the record: updatedAt stays
+// as it was.
+export async function saveSounds(db: Db, actor: Actor, change: SoundsChange): Promise<SoundsSetting> {
+  const [row] = await db
+    .update(users)
+    .set({ ...change, updatedAt: sql`${users.updatedAt}` })
+    .where(eq(users.id, actor.userId))
+    .returning(soundColumns);
+  return row ?? DEFAULT_SOUNDS;
 }
 
-export async function saveSounds(db: Db, actor: Actor, sounds: boolean): Promise<SoundsSetting> {
+// Whether the app shows animations to the signed-in person (on by default),
+// kept like Sounds.
+export async function userAnimations(db: Db, actor: Actor): Promise<AnimationsSetting> {
+  const [row] = await db.select({ animations: users.animations }).from(users).where(eq(users.id, actor.userId));
+  return { animations: row?.animations ?? DEFAULT_ANIMATIONS };
+}
+
+export async function saveAnimations(db: Db, actor: Actor, animations: boolean): Promise<AnimationsSetting> {
   await db
     .update(users)
-    .set({ sounds, updatedAt: sql`${users.updatedAt}` })
+    .set({ animations, updatedAt: sql`${users.updatedAt}` })
     .where(eq(users.id, actor.userId));
-  return { sounds };
+  return { animations };
 }
 
 export async function dismissTrackingNotice(db: Db, actor: Actor): Promise<{ seen: boolean }> {

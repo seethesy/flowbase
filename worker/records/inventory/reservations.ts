@@ -209,7 +209,7 @@ async function lockRentalItem(tx: DbLike, itemId: string) {
 }
 
 // Holds the quantity of a rental for the event, replacing the quantity of its
-// existing hold on that item. Tentative until the event reaches Preparation (the status
+// existing hold on that item. Tentative until the event reaches Confirmed (the status
 // follows the event). Called by people here and by the proposal's "record as sent"
 // step when it creates its holds.
 export async function placeHold(

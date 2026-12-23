@@ -23,6 +23,9 @@
 .add-field__label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text); }
 .add-field__label > label,
 .add-field__label > span:first-child { font: inherit; color: inherit; text-transform: none; letter-spacing: 0; }
+/* A check with its words beside it, lined up with the labels and as far from
+   the next field as two fields are. */
+.add-form__check { display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-3); font-size: 13px; color: var(--text); }
 .add-form__tag {
   display: inline-block;
   padding: 1px 6px;

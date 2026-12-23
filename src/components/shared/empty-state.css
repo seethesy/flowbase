@@ -46,9 +46,6 @@
 .empty-state--compact .empty-state__text {
   font-size: 12px;
 }
-.kanban-column .empty-state {
-  padding: 24px 5px;
-}
 /* A table row standing in for an empty list (a record's payments). */
 td > .empty-state {
   padding: 16px 8px;

@@ -880,6 +880,20 @@ export async function changeLeadStatus(
   return { ...(await getLead(db, actor, recordId)), eventCreated };
 }
 
+// A person canceled the lead's event, so the lead moves to Lost with their
+// reason, inside the event's transaction. It takes the access a move to Lost
+// takes on the lead itself; without it nothing changes, the event included.
+export async function loseLeadWithEvent(tx: DbLike, actor: Actor, id: string, reason: string) {
+  const [lead] = can(actor, "leads.update") && leadScope(actor) !== "none"
+    ? await tx.select({ status: leads.status, assignedSalespersonId: leads.assignedSalespersonId }).from(leads).where(and(eq(leads.id, id), visibleLeads(actor)))
+    : [];
+  const salespeople = lead ? [lead.assignedSalespersonId, ...((await leadSalespeopleOf(tx, [id])).get(id)?.map((person) => person.id) ?? [])] : [];
+  if (!lead || !(mayOverrideLeadStatus(actor, salespeople) || leadStatusTransitions[lead.status].includes("lost")))
+    throw new ApiError(403, "FORBIDDEN", "The event wasn't canceled: its lead would move to Lost, and you can't change that lead.");
+  if (!reason) throw new ApiError(400, "INVALID_REQUEST", "Give the reason: the event's lead moves to Lost with it.");
+  await changeLeadStatusTx(tx, id, { to: "lost", reason, manual: true, actor, fromEvent: true });
+}
+
 // The lead's status changes, newest first.
 export async function leadStatusChanges(db: DbLike, actor: Actor, id: string, page: PageRequest = {}): Promise<Page<LeadStatusChangeEntry>> {
   await findVisibleLead(db, actor, id);

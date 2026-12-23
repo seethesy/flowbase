@@ -1,4 +1,5 @@
 import type { CopyOverrides } from "../../../shared/copy";
+import { asLatest } from "../../../shared/page-grid";
 import { navHidden } from "../../../shared/nav-visibility";
 import { savedNavigationLayout } from "../navigation";
 import { draftKey, pendingCount, type Staged } from "../copy";
@@ -37,7 +38,9 @@ export function readDraft(userId: string, now = Date.now()): LiveEditDraft | nul
       window.localStorage.removeItem(draftKey(userId));
       return null;
     }
-    return draft;
+    // A page kept by an older version of the app reads as a saved one does.
+    const layoutPending = Object.fromEntries(Object.entries(draft.staged.layoutPending).map(([pageKey, layout]) => [pageKey, layout && asLatest(layout)]));
+    return { ...draft, staged: { ...draft.staged, layoutPending } };
   } catch {
     return null;
   }

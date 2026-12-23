@@ -119,7 +119,7 @@ afterAll(async () => {
 });
 
 describe("creating", () => {
-  it("starts in Preparation by default and records it", async () => {
+  it("starts Confirmed by default and records it", async () => {
     const event = await newEvent();
     expect(event.status).toBe("preparation");
     const [row] = await historyOf(event.id);
@@ -253,7 +253,7 @@ describe("manual changes", () => {
     expect(response.status).toBe(400);
   });
 
-  it("leaves booked_at unset through Pending, Preparation and Finished", async () => {
+  it("leaves booked_at unset through Pending, Confirmed and Finished", async () => {
     const event = await newEvent();
     for (const status of ["pending", "preparation", "finished"] as const) {
       const changed = await sam.json<FlowEvent>(
@@ -344,7 +344,7 @@ describe("automatic changes", () => {
     expect(error).toMatchObject({
       status: 409,
       code: "INVALID_TRANSITION",
-      message: expect.stringContaining("An event can't move automatically from Preparation to Pending."),
+      message: expect.stringContaining("An event can't move automatically from Confirmed to Pending."),
     });
     expect((await historyOf(event.id)).length).toBe(1);
     expect(await statusEventsOf(event.id)).toEqual([]);

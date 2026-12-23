@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { LINK_MAX, listStyleOptions, type BlockStyle, type ButtonLink } from "../../../shared/layout";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { contentTextKind } from "../../components/content-view";
-import { arrangedGroups } from "../navigation";
+import { arrangedGroups, groupPlaces } from "../navigation";
 import { appendOnOpen } from "../copy";
 import { Choice, TextStyleControls } from "./inspector-controls";
 import { NoteSettings } from "./note-settings";
@@ -23,9 +23,9 @@ export type ContentValues = {
 };
 export type ContentChange = Partial<Omit<ContentValues, "kind">>;
 
-// The Flowbase pages a Button can open: every heading's tabs, by name.
+// The Flowbase pages a Button can open: every heading's tabs and its pages without one, by name.
 export function pageChoices() {
-  return arrangedGroups().flatMap((group) => group.tabs.map((tab) => ({ value: tab.to, label: `${group.name} › ${tab.name}` })));
+  return arrangedGroups().flatMap((group) => groupPlaces(group).map((tab) => ({ value: tab.to, label: `${group.name} › ${tab.name}` })));
 }
 
 export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefined; onChange: (link: ButtonLink | undefined) => void }) {

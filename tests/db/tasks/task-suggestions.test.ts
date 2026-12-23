@@ -90,13 +90,13 @@ const clientEvent = async (body: Record<string, unknown> = {}) => {
     title: "Garden party", date: ahead(), startTime: "18:00", endTime: "23:00", clientId, eventType: "Corporate", ...body,
   });
 };
-// Booked from New event: created in Preparation, its preparation steps run.
+// Booked from New event: created Confirmed, its preparation steps run.
 const booked = async (body: Record<string, unknown> = {}) => {
   const event = await clientEvent({ status: "preparation", ...body });
   await drain();
   return event;
 };
-// Created with no status: an internal event starts Scheduled (stored Preparation).
+// Created with no status: an internal event starts Confirmed.
 const internalEvent = async () => {
   const event = await admin.send<FlowEvent>("POST", "/api/events", {
     title: "Staff training", date: ahead(), startTime: "09:00", eventType: "Internal",
@@ -162,7 +162,7 @@ describe("templates never add tasks by themselves", () => {
 });
 
 describe("which events a template is suggested for", () => {
-  it("suggests from the moment the event exists, at Pending, Preparation and Finished", async () => {
+  it("suggests from the moment the event exists, at Pending, Confirmed and Finished", async () => {
     await newTemplate("Every event", { autoAdd: "all" });
     // An event made by a lead reaching Closing starts at Pending.
     const pending = await clientEvent();

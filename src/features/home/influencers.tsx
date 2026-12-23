@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Facebook, Globe, Instagram, Linkedin, type LucideIcon, Music2, Plus, Star, UserPlus, Users, Youtube } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { T, useCopy } from "../../app/copy";
 import { Allowed } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -275,7 +275,9 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
         actions={<Allowed action="marketing.write">
           <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">New influencer</T></Button>
         </Allowed>}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.influencers.search.placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.influencers.search.placeholder" />
+        </FilterItem>
       </FilterBar>
       {list.error ? <ErrorText message={list.error} />
         : (
@@ -359,7 +361,9 @@ function SocialLeadsTable({ list, onAdd }: { list: Loaded<SocialLead[]>; onAdd: 
         actions={<Allowed action="leads.create">
           <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New social lead</T></Button>
         </Allowed>}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.social-leads.search.placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.social-leads.search.placeholder" />
+        </FilterItem>
       </FilterBar>
       {list.error ? <ErrorText message={list.error} />
         : (

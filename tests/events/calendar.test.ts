@@ -8,6 +8,7 @@ import {
   builtInCalendarView,
   calendarEventStatuses,
   calendarFilterFromParams,
+  calendarFilterSchema,
   calendarFilterToParams,
   emptyCalendarFilter,
   hasCalendarFilterParams,
@@ -47,8 +48,6 @@ const gala = {
   proposal: null,
   beoId: null,
   eventType: "Gala",
-  venueId: null,
-  staffIds: [] as string[],
 };
 
 // FullCalendar's free standard packages only (ADR-19). Premium plugins
@@ -76,7 +75,6 @@ it("uses no FullCalendar premium plugins", () => {
 it("draws events by their New York wall-clock times and opens their pages", () => {
   const entries = toCalendarEntries({
     events: [gala],
-    staff: [],
     layers: {
       ...noLayers,
       tasks: [
@@ -111,11 +109,11 @@ it("draws events by their New York wall-clock times and opens their pages", () =
 
 describe("event chips and the side panel", () => {
   it("draws each event as a status-colored chip and reads its date and time", () => {
-    const [entry] = toCalendarEntries({ events: [gala], staff: [], layers: noLayers });
+    const [entry] = toCalendarEntries({ events: [gala], layers: noLayers });
     expect(entry).toMatchObject({
       title: "Fall gala",
       display: "block",
-      // Preparation is confirmed: a filled chip.
+      // A Confirmed event is a filled chip.
       classNames: ["calendar-event", "calendar-status-preparation", "calendar-group-confirmed", "calendar-confirmed"],
       extendedProps: { eventId: galaId, status: "preparation", group: "confirmed", pending: false },
     });
@@ -144,8 +142,6 @@ describe("event chips and the side panel", () => {
         "proposal",
         "beoId",
         "eventType",
-        "venueId",
-        "staffIds",
         "internal",
       ].sort(),
     );
@@ -161,7 +157,6 @@ describe("calendar layers", () => {
   const orderListId = "b2000000-0000-4000-8000-000000000001";
   const calendar: Calendar = {
     events: [gala],
-    staff: [],
     layers: {
       production: [
         {
@@ -373,9 +368,9 @@ describe("where Week and Day open", () => {
 });
 
 describe("calendar statuses", () => {
-  it("are Pending, Preparation, Finished and Canceled, in that order", () => {
+  it("are Pending, Confirmed, Finished and Canceled, in that order", () => {
     expect(calendarStatusGroups.map((group) => calendarStatusGroupLabels[group])).toEqual([
-      "Pending", "Preparation", "Finished", "Canceled",
+      "Pending", "Confirmed", "Finished", "Canceled",
     ]);
   });
 
@@ -387,6 +382,12 @@ describe("calendar statuses", () => {
     expect(calendarFilterFromParams(new URLSearchParams("status=preparation,done")).status).toEqual(["confirmed", "done"]);
     expect(calendarStatusGroup("finished")).toBe("done");
     expect(calendarStatusGroup("canceled")).toBe("lost");
+  });
+
+  it("lists Confirmed events for a view saved with the status Preparation", () => {
+    const { status } = calendarFilterSchema.parse({ status: ["preparation", "confirmed"] });
+    expect(status).toEqual(["confirmed"]);
+    expect(calendarListStatusesFor(status)).toEqual(["preparation"]);
   });
 
   it("leaves every lead status out of the calendar", () => {
@@ -413,7 +414,7 @@ describe("calendar statuses", () => {
 
   it("draws a Pending chip as pending, and Finished as done", () => {
     const at = (status: Calendar["events"][number]["status"]) =>
-      toCalendarEntries({ events: [{ ...gala, status }], staff: [], layers: noLayers })[0];
+      toCalendarEntries({ events: [{ ...gala, status }], layers: noLayers })[0];
     expect(at("pending").classNames).toEqual(expect.arrayContaining(["calendar-group-pending", "calendar-pending"]));
     expect(at("finished").classNames).toEqual(expect.arrayContaining(["calendar-group-done", "calendar-confirmed"]));
   });
@@ -423,9 +424,8 @@ describe("calendar statuses", () => {
 describe("calendar filters", () => {
   const me = "c0000000-0000-4000-8000-000000000001";
   const other = "c0000000-0000-4000-8000-000000000002";
-  const venue = "b0000000-0000-4000-8000-000000000001";
   const at = (status: string, salespersonId: string | null) => ({
-    status, eventType: "Wedding", salespersonId, venueId: venue, staffIds: [other],
+    status, eventType: "Wedding", salespersonId,
   });
   const filter = (changes: Partial<ReturnType<typeof emptyCalendarFilter>>) => ({ ...emptyCalendarFilter(), ...changes });
 
@@ -437,20 +437,17 @@ describe("calendar filters", () => {
     expect(events.filter((event) => matchesCalendarFilter(event, both, me)).map((event) => event.status)).toEqual(["pending", "preparation"]);
   });
 
-  it("treats an empty filter as all, and matches type, venue and staff", () => {
+  it("treats an empty filter as all, and matches the event type", () => {
     const event = at("preparation", null);
     expect(matchesCalendarFilter(event, emptyCalendarFilter(), me)).toBe(true);
     expect(matchesCalendarFilter(event, filter({ type: ["Gala", "Wedding"] }), me)).toBe(true);
     expect(matchesCalendarFilter(event, filter({ type: ["Gala"] }), me)).toBe(false);
-    expect(matchesCalendarFilter(event, filter({ venue: [venue] }), me)).toBe(true);
-    expect(matchesCalendarFilter(event, filter({ staff: ["me"] }), me)).toBe(false);
-    expect(matchesCalendarFilter(event, filter({ staff: ["me"] }), other)).toBe(true);
     // An event without an owner never matches an Owner filter.
     expect(matchesCalendarFilter(event, filter({ owner: [other] }), me)).toBe(false);
   });
 
   it("round-trips through the address", () => {
-    const chosen = filter({ status: ["pending", "done"], type: ["Wedding"], owner: ["me", other], staff: [other], venue: [venue], layers: ["kitchen", "tasks"] });
+    const chosen = filter({ status: ["pending", "done"], type: ["Wedding"], owner: ["me", other], layers: ["kitchen", "tasks"] });
     const params = new URLSearchParams(calendarFilterToParams(chosen));
     expect(hasCalendarFilterParams(params)).toBe(true);
     expect(calendarFilterFromParams(params)).toEqual(chosen);
@@ -467,17 +464,16 @@ describe("calendar filters", () => {
     expect(hasCalendarFilterParams(new URLSearchParams("date=2026-11-01"))).toBe(false);
   });
 
-  it("shows internal events by default and hides them with Internal events hidden", () => {
-    const internal = { ...at("preparation", me), internal: true };
-    const plain = at("preparation", me);
-    expect(matchesCalendarFilter(internal, emptyCalendarFilter(), me)).toBe(true);
-    const hidden = filter({ internal: "hidden" });
-    expect(matchesCalendarFilter(internal, hidden, me)).toBe(false);
-    expect(matchesCalendarFilter(plain, hidden, me)).toBe(true);
-    const params = new URLSearchParams(calendarFilterToParams(hidden));
-    expect(params.get("internal")).toBe("hidden");
-    expect(calendarFilterFromParams(params).internal).toBe("hidden");
-    expect(calendarFilterFromParams(new URLSearchParams("")).internal).toBe("shown");
+  it("ignores staff, venue and internal in the address: they filter nothing, and alone the default view applies", () => {
+    const old = new URLSearchParams(`staff=${other}&venue=b0000000-0000-4000-8000-000000000001&internal=hidden`);
+    expect(calendarFilterFromParams(old)).toEqual(emptyCalendarFilter());
+    expect(hasCalendarFilterParams(old)).toBe(false);
+    const events = [at("preparation", me), at("pending", other)];
+    const read = calendarFilterFromParams(new URLSearchParams(`status=pending&${old}`));
+    expect(events.filter((event) => matchesCalendarFilter(event, read, me))).toEqual([events[1]]);
+    // A role default saved with them reads as one without.
+    expect(calendarFilterSchema.parse({ owner: ["me"], staff: [other], venue: ["x"], internal: "hidden", layers: ["tasks"] }))
+      .toEqual(filter({ owner: ["me"], layers: ["tasks"] }));
   });
 
   it("starts the kitchen with its menus and everyone with their tasks", () => {

@@ -109,9 +109,10 @@ export type ConfirmOptions = {
   cancelLabel?: ReactNode;
   // "danger" paints the confirm button in the danger color and ignores the scrim.
   tone?: DialogTone;
-  // An optional text box under the body (promptDialog). Its label names it.
-  // `required`: what confirming with an empty box says, instead of answering.
-  input?: { label: ReactNode; ariaLabel: string; maxLength?: number; required?: ReactNode };
+  // An optional text box under the body (promptDialog). Its label
+  // names it; it may be left empty unless it is `required`, when the confirm
+  // button waits for it.
+  input?: { label: ReactNode; ariaLabel: string; maxLength?: number; required?: boolean };
 };
 type Question = { id: number; options: ConfirmOptions; answer: (ok: boolean, text: string) => void };
 
@@ -177,17 +178,14 @@ export function ConfirmHost() {
   // The question stays drawn while it closes, so its words don't blank out.
   const [shown, setShown] = useState<Question | undefined>(question);
   const [text, setText] = useState("");
-  const [missing, setMissing] = useState(false);
   if (question && question !== shown) {
     setShown(question);
     setText("");
-    setMissing(false);
   }
   const current = question ?? shown;
   if (!current) return null;
   const { options } = current;
   const answer = (ok: boolean) => {
-    if (ok && options.input?.required && !text.trim()) return setMissing(true);
     if (question === current) current.answer(ok, text);
   };
   return (
@@ -203,6 +201,7 @@ export function ConfirmHost() {
           {options.cancelLabel ?? <T id="shared.confirmation-dialog.cancel">Cancel</T>}
         </Button>
         <Button variant={options.tone === "danger" ? "destructive" : "default"} autoFocus={!options.input} ownSound={options.tone === "danger"}
+          disabled={Boolean(options.input?.required && !text.trim())}
           onClick={() => {
             // A destructive confirm (a delete, a discard) plays the delete sound.
             if (options.tone === "danger" && question === current) playSound("delete");
@@ -216,10 +215,8 @@ export function ConfirmHost() {
       {options.input && (
         <label className="app-dialog-field">
           <span>{options.input.label}</span>
-          <textarea aria-label={options.input.ariaLabel} rows={3} maxLength={options.input.maxLength} autoFocus
-            aria-invalid={missing || undefined}
-            value={text} onChange={(event) => { setText(event.target.value); setMissing(false); }} />
-          {missing && <span role="alert" className="error-text">{options.input.required}</span>}
+          <textarea aria-label={options.input.ariaLabel} rows={3} maxLength={options.input.maxLength} required={options.input.required} autoFocus
+            value={text} onChange={(event) => setText(event.target.value)} />
         </label>
       )}
     </Dialog>

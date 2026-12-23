@@ -9,7 +9,8 @@ import { CardPlaceholder, PlaceholderRegion, type CardPlaceholderVariant } from 
 export type RecordPlaceholderCard = { id: string; name: string; h?: number; variant?: CardPlaceholderVariant };
 
 // A page's cards from its code-default columns, each named after its id
-// ("item-facts" is "Item facts"); At a glance draws as stat tiles.
+// ("item-facts" is "Item facts"); At a glance draws as stat
+// tiles straight on the page, with no card.
 export const placeholderCardsOf = (columns: CodeColumns): RecordPlaceholderCard[] =>
   [...(columns.above ?? []), ...columns.columns.flat(), ...(columns.below ?? [])].map((id) => ({
     id,
@@ -45,7 +46,7 @@ export function RecordPlaceholder({ pageKey, columns, cards = columns ? placehol
         pageKey, columns, blockIds: cards.map((card) => card.id),
         children: cards.map((card) => createElement(Block, {
           key: card.id, id: card.id, name: card.name, h: card.h,
-          children: <CardPlaceholder title={card.name} variant={card.variant} />,
+          children: <CardPlaceholder title={card.id === "at-a-glance" ? undefined : card.name} variant={card.variant} />,
         })),
       })}
       </RecordPageLayout>

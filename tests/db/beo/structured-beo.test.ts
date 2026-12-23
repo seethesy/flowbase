@@ -17,6 +17,7 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import type { EventTimeline } from "../../../shared/event-timeline";
 import type { ProposalEditLock } from "../../../shared/proposals";
 import { releaseBeoEditLock, takeBeoEditLock } from "../../../worker/records/beo/beo-edit-locks";
+import { takeProposalEditLock } from "../../../worker/records/sales/proposal-edit-locks";
 
 // A BEO built from a structured proposal version, through the real
 // API and Postgres: Generate BEO builds it, Save stores the document and logs
@@ -228,7 +229,7 @@ describe("structured BEO", () => {
   });
 
   it("one editor at a time; someone else reads it until they take over", async () => {
-    const { event, proposal } = await setUp();
+    const { event, proposal, document } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     const mine = await send<ProposalEditLock>("POST", `/api/events/${event.id}/beo/structured/edit-lock`, { takeOver: false });
     expect(mine).toMatchObject({ mine: true, holder: { id: adminId, name: "Synthetic Admin" } });
@@ -255,6 +256,29 @@ describe("structured BEO", () => {
     }
     await releaseBeoEditLock(db, other, event.id);
     expect(await db.select().from(schema.beoEditLocks)).toEqual([]);
+
+    // Both opening it at the same moment: one gets it, the other sees who has it.
+    const otherClient = postgres(url, { max: 1 });
+    try {
+      const otherDb = drizzle(otherClient, { schema });
+      for (let round = 0; round < 5; round += 1) {
+        const locks = await Promise.all([
+          takeBeoEditLock(db, actor, event.id, { takeOver: false }),
+          takeBeoEditLock(otherDb, other, event.id, { takeOver: false }),
+        ]);
+        const [row] = await db.select().from(schema.beoEditLocks);
+        expect(locks.map((lock) => lock.mine).sort()).toEqual([false, true]);
+        expect(locks.map((lock) => lock.holder?.id)).toEqual([row.userId, row.userId]);
+        await db.delete(schema.beoEditLocks);
+      }
+    } finally {
+      await otherClient.end();
+    }
+
+    // The proposal's lock only warns: a save from someone who doesn't hold it still works.
+    await takeProposalEditLock(db, other, proposal.id, { takeOver: false });
+    await saveVersion(proposal.id, document);
+    await db.delete(schema.proposalEditLocks);
     await db.delete(schema.users).where(eq(schema.users.id, otherId));
   });
 

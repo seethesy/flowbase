@@ -108,7 +108,7 @@ export const staffUpdateSchema = z
     proposalTitle: proposalTitleSchema.optional(),
     proposalBio: proposalBioSchema.optional(),
     // Active or Inactive for staff without an account; people
-    // with an account change status in Settings › Users.
+    // with an account change status in Company settings › Users.
     status: z.enum(["active", "deactivated"]).optional(),
   })
   .strict();

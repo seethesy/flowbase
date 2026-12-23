@@ -24,7 +24,7 @@ export type RecordContractInput = z.input<typeof recordContractSchema>;
 
 // What a lead's status change records on its Active proposal, in the same save:
 // when it went out (a move to P Sent, or to Closed while it has no sent date)
-// and its signed contract (a move to Closed, or its event's to Preparation).
+// and its signed contract (a move to Closed, or its event's to Confirmed).
 // Ignored with any other status, and for a lead with no proposal.
 export const statusRecords = {
   sent: proposalSentSchema.optional(),

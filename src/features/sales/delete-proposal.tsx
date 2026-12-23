@@ -6,7 +6,7 @@ import { proposalsApi } from "../../services/proposals";
 
 // Delete on a proposal, behind a confirm dialog naming it. Shown only
 // to the Admin and the record's salesperson (canDelete). Deleting archives it
-// with its versions; Settings › History restores it. A signed or BEO'd proposal
+// with its versions; Company settings › History restores it. A signed or BEO'd proposal
 // is refused for anyone but an Admin, and the dialog shows why.
 export function DeleteProposalButton({
   proposal,
@@ -45,7 +45,7 @@ export function DeleteProposalDialog({ proposal, onClose, onDeleted }: {
     }}
   >
     <T id="proposals.delete.body" values={{ title: proposal.title }}>
-      {"\"{title}\" and all its versions will be deleted. An Admin can restore it from Settings › History."}
+      {"\"{title}\" and all its versions will be deleted. An Admin can restore it from Company settings › History."}
     </T>
   </ConfirmationDialog>;
 }

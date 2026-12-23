@@ -11,8 +11,7 @@ Live configuration and completion checks are a manual task for the developer.
 
 Only `GET /api/health`, public Auth configuration, and machine ingestion are
 outside staff authentication. Ingestion retains its service-token/webhook
-authentication. Demo records and the dev database-check route now require staff
-authentication too. Health and configuration contain no staff data.
+authentication. The dev database-check route requires staff authentication too. Health and configuration contain no staff data.
 
 ## Developer setup
 

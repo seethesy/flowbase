@@ -1,3 +1,4 @@
+import { foodPackageCopySchema, packageCents, packageLabel } from "./food-packages";
 import { z } from "zod";
 import { beoContentSchema } from "./beo";
 import { adjustmentSchema, pricedSectionLabels, publishedTemplateSchema, richDocSchema, type PricedSection } from "./document-template";
@@ -60,6 +61,8 @@ export type DocumentPhoto = z.infer<typeof documentPhotoSchema>;
 // Catering quote: the per-guest line, menu items (no prices) and
 // custom items with a price and optional details.
 export const cateringSchema = z.object({
+  packages: z.array(foodPackageCopySchema).max(50)
+    .refine((packs) => new Set(packs.map((pack) => pack.id)).size === packs.length, "Add each food package once.").optional(),
   perGuestCents: cents.nullable().default(null),
   // A menu item is a Recipe Book recipe (recipeId), which brings its
   // associated rentals into Rentals, never into the quote.
@@ -189,10 +192,12 @@ type PricedParts = Pick<StructuredDocument, "catering" | "drinks" | "staffing" |
 export const staffingLineCents = (line: { hourlyRateCents: number; hours: number; count: number }) =>
   Math.round(line.hourlyRateCents * line.hours * line.count);
 export const rentalLineCents = (line: { unitPriceCents: number; quantity: number }) => Math.round(line.unitPriceCents * line.quantity);
-// Food = price per guest × guests + the custom items' prices; a
+// Food = price per guest × guests + packages + custom items; a
 // custom item with no price counts as $0.
 export const cateringCents = (catering: StructuredDocument["catering"], guestCount: number | null) =>
-  (catering.perGuestCents ?? 0) * (guestCount ?? 0) + catering.customItems.reduce((sum, item) => sum + (item.priceCents ?? 0), 0);
+  (catering.perGuestCents ?? 0) * (guestCount ?? 0)
+  + (catering.packages ?? []).reduce((sum, pack) => sum + packageCents(pack, guestCount), 0)
+  + catering.customItems.reduce((sum, item) => sum + (item.priceCents ?? 0), 0);
 
 export function sectionTotals(doc: PricedParts, guestCount: number | null) {
   const totals: Record<PricedSection, number> = {
@@ -226,8 +231,14 @@ export function estimatedBreakdown(
 ): EstimatedBreakdown {
   const totals = sectionTotals(doc, guestCount);
   const sections: EstimatedBreakdown["sections"] = [];
-  for (const [section, cents] of Object.entries(totals) as [PricedSection, number][])
-    if (cents) sections.push({ key: section, section, label: sectionLabels[section], cents });
+  for (const [section, cents] of Object.entries(totals) as [PricedSection, number][]) {
+    // Itemise packages once, keeping the whole food base for taxes and discounts.
+    const packages = section === "catering_quote" ? doc.catering.packages ?? [] : [];
+    const rest = cents - packages.reduce((sum, pack) => sum + packageCents(pack, guestCount), 0);
+    if (rest) sections.push({ key: section, section, label: sectionLabels[section], cents: rest });
+    for (const pack of packages)
+      sections.push({ key: `food:${pack.id}`, section, label: packageLabel(pack), cents: packageCents(pack, guestCount) });
+  }
   // A custom section with no line amounts isn't in the breakdown.
   for (const custom of doc.customSections)
     if (pricedCustomLines(custom).length)
@@ -274,6 +285,10 @@ export function structuredPricing(doc: StructuredDocument, adjustments: readonly
   };
   if (doc.catering.perGuestCents !== null)
     add({ id: "catering:per-guest", kind: "menu", section: "Catering quote", name: "Price per guest", quantity: guestCount ?? 0, unitPriceCents: doc.catering.perGuestCents });
+  for (const pack of doc.catering.packages ?? [])
+    add({ id: `food:${pack.id}`, kind: "menu", section: "Catering quote", name: pack.name,
+      notes: pack.menuItems.map((item) => item.name).join(", ").slice(0, 2000),
+      quantity: pack.mode === "flat" ? 1 : guestCount ?? 0, unitPriceCents: pack.priceCents });
   for (const item of doc.catering.customItems)
     add({ id: `catering:${item.id}`, kind: "menu", section: "Catering quote", name: item.name, notes: item.details, quantity: 1, unitPriceCents: item.priceCents ?? 0 });
   for (const pack of doc.drinks)
@@ -299,7 +314,12 @@ export function structuredPricing(doc: StructuredDocument, adjustments: readonly
 export function structuredInvoiceContent(doc: StructuredDocument, breakdown: EstimatedBreakdown): Pick<InvoiceContent, "lines" | "adjustments"> {
   const feeLines = doc.fees.filter((line) => line.amountCents > 0)
     .map((line) => ({ id: `fees:${line.id}`, section: pricedSectionLabels.fees, description: line.name.trim() || "Fee", amountCents: line.amountCents }));
-  const sectionLine = (section: EstimatedBreakdown["sections"][number]) => ({ id: section.key, section: section.label, description: section.label, amountCents: Math.max(0, section.cents) });
+  const sectionLine = (section: EstimatedBreakdown["sections"][number]) => ({
+    id: section.key,
+    section: section.key.startsWith("food:") ? pricedSectionLabels.catering_quote : section.label,
+    description: section.label,
+    amountCents: Math.max(0, section.cents),
+  });
   const describe: Record<string, string[]> = {
     catering_quote: [...doc.catering.menuItems.map((item) => item.name), ...doc.catering.customItems.map((item) => [item.name, item.details].filter(Boolean).join(" — "))],
     drinks: doc.drinks.flatMap((pack) => [pack.name, ...pack.lines]),
@@ -327,7 +347,7 @@ export function structuredInvoiceContent(doc: StructuredDocument, breakdown: Est
 export const structuredCatalogSchema = z.object({
   menuItems: z.array(z.object({ id, kind: recipeKindSchema.default("recipe"), name: z.string(), category: z.string() })),
   rentals: z.array(z.object({ id, name: z.string(), category: z.string(), rentalPriceCents: z.number().int().nullable() })),
-  // Live drink packages (Settings), Bar Inventory items and drink menu items.
+  // Live drink packages (Kitchen), Bar Inventory items and drink menu items.
   drinkPackages: z.array(z.object({ id, name: z.string(), type: drinkTypeSchema, pricing: drinkPricingSchema })).default([]),
   barItems: z.array(z.object({ id, name: z.string() })).default([]),
   drinkMenuItems: z.array(z.object({ id, name: z.string() })).default([]),

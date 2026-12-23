@@ -99,7 +99,8 @@ const pagePermissions: [string, Action][] = [
   ["/staff", "staff.read"],
   ["/tasks", "tasks.read"],
   ["/sops", "sops.read"],
-  ["/settings", "settings.manage"],
+  ["/company-settings", "settings.manage"],
+  ["/settings/imports", "settings.manage"],
 ];
 export function guidePagePermission(path: string): Action | undefined {
   const match = pagePermissions

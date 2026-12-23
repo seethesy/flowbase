@@ -226,7 +226,7 @@ const write = async (event: FlowEvent, text: Partial<BeoOwnText>) => {
 const created = (event: FlowEvent) => sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
 const liveBeos = (eventId: string, from: typeof db = db) =>
   from.select({ id: schema.beos.id }).from(schema.beos).where(and(eq(schema.beos.eventId, eventId), isNull(schema.beos.archivedAt)));
-// The BEOs in Settings › History › Deleted records.
+// The BEOs in Company settings › History › Deleted records.
 const deletedBeos = async () => (await admin.send<DeletedRecord[]>("GET", "/api/deletions")).filter((row) => row.entityType === "beo").map((row) => row.entityId);
 
 describe("generating the BEO", () => {
@@ -1043,7 +1043,7 @@ describe("importing a BEO from a file", () => {
 });
 
 // The bulk file import creates the record a file is for: a BEO's at
-// Preparation, a proposal's new lead at its stage, each with the client read
+// Confirmed, a proposal's new lead at its stage, each with the client read
 // from the file linked when one contact matches its email or phone, else made.
 describe("creating the record a file is for", () => {
   const values = { runOfShow: [], setupDetails: "", additionalNotes: "Menu\nInvented roast", fileName: "synthetic-beo.pdf" };
@@ -1055,7 +1055,7 @@ describe("creating the record a file is for", () => {
     return row;
   };
 
-  it("creates a BEO's event in Preparation with a new client from the file", async () => {
+  it("creates a BEO's event as Confirmed with a new client from the file", async () => {
     const result = await sam.send<Result>("POST", "/api/beos/import", {
       newEvent: { title: "Sample Cedar Anniversary", date: later, startTime: "15:00", endTime: "21:00", guestCount: 65, address: "88 Example Pier",
         status: "preparation", client: { name: "Cedar Sample Family", email: "cedar@example.test" } },
@@ -1078,7 +1078,7 @@ describe("creating the record a file is for", () => {
     expect(result).toMatchObject({ clientId: existing.id, linked: true });
     const lead = await admin.send<Lead>("GET", `/api/leads/${result.leadId}`);
     expect(lead).toMatchObject({ eventName: "Sample Winter Holiday Party", status: "closed", guestCount: 45, eventType: "Holiday Party", clientId: existing.id });
-    // Imported at Closed, the lead has its event, in Preparation, with the same client.
+    // Imported at Closed, the lead has its event, Confirmed, with the same client.
     const event = await admin.send<FlowEvent>("GET", `/api/events/${lead.event!.id}`);
     expect(event).toMatchObject({ title: "Sample Winter Holiday Party", status: "preparation", guestCount: 45, startTime: "19:00" });
     expect(event.client?.id).toBe(existing.id);

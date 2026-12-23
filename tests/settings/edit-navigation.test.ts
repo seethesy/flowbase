@@ -24,7 +24,7 @@ describe("moves while editing", () => {
     expect(blocksEditorMove(move("/", "/sales/pricing", "PUSH"), 5000)).toBe(true);
     expect(blocksEditorMove(move("/sales/pricing", "/", "POP"), 5000)).toBe(false);
     expect(blocksEditorMove(move("/leads/l-1", "/events/l-1", "REPLACE"), 5000)).toBe(false);
-    expect(blocksEditorMove({ currentLocation: at("/settings"), nextLocation: at("/settings", "?view=staff"), historyAction: "PUSH" }, 5000)).toBe(false);
+    expect(blocksEditorMove({ currentLocation: at("/company-settings/staff"), nextLocation: at("/company-settings/staff", "?tab=roles"), historyAction: "PUSH" }, 5000)).toBe(false);
   });
 });
 

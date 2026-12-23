@@ -2,7 +2,7 @@ import { test, expect } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { APP_VERSION } from "../../../shared/version";
-test("sidebar, client search, detail tabs, and browser history", async ({
+test("sidebar, page search, client search, detail tabs, and browser history", async ({
   page,
   isMobile,
 }) => {
@@ -13,9 +13,12 @@ test("sidebar, client search, detail tabs, and browser history", async ({
   ).toBeVisible();
   if (isMobile)
     await page.getByRole("button", { name: "Open navigation" }).click();
-  // Clients are under the Sales heading's Network tab.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true }).click();
-  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Network", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Pipeline", level: 1 })).toBeVisible();
+  // Clients are on Network, a page without a tab: search opens it.
+  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…").fill("network");
+  await page.getByRole("region", { name: "Pages" }).getByRole("button", { name: "Network" }).click();
   await page.getByPlaceholder("Search clients or contacts…").fill("Juniper");
   await page.getByRole("row", { name: /Juniper & Co\./ }).getByRole("cell").first().click();
   await expect(page.getByText("Olivia Bennett", { exact: true })).toBeVisible();

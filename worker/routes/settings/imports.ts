@@ -28,7 +28,7 @@ import { registeredImportModules } from "../../records/inventory/import-inventor
 import { importLeadInputSchema } from "../../../shared/import-file-match";
 import { createImportedLead } from "../../records/settings/import-leads";
 
-// Data imports, mounted at /api/imports. Settings › Imports is Admin
+// Data imports, mounted at /api/imports. Company settings › Imports is Admin
 // only: every route needs imports.run, which only Admin holds and the
 // Roles & permissions matrix can't grant. Each importer still names its own
 // permission, checked per module. The browser parses the file and sends at most

@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { extractBeo, eventFromSummary, type BeoImportDraft } from "../../../shared/beo-import";
 import { proposalDate, proposalTime } from "../../../shared/beo-from-proposal";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { suggestCatalog, unmatchedLines, type ProposalMapping } from "../../../shared/proposal-mapping";
 import { checkProposalFiles, lostLeadRefusal, takesNewVersions } from "../../../shared/proposals";
 import { pipelineOptions, type PipelineStatus } from "../../../shared/pipeline";
@@ -42,7 +43,7 @@ import { date as eventDay } from "../events/event-format";
 import "../inventory/inventory.css";
 import "./imports.css";
 
-// Bulk file imports on Settings › Imports, Admin only: many proposal
+// Bulk file imports on Company settings › Imports, Admin only: many proposal
 // files or many BEO files at once. Each file is read in the browser (Word, or a
 // PDF through the PDF layout reader) and matched to its event from its
 // name ("Luana_ Holiday Party 12.5.docx") and, failing that, its text; a review
@@ -218,7 +219,7 @@ function Page({ title, subtitle, children }: { title: ReactNode; subtitle: React
     <>
       <PageHeader pageKey="imports.files" eyebrow={<T id="imports.files.imports">Imports</T>} title={title} subtitle={subtitle}>
         <Button asChild variant="outline">
-          <Link to="/settings?view=imports"><T id="imports.files.all-imports">All imports</T></Link>
+          <Link to={companySettingsLink("imports")}><T id="imports.files.all-imports">All imports</T></Link>
         </Button>
       </PageHeader>
       {children}

@@ -9,6 +9,7 @@ import { useBusinessSettings, settingsApi } from "../../../services/settings";
 import type { SettingsHistoryEntry } from "../../../../shared/settings";
 import { T, useCopy } from "../../../app/copy";
 import { ArchivedRolesCard, DeletedRecordsCard, dateTimeOf } from "../archived";
+import { useFilterSet } from "../../../components/filter-row";
 import { FilterItem } from "../../../components/table-filters";
 import { usePageLayoutContext } from "../../../app/live-edit/layout-state";
 
@@ -56,6 +57,7 @@ function SettingsHistory() {
   const searchPlaceholder = useCopy("settings.settings-history.search.placeholder", "Search changes…");
   const settings = useBusinessSettings();
   const [search, setSearch] = useState("");
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
   // Reloads after each change, which republishes the settings.
   const history = useResource(
     ["settings-history", settings],
@@ -76,8 +78,8 @@ function SettingsHistory() {
           title={<T id="settings.settings-history.no-changes-yet">No changes yet</T>}
         />
       ) : <>
-        <FilterBar table="settings.settings-history">
-          <FilterItem id="settings-history-search" name="Search"><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.settings-history.search.placeholder" /></FilterItem>
+        <FilterBar table="settings.settings-history" state={filters} clear={false}>
+          <FilterItem id="settings-history-search" name="Search" keys={["search"]}><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.settings-history.search.placeholder" /></FilterItem>
         </FilterBar>
         <DataTable search={false} copyKey="settings.settings-history" data={rows} columns={columns} label={<T id="settings.settings-history.label">changes</T>} />
       </>}

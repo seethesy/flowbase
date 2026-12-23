@@ -385,13 +385,14 @@
   width: 64px;
 }
 .menu-card-add {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 6px;
   margin-top: 8px;
 }
-.menu-card-add > :last-child {
-  flex: 1;
+.menu-card-add > :not(svg) {
+  flex: 1 1 200px;
   min-width: 0;
 }
 .pull-list-count {

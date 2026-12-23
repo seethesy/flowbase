@@ -29,11 +29,11 @@ import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-stat
 
 // A lead's event. The first time a lead reaches Closing or Closed, its event is
 // made with it, linked both ways, with its BEO: Pending for Closing,
-// Preparation for Closed. From then on the two move together. Closing and
-// Closed are Pending and Preparation, either way round; a lead moved back
+// Confirmed for Closed. From then on the two move together. Closing and
+// Closed are Pending and Confirmed, either way round; a lead moved back
 // before Closing, or to Lost, cancels its event (the BEO, staffing, pull list
-// and payments stay); a lead that returns to Closing or Closed gets the same
-// event back. A Finished event is over and stays Finished whatever its lead
+// and payments stay), and an event a person cancels moves its lead to Lost; a
+// lead that returns to Closing or Closed gets the same event back. A Finished event is over and stays Finished whatever its lead
 // does. There is never a second event, or a second BEO. The BEO, with what the
 // lead's proposal holds for the event, is made with the event, whoever or
 // whatever made the move; an event that comes back from Canceled without ever
@@ -77,9 +77,10 @@ export async function syncLeadEvent(
   return null;
 }
 
-// A linked event moved to Pending or Preparation: its lead moves to Closing or
+// A linked event moved to Pending or Confirmed: its lead moves to Closing or
 // Closed with it, recording on its Active proposal what the same move of the
-// lead would.
+// lead would. A lead at any other status stays where it is: its event was
+// brought back after it was canceled.
 export async function followEventStatus(
   tx: DbLike,
   leadId: string,
@@ -87,6 +88,7 @@ export async function followEventStatus(
   change: { reason: string; manual: boolean; actor: Actor | null; records?: StatusRecordsInput },
 ) {
   const lead = await lockLead(tx, leadId);
+  if (!hasEventAt(lead.status)) return;
   const want: LeadStatus = to === "pending" ? "closing" : "closed";
   if (lead.status === want) return;
   await changeLeadStatusTx(tx, leadId, {
@@ -162,7 +164,7 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
   await holdSentRentals(tx, lead, event.id, actor);
   await syncEventHolds(tx, event.id, { reevaluateAll: true });
   await requestEventRecompute(tx, event.id);
-  // The preparation steps run the first time the event is in Preparation.
+  // The preparation steps run the first time the event is Confirmed.
   if (status === "preparation") await startEventPreparation(tx, event.id, actor);
   return { id: event.id, name };
 }

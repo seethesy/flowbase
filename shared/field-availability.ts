@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FieldDef, SourceDef, SourceKey } from "./fields/types";
 
-// Settings › Fields: which registry fields each record type offers.
+// Company settings › Fields: which registry fields each record type offers.
 // An unavailable field isn't offered in live edit's Add field, Columns, card
 // builder and pickers, doesn't show in that type's field boxes, tables and
 // cards, and has no Edit-mode input. Stored data is kept and the API still

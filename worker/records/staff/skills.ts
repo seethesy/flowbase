@@ -165,7 +165,7 @@ export async function orderSkillCategories(db: Db, actor: Actor, ids: string[]) 
   });
 }
 
-// Settings › Lists › Skills, and an Admin typing a new skill on a staff page:
+// Company settings › Lists › Skills, and an Admin typing a new skill on a staff page:
 // either right is enough to add one.
 export async function addSkill(db: Db, actor: Actor, input: { name: string; categoryId: string }) {
   if (!can(actor, "settings.manage") && !can(actor, "staff.skills.write")) throw forbidden();
@@ -239,7 +239,7 @@ export async function orderSkills(db: Db, actor: Actor, categoryId: string, ids:
   });
 }
 
-// A position's suggested skills (Settings › Lists › Staff positions).
+// A position's suggested skills (Company settings › Lists › Staff positions).
 export async function setPositionSkills(db: Db, actor: Actor, positionId: string, skillIds: string[]) {
   managesList(actor);
   return db.transaction(async (tx) => {

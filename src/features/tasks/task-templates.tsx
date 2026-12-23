@@ -128,7 +128,7 @@ function TemplateEditor({
       sopId: sopId || null,
       matchCatalogId: matchCatalogId || null,
       matchLineKind: (matchLineKind || null) as TaskTemplate["matchLineKind"],
-      // Which events it is suggested for is set in Settings › Events ›
+      // Which events it is suggested for is set in Company settings › Events ›
       // Suggested tasks; a new template starts Off.
       autoAdd: template?.autoAdd ?? "off",
       autoEventTypes: template?.autoEventTypes ?? [],
@@ -284,7 +284,7 @@ export function TaskTemplates() {
   const { can } = usePermissions();
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const [editing, setEditingState] = useState<TaskTemplate | "new" | null>(null);
-  // ?edit=<id> and ?new=1 (Settings › Events › Suggested tasks' Edit
+  // ?edit=<id> and ?new=1 (Company settings › Events › Suggested tasks' Edit
   // template and New template) open the editor, over one already open;
   // closing it clears them.
   const [params, setParams] = useSearchParams();

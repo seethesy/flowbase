@@ -300,3 +300,12 @@ describe("Base proposal template in the house layout", () => {
     expect(kept.some((one) => one.includes("Replace this with your terms"))).toBe(true);
   });
 });
+
+it("prints each food package as a single named line and respects hidden prices", () => {
+  const catering = { packages: [{ id: crypto.randomUUID(), name: "Lunch", mode: "per_guest" as const, priceCents: 500,
+    menuItems: [{ recipeId: crypto.randomUUID(), name: "Rice" }, { recipeId: crypto.randomUUID(), name: "Beans" }] }] };
+  for (const hidePrices of [true, false]) {
+    const menu = menuAndDrinks(modelOf("centred", { catering }, { hidePrices }).body);
+    expect(menu.map((line) => plainText([line]))).toContain("Lunch — Rice, Beans" + (hidePrices ? "" : " $225"));
+  }
+});

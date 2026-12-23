@@ -64,7 +64,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
     return (
       <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and returns</T>}>
         <p>
-          {canCloseOut(event.status) ? <T id="event-closeout.event-closeout-section.only-managers-can-close-out">Only managers can close out an event.</T> : <T id="event-closeout.event-closeout-section.an-event-can-be-closed-once-booked">An event can be closed out once it is in Preparation or Finished.</T>}
+          {canCloseOut(event.status) ? <T id="event-closeout.event-closeout-section.only-managers-can-close-out">Only managers can close out an event.</T> : <T id="event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed">An event can be closed out once it is Confirmed or Finished.</T>}
         </p>
       </Section>
     );

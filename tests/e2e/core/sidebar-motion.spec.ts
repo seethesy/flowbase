@@ -159,3 +159,36 @@ test.describe("on a phone", () => {
     await expect(sidebar).not.toHaveClass(/mobile-open/);
   });
 });
+
+test.describe("in a short window", () => {
+  test.skip(({ isMobile }) => isMobile, "Phones open the sidebar as a drawer instead.");
+
+  test("WORKSPACE keeps its height, the sidebar scrolls to every link, and the icon rail hides the label", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/#/");
+    const sidebar = page.locator("aside.sidebar");
+    const label = sidebar.locator(".nav-label");
+    await expect(sidebar.getByRole("link", { name: "Events" }).first()).toBeVisible();
+    const tall = (await label.boundingBox())!.height;
+    expect(tall).toBeGreaterThan(8);
+    await page.setViewportSize({ width: 1280, height: 620 });
+    await expect.poll(async () => (await label.boundingBox())!.height).toBe(tall);
+    // Nothing of its words is cut off.
+    expect(await label.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await expect.poll(async () => (await label.boundingBox())!.height).toBe(tall);
+    const links = sidebar.locator(".primary-nav a, .secondary-nav a");
+    expect(await links.count()).toBeGreaterThan(5);
+    for (const link of await links.all()) {
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport({ ratio: 1 });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(42);
+    }
+
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(sidebar).toHaveClass(/collapsed/);
+    await expect(label).toBeHidden();
+    await expect.poll(async () => (await label.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
+  });
+});

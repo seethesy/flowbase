@@ -72,9 +72,18 @@ export const users = pgTable(
     // How Flowbase looks for this person (Light, Dark or Match my
     // device), on their user so it follows them to every device.
     appearance: text("appearance", { enum: appearances }).notNull().default("light"),
-    // Whether the app plays its soft sounds for this person (on by
-    // default), on their user so it follows them to every device.
+    // Whether the app plays its sound effects (presses, saves, deletes,
+    // errors, page changes, the first load; off by default) and its new-message
+    // sound (on by default) for this person, on their user so the choices
+    // follow them to every device.
+    soundEffects: boolean("sound_effects").notNull().default(false),
+    messageSounds: boolean("message_sounds").notNull().default(true),
+    // Unused: the single switch the two above replace. It stays until a later
+    // release, because the version still serving while migrations run reads it.
     sounds: boolean("sounds").notNull().default(true),
+    // Whether the app shows its animations to this person (on by default),
+    // on their user so it follows them to every device.
+    animations: boolean("animations").notNull().default(true),
   },
   (table) => [
     // Staff without accounts have no email, so only real addresses are unique.

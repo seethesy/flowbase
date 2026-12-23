@@ -110,7 +110,7 @@ export async function resetBrowserDatabase(sections: Section[]) {
 
 // A seeded record: an event at one of its statuses, or the same details at a
 // lead's status. Each client event is seeded with the lead it came from,
-// linked both ways (Pending with a lead at Closing, Preparation and Finished
+// linked both ways (Pending with a lead at Closing, Confirmed and Finished
 // with one at Closed, Canceled with a Lost one), so its proposals have their
 // lead. A status before Closing, or Lost, seeds the lead only, under the
 // record's id. An internal event has no lead.

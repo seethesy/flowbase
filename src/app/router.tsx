@@ -93,6 +93,9 @@ const NoteDocPage = lazy(() => import("../features/notes/notes-pages").then((mod
 const StaffingSchedulePage = lazy(() => import("../features/staff/schedule").then((module) => ({ default: module.StaffingSchedulePage })));
 const MySchedulePage = lazy(() => import("../features/staff/my-schedule").then((module) => ({ default: module.MySchedulePage })));
 const DocumentsOverview = lazy(() => import("../features/home/heading-overview").then((module) => ({ default: module.DocumentsOverview })));
+const CompanySettingsPage = lazy(() =>
+  import("../features/settings/company-settings").then((module) => ({ default: module.CompanySettingsPage })),
+);
 const SettingsPage = lazy(() =>
   import("../features/settings/settings").then((module) => ({ default: module.SettingsPage })),
 );
@@ -149,6 +152,7 @@ const KitchenOverviewPage = lazy(() => import("../features/kitchen/kitchen-overv
 const KitchenEventMenuPage = lazy(() => import("../features/kitchen/kitchen-event-menu").then((module) => ({ default: module.KitchenEventMenuPage })));
 const KitchenEventMenuPrint = lazy(() => import("../features/kitchen/kitchen-event-menu").then((module) => ({ default: module.KitchenEventMenuPrint })));
 const MenusPage = lazy(() => import("../features/kitchen/kitchen-screen").then((module) => ({ default: module.MenusPage })));
+const PackagesPage = lazy(() => import("../features/kitchen/packages").then((module) => ({ default: module.PackagesPage })));
 const KitchenRecipePrint = lazy(() => import("../features/kitchen/recipe-books").then((module) => ({ default: module.KitchenRecipePrint })));
 import { Button, PageHeader } from "../components/shared";
 import { useAuth } from "./auth";
@@ -301,6 +305,7 @@ export const getRouter = () =>
         { path: "/kitchen/overview", element: <KitchenOverviewPage /> },
         { path: "/kitchen/events/:id", element: <KitchenEventMenuPage /> },
         { path: "/kitchen/menus", element: <MenusPage /> },
+        { path: "/kitchen/packages", element: <PackagesPage /> },
         { path: "/recipes/client", element: <ClientRecipeBook /> },
         { path: "/recipes/:id", element: <RecipeDetail /> },
         // Events › Overview: the calendar with its events table.
@@ -344,18 +349,22 @@ export const getRouter = () =>
         { path: "/tasks/:id", element: <TaskDetail /> },
         { path: "/sops", element: <SopLibrary /> },
         { path: "/sops/:id", element: <SopDetail /> },
-        // Imports are on Settings; their list is the Imports
+        // Imports are on Company settings; their list is the Imports
         // tab's card.
         { path: "/settings/imports/files/proposals", element: <ProposalFileImport /> },
         { path: "/settings/imports/files/beos", element: <BeoFileImport /> },
         // One import's page, with its record.
         { path: "/settings/imports/log/:id", element: <ImportLogPage /> },
         { path: "/settings/imports/:module", element: <ImportPage /> },
+        // Each person's own settings; an old ?view= address opens its new place.
         { path: "/settings", element: <SettingsPage /> },
-        // These pages are Settings › Connections' sub-tabs now.
-        { path: "/settings/collector", element: <Navigate replace to="/settings?view=connections&tab=collector" /> },
-        { path: "/settings/usage", element: <Navigate replace to="/settings?view=connections&tab=usage" /> },
-        { path: "/settings/operations", element: <Navigate replace to="/settings?view=connections&tab=status" /> },
+        // Company settings' tabs; with none named, the first the person may open.
+        { path: "/company-settings", element: <CompanySettingsPage /> },
+        { path: "/company-settings/:view", element: <CompanySettingsPage /> },
+        // These pages are Company settings › Connections' sub-tabs now.
+        { path: "/settings/collector", element: <Navigate replace to="/company-settings/connections?tab=collector" /> },
+        { path: "/settings/usage", element: <Navigate replace to="/company-settings/connections?tab=usage" /> },
+        { path: "/settings/operations", element: <Navigate replace to="/company-settings/connections?tab=status" /> },
         // The Admin's own tabs.
         { path: "/:group/p/:tab", element: <CustomTabPage /> },
         // Help & resources. No old address forwards any

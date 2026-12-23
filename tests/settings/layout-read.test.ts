@@ -87,7 +87,7 @@ describe("a saved BEO or proposal page layout with the cards the page had before
     expect(layoutProblems("proposals.detail", read)).toEqual([]);
   });
 
-  it("opens Settings › Defaults without the settings there no longer are, so its next Save passes", () => {
+  it("opens Company settings › Defaults without the settings there no longer are, so its next Save passes", () => {
     const box = (id: string, field: string, y: number) => ({ id, kind: "field" as const, field, x: 0, y, w: 1, h: 1 });
     const saved: LayoutDoc = {
       ...emptyLayout(),

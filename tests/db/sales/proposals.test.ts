@@ -872,7 +872,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
   });
 
   // The Proposals list's notice follows the structured default
-  // template (Settings › Templates), seeded as the base default.
+  // template (Company settings › Templates), seeded as the base default.
   it("reports whether a default structured proposal template exists", async () => {
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ structured: true });
     const [base] = await db.select({ id: schema.documentTemplates.id }).from(schema.documentTemplates)

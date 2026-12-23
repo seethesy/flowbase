@@ -3,12 +3,12 @@ import { browserDb, collectUsage } from "../database";
 import { answerDialog } from "../dialog";
 import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 import { businessToday } from "../../../shared/time";
 import { personCode, reportPeople, seedReport, weeksBefore } from "../../fixtures/app-usage-report";
 
-// Settings › App analytics on the real Worker, with the invented report week
+// Company settings › App analytics on the real Worker, with the invented report week
 // moved to the latest Friday and coded with the browser Worker's key
 // (tests/e2e/wrangler.jsonc). The exact figures are checked in the database
 // tests; here the page shows them in the right places.
@@ -19,7 +19,7 @@ const card = (page: Page, title: string) => page.locator("section.panel", { has:
 
 async function openAnalytics(page: Page) {
   const report = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/app-usage/report" && response.ok());
-  await page.goto("/#/settings?view=analytics");
+  await page.goto("/#/company-settings/analytics");
   await report;
 }
 
@@ -29,10 +29,9 @@ test.beforeEach(async () => {
 });
 
 test("an Admin sees App analytics with its tag, figures, journey, automation candidates and workflows, and no one's name or code", async ({ page }) => {
-  await page.goto("/#/settings");
-  await expect(page.getByRole("tablist").first().getByRole("tab", { name: "App analytics" })).toBeVisible();
-  await page.getByRole("tablist").first().getByRole("tab", { name: "App analytics" }).click();
-  await expect(page).toHaveURL(/view=analytics$/);
+  await page.goto("/#/company-settings/company");
+  await page.getByRole("navigation", { name: "Company settings pages" }).getByRole("link", { name: "App analytics" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/analytics$/);
   await expect(page.getByRole("heading", { name: "App analytics", level: 1 })).toBeVisible();
   const intro = page.locator(".analytics-intro");
   await expect(intro.locator(".pill")).toHaveText("Admins only");
@@ -133,10 +132,10 @@ test("a Sales Manager has no App analytics tab, and its address shows no access"
   try {
     const manager = seedUsers.find((user) => user.role === "sales_manager")!;
     await mockBrowserAuth(page, { userId: manager.id });
-    await page.goto("/#/settings");
-    await expect(page.getByRole("tablist").first().getByRole("tab").first()).toBeVisible();
-    await expect(page.getByRole("tab", { name: "App analytics" })).toHaveCount(0);
-    await page.goto("/#/settings?view=analytics");
+    await page.goto("/#/company-settings/templates");
+    await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "App analytics" })).toHaveCount(0);
+    await page.goto("/#/company-settings/analytics");
     await expect(page.getByTestId("no-access")).toContainText("You don't have access to App analytics.");
     await expect(page.locator(".kpi-card")).toHaveCount(0);
   } finally {
@@ -152,7 +151,7 @@ test("App analytics fits at 1280×800 with the editor open and at 390 px without
   await expectNoCrowding(page.locator(".analytics-filters"));
   await expectNoCrowding(panel(page).locator(".analytics-tiles"));
   await expectNoCrowding(card(page, "Collection"));
-  await expectNoCrowding(page.getByRole("tablist").first());
+  await expectNoCrowdingInRow(page.getByRole("navigation", { name: "Company settings pages" }));
 
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });

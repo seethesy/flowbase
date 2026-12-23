@@ -180,7 +180,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => releaseProposalEditLock(db, actor, id)));
   });
-  // Delete archives the proposal with its versions (Settings ›
+  // Delete archives the proposal with its versions (Company settings ›
   // Archived restores it). 403 for anyone but the Admin and the record's
   // salesperson; 409 with the reason for a signed or BEO'd one (non-Admin).
   routes.delete("/:id", requirePermission("proposals.write"), async (c) => {

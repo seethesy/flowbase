@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutDocSaveSchema, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { gridProblems, newRow, type GridResult, type GridRow } from "../../shared/page-grid";
-import { addBlockInNewRow, addFreeBlock } from "../../shared/page-grid-edit";
+import { addBlockInNewRow } from "../../shared/page-grid-edit";
 import { addName } from "../../src/app/live-edit/text-variants";
 
 // The Add panel's placements: a tile dropped between two rows makes
-// a new 180 px row there; one dropped on a cell of free elements is
-// placed freely among them. And the Divider, a new text block.
+// a new 180 px row there. And the Divider, a new text block.
 
 const builtin = (id: string, x: number, y: number, extra: Partial<LayoutBlock> = {}): LayoutBlock =>
   ({ kind: "builtin", id, x, y, w: 1, h: 1, ...extra }) as LayoutBlock;
@@ -43,23 +42,6 @@ describe("dropping a tile between rows", () => {
   it("names a new row at the top or the bottom", () => {
     expect(ok(addBlockInNewRow(start, card, 0)).outcome.message).toContain("a new row at the top");
     expect(ok(addBlockInNewRow(start, card, 2)).outcome.message).toContain("a new row at the bottom");
-  });
-});
-
-describe("dropping a tile on a cell of free elements", () => {
-  const free = doc([row([10000], 400)], [builtin("list", 0, 0, { free: { x: 0, y: 0, w: 5000, h: 5000, z: 0 } })]);
-
-  it("places it freely, in front of the others, where it was dropped", () => {
-    const result = ok(addFreeBlock(free, card, { y: 0, x: 0 }, { x: 4000, y: 4000, w: 5000, h: 5000 }, () => "Card"));
-    expect(result.doc.blocks.find((b) => b.id === "card-1")?.free).toEqual({ x: 4000, y: 4000, w: 5000, h: 5000, z: 1 });
-    expect(gridProblems(result.doc)).toEqual([]);
-  });
-
-  it("is refused on a cell holding a snapped element", () => {
-    const snapped = doc([row([10000], 400)], [builtin("list", 0, 0)]);
-    const result = addFreeBlock(snapped, card, { y: 0, x: 0 }, { x: 0, y: 0, w: 5000, h: 5000 }, (id) => (id === "list" ? "List" : id));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toBe("List fills row 1, column 1: a cell holds one snapped element or free ones.");
   });
 });
 

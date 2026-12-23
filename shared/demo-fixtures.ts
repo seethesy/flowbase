@@ -1,7 +1,7 @@
 import type { Client, Proposal, Item, Stage } from "./records";
 
-// Demo records for the screens and endpoints that still run on sample data,
-// and the seed for a local database.
+// Invented records the development database seed starts from
+// (worker/db/seed.ts), and tests use.
 export interface Employee {
   id: string;
   name: string;

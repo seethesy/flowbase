@@ -59,7 +59,7 @@ import "./time-tracking.css";
 
 import { trackingNoticeText } from "../../components/TrackingNotice";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
-import { LayoutRow } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 
 // The time tracking section of the Settings screen.
 export function TimeTrackingSettings() {
@@ -250,44 +250,52 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
     <>
       <FilterBar state={filters} actionsOf={`time-tracking.${view === "people" ? "people" : view}`}>
         {/* date pills, as on every list page. */}
-        <DateFilter label={<T id="time-tracking.time-reports.from">From</T>} value={from} max={to}
-          onChange={(e) => e.target.value && setParam("from", e.target.value)} />
-        <DateFilter label={<T id="time-tracking.time-reports.to">To</T>} value={to} min={from}
-          onChange={(e) => e.target.value && setParam("to", e.target.value)} />
+        <FilterItem id="time-tracking.time-reports.from" name="From" keys={["from"]}>
+          <DateFilter label={<T id="time-tracking.time-reports.from">From</T>} value={from} max={to}
+            onChange={(e) => e.target.value && setParam("from", e.target.value)} />
+        </FilterItem>
+        <FilterItem id="time-tracking.time-reports.to" name="To" keys={["to"]}>
+          <DateFilter label={<T id="time-tracking.time-reports.to">To</T>} value={to} min={from}
+            onChange={(e) => e.target.value && setParam("to", e.target.value)} />
+        </FilterItem>
         {/* only people who may see others' time get the Users filter.
             None chosen means everyone; Select all goes back to everyone. */}
         {everyone && (
-          <Dropdown
-            multiple
-            checkboxes
-            searchable
-            variant="filter"
-            aria-label="Users"
-            data-testid="time-report-users"
-            value={userIds.length ? userIds : [ALL_USERS]}
-            options={[{ value: ALL_USERS, label: selectAll }, ...userOptions]}
-            summary={userIds.length ? undefined : <T id="time-tracking.time-reports.all-users">All users</T>}
-            onValueChange={(next) => {
-              const picked = next.filter((value) => value !== ALL_USERS);
-              const chose = next.includes(ALL_USERS) && userIds.length > 0;
-              setParam("users", chose || picked.length === 0 ? null : picked.join(","));
-            }}
-          />
+          <FilterItem id="time-tracking.time-reports.all-users" name="Users" keys={["users"]}>
+            <Dropdown
+              multiple
+              checkboxes
+              searchable
+              variant="filter"
+              aria-label="Users"
+              data-testid="time-report-users"
+              value={userIds.length ? userIds : [ALL_USERS]}
+              options={[{ value: ALL_USERS, label: selectAll }, ...userOptions]}
+              summary={userIds.length ? undefined : <T id="time-tracking.time-reports.all-users">All users</T>}
+              onValueChange={(next) => {
+                const picked = next.filter((value) => value !== ALL_USERS);
+                const chose = next.includes(ALL_USERS) && userIds.length > 0;
+                setParam("users", chose || picked.length === 0 ? null : picked.join(","));
+              }}
+            />
+          </FilterItem>
         )}
-        <span className="time-report-views" role="group" aria-label="View">
-          <Button variant={view === "people" ? "default" : "outline"} aria-pressed={view === "people"}
-            onClick={() => setParam("view", null)}>
-            <T id="time-tracking.time-reports.people-view">People</T>
-          </Button>
-          <Button variant={view === "by-event" ? "default" : "outline"} aria-pressed={view === "by-event"}
-            onClick={() => setParam("view", "by-event")}>
-            <T id="time-tracking.time-reports.by-event-view">By event</T>
-          </Button>
-          <Button variant={view === "by-date" ? "default" : "outline"} aria-pressed={view === "by-date"}
-            onClick={() => setParam("view", "by-date")}>
-            <T id="time-tracking.time-reports.by-date-view">By date</T>
-          </Button>
-        </span>
+        <LayoutItem id="time-tracking.time-reports.people-view" name="View">
+          <span className="time-report-views" role="group" aria-label="View">
+            <Button variant={view === "people" ? "default" : "outline"} aria-pressed={view === "people"}
+              onClick={() => setParam("view", null)}>
+              <T id="time-tracking.time-reports.people-view">People</T>
+            </Button>
+            <Button variant={view === "by-event" ? "default" : "outline"} aria-pressed={view === "by-event"}
+              onClick={() => setParam("view", "by-event")}>
+              <T id="time-tracking.time-reports.by-event-view">By event</T>
+            </Button>
+            <Button variant={view === "by-date" ? "default" : "outline"} aria-pressed={view === "by-date"}
+              onClick={() => setParam("view", "by-date")}>
+              <T id="time-tracking.time-reports.by-date-view">By date</T>
+            </Button>
+          </span>
+        </LayoutItem>
       </FilterBar>
       <GroupKey />
     </>

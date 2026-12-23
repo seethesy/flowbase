@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { isNull } from "drizzle-orm";
 import { answerDialog } from "../dialog";
 import { choose } from "../dropdown";
+import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
@@ -128,4 +129,38 @@ test("a file that isn't Word or PDF gets a clear error", async ({ page }) => {
   await drawer.getByLabel("BEO file").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
   await drawer.getByRole("button", { name: "Read file" }).click();
   await expect(drawer.getByText("Choose a Word (.docx) or PDF file.")).toBeVisible();
+});
+
+test("the dialog's check, event and file are evenly spaced, with or without the event", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "Import BEO" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import BEO" });
+  const check = dialog.locator(".add-form__check");
+  const label = (name: string) => dialog.locator(".add-field__label").filter({ hasText: name });
+  await expect(label("Event")).toBeVisible();
+  const box = async (locator: ReturnType<typeof label>) => (await locator.boundingBox())!;
+  const gap = async (above: ReturnType<typeof label>, below: ReturnType<typeof label>) => {
+    const top = await box(above);
+    return (await box(below)).y - (top.y + top.height);
+  };
+  const event = dialog.getByRole("combobox", { name: "Event" });
+  // The dialog may still be settling in; every gap is read once it holds still.
+  await expect.poll(async () => Math.abs((await gap(check, label("Event"))) - (await gap(event, label("BEO file"))))).toBeLessThanOrEqual(2);
+  const between = await gap(check, label("Event"));
+  expect(between).toBeGreaterThan(8);
+  const px = (locator: ReturnType<typeof label>) => locator.evaluate((element) => getComputedStyle(element).fontSize);
+  expect(await px(check)).toBe(await px(label("Event")));
+  expect(await px(check)).toBe(await px(label("BEO file")));
+  // The check starts where the labels do.
+  expect(Math.abs((await box(check)).x - (await box(label("Event"))).x)).toBeLessThanOrEqual(1);
+  await expectNoCrowding(dialog);
+
+  await dialog.getByRole("checkbox", { name: /create it from the file/ }).check();
+  await expect(event).toHaveCount(0);
+  await expect.poll(async () => Math.abs((await gap(check, label("BEO file"))) - between)).toBeLessThanOrEqual(2);
+  const [outer, cancel] = [await box(dialog), await box(dialog.getByRole("button", { name: "Cancel", exact: true }))];
+  expect(cancel.y + cancel.height).toBeLessThanOrEqual(outer.y + outer.height);
+  expect(outer.y + outer.height).toBeLessThanOrEqual(800);
+  await expectNoCrowding(dialog);
 });

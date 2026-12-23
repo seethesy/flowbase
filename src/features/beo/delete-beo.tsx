@@ -3,7 +3,7 @@ import { T } from "../../app/copy";
 import { deletionsApi } from "../../services/deletions";
 
 // Delete on the BEO page, behind a confirm dialog naming its event. Deleting
-// archives the BEO; Settings › History restores it.
+// archives the BEO; Company settings › History restores it.
 export function DeleteBeoDialog({ beoId, eventTitle, onClose, onDeleted }: {
   beoId: string;
   eventTitle: string;
@@ -23,7 +23,7 @@ export function DeleteBeoDialog({ beoId, eventTitle, onClose, onDeleted }: {
     }}
   >
     <T id="beo-page.delete.body" values={{ event: eventTitle }}>
-      {"The BEO of \"{event}\" will be deleted. An Admin can restore it from Settings › History."}
+      {"The BEO of \"{event}\" will be deleted. An Admin can restore it from Company settings › History."}
     </T>
   </ConfirmationDialog>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JOIN_MS, MAX_STEPS, record, redo, resetHistory, startHistory, undo } from "../../src/app/live-edit/edit-history";
+import { endStep, JOIN_MS, MAX_STEPS, record, redo, resetHistory, startHistory, undo } from "../../src/app/live-edit/edit-history";
 
 // Undo and Redo over every kind of live edit until Save.
 
@@ -41,6 +41,12 @@ describe("the live-edit undo stack", () => {
     expect(history.future).toHaveLength(1);
     history = record(history, { ...start, layout: "x" }, "layout:p", 9000);
     expect(history.future).toEqual([]);
+  });
+
+  it("keeps changes to one page apart, however close together, when a step has ended", () => {
+    let history = record(startHistory(start), { ...start, layout: "card added" }, "layout:p", 0);
+    history = record(endStep(history), { ...start, layout: "row added" }, "layout:p", 200);
+    expect(undo(history).present.layout).toBe("card added");
   });
 
   it("records nothing for an unchanged state, keeps at most MAX_STEPS, and resets on Save or Cancel", () => {

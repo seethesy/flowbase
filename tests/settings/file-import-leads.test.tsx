@@ -52,7 +52,7 @@ describe("a new lead from a file", () => {
     expect((await readProposalPdf(blobOf(await syntheticPdf([{ kind: "paragraph", text: "Body" }])), pdfjs)).envelope).toBe(false);
   });
 
-  it("creates a BEO's event in Preparation with its client", () => {
+  it("creates a BEO's event as Confirmed with its client", () => {
     const base = { fileName: "beo.pdf", newEvent: { title: "Sample", date: "2027-10-17", startTime: "15:00" } };
     expect(beoImportInputSchema.parse(base).newEvent?.status).toBe("preparation");
     expect(beoImportInputSchema.parse({ ...base, newEvent: { ...base.newEvent, status: "preparation", client: { name: "Sample Client" } } }).newEvent)

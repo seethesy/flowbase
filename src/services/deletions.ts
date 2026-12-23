@@ -16,7 +16,7 @@ export const deletionsApi = {
   // swap: a BEO whose event has another one takes its place.
   restore: (entityType: DeletableEntity, ids: string[], swap = false) =>
     request(z.object({ restored: z.array(id) }), `/api/deletions/${entityType}/restore`, "POST", { ids, ...(swap ? { swap } : {}) }),
-  // Settings › History (Admin).
+  // Company settings › History (Admin).
   list: () => request(deletedRecordSchema.array(), "/api/deletions"),
   // Delete permanently (Admin), one record or all of them.
   purge: (entityType: DeletableEntity, ids: string[]) =>

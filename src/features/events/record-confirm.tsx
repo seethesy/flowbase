@@ -22,23 +22,31 @@ export const confirmLost = (target: { name: string } | { count: number }) =>
     title: "name" in target
       ? <T id="events.confirm-lost.title" values={{ name: target.name }}>{"Mark {name} as Lost?"}</T>
       : <T id="events.confirm-lost.title-many" values={{ count: target.count }}>{"Mark {count} records as Lost?"}</T>,
-    input: {
-      label: <T id="events.confirm-lost.why">Why was it lost? *</T>, ariaLabel: "Why was it lost?", maxLength: 1000,
-      required: <T id="events.confirm-lost.why-missing">Enter why it was lost.</T>,
-    },
+    input: { label: <T id="events.confirm-lost.why">Why was it lost? *</T>, ariaLabel: "Why was it lost?", maxLength: 1000, required: true },
     confirmLabel: <T id="events.confirm-lost.mark-lost">Mark lost</T>,
     cancelLabel: <T id="events.confirm-lost.cancel">Cancel</T>,
   });
 
-// An internal event's Canceled asks to confirm, like Lost, with no
-// reason box. True to go ahead.
-export const confirmCanceled = (name: string) =>
-  confirmDialog({
-    title: <T id="events.confirm-canceled.title" values={{ name }}>{"Cancel {name}?"}</T>,
-    body: <p><T id="events.confirm-canceled.body">It stays on the calendar and in Events as Canceled.</T></p>,
+// Canceling an event, from its page or a table: "" or the reason to go ahead,
+// null for Keep it. With a lead that isn't Lost yet (`losesLead`) it says the
+// lead moves to Lost too and needs the reason, which is kept on both.
+export const confirmCancelEvent = (losesLead: boolean): Promise<string | null> => {
+  const labels = {
+    title: <T id="events.cancel-event.title">Cancel this event?</T>,
     confirmLabel: <T id="events.confirm-canceled.confirm">Mark canceled</T>,
     cancelLabel: <T id="events.confirm-canceled.keep">Keep it</T>,
-  });
+  };
+  return losesLead
+    ? promptDialog({
+        ...labels,
+        body: <p><T id="events.cancel-event.loses-lead">Its lead moves to Lost.</T></p>,
+        input: { label: <T id="events.cancel-event.reason">Reason</T>, ariaLabel: "Reason", maxLength: 1000, required: true },
+      })
+    : confirmDialog({
+        ...labels,
+        body: <p><T id="events.cancel-event.body">The Events lists leave it out unless you filter for Canceled.</T></p>,
+      }).then((ok) => (ok ? "" : null));
+};
 
 // Turning Internal on for an event with proposals, an invoice or
 // payments names what will be archived first (the switch archives them).

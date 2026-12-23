@@ -29,6 +29,7 @@ const columns: ColumnDef<Venue, unknown>[] = [
 
 let copy: Record<string, string> = {};
 let saved: Record<string, unknown> = {};
+let failSave = false;
 const writes: { method: string; path: string; body: unknown }[] = [];
 
 function mount(page: ReactNode, { role = "admin" }: { role?: Role } = {}) {
@@ -56,6 +57,7 @@ beforeEach(() => {
   queryClient.clear();
   copy = {};
   saved = {};
+  failSave = false;
   writes.length = 0;
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
@@ -66,6 +68,7 @@ beforeEach(() => {
       const key = decodeURIComponent(match[1]);
       if (method === "GET") return Response.json(saved[key] ?? null);
       if (method === "PUT") {
+        if (failSave) return Response.json({ error: { code: "INTERNAL", message: "Couldn't save the layout.", requestId: "r" } }, { status: 500 });
         const body = JSON.parse(String(init?.body));
         writes.push({ method, path, body });
         saved[key] = { pageKey: key, layout: body, updatedAt: "2026-11-20T12:00:00.000Z", updatedBy: null };
@@ -269,6 +272,25 @@ describe("Columns", () => {
       path: "/api/layout/venues.list",
       body: { version: 8, tables: { "venues.venue-list": { columns: [{ key: "name" }] } } },
     });
+  });
+
+  it("keeps the edits in the editor when the save fails, to save again", async () => {
+    mount(<Table />);
+    await screen.findByText("1 Pier Rd");
+    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
+    await selectElement("Venues table");
+    fireEvent.click(within(await inspectorTab("Content")).getByRole("checkbox", { name: "Show Address" }));
+    await waitFor(() => expect(screen.queryByText("1 Pier Rd")).toBeNull());
+    failSave = true;
+    saveAndExit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("The request failed");
+    expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
+    expect(screen.queryByText("1 Pier Rd")).toBeNull();
+    expect(writes).toHaveLength(0);
+    failSave = false;
+    saveAndExit();
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].body).toMatchObject({ tables: { "venues.venue-list": { columns: [{ key: "name" }] } } });
   });
 
   it("Reset columns brings back the code's columns", async () => {

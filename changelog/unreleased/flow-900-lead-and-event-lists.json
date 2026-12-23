@@ -1,5 +1,5 @@
 [
-  { "kind": "Improved", "text": "Leads › Overview and Sales › Pipeline list leads: a row opens the lead, and a new Event column shows the lead's event with its status once it has one.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-900"] },
-  { "kind": "Improved", "text": "Events show their own statuses, Pending, Preparation and Finished, in soft colored pills; a Canceled event shows only when the status filter has Canceled ticked.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-901"] },
+  { "kind": "Improved", "text": "Sales › Leads and Sales › Pipeline list leads: a row opens the lead, and a new Event column shows the lead's event with its status once it has one.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-900"] },
+  { "kind": "Improved", "text": "Events show their own statuses, Pending, Confirmed and Finished, in soft colored pills; a Canceled event shows only when the status filter has Canceled ticked.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-901"] },
   { "kind": "Improved", "text": "Settings › Fields lists Lead and Event as separate record types: a lead's fields (Source, Budget, contact) are on Lead, and fields you had hidden moved to the type that has them.", "area": "Settings", "link": "/settings?view=events", "keys": ["FLOW-902"] }
 ]

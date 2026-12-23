@@ -212,7 +212,7 @@ it("other statuses ask nothing", async () => {
   expect(proposalsApi.listForLead).not.toHaveBeenCalled();
 });
 
-it("an event's Preparation asks what its lead's Closed asks; an internal event, or a lead there already, nothing", async () => {
+it("an event's Confirmed asks what its lead's Closed asks; an internal event, or a lead there already, nothing", async () => {
   const first = start({ event: "preparation" });
   await press("Move");
   await screen.findByRole("dialog", { name: "Record signed contract" });

@@ -9,7 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { syntheticBeoDocx, syntheticBeoPdf, syntheticBeoPdfLines } from "../../fixtures/beo/synthetic-beo";
 
-// Settings › Imports bulk file imports as the seeded Admin, with
+// Company settings › Imports bulk file imports as the seeded Admin, with
 // synthetic files only. Proposals: ten files (some .docx + PDF pairs) named the
 // team's way are matched to their events, one match is changed, the unmatched
 // file must be skipped first, and Confirm creates the proposals on the
@@ -53,7 +53,7 @@ async function mockProposalStorage(page: Page) {
 test("ten proposal files land on their events, after one match is changed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [luana, acmeThisYear, acmeNextYear, garden, testwood, brightside] });
   await mockProposalStorage(page);
-  await page.goto("/#/settings?view=imports");
+  await page.goto("/#/company-settings/imports");
   await page.getByRole("link", { name: "Proposal files" }).click();
   await page.getByLabel("Proposal files").setInputFiles([
     word("Luana_ Holiday Party 12.5.docx"), pdf("Luana_ Holiday Party 12.5.pdf"),

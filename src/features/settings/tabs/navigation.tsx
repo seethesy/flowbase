@@ -1,7 +1,7 @@
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { NavigationSettings } from "../../../app/navigation-settings";
 
-// Settings › Navigation: the sidebar's headings and tabs, who sees
+// Company settings › Navigation: the sidebar's headings and tabs, who sees
 // each and their icons. Replaces the editor's Menu panel.
 export function NavigationTab() {
   return <PageGrid pageKey="settings.navigation">

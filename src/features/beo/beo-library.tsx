@@ -7,13 +7,13 @@ import { ImportBeoButton } from "./import-beo";
 import { NewBeoButton } from "./new-beo";
 
 // Events › BEOs and Documents › BEOs, one layout for both tabs.
-// The same BEO list, columns and actions as Leads › BEOs.
+// The same BEO list, columns and actions as /beos.
 export function BeoLibrary() {
   return (
     <>
       <PageHeader pageKey="beos.library" title={<T id="beo-library.title">BEOs</T>}
         subtitle={<T id="beo-library.subtitle">Every BEO, with its date and owner.</T>}>
-        {/* The same actions as Leads › BEOs. */}
+        {/* The same actions as /beos. */}
         <LayoutItem id="beo-list.import-beo" name="Import BEO"><ImportBeoButton /></LayoutItem>
         <LayoutItem id="beo-list.new-beo" name="New BEO"><NewBeoButton /></LayoutItem>
       </PageHeader>

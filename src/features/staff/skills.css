@@ -53,7 +53,7 @@
 .skill-new > input { flex: 1 1 12rem; min-width: 0; }
 .skill-new > .fb-select { flex: 0 1 10rem; min-width: 8rem; }
 
-/* Settings › Lists › Skills. */
+/* Company settings › Lists › Skills. */
 .skills-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .skills-settings-category { margin-top: 12px; }
 .skills-settings-category > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; background: var(--soft); }

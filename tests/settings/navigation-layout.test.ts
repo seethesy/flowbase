@@ -24,7 +24,7 @@ const admin = actor("admin");
 const known = new Set(manifest.nav);
 const removal = { at: "2026-12-01T06:00:00.000Z", by: "admin" };
 const sales = navigationGroups.find((group) => group.copyId === "sales")!;
-const salesTabs = sales.tabs.map((tab) => tab.copyId);
+const salesTabs = sales.tabs.filter((tab) => !tab.untabbed).map((tab) => tab.copyId);
 
 afterEach(() => {
   setNavLayout(null);
@@ -42,6 +42,21 @@ describe("the navigation document", () => {
     expect(merged[0].tabs.map((tab) => tab.id)).toEqual(["pricing", "overview", ...salesTabs.filter((id) => id !== "pricing" && id !== "overview")]);
     // Every other heading follows in code order.
     expect(merged.slice(1).map((group) => group.id)).toEqual(navigationGroups.map((group) => group.copyId).filter((id) => id !== "sales"));
+  });
+
+  it("gives a page without a tab one where the document names it, last, first or under another heading", () => {
+    const sales = () => visibleGroups(admin).find((group) => group.copyId === "sales")!;
+    expect(sales().tabs.map((tab) => tab.copyId)).toEqual(["pipeline", "leads", "proposals", "invoices", "time-tracking"]);
+    expect(arrangedGroups().find((group) => group.copyId === "sales")!.pages?.map((tab) => tab.copyId)).toEqual(
+      ["overview", "contracts", "payment", "past-events", "network", "analytics", "pricing", "beos"]);
+    setNavLayout({ version: 1, groups: [{ id: "sales", tabs: [{ id: "contracts" }] }, { id: "events", tabs: [{ id: "past-events", from: "sales" }] }] });
+    expect(sales().tabs.map((tab) => tab.copyId)).toEqual(["contracts", "pipeline", "leads", "proposals", "invoices", "time-tracking"]);
+    expect(breadcrumbTrail("/sales/past-events", admin).map((crumb) => crumb.label)).toEqual(["Workspace", "Events", "Past Events"]);
+    const pages = arrangedGroups().find((group) => group.copyId === "sales")!.pages?.map((tab) => tab.copyId);
+    expect(pages).not.toContain("contracts");
+    expect(pages).not.toContain("past-events");
+    // The rest still open, without a tab.
+    expect(pageHiddenFrom(matchNavigation("/sales/pricing")!, admin)).toBe(false);
   });
 
   it("adds an Admin's own tab as a blank page, and the heading opens its new first tab", () => {

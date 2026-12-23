@@ -104,7 +104,7 @@ export function BeoRunOfShow({
                 </Dropdown>
               </label>
               <p className="muted">
-                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Settings)."}</T>
+                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Company settings)."}</T>
               </p>
               {draft.rows.map((row, i) => (
                 <div className="beo-run-row" key={i}>

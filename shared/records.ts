@@ -1,3 +1,4 @@
+// The shape of the sample records in demo-fixtures.ts.
 import { z } from "zod";
 
 const note = z.object({ text: z.string(), date: z.string() });
@@ -56,11 +57,6 @@ export const itemSchema = z.object({
     }),
   ),
 });
-export const recordSchemas = {
-  clients: clientSchema,
-  proposals: proposalSchema,
-  inventory: itemSchema,
-};
 export type Stage = z.infer<typeof stageSchema>;
 export type Client = z.infer<typeof clientSchema>;
 export type Proposal = z.infer<typeof proposalSchema>;

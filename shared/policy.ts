@@ -91,16 +91,16 @@ const adminOnly = [
   // Admin live layout editing: change page layouts, columns, field
   // boxes, custom cards and their colors. Every Admin has it.
   "layout.edit",
-  // Settings › Imports: every spreadsheet importer. Outside the Roles &
+  // Company settings › Imports: every spreadsheet importer. Outside the Roles &
   // permissions areas, so the matrix can't grant it to another role.
   "imports.run",
-  // Settings › Connections: outside services' status. Outside the
+  // Company settings › Connections: outside services' status. Outside the
   // Roles & permissions areas too: Admin only.
   "connections.read",
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
-  // Settings › App analytics: the usage reports and the collection switch.
+  // Company settings › App analytics: the usage reports and the collection switch.
   // Outside the Roles & permissions areas: Admin only.
   "usage.analytics",
 ] as const;
@@ -136,6 +136,9 @@ export const actions = [
     // Admin, Technical, Sales Manager and Kitchen Lead.
     "tasks.triage",
     "tasks.templates",
+    // How many tasks someone else finished, on their staff page: Admin and
+    // Sales Manager.
+    "tasks.completed.read",
     // Role home and read-only operational summaries.
     "home.kitchen",
     "operations.read",
@@ -193,6 +196,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "tasks.delegate",
       "tasks.triage",
       "tasks.templates",
+      "tasks.completed.read",
       "reports.operations.read",
       "email_templates.manage",
     ]),

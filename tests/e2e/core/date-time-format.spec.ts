@@ -83,7 +83,7 @@ test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the 
   await minute.blur();
   await expect(minute).toHaveValue("10");
 
-  await page.goto("/#/settings?view=company&tab=defaults");
+  await page.goto("/#/company-settings/company?tab=defaults");
   await choose(page.getByLabel("Time suggestions every"), { label: "30 min" });
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();

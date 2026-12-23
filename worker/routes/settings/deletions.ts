@@ -9,7 +9,7 @@ import { clearDeleted, deleteRecords, listDeleted, purgeRecords, restoreRecords 
 // Bulk delete and restore for every table, mounted at /api/deletions:
 // POST /:entityType and /:entityType/restore with { ids } (at most 100; a restore
 // may add swap, for a BEO whose event has another one), each guarded by that
-// record type's write permission (anyone who can edit it can delete it). GET / lists deleted records for the Admin's Settings › History;
+// record type's write permission (anyone who can edit it can delete it). GET / lists deleted records for the Admin's Company settings › History;
 // POST /:entityType/purge deletes some permanently and POST /clear all of them
 // (Clear history), each answering what went and what was skipped.
 const idsSchema = z.object({ ids: z.array(id).min(1).max(MAX_BULK_DELETE) });
@@ -34,7 +34,7 @@ export function deletionRoutes(options: { withDb?: RunWithDb; resolveActor?: Res
       return c.json(await record(c, (db, actor) => restoreRecords(db, actor, { entityType, ids, swap })));
     });
   }
-  // Delete permanently from Settings › History (Admin).
+  // Delete permanently from Company settings › History (Admin).
   for (const entityType of deletableEntities)
     routes.post(`/${entityType}/purge`, requirePermission("settings.manage"), async (c) => {
       const { ids } = await parseBody(c, idsSchema);

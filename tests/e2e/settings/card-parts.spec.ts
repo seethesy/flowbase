@@ -18,7 +18,7 @@ const tools = (page: Page, name: string | RegExp) => page.getByRole("toolbar", {
 
 test("Event cards' Save moves up, its hint hides, and Save still saves", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/settings?view=events");
+  await page.goto("/#/company-settings/events");
   await startEditing(page);
   await selectElement(page, "Save event cards");
   await tools(page, "Save event cards").getByRole("button", { name: "Move Save event cards up", exact: true }).click();
@@ -45,7 +45,7 @@ test("the Lists card's deleted Restore leaves the archived rows and comes back f
   await browserDb((db) => db.insert(listValues).values({ listKey: "staff_position", label: "Retired position", archivedAt: new Date() }));
   const doc: LayoutDoc = { ...emptyLayout(), rows: { "lists.archived-row": { items: { "settings.list-settings.restore": { deleted } } } } };
   await browserDb((db) => db.insert(uiLayout).values({ pageKey: "settings.lists", layout: doc }));
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   const lists = page.locator('[data-block-id="lists"]').first();
   await lists.locator("summary").click();
   await expect(lists.getByText("Retired position")).toBeVisible();

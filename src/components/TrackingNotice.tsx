@@ -8,7 +8,7 @@ import { queryClient } from "../app/queryClient";
 import { T } from "../app/copy";
 import "../features/staff/time-tracking.css";
 
-// The idle cutoff is a business setting. The same words are in Settings ›
+// The idle cutoff is a business setting. The same words are in Company settings ›
 // Staff › Time tracking and on the Help page. Changing them means showing the
 // notice again to everyone who dismissed it (a migration that clears
 // users.tracking_notice_seen_at).

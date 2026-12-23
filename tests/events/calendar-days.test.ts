@@ -41,7 +41,6 @@ const calendar: Calendar = {
     event("e3", "Wrap party", "2026-09-17T12:00", "finished"),
     event("e4", "Other day", "2026-09-18T12:00"),
   ],
-  staff: [],
   layers: {
     production: [],
     shifts: [],

@@ -1,14 +1,15 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { usePermissions } from "../../app/permissions";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { T, useCopy } from "../../app/copy";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ErrorText, FilterBar, PageHeader, Tabs } from "../../components/shared";
+import { useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
-import type { EventPeriod } from "../../../shared/core-records";
+import { eventStatuses, pastEventStatuses, type EventPeriod, type EventStatus } from "../../../shared/core-records";
 import { MarketingAnalytics, NothingYet } from "../home/heading-overview";
 import { useMarketingAnalyticsShown } from "../home/marketing-analytics";
 import { EventTable } from "../events/event-list";
@@ -16,16 +17,17 @@ import { ClientList } from "./clients";
 import { VenueList } from "./venues";
 import { SalesReports, SalesTracker } from "./sales";
 
-// The Sales heading's tabs: Overview, Past Events, Network, Analytics,
-// Pricing, Time Tracking. Past Events, Network and Analytics are views switched
-// by sub-tabs (?view=). The former Clients, Venues, Sales tracker and Sales
+// Three pages of the Sales heading without a tab: Past Events, Network and
+// Analytics, each with views switched by sub-tabs (?view=). The former Clients, Venues, Sales tracker and Sales
 // reports pages are views that keep their page keys, so the Admin's saved
 // layouts and wording of those pages still apply.
 
 // Events dated before today, newest first, split like this:
-// Past reached Closed (Closed or Finished); Lost never did or was
-// marked Lost. The API applies the rule and the viewer's event scope
+// Past was booked (Confirmed or Finished); Lost never was, or was
+// canceled. The API applies the rule and the viewer's event scope
 // (`?period=`). Each view has its own page key (the generator needs it literal).
+const periodStatuses = (period: EventPeriod): readonly EventStatus[] =>
+  period === "past" ? pastEventStatuses : eventStatuses.filter((status) => !(pastEventStatuses as readonly EventStatus[]).includes(status));
 function PeriodEvents({ period }: { period: EventPeriod }) {
   // The Search box searches every past (or lost) event on the server.
   const { search, term } = usePagedSearch();
@@ -33,7 +35,7 @@ function PeriodEvents({ period }: { period: EventPeriod }) {
   return events.error ? <ErrorText message={events.error} />
     : <>
       <EventTable loading={!events.data} events={events.data ?? []} exportName={`${period}-events`} exportAll={events.loadAll}
-        onSaved={() => events.reload()} paging={events} search={search} />
+        listed={periodStatuses(period)} onSaved={() => events.reload()} paging={events} search={search} />
     </>;
 }
 
@@ -42,6 +44,8 @@ function PeriodEvents({ period }: { period: EventPeriod }) {
 export function PastEventsPage() {
   const [params, setParams] = useSearchParams();
   const period: EventPeriod = params.get("view") === "lost" ? "lost" : "past";
+  const show = (next: string) => setParams(next === "lost" ? { view: "lost" } : {});
+  const filters = useFilterSet({ view: [period, show, "past"] });
   const showLabel = useCopy("sales.past-events.show", "Show");
   return (
     <>
@@ -51,13 +55,13 @@ export function PastEventsPage() {
           : <T id="sales.lost-events.subtitle">Events dated before today that never reached Closed or were marked Lost, newest first.</T>} />
       <PageGrid pageKey="sales.past-events">
         <Block id="table" name="Past events table" h={24}>
-          <FilterBar actionsOf="events.event-table" views={false}>
-            <LayoutItem id="sales.past-events.show-filter" name="Show"><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
+          <FilterBar state={filters} clear={false} actionsOf="events.event-table" views={false}>
+            <FilterItem id="sales.past-events.show-filter" name="Show" keys={["view"]}><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
               options={[
                 { value: "past", label: <T id="sales.past-events-views.past">Past</T> },
                 { value: "lost", label: <T id="sales.past-events-views.lost">Lost</T> },
               ]}
-              onValueChange={(next) => setParams(next === "lost" ? { view: "lost" } : {})} /></LayoutItem>
+              onValueChange={show} /></FilterItem>
           </FilterBar>
           <PeriodEvents key={period} period={period} />
         </Block>

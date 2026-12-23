@@ -31,6 +31,7 @@ import {
   contracts,
   documentTemplateVersions,
   events,
+  foodPackages,
   proposalMappings,
   proposalVersionMappings,
   proposalChangeLog,
@@ -483,7 +484,7 @@ export async function ensureLeadProposal(tx: DbLike, actor: Actor, leadId: strin
 // salesperson, unless it already has one, so moving back and forth never makes
 // a second. Runs inside
 // the status change's transaction; the draft from the template follows
-// (draftLeadProposals here, or on the next visit to Leads › Proposals).
+// (draftLeadProposals here, or on the next visit to Sales › Proposals).
 export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, leadId: string) {
   const [existing] = await tx.select({ id: proposals.id }).from(proposals)
     .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
@@ -520,7 +521,7 @@ export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, ev
 
 // Whether the Admin has uploaded a proposal template (Word
 // drafts). Whether a default structured proposal template exists
-// (Settings › Templates), which the proposal editor starts from.
+// (Company settings › Templates), which the proposal editor starts from.
 export async function proposalTemplateStatus(db: Db) {
   return { exists: (await findProposalTemplate(db)) !== null, structured: await hasDefaultTemplate(db, "proposal") };
 }
@@ -634,6 +635,22 @@ export async function startProposalUpload(
     const owner = await templateVersionOwner(db, template.id);
     if (owner && owner !== actor.userId && !(await usedTemplateBefore(db, id, template.templateId)))
       throw new ApiError(400, "VALIDATION_ERROR", "This document's template version wasn't found. Reload the editor and save again.");
+    // An existing copy stays editable even after its source is archived.
+    const packages = input.document.catering.packages ?? [];
+    if (packages.length) {
+      const [current] = proposal.currentVersionId
+        ? await db.select({ document: proposalVersions.document }).from(proposalVersions).where(eq(proposalVersions.id, proposal.currentVersionId))
+        : [];
+      const kept = new Set(current?.document?.catering?.packages?.map((pack) => pack.id));
+      const added = packages.map((pack) => pack.id).filter((key) => !kept.has(key));
+      if (added.length) {
+        if (!can(actor, "events.write") && !can(actor, "settings.manage")) throw forbidden();
+        const live = await db.select({ id: foodPackages.id }).from(foodPackages)
+          .where(and(inArray(foodPackages.id, added), isNull(foodPackages.archivedAt)));
+        if (live.length !== added.length)
+          throw new ApiError(400, "VALIDATION_ERROR", "Choose current food packages from Kitchen.");
+      }
+    }
     // Its Rentals become the event's linked inventory items when the
     // version is saved, so each must be a live rental item, once.
     const rentalIds = input.document.rentals.flatMap((line) => (line.itemId && line.quantity > 0 ? [line.itemId] : []));
@@ -812,7 +829,7 @@ export async function cancelProposalUpload(
   return { id: versionId, cancelled: true as const };
 }
 
-// Deleting a proposal (through Settings › Deletions). Its
+// Deleting a proposal (through Company settings › Deletions). Its
 // label, read through the proposal's visibility; only the Admin and the record's
 // salesperson may delete it, anyone else is refused (403).
 export async function proposalDeleteName(db: DbLike, actor: Actor, id: string) {

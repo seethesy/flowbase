@@ -160,7 +160,7 @@ it("shows each lead's event with its status pill, and nothing before the lead ha
   // The event's bubble opens the event; the lead's own bubble opens the lead.
   expect(within(closedRow).getByRole("link", { name: "Delgado 40th birthday" })).toHaveAttribute("href", "/events/e0000000-0000-4000-8000-000000000011");
   expect(within(closedRow).getByRole("link", { name: "Ana Delgado" })).toHaveAttribute("href", "/leads/d0000000-0000-4000-8000-000000000011");
-  const pill = within(closedRow).getByText("Preparation");
+  const pill = within(closedRow).getByText("Confirmed");
   expect(pill.closest(".status-pill")).toHaveClass("status-pill--preparation");
   expect(within(closedRow).getByText("$4,825.00")).toBeInTheDocument();
   const openRow = screen.getByText("Park Ave gala").closest("tr")!;

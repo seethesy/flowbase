@@ -1,0 +1,6 @@
+[
+  { "kind": "Improved", "text": "Every event, internal ones too, now has the same four statuses: Pending, Confirmed, Finished and Canceled. Preparation and Scheduled read Confirmed, and Done reads Finished.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-983"] },
+  { "kind": "New", "text": "You can cancel an event on its own page. If it has a lead, you give the reason and the lead moves to Lost with it.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-983"] },
+  { "kind": "New", "text": "Change an event's status right in the table on Events › Overview.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-988"] },
+  { "kind": "Fixed", "text": "The back arrow on an album opened from an event now goes back to that event instead of Content.", "area": "Marketing", "link": "/marketing", "keys": ["FLOW-984"] }
+]

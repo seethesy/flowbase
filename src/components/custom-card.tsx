@@ -143,7 +143,7 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
       )}
       {contentOnly && card.display.type === "boxes" ? (
         <FoldBody fold={fold}>
-          <BoxesView boxes={card.display} source={CONTENT_ORGANIZER_SOURCE.list} row={null} />
+          {card.display.boxes.every(layoutItemGone) ? <EmptyState /> : <BoxesView boxes={card.display} source={CONTENT_ORGANIZER_SOURCE.list} row={null} />}
         </FoldBody>
       ) : (
       <FoldBody fold={fold}>

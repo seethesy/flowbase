@@ -10,7 +10,7 @@ import * as s from "../../../worker/db/schema";
 
 // Email templates with fill-in fields. Drafting from the event page
 // fills the fields, highlights the empty ones and opens Gmail's compose
-// window; Settings › Templates keeps the templates. Invented data only.
+// window; Company settings › Templates keeps the templates. Invented data only.
 
 const seed = () => seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: signedInUser.id }] });
 const header = (page: import("@playwright/test").Page) => page.locator("[data-page-header]").first();
@@ -65,6 +65,40 @@ test("Email › Proposal sent fills the event, highlights the empty field and op
     .toEqual(["Email drafted from Proposal sent"]);
 });
 
+test("Email opens ready to write: a subject and message go to Gmail with no template, noted once", async ({ page }) => {
+  await seed();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await captureOpens(page);
+  await choose(more(page), { label: "Email" });
+  const card = page.getByRole("dialog", { name: "Draft an email" });
+  await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
+  await expect(card.getByRole("textbox", { name: "To" })).toHaveValue("olivia@juniper.example");
+  await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeDisabled();
+  await card.getByRole("textbox", { name: "Subject" }).fill("Parking for Saturday");
+  await card.getByRole("textbox", { name: "Message" }).fill("Vendors park behind the hall.");
+  await expect(card.getByRole("region", { name: "Preview" })).toHaveCount(0);
+  await expectNoCrowding(card);
+  await card.getByRole("button", { name: "Open in Gmail" }).click();
+  await card.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(card.getByRole("status")).toHaveText("Copied. Paste it into your email.");
+  const [opened] = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
+  const url = new URL(opened);
+  expect(url.searchParams.get("to")).toBe("olivia@juniper.example");
+  expect(url.searchParams.get("su")).toBe("Parking for Saturday");
+  expect(url.searchParams.get("body")).toBe("Vendors park behind the hall.");
+  await expect.poll(async () => (await browserDb((db) => db.select().from(s.communications)
+    .where(and(eq(s.communications.eventId, fallGala().id), eq(s.communications.kind, "email"))))).map((row) => row.summary))
+    .toEqual(["Email drafted: Parking for Saturday"]);
+  // Picking a template over typed text asks first.
+  await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
+  await page.getByRole("alertdialog").getByRole("button", { name: "No, keep it" }).click();
+  await expect(card.getByRole("textbox", { name: "Subject" })).toHaveValue("Parking for Saturday");
+  await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
+});
+
 test("Copy puts the subject and message on the clipboard", async ({ page }) => {
   await seed();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -79,9 +113,9 @@ test("Copy puts the subject and message on the clipboard", async ({ page }) => {
   expect(copied).toContain("Hi Olivia,");
 });
 
-test("Settings › Templates: a new email template with a field from the menu, then drafted from the event", async ({ page }) => {
+test("Company settings › Templates: a new email template with a field from the menu, then drafted from the event", async ({ page }) => {
   await seed();
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const section = page.getByRole("region", { name: "Email templates" });
   await expect(section.getByText("Proposal sent")).toBeVisible();
   await expect(section.getByText("Invitation to an event")).toBeVisible();
@@ -111,27 +145,38 @@ databaseTest("Staff get no Templates tab and no email templates to edit", async 
   await seed();
   const staff = seedUsers.find((user) => user.role === "staff")!;
   await mockBrowserAuth(page, { userId: staff.id });
-  await page.goto("/#/settings?view=templates");
-  await expect(page.getByRole("tab", { name: "Templates" })).toHaveCount(0);
+  await page.goto("/#/company-settings/templates");
+  await expect(page.getByTestId("no-access")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Email templates" })).toHaveCount(0);
 });
 
-databaseTest("a Sales Manager gets Settings › Templates with only the email templates", async ({ page }) => {
+databaseTest("a Sales Manager gets Company settings › Templates with only the email templates", async ({ page }) => {
   await seed();
   const manager = seedUsers.find((user) => user.role === "sales_manager")!;
   await mockBrowserAuth(page, { userId: manager.id });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const section = page.getByRole("region", { name: "Email templates" });
   await expect(section.getByText("Proposal sent")).toBeVisible();
   await expect(section.getByRole("button", { name: "Edit Proposal sent" })).toBeVisible();
   await expect(page.locator('[data-block-id="builder"]')).toHaveCount(0);
 });
 
-test("1280×800 with the editor open: the event header's More, which holds Email, doesn't crowd", async ({ page }) => {
+// The card covers the page and its Edit page button, so the header is checked
+// with the editor open and the card at the same size without it.
+test("1280×800: the email card doesn't crowd, nor the event header's More with the editor open", async ({ page }) => {
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await choose(more(page), { label: "Email" });
+  const card = page.getByRole("dialog", { name: "Draft an email" });
+  await expect(card.getByRole("textbox", { name: "Message" })).toBeVisible();
+  await expectNoCrowding(card.locator(".email-draft"));
+  await expectNoCrowding(card.getByRole("button", { name: "Open in Gmail" }).locator(".."));
+  await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeInViewport();
+  await card.getByRole("textbox", { name: "Message" }).press("Escape");
+  await expect(card).toHaveCount(0);
   await startEditing(page);
   await expect(more(page)).toBeVisible();
   await expectNoCrowding(more(page).locator("xpath=ancestor::*[@data-header-action][1]/.."));
@@ -158,7 +203,7 @@ databaseTest("Your fields: a Sales Manager drafts Proposal sent and it signs off
 test("Your fields in the Insert field menu; 1280×800 with the editor open the menu doesn't crowd", async ({ page }) => {
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const section = page.getByRole("region", { name: "Email templates" });
   await section.getByRole("button", { name: "New email template" }).click();
   const card = page.getByRole("dialog", { name: "New email template" });
@@ -175,13 +220,13 @@ test("Your fields in the Insert field menu; 1280×800 with the editor open the m
 });
 
 // Personal templates: everyone who drafts keeps their own beside the company's.
-databaseTest("a Salesperson makes a personal template in Settings › Templates and drafts from it", async ({ page }) => {
+databaseTest("a Salesperson makes a personal template in Company settings › Templates and drafts from it", async ({ page }) => {
   const seller = seedUsers.find((user) => user.role === "salesperson")!;
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: seller.id }] });
   await mockBrowserAuth(page, { userId: seller.id });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=templates");
-  await expect(page.getByRole("tab", { name: "Templates" })).toBeVisible();
+  await page.goto("/#/company-settings/templates");
+  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
   const section = page.getByRole("region", { name: "Email templates" });
   // Company templates are read-only for them, with Make my copy.
   const company = section.getByRole("group", { name: "Company templates" });

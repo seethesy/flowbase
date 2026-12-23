@@ -35,6 +35,9 @@ export const changeAreas = [
   // event menu show too: a note saves as it is typed, so its ping refetches
   // only the screens that show it.
   "record-notes",
+  // The Marketing heading's own records: designs, orders, influencers, socials
+  // and its tabs' notes.
+  "marketing",
   "staff",
   "time",
   "users",

@@ -2,12 +2,12 @@ import { test, expect } from "../auth-fixture";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Settings sub-tabs on the real Worker and database.
+// Company settings sub-tabs on the real Worker and database.
 
 // The Navigation matrix fits 1280px, Marketing column included.
 test("the Navigation matrix shows the Marketing column at 1280px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=staff&tab=navigation");
+  await page.goto("/#/company-settings/staff?tab=navigation");
   const grid = page.getByRole("table", { name: "Navigation by role" });
   await expect(grid).toBeVisible();
   await expect(grid.getByRole("columnheader", { name: "Marketing", exact: true })).toBeInViewport({ ratio: 1 });
@@ -51,7 +51,7 @@ test("old Collector, Usage and Operations addresses open their Connections sub-t
     ["/settings/operations", "status", "Failed ingest receipts"],
   ]) {
     await page.goto(`/#${path}`);
-    await expect(page).toHaveURL(new RegExp(`#/settings\\?view=connections&tab=${tab}$`));
+    await expect(page).toHaveURL(new RegExp(`#/company-settings/connections\\?tab=${tab}$`));
     await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
@@ -63,7 +63,7 @@ test("old Collector, Usage and Operations addresses open their Connections sub-t
 test("each Connections sub-tab fits at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const tab of ["integrations", "status", "collector", "sms", "usage"]) {
-    await page.goto(`/#/settings?view=connections&tab=${tab}`);
+    await page.goto(`/#/company-settings/connections?tab=${tab}`);
     const panel = page.locator("#sub-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
     await startEditing(page);

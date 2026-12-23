@@ -21,6 +21,7 @@ import { activeRoleKeys, roleKeySchema } from "../../../shared/access";
 type Role = string;
 import type { StaffMember, StaffUpdate } from "../../../shared/staff";
 import { staffApi } from "../../services/staff";
+import { CompletedTasksCard } from "./completed-tasks";
 import { messagesApi } from "../../services/messages";
 import { approvalsApi } from "../../services/approvals";
 import {
@@ -234,7 +235,7 @@ export function StaffDirectory() {
       >
         {/* Invite staff is the main button; More holds Add without an account. */}
         {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite staff</T></Button>}
-        {manage && <Dropdown aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
+        {manage && <Dropdown variant="button" aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
           options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add without an account</T>, text: "Add without an account" }]}
           onValueChange={(choice) => choice === "add" && setAdding(true)} />}
       </PageHeader>
@@ -242,11 +243,13 @@ export function StaffDirectory() {
       <Block id="list" name="List" h={24}>
       {/* the Admin adds, hides and reorders these filters in live edit. */}
       <FilterBar table="staff.staff-directory" state={filters}>
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder={searchNameOrEmailPlaceholder} copyId="staff.staff-directory.search-name-or-email.placeholder"
-        />
+        <FilterItem id="search" name="Search">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder={searchNameOrEmailPlaceholder} copyId="staff.staff-directory.search-name-or-email.placeholder"
+          />
+        </FilterItem>
         <FilterItem id="position" name="Position">
         <MultiFilter label="Position" options={positions.map((option) => ({ value: option, label: option }))} value={position} onChange={setPosition} />
         </FilterItem>
@@ -261,16 +264,18 @@ export function StaffDirectory() {
         <FilterItem id="drives" name="Drives">
         <MultiFilter label="Drives" options={yesNoFilterOptions} value={drives} onChange={setDrives} />
         </FilterItem>
-        <FilterItem id="has-car" name="Has a car">
+        <FilterItem id="has-car" name="Has a car" keys={["hasCar"]}>
         <MultiFilter label="Has a car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
         </FilterItem>
-        <label className="checkbox-filter">
-          <RoundCheck
-            checked={inactive}
-            onChange={(e) => setInactive(e.target.checked)}
-          />
-          <T id="staff.staff-directory.show-inactive">Show inactive</T>
-        </label>
+        <FilterItem id="show-inactive" name="Show inactive" keys={["inactive"]}>
+          <label className="checkbox-filter">
+            <RoundCheck
+              checked={inactive}
+              onChange={(e) => setInactive(e.target.checked)}
+            />
+            <T id="staff.staff-directory.show-inactive">Show inactive</T>
+          </label>
+        </FilterItem>
         <span className="result-count"><T id="staff.staff-directory.staff-2" values={{ dataCount: data.length }}>{"{dataCount} staff"}</T></span>
       </FilterBar>
 
@@ -406,7 +411,7 @@ export function StaffDetail() {
 // secondary email and work texts; Staff directory write (staff.skills.write)
 // the skills; everyone else reads it.
 // The page's code-default columns, for its grid and its placeholder.
-const staffColumns = { above: ["at-a-glance"], columns: [["staff-skills", "staff-facts", "staff-positions", "staff-availability", "staff-proposal"], ["staff-details", "staff-notes"]], weights: [2, 1] };
+const staffColumns = { above: ["at-a-glance"], columns: [["completed-tasks", "staff-skills", "staff-facts", "staff-positions", "staff-availability", "staff-proposal"], ["staff-details", "staff-notes"]], weights: [2, 1] };
 
 export function StaffProfile({
   id,
@@ -486,7 +491,7 @@ export function StaffStatusPill({ member }: { member: StaffMember }) {
 }
 
 // The header's Status (the Status bubble): Active or
-// Inactive. An account is deactivated or reactivated (the Settings › Staff
+// Inactive. An account is deactivated or reactivated (the Company settings › Staff
 // actions); staff without an account change their own status. An invited
 // person stays Invited until they sign in.
 function StaffStatus({ member, manage, onChanged, onError }: {
@@ -774,6 +779,11 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
             status: member.hasAccount && (member.status === "pending" ? <T id="staff.glance.invite-pending">Invite pending</T> : <T id="staff.glance.invite-accepted">Invite accepted</T>),
           }} />
       </Block>
+      {(own || permissions.can("tasks.completed.read")) && (
+        <Block id="completed-tasks" name="Completed Tasks" w={6} h={12}>
+          <CompletedTasksCard id={member.id} />
+        </Block>
+      )}
       {/* the person's skills by category; Admins add and remove them. */}
       <Block id="staff-skills" name="Skills" w={6} h={10}>
         <StaffSkillsCard member={member} draft={draft?.skills ?? null}

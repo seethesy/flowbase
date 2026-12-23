@@ -68,7 +68,7 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     const row = page.getByRole("listitem", { name: "Gala proposal" });
     await expect(row).toBeVisible();
     await expect(row.locator(status)).toHaveCount(0);
-    // Leads › Proposals: no status on a row; the filter is the lead's.
+    // Sales › Proposals: no status on a row; the filter is the lead's.
     await page.goto("/#/proposals");
     const files = page.getByRole("table", { name: "Proposal files" });
     await expect(files.getByRole("row", { name: /Gala proposal/ })).toBeVisible();

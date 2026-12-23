@@ -1,3 +1,7 @@
+import { availableFoodPackages, foodPackageCopySchema, packageCents, type FoodPackageCopy } from "../../../../shared/food-packages";
+import type { StructuredCatalog } from "../../../../shared/structured-document";
+import { usePermissions } from "../../../app/permissions";
+import { planningApi } from "../../../services/planning";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Lock, LockOpen, Plus, Trash2, X } from "lucide-react";
 import {
@@ -138,9 +142,9 @@ export function RowTools({ label, index, count, editable, onMove, onRemove }: {
 }) {
   return (
     <span className="priced-row-tools">
-      <Button variant="ghost" size="icon" aria-label={`Move ${label} up`} disabled={!editable || index === 0} onClick={() => onMove(-1)}><ArrowUp size={12} aria-hidden /></Button>
-      <Button variant="ghost" size="icon" aria-label={`Move ${label} down`} disabled={!editable || index === count - 1} onClick={() => onMove(1)}><ArrowDown size={12} aria-hidden /></Button>
-      <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${label}`} disabled={!editable} onClick={onRemove}><Trash2 size={14} aria-hidden /></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={`Move ${label} up`} disabled={!editable || index === 0} onClick={() => onMove(-1)}><ArrowUp size={12} aria-hidden /></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={`Move ${label} down`} disabled={!editable || index === count - 1} onClick={() => onMove(1)}><ArrowDown size={12} aria-hidden /></Button>
+      <Button type="button" variant="destructive-ghost" size="icon" aria-label={`Remove ${label}`} disabled={!editable} onClick={onRemove}><Trash2 size={14} aria-hidden /></Button>
     </span>
   );
 }
@@ -217,6 +221,87 @@ export function SearchAdd({ label, placeholder, options, disabled, onPick, creat
 export const useCatalog = (proposalId: string) =>
   useResource(["structured-catalog", proposalId], () => proposalsApi.structuredCatalog(proposalId), { reference: true });
 
+type PackageItem = FoodPackageCopy["menuItems"][number] & { archived?: boolean };
+type DishOptions = StructuredCatalog["menuItems"];
+
+export function PackageDishes({ items, options, editable, onChange }: {
+  items: PackageItem[]; options: DishOptions; editable: boolean; onChange: (items: PackageItem[]) => void;
+}) {
+  const placeholder = useCopy("kitchen.packages.search", "Search menu items");
+  const used = new Set(items.map((item) => item.recipeId));
+  return <>
+    <ol className="package-dishes">
+      {items.map((item, index) => <li key={item.recipeId}>
+        <span>{item.name}{item.archived && <small className="drink-packages-warn"><T id="kitchen.packages.warning">Archived in the recipe book. Choose another dish.</T></small>}</span>
+        {editable && <RowTools label={item.name} index={index} count={items.length} editable
+          onMove={(by) => onChange(move(items, index, by))} onRemove={() => onChange(items.filter((_, at) => at !== index))} />}
+      </li>)}
+    </ol>
+    {editable && <SearchAdd label="Add package dish" placeholder={placeholder} disabled={items.length >= 300}
+      options={options.map((dish) => ({ id: dish.id, label: dish.name, hint: dish.category, tag: <RecipeKindPill kind={dish.kind} />, added: used.has(dish.id) }))}
+      onPick={(recipeId) => {
+        const dish = options.find((item) => item.id === recipeId);
+        if (dish && !used.has(recipeId)) onChange([...items, { recipeId, name: dish.name }]);
+      }} />}
+  </>;
+}
+
+function FoodGroups({ packs, options, editable, locked, guests, onChange }: {
+  packs: FoodPackageCopy[]; options: DishOptions; editable: boolean; locked: boolean; guests: number;
+  onChange: (packs: FoodPackageCopy[]) => void;
+}) {
+  const { can } = usePermissions();
+  const pick = can("events.write") || can("settings.manage");
+  const catalog = useResource(["food-packages"], planningApi.foodPackages, { enabled: editable && pick });
+  const available = availableFoodPackages(catalog.data ?? []).filter((pack) => !packs.some((item) => item.id === pack.id));
+  const placeholder = useCopy("structured-editor.food.package", "Add a package");
+  const [removed, setRemoved] = useState<{ pack: FoodPackageCopy; index: number } | null>(null);
+  return <>
+    {pick && <div>
+      <ErrorText message={catalog.error} />
+      <SearchAdd label="Add a package" placeholder={placeholder} browse disabled={!editable || packs.length >= 50}
+        options={available.map(({ id, name }) => ({ id, label: name }))}
+        onPick={(id) => {
+          const source = available.find((item) => item.id === id);
+          if (source) {
+            if (removed?.pack.id === id) setRemoved(null);
+            onChange([...packs, foodPackageCopySchema.parse(source)]);
+          }
+        }} />
+    </div>}
+    {editable && removed && packs.length < 50 && <Button variant="outline" onClick={() => {
+      const next = [...packs];
+      next.splice(removed.index, 0, removed.pack);
+      setRemoved(null);
+      onChange(next);
+    }}><T id="structured-editor.food.undo" values={{ name: removed.pack.name }}>{"Undo removal of {name}"}</T></Button>}
+    {packs.map((pack, index) => {
+      const update = (change: Partial<FoodPackageCopy>) => onChange(packs.map((item) => item === pack ? { ...item, ...change } : item));
+      return <fieldset key={pack.id} className="food-group" aria-label={pack.name}>
+        <div className="form-actions">
+          <input aria-label="Package name" value={pack.name} disabled={!editable} maxLength={120} onChange={(e) => update({ name: e.target.value })} />
+          {editable && <Button variant="ghost" size="icon" aria-label={`Remove package ${pack.name}`} onClick={() => {
+            setRemoved({ pack, index });
+            onChange(packs.filter((item) => item !== pack));
+          }}><X size={14} /></Button>}
+        </div>
+        {pack.clientDescription && <span>{pack.clientDescription}</span>}
+        <PackageDishes items={pack.menuItems} editable={editable} options={options} onChange={(menuItems) => update({ menuItems })} />
+        <div className="form-actions">
+          <Price label={`Package price of ${pack.name}`} cents={pack.priceCents} locked={locked} disabled={!editable} onChange={(priceCents) => update({ priceCents: priceCents ?? 0 })} />
+          {!locked && editable && <Dropdown aria-label={`Pricing of ${pack.name}`} value={pack.mode}
+            onValueChange={(mode) => update({ mode: mode === "flat" ? "flat" : "per_guest" })}>
+            <option value="per_guest"><T id="kitchen.packages.per-guest">Per guest</T></option>
+            <option value="flat"><T id="kitchen.packages.flat">Flat</T></option>
+          </Dropdown>}
+          {pack.mode === "per_guest" ? <T id="structured-editor.food.times" values={{ guests }}>{"× {guests} guests"}</T> : locked && <T id="structured-editor.food.flat">Flat</T>}
+          <strong>{formatCents(packageCents(pack, guests))}</strong>
+        </div>
+      </fieldset>;
+    })}
+  </>;
+}
+
 // --- Catering quote ----------------------------------------------------
 
 export function CateringEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
@@ -230,6 +315,8 @@ export function CateringEditor({ context, document, editable, onChange, onError,
   const customTotal = catering.customItems.reduce((sum, item) => sum + (item.priceCents ?? 0), 0);
   const setCatering = (change: Partial<StructuredDocument["catering"]>, next: StructuredDocument = document) =>
     onChange({ ...next, catering: { ...next.catering, ...change } });
+  const groups = <FoodGroups packs={catering.packages ?? []} options={catalog.data?.menuItems ?? []}
+    guests={guests} editable={editable} locked={locked} onChange={(packages) => setCatering({ packages })} />;
   const menuOrder = useReorder(catering.menuItems, editable, (menuItems) => setCatering({ menuItems }));
   const customOrder = useReorder(catering.customItems, editable, (customItems) => setCatering({ customItems }));
   // On a phone each line opens a sheet, and adding a dish opens the
@@ -292,7 +379,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
           <strong className="doc-strip-end" aria-label="Per guest amount">{formatCents(perGuestTotal)}</strong>
         </div>
         <PhoneRowsHead start={<T id="structured-editor.phone.menu-item">Menu item</T>} end={<T id="structured-editor.phone.course">Course</T>} />
-        {catering.menuItems.length === 0 && <p className="doc-card-hint"><T id="structured-editor.catering.no-menu">No menu items yet.</T></p>}
+        {!catering.packages?.length && catering.menuItems.length === 0 && <p className="doc-card-hint"><T id="structured-editor.catering.no-menu">No menu items yet.</T></p>}
         <ol className="doc-phone-rows" aria-label="Menu items">
           {catering.menuItems.map((item) => (
             <PhoneRow key={item.id} name={item.name} label={item.name} end={item.group && <span className="doc-phone-row-under">{item.group}</span>}
@@ -300,6 +387,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
           ))}
         </ol>
         <PhoneAdd disabled={!editable} onClick={() => setSearching(true)}><T id="structured-editor.phone.add-dish">Add a dish from the recipe book</T></PhoneAdd>
+        {groups}
         {catering.customItems.length > 0 && (
           <>
             <PhoneRowsHead start={<T id="structured-editor.phone.custom-item">Custom item</T>} end={<T id="structured-editor.catering.custom.column.price">Price</T>} />
@@ -383,6 +471,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
           <T id="structured-editor.catering.guests" values={{ count: guests }}>{"{count} guests"}</T>{" = "}
           <strong aria-label="Per guest amount">{formatCents(perGuestTotal)}</strong>
           {" + "}<T id="structured-editor.catering.custom-items">custom items</T>{" "}<strong>{formatCents(customTotal)}</strong>
+          {!!catering.packages?.length && <T id="structured-editor.food.packages-total" values={{ total: formatCents(catering.packages.reduce((sum, pack) => sum + packageCents(pack, guests), 0)) }}>{" + packages {total}"}</T>}
         </span>
         <span className="doc-strip-end">
           <T id="structured-editor.catering.total">Food total</T>{" "}<strong aria-label="Food total">{formatCents(cateringCents(catering, context.guestCount))}</strong>
@@ -391,7 +480,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
       {summaryInline && <FoodSummary context={context} document={document} inline />}
 
       <p className="doc-label"><T id="structured-editor.catering.menu-items">Menu items · included in the per-guest price · drag to reorder</T></p>
-      {catering.menuItems.length === 0 && <p className="doc-card-hint"><T id="structured-editor.catering.no-menu">No menu items yet.</T></p>}
+      {!catering.packages?.length && catering.menuItems.length === 0 && <p className="doc-card-hint"><T id="structured-editor.catering.no-menu">No menu items yet.</T></p>}
       <ol className="doc-rows priced-list" aria-label="Menu items">
         {catering.menuItems.map((item, index) => (
           <li key={item.id} className="doc-row priced-row" {...menuOrder.row(index)}>
@@ -440,6 +529,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
       <SearchAdd label="Add item" placeholder={searchPlaceholder} options={options} disabled={!editable}
         onPick={pick} createLabel={(typed) => <><Plus size={16} aria-hidden="true" /><T id="structured-editor.catering.create-custom" values={{ typed }}>{'Create a custom item "{typed}"'}</T></>}
         onCreate={(typed) => { setForm({ name: typed, price: "", details: "" }); setFormError(""); }} />
+      {groups}
       {form && (
         <form className="priced-custom-form" aria-label="Custom item" noValidate onSubmit={(event) => { event.preventDefault(); saveCustom(); }}>
           <label><T id="structured-editor.catering.custom.name">Name</T>
@@ -477,6 +567,7 @@ export function FoodSummary({ context, document, inline = false }: { context: St
             <span><T id="structured-editor.summary.food.per-guest" values={{ price: catering.perGuestCents === null ? noPrice : formatCents(catering.perGuestCents), guests }}>{"Per guest {price} × {guests}"}</T></span>
             <span>{formatCents((catering.perGuestCents ?? 0) * guests)}</span>
           </li>
+          {catering.packages?.map((pack) => <li className="doc-summary-line" key={pack.id}><span>{pack.name}</span><span>{formatCents(packageCents(pack, guests))}</span></li>)}
           {catering.customItems.map((item) => (
             <li key={item.id} className="doc-summary-line">
               <span>{item.name}{" "}<T id="structured-editor.summary.food.custom">(custom)</T></span>

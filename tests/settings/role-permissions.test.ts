@@ -74,6 +74,15 @@ describe("the seeded matrix", () => {
 });
 
 describe("a changed matrix", () => {
+  it("Completed Tasks starts on for Sales Manager only, and an Admin can switch it either way", () => {
+    expect(roles.filter((role) => defaultMatrix[role].completed_tasks !== "none")).toEqual(["admin", "sales_manager"]);
+    setPolicyMatrix(edited("sales_manager", "completed_tasks", "none"));
+    expect(can(actor("sales_manager"), "tasks.completed.read")).toBe(false);
+    expect(can(actor("sales_manager"), "tasks.read")).toBe(true);
+    setPolicyMatrix(edited("technical", "completed_tasks", "read"));
+    expect(can(actor("technical"), "tasks.completed.read")).toBe(true);
+  });
+
   it("Staff Inventory from Read to None removes inventory for Staff only", () => {
     expect(defaultMatrix.staff.inventory_bar).toBe("read");
     setPolicyMatrix(edited("staff", "inventory_bar", "none"));

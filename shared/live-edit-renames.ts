@@ -22,6 +22,16 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // Company settings' tabs are sidebar tabs. Events, Inventory and Templates
+    // share their nav names with other headings, so theirs are in `removed`.
+    "settings.views.tab.company": "nav.company",
+    "settings.views.tab.staff": "nav.staff",
+    "settings.views.tab.lists": "nav.lists",
+    "settings.views.tab.imports": "nav.imports",
+    "settings.views.tab.connections": "nav.connections",
+    "settings.views.tab.history": "nav.history",
+    "settings.views.tab.navigation": "nav.navigation",
+    "settings.views.tab.app-analytics": "nav.app-analytics",
     // The event's, the lead's and the Notes tabs' notes share the Notes card.
     "lead-detail.notes.title": "notes.card.title",
     "notes.list.new": "notes.card.new",
@@ -47,9 +57,9 @@ export const liveEditRenames: LiveEditRenames = {
     "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
     // New recipe's main button is Create recipe.
     "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
-    // Settings › Templates' Style is a tab of the builder.
+    // Company settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
-    // Google Calendar's buttons moved from the calendar to My settings.
+    // Google Calendar's buttons moved from the calendar to Settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
     "calendar.google.disconnect": "settings.google-calendar.disconnect",
@@ -84,7 +94,7 @@ export const liveEditRenames: LiveEditRenames = {
     "calendar.calendar-page.next-week": "calendar.week-card.next-week",
     // The BEO editor's Timeline is a section of its own.
     "structured-beo.timeline.title": "structured-beo.section.timeline",
-    // The Archived page's table moved to Settings › History › Deleted records.
+    // The Archived page's table moved to Company settings › History › Deleted records.
     "archived.archived-page.column.deleted": "settings.deleted-records.column.deleted",
     "archived.archived-page.column.deleted-by": "settings.deleted-records.column.deleted-by",
     "archived.archived-page.column.name": "settings.deleted-records.column.name",
@@ -119,7 +129,7 @@ export const liveEditRenames: LiveEditRenames = {
     "imports.import-log-table.failed": "imports.import-log-table.errors",
     "imports.import-log-table.unchanged": "imports.import-log-detail.unchanged",
     "imports.import-log-table.status": "imports.import-log-detail.status",
-    // Sections are Settings › Locations, and Start stock count
+    // Sections are Company settings › Locations, and Start stock count
     // picks a location on the Inventory and Bar Inventory tabs.
     "inventory-sections.section-list.archive": "inventory-sections.locations-page.archive",
     "inventory-sections.section-list.in-stock": "inventory-sections.locations-page.in-stock",
@@ -186,6 +196,48 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Sound effects and Message sounds each have a switch of their own.
+      "app-shell.top-header.sounds",
+      "settings.sounds.switch",
+      // The sample-data proposal pipeline, its forms and its sample attachments.
+      "forms.record-form.account-owner",
+      "forms.record-form.cancel",
+      "forms.record-form.client",
+      "forms.record-form.demo-records-are-validated-by",
+      "forms.record-form.event-date",
+      "forms.record-form.name",
+      "forms.record-form.proposal-value",
+      "forms.record-form.save",
+      "proposals.open-addendums.open-addendums",
+      "proposals.open-addendums.sent-proposal-version",
+      "proposals.proposal-drawer.attachments",
+      "proposals.proposal-drawer.cancel-loss",
+      "proposals.proposal-drawer.confirm-lost",
+      "proposals.proposal-drawer.confirm-marking-this-proposal-lost",
+      "proposals.proposal-drawer.date-sent",
+      "proposals.proposal-drawer.edit-proposal",
+      "proposals.proposal-drawer.event-date",
+      "proposals.proposal-drawer.last-updated",
+      "proposals.proposal-drawer.loss-reason",
+      "proposals.proposal-drawer.loss-reason-2",
+      "proposals.proposal-drawer.owner",
+      "proposals.proposal-drawer.proposal-stage",
+      "proposals.proposals.drag-cards-to-move-stages",
+      "proposals.proposals.events-from",
+      "proposals.proposals.in-your-pipeline",
+      "proposals.proposals.keep-every-opportunity-moving-forward",
+      "proposals.proposals.new-proposal",
+      "proposals.proposals.no-proposals",
+      "proposals.proposals.open-opportunities",
+      "proposals.proposals.pipeline",
+      "proposals.proposals.proposals",
+      "proposals.proposals.proposals-2",
+      "proposals.proposals.proposals-won-this-month",
+      "proposals.proposals.search-proposals.placeholder",
+      "proposals.proposals.table",
+      "proposals.proposals.your-business-connected",
+      "shared.file-list.demo-file",
+      "shared.file-list.sample-attachment-preview-only",
       // The BEO and proposal pages show their facts in At a glance, and the
       // proposal page has no form of its own fields.
       "beo-page.details.generated-from",
@@ -397,7 +449,7 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-page.loading",
       "users.user-list.loading-users",
       // Task templates only suggest their tasks: no back-fill offer on
-      // Settings › Events, and no Apply template on the event's Tasks card.
+      // Company settings › Events, and no Apply template on the event's Tasks card.
       "settings.automatic-tasks.backfill.body.one",
       "settings.automatic-tasks.backfill.body.other",
       "settings.automatic-tasks.backfill.confirm.one",
@@ -407,7 +459,7 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.automatic-tasks.backfill.title.one",
       "settings.automatic-tasks.backfill.title.other",
       "task-lists.event-tasks-section.apply-template",
-      // Settings › Events › Automatic tasks is Suggested tasks: its title,
+      // Company settings › Events › Automatic tasks is Suggested tasks: its title,
       // sentence and "Add automatically to" say what templates do now, as do
       // the templates page's "Suggested for" line and its editor's hints.
       "settings.automatic-tasks.title",
@@ -772,10 +824,21 @@ export const liveEditRenames: LiveEditRenames = {
       "production.overview.cancel",
       "production.overview.readiness-questions",
       "production.overview.save-answer",
-      // Settings › Records became the Lists, Events, Inventory and Imports tabs.
+      // My settings is the Settings gear's page, and three Company settings
+      // tabs read their headings' nav names.
+      "nav.my-settings",
+      "settings.views.tab.my-settings",
+      "settings.views.tab.events",
+      "settings.views.tab.inventory",
+      "settings.views.tab.templates",
+      // Company settings › Records became the Lists, Events, Inventory and Imports tabs.
       "settings.records.title",
       // The calendar's personal saved views.
       "calendar.calendar-page.clear-my-view",
+      // The calendar's Staff, Venue and Internal events filters.
+      "calendar.calendar-page.all-staff",
+      "calendar.calendar-page.all-venues",
+      "labels.calendar-internal.",
       "calendar.calendar-page.save-my-view",
       // The side panels rows opened (calendar event, BEO preview,
       // kitchen card, document preview); rows open the record's page.
@@ -902,6 +965,16 @@ export const liveEditRenames: LiveEditRenames = {
       // Preparation is gone, so these named it and were reworded
       // under new keys (a saved edit would bring "Preparation" back).
       "event-closeout.event-closeout-section.an-event-can-be-closed",
+      // The event status Preparation reads Confirmed, on internal events too, so
+      // these were reworded under new keys.
+      "event-closeout.event-closeout-section.an-event-can-be-closed-once-booked",
+      "event-planning.need-row.allocated-once-the-event-is",
+      "events-screen.calendar.events-at-negotiation-or-later-by-date",
+      "events.new-event.later",
+      "events.new-event.later-internal",
+      // Canceling an event asks about its lead too, under its own title.
+      "events.confirm-canceled.body",
+      "events.confirm-canceled.title",
       // Closeout is offered on Finished events too, so this one was reworded.
       "event-closeout.event-closeout-section.an-event-can-be-closed-once-closed",
       "imports.files.beos-subtitle-2",
@@ -1008,7 +1081,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-beo.event-beo-section.transportation",
       "event-beo.event-beo-section.venue",
       "event-beo.event-beo-section.when",
-      // Leads › Proposals lists every proposal, not one file per event.
+      // Sales › Proposals lists every proposal, not one file per event.
       "proposals.library.empty",
       "proposals.library.empty-description",
       "proposals.library.subtitle",
@@ -1271,6 +1344,8 @@ export const liveEditRenames: LiveEditRenames = {
       // Leads table's "Owners" label in front of its owner filter.
       "calendar.calendar-page.layers",
       "leads.inbox.owners",
+      // The email card's Template starts at "No template".
+      "email-draft.pick",
       // The separate "Edit lead" card; its fields are edited in place.
       "lead-detail.edit.title",
       // Leads are Events records and open the Event page. Gone: the
@@ -1442,7 +1517,7 @@ export const liveEditRenames: LiveEditRenames = {
       // Staff access is always a table (role and actions in columns).
       "users.user-list.assigned-role",
       "users.user-list.primary-email",
-      // Collector, Usage and Operations are Settings › Connections'
+      // Collector, Usage and Operations are Company settings › Connections'
       // sub-tabs, with no page heading of their own.
       "collector-health.collector-health-page.collector-health",
       "collector-health.collector-health-page.recent-site-runs-and-alert",
@@ -1495,7 +1570,7 @@ export const liveEditRenames: LiveEditRenames = {
       "venues.venue-form-fields.stored-for-future-tax-use",
       // New lead has no line under the title.
       "lead-entry.new-lead-form.log-a-lead-that-didn",
-      // A task template's Event type match is Settings › Events ›
+      // A task template's Event type match is Company settings › Events ›
       // Automatic tasks' "Add automatically to".
       "task-templates.template-editor.event-type",
       "task-templates.template-editor.automatically-apply-to-events-of",
@@ -1637,6 +1712,7 @@ export const liveEditRenames: LiveEditRenames = {
       // saved layout with them.
       "settings.records/categories",
       "settings.records/drink-packages",
+      "settings.inventory/drink-packages",
       "settings.records/event-cards",
       "settings.records/fields",
       "settings.records/imports",

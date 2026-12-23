@@ -17,6 +17,6 @@ export const eventsCsv = [
   "Sample Broken,,,Maybe,,Sample Person Six,,,,,,",
   // 8: Finished creates the client, an organization with its contact.
   "Sample Reunion,2026-08-08,5:00 PM,Finished,Sample Org Two,Sample Person Seven,seven@example.com,2025550117,60,Sample Lodge,Reunion,",
-  // 9: Preparation (statuses), no client.
-  "Sample Retreat,2027-10-02,9:00 AM,Preparation,,Sample Person Eight,eight@example.com,,30,,Corporate,",
+  // 9: Confirmed, no client.
+  "Sample Retreat,2027-10-02,9:00 AM,Confirmed,,Sample Person Eight,eight@example.com,,30,,Corporate,",
 ].join("\r\n");

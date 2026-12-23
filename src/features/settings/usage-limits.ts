@@ -1,6 +1,6 @@
 import type { BusinessDefaults } from "../../../shared/settings";
 
-// Settings › Connections › Usage's limits: storage is entered in GB
+// Company settings › Connections › Usage's limits: storage is entered in GB
 // and stored in bytes (1 GB = 1024³ bytes, so 100 GB is 107,374,182,400); the
 // other limits are counts with their unit beside the box.
 export type LimitKey = keyof BusinessDefaults["freeTierLimits"];

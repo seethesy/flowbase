@@ -236,7 +236,7 @@ it("shows a plain status pill to everyone else", async () => {
   await screen.findByRole("heading", { name: "Fall gala", level: 1 });
   const heading = document.querySelector(".record-heading-meta")!;
   expect(within(heading as HTMLElement).queryByRole("combobox")).not.toBeInTheDocument();
-  expect(within(heading as HTMLElement).getByText("Preparation")).toBeInTheDocument();
+  expect(within(heading as HTMLElement).getByText("Confirmed")).toBeInTheDocument();
 });
 
 it("links the client's name to the client's page outside Edit mode", async () => {
@@ -382,7 +382,7 @@ it("edits the name, the header line and Event details from the page's one Edit",
   expect(within(details).getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
   expect(within(details).getByRole("combobox", { name: "Dress code" })).toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
-  expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Preparation");
+  expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Confirmed");
   expect(screen.queryByText("Planning outputs")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
 

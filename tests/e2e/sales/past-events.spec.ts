@@ -4,7 +4,7 @@ import { seedRecords, type SeedEvent } from "../database";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 
 // Sales › Past Events on the real Worker and database: events
-// dated before today that were booked (Preparation or Finished) are Past, the
+// dated before today that were booked (Confirmed or Finished) are Past, the
 // rest (still Pending, or Canceled) are Lost, newest first; today's and later
 // events are in neither.
 
@@ -41,10 +41,9 @@ test("Past Events splits past events into Past and Lost, newest first", async ({
   await page.getByRole("option", { name: "Lost", exact: true }).click();
   await expect(page).toHaveURL(/#\/sales\/past-events\?view=lost$/);
   await expect(titles).toHaveText(["Marked lost", "Never closed"]);
-  // An event its lead canceled shows the Canceled pill and no status picker
-  // (the lead brings it back); a Pending one keeps its picker.
+  // Each row's status is the event's menu, a Canceled one's too.
   await expect(page.locator("tbody tr").filter({ hasText: "Marked lost" }).locator(".status-pill")).toHaveText("Canceled");
-  await expect(page.getByRole("combobox", { name: "Status for Marked lost" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Status for Marked lost" })).toHaveAttribute("data-value", "canceled");
   await expect(page.getByRole("combobox", { name: "Status for Never closed" })).toBeVisible();
 });
 

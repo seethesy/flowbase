@@ -87,20 +87,20 @@ export const leadStatusLabels = pipelineLabels;
 export const openLeadStatuses: readonly LeadStatus[] = ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing"];
 export const isOpenLeadStatus = (status: LeadStatus) => openLeadStatuses.includes(status);
 // A lead at Closing or Closed has an event: Pending while it is at Closing,
-// Preparation once it is Closed. Before Closing, or Lost, its event (if one was
-// ever made) is Canceled.
+// Confirmed once it is Closed. Before Closing, or Lost, its event (if one was
+// ever made) is Canceled, unless a person brought the event back since.
 export const leadEventStatuses: readonly LeadStatus[] = ["closing", "closed"];
 export const hasEventAt = (status: LeadStatus) => leadEventStatuses.includes(status);
 export const eventStatusForLead = (status: LeadStatus): EventStatus =>
   status === "closing" ? "pending" : status === "closed" ? "preparation" : "canceled";
-// The lead status a linked event's Pending or Preparation stands for.
+// The lead status a linked event's Pending or Confirmed stands for.
 export const leadStatusForEvent = (status: EventStatus): LeadStatus | null =>
   status === "pending" ? "closing" : status === "preparation" ? "closed" : null;
 
-// Each sidebar heading lists its own records: Leads › Overview the leads at
+// Each list keeps to its own statuses: Sales › Leads the leads at
 // Inquiry or Pitching; Sales › Pipeline the leads from P Creation on (Lost
 // behind its status filter); the Events heading lists events, at Pending,
-// Preparation or Finished. The list endpoints enforce the same sets.
+// Confirmed or Finished. The list endpoints enforce the same sets.
 export const leadsHeadingStatuses: readonly LeadStatus[] = ["inquiry", "pitching"];
 export const leadsHeadingDefaultStatuses: readonly LeadStatus[] = leadsHeadingStatuses;
 export const salesHeadingStatuses: readonly LeadStatus[] = leadStatuses.filter((status) => !leadsHeadingStatuses.includes(status));

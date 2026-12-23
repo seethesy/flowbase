@@ -1,6 +1,7 @@
 import { gridActions, editWordsAction } from "./grid-actions";
 import { boxElementKind, elementName } from "./element-kinds";
 import { useState, type DragEvent, type ReactNode } from "react";
+import { useLiveEdit } from "../copy";
 import { fieldDef, type SourceKey } from "../../../shared/fields";
 import { boxGapOf, contentBoxKinds, layoutItemGone, recordPages, type BoxGrid, type LayoutBox } from "../../../shared/layout";
 import { CanvasTextInput, ContentSettings } from "./content-settings";
@@ -19,8 +20,6 @@ import {
   type BoxGridDoc,
   emptySlots,
   fromBoxGridDoc,
-  restack,
-  setPlacement,
 } from "../../../shared/page-grid-edit";
 import { Button } from "../../components/ui/button";
 import { BoxContent } from "../../components/layout-boxes";
@@ -116,12 +115,13 @@ export default function CardGridEditor({
   const commit = (next: Doc) => onChange(fromBoxGridDoc(next));
   const patch = (id: string, values: Partial<LayoutBox>) =>
     commit({ ...doc, blocks: doc.blocks.map((box) => (box.id === id ? { ...box, ...values } : box)) });
+  const { asStep } = useLiveEdit();
   const run = (result: GridResult<Doc>) => {
     if (!result.ok) {
       say(result.reason, true);
       return;
     }
-    commit(result.doc);
+    asStep(() => commit(result.doc));
     say(result.outcome.message);
   };
 
@@ -160,11 +160,10 @@ export default function CardGridEditor({
     const text = contentTextKind(box.kind);
     return [
       ...gridActions({
-        name: boxName, frame, locked: Boolean(box.locked), free: Boolean(box.free),
+        name: boxName, frame, locked: Boolean(box.locked),
         edit: box.kind === "field" || box.kind === "divider" ? undefined : editWordsAction(boxName, () => document.querySelector<HTMLTextAreaElement>(`[data-grid-key="${CSS.escape(gridKey)}"] [data-box-id="${box.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))),
         hide: box.kind === "field" ? () => hide(box) : undefined,
         onLock: () => patch(box.id, { locked: box.locked ? undefined : true }),
-        onRestack: (direction) => run(restack(doc, box.id, direction, name)),
       }),
       // S, M and L on a text's toolbar.
       ...(text ? textSizeActions(text, boxName, box.style, (style) => patch(box.id, { style })) : []),
@@ -180,6 +179,8 @@ export default function CardGridEditor({
     return (
       <InspectorPortal kind={boxElementKind(box)} context="box"
         name={boxName}
+        spacingIn="layout"
+        removal={{ name: boxName, onDelete: () => remove(box), disabled: lockedReason }}
         tabs={{
           content:
             box.kind === "field" ? (
@@ -201,9 +202,6 @@ export default function CardGridEditor({
               onFill={(fill) => patch(box.id, { fill: fill ? undefined : false })}
               locked={Boolean(box.locked)}
               onLock={(on) => patch(box.id, { locked: on ? true : undefined })}
-              free={Boolean(box.free)}
-              onFree={(free) => run(setPlacement(doc, box.id, free, name))}
-              onRestack={(direction) => run(restack(doc, box.id, direction, name))}
               spacing={{
                 style: box.style,
                 onChange: (style) => patch(box.id, { style }),
@@ -243,6 +241,10 @@ export default function CardGridEditor({
           if (!kind) return;
           const empty = doc.blocks.some((box) => !layoutItemGone(box)) ? undefined : emptySlots(doc)[0];
           place({ kind: "text", variant: kind }, empty ?? "bottom");
+        },
+        add: (what, target) => {
+          const kind = contentKind(what);
+          if (kind) place({ kind: "text", variant: kind }, target);
         },
         placing: Boolean(placing),
       }
@@ -336,7 +338,6 @@ export default function CardGridEditor({
                 data-locked={box.locked ? "true" : undefined}
                 data-fill={box.fill === false ? "false" : undefined}
               >
-                {item.freeChrome}
                 <ConditionalTag source={conditionSource} conditions={box.showWhen} />
                 {item.selected && (
                   <MiniToolbar kind={boxElementKind(box)} context="box"

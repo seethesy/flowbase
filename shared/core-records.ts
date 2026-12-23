@@ -148,56 +148,40 @@ export const venueSchema = z.object({
 });
 export type Venue = z.infer<typeof venueSchema>;
 
-// An event's statuses, in order; moves are defined in
-// shared/event-lifecycle.ts. An event made from a lead is Pending while its
-// lead is at Closing and Preparation once it is Closed; an event made without
-// a lead starts at Preparation. Finished follows the event's date. Canceled is
-// the event of a lead that moved back before Closing or was lost: no picker
-// offers it and the Events lists leave it out.
+// An event's statuses, in order, the same for every event, internal ones
+// included; moves are defined in shared/event-lifecycle.ts. An event made from
+// a lead is Pending while its lead is at Closing and Confirmed once it is
+// Closed; an event made without a lead starts Confirmed (stored as
+// `preparation`). Finished follows the event's date. Canceled is an event
+// someone canceled, or whose lead moved back before Closing or was lost; the
+// Events lists leave it out unless it is asked for.
 export const eventStatuses = ["pending", "preparation", "finished", "canceled"] as const;
 export const eventStatusSchema = z.enum(eventStatuses);
 export type EventStatus = z.infer<typeof eventStatusSchema>;
 export const eventStatusLabels: Record<EventStatus, string> = {
   pending: "Pending",
   // Booked: the lead is Closed (paid and signed), or the event has no lead.
-  preparation: "Preparation",
+  preparation: "Confirmed",
   finished: "Finished",
   canceled: "Canceled",
 };
 export const eventStatusDetailLabels = eventStatusLabels;
-// The statuses a status picker offers and the Events lists show.
+// The statuses the Events lists show unless Canceled is asked for.
 export const listedEventStatuses = ["pending", "preparation", "finished"] as const satisfies readonly EventStatus[];
-// An event counts as booked from Preparation on.
+// An event counts as booked from Confirmed on.
 export const bookedEventStatuses = ["preparation", "finished"] as const satisfies readonly EventStatus[];
 // The status a new event starts at when none is given.
 export const defaultEventStatus: EventStatus = "preparation";
-// An internal event (training, a staff meal, a pickup run) has no
-// client and no sales side. It uses three statuses, stored as Preparation,
-// Finished and Canceled so date and status filters keep working.
-export const internalEventStatuses = ["preparation", "finished", "canceled"] as const satisfies readonly EventStatus[];
-export type InternalEventStatus = (typeof internalEventStatuses)[number];
-export const internalStatusLabels: Record<InternalEventStatus, string> = {
-  preparation: "Scheduled",
-  finished: "Done",
-  canceled: "Canceled",
-};
-export const isInternalStatus = (status: string): status is InternalEventStatus =>
-  (internalEventStatuses as readonly string[]).includes(status);
-// The internal status an event moves to when it is made internal: Pending
-// and Preparation are Scheduled, Finished is Done and Canceled is Canceled.
-export const internalStatusFor = (status: EventStatus): InternalEventStatus =>
-  status === "finished" ? "finished" : status === "canceled" ? "canceled" : "preparation";
-// The Event types list's built-in Internal value (any case) is the type of an
-// internal event: an event is internal exactly when its type is Internal.
+// An internal event (training, a staff meal, a pickup run) has no client and
+// no sales side. The Event types list's built-in Internal value (any case) is
+// the type of an internal event: an event is internal exactly when its type is
+// Internal.
 export const internalEventType = "Internal";
 export const isInternalEventType = (label: string) =>
   label.trim().toLowerCase() === internalEventType.toLowerCase();
 // The type a client-only record (a lead, an imported event) keeps: Internal
 // would make it internal, so it reads as no type.
 export const clientEventType = (label: string) => (isInternalEventType(label) ? "" : label);
-// The status as the record shows it: an internal event's own words.
-export const eventStatusLabelFor = (event: { status: EventStatus; internal?: boolean }) =>
-  event.internal && isInternalStatus(event.status) ? internalStatusLabels[event.status] : eventStatusLabels[event.status];
 // What turning Internal on archives (open proposals, the invoice,
 // payment schedule items and recorded payments), counted for the confirm.
 export const internalArchiveSchema = z.object({
@@ -220,7 +204,7 @@ export function internalArchiveText(counts: InternalArchive): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "";
 }
 // Sales › Past Events: an event dated before today (New York) is
-// Past once it was booked (Preparation or Finished), and Lost when it
+// Past once it was booked (Confirmed or Finished), and Lost when it
 // never was. The API applies the same rule
 // (`GET /api/events?period=past|lost`).
 export const pastEventStatuses = bookedEventStatuses;
@@ -273,12 +257,12 @@ export const eventInputSchema = z.object({
   eventNotes: sopContentSchema.nullable().optional(),
   // How the client means to pay (optional). Omitted keeps it.
   paymentMethod: paymentMethodSchema.nullable().optional(),
-  // Pending, Preparation or Finished on create (Preparation when omitted).
+  // Pending, Confirmed or Finished on create (Confirmed when omitted).
   // Ignored on update: status changes go through POST /api/events/<id>/status.
   status: eventStatusSchema.default(defaultEventStatus),
-  // An internal event (no client, proposal, invoice or warnings;
-  // Scheduled, Done and Canceled only) is one whose eventType is Internal: the
-  // type decides. `internal` may still be sent, but only to agree with the type.
+  // An internal event (no client, proposal, invoice or warnings) is one whose
+  // eventType is Internal: the type decides. `internal` may still be sent, but
+  // only to agree with the type.
   internal: z.boolean().optional(),
   // "Show on Marketing › Events". Omitted keeps it (false on create).
   marketing: z.boolean().optional(),
@@ -340,7 +324,7 @@ export const eventSchema = z.object({
   // event lists and on its page, for those who see its payments.
   balanceDueCents: z.number().int().nonnegative().optional(),
   status: eventStatusSchema,
-  // An internal event; its status shows as internalStatusLabels.
+  // An internal event: its type is Internal.
   internal: z.boolean().optional(),
   // On the save that turned Internal on, what it archived.
   internalArchived: internalArchiveSchema.optional(),
@@ -379,7 +363,7 @@ export const eventTransitionSchema = z.object({
   // A move to Pending may name the payment method; saved on the
   // event when given (ignored for other statuses).
   paymentMethod: paymentMethodSchema.nullable().optional(),
-  // A move to Preparation closes the event's lead.
+  // A move to Confirmed closes the event's lead.
   ...statusRecords,
 });
 export type EventTransitionInput = z.input<typeof eventTransitionSchema>;

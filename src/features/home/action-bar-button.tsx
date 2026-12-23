@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 // The action bar's buttons (action-bar.tsx).
 
@@ -9,9 +9,11 @@ export const keepFocus = (event: { preventDefault: () => void }) => event.preven
 // focus and on a long press, and as its accessible name.
 // A disabled button stays focusable and keeps its label (which says why),
 // but does nothing. With `onLongPress`, a long press does that instead of
-// showing the label.
-export function BarButton({ label, children, onPress, onLongPress, className, expanded, controls, disabled, ...rest }: {
+// showing the label. `why`: the button can't be used now, and its label adds
+// the reason under its name.
+export function BarButton({ label, why, children, onPress, onLongPress, className, expanded, controls, disabled: off, ...rest }: {
   label: string;
+  why?: string;
   children: ReactNode;
   onPress: (byKeyboard: boolean) => void;
   onLongPress?: () => void;
@@ -20,7 +22,10 @@ export function BarButton({ label, children, onPress, onLongPress, className, ex
   controls?: string;
   disabled?: boolean;
   "data-bar-slot"?: string;
+  "aria-haspopup"?: false;
 }) {
+  const disabled = off || Boolean(why);
+  const reason = useId();
   const [pressed, setPressed] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
@@ -51,6 +56,7 @@ export function BarButton({ label, children, onPress, onLongPress, className, ex
       aria-controls={controls}
       aria-haspopup={expanded === undefined ? undefined : "menu"}
       aria-disabled={disabled || undefined}
+      aria-describedby={why ? reason : undefined}
       onPointerDown={start}
       onMouseDown={keepFocus}
       onPointerUp={end}
@@ -70,7 +76,7 @@ export function BarButton({ label, children, onPress, onLongPress, className, ex
       {...rest}
     >
       {children}
-      <span className="action-bar__label" aria-hidden="true">{label}</span>
+      <span className="action-bar__label" aria-hidden="true">{label}{why && <small id={reason}>{why}</small>}</span>
     </button>
   );
 }

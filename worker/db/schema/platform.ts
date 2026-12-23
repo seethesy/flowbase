@@ -358,7 +358,7 @@ export const uiCopy = pgTable("ui_copy", {
 }).enableRLS();
 // Bulk delete: a deleted record is archived and has an open row
 // here (restored_at null), which hides it from the Show archived lists. An Admin
-// restores it from Settings › History; Undo restores it at once. Rows are kept
+// restores it from Company settings › History; Undo restores it at once. Rows are kept
 // after a restore as the record of what happened. name is the record's label at
 // deletion, for the Archived view.
 export const deletions = pgTable(
@@ -372,7 +372,7 @@ export const deletions = pgTable(
     deletedBy: uuid("deleted_by"),
     restoredAt: timestamptz("restored_at"),
     restoredBy: uuid("restored_by"),
-    // Deleted permanently from Settings › History (rows and files removed).
+    // Deleted permanently from Company settings › History (rows and files removed).
     purgedAt: timestamptz("purged_at"),
     purgedBy: uuid("purged_by"),
   },
@@ -420,7 +420,7 @@ export const helpGuides = pgTable(
   },
   (table) => [index("help_guides_sort_idx").on(table.sortOrder)],
 ).enableRLS();
-// Settings › Fields: per record type, the registry field keys the
+// Company settings › Fields: per record type, the registry field keys the
 // Admin made unavailable. No row means every field is available.
 export const fieldAvailability = pgTable(
   "field_availability",

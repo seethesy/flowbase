@@ -10,7 +10,7 @@ if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres
 const client = postgres(url, { max: 1, onnotice: () => undefined });
 afterAll(async () => { await client.end(); });
 
-const statements = readFileSync(new URL("../../../drizzle/0218_flow_991_close_proposal_approvals.sql", import.meta.url), "utf8")
+const statements = readFileSync(new URL("../../../drizzle/0226_flow_991_close_proposal_approvals.sql", import.meta.url), "utf8")
   .split("--> statement-breakpoint")
   .map((one) => one.trim())
   .filter(Boolean);

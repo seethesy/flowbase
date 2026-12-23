@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eventStatusLabelFor, eventStatusSchema } from "./core-records";
+import { eventStatusLabels, eventStatusSchema } from "./core-records";
 import { id, localDate, timestamp } from "./schema-primitives";
 
 // Marketing › Events: one tab for the events
@@ -64,7 +64,7 @@ export function marketingEventMatches(row: MarketingEventRow, search: string): b
     row.title,
     row.venue?.name ?? row.address,
     row.menuDishes === null ? "" : `${row.menuDishes} dishes`,
-    eventStatusLabelFor(row),
+    eventStatusLabels[row.status],
   ].join(" ").toLowerCase();
   return text.includes(term);
 }

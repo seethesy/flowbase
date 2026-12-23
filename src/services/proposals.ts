@@ -21,7 +21,7 @@ import type { EventDrinksInput } from "../../shared/drinks";
 import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
-import { contractSchema, addendumSchema, openAddendumSchema } from "../../shared/contracts";
+import { contractSchema, addendumSchema } from "../../shared/contracts";
 
 // Proposals and their versions.
 export const proposalsApi = {
@@ -49,7 +49,7 @@ export const proposalsApi = {
   editLock: (id: string, takeOver = false) =>
     request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "POST", { takeOver }),
   releaseEditLock: (id: string) => request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "DELETE"),
-  // Archives it with its versions; Settings › History restores it.
+  // Archives it with its versions; Company settings › History restores it.
   remove: (id: string) => request(proposalDeleteResultSchema, at("proposals", id), "DELETE"),
   // Make it its event's Active proposal.
   activate: (id: string) => request(proposalDetailSchema, at("proposals", id, "activate"), "POST", {}),
@@ -66,7 +66,6 @@ export const proposalsApi = {
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
   contracts: (eventId: string) => request(contractSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/contracts`),
   addendums: (eventId: string) => request(addendumSchema.array(), `/api/proposals/event/${encodeURIComponent(eventId)}/addendums`),
-  openAddendums: () => request(openAddendumSchema.array(), "/api/proposals/addendums/open"),
   signAddendum: (eventId: string, id: string, signedAt: string) =>
     request(addendumSchema, `/api/proposals/event/${encodeURIComponent(eventId)}/addendums/${encodeURIComponent(id)}/sign`, "POST", { signedAt }),
   create: (input: ProposalCreateInput) =>

@@ -286,7 +286,7 @@ test("Marketing › Events shows each event as a card on a phone, with no sidewa
   const card = (name: string) => page.locator(".table-phone-card").filter({ hasText: name });
   await expect(card(night.title)).toBeVisible();
   await expect(page.locator("table").filter({ hasText: night.title })).toHaveCount(0);
-  for (const [event, when, status] of [[night, ["Mar 20, 2027", "7:00 PM – 11:00 PM"], "Scheduled"], [tasting, ["Apr 17, 2027", "6:00 PM"], "Pending"]] as const) {
+  for (const [event, when, status] of [[night, ["Mar 20, 2027", "7:00 PM – 11:00 PM"], "Confirmed"], [tasting, ["Apr 17, 2027", "6:00 PM"], "Pending"]] as const) {
     const each = card(event.title);
     for (const text of [event.title, ...when, "100 Garden Way, Arlington, VA", "120 guests"]) await expect(each).toContainText(text);
     await expect(each.locator(".status-pill")).toHaveText(status);

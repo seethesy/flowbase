@@ -32,7 +32,7 @@ const day = (date: string) => new Date(`${date}T16:00:00.000Z`);
 
 let n = 0;
 // A lead at a status, with its event once it is at Closing or Closed (Pending
-// and Preparation; `finished` for an event that is over).
+// and Confirmed; `finished` for an event that is over).
 async function record(options: {
   status: LeadStatus; startsAt: string; closedOn?: string; owner?: string; finished?: boolean;
   proposal?: { totalCents: number };

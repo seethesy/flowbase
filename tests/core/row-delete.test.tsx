@@ -30,7 +30,7 @@ it("asks, then deletes only that row, without opening it", async () => {
   const onRow = setup(onDelete);
   await userEvent.click(screen.getByRole("button", { name: "Delete Flour" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete Flour?" });
-  expect(dialog.textContent).toContain("You can restore it from Settings › History.");
+  expect(dialog.textContent).toContain("You can restore it from Company settings › History.");
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
   await waitFor(() => expect(onDelete).toHaveBeenCalledWith(["r1"]));
   expect(onRow).not.toHaveBeenCalled();

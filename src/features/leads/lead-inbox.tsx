@@ -247,21 +247,23 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo">BEO</T></RecordBubble> : "—" },
   ];
   // Sales › Pipeline opens with the columns a salesperson reads first; the
-  // rest follow in the order Leads › Overview shows them. A table whose
+  // rest follow in the order Sales › Leads shows them. A table whose
   // columns were saved keeps its saved order.
   const leadColumns = heading === "sales"
     ? [...pipelineFirstColumns.flatMap((key) => everyColumn.filter((column) => column.key === key)), ...everyColumn.filter((column) => !pipelineFirstColumns.includes(column.key))]
     : everyColumn;
   const table = <>
       <FilterBar table="leads.inbox.table" state={filters}>
-        <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />
+        </FilterItem>
         <FilterItem id="owners" name="Owners">
         <Dropdown multiple checkboxes searchable variant="filter" aria-label="Owners" value={ownerValues}
           summary={owner === "" ? <T id="leads.inbox.all-owners">All owners</T> : ownerValues.length === 1 ? ownerOptions.find((option) => option.value === ownerValues[0])?.label : <T id="leads.inbox.owner-count" values={{ count: ownerValues.length }}>{"{count} owners"}</T>}
           options={[{ value: "__all__", label: ownerValues.length === ownerOptions.length ? <T id="leads.inbox.deselect-all">Deselect all</T> : <T id="leads.inbox.select-all">Select all</T> }, ...ownerOptions]}
           onValueChange={(values) => changeMulti("owners", values, ownerOptions.map((option) => option.value))} />
         </FilterItem>
-        <FilterItem id="statuses" name="Statuses">
+        <FilterItem id="statuses" name="Statuses" keys={["status"]}>
         <MultiFilter label="Statuses" value={status ? status.split(",") : []} onChange={(values) => setParam("status", values.join(","))}
           options={statuses.map((value) => ({ value, label: leadStatusLabels[value] }))} />
         </FilterItem>
@@ -359,13 +361,14 @@ function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
   </li>;
 }
 
-// Leads › Overview: Inquiry and Pitching only; every
-// later status, Lost included, is under Sales.
+// Sales › Leads: Inquiry and Pitching only; every
+// later status, Lost included, is on Pipeline.
 export function LeadInbox() {
   const [entering, setEntering] = useState(false);
   const leads = useLeadTable({ heading: "leads", statuses: leadsHeadingStatuses, shownByDefault: leadsHeadingDefaultStatuses });
   return <>
-    <PageHeader pageKey="leads.inbox" title={<T id="leads.inbox.title">Leads</T>} subtitle={<T id="leads.inbox.subtitle">Every inquiry from every source, in one place.</T>} eyebrow={<T id="leads.inbox.eyebrow">Leads</T>}>
+    {/* One table that never folds, so there is nothing for Collapse to do; a card an Admin adds has its own arrow. */}
+    <PageHeader foldAll={false} pageKey="leads.inbox" title={<T id="leads.inbox.title">Leads</T>} subtitle={<T id="leads.inbox.subtitle">Every inquiry from every source, in one place.</T>} eyebrow={<T id="leads.inbox.eyebrow">Leads</T>}>
       <Allowed action="leads.create"><Button data-guide="leads.new-lead" data-usage="lead.new" onClick={() => setEntering(true)}><T id="leads.inbox.new-lead">New lead</T></Button></Allowed>
       <Button variant="outline" asChild><Link to="/leads/dashboard"><T id="leads.inbox.lead-dashboard">Lead dashboard</T></Link></Button>
     </PageHeader>

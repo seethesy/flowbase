@@ -29,10 +29,7 @@ import {
   eventStatusLabels,
   internalArchiveText,
   internalEventType,
-  internalStatusFor,
-  internalStatusLabels,
   isInternalEventType,
-  isInternalStatus,
   pastEventStatuses,
   type InternalArchive,
   type EventPeriod,
@@ -98,7 +95,7 @@ import { archiveSalesRecords } from "./internal-events";
 type EventRow = typeof events.$inferSelect;
 type EventInput = z.output<typeof eventInputSchema>;
 
-// The events the Events heading lists: Pending, Preparation and Finished. A
+// The events the Events heading lists: Pending, Confirmed and Finished. A
 // Canceled event is kept (with everything attached to it) but not listed.
 export function inEventsHeading(): SQL {
   return inArray(events.status, [...eventsHeadingStatuses]);
@@ -251,9 +248,9 @@ export async function listEvents(
     // Any of these statuses (one label can cover several).
     statuses?: EventStatus[];
     // Sales › Past Events: dated before today in New York and
-    // booked (past: Preparation or Finished) or not (lost), newest first.
+    // booked (past: Confirmed or Finished) or not (lost), newest first.
     period?: EventPeriod;
-    // The Events heading's lists show Pending, Preparation and Finished, and
+    // The Events heading's lists show Pending, Confirmed and Finished, and
     // Canceled only when `statuses` asks for it.
     heading?: "events";
   },
@@ -268,8 +265,6 @@ export async function listEvents(
   );
   const search = filter.search?.trim();
   const statusesFound = search ? labelMatches(eventStatusLabels, search) : [];
-  // An internal event's own words (Scheduled, Done, Canceled).
-  const internalFound = search ? labelMatches(internalStatusLabels, search) : [];
   const rows = await db
     .select()
     .from(events)
@@ -309,8 +304,7 @@ export async function listEvents(
               sql`exists (select 1 from ${venues} where ${venues.id} = ${events.venueId} and ${contains(venues.name, search)})`,
               // Any salesperson's name.
               salespersonNamed((name) => contains(name, search)),
-              statusesFound.length ? and(eq(events.internal, false), inArray(events.status, statusesFound)) : undefined,
-              internalFound.length ? and(eq(events.internal, true), inArray(events.status, internalFound)) : undefined,
+              statusesFound.length ? inArray(events.status, statusesFound) : undefined,
             )
           : undefined,
         paging.where,
@@ -537,8 +531,7 @@ async function resolveReferences(
   };
 }
 
-// An internal event is Scheduled, Done or Canceled and has no client.
-const internalStatusMessage = "An internal event can only be Scheduled, Done or Canceled.";
+// An internal event has no client.
 function refuseInternalInput(input: Pick<EventInput, "clientId" | "pocContactId">) {
   if (input.clientId || input.pocContactId)
     throw new ApiError(400, "INVALID_REQUEST", "An internal event has no client.");
@@ -604,9 +597,7 @@ export async function insertEvent(
   let internal: boolean;
   ({ input, internal } = typedInput(input));
   if (internal) refuseInternalInput(input);
-  // An internal event starts at Scheduled (stored as Preparation) unless it
-  // is made Done or Canceled.
-  const status = internal ? internalStatusFor(input.status) : input.status;
+  const { status } = input;
   const resolved = await resolveReferences(tx, actor, input);
   const [row] = await tx
     .insert(events)
@@ -639,7 +630,7 @@ export async function insertEvent(
     after: await eventSnapshot(tx, row.id),
   });
   await emitDomainEvent(tx, { name: "event.created", entityId: row.id });
-  // An internal event reaching Done makes no client or invoice.
+  // An internal event reaching Finished makes no client or invoice.
   if (status === "finished" && !internal) {
     const { ensureFinishedClient } = await import("../leads/client-link");
     await ensureFinishedClient(tx, actor, row.id);
@@ -657,10 +648,9 @@ export async function createEvent(
 ): Promise<FlowEvent> {
   const id = await db.transaction(async (tx) => {
     const id = await insertEvent(tx, actor, input);
-    // An event made at Preparation from New event is booked: its preparation
-    // steps run once, as a change to Preparation does. An internal event starts
-    // Scheduled (Preparation) unless it is made Done or Canceled, so it is
-    // booked too. Imports and the Schedule's + Add event don't run them.
+    // An event made Confirmed from New event is booked, an internal one too:
+    // its preparation steps run once, as a change to Confirmed does. Imports
+    // and the Schedule's + Add event don't run them.
     const [made] = options.book ? await tx.select({ status: events.status }).from(events).where(eq(events.id, id)) : [];
     if (made?.status === "preparation") {
       const { startEventPreparation } = await import("./planning");
@@ -720,7 +710,6 @@ export async function updateEvent(
       after: made?.text ? { ...after, salesRecordsArchived: made.text } : after,
     });
     await emitDomainEvent(tx, { name: "event.updated", entityId: id });
-    if (made) await moveToInternalStatus(tx, actor, id);
     const causes = [
       current.guestCount !== input.guestCount && "Guest count changed",
       current.servingsCount !== input.servingsCount && "Servings count changed",
@@ -777,15 +766,6 @@ export async function makeInternal(tx: DbLike, actor: Actor, id: string) {
   return { archived, text: internalArchiveText(archived) };
 }
 
-// After Internal is turned on, the status moves to the nearest
-// internal one (Pending and Preparation are Scheduled, Finished Done, Canceled Canceled).
-export async function moveToInternalStatus(tx: DbLike, actor: Actor, id: string) {
-  const current = await lockEvent(tx, id);
-  const to = internalStatusFor(current.status);
-  if (to !== current.status)
-    await changeStatus(tx, current, { to, reason: "Made an internal event.", manual: true, actor });
-}
-
 export async function setEventArchived(
   db: Db,
   actor: Actor,
@@ -835,17 +815,13 @@ async function changeStatus(
 ) {
   const from = current.status;
   const { to, reason, manual, actor } = change;
-  // An internal event moves only among its three statuses.
-  if (current.internal && !isInternalStatus(to))
-    throw new ApiError(400, "INVALID_REQUEST", internalStatusMessage);
-  // The event of a lead is canceled, and brought back, by its lead alone.
-  if (!change.fromLead && !current.internal && (from === "canceled" || to === "canceled") && (await liveLeadOf(tx, current))) {
-    throw new ApiError(409, "INVALID_TRANSITION", from === "canceled"
-      ? "This event was canceled by its lead. Move the lead to Closing or Closed to bring the event back."
-      : from === "finished"
-        // A Finished event stays Finished when its lead moves.
-        ? "This event follows its lead. To cancel it, move it back to Preparation first, then move the lead back before Closing or mark the lead Lost."
-        : "This event follows its lead. To cancel it, move the lead back before Closing or mark the lead Lost.");
+  // Canceling a lead's event goes with the lead: the lead moved back before
+  // Closing or was lost, or a person cancels the event, which moves the lead to
+  // Lost first (overrideEventStatus). Nothing else cancels it.
+  if (to === "canceled" && !change.fromLead && !current.internal) {
+    const lead = await liveLeadOf(tx, current);
+    if (lead && lead.status !== "lost")
+      throw new ApiError(409, "INVALID_TRANSITION", "This event follows its lead. To cancel it, move the lead back before Closing or mark the lead Lost.");
   }
   const before = await eventSnapshot(tx, current.id);
   await tx
@@ -880,7 +856,7 @@ async function changeStatus(
   // changes what it draws from consumable stock.
   await syncEventHolds(tx, current.id, { reevaluateAll: true });
   await requestEventRecompute(tx, current.id);
-  // The first time an event reaches Preparation (booked), its preparation
+  // The first time an event reaches Confirmed (booked), its preparation
   // steps (holds, pull lists, requirements, production tasks, kitchen menu, BEO
   // draft, calendar) are queued; later moves there do nothing. Imported here,
   // as planning.ts imports this module (a static import is a cycle).
@@ -890,8 +866,8 @@ async function changeStatus(
   }
   // An internal event has no client or invoice.
   if (current.internal) return;
-  // An event and its lead never disagree: Pending is the lead at Closing,
-  // Preparation the lead at Closed, in the same save.
+  // Pending is the lead at Closing and Confirmed the lead at Closed, in the
+  // same save (followEventStatus says when the lead is left as it is).
   if (current.leadId && !change.fromLead && (to === "pending" || to === "preparation")) {
     const { followEventStatus } = await import("../leads/lead-event");
     await followEventStatus(tx, current.leadId, to, { reason, manual, actor, records: change.records });
@@ -966,9 +942,10 @@ const sameStatus = (status: EventStatus) =>
     `The event is already ${eventStatusDetailLabels[status]}.`,
   );
 
-// A person changing the status (any status, at any time; an event that has a
-// lead is moved to or out of Canceled by its lead alone). Admin, or the
-// salesperson assigned to the event.
+// A person changing the status (any status, at any time). Admin, or the
+// salesperson assigned to the event. Canceling an event moves its lead to Lost
+// with the reason given, in the same save: both change or neither does.
+// Bringing a canceled event back leaves its lead where it is.
 export async function overrideEventStatus(
   db: Db,
   actor: Actor,
@@ -980,6 +957,13 @@ export async function overrideEventStatus(
     const current = await lockEvent(tx, id);
     if (!mayOverrideStatus(actor, current)) throw forbidden();
     if (current.status === input.status) throw sameStatus(input.status);
+    if (input.status === "canceled" && !current.internal) {
+      const lead = await liveLeadOf(tx, current);
+      if (lead && lead.status !== "lost") {
+        const { loseLeadWithEvent } = await import("../leads/leads");
+        await loseLeadWithEvent(tx, actor, lead.id, input.reason);
+      }
+    }
     await changeStatus(tx, current, {
       to: input.status,
       reason: input.reason,

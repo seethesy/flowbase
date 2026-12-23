@@ -144,13 +144,14 @@ test("with an element selected in the top row, the row's quick actions are fully
   } else expect(t.y).toBeGreaterThanOrEqual(l.y - 1);
   const apart = t.x + t.width <= b.x + 1 || b.x + b.width <= t.x + 1 || t.y + t.height <= b.y + 1 || b.y + b.height <= t.y + 1;
   expect(apart).toBe(true);
-  // Every quick action takes the click at its centre (Merge down is disabled
+  // Every quick action takes the click at its centre (Merge Down is off
   // while the cell below is taken).
-  for (const button of await bar.locator("button:enabled").all()) await button.click({ trial: true });
+  for (const button of await bar.locator("button:not([aria-disabled='true'])").all()) await button.click({ trial: true });
   await expectNoCrowding(bar);
   await page.waitForTimeout(600);
   await expectNoCrowding(tools);
-  await bar.getByRole("button", { name: "+ Row below" }).click();
+  await bar.getByRole("button", { name: "Add Row" }).hover();
+  await bar.getByRole("menuitem", { name: "Below" }).click();
   await expect(editGrid(page, BAR).locator(".grid-row[data-row='2']")).toBeAttached();
 });
 
@@ -162,7 +163,7 @@ test("moving the pointer from the middle of a row straight up to its bar keeps t
   await page.mouse.move(area.x + area.width - 60, area.y + area.height / 2);
   const bar = rowBar(page, 1);
   await expect(bar).toBeVisible();
-  const target = (await bar.getByRole("button", { name: "Duplicate row" }).boundingBox())!;
+  const target = (await bar.getByRole("button", { name: "Duplicate Row" }).boundingBox())!;
   const x = target.x + target.width / 2;
   const from = area.y + area.height / 2;
   const to = target.y + target.height / 2;

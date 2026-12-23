@@ -13,9 +13,11 @@ import {
   inviteUser,
   listUsers,
   resolveUser,
+  saveAnimations,
   saveAppearance,
   saveSounds,
   trackingNoticeSeen,
+  userAnimations,
   userAppearance,
   userSounds,
   versionNoticeSeen,
@@ -220,17 +222,56 @@ it("shows the reworded tracking notice once more to people who dismissed the ear
   expect(await trackingNoticeSeen(db, actor)).toEqual({ seen: true });
 });
 
-it("Sounds start on and are saved per person, not per browser", async () => {
+it("Sound effects start off and Message sounds on, each saved per person, not per browser", async () => {
   const invited = await inviteUser(db, admin, input);
   const actor = (await resolveUser(db, identity))!;
   const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
   const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
-  expect(before.sounds).toBe(true);
-  expect(await userSounds(db, actor)).toEqual({ sounds: true });
-  expect(await saveSounds(db, actor, false)).toEqual({ sounds: false });
-  expect(await userSounds(db, { ...actor })).toEqual({ sounds: false });
+  expect(await userSounds(db, actor)).toEqual({ soundEffects: false, messageSounds: true });
+  // Each change leaves the other switch as it was.
+  expect(await saveSounds(db, actor, { soundEffects: true })).toEqual({ soundEffects: true, messageSounds: true });
+  expect(await saveSounds(db, actor, { messageSounds: false })).toEqual({ soundEffects: true, messageSounds: false });
+  expect(await userSounds(db, { ...actor })).toEqual({ soundEffects: true, messageSounds: false });
   // Only their own record.
-  expect(await userSounds(db, { userId: other.id, role: "part_time_staff" })).toEqual({ sounds: true });
+  expect(await userSounds(db, { userId: other.id, role: "part_time_staff" })).toEqual({ soundEffects: false, messageSounds: true });
+  // It leaves updated_at alone, so an open staff edit doesn't go stale.
+  const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(after.updatedAt).toEqual(before.updatedAt);
+});
+
+it("the migration turns sound effects off for everyone and keeps each person's Sounds choice as Message sounds", async () => {
+  const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { tag: string }[] };
+  const sqlOf = (suffix: string) => readFileSync(`drizzle/${journal.entries.find((entry) => entry.tag.endsWith(suffix))!.tag}.sql`, "utf8");
+  // A scratch table as it was before, so the real, migrated one is untouched.
+  const rows = await connection.begin(async (tx) => {
+    await tx.unsafe("create schema sound_switches_migration");
+    await tx.unsafe("set local search_path to sound_switches_migration");
+    await tx.unsafe(`create table users (name text primary key, sounds boolean default true not null)`);
+    await tx.unsafe(`insert into users values ('Sample off', false), ('Sample on', true)`);
+    await tx.unsafe(sqlOf("_sound_switches"));
+    await tx.unsafe(sqlOf("_message_sounds_backfill"));
+    const result = await tx.unsafe("select name, sound_effects, message_sounds from users order by name");
+    await tx.unsafe("drop schema sound_switches_migration cascade");
+    return result.map((row) => ({ ...row }));
+  });
+  expect(rows).toEqual([
+    { name: "Sample off", sound_effects: false, message_sounds: false },
+    { name: "Sample on", sound_effects: false, message_sounds: true },
+  ]);
+});
+
+it("Animations start on and are saved per person, not per browser", async () => {
+  const invited = await inviteUser(db, admin, input);
+  const actor = (await resolveUser(db, identity))!;
+  const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
+  const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(before.animations).toBe(true);
+  expect(await userAnimations(db, actor)).toEqual({ animations: true });
+  expect(await saveAnimations(db, actor, false)).toEqual({ animations: false });
+  expect(await userAnimations(db, { ...actor })).toEqual({ animations: false });
+  // Only their own record, and only this switch.
+  expect(await userAnimations(db, { userId: other.id, role: "part_time_staff" })).toEqual({ animations: true });
+  expect(await userSounds(db, actor)).toEqual({ soundEffects: false, messageSounds: true });
   // It leaves updated_at alone, so an open staff edit doesn't go stale.
   const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(after.updatedAt).toEqual(before.updatedAt);

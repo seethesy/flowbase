@@ -26,16 +26,14 @@ test("as Staff, Sales › Overview says Nothing here for your role, with a link 
 });
 
 test("a heading whose tabs are all hidden for Staff isn't in Staff's sidebar", async ({ page }) => {
-  // Leads › BEOs is the only Leads tab Staff may open; the Admin hides it.
+  // Time Tracking is the only Sales tab Staff may open; the Admin hides it.
   const admin = seedUsers.find((user) => user.role === "admin")!;
-  await browserDb((db) => saveNavHidden(db, { userId: admin.id, role: admin.role }, { ...emptyNavHidden(), staff: ["leads.beos"] }));
+  await browserDb((db) => saveNavHidden(db, { userId: admin.id, role: admin.role }, { ...emptyNavHidden(), staff: ["sales.time-tracking"] }));
   await mockBrowserAuth(page, { userId: staff().id });
   await page.goto("/#/");
   const sidebar = page.getByRole("navigation", { name: "Main" });
   await expect(sidebar.getByRole("link", { name: "Events", exact: true })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Leads", exact: true })).toHaveCount(0);
-  // Sales keeps the tabs Staff may open (Past Events, Network).
-  await expect(sidebar.getByRole("link", { name: "Sales", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Sales", exact: true })).toHaveCount(0);
 });
 
 test("as Staff, a client page is the no-access page with Back and the reference in grey", async ({ page }) => {

@@ -20,7 +20,7 @@ function CardRule({ card }: { card: string }) {
   return rule ? <small className="settings-event-cards__rule">{rule}</small> : null;
 }
 
-// Settings › Records › Event cards (Admin). Which cards a new event
+// Company settings › Records › Event cards (Admin). Which cards a new event
 // shows, by section. An event's own choice (its Cards menu) wins over these.
 // Save merges onto the latest saved defaults so another card's save stays.
 export function EventCardsSettingsCard() {

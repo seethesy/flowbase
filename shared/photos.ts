@@ -27,7 +27,7 @@ export const photoAreaActions: Record<PhotoArea, { read: Action; write: Action }
 export const isPhotoArea = (group: string): group is PhotoArea =>
   (photoAreas as readonly string[]).includes(group);
 
-// The Marketing tag list (Settings › Lists, "photo_tag"); Admins edit it.
+// The Marketing tag list (Company settings › Lists, "photo_tag"); Admins edit it.
 export const defaultPhotoTags = ["Food", "Venue", "Decor", "Setup", "Bar", "Team"];
 
 export const photoFolderSchema = z.object({ id, name: text(100).min(1), createdAt: timestamp });

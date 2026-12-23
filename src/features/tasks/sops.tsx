@@ -20,7 +20,7 @@ import { T, useCopy } from "../../app/copy";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import {
   EditingMark, firstProblem, focusField, PageEditActions, RecordTitleInput, usePageEdit,
@@ -67,8 +67,12 @@ export function SopLibrary() {
       {/* the pill filter bar, a Search pill and an Area pill (the
           table calls the category Area). */}
       <FilterBar state={filters} actionsOf="sops.library" views={false}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sops.sop-library.search-sops" />
-        <SearchInput className="filter-search-pill" value={category} onChange={setCategory} placeholder={allCategoriesPlaceholder} copyId="sops.sop-library.all-categories.placeholder" />
+        <FilterItem id="sops.sop-library.search-sops" name="Search box" keys={["search"]}>
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sops.sop-library.search-sops" />
+        </FilterItem>
+        <FilterItem id="sops.sop-library.all-categories.placeholder" name="Category" keys={["category"]}>
+          <SearchInput className="filter-search-pill" value={category} onChange={setCategory} placeholder={allCategoriesPlaceholder} copyId="sops.sop-library.all-categories.placeholder" />
+        </FilterItem>
       </FilterBar>
       <DataTable loading={!sops.data} search={false} copyKey="sops.library" exportName="sops" data={sops.data ?? []} columns={columns} refreshing={sops.refreshing}
           onRow={(row) => navigate(`/sops/${row.id}`)}
