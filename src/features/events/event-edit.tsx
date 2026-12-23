@@ -250,6 +250,9 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
   // Only managers whose scope is every event pick the salespeople, the first
   // being the lead salesperson; for anyone else the API keeps them.
   const picksSalespeople = Boolean(actor && eventScope(actor) === "all");
+  const salespeoplePicker = picksSalespeople && !internal
+    ? <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} />
+    : null;
   const picksLeads = can("events.production_leads");
   // The field boxes of an Admin's "This record" cards. A field the title or
   // At a glance edits stays read-only in its box.
@@ -267,7 +270,8 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
         <input aria-label="Dress code" list="dress-code-presets" value={draft.dressCode ?? ""} onChange={(event) => set("dressCode", event.target.value)} />
         <ListSuggestions id="dress-code-presets" list="dress_code" />
       </>,
-      assignedSalespersonId: picksSalespeople && !internal ? <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} /> : null,
+      salespeople: salespeoplePicker,
+      assignedSalespersonId: salespeoplePicker,
       productionLeadId: picksLeads ? (
         <Dropdown searchable aria-label="Production Lead" value={leads.productionLeadId ?? "none"}
           options={[

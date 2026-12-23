@@ -36,7 +36,7 @@ test("Edit picks Jamie and Jenna; both show as bubbles and Jamie is the Lead", a
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await nameSalespeople();
-  const people = await openEventWithRecordCard(page, fallGala().id, "People", ["assignedSalespersonId"]);
+  const people = await openEventWithRecordCard(page, fallGala().id, "People", ["salespeople"]);
   await editEvent(page);
   await pickSalespeople(people, ["Jamie Lee", "Jenna Cho"]);
   expect(await chosenSalespeople(people)).toEqual(["Jamie Lee", "Jenna Cho"]);
@@ -147,7 +147,7 @@ test("New lead and the event page's Edit list the salespeople under the box", as
   await expectListUnderBox(page.getByRole("dialog", { name: "New lead" }));
   await page.keyboard.press("Escape");
 
-  const people = await openEventWithRecordCard(page, fallGala().id, "People", ["assignedSalespersonId"]);
+  const people = await openEventWithRecordCard(page, fallGala().id, "People", ["salespeople"]);
   await editEvent(page);
   await expectListUnderBox(people);
 });

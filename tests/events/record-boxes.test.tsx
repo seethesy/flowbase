@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
+import { layoutDocSchema, type SavedLayout } from "../../shared/layout";
 import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
 import { queryClient } from "../../src/app/queryClient";
 import { listNames } from "../../src/components/shared/page-edit";
@@ -40,7 +41,7 @@ const client: Client = {
 const withClient: FlowEvent = { ...event, client: { id: clientId, name: client.name }, pocContactId: contactId };
 
 type Saves = { asked: Record<string, unknown>[]; answer?: (body: Record<string, unknown>) => Response };
-function mount(hub: Partial<EventHub> & { event: FlowEvent }, { operations = false, saves = { asked: [] }, current = hub.event, role = "admin" }: { operations?: boolean; saves?: Saves; current?: FlowEvent; role?: Role } = {}) {
+function mount(hub: Partial<EventHub> & { event: FlowEvent }, { operations = false, saves = { asked: [] }, current = hub.event, role = "admin", layout = null }: { operations?: boolean; saves?: Saves; current?: FlowEvent; role?: Role; layout?: SavedLayout } = {}) {
   const full: EventHub = { client: null, sections: ["details", "kitchen_menu", "staff", "tasks", "timeline", "files"], canEdit: true, canChangeStatus: true, leadAccess: "change", ...hub };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
@@ -51,10 +52,11 @@ function mount(hub: Partial<EventHub> & { event: FlowEvent }, { operations = fal
       return saves.answer?.(body) ?? Response.json({ ...full.event, title: body.title, updatedAt: later });
     }
     if (path === `/api/events/${eventId}`) return Response.json(current);
+    if (path.startsWith(`/api/events/${eventId}?fields=`)) return Response.json({ id: eventId, salespeople: [], assignedSalespersonId: null });
     if (path === `/api/clients/${clientId}`) return Response.json(client);
     if (path.startsWith("/api/clients?")) return Response.json([client]);
     if (path === `/api/events/${eventId}/cards`) return Response.json({ choices: {}, hidden: [], tabs: [], canEdit: true });
-    if (path.startsWith("/api/layout/")) return Response.json(null);
+    if (path.startsWith("/api/layout/")) return Response.json(layout);
     if (path === "/api/layout-palette") return Response.json({ palette: null });
     return Response.json([]);
   });
@@ -75,7 +77,40 @@ const retype = async (user: ReturnType<typeof userEvent.setup>, label: string, v
 };
 const save = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Save Changes" }));
 
+// The event page with At a glance over an Admin's card of one field.
+const withFieldCard = (field: string): SavedLayout => {
+  const row = (height: number) => ({ height, cols: [10000], merges: [], stacks: [] });
+  return {
+    pageKey: "events.detail", updatedAt: now, updatedBy: null,
+    layout: layoutDocSchema.parse({
+      version: 5, tables: {}, fieldBoxes: {}, grid: { rows: [row(1500), row(3000)] },
+      blocks: [
+        { kind: "builtin", id: "at-a-glance", x: 0, y: 0, w: 1, h: 1 },
+        { kind: "card", id: "card-1", x: 0, y: 1, w: 1, h: 1, card: {
+          title: "People", source: { type: "record" }, limit: 1, filters: [],
+          display: { type: "boxes", grid: { rows: [row(600)] }, boxes: [{ id: "field-1", kind: "field", field, x: 0, y: 0, w: 1, h: 1 }] },
+        } },
+      ],
+    }),
+  };
+};
+
 afterEach(() => setPolicyMatrix(null));
+
+it.each(["salespeople", "assignedSalespersonId"])("an Admin's card of the event's %s has the salespeople picker in Edit", async (field) => {
+  mount({ event: withClient, client }, { layout: withFieldCard(field) });
+  await startEdit();
+  const card = document.querySelector<HTMLElement>('[data-card-id="card-1"]')!;
+  expect(await within(card).findByRole("combobox", { name: "Salespeople" })).toBeInTheDocument();
+});
+
+it("a salesperson's Edit leaves the event's salespeople as they are", async () => {
+  mount({ event: withClient, client }, { layout: withFieldCard("salespeople"), role: "salesperson" });
+  await startEdit();
+  const card = document.querySelector<HTMLElement>('[data-card-id="card-1"]')!;
+  expect(card).toHaveTextContent("Salespeople");
+  expect(within(card).queryByRole("combobox")).toBeNull();
+});
 
 describe.each([["the event page", false], ["Operations", true]])("Edit on %s", (_, operations) => {
   it("boxes the name, client, date and venue, and leaves the lead, the proposal and the BEO", async () => {

@@ -52,6 +52,6 @@
 .record-bubbles {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   max-width: 100%;
 }
