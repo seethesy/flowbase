@@ -246,16 +246,13 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("help.guides", "mixed", ["guides"]),
   ...parts("help.guide-editor", "form", ["guide"]),
   ...parts("production.overview", "planning", ["days", "readiness"]),
-  // The proposal page (its facts card is a field card), laid out
-  // as Option A.
+  // The proposal page.
   ...parts("proposals.detail", "form", ["document"]),
-  ...parts("proposals.detail", "files", ["versions"]),
-  ...parts("proposals.detail", "history", ["change-log"]),
-  ...parts("proposals.detail", "record", ["at-a-glance", "notes", "event", "client"]),
+  ...parts("proposals.detail", "record", ["at-a-glance", "notes"]),
   // The BEO page, in the Proposal page's layout.
   ...parts("beo.detail", "form", ["document"]),
   ...parts("beo.detail", "history", ["change-log"]),
-  ...parts("beo.detail", "record", ["at-a-glance", "event", "client", "beo-facts"]),
+  ...parts("beo.detail", "record", ["at-a-glance"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
   // Settings › Templates, the template list and the builder.

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { emptyLayout, type LayoutDoc } from "../../shared/layout";
+import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
+import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
+import { codeColumnsGrid, newRow } from "../../shared/page-grid";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
 // A saved page layout is read against the cards the page has now: a card the
@@ -45,5 +47,59 @@ describe("a saved layout that places a card the page no longer has", () => {
         builtin("lead-payload", 20), builtin("tasks", 24), builtin("lead", 28), builtin("history", 32)],
     };
     expect(ids(layoutAsRead("events.operations", saved))).toEqual(["tasks", "history"]);
+  });
+});
+
+// The BEO and proposal pages once had more cards, in two columns under At a
+// glance. A layout an Admin saved then opens with the cards there are now.
+describe("a saved BEO or proposal page layout with the cards the page had before", () => {
+  const blocksOf = (cards: string[]) => cards.map((id) => ({ id, h: 8 }));
+  const added = (id: string): LayoutBlock => ({ kind: "card", id, x: 0, y: 0, w: 1, h: 1, card: {
+    title: "Venue rules", organizer: "card", source: CONTENT_ORGANIZER_SOURCE, filters: [], limit: 10,
+    display: { type: "boxes", grid: { rows: [newRow()] }, boxes: [{ id: "words", kind: "text", text: "Call the venue first", x: 0, y: 0, w: 1, h: 1 }] },
+  } });
+  const saved = (columns: string[][]): LayoutDoc =>
+    ({ ...emptyLayout(), ...codeColumnsGrid(blocksOf(["at-a-glance", ...columns.flat()]), { above: ["at-a-glance"], columns, weights: [2, 1] }) });
+  // Every row, column and stack line on the page holds a block.
+  const holes = (doc: LayoutDoc) => doc.grid.rows.flatMap((row, y) => row.cols.flatMap((_, x) => {
+    const stack = row.stacks.find((each) => each.x === x);
+    if (stack && stack.rows.length < 2) return [`${y}/${x} is a stack of one`];
+    if (stack) return stack.rows.flatMap((_line, sub) => (doc.blocks.some((block) => block.y === y && block.at === x && block.sub === sub) ? [] : [`${y}/${x}/${sub}`]));
+    return doc.blocks.some((block) => block.y === y && block.at === undefined && block.x === x) ? [] : [`${y}/${x}`];
+  }));
+
+  it("opens the BEO page with At a glance, Document and Change log and no empty place", () => {
+    const read = layoutAsRead("beo.detail", saved([["document", "beo-facts"], ["event", "client", "change-log"]]));
+    expect(ids(read)).toEqual(["at-a-glance", "document", "change-log"]);
+    expect(read.grid.rows).toHaveLength(2);
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("beo.detail", read)).toEqual([]);
+  });
+
+  it("opens the proposal page with At a glance, Notes and Document across the page, and drops the old card's field boxes", () => {
+    const old = saved([["notes", "document", "proposal-facts"], ["event", "client", "versions", "change-log"]]);
+    old.fieldBoxes = { "proposal-facts": { boxes: [{ id: "b1", kind: "field", field: "title", x: 0, y: 0, w: 6, h: 2 }] } };
+    const read = layoutAsRead("proposals.detail", old);
+    expect(ids(read)).toEqual(["at-a-glance", "notes", "document"]);
+    // The side column had only cards that are gone, so the other one has the width.
+    expect(read.grid.rows.map((row) => row.cols)).toEqual([[10000], [10000]]);
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("proposals.detail", read)).toEqual([]);
+  });
+
+  it("keeps a card the Admin added, beside cards that are gone and in a row of its own", () => {
+    const old = saved([["document", "beo-facts"], ["event", "client", "change-log"]]);
+    // One among the cards beside the document, one in a new last row.
+    const client = old.blocks.findIndex((block) => block.id === "client");
+    old.blocks[client] = { ...added("added-1"), x: 0, y: 1, at: 1, sub: 1 };
+    old.grid.rows.push({ height: 180, cols: [5000, 5000], merges: [], stacks: [] });
+    old.blocks.push({ ...added("added-2"), x: 0, y: 2 }, { kind: "builtin", id: "client", x: 1, y: 2, w: 1, h: 1 });
+    const read = layoutAsRead("beo.detail", old);
+    expect(ids(read)).toEqual(["at-a-glance", "document", "card", "change-log", "card"]);
+    expect(read.blocks.filter((block) => block.kind === "card").map((block) => block.id)).toEqual(["added-1", "added-2"]);
+    expect(holes(read)).toEqual([]);
+    // The added card's row is its own now.
+    expect(read.grid.rows.at(-1)?.cols).toEqual([10000]);
+    expect(layoutProblems("beo.detail", read)).toEqual([]);
   });
 });

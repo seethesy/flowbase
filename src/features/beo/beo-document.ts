@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocImage } from "../../../shared/doc-model";
 import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
 import type { StructuredBeo } from "../../../shared/structured-beo";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { useResource } from "../../app/useResource";
+import type { PdfFile } from "../../components/print/pdf-actions";
 import { pictureKey } from "../../offline/copies";
 import { cachedFile } from "../../offline/db";
 import { beoApi } from "../../services/beo";
@@ -65,22 +66,34 @@ export function useBeoDocument(eventId: string, enabled = true) {
   return { input, model, error: beo.error, ready, reload: beo.reload };
 }
 
-// The BEO's PDF as a link, made once it is asked for (`input` given).
-export function useBeoPdfUrl(input: RenderInput | null) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!input) return;
-    let live = true;
-    let made = "";
-    beoPdf(input).then((blob) => {
-      if (!live) return;
-      made = URL.createObjectURL(blob);
-      setUrl(made);
-    }).catch(() => { if (live) setUrl(null); });
-    return () => {
-      live = false;
-      if (made) URL.revokeObjectURL(made);
-    };
+// The BEO's PDF, made at the first Open PDF or Print and kept while the BEO stays
+// as it is. `url` is its link, once it is made.
+export function useBeoPdf(doc: ReturnType<typeof useBeoDocument>) {
+  const [made, setMade] = useState<{ of: RenderInput; file: PdfFile } | null>(null);
+  const making = useRef<{ of: RenderInput; file: Promise<PdfFile> } | null>(null);
+  const links = useRef(new Set<string>());
+  useEffect(() => () => {
+    for (const url of links.current) URL.revokeObjectURL(url);
+    links.current.clear();
+    making.current = null;
+  }, []);
+  const { ready: input } = doc;
+  const ready = useCallback(async () => {
+    const of = await input();
+    if (making.current?.of === of) return making.current.file;
+    const file = beoPdf(of).then((blob) => {
+      const url = URL.createObjectURL(blob);
+      links.current.add(url);
+      return { blob, url };
+    });
+    making.current = { of, file };
+    try {
+      setMade({ of, file: await file });
+    } catch (cause) {
+      making.current = null;
+      throw cause;
+    }
+    return file;
   }, [input]);
-  return url;
+  return { url: made && made.of === doc.input ? made.file.url : null, ready };
 }
