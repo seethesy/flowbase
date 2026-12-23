@@ -229,6 +229,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   closes up instead (`closeUp` in `shared/page-grid.ts`): a row, column or stack
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.
+  On a page listed in `pageDefaults` (`shared/page-layout-defaults.ts`: the lead
+  page) a layout that still places such a built-in was saved before the page's
+  cards were arranged anew, so it opens as the page's code default
+  (`resetToDefault`): every built-in in its default place, then each card or text
+  the Admin added in a full-width row of its own, in reading order and as tall as
+  it was. Its field boxes and chosen At a glance fields go with the old cards.
+  The page takes its columns and each `Block`'s `h` from the same entry.
 - **A page with no blocks in code** (an empty state such as "Nothing here
   yet") shows that content in view mode while its saved layout shows no
   block, as it does with nothing saved.
@@ -305,7 +312,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the grid spans the content area's full width (`.detail-grid`). Their toolbar
   says the layout applies to every record of that type.
 - **Option A record pages** (the event, client, venue, vendor, inventory
-  item, recipe, SOP, order list, note, staff, task and invoice pages): the page's code default is
+  item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
   `PageGrid` `columns` with At a glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
   rail (`weights: [2, 1]`). `RecordPageLayout` (`record-page.tsx`) wraps the
@@ -332,13 +339,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
-  the task, recipe and SOP pages) the tiles are `AtAGlance`: the Admin picks
+  the lead, task, recipe and SOP pages) the tiles are `AtAGlance`: the Admin picks
   and orders up to six fields in its Content tab (saved as the layout's
   `glance`), and the code default is `glanceDefaults[source]`. A field the
   viewer can't read, or one the record doesn't have (the page passes `null`,
   as for a consumable's rental price), leaves its tile out and the rest share
   the row. The BEO, invoice and order list pages have no field source: their
-  tiles are `GlanceTiles`, a fixed list in code. On the BEO and proposal pages
+  tiles are `GlanceTiles`, a fixed list in code. On the lead, BEO and proposal pages
   each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
@@ -737,12 +744,12 @@ or hides it. Section tabs always sit above the title, Settings' too.
 record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
 action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
-Save while editing), **Documents** (the event's Documents menu, on events,
+Save while editing), **Email** (on the lead page), **Documents** (the event's Documents menu, on events,
 proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
 no Edit in the header: what they edit is the document, so **Edit** is in the
 Document card's title bar, before Open PDF and Print (`DocumentCard` in
 `src/features/sales/document-page.tsx`). A page passes them to
-`<RecordHeaderActions main edit documents more moreExtra />` inside its
+`<RecordHeaderActions main edit email documents more moreExtra />` inside its
 `PageHeader`. `more` is a list of items (`{ id, label, text, kind, onSelect,
 disabled, hint }`; `cond && { … }` leaves one out), and More lists them in a
 stable order whatever order they come in: `navigate` first, then `tool` (the
@@ -752,7 +759,8 @@ archived). A page with nothing for More shows no More button. A greyed-out
 item shows `hint` as its tooltip; `moreExtra` is what an item opens beside
 More (the event's Cards list, an email draft). A page lists only the items the
 viewer may use, with the checks the buttons had. PageHeader opens the rule into
-one layout item per button (Documents is `events.docs.menu`, More
+one layout item per button (Email is `record-header.email`, Documents
+`events.docs.menu`, More
 `record-header.more`; `main` and `edit` carry their own `<T id>` or
 `LayoutItem`), so the Admin can still move and style each one. The layout
 editor's own controls (Edit page in the top bar, Collapse or Expand all) are
@@ -1251,8 +1259,8 @@ Each page grid registers its `PageTools` (nested grids too).
   `.badge` or a card. Inputs are 12 px with 7 px corners.
 - **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
-  a list row (a proposal row) wraps its pills, amount and actions onto a
-  second line; a wide table scrolls inside its card (`.table-scroll`).
+  a list row wraps its pills, amount and actions onto a second line (a
+  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`).
 - **Field labels and values**: every field label (field boxes,
   At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,

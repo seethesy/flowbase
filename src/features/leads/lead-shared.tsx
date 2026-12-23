@@ -21,7 +21,10 @@ export const duration = (seconds: number) => {
   if (hours < 48) return `${hours}h ${minutes % 60}m`;
   return `${Math.floor(hours / 24)}d ${hours % 24}h`;
 };
+// The person who inquired, as lists name the lead.
 export const leadTitle = (lead: Lead) => lead.name || "Unnamed lead";
+// The lead by its event's name, as its own page and its proposals name it.
+export const leadEventTitle = (lead: Lead) => lead.eventName?.trim() || leadTitle(lead);
 
 // The select boxes show labels; the API takes the values.
 export const valueOf = <T extends string>(labels: Record<T, string>, label: string) =>

@@ -59,6 +59,8 @@ const asUser = (userId: string, role: Role) => {
     archive: (id: string, status = 204) => expectStatus<null>("POST", `/api/email-templates/${id}/archive`, status, {}),
     promote: (id: string, status = 201) => expectStatus<EmailTemplate>("POST", `/api/email-templates/${id}/promote`, status, {}),
     fill: (eventId: string, status = 200) => expectStatus<EmailFill>("GET", `/api/email-templates/fill?eventId=${eventId}`, status),
+    leadFill: (leadId: string, status = 200) => expectStatus<EmailFill>("GET", `/api/email-templates/fill?leadId=${leadId}`, status),
+    leadDrafted: (leadId: string, subject: string, status = 201) => expectStatus<Communication>("POST", "/api/email-templates/used", status, { leadId, subject }),
     drafted: (eventId: string, subject: string, status = 201) => expectStatus<Communication>("POST", "/api/email-templates/used", status, { eventId, subject }),
     used: (id: string, eventId: string, status = 201) => expectStatus<Communication>("POST", `/api/email-templates/${id}/used`, status, { eventId }),
   };
@@ -270,6 +272,19 @@ describe("drafting from an event", () => {
     expect(entry).toMatchObject({ eventId, kind: "email", summary: "Email drafted from Proposal sent" });
     const [influencer] = await as("admin").list("?audience=influencers");
     await as("admin").used(influencer.id, eventId, 400);
+  });
+
+  it("drafts from a lead: To is its client's contact, and the draft is on the lead's communication log", async () => {
+    const [lead] = await db.insert(schema.leads).values({
+      name: "Jordan Example", email: "jordan@inquiry.example", eventName: "Garden party", clientId, pocContactId: contactId,
+    }).returning();
+    const [asked] = await db.insert(schema.leads).values({ name: "Avery Example", email: "avery@inquiry.example", eventName: "Lunch" }).returning();
+    const fill = (id: string) => as("admin").leadFill(id);
+    expect(await fill(lead.id)).toMatchObject({ to: "olivia@reyes.example", values: { event_name: "Garden party" } });
+    expect(await fill(asked.id)).toMatchObject({ to: "avery@inquiry.example", values: { client_name: "Avery Example" } });
+    expect(await as("admin").leadDrafted(asked.id, "Menu ideas")).toMatchObject({ leadId: asked.id, eventId: null, kind: "email", summary: "Email drafted: Menu ideas" });
+    // A lead someone can't see isn't theirs to write to.
+    await as("sam").leadDrafted(asked.id, "Menu ideas", 404);
   });
 
   it("notes an email written without a template with its subject", async () => {

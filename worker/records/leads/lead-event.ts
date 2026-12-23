@@ -25,6 +25,7 @@ import { decidingFirst } from "../sales/proposal-lead";
 import { writeEventSalespeople } from "../sales/salespeople";
 import { ensureLeadClient } from "./client-link";
 import { leadTitle, type LeadRow } from "./lead-columns";
+import { writeSharedToEvent } from "./shared-details";
 import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-status";
 
 // A lead's event. The first time a lead reaches Closing or Closed, its event is
@@ -127,6 +128,7 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
       ...instants({ date, startTime: lead.startTime ?? "12:00", endTime: lead.endTime }),
       dateTbd: lead.eventDate === null,
       eventType: lead.eventType,
+      foodServiceStyle: lead.foodServiceStyle,
       guestCount: lead.guestCount,
       address: lead.location,
       venueId: lead.venueId,
@@ -263,6 +265,31 @@ async function makeBeo(tx: DbLike, owner: Actor | null, eventId: string, proposa
       .where(eq(beos.eventId, eventId));
 }
 
+// The name a lead shows and its service style are its event's too, on any event
+// it has, a Canceled one included. `prior` is the lead as it was before the
+// save, and `foodServiceStyle` the one the save sets, if it does: only what the
+// save changed is written, so a change made on the event since stays.
+export async function writeLeadDetailsToEvent(tx: DbLike, actor: Actor, leadId: string, prior: LeadRow, foodServiceStyle?: string) {
+  const [lead] = await tx.select().from(leads).where(eq(leads.id, leadId));
+  if (!lead?.eventId) return;
+  const title = leadTitle(lead.eventName, lead.name);
+  const renamed = title !== leadTitle(prior.eventName, prior.name);
+  if (!renamed && foodServiceStyle === undefined) return;
+  await lockEvent(tx, lead.eventId);
+  if (await writeSharedToEvent(tx, actor, lead.eventId, { ...(renamed && { title }), foodServiceStyle }))
+    await syncBeoAfterEdit(tx as unknown as Db, actor, lead.eventId);
+}
+
+// As after any edit of the event: its BEO is compared with its last
+// snapshot. A failed check never fails the save (it is undone on its own).
+async function syncBeoAfterEdit(db: Db, actor: Actor, eventId: string) {
+  try {
+    await db.transaction((inner) => syncBeo(inner, actor, eventId));
+  } catch (error) {
+    console.error(JSON.stringify({ event: "beo_sync_failed", eventId, message: error instanceof Error ? error.message : String(error) }));
+  }
+}
+
 // The event details a proposal's editor changes (its header fields and Edit
 // fields) are saved on the lead and, when the lead has an event that isn't
 // Canceled or archived, on that event too: an edit of the event by the same
@@ -280,9 +307,8 @@ export async function writeProposalDetailsToEvent(tx: DbLike, actor: Actor, lead
     .from(events)
     .where(and(eq(events.id, lead.eventId), isNull(events.archivedAt)));
   if (!row || row.status === "canceled") return;
-  const title = leadTitle(lead.eventName, lead.name);
+  // The name is written with every save of the lead (writeLeadDetailsToEvent).
   const changes = {
-    ...(title !== leadTitle(prior.eventName, prior.name) && { title }),
     ...(lead.eventType !== prior.eventType && { eventType: lead.eventType }),
     ...(lead.eventDate !== prior.eventDate && lead.eventDate && { date: lead.eventDate }),
     ...(lead.startTime !== prior.startTime && lead.startTime && { startTime: lead.startTime }),
@@ -321,11 +347,5 @@ export async function writeProposalDetailsToEvent(tx: DbLike, actor: Actor, lead
     ...changes,
     updatedAt: event.updatedAt,
   });
-  // As after any edit of the event: its BEO is compared with its last
-  // snapshot. A failed check never fails the save (it is undone on its own).
-  try {
-    await db.transaction((inner) => syncBeo(inner, actor, row.id));
-  } catch (error) {
-    console.error(JSON.stringify({ event: "beo_sync_failed", eventId: row.id, message: error instanceof Error ? error.message : String(error) }));
-  }
+  await syncBeoAfterEdit(db, actor, row.id);
 }

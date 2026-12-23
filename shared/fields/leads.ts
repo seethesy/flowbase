@@ -1,3 +1,4 @@
+import { can } from "../policy";
 import { canSeeField } from "../visibility";
 import { proposalPath } from "../proposals";
 import { leadChannelLabels } from "../leads";
@@ -81,13 +82,24 @@ export const leadFields: SourceDef = {
     // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
     { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
-    { key: "message", label: "Message", type: "text", editable: true },
+    { key: "foodServiceStyle", label: "Service style", type: "text", editable: true },
+    { key: "message", label: "Client notes", type: "text", editable: true },
     {
       key: "latestProposal",
       label: "Proposal",
       type: "link",
       href: (row) => {
         const proposal = row.latestProposal as { id?: string; eventId?: string } | null | undefined;
+        return proposal?.id ? proposalPath(proposal.id) : null;
+      },
+    },
+    {
+      key: "activeProposal",
+      label: "Active proposal",
+      type: "link",
+      read: (actor) => can(actor, "proposals.read"),
+      href: (row) => {
+        const proposal = row.activeProposal as { id?: string } | null | undefined;
         return proposal?.id ? proposalPath(proposal.id) : null;
       },
     },

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import { leadStatusSchema, type Lead, type LeadEvent } from "../../../shared/leads";
+import { Navigate, useParams } from "react-router-dom";
+import { TriangleAlert } from "lucide-react";
+import { assignedElsewhereMessage, leadStatusSchema, type Lead } from "../../../shared/leads";
+import { leadPage } from "../../../shared/page-layout-defaults";
 import { pipelineStatuses } from "../../../shared/pipeline";
 import { mayOverrideLeadStatus } from "../../../shared/policy";
 import { T } from "../../app/copy";
@@ -11,49 +13,29 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { usageStep } from "../../app/usage";
-import { RecordPlaceholder, Button, ErrorText, FoldableSections, PageHeader, RecordLoadError } from "../../components/shared";
+import { RecordPlaceholder, ErrorText, FoldableSections, PageHeader, RecordLoadError } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
-import { PageEditActions } from "../../components/shared/page-edit";
+import { PageEditActions, RecordTitleInput } from "../../components/shared/page-edit";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { leadsApi } from "../../services/leads";
-import { CommunicationLog } from "../common/communications";
+import { CommunicationLog, followUpPerson } from "../common/communications";
+import { EmailButton, emailPermission } from "../common/email-draft";
 import { NotesCard } from "../notes/notes-card";
 import { useLeadCards } from "./lead-cards";
 import { LeadHistorySection } from "./lead-history";
+import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
+import { LeadGlance } from "./lead-glance";
 import { LeadProposalsSection } from "./lead-proposals";
-import { leadTitle } from "./lead-shared";
+import { leadEventTitle } from "./lead-shared";
 import { useLeadStatusChange } from "./lead-status-change";
 import "./leads.css";
 
-// The lead page, /leads/:id: the inquiry, who sent it and where it came from,
-// the lead's proposal, its notes, conversations and history. The lead's status
-// changes beside its name; once the lead has an event, a banner under the
-// header leads to it.
-
-// The lead's event, under the header: its name and status with Open event. A
-// Canceled event (the lead moved back, or was lost) only says so.
-function LeadEventBanner({ event }: { event: LeadEvent }) {
-  return (
-    <div className="lead-event-banner" role="note" aria-label="The lead's event">
-      {event.canceled ? (
-        <strong><T id="lead-detail.event-banner.canceled">Event canceled</T></strong>
-      ) : (
-        <span className="lead-event-banner-name">
-          <T id="lead-detail.event-banner.event" values={{ name: <strong>{event.name}</strong> }}>{"Event: {name}"}</T>
-          {" · "}
-          <StatusPill status={event.status} />
-        </span>
-      )}
-      <Button variant="outline" asChild>
-        <Link to={`/events/${event.id}`} data-usage="lead.open-event"><T id="lead-detail.event-banner.open">Open event</T></Link>
-      </Button>
-    </div>
-  );
-}
-
-// The page's code-default columns, for its grid and its placeholder.
-const leadColumns = { columns: [["inquiry", "proposal", "communication-log", "history"], ["contact", "source", "salesperson", "notes", "duplicates", "payload"]], weights: [2, 1] };
+// The lead page, /leads/:id, titled with the lead's Event Name: At a glance,
+// then Notes and Communication Log beside Details and Proposals, then the
+// folded History and Source payload. The lead's status changes beside its name;
+// once the lead has an event, the back link above the title leads to it.
+const { columns: leadColumns, heights } = leadPage;
 
 export function LeadDetail() {
   const { id = "" } = useParams();
@@ -63,12 +45,14 @@ export function LeadDetail() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusError, setStatusError] = useState("");
+  const [creating, setCreating] = useState(false);
   // Editing belongs to one lead: opening another leaves it.
   const [editingFor, setEditingFor] = useState(id);
   if (editingFor !== id) {
     setEditingFor(id);
     setEditing(false);
     setStatusError("");
+    setCreating(false);
   }
   const l = lead.data;
   const saved = (next: Lead) => lead.replace(next);
@@ -79,7 +63,9 @@ export function LeadDetail() {
   useEffect(() => {
     if (inquiryId) usageStep("lead.inquiry-opened", { kind: "lead", id: inquiryId });
   }, [inquiryId]);
-  const back = (
+  const back = l?.event && can("events.read") ? (
+    <TrailBackLink fixed usage="lead.open-event" to={`/events/${l.event.id}`}>← {l.event.name}</TrailBackLink>
+  ) : (
     <TrailBackLink to="/leads">
       <T id="lead-detail.lead-detail.all-leads">← All leads</T>
     </TrailBackLink>
@@ -92,6 +78,9 @@ export function LeadDetail() {
   // The address of a lead merged into another opens the lead that was kept.
   if (l.id !== id) return <Navigate to={`/leads/${l.id}`} replace />;
   const canEdit = can("leads.update");
+  // Email drafts to the lead's client, as Email on an event does.
+  const emails = can(emailPermission({ leadId: l.id }));
+  const draft = cards.draft;
   // Admin and the lead's salespeople set any status from any status; everyone
   // else sees the pill.
   const picksStatus = canEdit && Boolean(actor && mayOverrideLeadStatus(actor, [l.assignedSalespersonId, ...(l.salespeople ?? []).map((person) => person.id)]));
@@ -99,7 +88,7 @@ export function LeadDetail() {
     if (cards.edit.dirty && !(await discardChanges())) return;
     setEditing(false);
   };
-  // A failed save shows on the Inquiry card and keeps Edit open.
+  // A failed save shows under the header and keeps Edit open.
   const saveEditing = async () => {
     setSaving(true);
     try {
@@ -107,12 +96,14 @@ export function LeadDetail() {
       setEditing(false);
       return true;
     } catch {
-      // The card shows why.
+      // The line under the header says why.
       return false;
     } finally {
       setSaving(false);
     }
   };
+  // At a glance and the Proposals card open the same dialog.
+  const createProposal = (variant?: "outline") => can("proposals.write") ? <CreateProposalButton variant={variant} onClick={() => setCreating(true)} /> : null;
   const statusBand = (
     <div className="record-summary"><div>
       <div className="record-heading-meta">
@@ -134,47 +125,54 @@ export function LeadDetail() {
     <>
       {back}
       <div className="record-heading record-page-heading" data-editing={editing || undefined}>
-        <PageHeader pageKey="leads.detail" title={leadTitle(l)} titleAside={statusBand}
+        <PageHeader pageKey="leads.detail" title={draft ? <RecordTitleInput label="Event Name" value={draft.eventName} onChange={(value) => cards.set("eventName", value)} data-edit-field="eventName" /> : leadEventTitle(l)} titleAside={statusBand}
           eyebrowAside={editing && <T id="lead-detail.lead-detail.editing">{" · Editing"}</T>}>
           {/* The record header rule: one Edit for the page; Cancel and Save changes take its place while editing. */}
           <RecordHeaderActions
             edit={canEdit && <LayoutItem id="leads.detail.edit" name="Edit">
               <PageEditActions edit={{ editing, dirty: cards.edit.dirty, saving, start: () => setEditing(true), cancel: cancelEditing, submit: saveEditing }} />
             </LayoutItem>}
+            email={emails && !editing && <EmailButton leadId={l.id} />}
           />
         </PageHeader>
       </div>
-      {l.event && <LeadEventBanner event={l.event} />}
+      <ErrorText message={cards.error} />
+      {l.assignedElsewhere && (
+        <p role="note" className="demo-callout">
+          <TriangleAlert size={14} aria-hidden /> {assignedElsewhereMessage}
+        </p>
+      )}
       <RecordPageLayout pageKey="leads.detail">
         <PageGrid
           pageKey="leads.detail"
           columns={leadColumns}
           record={{ source: "leads", id: l.id, row: l as unknown as Record<string, unknown> }}
         >
-          <Block id="inquiry" name="Inquiry" h={8}><FoldableSections defaultOpen>{cards.inquiry}</FoldableSections></Block>
-          {can("proposals.read") && (
-            <Block id="proposal" name="Proposal" h={6}>
-              <FoldableSections defaultOpen><LeadProposalsSection lead={l} onLeadChanged={lead.reload} /></FoldableSections>
-            </Block>
-          )}
+          <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}>
+            {cards.glanceInputs ?? <LeadGlance lead={l} createProposal={createProposal("outline")} onAssign={cards.assign} assigning={cards.assigning} />}
+          </Block>
+          {/* The lead's own notes, which stay with it once it has an event. */}
+          <Block id="notes" name="Notes" h={heights.notes}><FoldableSections defaultOpen><NotesCard place={{ kind: "lead", key: l.id }} /></FoldableSections></Block>
           {/* Its clients.read gate: without it the block isn't rendered. */}
           {can("clients.read") && (
-            <Block id="communication-log" name="Communication log" h={6}>
-              <FoldableSections defaultOpen><CommunicationLog target={{ leadId: l.id }} /></FoldableSections>
+            <Block id="communication-log" name="Communication Log" h={heights["communication-log"]}>
+              <FoldableSections defaultOpen><CommunicationLog target={{ leadId: l.id }} salesperson={followUpPerson(l)} /></FoldableSections>
             </Block>
           )}
-          <Block id="history" name="History" h={2}>
+          <Block id="details" name="Details" h={heights.details}><FoldableSections defaultOpen>{cards.details}</FoldableSections></Block>
+          {can("proposals.read") && (
+            <Block id="proposal" name="Proposals" h={heights.proposal}>
+              <FoldableSections defaultOpen><LeadProposalsSection lead={l} createProposal={createProposal()} onLeadChanged={lead.reload} /></FoldableSections>
+            </Block>
+          )}
+          {cards.duplicates && <Block id="duplicates" name="Possible duplicates" h={heights.duplicates}><FoldableSections defaultOpen>{cards.duplicates}</FoldableSections></Block>}
+          <Block id="history" name="History" h={heights.history}>
             <FoldableSections defaultOpen={false}><LeadHistorySection leadId={l.id} version={`${l.updatedAt}:${l.status}`} /></FoldableSections>
           </Block>
-          <Block id="contact" name="Contact" h={6}><FoldableSections defaultOpen>{cards.contact}</FoldableSections></Block>
-          <Block id="source" name="Source" h={6}><FoldableSections defaultOpen>{cards.source}</FoldableSections></Block>
-          <Block id="salesperson" name="Salesperson" h={4}><FoldableSections defaultOpen>{cards.assignment}</FoldableSections></Block>
-          {/* The lead's own notes, which stay with it once it has an event. */}
-          <Block id="notes" name="Notes" h={4}><FoldableSections defaultOpen><NotesCard place={{ kind: "lead", key: l.id }} /></FoldableSections></Block>
-          {cards.duplicates && <Block id="duplicates" name="Possible duplicates" h={6}><FoldableSections defaultOpen>{cards.duplicates}</FoldableSections></Block>}
-          {cards.payload && <Block id="payload" name="Source payload" h={2}><FoldableSections defaultOpen={false}>{cards.payload}</FoldableSections></Block>}
+          {cards.payload && <Block id="payload" name="Source payload" h={heights.payload}><FoldableSections defaultOpen={false}>{cards.payload}</FoldableSections></Block>}
         </PageGrid>
       </RecordPageLayout>
+      {creating && <CreateProposalDialog leadId={l.id} title={l.eventName?.trim() || l.name} onClose={() => setCreating(false)} />}
     </>
   );
 }

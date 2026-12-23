@@ -67,7 +67,7 @@ describe("live-edit key manifest", () => {
     // The lead's cards are the lead page's blocks; Operations has none.
     expect(manifest.layout["events.operations"].blocks.filter((id) => id.startsWith("lead"))).toEqual([]);
     expect(manifest.layout["leads.detail"].blocks).toEqual([
-      "communication-log", "contact", "duplicates", "history", "inquiry", "notes", "payload", "proposal", "salesperson", "source",
+      "at-a-glance", "communication-log", "details", "duplicates", "history", "notes", "payload", "proposal",
     ]);
   });
 

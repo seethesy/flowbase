@@ -12,6 +12,9 @@ type TimeProps = Omit<ComponentProps<"input">, "type" | "value" | "onChange" | "
   // One compact group (narrower boxes, a small × inside the group to
   // clear it, shown whenever the time has a value, even a required one).
   compact?: boolean;
+  // Minutes between the suggested times, for a field with a step of its own;
+  // the business's interval otherwise.
+  interval?: number;
 };
 
 const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
@@ -49,12 +52,13 @@ function emit(onChange: TimeProps["onChange"], value: string) {
 // all three. The parent still receives the stored HH:mm value; a time with a
 // missing or wrong part keeps its last good value, says what is missing and
 // blocks Save (focusInvalidTime). An empty time shows "--" and clears it.
-export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label": label = "Time", disabled, required, className, id, compact = false }: TimeProps) {
+export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label": label = "Time", disabled, required, className, id, compact = false, interval: step }: TimeProps) {
   const [parts, setParts] = useState<TimeParts>(() => splitTime(value));
   const [checked, setChecked] = useState(false);
   const within = useRef(false);
   const root = useRef<HTMLSpanElement>(null);
-  const interval = useBusinessSettings().defaults.timeIntervalMinutes;
+  const businessInterval = useBusinessSettings().defaults.timeIntervalMinutes;
+  const interval = step ?? businessInterval;
   const minutes = useMemo(() => minuteSuggestions(interval), [interval]);
   const listId = useId();
   // A new value from outside (a reset, another field's change) shows unless

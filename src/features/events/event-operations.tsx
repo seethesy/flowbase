@@ -10,7 +10,7 @@ import { eventStaffApi } from "../../services/event-staff";
 import { useResource } from "../../app/useResource";
 import { Section, FoldableSections, LoadingSkeleton, ErrorText } from "../../components/shared";
 import { Attachments } from "../common/attachments";
-import { CommunicationLog } from "../common/communications";
+import { CommunicationLog, followUpPerson } from "../common/communications";
 import { EventInventoryCard, type InventoryCard } from "./event-planning";
 import { EventTruckSection } from "./event-trucks";
 import { EventCloseoutSection } from "./event-closeout";
@@ -123,7 +123,7 @@ export function EventOperationsPage() {
     has("closeout") && { id: "closeout", name: "Closeout", section: "closeout", open: false, body: <EventCloseoutSection key={`closeout:${e.id}`} event={e} /> },
     has("files") && { id: "files", name: "Files", section: "files", open: false, body: <Attachments key="files" recordType="event" recordId={e.id} title="Event files" /> },
     // Its clients.read gate stays: without it the block isn't rendered.
-    has("details") && permissions.can("clients.read") && { id: "communication-log", name: "Communication log", section: "communication_log", open: false, body: <CommunicationLog target={{ eventId: e.id }} /> },
+    has("details") && permissions.can("clients.read") && { id: "communication-log", name: "Communication Log", section: "communication_log", open: false, body: <CommunicationLog target={{ eventId: e.id }} salesperson={followUpPerson(e)} /> },
     // A status change reloads the status history too.
     has("history") && { id: "history", name: "History", section: "history", open: false, body: <EventHistorySection key={`history:${e.id}`} eventId={e.id} version={`${e.updatedAt}:${e.status}`} /> },
   ]);

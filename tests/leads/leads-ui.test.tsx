@@ -1,14 +1,15 @@
 import { TestAuth } from "../auth-provider";
 import { choose } from "../dropdown-helpers";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LeadInbox } from "../../src/features/leads/leads";
 import { SalesPipeline } from "../../src/features/sales/sales-pipeline";
 import { CommunicationLog } from "../../src/features/common/communications";
 import { NewLeadForm } from "../../src/features/leads/lead-entry";
+import type { Communication } from "../../shared/communications";
 import type { Lead } from "../../shared/leads";
 import { currentToast, dismissToast, ToastHost } from "../../src/components/shared/toast";
 
@@ -285,58 +286,117 @@ it("moving several selected leads to Closing says how many events were made, and
   dismissToast();
 });
 
-it("logs a conversation with a follow-up date on a lead", async () => {
-  const posts: unknown[] = [];
-  const entry = {
+describe("the Communication Log card", () => {
+  const leadId = "d0000000-0000-4000-8000-000000000001";
+  const taskId = "e0000000-0000-4000-8000-000000000002";
+  const sam = { id: "b0000000-0000-4000-8000-000000000007", name: "Sam Rivera" };
+  const logEntry = (overrides: Partial<Communication> = {}): Communication => ({
     id: "e0000000-0000-4000-8000-000000000001",
-    leadId: "d0000000-0000-4000-8000-000000000001",
+    leadId,
     clientId: null,
     eventId: null,
+    fromLead: false,
     kind: "call",
-    occurredAt: now,
+    occurredAt: "2030-06-13T19:30:00.000Z",
     summary: "Wants a tasting.",
     loggedById: null,
-    loggedByName: "Admin",
+    loggedByName: "Priya",
     followUpDate: "2030-06-14",
-    followUpTaskId: "e0000000-0000-4000-8000-000000000002",
+    followUpTaskId: taskId,
     followUpOpen: true,
+    followUp: { state: "due", taskId, dueAt: "2030-06-14T19:30:00.000Z", dueHasTime: true, people: [sam.name] },
     createdAt: now,
-  };
-  let logged = false;
-  mockApi({
-    "GET /api/communications": () => Response.json(logged ? [entry] : []),
-    "POST /api/communications": (init) => {
-      posts.push(JSON.parse(String(init?.body)));
-      logged = true;
-      return Response.json(entry, { status: 201 });
-    },
+    ...overrides,
   });
-  const user = userEvent.setup();
-  mount(<CommunicationLog target={{ leadId: entry.leadId }} />);
-  expect(await screen.findByText("Nothing logged yet.")).toBeInTheDocument();
-  // The form stays folded until "Log a conversation" opens it.
-  expect(screen.queryByLabelText("Summary *")).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Log a conversation" }));
-  await user.click(screen.getByRole("button", { name: "Log conversation" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Enter a summary.");
-  await user.type(screen.getByLabelText("Summary *"), "Wants a tasting.");
-  fireEvent.change(screen.getByLabelText("Next follow-up"), {
-    target: { value: "2030-06-14" },
+  // 3:33 PM in New York on Thursday, June 13, 2030.
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-06-13T19:33:00Z") }));
+  afterEach(() => vi.useRealTimers());
+  const time = (part: string) => screen.getByRole("combobox", { name: `Follow-up time ${part}` });
+
+  it("starts on a call with a follow-up tomorrow at the current time to the quarter hour, and logs it", async () => {
+    const posts: unknown[] = [];
+    const logged: Communication[] = [];
+    mockApi({
+      "GET /api/communications": () => Response.json(logged),
+      "POST /api/communications": (init) => {
+        posts.push(JSON.parse(String(init?.body)));
+        logged.unshift(logEntry());
+        return Response.json(logEntry(), { status: 201 });
+      },
+    });
+    const user = userEvent.setup();
+    mount(<CommunicationLog target={{ leadId }} salesperson={sam} />);
+    expect(await screen.findByText("Nothing logged yet.")).toBeInTheDocument();
+    expect(screen.getAllByRole("radio").map((option) => option.textContent)).toEqual(["Call", "Email", "Text", "Meeting", "Note"]);
+    expect(screen.getByRole("radio", { name: "Call" })).toBeChecked();
+    expect(screen.getByLabelText("Next Follow-Up")).toHaveValue("2030-06-14");
+    expect([time("hour"), time("minute")].map((box) => (box as HTMLInputElement).value)).toEqual(["3", "30"]);
+    expect(screen.getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Sam Rivera gets a follow-up task due Fri, Jun 14, 2030 at 3:30 PM.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Log Conversation" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter a summary.");
+    await user.click(screen.getByRole("radio", { name: "Email" }));
+    await user.type(screen.getByLabelText("Summary"), "Wants a tasting.");
+    // Any minute can be typed.
+    await user.clear(time("minute"));
+    await user.type(time("minute"), "40");
+    expect(screen.getByText(/due Fri, Jun 14, 2030 at 3:40 PM/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Log Conversation" }));
+
+    expect(await screen.findByText("Wants a tasting.", { selector: "li p" })).toBeInTheDocument();
+    expect(posts).toEqual([{ leadId, kind: "email", summary: "Wants a tasting.", followUpDate: "2030-06-14", followUpTime: "15:40" }]);
+    // The form is back at its starting values.
+    expect(screen.getByLabelText("Summary")).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "Call" })).toBeChecked();
+    await waitFor(() => expect(time("minute")).toHaveValue("30"));
   });
-  await user.click(screen.getByRole("button", { name: "Log conversation" }));
-  expect(await screen.findByText("Wants a tasting.")).toBeInTheDocument();
-  expect(screen.getByText(/Follow-up Jun 14, 2030/)).toBeInTheDocument();
-  expect(screen.getByText(/Admin/)).toBeInTheDocument();
-  // Saved, the form folds away again.
-  expect(screen.queryByLabelText("Summary *")).not.toBeInTheDocument();
-  expect(posts).toEqual([
-    {
-      leadId: entry.leadId,
-      kind: "call",
-      summary: "Wants a tasting.",
-      followUpDate: "2030-06-14",
-    },
-  ]);
+
+  it("logs with no follow-up once the date is cleared, and says so first", async () => {
+    const posts: unknown[] = [];
+    mockApi({
+      "GET /api/communications": () => Response.json([]),
+      "POST /api/communications": (init) => {
+        posts.push(JSON.parse(String(init?.body)));
+        return Response.json(logEntry({ followUpDate: null, followUpTaskId: null, followUpOpen: false, followUp: null }), { status: 201 });
+      },
+    });
+    const user = userEvent.setup();
+    mount(<CommunicationLog target={{ leadId }} salesperson={null} />);
+    // Nobody owns the record: the person logging gets the task.
+    expect(await screen.findByText(/^You get a follow-up task due/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "No Follow-Up" }));
+    expect(screen.getByText("No follow-up task will be made.")).toBeInTheDocument();
+    expect(time("hour")).toBeDisabled();
+    await user.type(screen.getByLabelText("Summary"), "Left a message.");
+    await user.click(screen.getByRole("button", { name: "Log Conversation" }));
+    await waitFor(() => expect(posts).toEqual([{ leadId, kind: "call", summary: "Left a message.", followUpDate: null }]));
+    await waitFor(() => expect(screen.getByLabelText("Next Follow-Up")).toHaveValue("2030-06-14"));
+  });
+
+  it("shows each entry's follow-up as due, overdue or done", async () => {
+    const entry = (n: number, summary: string, followUp: Communication["followUp"]) =>
+      logEntry({ id: `e0000000-0000-4000-8000-00000000010${n}`, summary, followUp });
+    mockApi({
+      "GET /api/communications": () => Response.json([
+        entry(1, "Due one", { state: "due", taskId, dueAt: "2030-06-14T19:30:00.000Z", dueHasTime: true, people: [sam.name] }),
+        entry(2, "Late one", { state: "due", taskId, dueAt: "2030-06-13T19:30:00.000Z", dueHasTime: true, people: [sam.name] }),
+        entry(3, "Done one", { state: "done", taskId, doneAt: "2030-06-12T19:30:00.000Z", doneBy: "Priya" }),
+        entry(4, "Plain one", null),
+      ]),
+    });
+    mount(<CommunicationLog target={{ leadId }} salesperson={sam} />);
+    const row = async (summary: string) => within((await screen.findByText(summary)).closest("li")!);
+    const due = await row("Due one");
+    expect(due.getByText(/Fri, Jun 14, 2030 · 3:30 PM · Sam Rivera/)).toHaveTextContent("Follow-Up Due");
+    expect(due.queryByText("Overdue")).not.toBeInTheDocument();
+    expect(due.getByRole("link", { name: "View Task" })).toHaveAttribute("href", expect.stringContaining(`/tasks/${taskId}`));
+    expect((await row("Late one")).getByText("Overdue")).toBeInTheDocument();
+    const done = await row("Done one");
+    expect(done.getByText(/Wed, Jun 12, 2030 · Priya/)).toHaveTextContent("Follow-Up Done");
+    expect(done.queryByText("Overdue")).not.toBeInTheDocument();
+    expect((await row("Plain one")).queryByText(/Follow-Up/)).not.toBeInTheDocument();
+  });
 });
 
 it("saves a manual lead from the quick-entry form", async () => {

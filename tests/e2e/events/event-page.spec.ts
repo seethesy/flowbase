@@ -136,7 +136,7 @@ test("an event made from a lead shows a Lead card with Open lead, and none of th
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
 });
 
-test("the lead's proposal shows read-only on the event, and Open proposal opens it from the lead", async ({ page }) => {
+test("the lead's proposal shows read-only on the event, and its row opens it", async ({ page }) => {
   const proposalId = "f0000000-0000-4000-8000-000000000899";
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
@@ -149,8 +149,9 @@ test("the lead's proposal shows read-only on the event, and Open proposal opens 
   await expect(proposals.locator(".proposal-row .status-pill:not(.proposal-active)")).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
   await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
-  await proposals.getByRole("link", { name: "Open proposal" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}/edit`));
+  await expect(proposals.getByRole("link", { name: "Open proposal" })).toHaveCount(0);
+  await proposals.getByRole("button", { name: "Gala proposal" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
 });
 
 test("an event made without a lead has no Lead card and no Proposals card, and offers the same four statuses", async ({ page }) => {
@@ -191,7 +192,7 @@ test("picking Confirmed on a Pending event moves it, and its lead to Closed", as
   await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
-  await expect(page.getByRole("note", { name: "The lead's event" }).locator(".status-pill")).toHaveText("Confirmed");
+  await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
 test("a Canceled event with a lead says why, with Open lead, and its status can be set back", async ({ page }) => {
@@ -209,7 +210,8 @@ test("a Canceled event with a lead says why, with Open lead, and its status can 
   await page.goto(`/#/events/${fallGala().id}`);
   await note.getByRole("link", { name: "Open lead" }).click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
-  await expect(page.getByRole("note", { name: "The lead's event" })).toContainText("Event canceled");
+  // The lead leads back to its event, canceled or not.
+  await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
 test("an event page with a saved layout that placed the old Contact card still opens, without that card", async ({ page }) => {

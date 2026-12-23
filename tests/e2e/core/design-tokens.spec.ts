@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { leadIdOf, seedRecords } from "../database";
+import { proposalsCard } from "../create-proposal";
 
 // As the seeded Admin: an unstyled card has the hairline border, the
 // 10 px corners and the card shadow on Dashboard, a lead's page and Settings,
@@ -29,9 +30,9 @@ test("cards have the hairline, corners and shadow; a card's main action is fille
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
   await expectCard(page, "dashboard");
 
-  // A lead with no proposal yet: New proposal is its Proposal card's main action.
+  // A lead with no proposal yet: Create Proposal is its Proposals card's main action.
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  const newProposal = page.getByRole("button", { name: "New proposal" });
+  const newProposal = proposalsCard(page).getByRole("button", { name: "Create Proposal" });
   await expect(newProposal).toBeVisible();
   await expectCard(page, "lead");
   expect(await newProposal.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe("rgb(50, 116, 89)");

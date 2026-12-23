@@ -72,6 +72,8 @@ import {
   proposalUploadTicketSchema,
   proposalEditLockSchema,
   proposalDeleteResultSchema,
+  proposalCopyChoicesSchema,
+  proposalImportTicketSchema,
 } from "../../shared/proposals";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
 import { importLeadResultSchema } from "../../shared/import-file-match";
@@ -442,6 +444,10 @@ export function responseSchema(
     if (id === "template" && !action) return proposalTemplateStatusSchema;
     // The whole catalog, for the bulk import's reviews.
     if (id === "catalog" && !action) return proposalCatalogSchema;
+    // The Create Proposal dialog.
+    if (id === "templates" && !action) return proposalTemplateChoiceSchema.array();
+    if (id === "copy-choices" && !action) return proposalCopyChoicesSchema;
+    if (id === "imports" && !action) return proposalImportTicketSchema;
     if (id === "event") {
       const tail = path.split("/");
       if (tail.includes("contracts")) return contractSchema.array();

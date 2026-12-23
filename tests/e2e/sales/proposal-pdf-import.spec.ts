@@ -8,6 +8,7 @@ import { PDF_TYPE } from "../../../shared/proposals";
 import type { StructuredDocument } from "../../../shared/structured-document";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
+import { choose } from "../dropdown";
 import { syntheticScanPdf } from "../../fixtures/documents/synthetic-documents";
 import { pdfProposal } from "../../fixtures/proposals/synthetic-pdf-proposal";
 import { startEditing } from "../live-edit";
@@ -74,9 +75,8 @@ test("Edit on an imported PDF opens the proposal editor, and saving keeps the PD
   expect(saved.catering.menuItems.map((item) => item.name)).toEqual(["Mini crab cakes", "Mock spring rolls (vegan)", "Pretend herb chicken"]);
   expect(saved.customSections.map((section) => section.title)).toEqual(["Imported Content"]);
 
-  // The imported PDF is still listed, and opens: History on the proposal's row.
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await page.getByRole("button", { name: "History of Gala proposal" }).click();
+  // The imported PDF is still listed, and opens: More › History.
+  await choose(page.locator('[data-page-header="proposals.detail"]').getByRole("combobox", { name: "More" }), { label: "History" });
   const list = page.getByRole("dialog", { name: "History of Gala proposal" }).getByRole("list", { name: "Versions" });
   await expect(list).toContainText("Version 2 (current)");
   const imported = list.getByRole("link", { name: "Gala signed.pdf" });

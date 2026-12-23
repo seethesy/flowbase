@@ -6,12 +6,11 @@
   display: grid;
   gap: 8px;
 }
-/* A row wraps its pills, amount and actions onto a second line
-   rather than running past the card's edge. */
+/* What the proposal is on the left, wrapping; its Budget and trash can stay
+   together on the right of the same row. */
 .proposal-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px 12px;
   padding: 10px 12px;
   border: 1px solid var(--border);
@@ -19,12 +18,21 @@
 }
 .proposal-row-title {
   display: grid;
-  flex: 1 1 180px;
+  flex: 1 1 0;
+  gap: 4px;
+  justify-items: start;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .proposal-row-title small {
   color: var(--muted);
+}
+.proposal-row-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
 }
 .event-proposal-plan { margin-top: 18px; padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
 .proposal-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -61,7 +69,7 @@
 .proposal-row--openable { cursor: pointer; }
 .proposal-row-open { padding: 0; text-align: left; }
 
-/* A priced proposal's total, beside its status. */
+/* Its total. */
 .proposal-row-total {
   font-weight: 600;
   font-variant-numeric: tabular-nums;

@@ -1,44 +1,114 @@
-import { Dropdown } from "../../components/ui/Dropdown";
-import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
-import { useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { CalendarClock, CircleCheck, Mail, MessageSquare, Phone, StickyNote, Users, X } from "lucide-react";
 import {
   communicationKindLabels,
-  communicationKindSchema,
+  communicationKinds,
+  followUpInterval,
+  followUpOverdue,
+  followUpStart,
+  type Communication,
   type CommunicationKind,
 } from "../../../shared/communications";
+import {
+  formatBusinessDateTime,
+  formatBusinessInstant,
+  formatBusinessTime,
+  formatBusinessWeekdayDate,
+  isBusinessTime,
+} from "../../../shared/time";
 import { communicationsApi, type CommunicationTarget } from "../../services/communications";
 import { LoadMore, usePagedList } from "../../app/paging";
-import { Button, FormField, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
-import { T, LabelT } from "../../app/copy";
-import "../leads/leads.css";
+import { usePermissions } from "../../app/permissions";
+import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
+import { TimeInput } from "../../components/shared/time-input";
+import { SegmentedControl } from "../../components/ui/segmented-control";
+import { T, LabelT, useCopy } from "../../app/copy";
+import "./communications.css";
 
-const when = formatBusinessDateTime;
-const day = formatBusinessDate;
+const kindIcons = { call: Phone, email: Mail, text: MessageSquare, meeting: Users, note: StickyNote } as const;
 
-// The communication log of a lead, client or event: newest first with
-// who logged each entry (an event's log also lists its lead's entries, each
-// marked "On lead"), and a form to log a call, email, text, meeting or note. A
-// next follow-up date creates a task for the salesperson. The form
-// stays folded behind "Log a conversation" until it is wanted, and folds again
-// once the entry is saved.
-export function CommunicationLog({ target }: { target: CommunicationTarget }) {
+// The salesperson a record's follow-ups go to.
+export type FollowUpPerson = { id: string; name: string };
+
+// The lead salesperson of a lead, client or event, or null when it has none.
+export const followUpPerson = (record: {
+  assignedSalespersonId: string | null;
+  salespeople?: FollowUpPerson[];
+}): FollowUpPerson | null =>
+  record.assignedSalespersonId === null
+    ? null
+    : (record.salespeople?.find((person) => person.id === record.assignedSalespersonId) ??
+      { id: record.assignedSalespersonId, name: "" });
+
+// The current time, kept to the half minute: the form's starting time and the
+// overdue marks follow the clock while the page stays open.
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+// The communication log of a lead, client or event: a form to log a call,
+// email, text, meeting or note, always open for whoever may log, and under it
+// the entries newest first (an event's log also lists its lead's entries, each
+// marked "On lead"). A next follow-up makes a task for `salesperson`, or for the
+// person logging when the record has none.
+export function CommunicationLog({ target, salesperson }: { target: CommunicationTarget; salesperson: FollowUpPerson | null }) {
   const key = Object.entries(target)[0];
+  const { can } = usePermissions();
+  const now = useClock();
   const entries = usePagedList(["communications", ...key], (cursor) =>
     communicationsApi.list(target, cursor),
   );
-  const [open, setOpen] = useState(false);
+  return (
+    <Section title={<T id="communications.communication-log.communication-log">Communication Log</T>}>
+      {can("clients.write") && <LogForm target={target} salesperson={salesperson} now={now} onLogged={() => entries.reload()} />}
+      {entries.error ? (
+        <ErrorText message={entries.error} />
+      ) : !entries.data ? (
+        <LoadingSkeleton />
+      ) : entries.data.length === 0 ? (
+        <p className="muted communication-log-empty"><T id="communications.communication-log.nothing-logged-yet">Nothing logged yet.</T></p>
+      ) : (
+        <>
+          <ul className="communication-log">
+            {entries.data.map((entry) => <LogEntry key={entry.id} entry={entry} now={now} />)}
+          </ul>
+          <LoadMore list={entries} label={<T id="communications.communication-log.load-more-entries">Load more entries</T>} />
+        </>
+      )}
+    </Section>
+  );
+}
+
+function LogForm({ target, salesperson, now, onLogged }: {
+  target: CommunicationTarget;
+  salesperson: FollowUpPerson | null;
+  now: Date;
+  onLogged: () => void;
+}) {
+  const { actor } = usePermissions();
+  const dateId = useId();
   const [kind, setKind] = useState<CommunicationKind>("call");
   const [summary, setSummary] = useState("");
-  const [followUp, setFollowUp] = useState("");
+  // Null while untouched, so it keeps following the clock.
+  const [chosen, setChosen] = useState<{ date: string; time: string } | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const close = () => {
-    setOpen(false);
-    setError("");
-  };
+  const formName = useCopy("communications.communication-log.form", "Log Conversation");
+  const kindName = useCopy("communications.communication-log.kind", "Kind");
+  const summaryName = useCopy("communications.communication-log.summary-field", "Summary");
+  const summaryHint = useCopy("communications.communication-log.summary-hint", "What was said?");
+  const timeName = useCopy("communications.communication-log.time-field", "Follow-up time");
+  const clearName = useCopy("communications.communication-log.no-follow-up", "No Follow-Up");
+  const { date, time } = chosen ?? followUpStart(now);
   const submit = async () => {
     if (!summary.trim()) return setError("Enter a summary.");
+    if (date && !time) return setError("Choose a time for the follow-up.");
     setSaving(true);
     setError("");
     try {
@@ -46,114 +116,121 @@ export function CommunicationLog({ target }: { target: CommunicationTarget }) {
         ...target,
         kind,
         summary,
-        followUpDate: followUp || null,
+        followUpDate: date || null,
+        ...(date && { followUpTime: time }),
       });
       setSummary("");
-      setFollowUp("");
+      setChosen(null);
       setKind("call");
-      setOpen(false);
-      entries.reload();
+      onLogged();
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setSaving(false);
     }
   };
+  const mine = salesperson === null || salesperson.id === actor?.userId;
+  const due = `${formatBusinessWeekdayDate(date)} at ${formatBusinessTime(time)}`;
   return (
-    <Section title={<T id="communications.communication-log.communication-log">Communication log</T>}
-      action={open ? undefined : (
-        <Button variant="outline" onClick={() => setOpen(true)}>
-          <T id="communications.communication-log.log-a-conversation">Log a conversation</T>
+    <form
+      className="communication-form"
+      aria-label={formName}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <ErrorText message={error} />
+      <div className="communication-form-kinds">
+        <SegmentedControl label={kindName} value={kind} onChange={setKind}
+          options={communicationKinds.map((value) => {
+            const Icon = kindIcons[value];
+            return { value, label: communicationKindLabels[value], icon: <Icon size={14} /> };
+          })} />
+      </div>
+      <textarea rows={3} aria-label={summaryName} placeholder={summaryHint} value={summary}
+        onChange={(e) => setSummary(e.target.value)} />
+      <div className="communication-form-row">
+        <div className="communication-form-when">
+          <div className="communication-form-field">
+            <div className="communication-form-label">
+              <label className="field-label" htmlFor={dateId}><T id="communications.communication-log.next-follow-up">Next Follow-Up</T></label>
+              {date && <Button variant="ghost" size="icon" type="button" aria-label={clearName} title={clearName}
+                onClick={() => setChosen({ date: "", time })}>
+                <X size={14} aria-hidden />
+              </Button>}
+            </div>
+            <input id={dateId} type="date" value={date} onChange={(e) => setChosen({ date: e.target.value, time })} />
+          </div>
+          <div className="communication-form-field">
+            <div className="communication-form-label">
+              <span className="field-label" aria-hidden="true"><T id="communications.communication-log.time">Time</T></span>
+            </div>
+            {/* Without a date the time is off, and an unfinished one is dropped. */}
+            <TimeInput key={date ? "on" : "off"} required aria-label={timeName} interval={followUpInterval} disabled={!date} value={time}
+              onChange={(e) => setChosen({ date, time: e.target.value })} />
+          </div>
+        </div>
+        <Button type="submit" disabled={saving}>
+          <T id="communications.communication-log.log-conversation">Log Conversation</T>
         </Button>
-      )}>
-      {open && <form
-        className="communication-log-form"
-        aria-label="Log a conversation"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <ErrorText message={error} />
-        <div className="form-grid">
-          <FormField label={<T id="communications.communication-log.type">Type</T>}>
-            <Dropdown
-              value={kind}
-              onChange={(e) => setKind(e.target.value as CommunicationKind)}
-            >
-              {communicationKindSchema.options.map((option) => (
-                <option key={option} value={option}>
-                  {communicationKindLabels[option]}
-                </option>
-              ))}
-            </Dropdown>
-          </FormField>
-          <FormField label={<T id="communications.communication-log.next-follow-up">Next follow-up</T>}>
-            <input
-              type="date"
-              value={followUp}
-              onChange={(e) => setFollowUp(e.target.value)}
-            />
-          </FormField>
-        </div>
-        <FormField label={<T id="communications.communication-log.summary">Summary *</T>}>
-          <textarea
-            rows={3}
-            autoFocus
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-          />
-        </FormField>
-        <div className="form-actions">
-          <Button type="button" variant="outline" onClick={close}>
-            <T id="communications.communication-log.cancel">Cancel</T>
-          </Button>
-          <Button type="submit" disabled={saving}>
-            <T id="communications.communication-log.log-conversation">Log conversation</T>
-          </Button>
-        </div>
-      </form>}
-      {entries.error ? (
-        <ErrorText message={entries.error} />
-      ) : !entries.data ? (
-        <LoadingSkeleton />
-      ) : entries.data.length === 0 ? (
-        <p className="muted"><T id="communications.communication-log.nothing-logged-yet">Nothing logged yet.</T></p>
-      ) : (
-        <>
-          <ul className="communication-log">
-            {entries.data.map((entry) => (
-              <li key={entry.id}>
-                <p>
-                  <strong><LabelT id="labels.communication-kind" value={entry.kind}>{communicationKindLabels[entry.kind]}</LabelT></strong>{" "}
-                  <small>
-                    {when(entry.occurredAt)}
-                    {entry.loggedByName ? ` · ${entry.loggedByName}` : ""}
-                  </small>
-                  {/* On an event's log: an entry logged on the event's lead. */}
-                  {entry.fromLead && <>{" "}<span className="badge neutral"><T id="communications.communication-log.on-lead">On lead</T></span></>}
-                </p>
-                <p>{entry.summary}</p>
-                {entry.followUpDate && (
-                  <p>
-                    <small>
-                      {entry.followUpOpen ? <T id="communications.communication-log.follow-up-open" values={{ day: day(entry.followUpDate) }}>{"Follow-up {day} · open"}</T> : <T id="communications.communication-log.follow-up-done" values={{ day: day(entry.followUpDate) }}>{"Follow-up {day} · done"}</T>}
-                      {entry.followUpTaskId && entry.followUpOpen && (
-                        <>
-                          {" · "}
-                          <Link to={`/tasks/${entry.followUpTaskId}`}><T id="communications.communication-log.view-task">View task</T></Link>
-                        </>
-                      )}
-                    </small>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-          <LoadMore list={entries} label={<T id="communications.communication-log.load-more-entries">Load more entries</T>} />
-        </>
-      )}
-    </Section>
+      </div>
+      <p className="communication-form-outcome" aria-live="polite">
+        {!date || !time ? <T id="communications.communication-log.outcome.none">No follow-up task will be made.</T>
+          : !isBusinessTime(date, time) ? <T id="communications.communication-log.outcome.skipped">The clocks skip that time on that day. Choose another time.</T>
+          : mine ? <T id="communications.communication-log.outcome.you" values={{ due }}>{"You get a follow-up task due {due}."}</T>
+          : salesperson.name ? <T id="communications.communication-log.outcome.person" values={{ name: salesperson.name, due }}>{"{name} gets a follow-up task due {due}."}</T>
+          : <T id="communications.communication-log.outcome.salesperson" values={{ due }}>{"The salesperson gets a follow-up task due {due}."}</T>}
+      </p>
+    </form>
+  );
+}
+
+function LogEntry({ entry, now }: { entry: Communication; now: Date }) {
+  const Icon = kindIcons[entry.kind];
+  return (
+    <li>
+      <span className="communication-log-icon" data-kind={entry.kind} aria-hidden="true"><Icon size={15} /></span>
+      <div className="communication-log-entry">
+        <p className="communication-log-head">
+          <strong><LabelT id="labels.communication-kind" value={entry.kind}>{communicationKindLabels[entry.kind]}</LabelT></strong>
+          <small>
+            {formatBusinessDateTime(entry.occurredAt)}
+            {entry.loggedByName ? ` · ${entry.loggedByName}` : ""}
+          </small>
+          {/* On an event's log: an entry logged on the event's lead. */}
+          {entry.fromLead && <span className="badge neutral"><T id="communications.communication-log.on-lead">On lead</T></span>}
+        </p>
+        <p className="communication-log-summary">{entry.summary}</p>
+        <FollowUpLine entry={entry} now={now} />
+      </div>
+    </li>
+  );
+}
+
+// The entry's follow-up as its task stands: due (or overdue) with who has it, or
+// done with who finished it.
+function FollowUpLine({ entry, now }: { entry: Communication; now: Date }) {
+  const { followUp } = entry;
+  if (!followUp) return null;
+  const overdue = followUpOverdue(followUp, now);
+  const facts = (...parts: ReactNode[]) => parts.filter(Boolean).join(" · ");
+  return (
+    <div className="communication-follow-up" data-state={followUp.state}>
+      {followUp.state === "done" ? <CircleCheck size={15} aria-hidden /> : <CalendarClock size={15} aria-hidden />}
+      <div>
+        <span>
+          <strong>{followUp.state === "done"
+            ? <T id="communications.communication-log.follow-up.done">Follow-Up Done</T>
+            : <T id="communications.communication-log.follow-up.due">Follow-Up Due</T>}</strong>{" "}
+          {followUp.state === "done"
+            ? facts(formatBusinessWeekdayDate(followUp.doneAt), followUp.doneBy)
+            : facts(formatBusinessWeekdayDate(followUp.dueAt), followUp.dueHasTime && formatBusinessInstant(followUp.dueAt), followUp.people.join(", "))}
+        </span>
+        {overdue && <span className="badge error"><T id="communications.communication-log.overdue">Overdue</T></span>}
+        {followUp.taskId && <Link to={`/tasks/${followUp.taskId}`}><T id="communications.communication-log.view-task">View Task</T></Link>}
+      </div>
+    </div>
   );
 }

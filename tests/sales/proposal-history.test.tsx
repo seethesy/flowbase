@@ -5,10 +5,10 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { proposalDetailSchema } from "../../shared/proposals";
 import { queryClient } from "../../src/app/queryClient";
-import { ProposalHistoryButton } from "../../src/features/sales/proposal-history";
+import { ProposalHistoryDialog } from "../../src/features/sales/proposal-history";
 import { TestAuth } from "../auth-provider";
 
-// History on a proposal's row: its versions with their files, and what changed.
+// History in the proposal page's More menu: its versions with their files, and what changed.
 const id = "d0000000-0000-4000-8000-000000000011";
 const someone = { id: "a0000000-0000-4000-8000-000000000001", name: "Sam Seller" };
 const first = "a0000000-0000-4000-8000-000000000011";
@@ -35,8 +35,8 @@ it("lists every version with its files, when it was sent, and what changed, newe
   proposalDetailSchema.parse(detail);
   vi.mocked(fetch).mockImplementation(async (input) => (String(input) === `/api/proposals/${id}` ? Response.json(detail) : Response.json([])));
   const user = userEvent.setup();
-  render(<QueryClientProvider client={queryClient}><TestAuth><MemoryRouter><ProposalHistoryButton proposal={detail} /></MemoryRouter></TestAuth></QueryClientProvider>);
-  await user.click(screen.getByRole("button", { name: "History of Gala proposal" }));
+  const onClose = vi.fn();
+  render(<QueryClientProvider client={queryClient}><TestAuth><MemoryRouter><ProposalHistoryDialog proposal={detail} onClose={onClose} /></MemoryRouter></TestAuth></QueryClientProvider>);
   const dialog = await screen.findByRole("dialog", { name: "History of Gala proposal" });
   const versions = within(await within(dialog).findByRole("list", { name: "Versions" })).getAllByRole("listitem");
   expect(versions).toHaveLength(2);
@@ -51,5 +51,5 @@ it("lists every version with its files, when it was sent, and what changed, newe
     "Version 2: guests: 40 → 45", "Status: P Creation → P Sent · Emailed", "Created in P Creation",
   ]);
   await user.click(within(dialog).getByRole("button", { name: "Close" }));
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(onClose).toHaveBeenCalled();
 });

@@ -536,7 +536,7 @@ export function EventDetail() {
   );
   // The hub's Details section is three cards, each its own block
   // (moved, resized, styled and folded on its own): Event details, Notes and
-  // the Communication log. Never combine cards into one block.
+  // the Communication Log. Never combine cards into one block.
   // Event details starts open; Notes too, so its empty
   // box says what to do.
   const detailBlocks: { id: string; name: string; h: number; open: boolean; render: () => ReactNode }[] = [

@@ -12,6 +12,7 @@ import { Dropdown } from "../ui/Dropdown";
 //              proposal pages have none here: what they edit is their document,
 //              so their Edit is in the Document card (DocumentCard in
 //              src/features/sales/document-page.tsx), before Open PDF and Print
+//   email      Email, right of Edit, on a lead: opens an email draft
 //   documents  the event's Documents menu (events, proposals, BEOs, invoices)
 //   more       every other action, in one More menu
 //
@@ -83,6 +84,8 @@ export type RecordHeaderActionsProps = {
   // Edit, or Cancel and Save while editing: a <RecordEditActions>, or the
   // page's own buttons with their <T id>s.
   edit?: ReactNode;
+  // Email, on a page that has it beside Edit instead of in More.
+  email?: ReactNode;
   // <EventDocsMenu eventId current />; leave out on a record with no event.
   documents?: ReactNode;
   more?: MoreItems;
@@ -94,11 +97,12 @@ export type RecordHeaderActionsProps = {
 // opens this into one layout item per button, so the Admin can still move and
 // style each one in live edit (scripts/layout-row-coverage.mjs checks `main`
 // and `edit` carry an id; Documents and More get theirs here).
-export function recordHeaderActions({ main, edit, documents, more = [], moreExtra }: RecordHeaderActionsProps): ReactNode {
+export function recordHeaderActions({ main, edit, email, documents, more = [], moreExtra }: RecordHeaderActionsProps): ReactNode {
   return (
     <>
       {main}
       {edit}
+      {email && <LayoutItem id="record-header.email" name="Email">{email}</LayoutItem>}
       {documents && <LayoutItem id="events.docs.menu" name="Documents">{documents}</LayoutItem>}
       {moreItemsInOrder(more).length > 0 && (
         <LayoutItem id="record-header.more" name="More"><MoreMenu items={more}>{moreExtra}</MoreMenu></LayoutItem>

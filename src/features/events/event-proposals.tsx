@@ -1,37 +1,29 @@
 import { SalespersonName } from "./event-salesperson";
 import { formatBusinessDateTime } from "../../../shared/time";
-import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { FilePlus2, FileText } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
-import { proposalPath, takesNewVersions, type Proposal } from "../../../shared/proposals";
+import { proposalPath, type Proposal } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/proposal-pricing";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
   Button,
-  FormField,
   LoadingSkeleton,
   Section,
   ErrorText,
-  FormDrawer,
   RecordBubble,
   rowOpenProps,
-  UploadField,
 } from "../../components/shared";
 import { proposalsApi } from "../../services/proposals";
 import { DeleteProposalButton } from "../sales/delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
-import { ProposalHistoryButton } from "../sales/proposal-history";
-import { useUploadError } from "../common/upload-error";
 import "./event-proposals.css";
 import { T } from "../../app/copy";
 
 // The event page's Proposals card: the proposals of the event's lead,
-// read-only. Each row shows its total, salesperson and current version, has History,
-// and opens the proposal's own page (/proposals/<id>); Open proposal opens the
-// lead's proposal in the editor, from the lead. Proposals are added, made
-// active and deleted on the lead's page. The event's own signed contracts and
+// read-only. Each row opens the proposal's own page (/proposals/<id>). Proposals
+// are added, made active and deleted on the lead's page. The event's own signed contracts and
 // addendums are listed here too.
 
 const stamp = formatBusinessDateTime;
@@ -54,21 +46,11 @@ export function EventProposalsSection({ event }: { event: FlowEvent }) {
     );
   if (!list.data) return <LoadingSkeleton />;
   return (
-    <Section
-      title={<T id="event-proposals.event-proposals-section.proposals">Proposals</T>}
-      action={
-        event.leadId && list.data.length > 0 && (
-          <Button variant="outline" asChild>
-            <Link to={`/leads/${event.leadId}/proposal`}><T id="event-proposals.event-proposals-section.open-proposal">Open proposal</T></Link>
-          </Button>
-        )
-      }
-    >
+    <Section title={<T id="event-proposals.event-proposals-section.proposals">Proposals</T>}>
       {list.data.length ? (
         <ul className="proposal-list">
           {list.data.map((proposal) => (
-            <ProposalRow key={proposal.id} proposal={proposal} readOnly
-              onOpen={() => navigate(proposalPath(proposal.id))} onDeleted={list.reload} onActivated={list.reload} />
+            <ProposalRow key={proposal.id} proposal={proposal} readOnly onOpen={() => navigate(proposalPath(proposal.id))} />
           ))}
         </ul>
       ) : (
@@ -108,15 +90,9 @@ function EventProposalPlan({ proposal }: { proposal: Proposal }) {
   </section>;
 }
 
-// A priced proposal's total (its current version's), once it has loaded; an
-// uploaded version has none.
-function ProposalTotal({ proposal }: { proposal: Proposal }) {
-  const detail = useResource(["proposal", proposal.id], () => proposalsApi.get(proposal.id), { enabled: proposal.currentVersion !== null });
-  const total = detail.data?.pricing?.totalCents;
-  if (total === undefined) return null;
-  return <span className="proposal-row-total" aria-label="Total">{formatCents(total)}</span>;
-}
-
+// A proposal of a lead, wherever its lead's proposals are listed: its title and
+// salesperson, the Active chip or Make Active under them, its total and the
+// trash can. The row, or its title, opens the proposal.
 export function ProposalRow({
   proposal,
   onOpen,
@@ -126,95 +102,30 @@ export function ProposalRow({
 }: {
   proposal: Proposal;
   onOpen: () => void;
-  onDeleted: () => void;
-  onActivated: () => void;
-  // Read only: no Make active, New from template or Delete.
+  onDeleted?: () => void;
+  onActivated?: () => void;
+  // Read only: no Make Active and no trash can.
   readOnly?: boolean;
 }) {
-  const canWrite = usePermissions().can("proposals.write") && !readOnly;
   return (
-    // No Open button; the row (or its title) opens the proposal.
     <li className="proposal-row proposal-row--openable" aria-label={proposal.title}
       {...rowOpenProps(onOpen)}>
-      <FileText size={18} aria-hidden />
       <span className="proposal-row-title">
         <button type="button" className="table-link proposal-row-open" onClick={onOpen}><strong>{proposal.title}</strong></button>
-        <small>
-          <SalespersonName id={proposal.assignedSalesperson?.id ?? null} name={proposal.assignedSalesperson?.name} /> ·{" "}
-          {proposal.currentVersion
-            ? <T id="event-proposals.proposal-row.version" values={{ currentVersion: proposal.currentVersion }}>{"Version {currentVersion}"}</T>
-            : <T id="event-proposals.proposal-row.no-version-yet">No version yet</T>}
-        </small>
+        <small><SalespersonName id={proposal.assignedSalesperson?.id ?? null} name={proposal.assignedSalesperson?.name} /></small>
+        {proposal.active
+          ? <span><ActiveProposalBadge /></span>
+          : !readOnly && <MakeActiveButton proposal={proposal} onChanged={() => onActivated?.()} />}
       </span>
-      {/* the lead's Active proposal. */}
-      {proposal.active && <ActiveProposalBadge />}
-      <ProposalTotal proposal={proposal} />
-      {/* a generated draft not ready to send, in grey. */}
-      {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
-      {!readOnly && <MakeActiveButton proposal={proposal} onChanged={onActivated} />}
-      {/* its versions with their files, and its change log. */}
-      <ProposalHistoryButton proposal={proposal} />
-      {/* a new version from the default proposal template. */}
-      {canWrite && takesNewVersions(proposal.leadStatus) && (
-        <Button variant="ghost" asChild>
-          <Link to={`/proposals/${proposal.id}/edit?new=template`} aria-label={`New from template for ${proposal.title}`}>
-            <FilePlus2 size={14} aria-hidden /><T id="event-proposals.proposal-row.new-from-template">New from template</T>
-          </Link>
-        </Button>
-      )}
-      {/* the Admin and the record's salesperson. */}
-      {!readOnly && <DeleteProposalButton proposal={proposal} onDeleted={onDeleted} />}
+      <span className="proposal-row-side">
+        <span className="proposal-row-total">
+          {proposal.totalCents === null
+            ? <T id="event-proposals.proposal-row.budget-not-set">Budget: Not Set</T>
+            : <T id="event-proposals.proposal-row.budget" values={{ amount: formatCents(proposal.totalCents) }}>{"Budget: {amount}"}</T>}
+        </span>
+        {/* Shown only to whoever may delete it. */}
+        {!readOnly && <DeleteProposalButton icon proposal={proposal} onDeleted={() => onDeleted?.()} />}
+      </span>
     </li>
-  );
-}
-
-export function ProposalForm({
-  heading,
-  title,
-  onClose,
-  onSave,
-}: {
-  heading: ReactNode;
-  title: string;
-  onClose: () => void;
-  // createdId: the proposal an earlier Save made before its upload failed.
-  onSave: (input: { title: string; files: File[] }, createdId: string | null) => Promise<void>;
-}) {
-  const [draft, setDraft] = useState({ title });
-  const [files, setFiles] = useState<File[]>([]);
-  const [createdId, setCreatedId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const uploadError = useUploadError();
-  return (
-    <FormDrawer
-      onClose={onClose}
-      title={heading}
-      description={<T id="event-proposals.proposal-form.hint">Build the proposal in the proposal editor; Flowbase keeps every version.</T>}
-      onSubmit={async () => {
-        if (!draft.title.trim()) return setError("Title is required.");
-        try {
-          setError("");
-          await onSave({ ...draft, files }, createdId);
-        } catch (err) {
-          const made = (err as { createdId?: string }).createdId;
-          if (made) setCreatedId(made);
-          setError(uploadError(err));
-        }
-      }}
-      error={error}
-      saveLabel={<T id="event-proposals.proposal-form.save-proposal">Save proposal</T>}
-      cancelLabel={<T id="event-proposals.proposal-form.cancel">Cancel</T>}
-    >
-      <FormField label={<T id="event-proposals.proposal-form.title">Title *</T>}>
-        <input
-          value={draft.title}
-          maxLength={200}
-          onChange={(e) => setDraft({ title: e.target.value })}
-        />
-      </FormField>
-      <UploadField heading={<T id="event-proposals.proposal-form.files">First version (optional)</T>}
-        hint={<T id="event-proposals.proposal-form.files-hint">A Word (.docx) file, a PDF, or one of each.</T>}
-        label="Proposal files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />
-    </FormDrawer>
   );
 }

@@ -1,25 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ExternalLink, Printer } from "lucide-react";
-import type { Client, FlowEvent } from "../../../shared/core-records";
-import type { Lead } from "../../../shared/leads";
-import { formatPhone } from "../../../shared/phone";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { T } from "../../app/copy";
 import { LoadMore } from "../../app/paging";
-import { useResource } from "../../app/useResource";
-import { usePermissions } from "../../app/permissions";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { Button, ErrorText, Section, RecordBubble } from "../../components/shared";
+import { Button, ErrorText, Section } from "../../components/shared";
 import { PlaceholderRegion } from "../../components/shared/loading";
-import { hidden } from "../../components/record-display";
 import { PrintBusy } from "../../components/print/print-document";
 import { usePdfActions, type PdfFile } from "../../components/print/pdf-actions";
-import { clientsApi, venuesApi } from "../../services/core";
-import { date, time } from "../events/event-format";
 import "./document-page.css";
 
 // What the Proposal and BEO pages share, so they look and behave the same: the
-// facts their At a glance starts with, the Document card and the Change log.
+// Document card and the Change log. The facts their At a glance starts with are
+// in ../common/record-facts.tsx, shared with the lead and event pages.
 
 // True once the element has scrolled into view (and stays true), so a heavy
 // preview loads only when it is seen.
@@ -97,60 +90,6 @@ export function DocumentFailed({ message, onRetry }: { message: string; onRetry:
       <Button variant="outline" onClick={onRetry}><T id="document-page.document.try-again">Try again</T></Button>
     </div>
   );
-}
-
-// The five facts both pages' At a glance starts with.
-export type DocumentFact = "event" | "client" | "date" | "venue" | "guests";
-export type DocumentFacts = Record<DocumentFact, { value: ReactNode; subline?: ReactNode }>;
-
-type Contact = { phone: string | null; email: string | null };
-// Phone, then email; "Hidden" once for whoever may not see them.
-function contactLines(contact: Contact | null | undefined): ReactNode {
-  if (!contact) return null;
-  const lines = [contact.phone && formatPhone(contact.phone), contact.email].filter(Boolean);
-  if (contact.phone === null || contact.email === null) lines.push(hidden(null));
-  return lines.length ? lines.map((line) => <span key={line} className="document-fact-line">{line}</span>) : null;
-}
-const clientContact = (client: Client | undefined, pocContactId?: string | null): Contact | undefined =>
-  client?.contacts.find((each) => each.id === pocContactId) ?? client?.contacts[0];
-const times = (start: string, end: string | null | undefined) => `${time(start)}${end ? `–${time(end)}` : ""}`;
-
-export const notSet = <span className="not-set"><T id="document-page.facts.not-set">Not set</T></span>;
-
-// Event, Client, Date, Venue and Guests of a document's event, or, with no event
-// yet, of its lead. An empty one reads "Not set", and a dash while they load.
-export function useDocumentFacts({ event, lead, clientId, loading = false }: {
-  event: FlowEvent | undefined;
-  lead?: Lead;
-  loading?: boolean;
-  // The document's own client, where neither names one.
-  clientId?: string | null;
-}): DocumentFacts {
-  const { can } = usePermissions();
-  const id = event ? event.client?.id : lead?.clientId ?? clientId;
-  const client = useResource(["clients", id ?? ""], () => clientsApi.get(id!), { enabled: Boolean(id) && can("clients.read"), skipOutdated: true }).data;
-  const leadVenueId = event ? null : lead?.venueId;
-  const leadVenue = useResource(["venues", leadVenueId ?? ""], () => venuesApi.get(leadVenueId!), { enabled: Boolean(leadVenueId) && can("venues.read"), skipOutdated: true }).data;
-  const unset = loading ? "—" : notSet;
-
-  // Whoever inquired, on a record with no client yet.
-  const asked = event ? event.lead && { ...event.lead, name: event.lead.contactName } : lead;
-  const clientName = event?.client?.name ?? client?.name;
-  const venue = event ? event.venue : leadVenue;
-  const address = (event ? event.address : lead?.location) || null;
-  const guests = event ? event.guestCount : lead?.guestCount;
-  return {
-    event: { value: event ? <RecordBubble kind="event" id={event.id}>{event.title}</RecordBubble> : loading ? "—" : <span className="not-set"><T id="document-page.facts.no-event">None yet</T></span> },
-    client: id && clientName
-      ? { value: <RecordBubble kind="client" id={id}>{clientName}</RecordBubble>, subline: contactLines(clientContact(client, event ? event.pocContactId : lead?.pocContactId)) }
-      : asked?.name ? { value: asked.name, subline: contactLines(asked) } : { value: unset },
-    date: event
-      ? event.dateTbd ? { value: notSet } : { value: date(event.date), subline: times(event.startTime, event.endTime) }
-      : lead?.eventDate ? { value: date(lead.eventDate), subline: lead.eventTime ? times(lead.eventTime, lead.eventEndTime) : null } : { value: unset },
-    // The venue with its address under it, or whichever of the two there is.
-    venue: venue ? { value: <RecordBubble kind="venue" id={venue.id}>{venue.name}</RecordBubble>, subline: address } : { value: address ?? unset },
-    guests: { value: guests ?? unset },
-  };
 }
 
 export type ChangeLogEntry = { id: string; at: string; who: string | null; text: ReactNode };

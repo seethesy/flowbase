@@ -1,25 +1,25 @@
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, leadIdOf, seedRecords } from "../database";
+import { createProposal, openCreateProposal, proposalsCard, submitProposal } from "../create-proposal";
 import { proposals } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { DOCX_TYPE, docxExportHint } from "../../../shared/proposals";
 
-// Proposals on the lead page's Proposal card, on the real Worker and database:
+// Proposals on the lead page's Proposals card, on the real Worker and database:
 // create one (it has no status of its own, for anyone), refuse a file that isn't
 // a .docx or PDF before anything is sent, and see its lead's status on the lead only.
 
 test("makes a proposal with no status of its own, and refuses a file it can't read", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await expect(page.getByRole("heading", { name: "Proposal", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toBeVisible();
   await expect(page.getByText("No proposal yet.")).toBeVisible();
 
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const form = page.getByRole("dialog", { name: "New proposal" });
-  await expect(form.getByLabel("Title *")).toHaveValue("Fall gala");
-  await form.getByLabel("Title *").fill("Gala dinner");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  const form = await openCreateProposal(page);
+  await expect(form.getByLabel("Title", { exact: true })).toHaveValue("Fall gala");
+  await form.getByLabel("Title", { exact: true }).fill("Gala dinner");
+  await submitProposal(page);
 
   // A new proposal opens on its own page.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
@@ -61,7 +61,7 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
       await expect(page.locator(`${part} ${status}`)).toHaveCount(0);
     // The lead's and the event's proposal cards.
     await page.goto(`/#/leads/${leadId}`);
-    const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Proposal", exact: true }) });
+    const card = proposalsCard(page);
     await expect(card).toContainText("Gala proposal");
     await expect(card.locator(status)).toHaveCount(0);
     await page.goto(`/#/events/${fallGala().id}`);
@@ -94,10 +94,7 @@ test("a version upload that can't reach storage shows the storage message", asyn
     return route.fulfill({ json: { id: versionId, cancelled: true } });
   });
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title *").fill("Storage check");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  await createProposal(page, "Storage check");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const drawer = page.locator("#main-content");
   await drawer.getByLabel("Upload version (.docx or PDF)").setInputFiles({

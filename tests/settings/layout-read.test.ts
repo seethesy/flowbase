@@ -50,23 +50,24 @@ describe("a saved layout that places a card the page no longer has", () => {
   });
 });
 
+const blocksOf = (cards: string[]) => cards.map((id) => ({ id, h: 8 }));
+const added = (id: string): LayoutBlock => ({ kind: "card", id, x: 0, y: 0, w: 1, h: 1, card: {
+  title: "Venue rules", organizer: "card", source: CONTENT_ORGANIZER_SOURCE, filters: [], limit: 10,
+  display: { type: "boxes", grid: { rows: [newRow()] }, boxes: [{ id: "words", kind: "text", text: "Call the venue first", x: 0, y: 0, w: 1, h: 1 }] },
+} });
+// Every row, column and stack line on the page holds a block.
+const holes = (doc: LayoutDoc) => doc.grid.rows.flatMap((row, y) => row.cols.flatMap((_, x) => {
+  const stack = row.stacks.find((each) => each.x === x);
+  if (stack && stack.rows.length < 2) return [`${y}/${x} is a stack of one`];
+  if (stack) return stack.rows.flatMap((_line, sub) => (doc.blocks.some((block) => block.y === y && block.at === x && block.sub === sub) ? [] : [`${y}/${x}/${sub}`]));
+  return doc.blocks.some((block) => block.y === y && block.at === undefined && block.x === x) ? [] : [`${y}/${x}`];
+}));
+
 // The BEO and proposal pages once had more cards, in two columns under At a
 // glance. A layout an Admin saved then opens with the cards there are now.
 describe("a saved BEO or proposal page layout with the cards the page had before", () => {
-  const blocksOf = (cards: string[]) => cards.map((id) => ({ id, h: 8 }));
-  const added = (id: string): LayoutBlock => ({ kind: "card", id, x: 0, y: 0, w: 1, h: 1, card: {
-    title: "Venue rules", organizer: "card", source: CONTENT_ORGANIZER_SOURCE, filters: [], limit: 10,
-    display: { type: "boxes", grid: { rows: [newRow()] }, boxes: [{ id: "words", kind: "text", text: "Call the venue first", x: 0, y: 0, w: 1, h: 1 }] },
-  } });
   const saved = (columns: string[][]): LayoutDoc =>
     ({ ...emptyLayout(), ...codeColumnsGrid(blocksOf(["at-a-glance", ...columns.flat()]), { above: ["at-a-glance"], columns, weights: [2, 1] }) });
-  // Every row, column and stack line on the page holds a block.
-  const holes = (doc: LayoutDoc) => doc.grid.rows.flatMap((row, y) => row.cols.flatMap((_, x) => {
-    const stack = row.stacks.find((each) => each.x === x);
-    if (stack && stack.rows.length < 2) return [`${y}/${x} is a stack of one`];
-    if (stack) return stack.rows.flatMap((_line, sub) => (doc.blocks.some((block) => block.y === y && block.at === x && block.sub === sub) ? [] : [`${y}/${x}/${sub}`]));
-    return doc.blocks.some((block) => block.y === y && block.at === undefined && block.x === x) ? [] : [`${y}/${x}`];
-  }));
 
   it("opens the BEO page with At a glance, Document and Change log and no empty place", () => {
     const read = layoutAsRead("beo.detail", saved([["document", "beo-facts"], ["event", "client", "change-log"]]));
@@ -113,5 +114,49 @@ describe("a saved BEO or proposal page layout with the cards the page had before
     // The added card's row is its own now.
     expect(read.grid.rows.at(-1)?.cols).toEqual([10000]);
     expect(layoutProblems("beo.detail", read)).toEqual([]);
+  });
+});
+
+// The lead page's cards were arranged anew as a whole, so an old layout doesn't
+// close up around the cards that are gone: it opens as the page's default.
+describe("a saved lead page layout from before At a glance and Details", () => {
+  const standard = ["at-a-glance", "notes", "communication-log", "details", "proposal", "duplicates", "history", "payload"];
+  const old = (): LayoutDoc => {
+    const columns = [["inquiry", "proposal", "communication-log", "history"], ["contact", "source", "salesperson", "notes", "duplicates", "payload"]];
+    const doc: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(columns.flat()), { columns, weights: [2, 1] }) };
+    const last = doc.grid.rows.length;
+    // The Admin's own cards: one in the wide column in place of History, one in a row of its own.
+    const history = doc.blocks.findIndex((block) => block.id === "history");
+    doc.blocks[history] = { ...added("added-1"), y: 0, at: 0, sub: 3 };
+    doc.grid.rows.push({ height: 260, cols: [10000], merges: [], stacks: [] });
+    doc.blocks.push({ ...added("added-2"), y: last });
+    return doc;
+  };
+
+  it("opens with the page's default and the Admin's cards under it, with no empty place", () => {
+    const read = layoutAsRead("leads.detail", old());
+    expect(read.blocks.map((block) => block.id)).toEqual([...standard, "added-1", "added-2"]);
+    expect(read.grid.rows).toHaveLength(6);
+    expect(read.grid.rows[1].cols).toHaveLength(2);
+    expect(read.grid.rows.at(-1)).toMatchObject({ height: 260, cols: [10000] });
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("leads.detail", read)).toEqual([]);
+  });
+
+  it("keeps an added card the Admin deleted deleted, and a card the Admin hid is back in its place", () => {
+    const doc = old();
+    doc.blocks = doc.blocks.map((block) => block.id === "added-1" ? { ...block, deleted: { at: "2026-01-05T10:00:00.000Z", by: "a0000000-0000-4000-8000-000000000001", name: "Venue rules" } }
+      : block.id === "notes" && block.kind === "builtin" ? { ...block, hidden: true } : block) as LayoutDoc["blocks"];
+    const read = layoutAsRead("leads.detail", doc);
+    expect(read.blocks.filter((block) => !block.deleted).map((block) => block.id)).toEqual([...standard, "added-2"]);
+    expect(read.blocks.filter((block) => block.deleted).map((block) => block.id)).toEqual(["added-1"]);
+    expect(read.blocks.find((block) => block.id === "notes")).not.toHaveProperty("hidden");
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("leads.detail", read)).toEqual([]);
+  });
+
+  it("keeps a layout saved on the page as it is now", () => {
+    const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["details", "at-a-glance"], ["notes", "proposal"]] }) };
+    expect(layoutAsRead("leads.detail", now)).toEqual(now);
   });
 });

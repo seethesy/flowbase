@@ -270,6 +270,55 @@ describe("keeping the two in step", () => {
   });
 });
 
+describe("one name and one service style", () => {
+  const eventEdit = (event: FlowEvent, changes: Record<string, unknown>) => ({
+    title: event.title, date: event.date, startTime: event.startTime, updatedAt: event.updatedAt, ...changes,
+  });
+  const updatesOf = (entityType: string, entityId: string) => db.select().from(schema.auditLog)
+    .where(and(eq(schema.auditLog.entityType, entityType), eq(schema.auditLog.entityId, entityId), eq(schema.auditLog.action, "update")));
+
+  it("renames the lead with its event and the event with its lead, each in the other's history", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [{ id }] = await eventsOf(lead.id);
+    const event = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(event, { title: "Winter gala" }));
+    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).eventName).toBe("Winter gala");
+    expect((await updatesOf("lead", lead.id)).some((row) => row.changes.eventName?.after === "Winter gala")).toBe(true);
+
+    const renamed = await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { eventName: "Spring gala" });
+    expect(renamed).toMatchObject({ eventName: "Spring gala", event: { id, name: "Spring gala" } });
+    expect((await admin.send<FlowEvent>("GET", `/api/events/${id}`)).title).toBe("Spring gala");
+    expect((await updatesOf("event", id)).some((row) => row.createdBy === people.sam && row.changes.title?.after === "Spring gala")).toBe(true);
+  });
+
+  it("renames a Canceled event with its lead, and names an event for the person when the lead's name is cleared", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    await move(lead, "negotiation");
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { eventName: "Spring gala" });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ status: "canceled", title: "Spring gala" });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { eventName: "" });
+    expect((await eventsOf(lead.id))[0].title).toBe("Jordan Example");
+  });
+
+  it("keeps the service style on a lead with no event, and gives it to the event made at Closing", async () => {
+    const lead = await newLead();
+    expect((await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { foodServiceStyle: "Plated" })).foodServiceStyle).toBe("Plated");
+    expect(await eventsOf(lead.id)).toEqual([]);
+    await move(lead, "closing");
+    const [{ id }] = await eventsOf(lead.id);
+    const event = await admin.send<FlowEvent>("GET", `/api/events/${id}`);
+    expect(event.foodServiceStyle).toBe("Plated");
+
+    // From then on it is the event's, from either page.
+    await admin.send<FlowEvent>("PUT", `/api/events/${id}`, eventEdit(event, { foodServiceStyle: "Buffet" }));
+    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).foodServiceStyle).toBe("Buffet");
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { foodServiceStyle: "" });
+    expect((await eventsOf(lead.id))[0].foodServiceStyle).toBe("");
+  });
+});
+
 describe("a change made through the proposal", () => {
   it("reaches the lead's event, in the event's history; a direct edit of the lead does not", async () => {
     const lead = await newLead();

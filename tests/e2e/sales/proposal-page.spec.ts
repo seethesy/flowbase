@@ -133,7 +133,7 @@ test("the header has Documents and More, and More has Upload new version and Del
   await expect(header(page).getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
   const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(actions).toEqual(["events.docs.menu", "record-header.more"]);
-  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload new version", "Delete"]);
+  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload new version", "History", "Delete"]);
   // This page's entry is marked and stays put.
   const documents = header(page).getByRole("combobox", { name: "Documents", exact: true });
   await documents.click();
@@ -148,7 +148,7 @@ test("the header has Documents and More, and More has Upload new version and Del
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
 });
 
-test("Make active moves the Active mark to another proposal of the lead", async ({ page }) => {
+test("Make Active moves the Active mark to another proposal of the lead", async ({ page }) => {
   const second = "f0000000-0000-4000-8000-000000000611";
   await seedPdfProposal(page, { active: true });
   await browserDb((db) => db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal" }));
@@ -173,8 +173,8 @@ test("the glance shows the event, client, date, venue and guests, and the BEO bu
   await expect(page.locator(".glance-tile small")).toHaveText(["Event", "Client", "Date", "Venue", "Guests", "BEO"]);
   await expect(tile(page, "event").getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `#/events/${fallGala().id}`);
   await expect(tile(page, "client").getByRole("link", { name: juniper().name })).toHaveAttribute("href", `#/clients/${juniper().id}`);
-  await expect(tile(page, "client").locator(".document-fact-line").nth(0)).toHaveText(/202.{0,2}555.{0,2}0101/);
-  await expect(tile(page, "client").locator(".document-fact-line").nth(1)).toHaveText("olivia@juniper.example");
+  await expect(tile(page, "client").locator('a[href^="tel:"]')).toHaveText(/202.{0,2}555.{0,2}0101/);
+  await expect(tile(page, "client").locator('a[href^="mailto:"]')).toHaveText("olivia@juniper.example");
   await expect(tile(page, "client")).not.toContainText(/Organization|Person/);
   await expect(tile(page, "date")).toContainText(/Nov\w* 14/);
   await expect(tile(page, "date")).toContainText("6:00 PM");
@@ -304,7 +304,8 @@ databaseTest("someone who can't change proposals sees no Edit, Upload new versio
   await expect(page.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
   await expect(card(page, "document").getByRole("button", { name: "Print", exact: true })).toBeVisible();
   await expect(page.locator("#main-content").getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
-  await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toHaveCount(0);
+  // More has only what they may read.
+  expect(await optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["History"]);
 });
 
 test("a Lost lead's proposal has no Edit, and Upload new version says why it is off", async ({ page }) => {

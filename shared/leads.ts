@@ -319,6 +319,8 @@ export const leadSchema = z.object({
   socialHandle: z.string(),
   status: leadStatusSchema,
   eventName: z.string().optional(),
+  // How the food is served: the event's once there is one, else the lead's own.
+  foodServiceStyle: z.string().optional(),
   // The event's start and end time on its date ("HH:mm"); null when not set.
   eventTime: z.string().nullable().optional(),
   eventEndTime: z.string().nullable().optional(),
@@ -332,6 +334,9 @@ export const leadSchema = z.object({
   eventCreated: z.object({ id, name: z.string() }).nullable().optional(),
   // The lead's event while it is not Canceled, for screens that show its start.
   latestEvent: z.object({ id, title: z.string(), startsAt: timestamp }).nullable().optional(),
+  // The proposal marked Active, which its event is planned from; null with none, or for a
+  // role that may not read proposals.
+  activeProposal: z.object({ id, title: z.string() }).nullable().optional(),
   latestProposal: z.object({ id, leadId: id, eventId: id.nullable(), title: z.string() }).nullable().optional(),
   // The BEO of the lead's event, for the Leads table link.
   latestBeo: leadBeoSchema.nullable().optional(),
@@ -462,6 +467,7 @@ export const leadUpdateSchema = z.object({
   eventEndTime: localTime.nullable().optional(),
   guestCount: z.number().int().min(0).max(100_000).nullable().optional(),
   eventType: text(100).optional(),
+  foodServiceStyle: text(100).optional(),
   location: text(500).optional(),
   company: text(200).optional(),
   venueId: id.nullable().optional(),

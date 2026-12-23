@@ -231,7 +231,7 @@ test("lead and event pages' grids span the full content width", async ({ page })
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [path, key, id] of [
-    [`/#/leads/${picked.id}`, "leads.detail", "contact"],
+    [`/#/leads/${picked.id}`, "leads.detail", "details"],
     [`/#/events/${fallGala().id}`, "events.detail", "event-details"],
   ] as const) {
     await seed(page, rowsDoc([row([10000], 4000)], [builtin(id, 0, 0)]), path, key);

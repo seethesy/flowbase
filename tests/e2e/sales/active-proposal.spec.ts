@@ -2,11 +2,12 @@ import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { leadIdOf, seedRecords } from "../database";
+import { createProposal } from "../create-proposal";
 
 // As the seeded Admin on the real Worker and database: a PDF proposal
 // uploaded from Documents is a real proposal, listed in Sales › Proposals and in
 // Documents, opening its proposal page from both; an event with two
-// proposals shows no warning and one Active proposal, and Make active
+// proposals shows no warning and one Active proposal, and Make Active
 // moves the mark.
 
 const pdf = { name: "Gala menu.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") };
@@ -46,21 +47,20 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await listed.getByText("Fall gala").click();
   await expect(page).toHaveURL(firstUrl);
 
-  // A second proposal on the lead; no warning, and the new one is Active.
+  // A second proposal on the lead; no warning, and the first stays Active
+  // until the second is made so on its page.
   await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title *").fill("Buffet option");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  await createProposal(page, "Buffet option");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Buffet option", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Make Buffet option the active proposal" }).click();
   await expect(page.locator(".page-heading").getByText("Active proposal", { exact: true })).toBeVisible();
   await page.goto("/#/proposals");
   await expect(page.getByText(/more than one proposal|it should only have one/)).toHaveCount(0);
   await expect(table.getByRole("row", { name: "Open Buffet option", exact: true }).getByText("Active", { exact: true })).toBeVisible();
   await expect(listed.getByText("Active", { exact: true })).toHaveCount(0);
 
-  // Make active on the proposal page moves the mark back.
+  // Make Active on the proposal page moves the mark back.
   await page.goto(firstUrl);
   await page.getByRole("button", { name: "Make Gala menu the active proposal" }).click();
   await expect(page.getByRole("button", { name: "Make Gala menu the active proposal" })).toHaveCount(0);

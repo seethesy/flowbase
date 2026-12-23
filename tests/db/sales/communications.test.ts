@@ -7,7 +7,8 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
-import type { Communication } from "../../../shared/communications";
+import { followUpStart, type Communication } from "../../../shared/communications";
+import { businessTimeToUtc } from "../../../shared/time";
 import type { Task } from "../../../shared/tasks";
 import { salesDataSchema } from "../../../shared/sales";
 import { createLead } from "../../../worker/records/leads/leads";
@@ -117,7 +118,28 @@ afterAll(async () => {
 });
 
 describe("follow-up tasks", () => {
-  it("creates a task due on the follow-up date for the lead's salesperson", async () => {
+  it("makes the task due tomorrow at the chosen time from the form's starting values, for the lead's salesperson", async () => {
+    const leadId = await newLead(people.sam);
+    const { date, time } = followUpStart(new Date());
+    const dueAt = businessTimeToUtc(date, time).toISOString();
+    const entry = await admin.log({ leadId, kind: "call", summary: "Call back", followUpDate: date, followUpTime: time });
+    const task = await admin.get<Task>(`/api/tasks/${entry.followUpTaskId}`);
+    expect(task).toMatchObject({ dueAt, dueHasTime: true, status: "todo" });
+    expect(task.assignees.map((person) => person.id)).toEqual([people.sam]);
+    const [listed] = await sam.get<Communication[]>(`/api/communications?leadId=${leadId}`);
+    expect(listed.followUp).toEqual({ state: "due", taskId: entry.followUpTaskId, dueAt, dueHasTime: true, people: ["Sam"] });
+  });
+
+  it("follows the task when its due time or its person changes", async () => {
+    const leadId = await newLead(people.sam);
+    const entry = await sam.log({ leadId, kind: "call", summary: "Call back", followUpDate: "2026-11-20", followUpTime: "15:40" });
+    await db.update(schema.tasks).set({ dueAt: new Date("2026-11-23T15:00:00Z") }).where(eq(schema.tasks.id, entry.followUpTaskId!));
+    await db.update(schema.taskAssignees).set({ userId: people.sue }).where(eq(schema.taskAssignees.taskId, entry.followUpTaskId!));
+    const [listed] = await sam.get<Communication[]>(`/api/communications?leadId=${leadId}`);
+    expect(listed.followUp).toMatchObject({ state: "due", dueAt: "2026-11-23T15:00:00.000Z", people: ["Sue"] });
+  });
+
+  it("makes a task due at 5 PM for a follow-up date sent without a time", async () => {
     const leadId = await newLead(people.sam);
     const entry = await admin.log({
       leadId,
@@ -176,13 +198,18 @@ describe("follow-up tasks", () => {
 
   it("creates no task without a follow-up date", async () => {
     const entry = await sam.log({ clientId, kind: "note", summary: "Prefers email." });
-    expect(entry).toMatchObject({ followUpTaskId: null, followUpDate: null, followUpOpen: false });
+    expect(entry).toMatchObject({ followUpTaskId: null, followUpDate: null, followUpOpen: false, followUp: null });
+    const cleared = await sam.log({ clientId, kind: "call", summary: "Left a message.", followUpDate: null });
+    expect(cleared).toMatchObject({ followUpTaskId: null, followUp: null });
     expect(await db.select().from(schema.tasks)).toHaveLength(0);
   });
 
   it("keeps no entry when the follow-up task cannot be created", async () => {
     const leadId = await newLead(people.sam);
     await admin.log({ leadId, kind: "call", summary: "x", followUpDate: "2026-02-31" }, 400);
+    await admin.log({ leadId, kind: "call", summary: "x", followUpDate: "2026-11-20", followUpTime: "25:00" }, 400);
+    // The clocks skip this time on this day.
+    await admin.log({ leadId, kind: "call", summary: "x", followUpDate: "2027-03-14", followUpTime: "02:30" }, 400);
     expect(await db.select().from(schema.communications)).toHaveLength(0);
     expect(await db.select().from(schema.tasks)).toHaveLength(0);
   });
@@ -214,15 +241,28 @@ describe("the log", () => {
     }
   });
 
-  it("shows a follow-up as done once its task is completed", async () => {
+  it("shows a follow-up as done, with when and by whom, once its task is finished", async () => {
+    const leadId = await newLead(people.sam);
+    const entry = await sam.log({ leadId, kind: "call", summary: "Call back", followUpDate: "2026-11-20", followUpTime: "10:00" });
+    const finished = await admin.call("PATCH", `/api/tasks/${entry.followUpTaskId}`, { status: "done" });
+    expect(finished.status, await finished.clone().text()).toBe(200);
+    const [task] = await db.select().from(schema.tasks).where(eq(schema.tasks.id, entry.followUpTaskId!));
+    const listed = async () => (await sam.get<Communication[]>(`/api/communications?leadId=${leadId}`))[0];
+    expect(await listed()).toMatchObject({
+      followUpOpen: false,
+      followUp: { state: "done", taskId: entry.followUpTaskId, doneAt: task.completedAt!.toISOString(), doneBy: "Admin" },
+    });
+    // Deleted later, it stays done with no task to open.
+    await db.update(schema.tasks).set({ archivedAt: new Date() }).where(eq(schema.tasks.id, entry.followUpTaskId!));
+    expect((await listed()).followUp).toMatchObject({ state: "done", taskId: null });
+  });
+
+  it("drops the follow-up of an open task that was deleted", async () => {
     const leadId = await newLead(people.sam);
     const entry = await sam.log({ leadId, kind: "call", summary: "Call back", followUpDate: "2026-11-20" });
-    await db
-      .update(schema.tasks)
-      .set({ status: "done" })
-      .where(eq(schema.tasks.id, entry.followUpTaskId!));
+    await db.update(schema.tasks).set({ archivedAt: new Date() }).where(eq(schema.tasks.id, entry.followUpTaskId!));
     const [listed] = await sam.get<Communication[]>(`/api/communications?leadId=${leadId}`);
-    expect(listed.followUpOpen).toBe(false);
+    expect(listed).toMatchObject({ followUpOpen: false, followUp: null });
   });
 });
 
