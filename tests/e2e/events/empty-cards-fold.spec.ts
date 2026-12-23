@@ -40,7 +40,7 @@ test("an empty card stays in its place through folding, Collapse, Expand and a r
   expect(open.height).toBeGreaterThan(120);
 
   await empty.getByRole("button", { name: "Fold Menu", exact: true }).click();
-  await expect(empty.locator(".organizer-fold__title")).toHaveText("Menu");
+  await expect(empty.getByRole("heading", { name: "Menu", exact: true })).toBeVisible();
   await expect(empty.locator(".empty-state")).toBeHidden();
   await empty.getByRole("button", { name: "Unfold Menu", exact: true }).click();
   await expect(empty.locator(".empty-state")).toBeVisible();
@@ -57,5 +57,6 @@ test("an empty card stays in its place through folding, Collapse, Expand and a r
   await empty.getByRole("button", { name: "Fold Menu", exact: true }).click();
   await page.reload();
   await expect(empty.getByRole("button", { name: "Unfold Menu", exact: true })).toBeVisible();
-  await expect(empty.locator(".organizer-fold__title")).toHaveText("Menu");
+  await expect(empty.getByRole("heading", { name: "Menu", exact: true })).toBeVisible();
+  await expect(empty.locator(".empty-state")).toBeHidden();
 });

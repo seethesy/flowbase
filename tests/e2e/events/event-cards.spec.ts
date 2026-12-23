@@ -28,10 +28,11 @@ test("hides the Menu card on this event from the Cards menu, for good", async ({
   await expect(cardsMenu(page)).toHaveCount(0);
   await expect.poll(async () => (await optionTexts(more(page)))[0]).toBe("Cards");
   await openCards(page);
-  const before = (await cardsMenu(page).textContent()) ?? "";
   await choose(cardsMenu(page), { label: "Menu" });
   await expect(heading(page, "Menu")).toHaveCount(0);
-  await expect(cardsMenu(page)).not.toHaveText(before);
+  // The menu itself carries no count; its list shows the card unticked.
+  await expect(cardsMenu(page)).toHaveText("Cards");
+  await expect(page.getByRole("option", { name: "Menu", exact: true })).toHaveAttribute("aria-selected", "false");
   // At a glance is always shown and never listed; cards the page doesn't have aren't either.
   const listed = await optionTexts(cardsMenu(page));
   for (const gone of ["At a glance", "Event details", "Lead", "Client", "Venue", "Proposals", "Production", "Payments", "Drinks", "Rental Pull List"])
