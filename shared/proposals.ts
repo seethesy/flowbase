@@ -3,6 +3,7 @@ import { structuredDocumentSchema } from "./structured-document";
 import { proposalPricingSchema } from "./proposal-pricing";
 import { id, text, timestamp } from "./schema-primitives";
 import { pipelineStatusSchema, type PipelineStatus } from "./pipeline";
+import { signatureRequestSchema, signingSchema } from "./signatures";
 
 // Proposals: a lead has one or more proposals, one of them its Active one. A
 // proposal has no status of its own: where a list or a rule needs one, it is
@@ -195,6 +196,11 @@ export const proposalDetailSchema = proposalSchema.extend({
   // from the template (false for an upload or a document-editor save).
   pricing: proposalPricingSchema.nullable().default(null),
   currentGenerated: z.boolean().default(false),
+  // Its versions sent for signature, newest first.
+  signatures: z.array(signatureRequestSchema).default([]),
+  // Sending it for signature, for whoever may: null for anyone else, while
+  // DocuSign isn't set up, and while the client has no email.
+  signing: signingSchema.nullable().default(null),
 });
 export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
 

@@ -9,6 +9,8 @@ import { thumbtackLead } from "./thumbtack";
 import { websiteInquirySchema } from "../../shared/website-inquiry";
 import { z } from "zod";
 import { recordGithubUsage } from "../records/settings/usage";
+import { connectMessageSchema, statusOfEvent } from "../../shared/signatures";
+import { applyEnvelopeStatus } from "../records/sales/signatures";
 
 // Turns stored receipts into records, by ingest source. A receipt that
 // doesn't parse fails its job, so it shows in the admin receipts list for replay.
@@ -44,6 +46,21 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
       const lead = thumbtackLead(JSON.parse(receipt.body));
       if (!lead) throw new Error("The Thumbtack payload has no negotiationID.");
       await createLead(db, lead);
+    },
+  ],
+  // DocuSign Connect: where a proposal's envelope is. Other events, and
+  // envelopes Flowbase didn't send, change nothing.
+  [
+    "docusign",
+    async (receipt, { db, env }) => {
+      const message = connectMessageSchema.parse(JSON.parse(receipt.body));
+      const status = statusOfEvent(message.event);
+      const generated = Date.parse(message.generatedDateTime ?? "");
+      if (status)
+        await applyEnvelopeStatus(db, env ?? {}, {
+          envelopeId: message.data.envelopeId.toLowerCase(), status,
+          at: Number.isNaN(generated) ? receipt.createdAt : new Date(generated),
+        });
     },
   ],
   // Website inquiry form, channel "webhook", source Website. The same

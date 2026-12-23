@@ -10,6 +10,7 @@ import type { JSONContent } from "@tiptap/core";
 import { priceBases, priceCategories } from "../../../shared/pricing";
 import { documentTypes, type TemplateContent } from "../../../shared/document-template";
 import type { StructuredDocument } from "../../../shared/structured-document";
+import { signatureStatuses, type SignatureFields, type SignatureHistory } from "../../../shared/signatures";
 import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 import { trigram } from "./common";
 import { events } from "./events";
@@ -299,6 +300,34 @@ export const proposalEditLocks = pgTable(
     heartbeatAt: timestamptz("heartbeat_at").notNull().defaultNow(),
   },
   (table) => [uniqueIndex("proposal_edit_locks_proposal_idx").on(table.proposalId)],
+).enableRLS();
+// A version sent to the client to sign: one DocuSign envelope. The status and
+// its history come from DocuSign's webhook (shared/signatures.ts). A proposal
+// sent again has another row. No foreign keys, so clearing proposals in tests
+// and imports never trips on one; deleting a proposal for good takes its rows.
+export const proposalSignatures = pgTable(
+  "proposal_signatures",
+  {
+    ...baseColumns(),
+    proposalId: uuid("proposal_id").notNull(),
+    versionId: uuid("version_id").notNull(),
+    status: text("status", { enum: signatureStatuses }).notNull().default("preparing"),
+    // Null until DocuSign has made the envelope.
+    envelopeId: text("envelope_id"),
+    signerName: text("signer_name").notNull(),
+    signerEmail: text("signer_email").notNull(),
+    // The PDF that was sent, and where its signature and date go.
+    file: jsonb("file").$type<ProposalFile>().notNull(),
+    fields: jsonb("fields").$type<SignatureFields>().notNull(),
+    history: jsonb("history").$type<SignatureHistory>().notNull().default([]),
+    // The signed copy, on the lead's documents.
+    attachmentId: uuid("attachment_id"),
+  },
+  (table) => [
+    index("proposal_signatures_proposal_idx").on(table.proposalId, table.createdAt),
+    uniqueIndex("proposal_signatures_envelope_idx").on(table.envelopeId),
+    oneOf("proposal_signatures_status_check", table.status, signatureStatuses),
+  ],
 ).enableRLS();
 // The confirmed mapping for a proposal's current Word version.
 export const proposalMappings = pgTable(

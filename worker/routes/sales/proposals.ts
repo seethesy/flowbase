@@ -40,6 +40,8 @@ import {
 } from "../../records/sales/proposals";
 import { getPreviousProposalMapping, getProposalCatalog, getProposalMapping, proposalCatalog, saveProposalMapping } from "../../records/sales/proposal-mapping";
 import { listContracts, listEventContracts, listEventAddendums, listOpenAddendums, recordAddendum, signAddendum } from "../../records/sales/contracts";
+import { signatureStartSchema } from "../../../shared/signatures";
+import { sendForSignature, startSignature } from "../../records/sales/signatures";
 import { deleteRecord } from "../../records/settings/deletions";
 
 // /api/proposals. Proposals on events the user can't open answer
@@ -221,6 +223,18 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
       );
     },
   );
+  // Sending the current version for signature: the PDF to sign goes to storage
+  // first, then DocuSign sends it to the client. Admin and Sales Manager only.
+  routes.post("/:id/signatures", requirePermission("proposals.write"), async (c) => {
+    const id = proposalId(c);
+    const input = await parseBody(c, signatureStartSchema);
+    return c.json(await record(c, (db, actor) => startSignature(db, actor, env(c), id, input)), 201);
+  });
+  routes.post("/:id/signatures/:signatureId/send", requirePermission("proposals.write"), async (c) => {
+    const id = proposalId(c);
+    const signatureId = idParam(c, "Signature request", "signatureId");
+    return c.json(await record(c, (db, actor) => sendForSignature(db, actor, env(c), id, signatureId)));
+  });
   // A pending version whose files never reached storage.
   routes.post(
     "/:id/versions/:versionId/cancel",

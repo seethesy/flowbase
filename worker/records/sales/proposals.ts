@@ -52,6 +52,7 @@ import { syncProposalRentalHolds } from "../inventory/reservations";
 import { indexBy } from "../core/paging";
 import { markPlanningStale } from "../events/planning-stale";
 import { draftUnfinished } from "../../../shared/proposal-drafts";
+import { signaturesOf } from "./signature-view";
 import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
 import { setLeadSalesperson } from "./salespeople";
 import { leadTitle } from "../leads/lead-columns";
@@ -287,6 +288,7 @@ export async function getProposal(
         at: change.createdAt.toISOString(),
       }),
     ),
+    ...(await signaturesOf(db, actor, env, row, now)),
     urlsExpireAt: storage
       ? new Date(now.getTime() + DOWNLOAD_URL_SECONDS * 1000).toISOString()
       : null,
@@ -576,7 +578,7 @@ async function setProposalSalesperson(tx: DbLike, actor: Actor, leadId: string, 
 }
 
 // Locked so two changes to the same proposal can't both succeed.
-async function lockProposal(tx: DbLike, id: string) {
+export async function lockProposal(tx: DbLike, id: string) {
   const [row] = await tx
     .select()
     .from(proposals)
@@ -927,8 +929,9 @@ export async function activateProposal(db: Db, actor: Actor, env: Partial<Bindin
 }
 
 // Records when the proposal's current version went out, and how, in the
-// caller's transaction (its lead's status change). Any saved version can be sent.
-export async function markProposalSent(tx: DbLike, actor: Actor, id: string, input: ProposalSentInput) {
+// caller's transaction (its lead's status change, or going out for signature).
+// Any saved version can be sent.
+export async function markProposalSent(tx: DbLike, actor: Actor, id: string, input: { sentAt: string; method: ProposalSentInput["method"] | "docusign" }) {
   const proposal = await lockProposal(tx, id);
   if (!proposal.currentVersionId) throw new ApiError(409, "VERSION_REQUIRED", proposalVersionRequired);
   const before = await proposalSnapshot(tx, id);

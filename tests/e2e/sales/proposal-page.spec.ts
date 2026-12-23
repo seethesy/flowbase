@@ -125,7 +125,7 @@ test("the proposal page has At a glance, Notes and the Document, one under anoth
   await expect(header(page).getByTestId("active-proposal-badge")).toHaveText("Active proposal");
 });
 
-test("the header has Documents and More, and More has Upload new version and Delete", async ({ page }) => {
+test("the header has Documents and More, and More has Upload new version, Send for signature and Delete", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedPdfProposal(page, { active: true });
   await browserDb((db) => db.insert(beos).values({ eventId: fallGala().id }));
@@ -133,7 +133,7 @@ test("the header has Documents and More, and More has Upload new version and Del
   await expect(header(page).getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
   const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(actions).toEqual(["events.docs.menu", "record-header.more"]);
-  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload new version", "Delete"]);
+  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload new version", "Send for signature", "Delete"]);
   // This page's entry is marked and stays put.
   const documents = header(page).getByRole("combobox", { name: "Documents", exact: true });
   await documents.click();

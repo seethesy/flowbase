@@ -59,7 +59,7 @@ const owns: Record<string, Link[]> = {
   kitchen_menu_lines: [{ table: "kitchen_menu_line_assignees", column: "line_id" }],
   proposals: [
     ...["proposal_versions", "proposal_mappings", "proposal_stage_history", "proposal_change_log", "addendums",
-      "contracts", "payment_schedule_items", "proposal_edit_locks"].map((table) => ({ table, column: "proposal_id" })),
+      "contracts", "payment_schedule_items", "proposal_edit_locks", "proposal_signatures"].map((table) => ({ table, column: "proposal_id" })),
     { table: "notes_docs", column: "proposal_id" },
   ],
   proposal_versions: [
@@ -241,8 +241,8 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
       await tx.execute(sql`update ${ident(tag.table)} set ${ident(tag.column)} = null where ${ident(tag.column)} = any(${uuids(ids)})`);
   // Files: attachments on any of the rows (or a proposal's generated documents, or
   // the PDF a BEO keeps in Documents, which has the BEO's id, with the older files
-  // of its event that were archived with it), and proposal versions' stored .docx
-  // and PDF.
+  // of its event that were archived with it), proposal versions' stored .docx
+  // and PDF, and the PDFs sent for signature.
   const keys = new Set<string>();
   const attachmentIds: string[] = [];
   for (const [owner, ids] of found) {
@@ -265,6 +265,11 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
     const rows = (await tx.execute(sql`select docx, pdf from proposal_versions where id = any(${uuids(versions)})`)) as unknown as
       { docx: { key: string } | null; pdf: { key: string } | null }[];
     for (const row of rows) for (const stored of [row.docx, row.pdf]) if (stored) keys.add(stored.key);
+  }
+  const signatures = found.get("proposal_signatures");
+  if (signatures) {
+    const rows = (await tx.execute(sql`select file from proposal_signatures where id = any(${uuids(signatures)})`)) as unknown as { file: { key: string } }[];
+    for (const row of rows) keys.add(row.file.key);
   }
   for (const link of cycles) {
     const ids = found.get(link.table);

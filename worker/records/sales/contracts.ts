@@ -63,19 +63,42 @@ export async function recordContract(tx: DbLike, actor: Actor, proposalId: strin
     if (!file || !/\.pdf$/i.test(file.fileName) || file.variants[0]?.contentType !== "application/pdf")
       throw new ApiError(400, "INVALID_ATTACHMENT", "Choose a completed event PDF attachment.");
   }
-  const [row] = await tx.insert(contracts).values({
-    eventId: event.id, proposalId, versionId: current.currentVersionId,
+  await insertContract(tx, actor, event, {
+    proposalId, versionId: current.currentVersionId,
     signedAt: new Date(input.signedAt), clientSigner: input.clientSigner,
     salespersonSigner: input.salespersonSigner, cardOnFile: input.cardOnFile,
     cardLast4: input.cardLast4, attachmentId: input.attachmentId,
-    createdBy: actor.userId, updatedBy: actor.userId,
-  }).returning();
+  });
+}
+async function insertContract(tx: DbLike, actor: Actor, event: { id: string; bookedAt: Date | null },
+  values: Omit<typeof contracts.$inferInsert, "eventId"> & { signedAt: Date }) {
+  const [row] = await tx.insert(contracts).values({ ...values, eventId: event.id, createdBy: actor.userId, updatedBy: actor.userId }).returning();
   await writeAudit(tx, actor, { entityType: "contract", entityId: row.id, action: "create", before: null, after: contractView(row) });
   if (!event.bookedAt) {
-    await tx.update(events).set({ bookedAt: new Date(input.signedAt), updatedBy: actor.userId }).where(eq(events.id, event.id));
+    await tx.update(events).set({ bookedAt: values.signedAt, updatedBy: actor.userId }).where(eq(events.id, event.id));
     await writeAudit(tx, actor, { entityType: "event", entityId: event.id, action: "update",
-      before: { bookedAt: null }, after: { bookedAt: input.signedAt } });
+      before: { bookedAt: null }, after: { bookedAt: values.signedAt.toISOString() } });
   }
+}
+// The contract the client signed in DocuSign, on the lead's event. Only the
+// client signs there, so it names no company signer. A contract someone
+// recorded for the same version by hand stays the one, and takes the file when
+// it has none.
+export async function insertSignedContract(tx: DbLike, actor: Actor, signed: {
+  leadId: string; proposalId: string; versionId: string; signedAt: Date; clientSigner: string; attachmentId: string | null;
+}) {
+  const { leadId, ...values } = signed;
+  const [recorded] = await tx.select().from(contracts)
+    .where(and(eq(contracts.versionId, signed.versionId), isNull(contracts.archivedAt))).limit(1);
+  if (recorded) {
+    if (recorded.attachmentId || !signed.attachmentId) return;
+    const [row] = await tx.update(contracts).set({ attachmentId: signed.attachmentId, updatedBy: actor.userId }).where(eq(contracts.id, recorded.id)).returning();
+    await writeAudit(tx, actor, { entityType: "contract", entityId: row.id, action: "update", before: contractView(recorded), after: contractView(row) });
+    return;
+  }
+  const eventId = await liveEventOfLead(tx, leadId);
+  if (!eventId) throw new ApiError(409, "NO_EVENT", "The lead has no event to keep its contract.");
+  await insertContract(tx, actor, await lockEvent(tx, eventId), { ...values, salespersonSigner: "" });
 }
 
 // What a person's status change records on the lead's Active proposal (the

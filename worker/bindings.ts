@@ -65,6 +65,18 @@ export type Bindings = {
   // record ids into codes. While it is not set nothing is collected; a new
   // value starts new codes and cuts the link to the old ones.
   USAGE_CODE_SECRET?: string;
+  // Proposals sent for signature with DocuSign (worker/signing/docusign.ts): the
+  // app's integration key and RSA private key, the user it acts as, the account
+  // and its base URI, and the Connect key(s) that sign its webhooks (Worker
+  // secrets). Without all of them the action isn't shown. DOCUSIGN_ENGINE "test"
+  // answers without calling DocuSign.
+  DOCUSIGN_INTEGRATION_KEY?: string;
+  DOCUSIGN_USER_ID?: string;
+  DOCUSIGN_ACCOUNT_ID?: string;
+  DOCUSIGN_BASE_URI?: string;
+  DOCUSIGN_PRIVATE_KEY?: string;
+  DOCUSIGN_CONNECT_HMAC_KEY?: string;
+  DOCUSIGN_ENGINE?: string;
   // The file store (withFileStorage, worker/attachments/s3.ts): confirms uploads
   // arrived and removes abandoned or long-archived files. Absent when
   // Supabase Storage isn't configured, and in tests that don't need it.
