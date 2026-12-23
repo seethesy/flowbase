@@ -7,7 +7,7 @@
 .rich-view h4 { margin: 4px 0; }
 .rich-view-table td { border: 1px solid var(--border); padding: 2px 6px; }
 .rich-field { display: flex; flex-direction: column; gap: var(--space-1); }
-.rich-field-tools { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.rich-field-tools { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .rich-field-content { min-height: 72px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
 .doc-card .rich-field-content { min-height: 48px; font-size: 0.8125rem; }
 .rich-field-content:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -146,6 +146,8 @@
   .structured-field dt, .structured-field dd { font-size: 0.875rem; }
   .structured-field dd > input { width: 100%; }
   .structured-field .time-input > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+  /* A from/to pair of times wraps its Clear button under the time. */
+  .structured-field .info-item-inputs > .time-input { flex: 0 1 auto; flex-wrap: wrap; }
   /* Schedule: the time and the buttons on one line, what happens under them. */
   .structured-schedule-row { grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: var(--space-1) var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--border); }
   .structured-schedule-row > input:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
