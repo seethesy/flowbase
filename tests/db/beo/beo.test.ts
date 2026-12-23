@@ -250,6 +250,7 @@ describe("generating the BEO", () => {
       "layout",
       "setupCleanup",
       "notes",
+      "guestRestrictions",
       // The pull list by storage location.
       "pullLists",
       // The Drinks tab's packages and items (null while not in use).

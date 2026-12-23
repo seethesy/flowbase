@@ -9,7 +9,9 @@
   position: sticky; right: 0; z-index: var(--z-page-sticky); background: var(--surface);
   box-shadow: -1px 0 0 var(--border);
 }
-.invoice-send-notice { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+/* The Send dialog: who gets a copy, and the attached PDF. */
+.invoice-send-note { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.invoice-send textarea { width: 100%; }
 /* The Invoice page's cards. */
 .invoice-lines td, .invoice-adjustments td { vertical-align: middle; }
 .invoice-lines input, .invoice-adjustments input { width: 100%; min-width: 0; }

@@ -8,7 +8,7 @@ import { boxOf } from "../settings/page-grid-helpers";
 test.use({ openCards: false });
 
 const expand = (page: Page) => page.getByRole("button", { name: "Expand", exact: true });
-const titles = ["Notes", "Menu", "Staffing", "Pull List", "Financials"];
+const titles = ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"];
 const collapse = (page: Page) => page.getByRole("button", { name: "Collapse", exact: true });
 // Every event card has mounted and registered its fold before the control is
 // used.

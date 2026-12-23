@@ -17,6 +17,7 @@ export type EventCard = { id: string; name: string; group: EventCardGroup };
 // dropdown and in the defaults.
 export const eventCards: readonly EventCard[] = [
   { id: "event-notes", name: "Notes", group: "Event" },
+  { id: "guest-restrictions", name: "Guest restrictions", group: "Event" },
   { id: "kitchen-menu", name: "Menu", group: "Food & drinks" },
   { id: "pull-list", name: "Pull List", group: "Operations" },
   { id: "staff", name: "Staffing", group: "Operations" },

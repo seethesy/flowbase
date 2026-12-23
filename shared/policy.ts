@@ -445,6 +445,7 @@ export function projectBeo(
     layout: { ...content.layout },
     setupCleanup: { ...content.setupCleanup },
     notes: { ...content.notes },
+    guestRestrictions: content.guestRestrictions ?? null,
     pullLists: content.pullLists ?? [],
     // Drink packages and their items (no prices).
     drinks: content.drinks ?? null,

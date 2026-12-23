@@ -244,7 +244,7 @@ export function EmailSettings({ title, collapsible = false, guard = false }: { t
             ))}
           </ul>
           <div className="form-actions">
-            <LayoutRow rowKey="email-settings.actions"><Button type="submit" disabled={saving}>
+            <LayoutRow rowKey="email-settings.actions"><Button shortcut="save" type="submit" disabled={saving}>
               {saving ? <T id="notifications.settings.saving">Saving…</T> : <T id="notifications.settings.save">Save notification settings</T>}
             </Button></LayoutRow>
           </div>

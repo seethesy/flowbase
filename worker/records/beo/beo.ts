@@ -297,6 +297,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
       cleanup: extra.cleanup,
     },
     notes: { additionalNotes: found?.additionalNotes ?? "" },
+    guestRestrictions: event.guestRestrictions ?? null,
     drinks,
     // Every pull line (supplies too), by storage location.
     pullLists: [...byLocation(shownGroups.flatMap((group) => group.lines)).entries()]

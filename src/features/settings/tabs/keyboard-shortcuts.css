@@ -1,0 +1,26 @@
+/* Settings › Keyboard shortcuts: keys that can be changed, and the question
+   when another action has them. */
+.shortcut-change {
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.shortcut-change:hover {
+  border-color: var(--border-dark);
+}
+.shortcut-change.is-waiting {
+  border-color: var(--primary);
+  background: var(--soft);
+}
+.shortcut-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

@@ -15,10 +15,12 @@ import {
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
-import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotice, inviteUser, listUsers, saveAnimations, saveAppearance, saveSounds, toUser, trackingNoticeSeen, userAnimations, userAppearance, userSounds, versionNoticeSeen } from "../../records/settings/users";
+import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotice, inviteUser, listUsers, saveAnimations, saveAppearance, saveShortcuts, saveSounds, toUser, trackingNoticeSeen, userAnimations, userAppearance, userShortcuts, userSounds, versionNoticeSeen } from "../../records/settings/users";
 import { appearanceSchema } from "../../../shared/appearance";
 import { soundsChangeSchema } from "../../../shared/sounds";
 import { animationsSchema } from "../../../shared/animations";
+import { shortcuts, shortcutsSchema } from "../../../shared/shortcuts";
+import { badShortcut } from "../../../shared/shortcut-rules";
 import { versionNoticeDismissSchema } from "../../../shared/changelog";
 import { users } from "../../db/schema";
 import { eq } from "drizzle-orm";
@@ -184,6 +186,17 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/animations", requirePermission("auth.read"), async (c) => {
     const { animations } = await parseBody(c, animationsSchema);
     return c.json(await record(c, (db, actor) => saveAnimations(db, actor, animations)));
+  });
+  // The person's own keyboard shortcuts.
+  routes.get("/shortcuts", requirePermission("auth.read"), async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await record(c, (db, actor) => userShortcuts(db, actor)));
+  });
+  routes.put("/shortcuts", requirePermission("auth.read"), async (c) => {
+    const { shortcuts: changes } = await parseBody(c, shortcutsSchema);
+    const bad = badShortcut(changes);
+    if (bad) throw new ApiError(400, "SHORTCUT_NOT_ALLOWED", `${shortcuts[bad].name} can't have those keys.`);
+    return c.json(await record(c, (db, actor) => saveShortcuts(db, actor, changes)));
   });
   return routes;
 }

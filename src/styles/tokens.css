@@ -127,6 +127,13 @@
   --tone-neutral-fg: #475569;
   --tone-success-bg: #dcfce7;
   --tone-warning-bg: #fef3c7;
+  /* Allergy tags (amber) and dietary tags (green), wherever tags show. */
+  --tag-allergy-bg: #fdecc8;
+  --tag-allergy-border: #e3bd74;
+  --tag-allergy-fg: #7a4708;
+  --tag-dietary-bg: #e0f3e5;
+  --tag-dietary-border: #9ccfad;
+  --tag-dietary-fg: #1f5a36;
   /* Shared surfaces, text on fills, focus rings, scrims and shadows. */
   --border-strong: #9ca3af;
   --danger-bg: #fde8e8;
@@ -340,7 +347,6 @@
   --item-placeholder-bg: #eaf0e4;
   --item-placeholder-border: #dde7d6;
   --item-placeholder-fg: #77926a;
-  --kitchen-fact-label: #444;
   --kpi-bottom-alt-fg: #956b29;
   --kpi-bottom-border: #f0f2ed;
   --kpi-bottom-fg: #657b64;
@@ -564,6 +570,12 @@
     --tone-neutral-fg: #b5c5dd;
     --tone-success-bg: #132d1e;
     --tone-warning-bg: #2f2705;
+    --tag-allergy-bg: #3a2c10;
+    --tag-allergy-border: #6d5320;
+    --tag-allergy-fg: #f6c77d;
+    --tag-dietary-bg: #17301f;
+    --tag-dietary-border: #2f5d40;
+    --tag-dietary-fg: #9ddcb4;
     --border-strong: #505661;
     --danger-bg: #342525;
     --danger-disabled-bg: #3b2829;
@@ -695,7 +707,6 @@
     --item-placeholder-bg: #272b22;
     --item-placeholder-border: #363e30;
     --item-placeholder-fg: #abc89e;
-    --kitchen-fact-label: #c4c4c4;
     --kpi-bottom-alt-fg: #e3b575;
     --kpi-bottom-border: #353632;
     --kpi-bottom-fg: #aec5ac;

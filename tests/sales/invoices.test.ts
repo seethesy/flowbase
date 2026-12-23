@@ -151,6 +151,21 @@ describe("invoice statement PDF", () => {
     expect(model.page).toMatchObject({ font: "Helvetica", pageNumbers: "of" });
   });
 
+  it("prints View online and its QR code only while Square has an invoice for it", async () => {
+    const url = "https://square.example/pay/invoice-1";
+    const linksOf = async (squareInvoiceUrl: string | null) => {
+      const { bytes } = await renderPdf(buildInvoiceModel({ ...invoice(), method: "card", squareInvoiceUrl }), nodeFonts, "INV-1231");
+      const page = await (await pdfjs.getDocument({ data: bytes.slice() }).promise).getPage(1);
+      const images = (await page.getOperatorList()).fnArray.filter((one) => one === pdfjs.OPS.paintImageXObject).length;
+      return { links: (await page.getAnnotations()).map((one: { url?: string }) => one.url), images };
+    };
+    const pictures = (squareInvoiceUrl: string | null) => plainText(buildInvoiceModel({ ...invoice(), squareInvoiceUrl }).body);
+    expect(pictures(url)).toContain("View online");
+    expect(pictures(null)).not.toContain("View online");
+    expect(plainText(buildInvoiceModel(invoice()).body)).not.toContain("View online");
+    expect(await linksOf(url)).toEqual({ links: [url], images: 1 });
+    expect(await linksOf(null)).toEqual({ links: [], images: 0 });
+  });
   it("sizes the logo from the image's own proportions", () => {
     const png = new Uint8Array(24);
     png.set([0, 0, 2, 88], 16); png.set([0, 0, 0, 200], 20);

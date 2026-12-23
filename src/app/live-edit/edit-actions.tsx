@@ -294,7 +294,7 @@ export function EditActions() {
       <div ref={host} className={`edit-actions-host${open ? " is-open" : ""}${current ? " has-menu" : ""}`} data-edit-chrome="">
         {!open ? (
           <div className="action-bar">
-            <BarButton label="Quick Actions" expanded={false} aria-haspopup={false} onPress={(byKeyboard) => {
+            <BarButton label="Quick Actions" shortcut="quick-actions" expanded={false} aria-haspopup={false} onPress={(byKeyboard) => {
               if (byKeyboard) focusNext.current = "[data-bar-button]";
               setOpen(true);
             }}>
