@@ -25,12 +25,8 @@
 }
 .event-tabs [role="tab"]:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: -3px; border-radius: 6px; }
 .event-tabs__menu, .event-tabs__add { display: inline-flex; flex: none; align-items: center; }
-.event-tabs__menu { margin-left: -6px; }
-.event-tabs__menu .fb-select, .event-tabs__add .fb-select { min-height: 28px; padding: 4px 8px; }
-.event-tabs__menu .fb-select { border-color: transparent; background: transparent; }
-.event-tabs__menu .fb-select:hover:not(:disabled) { border-color: var(--border); }
-.event-tabs__menu .fb-select__chevron, .event-tabs__add .fb-select__chevron { display: none; }
-.event-tabs__add .fb-select { border-style: dashed; color: var(--muted); }
+.event-tabs__menu .fb-select { min-height: 24px; padding: 2px 6px; }
+.event-tabs__menu .fb-select__chevron { display: none; }
 .event-tab-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .event-tab-actions:empty { display: none; }
 @media (max-width: 640px) {

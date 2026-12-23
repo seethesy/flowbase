@@ -115,10 +115,13 @@ describe("a card's tabs", () => {
     await waitFor(() => expect(tabNames()).toEqual([]));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByText("Nothing here")).toBeInTheDocument();
+    // The keyboard goes on from Add with no tab left, and from the tab just added.
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Add a tab to Menu" })).toHaveFocus());
     await user.click(screen.getByRole("combobox", { name: "Add a tab to Menu" }));
     expect(screen.getAllByRole("option").map((each) => each.textContent)).toEqual(["Food", "Drinks"]);
     await user.click(screen.getByRole("option", { name: "Drinks" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Drinks" })).toHaveAttribute("aria-selected", "true"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Drinks" })).toHaveFocus());
     expect(saved).toEqual([["food", false], ["drinks", true]]);
   });
 });

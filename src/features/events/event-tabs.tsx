@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Ellipsis, Plus } from "lucide-react";
 import { eventTabLabels, type EventTab, type EventTabState } from "../../../shared/event-tabs";
@@ -52,6 +52,10 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
   const { eventId, states, active, open, onChange } = card;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  // How many changes saved, and how many of them the keyboard has followed.
+  const [changes, setChanges] = useState(0);
+  const settled = useRef(0);
   const on = states.filter((state) => state.on);
   const missing = states.filter((state) => !state.on && state.canEdit);
   const activeState = on.find((state) => state.tab === active);
@@ -65,12 +69,22 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
       await Promise.all(["event-kitchen-menu", "event-drinks", "event-pull-list"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key, eventId] })));
       if (next) open(tab);
+      setChanges((count) => count + 1);
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  // The menu that was used goes with its tab or its choice, so the keyboard moves
+  // to the open tab, or to Add when none is left.
+  useEffect(() => {
+    if (busy || changes === settled.current) return;
+    settled.current = changes;
+    const now = document.activeElement;
+    if (now && now !== document.body && !row.current?.contains(now) && !now.closest("[role='alertdialog'], .fb-select-list")) return;
+    row.current?.querySelector<HTMLElement>("[role='tab'][aria-selected='true'], .event-tabs__add button")?.focus({ preventScroll: true });
+  }, [busy, changes]);
   // Asks once when the tab has rows, counted now.
   const remove = async (tab: EventTab) => {
     setError("");
@@ -103,7 +117,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
   const order = (place: number): CSSProperties => ({ order: place });
   return (
     <>
-      <div className="event-tabs">
+      <div className="event-tabs" ref={row}>
         {on.length > 0 && (
           <div role="tablist" aria-label={label} className="event-tabs__list">
             {on.map(({ tab }, index) => (
@@ -124,7 +138,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
         )}
         {missing.length > 0 && (
           <span className="event-tabs__add" style={order(on.length * 2)}>
-            <Dropdown variant="button" aria-label={`Add a tab to ${label}`} value="" disabled={busy}
+            <Dropdown variant="add" aria-label={`Add a tab to ${label}`} value="" disabled={busy}
               summary={<><Plus size={14} aria-hidden /><T id="event-tabs.add">Add</T></>}
               options={missing.map(({ tab }) => ({ value: tab, label: <EventTabName tab={tab} />, text: eventTabLabels[tab] }))}
               onValueChange={(tab) => void set(tab as EventTab, true)} />
