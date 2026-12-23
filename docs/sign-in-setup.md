@@ -100,8 +100,8 @@ disabled.
 ## Manual completion check
 
 1. Sign in with the first invited Google account, including a personal Gmail
-   account. Confirm its actual profile name and role appear, then open Settings
-   → Manage users. Invite a second account with role, employment type and mobile.
+   account. Confirm its actual profile name and role appear, then open Company
+   settings › Staff. Invite a second account with role, employment type and mobile.
 2. Check receipt of the invitation and a resent invitation, sign in with Google,
    and confirm the entry changes from Pending to Active. Confirm identity linking
    also works if the invited user signs in directly before opening the email.

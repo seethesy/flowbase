@@ -72,6 +72,12 @@ export const liveEditRenames: LiveEditRenames = {
     "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
     // Company settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
+    // Each sound switch is a row of Settings' General card.
+    "settings.sounds.effects": "settings.general.sound-effects",
+    "settings.sounds.messages": "settings.general.message-sounds",
+    // A person's own templates moved to Settings › My Templates.
+    "templates.mine.title": "my-templates.proposals.title",
+    "email-templates.make-copy": "my-templates.make-copy",
     // Google Calendar's buttons moved from the calendar to Settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
@@ -380,9 +386,50 @@ export const liveEditRenames: LiveEditRenames = {
       "tasks.review-list.one-date",
       "tasks.review-list.record.placeholder",
       "tasks.review-list.untitled",
-      // Sound effects and Message sounds each have a switch of their own.
+      // Sound effects and Message sounds each have a switch of their own, on
+      // Settings. The profile menu is Profile (a tab of Settings) and Sign out.
+      "app-shell.top-header.employee-profile",
+      "app-shell.top-header.manage-users",
+      "app-shell.top-header.message-sounds",
+      "app-shell.top-header.sound-effects",
       "app-shell.top-header.sounds",
+      "nav.employee-profile",
       "settings.sounds.switch",
+      // Settings' switches are rows of the General card with a one-sentence
+      // hint each, and the calendar feed is gone.
+      "settings.animations.hint",
+      "settings.animations.switch",
+      "settings.appearance.hint",
+      "settings.calendar-feed.copied",
+      "settings.calendar-feed.copy",
+      "settings.calendar-feed.copy-failed",
+      "settings.calendar-feed.get-address",
+      "settings.calendar-feed.how-to",
+      "settings.calendar-feed.intro",
+      "settings.calendar-feed.made",
+      "settings.calendar-feed.new-address",
+      "settings.calendar-feed.refresh",
+      "settings.calendar-feed.replace-body",
+      "settings.calendar-feed.replace-confirm",
+      "settings.calendar-feed.replace-title",
+      "settings.calendar-feed.stop",
+      "settings.calendar-feed.stop-body",
+      "settings.calendar-feed.stop-confirm",
+      "settings.calendar-feed.stop-title",
+      "settings.calendar-feed.stopped",
+      "settings.calendar-feed.title",
+      "settings.sounds.hint",
+      "settings.sounds.title",
+      // Settings › My Templates has its own wording for them.
+      "email-templates.group.mine",
+      "email-templates.mine.none",
+      "email-templates.shared",
+      "templates.copy.cancel",
+      "templates.copy.create",
+      "templates.copy.name.placeholder",
+      "templates.copy.open",
+      "templates.mine.hint",
+      "templates.mine.none",
       // The sample-data proposal pipeline, its forms and its sample attachments.
       "forms.record-form.account-owner",
       "forms.record-form.cancel",
@@ -2049,6 +2096,14 @@ export const liveEditRenames: LiveEditRenames = {
       // Company's sub-tabs are pages of their own: Notifications
       // (settings.notifications), Defaults (settings.defaults), SMS (settings.sms).
       "settings.company/email-settings",
+      // Settings' switches are one General card, and the calendar feed is gone.
+      "settings.notifications/animations",
+      "settings.notifications/appearance",
+      "settings.notifications/calendar-feed",
+      "settings.notifications/google-calendar",
+      "settings.notifications/sounds",
+      "settings.templates/my-proposal-templates",
+      "settings.templates/my-template-builder",
       "settings.company/defaults",
       "settings.company/sms-settings",
       // Staff's Roles & access (settings.roles) and Navigation

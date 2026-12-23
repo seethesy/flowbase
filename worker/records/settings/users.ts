@@ -11,6 +11,7 @@ import type { Db } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
 import { DEFAULT_SOUNDS, type SoundsChange, type SoundsSetting } from "../../../shared/sounds";
 import { DEFAULT_ANIMATIONS, type AnimationsSetting } from "../../../shared/animations";
+import { myProfileLink } from "../../../shared/settings-tabs";
 import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -127,7 +128,7 @@ export async function changeUserEmail(db: Db, actor: Actor, id: string, email: s
     await emitDomainEvent(tx, { name: "user.email_changed", entityId: id,
       data: { recipientIds: [id], title: "Account email changed",
         body: `Your account contact email changed from ${row.email} to ${email}. Your existing Google sign-in remains linked.`,
-        link: "/profile" } });
+        link: myProfileLink } });
     return toUser(updated);
   });
 }

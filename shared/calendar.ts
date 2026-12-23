@@ -3,7 +3,7 @@ import { roles, type Role } from "./access";
 import { eventStatusLabels, eventStatusSchema, type EventStatus } from "./core-records";
 import { shiftKindSchema } from "./event-staff";
 import type { Action } from "./policy";
-import { id, localDate, timestamp } from "./schema-primitives";
+import { id, localDate } from "./schema-primitives";
 import { taskPrioritySchema, taskStatusSchema } from "./tasks";
 
 // Basic calendar (ADR-19): events and task due dates in a date range,
@@ -286,15 +286,3 @@ export const calendarViewsSchema = z.object({
   roles: z.record(z.enum(roles), calendarFilterSchema.nullable()).nullable(),
 });
 export type CalendarViews = z.infer<typeof calendarViewsSchema>;
-
-// Private calendar feed (Company settings › Calendar feed): an ICS
-// address Google Calendar and other apps subscribe to, read-only. It holds a
-// secret token, so it works without signing in; making a new one or turning
-// it off stops the old one at once. `path` is on this site (null when the
-// person has none).
-export const CALENDAR_FEED_PATH = "/api/calendar/feed";
-export const calendarFeedSchema = z.object({
-  path: z.string().nullable(),
-  createdAt: timestamp.nullable(),
-});
-export type CalendarFeed = z.infer<typeof calendarFeedSchema>;

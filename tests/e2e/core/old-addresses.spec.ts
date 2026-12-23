@@ -28,7 +28,7 @@ test("no link on a page in the nav goes to a removed address", async ({ page }) 
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const pages = [...new Set([
     ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
-    "/settings", "/profile", "/inventory/order/approvals",
+    "/settings", "/settings?tab=profile", "/inventory/order/approvals",
     // The record pages whose back links pointed at an old address.
     `/clients/${juniper().id}`, `/events/${fallGala().id}`,
   ])];

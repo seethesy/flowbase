@@ -250,7 +250,9 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("proposals.editor", "form", ["document"]),
   // Company settings › Templates, the template list and the builder.
   // And the email templates.
-  ...parts("settings.templates", "form", ["templates", "builder", "my-proposal-templates", "my-template-builder", "email-templates"]),
+  ...parts("settings.templates", "form", ["templates", "builder", "email-templates"]),
+  ...parts("settings.my-templates", "form", ["my-proposal-templates", "my-email-templates"]),
+  ...parts("settings.my-template", "form", ["my-template-builder"]),
   // One document's page: its file and its earlier versions.
   ...parts("documents.detail", "files", ["preview"]),
   ...parts("documents.detail", "history", ["history"]),
@@ -282,7 +284,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
-  ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds", "animations"]),
+  ...parts("settings.notifications", "controls", ["general", "email-settings"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),

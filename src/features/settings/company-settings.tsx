@@ -6,6 +6,7 @@ import { T } from "../../app/copy";
 import { PageHeader } from "../../components/shared";
 import { NoAccess } from "../../components/shared/no-access";
 import { companySettingsLink, companySettingsViews, developerAddress, mySettingsLink, type CompanySettingsView } from "../../../shared/settings-tabs";
+import { keepsOwnTemplates } from "../../../shared/visibility";
 import { CompanyTab } from "./tabs/company";
 import { StaffTab } from "./tabs/staff";
 import { EventsSettingsTab, ImportsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
@@ -30,7 +31,7 @@ const titles: Record<CompanySettingsView, ReactNode> = {
 };
 
 export function CompanySettingsPage() {
-  const { actor, can } = usePermissions();
+  const { actor } = usePermissions();
   const { view: requested } = useParams();
   const location = useLocation();
   const pages: Record<CompanySettingsView, ReactNode> = {
@@ -55,14 +56,18 @@ export function CompanySettingsPage() {
     const first = companySettingsViews.find(opens);
     return <Navigate replace to={first ? companySettingsLink(first) : mySettingsLink} />;
   }
+  // A person's own templates are in Settings › My Templates: one of them
+  // (?template=), or all of them for someone who keeps none of the company's.
+  const params = new URLSearchParams(location.search);
+  if (view === "templates" && actor && keepsOwnTemplates(actor) && (params.has("template") || !opens(view))) {
+    params.set("tab", "templates");
+    return <Navigate replace to={`${mySettingsLink}?${params}`} />;
+  }
   if (!opens(view))
     return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company settings.</T>} />;
   return <>
     <PageHeader pageKey={`settings.${view}`} title={titles[view]}
-      // Templates is also for people who keep only their own.
-      subtitle={can("settings.manage")
-        ? <T id="settings.settings-page.how-flowbase-works-for-the">How Flowbase works for the business. Changes apply without a deploy.</T>
-        : <T id="settings.settings-page.how-flowbase-works-for-you">How Flowbase works for you.</T>} />
+      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">How Flowbase works for the business. Changes apply without a deploy.</T>} />
     <div id="record-panel">{pages[view]}</div>
   </>;
 }

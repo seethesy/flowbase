@@ -61,6 +61,8 @@ describe("old Settings addresses", () => {
     expect(settingsAddress("?view=connections&tab=usage")).toBe("/developer/connections?tab=usage");
     expect(settingsAddress("?view=company&tab=defaults")).toBe("/company-settings/company?tab=defaults");
     expect(settingsAddress("?view=templates&from=help")).toBe("/company-settings/templates?from=help");
+    // Someone whose own templates were there.
+    expect(settingsAddress("?view=templates&from=help", true)).toBe("/settings?from=help&tab=templates");
   });
 
   it("opens personal settings for the notifications view and Company's former Notifications sub-tab", () => {

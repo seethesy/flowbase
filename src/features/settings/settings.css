@@ -193,17 +193,45 @@
 /* A usage limit's box with its unit beside it. */
 .usage-limit { display: inline-flex; align-items: center; gap: 8px; }
 .usage-limit input { width: 160px; }
-/* Settings › Animations: the switch and its label on one line. Settings ›
-   Sounds: one such line per switch. */
-.settings-sounds {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
+/* A setting on one line (setting-row.tsx): its name and hint left, its control
+   right, under it on a narrow card, and any status or error below. */
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
 }
-.settings-switch,
-.settings-sounds label {
+.setting-row:last-child { border-bottom: 0; }
+.setting-row__name { flex: 0 1 auto; min-width: 0; }
+.setting-row__name > button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  cursor: pointer;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: help;
 }
+.setting-row__name > button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.setting-row__name svg { flex: none; color: var(--muted); }
+.setting-row__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.setting-row__note { flex: 1 0 100%; color: var(--muted); }
+.setting-row__note:empty { display: none; }
+.setting-row__note > p { margin: 0 0 6px; }

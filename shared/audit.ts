@@ -72,7 +72,7 @@ export type AuditEntity =
   | "food_package"
   // Company settings › Templates: created, draft saved, published, made default.
   | "document_template"
-  // Company settings › Templates › Email templates: created, edited, deleted.
+  // Email templates, the company's and people's own: created, edited, deleted.
   | "email_template"
   // Proposals and their versions.
   | "proposal"
@@ -109,9 +109,7 @@ export type AuditEntity =
   // Influencers, their event tags and posts.
   | "influencer"
   | "event_influencer"
-  | "influencer_post"
-  // A person's private calendar feed address: made and turned off.
-  | "calendar_feed";
+  | "influencer_post";
 export type HistoryEntry = {
   id: string;
   action: "create" | "update" | "archive" | "restore";

@@ -1870,23 +1870,6 @@ tbody tr.table-row-openable {
   font-size: 10px;
   color: var(--muted);
 }
-.profile-dropdown .error-message {
-  margin: 4px 10px 7px;
-}
-/* A sound switch, a row like the menu's links. */
-.profile-sounds {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px;
-  font-size: 11px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-.profile-sounds:hover {
-  background: var(--soft);
-}
 .dialog-overlay {
   position: fixed;
   inset: 0;

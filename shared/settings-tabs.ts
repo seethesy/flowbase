@@ -32,10 +32,15 @@ export const recordsTabs: readonly RecordsTab[] = [
 // Cards a tab got after the split, which no saved Records layout holds.
 export const addedRecordsCards: readonly string[] = ["cost-categories"];
 
-// Settings (the gear): each person's own settings (notifications, Google
-// Calendar, appearance), for everyone, the Admin included. Its page layout is
-// still settings.notifications, the page it grew from, so a saved layout applies.
+// Settings (the gear): each person's own page, for everyone, the Admin
+// included, with its tabs in the address (?tab=, Settings when absent). The
+// Settings tab's page layout is settings.notifications, the page it grew from,
+// so a saved layout applies.
 export const mySettingsLink = "/settings";
+export const myProfileLink = "/settings?tab=profile";
+export const myTemplatesLink = "/settings?tab=templates";
+// One of the person's own proposal templates, open in its builder.
+export const myTemplateLink = (id: string) => `${myTemplatesLink}&template=${id}`;
 
 // Company settings: how the business works, a sidebar heading with one tab per
 // view (src/app/navigation.ts). A view's page keys (settings.<view>) and its
@@ -78,8 +83,9 @@ export const settingsCardLink = (card: string) =>
 // ?view=company&tab=notifications) is the person's own settings, ?view=records
 // the tab holding `card`, a Developer view its tab there, and any other
 // parameter goes along. A link that names the Drink packages card opens it in
-// Kitchen.
-export function settingsAddress(search: string): string | null {
+// Kitchen. ?view=templates held everyone's own templates too: `ownTemplates`,
+// for a person whose own they were, opens My Templates.
+export function settingsAddress(search: string, ownTemplates = false): string | null {
   const params = new URLSearchParams(search);
   const requested = params.get("view");
   if (requested === null) return null;
@@ -90,7 +96,8 @@ export function settingsAddress(search: string): string | null {
   else if (requested === "records") {
     path = settingsCardLink(params.get("card") ?? "");
     params.delete("card");
-  } else {
+  } else if (requested === "templates" && ownTemplates) params.set("tab", "templates");
+  else {
     const view = companySettingsViews.find((each) => each === requested);
     path = view ? companySettingsLink(view) : (developerAddress(requested) ?? path);
   }

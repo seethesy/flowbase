@@ -37,6 +37,7 @@ describe("finding a page by its name", () => {
     expect(find("connections")).toEqual([]);
     expect(find("connections", actor("software_engineer"))).toEqual(["Connections · Developer"]);
     expect(find("help")).toEqual(["Help & resources · Workspace"]);
+    expect(find("profile")).toEqual(["Profile · Settings"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);
   });
 
@@ -73,6 +74,12 @@ describe("what each person is offered", () => {
     expect(find("pricing", actor("staff"))).toEqual([]);
     expect(find("connections", actor("staff"))).toEqual([]);
     expect(find("settings", actor("staff"))).toEqual(["Settings · Workspace"]);
+  });
+
+  it("offers My Templates to those who keep templates of their own", () => {
+    expect(find("my templates")).toEqual(["My Templates · Settings"]);
+    expect(find("my templates", actor("salesperson"))).toEqual(["My Templates · Settings"]);
+    expect(find("my templates", actor("part_time_staff"))).toEqual([]);
   });
 
   it("leaves out a page the Admin hid from the role", () => {

@@ -469,7 +469,7 @@ export function StaffProfile({
             })} />
         </PageHeader>
       ) : (
-        // My profile has its own header: Edit sits above the cards.
+        // Settings › Profile has its own header: Edit sits above the cards.
         actions && <div className="page-actions staff-profile-actions">{actions}</div>
       )}
       <ErrorText message={edit.error} />
@@ -736,7 +736,7 @@ function StaffEmailChange({ member }: { member: StaffMember }) {
 type StaffEdit = PageEdit<Draft>;
 function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
   member: StaffMember; manage: boolean; own: boolean; edit: StaffEdit;
-  // The page's header edits the name (My profile has no such header).
+  // The page's header edits the name (Settings › Profile has no such header).
   nameInTitle: boolean;
   onChanged: (member: StaffMember) => void;
 }) {

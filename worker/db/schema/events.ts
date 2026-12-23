@@ -645,25 +645,6 @@ export const googleCalendarEventLinks = pgTable(
       .where(sql`${table.archivedAt} is null`),
   ],
 ).enableRLS();
-// Each person's private calendar feed: an ICS address that Google Calendar
-// and other calendar apps subscribe to, holding a random token. One live feed
-// per person. Turning it off or making a new address archives the row, so
-// the old address answers 404 at once. No foreign key on userId, as with the
-// Google Calendar connections.
-export const calendarFeeds = pgTable(
-  "calendar_feeds",
-  {
-    ...baseColumns(),
-    userId: uuid("user_id").notNull(),
-    token: text("token").notNull(),
-  },
-  (table) => [
-    uniqueIndex("calendar_feeds_user_idx")
-      .on(table.userId)
-      .where(sql`${table.archivedAt} is null`),
-    uniqueIndex("calendar_feeds_token_idx").on(table.token),
-  ],
-).enableRLS();
 // Calendar default views: a person's own saved filters (userId) or
 // the Admin's default for a role (role), one each. A person's own view wins.
 // No foreign key on userId, as with saved task and sales views.

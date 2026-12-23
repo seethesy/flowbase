@@ -197,7 +197,7 @@ const draftOf = (guide: Guide | undefined): Draft => guide
 // outside it people reach from the sidebar's foot.
 function usePageOptions(current: string) {
   const developer = usePermissions().can("developer.read");
-  const profile = useCopy("help.editor.page.profile", "Employee profile");
+  const profile = useCopy("help.editor.page.profile", "Profile");
   return useMemo(() => {
     const seen = new Set<string>();
     const options = linkableGroups(developer).flatMap((group) => groupPlaces(group).flatMap((tab) => {

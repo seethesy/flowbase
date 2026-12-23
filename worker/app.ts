@@ -235,8 +235,8 @@ export function createApp(options: Options = {}) {
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "no-store");
     // Liveness and public Auth configuration have no user data. Machine intake
-    // authenticates with its own service token/webhook signature, and a
-    // private calendar feed with the secret token in its address.
+    // authenticates with its own service token/webhook signature. An old
+    // calendar feed address answers 410 to anyone.
     if (
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback"].includes(c.req.path) ||
       c.req.path.startsWith("/api/ingest/") ||

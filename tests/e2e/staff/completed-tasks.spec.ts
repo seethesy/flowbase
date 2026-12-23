@@ -53,7 +53,7 @@ test("an Admin sees a person's completed tasks, this week's newest first, and op
   await expect(page.getByText("Someone else's task")).toHaveCount(0);
 });
 
-test("a person sees their own on My profile, and not a colleague's", async ({ browser, isMobile }) => {
+test("a person sees their own on Settings › Profile, and not a colleague's", async ({ browser, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   const seller = personOf("salesperson");
   await finish(seller.id, [{ title: "Call the florist", ago: 0 }]);

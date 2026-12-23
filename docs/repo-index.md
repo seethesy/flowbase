@@ -27,10 +27,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-cards-menu, event-client-input, event-closeout, event-content, event-detail, event-docs, event-drinks-custom, event-drinks, event-edit, event-financials-card, event-financials, event-form, event-format, event-glance, event-history, event-influencers, event-list, event-menu-card, event-operations, event-pages-data, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-pull-list, event-salesperson, event-staff, event-status-change, event-status, event-stock-cards, event-tabs, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, loaded-event-pages, new-event, open-event, poster-card, production, pull-item-box, quick-client, readiness-questions, record-confirm, record-warnings, salespeople-chips
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
-- `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
+- `worker/records/events/`: balance-due, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-activity.ts`, `shared/event-hub.ts`, `shared/event-tabs.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (39), `tests/db/events/` (22), `tests/e2e/events/` (40)
+- Tests: `tests/events/` (39), `tests/db/events/` (21), `tests/e2e/events/` (40)
 
 ### home
 
@@ -78,11 +78,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### settings
 
-- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, developer-page, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
+- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, developer-page, drink-packages, event-cards-settings, fields, file-imports, imports, setting-row, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
 - `worker/routes/settings/`: admin, app-usage, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
 - `worker/records/settings/`: app-usage-reports, app-usage, archive, connections, copy, deleted, deletions, document-templates, email-templates, engineer-role, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
-- Tests: `tests/settings/` (98), `tests/db/settings/` (32), `tests/e2e/settings/` (81)
+- Tests: `tests/settings/` (100), `tests/db/settings/` (32), `tests/e2e/settings/` (83)
 
 ### staff
 
@@ -278,7 +278,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/documents/templates` | `TemplatesPage` | `src/features/documents/documents.tsx` | documents |
 | `/documents/beos` | `BeoLibrary` | `src/features/beo/beo-library.tsx` | beo |
 | `/documents/:id` | `DocumentPage` | `src/features/documents/document-page.tsx` | documents |
-| `/profile` | `Profile` | `src/app/router.tsx` | core |
+| `/profile` | redirects to `/settings?tab=profile` | | |
 | `/tasks` | `TaskDashboardPage` | `src/features/tasks/task-dashboard.tsx` | tasks |
 | `/tasks/all` | `TaskList` | `src/features/tasks/task-lists.tsx` | tasks |
 | `/tasks/templates` | `TaskTemplates` | `src/features/tasks/task-templates.tsx` | tasks |
