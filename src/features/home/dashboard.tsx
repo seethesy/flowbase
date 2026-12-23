@@ -19,8 +19,9 @@ import { roleLabel } from "../../services/users";
 import { request } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
 import { T, useLiveEdit } from "../../app/copy";
-import { Block, blockVisible, PageGrid, type GridParts } from "../../app/live-edit/page-grid";
-import { adminDashboardCards, dashboardColumnsOf, offeredPart, withUnoffered, type DashboardLayout } from "../../../shared/dashboard-layout";
+import { Block, PageGrid, type GridParts } from "../../app/live-edit/page-grid";
+import { blockVisible } from "../../../shared/block-visibility";
+import { adminDashboardCards, dashboardColumnsOf, isLibraryCard, layoutCards, offeredPart, withUnoffered, type DashboardLayout } from "../../../shared/dashboard-layout";
 import { dashboardLayoutApi } from "../../services/dashboard-layout";
 import { DashboardColumns, DashboardCustomize } from "./dashboard-columns";
 import "./dashboard.css";
@@ -75,6 +76,10 @@ export function Dashboard() {
   // The person's own arrangement (null: the Admin's layout) and Customize.
   const personal = useResource(["home", "dashboard-layout"], () => dashboardLayoutApi.get());
   const [customizing, setCustomizing] = useState(false);
+  // The cards of other pages, asked for only to add one or to draw one.
+  const library = useResource(["home", "dashboard-cards"], () => dashboardLayoutApi.cards(),
+    { enabled: customizing || Boolean(personal.data && layoutCards(personal.data).some(isLibraryCard)) });
+  const libraryIds = library.data && new Set(library.data.map((card) => card.id));
   const [saving, setSaving] = useState(false);
   const [customizeError, setCustomizeError] = useState("");
   const leaveCustomize = () => { setCustomizing(false); setCustomizeError(""); };
@@ -137,7 +142,11 @@ export function Dashboard() {
     try {
       personal.replace(await dashboardLayoutApi.save(layout));
       leaveCustomize();
-    } catch (cause) { setCustomizeError((cause as Error).message); }
+    } catch (cause) {
+      setCustomizeError((cause as Error).message);
+      // A card may have gone since the list loaded.
+      if (layoutCards(layout).some(isLibraryCard)) library.reload();
+    }
     finally { setSaving(false); }
   };
   const reset = async () => {
@@ -159,8 +168,11 @@ export function Dashboard() {
   // The cards as this person arranged them, or Customize. Only cards
   // their role sees (and the code drew this time) are drawn or offered; the
   // others keep their places when they save.
+  const shelf = { cards: library.data ?? null, error: library.error ?? null };
   const arrange = (parts: GridParts) => {
     const offered = (id: string) => {
+      // Another page's card, until the list says this person can't use it.
+      if (isLibraryCard(id)) return !libraryIds || libraryIds.has(id);
       const block = parts.doc.blocks.find((each) => each.id === id);
       return Boolean(block && blockVisible(PAGE_KEY, block, parts.role) && (block.kind !== "builtin" || parts.content.has(id)));
     };
@@ -170,9 +182,9 @@ export function Dashboard() {
       hidden: [],
     };
     if (customizing)
-      return <DashboardCustomize pageKey={PAGE_KEY} parts={parts} start={offeredPart(base, offered)} saving={saving} error={customizeError}
-        onDone={(layout) => void save(withUnoffered(layout, base, offered))} onCancel={leaveCustomize} onReset={() => void reset()} />;
-    return <DashboardColumns pageKey={PAGE_KEY} parts={parts} layout={offeredPart(base, offered)} />;
+      return <DashboardCustomize pageKey={PAGE_KEY} parts={parts} start={offeredPart(base, offered)} library={shelf} offered={offered} saving={saving} error={customizeError}
+        onDone={(layout) => void save(offeredPart(withUnoffered(layout, base, offered), (id) => !isLibraryCard(id) || offered(id)))} onCancel={leaveCustomize} onReset={() => void reset()} />;
+    return <DashboardColumns pageKey={PAGE_KEY} parts={parts} layout={offeredPart(base, offered)} library={shelf} />;
   };
   const own = !live.editing && (customizing || Boolean(personal.data));
   return <>

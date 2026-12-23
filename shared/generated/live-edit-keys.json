@@ -670,6 +670,7 @@
     "dashboard.home.approvals-hint": [],
     "dashboard.home.client": [],
     "dashboard.home.customize": [],
+    "dashboard.home.customize.add-cards": [],
     "dashboard.home.customize.cancel": [],
     "dashboard.home.customize.columns": [],
     "dashboard.home.customize.done": [],
@@ -713,6 +714,30 @@
     "dashboard.home.waiting-for-your-approval": [],
     "dashboard.home.warnings": [],
     "dashboard.home.working-staff": [],
+    "dashboard.library.add": [],
+    "dashboard.library.added": [],
+    "dashboard.library.added-count.one": [
+      "count"
+    ],
+    "dashboard.library.added-count.other": [
+      "count"
+    ],
+    "dashboard.library.all-pages": [],
+    "dashboard.library.clear-search": [],
+    "dashboard.library.close": [],
+    "dashboard.library.done": [],
+    "dashboard.library.failed": [],
+    "dashboard.library.gone": [],
+    "dashboard.library.no-match": [],
+    "dashboard.library.pages": [],
+    "dashboard.library.removed-count.one": [
+      "count"
+    ],
+    "dashboard.library.removed-count.other": [
+      "count"
+    ],
+    "dashboard.library.search": [],
+    "dashboard.library.title": [],
     "document-page.change-log.empty": [],
     "document-page.change-log.show-more": [],
     "document-page.change-log.someone": [],

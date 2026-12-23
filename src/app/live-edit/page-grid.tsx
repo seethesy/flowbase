@@ -2,9 +2,11 @@ import { LayoutBlockContext } from "./layout-deletion";
 import { CardParts } from "./layout-row";
 import { screenScale } from "../../components/shared/screen-scale";
 import { useInPlaceholder } from "../../components/shared/loading";
+import { createPortal } from "react-dom";
 import {
   Children,
   createContext,
+  Fragment,
   isValidElement,
   lazy,
   Suspense,
@@ -40,20 +42,14 @@ import {
 import { styleClass, styleVars } from "./layout-style-view";
 import { usePermissions } from "../permissions";
 import { useLiveEdit } from "../copy";
-import {
-  cardShown,
-  dashboardCards,
-  DASHBOARD_PAGE_KEY,
-  levelOf,
-  policyMatrix,
-  sourceArea,
-} from "../../../shared/role-permissions";
+import { blockVisible } from "../../../shared/block-visibility";
 import { roleKeyOf, type Actor } from "../../../shared/access";
 import { conditionsMet, type Condition } from "../../../shared/show-when";
 import { betweenPx, glanceStyle, organizerStyle, pageDefaultsCss, pageTitleCss, type PageDefaults } from "../../../shared/page-defaults";
 import { usePageDefaults } from "./app-defaults";
 import { EmptyState } from "../../components/shared/empty-state";
 import { NothingForRole } from "./nothing-for-role";
+import { soleBlockId, SoleCardContext, useSoleCard, type SoleCard } from "./sole-card";
 
 // The entire layout toolbar and editor are loaded only when an Admin edits.
 const PageGridEditor = lazy(() => import("./page-grid-editor"));
@@ -140,26 +136,6 @@ export const blockName = (block: LayoutBlock, builtins: BuiltinBlock[]) =>
     : block.kind === "card"
       ? cardTitle(block.card) || organizerTitleBase[cardOrganizerKind(block.card)]
       : variantNames[block.variant];
-
-// Whether a block shows to this role: the card's visibleTo roles, and
-// the role must be able to read the card's source area. Edit mode shows every
-// block so an Admin can always reach them.
-export function blockVisible(pageKey: string, block: LayoutBlock, role: string | undefined): boolean {
-  // Previewing as a role applies the same rules for that role.
-  if (!role || block.kind === "text") return true;
-  if (!cardShown(block.visibleTo, role)) return false;
-  const matrix = policyMatrix();
-  if (pageKey === DASHBOARD_PAGE_KEY && block.kind === "builtin") {
-    const card = dashboardCards.find((c) => c.key === block.id);
-    return !card || levelOf(matrix, role, card.area) !== "none";
-  }
-  // A Card or Note organizer reads no list.
-  if (block.kind === "card" && !block.card.organizer && block.card.source.type === "list") {
-    const area = sourceArea[block.card.source.list];
-    return !area || levelOf(matrix, role, area) !== "none";
-  }
-  return true;
-}
 
 // Whether the viewer's role sees none of a page's parts: nothing is
 // left to show, and either a part was hidden from the role or the code left
@@ -314,6 +290,23 @@ export function PageGrid({
   }, [visibleKey]);
   const nested = useContext(GridNesting);
   const doc = layout.doc ? withBuiltins(layout.doc, builtins) : codeDefault(builtins, columns);
+  const sole = useSoleCard();
+  if (sole) {
+    // The card may sit on a page inside one of this page's blocks.
+    if (sole.pageKey !== pageKey) return <>{[...content].map(([id, node]) => <Fragment key={id}>{node}</Fragment>)}</>;
+    // One the page left out this time (nothing to show) says so in its place.
+    const id = soleBlockId(sole, [...content.keys()]);
+    const block = doc.blocks.find((each) => each.id === id) ?? { kind: "builtin" as const, id, x: 0, y: 0, w: 1, h: 1 };
+    return (
+      <PageLayoutProvider value={layout}>
+        <UnfoldedBlocks.Provider value={unfolded}>
+          {blockShown(block) && blockVisible(pageKey, block, role) && (
+            <SoleBlock sole={sole} pageKey={pageKey} doc={doc} block={block} builtins={builtins} content={content} record={layout.record} />
+          )}
+        </UnfoldedBlocks.Provider>
+      </PageLayoutProvider>
+    );
+  }
   // A top-level page with nothing for this role says so (view mode
   // only: live edit shows every part, and "Preview as…" a role edits).
   if (!layout.editing && !nested) {
@@ -356,6 +349,41 @@ export function PageGrid({
       )}
       </UnfoldedBlocks.Provider>
     </PageLayoutProvider>
+  );
+}
+
+// The one card of a page drawn away from it, in the slot it was asked into, with
+// its own style and the page's defaults.
+function SoleBlock({ sole, pageKey, doc, block, builtins, content, record }: {
+  sole: SoleCard;
+  pageKey: string;
+  doc: LayoutDoc;
+  block: LayoutBlock;
+  builtins: BuiltinBlock[];
+  content: Map<string, ReactNode>;
+  record: PageLayout["record"];
+}) {
+  const defaults = usePageDefaults(doc.defaults);
+  const { slot, onPlaced } = sole;
+  useLayoutEffect(() => {
+    if (!slot) return;
+    onPlaced(true);
+    return () => onPlaced(false);
+  }, [slot, onPlaced]);
+  if (!slot) return null;
+  return createPortal(
+    <SoleCardContext.Provider value={null}>
+      <PageDefaultsStyle pageKey={pageKey} defaults={defaults} />
+      <div data-page-defaults={pageKey} className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
+        style={styleVars(blockLook(block, defaults), blockTextKind(block))}>
+        <GridNesting.Provider value={true}>
+          <BlockFoldConfigContext.Provider value={block.fold ?? null}>
+            <BlockContent pageKey={pageKey} block={block} content={content} record={record} builtinName={block.kind === "builtin" ? sole.title : blockName(block, builtins)} />
+          </BlockFoldConfigContext.Provider>
+        </GridNesting.Provider>
+      </div>
+    </SoleCardContext.Provider>,
+    slot,
   );
 }
 

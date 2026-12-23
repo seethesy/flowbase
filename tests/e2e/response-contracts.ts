@@ -15,6 +15,7 @@ import { usageReportSchema } from "../../shared/app-usage-reports";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
+import { dashboardCardsSchema } from "../../shared/dashboard-cards";
 import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";
@@ -238,6 +239,8 @@ export function responseSchema(
   // A person's own Dashboard arrangement: GET answers with it or null, PUT
   // with what was saved. DELETE answers 204.
   if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
+  // Every card this person can put on it.
+  if (resource === "home" && id === "dashboard-cards") return dashboardCardsSchema;
   // A person's own action bar pin: GET answers with the pinned record or null,
   // PUT with the pinned record. DELETE answers 204.
   if (resource === "home" && id === "action-bar-pin") return savedPinSchema;
