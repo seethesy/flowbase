@@ -168,6 +168,11 @@ export function useResource<T>(
     replace: (value: T) => {
       queryClient.setQueryData(key, value === undefined ? nothing : value);
     },
+    // Changes part of the copy there is when it is called, which may be newer
+    // than the `data` a handler started from. Does nothing before the first load.
+    update: (change: (current: T) => T) => {
+      queryClient.setQueryData(key, (stored: unknown) => (stored === undefined || stored === nothing ? stored : change(stored as T)));
+    },
   };
 }
 
