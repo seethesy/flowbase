@@ -8,7 +8,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### beo
 
-- `src/features/beo/`: beo-areas, beo-document, beo-event-parts, beo-import-read, beo-layout-editor, beo-library, beo-list, beo-page, beo-print, beo-run-of-show, event-beo, generate-from-proposal, import-beo, new-beo, offline-beos, offline-copy, older-copy, print-sample, structured-beo-editor
+- `src/features/beo/`: beo-areas, beo-document, beo-event-parts, beo-import-read, beo-layout-editor, beo-library, beo-list, beo-page, beo-print, beo-run-of-show, delete-beo, event-beo, generate-from-proposal, import-beo, new-beo, offline-beos, offline-copy, older-copy, print-sample, structured-beo-editor
 - `worker/routes/beo/`: beo
 - `worker/records/beo/`: beo-document, beo-documents, beo-edit-locks, beo-edit, beo-from-proposal, beo-import, beo-list, beo-offline, beo-parts, beo-render, beo-structured, beo
 - Tables: `worker/db/schema/beo.ts`
@@ -21,7 +21,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/documents/`: attachments, content, documents, photos
 - `worker/records/documents/`: content, documents, photos
 - Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/doc-model.ts`, `shared/doc-layout.ts`, `shared/doc-pdf.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
-- Tests: `tests/documents/` (14), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
+- Tests: `tests/documents/` (17), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
 
 ### events
 
@@ -69,12 +69,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### sales
 
-- `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, lead-draft, new-proposal, pricing, proposal-docx, proposal-download, proposal-edit-fields, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, proposals, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
+- `src/features/sales/`: active-proposal, clients, delete-proposal, document-page, kept-proposals, last-opened, lead-draft, new-proposal, pricing, proposal-docx, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, proposals, sales-overview, sales-pipeline, sales-tabs, sales, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
 - `worker/routes/sales/`: communications, event-financials, invoices, payments, pricing, proposals, sales
 - `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
 - Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (25), `tests/db/sales/` (17), `tests/e2e/sales/` (27)
+- Tests: `tests/sales/` (26), `tests/db/sales/` (17), `tests/e2e/sales/` (28)
 
 ### settings
 

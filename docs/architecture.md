@@ -187,7 +187,9 @@ An open screen shows another user's committed change without navigating.
 - **Access changes.** A `users` ping (or one without areas) re-reads
   `/api/auth/me`, and a `settings` ping (roles and permissions) re-reads the
   permissions matrix. A changed role or employment type refetches every cached
-  query; a different user or sign-out clears the cache. `useResource`
+  query; a different user or sign-out clears the cache. What a screen keeps
+  besides the cache (the last two proposals' PDFs) goes with it on both: it
+  registers with `alsoClear` in `src/app/queryClient.ts`. `useResource`
   and `usePagedList` stop returning cached data once a refetch answers 403 or 404,
   so a record the reader lost stays hidden.
 - **Consumers.** Every `useResource` / `usePagedList` screen takes part with no
