@@ -8,7 +8,7 @@ import { block, cancelRecord, editRecord } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { proposalsCard, submitProposal } from "../create-proposal";
-import { builtin, row, rowsDoc, stacked, stackRow } from "../settings/page-grid-helpers";
+import { builtin, row, rowsDoc, stacked, stackRow, viewGrid } from "../settings/page-grid-helpers";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -153,8 +153,11 @@ test("a layout saved with the old cards opens as the default with the added card
   const [details, notes, added, history] = await Promise.all(["details", "notes", "house-rules", "history"].map((id) => box(page, id)));
   expect(details.x).toBeGreaterThanOrEqual(notes.x + notes.width);
   expect(added.y).toBeGreaterThanOrEqual(history.y + history.height);
-  // Every row left holds a card.
-  const empty = await page.locator("#main-content .page-grid .grid-line").evaluateAll((lines) => lines.filter((line) => !line.querySelector("[data-block-id]")).length);
+  // Every row left, and every line of a column, holds a card. (A card's own grid
+  // is inside its row.)
+  const lines = viewGrid(page, pageKey).locator("> .grid-line, > .grid-line > .grid-stack > .grid-subrow");
+  expect(await lines.count()).toBeGreaterThan(4);
+  const empty = await lines.evaluateAll((lines) => lines.filter((line) => !line.querySelector("[data-block-id]")).length);
   expect(empty).toBe(0);
 });
 
@@ -191,8 +194,9 @@ test("picking Closing makes the event: a toast with Open, and the lead page then
   await toast.getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "pending");
-  // The event's back link isn't the lead, whose address opens the event.
-  await expect(backLink(page)).toHaveText("← All events");
+  // The event's back link skips the lead, whose address opens the event, and
+  // leads to the page above it.
+  await expect(backLink(page)).toHaveText("← Leads");
   await tile(page, "lead").getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${nia.id}$`));
   await expect(backLink(page)).toHaveText("← Negotiation dinner");

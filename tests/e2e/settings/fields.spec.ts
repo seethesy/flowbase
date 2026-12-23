@@ -25,7 +25,7 @@ test("Lead and Event are two record types: Source and Budget are a lead's, and E
   await pick(page, "Lead");
   await expect(fieldsOf(page, "Lead")).toBeVisible();
   const lead = await fieldNames(page, "Lead");
-  expect(lead).toEqual(expect.arrayContaining(["Source", "Budget", "Email", "Phone", "Message"]));
+  expect(lead).toEqual(expect.arrayContaining(["Source", "Budget", "Email", "Phone", "Client notes"]));
   expect(lead).not.toContain("Dress code");
   // A required field's toggle is disabled.
   await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Client available", exact: true })).toBeDisabled();
@@ -34,7 +34,7 @@ test("Lead and Event are two record types: Source and Budget are a lead's, and E
   await expect(fieldsOf(page, "Event")).toBeVisible();
   const event = await fieldNames(page, "Event");
   expect(event).toEqual(expect.arrayContaining(["Event", "Venue", "Dress code", "Guests"]));
-  for (const name of ["Source", "Budget", "Email", "Phone", "Message", "Channel"]) expect(event, name).not.toContain(name);
+  for (const name of ["Source", "Budget", "Email", "Phone", "Client notes", "Channel"]) expect(event, name).not.toContain(name);
   await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Event available", exact: true })).toBeDisabled();
 
   test.skip(isMobile, "The editor is a desktop tool.");

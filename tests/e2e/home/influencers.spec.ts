@@ -158,8 +158,9 @@ test("a marketing.read-only user sees the list but can't add or star", async ({ 
 });
 
 test("a social lead shows on Social leads with its handle and stays an ordinary lead", async ({ page }) => {
+  const socialId = "d0000000-0000-4000-8000-000000000783";
   await seedLeads([
-    lead({ id: "d0000000-0000-4000-8000-000000000783", source: "Instagram", socialHandle: "@party.planner", name: "Synthetic Lead", message: "Can you do 40 people?" }),
+    lead({ id: socialId, source: "Instagram", socialHandle: "@party.planner", name: "Synthetic Lead", message: "Can you do 40 people?" }),
     lead({ source: "Bark", name: "Bark Lead" }),
   ]);
   await page.goto("/#/marketing/influencers");
@@ -188,11 +189,17 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Second Lead/ })).toContainText("@second.lead");
 
-  // Still an ordinary lead on Sales › Leads, and its page shows the handle under Source.
+  // Still an ordinary lead: on Sales › Leads, with its own page. The handle has
+  // no place on that page; it stays on the lead, for the Social leads table.
   await page.goto("/#/leads");
   await expect(page.getByText("Second Lead").first()).toBeVisible();
-  await page.goto("/#/events/d0000000-0000-4000-8000-000000000783/operations");
-  await expect(page.getByText("@party.planner")).toBeVisible();
+  await page.goto(`/#/leads/${socialId}`);
+  await expect(page.getByRole("heading", { name: "Synthetic Lead", level: 1 })).toBeVisible();
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toBeVisible();
+  await expect(page.locator("#main-content")).not.toContainText("@party.planner");
+  await page.goto("/#/marketing/influencers");
+  await page.getByRole("radio", { name: "Social leads" }).click();
+  await expect(row).toContainText("@party.planner");
 });
 
 test("an influencer is tagged on an event with posts, and the event lists on their page", async ({ page }) => {

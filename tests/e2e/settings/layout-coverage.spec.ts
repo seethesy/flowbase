@@ -222,7 +222,7 @@ test("Dashboard: an Unassigned leads card works for an Admin and a Salesperson",
   // The Salespeople list is empty when nobody owns the lead.
   await choose(builder.getByRole("combobox", { name: "Filter field" }), { label: "Salespeople" });
   await choose(builder.getByRole("combobox", { name: "Filter operator" }), { label: "is empty" });
-  await builder.getByRole("checkbox", { name: "Show Client" }).check();
+  await builder.getByRole("checkbox", { name: "Show Client", exact: true }).check();
   await save(page);
   const card = page.locator("[data-card-id]").filter({ has: page.getByRole("heading", { name: "Unassigned leads" }) });
   await expect(card.getByText("Nobody Owns Me")).toBeVisible();

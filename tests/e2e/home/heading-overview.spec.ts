@@ -55,7 +55,7 @@ test("an Admin adds a card to the Sales overview that everyone sees", async ({ p
   const builder = await addCard(page);
   await setCardHeading(builder, "Pipeline at a glance");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
-  await builder.getByRole("checkbox", { name: "Show Client" }).check();
+  await builder.getByRole("checkbox", { name: "Show Client", exact: true }).check();
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Pipeline at a glance" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
@@ -84,7 +84,7 @@ test("an Admin adds a card to Marketing › Socials only", async ({ page, browse
   const builder = await addCard(page);
   await setCardHeading(builder, "Posting plan");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
-  await builder.getByRole("checkbox", { name: "Show Client" }).check();
+  await builder.getByRole("checkbox", { name: "Show Client", exact: true }).check();
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Posting plan" })).toBeVisible();
   await page.goto("/#/marketing/events");
