@@ -21,8 +21,8 @@ export const sweepScreens = [
 
 // Saves the page's layout as the code lays it out: one change (Show on phones
 // off for the first block, which matters only below 900 px) so Save is on.
-export async function saveCodeLayout(page: Page, path: string) {
-  await page.goto(`/#${path}`);
+export async function saveCodeLayout(page: Page, path: string, open = async () => { await page.goto(`/#${path}`); }) {
+  await open();
   await startEditing(page);
   const block = page.locator(".page-grid-editing > .page-grid-frame > .grid-line > [data-block-id]").first();
   await block.waitFor({ timeout: 10_000 }).catch(() => {});

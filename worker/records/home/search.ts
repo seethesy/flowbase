@@ -2,6 +2,7 @@ import { canSeeField } from "../../../shared/visibility";
 import { and, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { type Actor } from "../../../shared/access";
+import { leadPath } from "../../../shared/leads";
 import {
   SEARCH_MAX_LENGTH,
   SEARCH_MIN_LENGTH,
@@ -23,7 +24,7 @@ import {
 } from "../../db/schema";
 import { can, clientScope, eventScope, leadScope } from "../../policy";
 import { visibleClients } from "../sales/clients";
-import { visibleEvents } from "../events/events";
+import { openableEvents, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { phoneDigits } from "../core/sync";
 
@@ -105,7 +106,7 @@ async function searchClients(db: DbLike, actor: Actor, q: Query) {
 }
 
 // A lead is found by the name or contact of the person who inquired, or by
-// its event name; the result opens the lead.
+// its event name; the result opens the lead, or its event once it has one.
 async function searchLeads(db: DbLike, actor: Actor, q: Query) {
   if (leadScope(actor) === "none") return [];
   const score = best(
@@ -120,6 +121,7 @@ async function searchLeads(db: DbLike, actor: Actor, q: Query) {
       id: leads.id,
       title: sql<string>`case when ${leads.name} = '' then (case when ${leads.eventName} = '' then 'Unnamed lead' else ${leads.eventName} end)
         else ${leads.name} end`,
+      eventId: leads.eventId,
       subtitle: leads.source,
       score: toNumber(score),
     })
@@ -278,9 +280,11 @@ export async function globalSearch(
     like: `%${escapeLike(text)}%`,
     digits: /\d/.test(text) && !/[a-z@]/i.test(text) ? phoneDigits(text) : "",
   };
-  // A lead is an Events record, so one record can match as both; it
-  // shows once, as the lead (both open the same Event page).
+  // A lead and an event with the same id are one record: it shows once, as
+  // the lead.
   const leadRows = await searchLeads(db, actor, q);
+  const opens = await openableEvents(db, actor, leadRows.map((row) => row.eventId));
+  const leadPaths = new Map(leadRows.map((row) => [row.id, leadPath(row.id, row.eventId && opens.has(row.eventId) ? row.eventId : null)]));
   const leadIds = new Set(leadRows.map((row) => row.id));
   const groups: [SearchResultType, Row[]][] = [
     ["client", await searchClients(db, actor, q)],
@@ -298,7 +302,7 @@ export async function globalSearch(
         id: row.id,
         title: row.title,
         subtitle: row.subtitle,
-        path: searchResultPath(type, row.id),
+        path: (type === "lead" && leadPaths.get(row.id)) || searchResultPath(type, row.id),
         score: Number(row.score),
       })),
     )

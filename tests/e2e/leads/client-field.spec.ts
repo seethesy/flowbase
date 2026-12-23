@@ -1,6 +1,7 @@
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
+import { openLeadPage } from "../event-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { emptyLayout } from "../../../shared/layout";
@@ -29,11 +30,11 @@ test("a client with a record shows its link, phone and email the same on the lea
   const beoId = await browserDb(async (db) => {
     await db.insert(s.proposals).values({ id: proposalId, leadId, clientId: juniper().id, title: "Gala proposal", active: true });
     // The event page's At a glance shows the fields an Admin chose.
-    await db.insert(s.uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["client"] } });
+    await db.insert(s.uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["client", "lead"] } });
     const [beo] = await db.insert(s.beos).values({ eventId: fallGala().id }).returning({ id: s.beos.id });
     return beo.id;
   });
-  await page.goto(`/#/leads/${leadId}`);
+  await openLeadPage(page, fallGala().id);
   await expectClient(page, "name");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-block-id="at-a-glance"]').first());
@@ -67,7 +68,7 @@ databaseTest("someone without contact details sees the client's name only, on th
   page.on("response", (response) => {
     if (new URL(response.url()).pathname.startsWith("/api/")) answers.push(response.text().catch(() => ""));
   });
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   const client = field(page, "name");
   await expect(client.getByRole("link")).toHaveText([juniper().name]);
   await page.waitForLoadState("networkidle");
@@ -80,7 +81,7 @@ databaseTest("someone without contact details sees the client's name only, on th
 test("at 390px the name, phone and email stack and none is cut off", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   const links = field(page, "name").getByRole("link");
   await expect(links).toHaveCount(3);
   const lines = await links.evaluateAll((nodes) => nodes.map((node) => {

@@ -1,10 +1,11 @@
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { EventGlance } from "./event-glance";
 import "./event-detail.css";
-import { TrailBackLink } from "../../app/navigation-trail";
+import { keepTrailState, TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
+import { leadPath } from "../../../shared/leads";
 import type { EventTabState } from "../../../shared/event-tabs";
 import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
@@ -25,7 +26,9 @@ import { CanvaDesignsCard, useCanvaDesigns } from "../home/marketing-cards";
 import { NotesCard } from "../notes/notes-card";
 import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
-import { EventEditButtons, EventEditFields, useEventEdit } from "./event-edit";
+import { EditingNote } from "../../components/shared/page-edit";
+import { refreshRecords } from "../common/shared-details";
+import { EventEditButtons, useEventEdit, useOwnSavingCards } from "./event-edit";
 import { EventHistoryDialog } from "./event-history";
 import { EventFinancialsCard } from "./event-financials-card";
 import { EventInfluencersCard } from "./event-influencers";
@@ -78,16 +81,20 @@ export function EventDetail() {
   const edit = useEventEdit({
     id,
     event: hub.data?.event,
+    leadAccess: hub.data?.leadAccess,
     onChange: setEvent,
     // The client may have changed, so the whole hub reloads, and the page's
     // "This record" cards. The Marketing flag decides which cards show
-    // (Poster, Influencers), so the event's cards reload too.
-    onSaved: () => {
+    // (Poster, Influencers), so the event's cards reload too, and so do the lead
+    // and the client the save may have changed.
+    onSaved: (saved) => {
       hub.reload();
       cards.reload();
       void refreshCards();
+      refreshRecords({ clientId: saved.client?.id, leadId: saved.lead?.id ?? hub.data?.event.lead?.id });
     },
   });
+  const ownSaving = useOwnSavingCards("event", visibleIds.filter((block) => !cards.data?.hidden.includes(block)));
   // ?tab=<card> scrolls to that card once the page has loaded.
   const loaded = Boolean(hub.data);
   useEffect(() => {
@@ -109,7 +116,7 @@ export function EventDetail() {
   if (tab && operationsTabs.includes(tab)) return <Navigate to={`/events/${id}/operations?${params}`} replace />;
   // An address that names a lead (an old link to a record that is a lead)
   // opens the lead's page.
-  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
+  if (hub.errorLeadId) return <Navigate to={leadPath(hub.errorLeadId)} replace state={keepTrailState} />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}
@@ -126,13 +133,17 @@ export function EventDetail() {
   const card = (section: string, body: ReactNode) => (
     <div className="event-hub-section" data-hub-section={section}><FoldableSections defaultOpen>{body}</FoldableSections></div>
   );
+  // A card or the status saved the event: a save from Edit after this starts
+  // from the new version.
+  const savedHere = (saved: FlowEvent) => {
+    setEvent(saved);
+    edit.seen(saved);
+  };
   // The status changes beside the name, with or without Edit.
   const statusBand = (
     <EventStatusBand event={e} canChangeStatus={canChangeStatus} internal={internal}
       onSaved={(saved) => {
-        setEvent(saved);
-        // A save from Edit after this starts from the new version.
-        edit.version(saved.updatedAt);
+        savedHere(saved);
         // The status decides which cards the page has, and a Finished event may
         // have got its client.
         hub.reload();
@@ -165,23 +176,22 @@ export function EventDetail() {
           eyebrowAside={editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
           title={edit.titleInput ?? e.title}
           titleAside={statusBand}
-          recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
-          belowTitle={edit.header && <EventEditFields edit={edit} />}>
-          {/* One Edit for the page: Cancel and Save changes take its place while
-              editing, and Operations and More stay. */}
+          recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}>
+          {/* One Edit for the page: Cancel and Save Changes take the place of
+              every button while editing. */}
           <RecordHeaderActions
             edit={canEdit && <LayoutItem id="events.detail.edit" name="Edit">
               <EventEditButtons edit={edit} />
             </LayoutItem>}
-            page={<LayoutItem id="events.detail.operations" name="Operations">
+            page={!editing && <LayoutItem id="events.detail.operations" name="Operations">
               <Button asChild variant="outline"><Link to={`/events/${id}/operations`}><T id="events.navigation.operations">Operations</T></Link></Button>
             </LayoutItem>}
-            more={[
+            more={editing ? [] : [
               showCards && { id: "cards", kind: "cards", label: <T id="events.event-cards-menu.title">Cards</T>, text: "Cards", onSelect: () => setCardsOpen(true) },
               // Draft an email to the client.
-              !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
+              !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
                 text: "Email", onSelect: () => setEmailing(true) },
-              !editing && !internal && invoice !== "hidden" && { id: "invoice", label: <T id="events.docs.invoice">Invoice</T>, text: "Invoice",
+              !internal && invoice !== "hidden" && { id: "invoice", label: <T id="events.docs.invoice">Invoice</T>, text: "Invoice",
                 disabled: invoice === "none" || creating !== null, hint: "None yet", onSelect: openInvoice },
               has("history") && { id: "history", label: <T id="event-history.title">History</T>, text: "History", onSelect: () => setHistoryOpen(true) },
               // Archive (Restore once archived).
@@ -201,6 +211,7 @@ export function EventDetail() {
       <ErrorText message={edit.error} />
       <ErrorText message={statusError || docError} />
       {editing && <UnsavedLeaveGuard dirty={edit.dirty} />}
+      {editing && <EditingNote cards={ownSaving} />}
       {/* The page's one Edit also edits the This record cards an Admin added. */}
       <RecordEditing source="events" editor={edit.editor}>
         <RecordPageLayout pageKey="events.detail">
@@ -212,19 +223,19 @@ export function EventDetail() {
             hiddenHere={hiddenHere}
             onVisibleIds={setVisibleIds}
           >
-            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} /></Block>
+            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
             {/* Its notes save by themselves, apart from the page's Edit. */}
             {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
             {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", cards.data
               ? <EventMenuCard key={`menu:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} first={tab === "drinks" ? "drinks" : undefined} />
               : <TabbedCardPending error={cards.error} />)}</Block>}
             {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e}
-              onEvent={(saved) => { setEvent(saved); edit.version(saved.updatedAt); }} />)}</Block>}
+              onEvent={savedHere} />)}</Block>}
             {has("pull_list") && Boolean(pulls.error || pulls.data?.lists.length) && <Block id="pull-list" name="Pull List" h={heights["pull-list"]}>{card("pull_list", cards.data
               ? <EventPullListCard key={`pull-list:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} />
               : <TabbedCardPending error={cards.error} />)}</Block>}
             {/* The poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
-            <Block id="poster" name="Poster" h={heights.poster}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>
+            <Block id="poster" name="Poster" h={heights.poster}><PosterCard event={e} onChanged={savedHere} canEdit={canEdit || can("marketing.write")} /></Block>
             {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={heights["canva-designs"]}><CanvaDesignsCard eventId={e.id} /></Block>}
             {/* Who was tagged on this event; Marketing readers see it, writers tag.
                 Shown on marketing events and events with someone tagged
@@ -233,7 +244,7 @@ export function EventDetail() {
             {/* An internal event takes no payment. */}
             {has("details") && !e.internal && <Block id="financials" name="Financials" h={heights.financials}>{card("financials", <EventFinancialsCard key={`financials:${e.id}`} event={e}
               sees={{ profit: has("financials"), payments: has("payments") }} canEdit={canEdit}
-              onEvent={(saved) => { setEvent(saved); edit.version(saved.updatedAt); }}
+              onEvent={savedHere}
               onPaid={() => { if (e.status === "finished") hub.reload(); }} />)}</Block>}
           </PageGrid>
         </RecordPageLayout>

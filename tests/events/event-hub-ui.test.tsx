@@ -125,8 +125,6 @@ it("shows the client with how to reach them at a glance, and no card for the eve
   expect(facts.getByText("100 Garden Way")).toBeInTheDocument();
   for (const name of ["Event details", "Client", "Venue", "Event files"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
-  // No line of facts under the name.
-  expect(screen.queryByRole("list", { name: "Event basics" })).not.toBeInTheDocument();
   expect(screen.queryByText("120 guests")).not.toBeInTheDocument();
 });
 
@@ -306,11 +304,10 @@ function mountHubForEdit(hub: EventHub, saved: unknown[] = []) {
   render(<QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={router} /></TestAuth></QueryClientProvider>);
 }
 
-// One Edit for the page: it turns the name into a box and opens the event's
-// basics under it as one form; no card has its own. Notes
-// aren't part of it: their card saves by itself. A value the page doesn't show
-// goes back as it was.
-it("edits the name and the event's basics from the page's one Edit, and keeps every value it doesn't show", async () => {
+// One Edit for the page: it turns the name and the Client, Date and Venue of At a
+// glance into boxes; no card has its own. Notes aren't part of it: their card
+// saves by itself. A value the page doesn't show goes back as it was.
+it("edits the name, client, date and venue from the page's one Edit, and keeps every value it doesn't show", async () => {
   const user = userEvent.setup();
   const saved: unknown[] = [];
   mountHubForEdit({
@@ -337,12 +334,12 @@ it("edits the name and the event's basics from the page's one Edit, and keeps ev
   expect(within(start).getByRole("combobox", { name: "Start time minute" })).toHaveValue("00");
   expect(within(start).getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("combobox", { name: "Address" })).toHaveValue("100 Garden Way");
-  const basics = within(screen.getByRole("group", { name: "Event basics" }));
-  expect(basics.getByRole("combobox", { name: "Client" })).toBeInTheDocument();
-  expect(basics.getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
-  expect(basics.getByRole("combobox", { name: "Venue" })).toBeInTheDocument();
+  const facts = within(screen.getByRole("region", { name: "At a glance" }));
+  expect(facts.getByRole("combobox", { name: "Client Record or Name" })).toBeInTheDocument();
+  expect(facts.getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
+  expect(facts.getByRole("combobox", { name: "Venue Record or Name" })).toBeInTheDocument();
   // The facts the page doesn't show have no box in Edit either.
-  for (const name of ["Event type", "Service type", "Food service style", "Servings", "Arrival at venue", "Dress code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time note", "Salespeople", "Payment method"])
+  for (const name of ["Event type", "Service type", "Food service style", "Servings", "Arrival at venue", "Dress code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time note", "Salespeople", "Payment method", "Show on Marketing › Events"])
     expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
   expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Confirmed");
@@ -362,15 +359,15 @@ it("edits the name and the event's basics from the page's one Edit, and keeps ev
   expect(screen.getAllByText(/100 Garden Way/).length).toBeGreaterThan(0);
   expect(saved).toEqual([]);
 
-  // One Save changes sends the name and everything else with the version it loaded.
+  // One Save Changes sends the name and everything else with the version it loaded.
   await user.click(screen.getByRole("button", { name: "Edit" }));
   await user.clear(screen.getByRole("textbox", { name: "Event name" }));
   await user.type(screen.getByRole("textbox", { name: "Event name" }), "Winter gala");
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() => expect(saved).toHaveLength(1));
   expect(saved[0]).toMatchObject({
     title: "Winter gala", address: "100 Garden Way", updatedAt: now, clientId, pocContactId: event.pocContactId,
-    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala",
+    guestCount: 120, servingsCount: 90, dressCode: "Black tie", arrivalTime: "15:00", timeNote: "Doors at 5", eventType: "Gala", marketing: false,
   });
   // The Financials card saves it on its own.
   expect(saved[0]).not.toHaveProperty("paymentMethod");

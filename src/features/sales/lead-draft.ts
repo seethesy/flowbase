@@ -30,6 +30,4 @@ export const leadInputOf = (draft: EventDraft): LeadUpdateInput => ({
   location: draft.address ?? "",
   eventType: draft.eventType ?? "",
   guestCount: countOf(draft.guestCount),
-  // Saved through the proposal: the lead's event takes the changes too.
-  throughProposal: true,
 });

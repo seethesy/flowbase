@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leadUpdateSchema, type Lead } from "../../shared/leads";
-import { leadChanges, leadDraft } from "../../src/features/leads/lead-edit";
+import { leadChanges, leadDraft, leadSave } from "../../src/features/leads/lead-edit";
 
 // The lead page's Edit mode sends only what changed, as the update API takes
 // it; the API takes every editable field and refuses calculated ones.
@@ -79,6 +79,27 @@ describe("the lead page's Edit mode", () => {
 
   it("sends nothing when nothing changed", () => {
     expect(leadChanges(leadDraft(lead), leadDraft(lead))).toEqual({});
+  });
+
+  it("sends the changed fields with the values they had, and nothing at all when none changed", () => {
+    const before = leadDraft({ ...lead, eventTime: "17:30", eventEndTime: "22:00" });
+    expect(leadSave(before, before)).toBeNull();
+    const save = leadSave(before, { ...before, guestCount: "120", eventTime: "", source: "Referral" });
+    expect(save).toEqual({
+      guestCount: 120, eventTime: null, eventEndTime: null, source: "Referral",
+      was: { guestCount: 80, eventTime: "17:30", eventEndTime: "22:00", source: "Bark" },
+    });
+    expect(leadUpdateSchema.safeParse(save).success).toBe(true);
+  });
+
+  it("sends a picked client, and a phone typed over the client's as the client's", () => {
+    const clientId = "c0000000-0000-4000-8000-000000000001";
+    const before = leadDraft(lead);
+    expect(leadSave(before, { ...before, clientId })).toEqual({ clientId, was: { clientId: null } });
+    const contact = { phone: "2025550199", was: { phone: "2025550142" } };
+    const save = leadSave(before, { ...before, contact });
+    expect(save).toEqual({ clientContact: contact });
+    expect(leadUpdateSchema.safeParse(save).success).toBe(true);
   });
 
   it("sends each changed field in the API's shape, and the API accepts them", () => {

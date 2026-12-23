@@ -347,7 +347,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   viewer can't read, or one the record doesn't have (the page passes `null`,
   as for a consumable's rental price), leaves its tile out and the rest share
   the row. The BEO, invoice and order list pages have no field source: their
-  tiles are `GlanceTiles`, a fixed list in code. On the lead, event, Operations, BEO and
+  tiles are `GlanceTiles`, a fixed list in code. While a lead or event page is
+  in Edit, `AtAGlance`'s `editing` gives some tiles boxes in place of their
+  value and others a short line under it (`GlanceEditing`). On the lead, event, Operations, BEO and
   proposal pages each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
@@ -565,12 +567,16 @@ Applies to page blocks and to boxes in cards.
   `(draft) => { field, message } | null` (`contactsProblem` checks a contacts
   list); a save in several steps throws `PartlySaved` with the saved record
   when a later step fails. `PageEditActions` is the header's Edit, Cancel and
-  Save changes with the leave guard; `EditingMark` the eyebrow's "· Editing";
+  Save changes with the leave guard (`save` is a page's own wording of the
+  button: the lead, event and Operations pages say **Save Changes**);
+  `EditingNote` is the line under the header naming the cards that save by
+  themselves; `EditingMark` the eyebrow's "· Editing";
   `RecordTitleInput` the title as an input. A page wraps its contact rows in
   `.record-contact-rows`, so in a narrow card (a record page's 320px right
   column) each input takes its own line; a partner's handle rows do the same
-  (platform and Remove on one line, the handle on the next). The event page
-  keeps its own draft state for the same behaviour.
+  (platform and Remove on one line, the handle on the next). The event and
+  Operations pages keep their own draft state (`useEventEdit`) for the same
+  behaviour.
 
 ## Tables
 

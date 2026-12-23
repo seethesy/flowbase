@@ -1539,6 +1539,7 @@ export function Section({
   collapsible: collapsibleProp,
   defaultOpen: defaultOpenProp,
   titleAside,
+  editing = false,
 }: {
   title: ReactNode;
   children: ReactNode;
@@ -1547,6 +1548,8 @@ export function Section({
   defaultOpen?: boolean;
   // After the title in its heading, e.g. a count (Marketing › Overview's cards).
   titleAside?: ReactNode;
+  // Its fields are boxes of the page's Edit: the card is outlined in green.
+  editing?: boolean;
 }) {
   const blockId = useLayoutBlockId();
   const titleProps = isValidElement<{ id?: string; children?: ReactNode }>(title) ? title.props : null;
@@ -1561,7 +1564,7 @@ export function Section({
   const [headingAction, cardAction] = splitHeadingActions(action, pageLayout?.doc?.rows?.[`${headerKey}.actions`]?.items, inParts);
   const actions = headingAction ? <LayoutRow rowKey={`${headerKey}.actions`}>{headingAction}</LayoutRow> : null;
   return (
-    <section className={folded && !keepSpace ? "panel panel--folded" : "panel"}>
+    <section className={folded && !keepSpace ? "panel panel--folded" : "panel"} data-editing={editing || undefined}>
       <LayoutHeader headerKey={headerKey} name={`${label} header`}>
         <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>

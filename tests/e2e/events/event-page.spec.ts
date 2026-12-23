@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, leadIdOf, seedRecords } from "../database";
-import { editEvent, eventBasics, glanceTile, openEventHistory, saveEvent } from "../event-page";
+import { editEvent, eventBasics, glanceTile, openEventHistory, openLeadPage, saveEvent } from "../event-page";
 import { block } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -210,12 +210,12 @@ test("picking Confirmed on a Pending event moves it, and its lead to Closed", as
   await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
   await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
-test("a Canceled event with a lead says why, with Open lead, and its status can be set back", async ({ page }) => {
+test("a Canceled event with a lead says why, and its lead opens from the Lead chip and leads back", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "canceled" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   const heading = page.locator(".record-heading");
@@ -228,8 +228,8 @@ test("a Canceled event with a lead says why, with Open lead, and its status can 
   await expect(page.locator(".record-heading").getByRole("note")).toContainText("Its lead moved back or was lost");
   await expect(eventStatus(page)).toHaveAttribute("data-value", "canceled");
   await page.goto(`/#/events/${fallGala().id}`);
-  await note.getByRole("link", { name: "Open lead" }).click();
-  await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
+  await expect(note.getByRole("link")).toHaveCount(0);
+  await openLeadPage(page, fallGala().id);
   // The lead leads back to its event, canceled or not.
   await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });

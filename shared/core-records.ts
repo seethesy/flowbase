@@ -269,6 +269,28 @@ export const eventInputSchema = z.object({
 });
 export type EventInput = z.input<typeof eventInputSchema>;
 
+// Phone and email typed on a lead's or an event's page while it has a client
+// record: they are the client contact's that its Client field shows, and are
+// saved on the client's record. `was` holds the values the person started from:
+// one that has changed since refuses the save.
+const typedContact = { phone: phone.optional(), email: email.optional() };
+const startedFrom = { phone: z.string().optional(), email: z.string().optional() };
+export const clientContactChangeSchema = z.object({ ...typedContact, was: z.object(startedFrom).optional() }).strict();
+export type ClientContactChange = z.output<typeof clientContactChangeSchema>;
+// Who inquired, typed on the page of an event that has a lead and no client
+// record: saved on the lead.
+export const leadContactChangeSchema = z.object({
+  ...typedContact,
+  name: text(200).optional(),
+  was: z.object({ ...startedFrom, name: z.string().optional() }).optional(),
+}).strict();
+export type LeadContactChange = z.output<typeof leadContactChangeSchema>;
+export const eventUpdateSchema = eventInputSchema.extend({
+  clientContact: clientContactChangeSchema.optional(),
+  leadContact: leadContactChangeSchema.optional(),
+});
+export type EventUpdateInput = z.input<typeof eventUpdateSchema>;
+
 // The lead an event was made from, as the event's detail carries it.
 export const eventLeadSchema = z.object({
   id,

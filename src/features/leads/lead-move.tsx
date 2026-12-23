@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { sentMethods, type RecordContractInput, type ProposalSentInput, type StatusRecordsInput } from "../../../shared/contracts";
 import type { EventStatus } from "../../../shared/core-records";
-import { hasEventAt, leadStatusForEvent, type LeadStatus } from "../../../shared/leads";
+import { hasEventAt, leadOpens, leadStatusForEvent, type LeadStatus } from "../../../shared/leads";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
 import { primaryProposal, proposalPath, type ProposalDetail } from "../../../shared/proposals";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -40,7 +40,7 @@ type Save = (answers: LeadMoveAnswers) => Promise<void>;
 type Asked = { leadId: string; save: Save };
 type Step =
   | (Asked & { kind: "closing" })
-  | (Asked & { kind: "payment"; eventId: string | null; next: Step | null })
+  | (Asked & { kind: "payment"; page: string; next: Step | null })
   | (Asked & { kind: "no-version"; proposalId: string })
   | (Asked & { kind: "sent"; proposal: ProposalDetail })
   | (Asked & { kind: "contract"; proposal: ProposalDetail });
@@ -53,12 +53,13 @@ const proposalToRecord = async (leadId: string) => {
 // What a move to Closed looks at: the lead's event, its payments and the
 // contracts already signed on it.
 const closingFacts = async (leadId: string) => {
-  const event = (await leadsApi.get(leadId)).event;
+  const lead = await leadsApi.get(leadId);
+  const { event } = lead;
   const [payments, contracts] = await Promise.all([
     event && !event.canceled ? paymentsApi.get(event.id) : null,
     event ? quietly(() => proposalsApi.contracts(event.id)) : [],
   ]);
-  return { eventId: event && !event.canceled ? event.id : null, paid: Boolean(payments?.payments.length), contracts: contracts ?? [] };
+  return { page: leadOpens(lead), paid: Boolean(payments?.payments.length), contracts: contracts ?? [] };
 };
 
 export function useLeadMove(onError: (message: string) => void): {
@@ -95,7 +96,7 @@ export function useLeadMove(onError: (message: string) => void): {
       : !current ? { ...asked, kind: "no-version", proposalId: proposal.id }
       : to === "p_sent" ? { ...asked, kind: "sent", proposal }
       : can("bookings.record") && !signed ? { ...asked, kind: "contract", proposal } : null;
-    if (facts && !facts.paid) return setStep({ ...asked, kind: "payment", eventId: facts.eventId, next: form });
+    if (facts && !facts.paid) return setStep({ ...asked, kind: "payment", page: facts.page, next: form });
     if (form) return setStep(form);
     await report(save({}));
   };
@@ -128,7 +129,7 @@ export function useLeadMove(onError: (message: string) => void): {
           <Button variant="outline" onClick={() => (step.next ? setStep(step.next) : goOn(step))}>
             <T id="events.unsent-alert.already-sent">Already sent</T>
           </Button>
-          <Button onClick={() => { close(); navigate(step.eventId ? `/events/${step.eventId}` : `/leads/${step.leadId}`); }}>
+          <Button onClick={() => { close(); navigate(step.page); }}>
             <T id="events.unsent-alert.send">Yes, send</T>
           </Button>
         </>} />

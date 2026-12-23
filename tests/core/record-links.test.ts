@@ -84,7 +84,7 @@ describe("record links are bubbles", () => {
 
   it("Sales › Leads, Kitchen › Overview, Tasks and Documents bubble their record names", () => {
     const has = (file: string, pattern: RegExp) => expect(readFileSync(file, "utf8"), file).toMatch(pattern);
-    has("src/features/leads/lead-inbox.tsx", /<RecordBubble kind="lead" id=\{lead\.id\}/);
+    has("src/features/leads/lead-inbox.tsx", /<RecordBubble kind="lead" to=\{leadOpens\(lead\)\}/);
     has("src/features/leads/lead-inbox.tsx", /<RecordBubble kind="proposal" id=\{lead\.latestProposal\.id\}/);
     has("src/features/kitchen/kitchen-overview.tsx", /<RecordBubble kind="event" id=\{row\.original\.eventId\}/);
     has("src/features/tasks/task-table.tsx", /<RecordBubble kind="task" id=\{task\.id\} className="task-title">/);

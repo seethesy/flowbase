@@ -5,6 +5,7 @@ import { test, expect } from "../auth-fixture";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
+import { openLeadPage } from "../event-page";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -58,7 +59,7 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
   await editorOpenFits(page, libraryDelete);
 
   // The lead page's Proposals card.
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   const leadDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Proposal" });
   await expect(leadDelete).toHaveClass(/btn-danger-ghost/);
   // It still asks first.

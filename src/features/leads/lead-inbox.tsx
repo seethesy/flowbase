@@ -14,6 +14,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   leadsHeadingDefaultStatuses,
   leadsHeadingStatuses,
+  leadOpens,
   leadStatusLabels,
   leadStatusSchema,
   type Lead,
@@ -206,11 +207,11 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         .map((value) => <option key={value} value={value}>{leadStatusLabels[value]}</option>)}</Dropdown>
     </>,
   }, shown.map((lead) => lead.id));
-  // A click anywhere on a row opens the lead, except on the Status cell and the
+  // A click anywhere on a row opens the lead (its event, once it has one), except on the Status cell and the
   // row's controls, including a dropdown menu they opened.
   const openRow = (lead: Lead, event: MouseEvent<HTMLTableRowElement>) => {
     if (fromRowControl(event) || (event.target as HTMLElement).closest(".lead-status-cell")) return;
-    navigate(`/leads/${lead.id}`);
+    navigate(leadOpens(lead));
   };
   // The table's code columns remain configurable while row
   // selection and navigation use the same behavior for every visible column.
@@ -225,7 +226,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "name", heading: "Client", cell: (lead) => {
       if (lead.clientName && lead.convertedClientId) return <RecordBubble kind="client" id={lead.convertedClientId}>{lead.clientName}</RecordBubble>;
       const name = leadClientName(lead);
-      return name ? <RecordBubble kind="lead" id={lead.id} className="lead-client-link" draggable={false}>{name}</RecordBubble> : "";
+      return name ? <RecordBubble kind="lead" to={leadOpens(lead)} className="lead-client-link" draggable={false}>{name}</RecordBubble> : "";
     } },
     // What the lead asked for. A lead that gave no event name shows its event
     // type or "Inquiry", not the person's name again.
@@ -287,7 +288,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         // On a phone each lead is a card: name, event, date, owner and status.
         <div className="table-card" aria-busy={leads.refreshing || undefined}>{leads.refreshing && <TableRefreshBar />}
           {shown.length ? <ul className="table-phone-cards">{shown.map((lead) => <LeadCard key={lead.id} lead={lead}
-            open={() => navigate(`/leads/${lead.id}`)} />)}</ul> : <EmptyState />}
+            open={() => navigate(leadOpens(lead))} />)}</ul> : <EmptyState />}
         </div> :
         <TableLayout tableKey="leads.inbox.table" title={heading === "sales" ? "Sales" : "Leads"} paged codeColumns={leadColumns.map((column) => ({ key: column.key, header: column.heading }))}>
           {(layout) => {
@@ -317,7 +318,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
                   return <tr key={lead.id} {...row}
                     className={[row.className, "lead-row", leadHasWarnings(lead) ? "lead-needs-review" : ""].filter(Boolean).join(" ")}
                     onClick={(event) => openRow(lead, event)}
-                    onAuxClick={(event) => { if (event.button === 1 && !fromRowControl(event)) window.open(`#/leads/${lead.id}`, "_blank", "noopener"); }}>
+                    onAuxClick={(event) => { if (event.button === 1 && !fromRowControl(event)) window.open(`#${leadOpens(lead)}`, "_blank", "noopener"); }}>
                     <td className="lead-warning-cell">{leadHasWarnings(lead) && <WarningTriangle warnings={lead.warnings ?? []}
                       footer={<T id="leads.inbox.open-to-dismiss">Open the record to dismiss.</T>} />}</td>
                     {visible.map((column) => <td key={column.key} className={column.key === "status" ? "lead-status-cell" : column.key === "notes" ? "lead-notes-cell" : column.key === "proposalTotal" ? "lead-number-cell" : undefined}>
@@ -347,9 +348,9 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
 // anywhere on the card; what it asked for, its date and the owner sit beneath
 // it, then its event (bubble and status) on a line of its own once it has one.
 function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
-  return <li className="table-phone-card table-row-openable lead-phone-card" tabIndex={0} {...rowLinkProps(`/leads/${lead.id}`, open)}>
+  return <li className="table-phone-card table-row-openable lead-phone-card" tabIndex={0} {...rowLinkProps(leadOpens(lead), open)}>
     <span className="phone-card-main">
-      <RecordBubble kind="lead" id={lead.id} className="lead-client-link" draggable={false}>{leadTitle(lead)}</RecordBubble>
+      <RecordBubble kind="lead" to={leadOpens(lead)} className="lead-client-link" draggable={false}>{leadTitle(lead)}</RecordBubble>
       <span className="phone-card-meta">
         {lead.eventName && <span>{lead.eventName}</span>}
         {lead.eventDate && <span>{formatBusinessDate(lead.eventDate)}</span>}

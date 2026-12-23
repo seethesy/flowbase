@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { breadcrumbTrail, matchNavigation, pageBelowTab, pageHiddenFrom } from "./navigation";
 import { usePermissions } from "./permissions";
@@ -10,6 +10,7 @@ const storageKey = "flowbase.navigation-trail";
 export const PENDING_TRAIL_MS = 10_000;
 const Context = createContext<TrailEntry[]>([]);
 const FromHere = createContext<() => TrailEntry[]>(() => []);
+const StandsFor = createContext<(page: string, opens: string) => void>(() => {});
 
 // Longer than `most`: the first two and the last two, with null for the
 // collapsed middle ("…").
@@ -23,11 +24,17 @@ export function collapseTrail<T>(entries: T[], most = 5): (T | null)[] {
 // never leads into a list page, so a record just archived from its page isn't
 // left in it. An album is a page below its tab, so it keeps the trail, and
 // filtering it is still the same page.
-export function trailOnArrival({ from, to, current, source }: { from: string; to: string; current: TrailEntry[]; source: TrailEntry[] }): TrailEntry[] {
+// A page whose own address opens this one (`opens`: a lead's, once it has an
+// event) is left out, as its link would only lead back here.
+export function trailOnArrival({ from, to, current, source: left, opens }: { from: string; to: string; current: TrailEntry[]; source: TrailEntry[]; opens?: ReadonlyMap<string, string> }): TrailEntry[] {
+  const here = to.split("?")[0];
+  const source = left.filter((entry) => {
+    const page = opens?.get(entry.to.split("?")[0]);
+    return !page || !(here === page || here.startsWith(`${page}/`));
+  });
   const below = pageBelowTab(to);
   if (below) return below === pageBelowTab(from) ? current : source;
-  const pathname = to.split("?")[0];
-  return matchNavigation(pathname)?.prefix === pathname ? [] : source;
+  return matchNavigation(here)?.prefix === here ? [] : source;
 }
 
 export function NavigationTrail({ children }: { children: ReactNode }) {
@@ -35,6 +42,8 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
   const { actor } = usePermissions();
   const path = `${location.pathname}${location.search}`;
   const pending = useRef<TrailEntry[] | null>(null);
+  const opens = useRef(new Map<string, string>());
+  const standsFor = useCallback((page: string, to: string) => { opens.current.set(page, to); }, []);
   const [entries, setEntries] = useState<TrailEntry[]>(() => {
     // A direct address starts fresh; a reload restores only its own page.
     try {
@@ -48,19 +57,21 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     if (previous.current === path) return;
     const from = previous.current;
     previous.current = path;
-    const saved = (location.state as { navigationTrail?: TrailEntry[] } | null)?.navigationTrail;
-    const next = trailOnArrival({ from, to: path, current: entries, source: pending.current ?? saved ?? [] });
+    const state = location.state as { navigationTrail?: TrailEntry[]; keepTrail?: boolean } | null;
+    const saved = state?.keepTrail ? entries : state?.navigationTrail;
+    const next = trailOnArrival({ from, to: path, current: entries, source: pending.current ?? saved ?? [], opens: opens.current });
     pending.current = null;
     setEntries(next);
     try { sessionStorage.setItem(storageKey, JSON.stringify({ path, entries: next })); } catch { /* storage unavailable */ }
     // Record the trail on this history entry without issuing a second route
     // transition. Legacy routes may be redirecting at the same time.
-    const state = window.history.state as { usr?: Record<string, unknown> } | null;
-    if (state) {
-      const usr = { ...state.usr };
+    const entry = window.history.state as { usr?: Record<string, unknown> } | null;
+    if (entry) {
+      const usr = { ...entry.usr };
+      delete usr.keepTrail;
       if (next.length) usr.navigationTrail = next;
       else delete usr.navigationTrail;
-      window.history.replaceState({ ...state, usr }, "");
+      window.history.replaceState({ ...entry, usr }, "");
     }
   }, [path, entries, location.state]);
   // A creation form ("…/new") is left behind once saved: it never becomes a
@@ -109,9 +120,9 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     if (existing >= 0) { pending.current = entries.slice(0, existing); return; }
     pending.current = currentEntries();
   };
-  return <Context.Provider value={entries}><FromHere.Provider value={currentEntries}>
+  return <Context.Provider value={entries}><FromHere.Provider value={currentEntries}><StandsFor.Provider value={standsFor}>
     <div className="navigation-trail-root" onClickCapture={capture}>{children}</div>
-  </FromHere.Provider></Context.Provider>;
+  </StandsFor.Provider></FromHere.Provider></Context.Provider>;
 }
 
 function locationOrigin() { return window.location.origin; }
@@ -122,6 +133,17 @@ export function useTrailState(): () => { navigationTrail: TrailEntry[] } {
   const fromHere = useContext(FromHere);
   return () => ({ navigationTrail: fromHere() });
 }
+
+// A page on show whose address opens another page (`opens`): that page's back
+// link never leads to it.
+export function useOpensInstead(page: string, opens: string | null) {
+  const note = useContext(StandsFor);
+  useEffect(() => { if (opens && opens !== page) note(page, opens); }, [note, page, opens]);
+}
+
+// The state for a redirect from a page just reached to the one it stands for:
+// that page takes over the trail instead of starting a new one.
+export const keepTrailState = { keepTrail: true };
 
 // The page's back link: the page they came from, else `to`. `fixed` always leads
 // to `to`: a lead's event, which has no other link on the lead's page.

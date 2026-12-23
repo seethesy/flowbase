@@ -37,5 +37,6 @@ export const searchResultSchema = z.object({
 });
 export type SearchResult = z.infer<typeof searchResultSchema>;
 
+// A lead's result opens what `leadPath` picks: its event, once it has one.
 export const searchResultPath = (type: SearchResultType, id: string) =>
-  `/${{ client: "clients", lead: "events", event: "events", venue: "venues", item: "inventory", vendor: "vendors", recipe: "recipes" }[type]}/${id}`;
+  `/${{ client: "clients", lead: "leads", event: "events", venue: "venues", item: "inventory", vendor: "vendors", recipe: "recipes" }[type]}/${id}`;

@@ -1,6 +1,7 @@
 import { and, count, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { PinnedRecord, PinRow, PinTarget } from "../../../shared/action-bar-pin";
+import { leadPath } from "../../../shared/leads";
 import type { DbLike } from "../../db/client";
 import { actionBarPins, beos, events, kitchenMenus, leads, proposals, proposalVersions, pullLists, tasks } from "../../db/schema";
 import { notFound } from "../../hono";
@@ -52,7 +53,8 @@ const row = (key: PinRow["key"], to: string | null, extra: Partial<PinRow> = {})
 async function pinRows(db: DbLike, actor: Actor, lead: LeadRow | null, leadId: string | null, event: EventRow | null, eventHidden: boolean) {
   const rows: PinRow[] = [];
   const proposalIds: string[] = [];
-  if (lead) rows.push(row("lead", `/leads/${lead.id}`, { status: lead.status }));
+  // A lead that has an event opens it, so the Event row stands for both.
+  if (lead && !event) rows.push(row("lead", leadPath(lead.id), { status: lead.status }));
   if (leadId && can(actor, "proposals.read")) {
     const seen = await db.select({ id: proposals.id, active: proposals.active, sentAt: proposals.sentAt, version: proposalVersions.number })
       .from(proposals)

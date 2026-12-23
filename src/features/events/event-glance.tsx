@@ -3,14 +3,18 @@ import { Plus } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { AtAGlance, useInGlance } from "../../app/live-edit/glance";
+import { fieldAvailable } from "../../../shared/field-availability";
+import { AtAGlance, useInGlance, type GlanceEditing } from "../../app/live-edit/glance";
 import { T } from "../../app/copy";
 import { Button, ErrorText, RecordBubble } from "../../components/shared";
 import { eventStaffApi } from "../../services/event-staff";
 import { productionApi } from "../../services/production";
 import { proposalsApi } from "../../services/proposals";
+import { ClientBoxes, DateBoxes, VenueBoxes } from "../common/record-boxes";
 import { useRecordFacts } from "../common/record-facts";
 import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
+import { leadPageState } from "../leads/lead-page-state";
+import type { EventEdit } from "./event-edit";
 import { useEventDocs } from "./event-docs";
 
 const none = <span className="not-set"><T id="events.glance.none">None</T></span>;
@@ -30,8 +34,9 @@ export function useEventGlance(event: FlowEvent) {
 // The event page's At a glance: Client, Date and Venue as on the lead page, then
 // the lead it was made from, the lead's Active proposal and the BEO, each a chip
 // that opens it. A missing proposal or BEO is made right here by whoever may. An
-// internal event has no client, lead or proposal, so it shows the other three.
-export function EventGlance({ event }: { event: FlowEvent }) {
+// internal event has no client, lead or proposal, so it shows the other three. In
+// Edit the first three turn into boxes on the page's draft.
+export function EventGlance({ event, edit }: { event: FlowEvent; edit: EventEdit }) {
   const { can } = usePermissions();
   const { roster, readiness, proposals, facts: { client, date, venue } } = useEventGlance(event);
   const { docs, creating, create, error, stateOf } = useEventDocs(event.id);
@@ -39,15 +44,41 @@ export function EventGlance({ event }: { event: FlowEvent }) {
   const { lead } = event;
   const active = proposals.data?.find((proposal) => proposal.active);
   const beo = stateOf("beo");
+  const { draft, change } = edit;
+  const opensLead = Boolean(lead) && can("leads.read");
+  const editing: GlanceEditing | null = draft && {
+    boxes: edit.locked ? {} : {
+      ...(!edit.internal && fieldAvailable("events", "client") && {
+        client: <ClientBoxes picksContact typed={edit.typed} value={client.value}
+          draft={{ clientId: draft.clientId, pocContactId: draft.pocContactId ?? null, contact: draft.contact, ...draft.lead }}
+          contactHidden={lead?.phone === null || lead?.email === null}
+          shows={(key) => fieldAvailable("leads", key)}
+          onChange={({ name, phone, email, ...values }) => change({
+            ...values,
+            lead: { name: name ?? draft.lead.name, phone: phone ?? draft.lead.phone, email: email ?? draft.lead.email },
+          })} />,
+      }),
+      date: <DateBoxes required draft={{ date: draft.date, startTime: draft.startTime, endTime: draft.endTime ?? "" }}
+        onChange={({ endTime, ...values }) => change({ ...values, ...(endTime !== undefined && { endTime: endTime || null }) })} />,
+      ...(fieldAvailable("events", "venue") && {
+        venue: <VenueBoxes draft={{ venueId: draft.venueId ?? "", address: draft.address ?? "" }} showsAddress={fieldAvailable("events", "address")}
+          onChange={({ venueId, address }) => change({ venueId: venueId || null, address })} />,
+      }),
+    },
+    hints: {
+      ...(opensLead && { lead: <T id="events.glance.lead-hint">Opens the lead</T> }),
+      ...(lead && { proposal: <T id="events.glance.proposal-hint">Set on the lead</T> }),
+    },
+  };
   const slots = roster.data?.shifts.flatMap((shift) => shift.slots);
   return (
     <>
-      <AtAGlance source="events" row={event as unknown as Record<string, unknown>}
+      <AtAGlance source="events" editing={editing} row={event as unknown as Record<string, unknown>}
         values={{
-          client: event.internal ? null : client.value,
+          client: (editing ? edit.internal : event.internal) ? null : client.value,
           date: date.value,
           venue: venue.value,
-          lead: event.internal ? null : !lead ? none : can("leads.read") ? <RecordBubble kind="lead" id={lead.id}>{lead.name}</RecordBubble> : lead.name,
+          lead: event.internal ? null : !lead ? none : opensLead ? <RecordBubble kind="lead" id={lead.id} state={leadPageState}>{lead.name}</RecordBubble> : lead.name,
           proposal: event.internal ? null
             : active ? <RecordBubble kind="proposal" id={active.id}>{active.title}</RecordBubble>
             : lead && !proposals.data && !proposals.error ? "—"

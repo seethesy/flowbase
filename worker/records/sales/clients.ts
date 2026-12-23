@@ -18,15 +18,16 @@ import {
   clientInputSchema,
   clientNameFor,
   type Client,
+  type ClientContactChange,
 } from "../../../shared/core-records";
 import type { z } from "zod";
-import type { Version } from "../../../shared/schema-primitives";
+import { STALE_CODE, type Version } from "../../../shared/schema-primitives";
 import { fullView, listHistoryPage, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { clientContacts, clients } from "../../db/schema";
 import { ApiError, forbidden, notFound, requireVersion } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
-import { clientScope, type Scope } from "../../policy";
+import { can, clientScope, type Scope } from "../../policy";
 import { setArchived } from "../settings/archive";
 import {
   groupBy,
@@ -452,6 +453,36 @@ export async function updateClient(
     await emitDomainEvent(tx, { name: "client.updated", entityId: id });
   });
   return getClient(db, actor, id);
+}
+
+// The phone and email of the contact a lead's or an event's Client field shows
+// (its point of contact, else the client's first), changed on that record's page:
+// an edit of the client, by someone who may change it, inside the caller's
+// transaction. `was` holds the values the person started from.
+export async function updateShownContact(
+  tx: DbLike,
+  actor: Actor,
+  shown: { clientId: string | null; pocContactId: string | null },
+  { was, ...typed }: ClientContactChange,
+) {
+  if (!shown.clientId) throw new ApiError(400, "INVALID_REQUEST", "Choose a client before changing its phone or email.");
+  if (!can(actor, "clients.write")) throw forbidden();
+  const client = await findVisibleClient(tx, actor, shown.clientId, "update");
+  const contacts = await tx.select().from(clientContacts)
+    .where(and(eq(clientContacts.clientId, client.id), isNull(clientContacts.archivedAt)))
+    .orderBy(asc(clientContacts.sortOrder));
+  const contact = contacts.find((each) => each.id === shown.pocContactId) ?? contacts[0];
+  if (!contact) throw new ApiError(400, "INVALID_REQUEST", "This client has no contact to change.");
+  if (was && (["phone", "email"] as const).some((key) => was[key] !== undefined && was[key] !== contact[key]))
+    throw new ApiError(409, STALE_CODE, "This client changed since you opened it. Load the current version and make your changes again.");
+  const phone = typed.phone ?? contact.phone;
+  const email = typed.email ?? contact.email;
+  if (phone === contact.phone && email === contact.email) return;
+  const before = await clientSnapshot(tx, client.id);
+  await tx.update(clientContacts).set({ phone, phoneDigits: phoneDigits(phone), email }).where(eq(clientContacts.id, contact.id));
+  await tx.update(clients).set({ updatedBy: actor.userId }).where(eq(clients.id, client.id));
+  await writeAudit(tx, actor, { entityType: "client", entityId: client.id, action: "update", before, after: await clientSnapshot(tx, client.id) });
+  await emitDomainEvent(tx, { name: "client.updated", entityId: client.id });
 }
 
 export async function setClientArchived(

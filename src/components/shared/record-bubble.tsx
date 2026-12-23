@@ -82,8 +82,8 @@ type Target = { kind: Exclude<RecordKind, "beo">; id: string; to?: string } | { 
 // doesn't fit, with the full name on hover.
 // `draggable={false}` keeps a bubble inside a draggable row from dragging as a
 // link; `onClick` runs before it opens the page (closing a form, or keeping a
-// table row from opening too).
-export function RecordBubble({ children, className, oneLine, draggable, onClick, ...target }: Target & { children: ReactNode; className?: string; oneLine?: boolean; draggable?: boolean; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+// table row from opening too). `state` goes with the link, for the page it opens.
+export function RecordBubble({ children, className, oneLine, draggable, state, onClick, ...target }: Target & { children: ReactNode; className?: string; oneLine?: boolean; draggable?: boolean; state?: Record<string, unknown>; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   const Icon = icons[target.kind];
   const nested = useContext(InsideLink);
   const to = target.to ?? recordHref(target.kind as Exclude<RecordKind, "beo">, target.id!);
@@ -97,7 +97,7 @@ export function RecordBubble({ children, className, oneLine, draggable, onClick,
       </span>
     );
   return (
-    <Link to={to} className={classes} data-record-kind={target.kind} title={title} draggable={draggable} onClick={onClick}>
+    <Link to={to} className={classes} data-record-kind={target.kind} title={title} state={state} draggable={draggable} onClick={onClick}>
       <Icon aria-hidden="true" className="record-bubble__icon" />
       <span className="record-bubble__name">{children}</span>
     </Link>

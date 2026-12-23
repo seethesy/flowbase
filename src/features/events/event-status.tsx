@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { eventStatuses, eventStatusSchema, type FlowEvent } from "../../../shared/core-records";
 import { formatCents } from "../../../shared/payments";
 import { T } from "../../app/copy";
-import { usePermissions } from "../../app/permissions";
 import { ErrorText } from "../../components/shared";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { useEventStatusChange } from "./event-status-change";
@@ -24,7 +22,7 @@ export function BalanceDuePill({ event }: { event: FlowEvent }) {
 // internal event too; everyone else sees the pill. Pending and Confirmed move
 // the event's lead with them and ask what the lead's own status change asks,
 // and Canceled asks first, as the lead moves to Lost (event-status-change.tsx).
-// A Canceled event with a lead says why, with Open lead.
+// A Canceled event with a lead says why.
 export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(e.internal), onSaved }: {
   event: FlowEvent;
   canChangeStatus: boolean;
@@ -33,7 +31,6 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
   onSaved: (event: FlowEvent) => void;
 }) {
   const [error, setError] = useState("");
-  const { can } = usePermissions();
   const moves = useEventStatusChange({ onSaved, onError: setError });
   const canceledWithLead = e.status === "canceled" && !e.internal && Boolean(e.leadId);
   return (
@@ -56,7 +53,6 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
       {canceledWithLead && (
         <p className="event-canceled-note" role="note">
           <T id="events.event-status.canceled-note">Its lead moved back or was lost</T>
-          {can("leads.read") && <>{" · "}<Link to={`/leads/${e.leadId}`}><T id="events.event-status.open-lead">Open lead</T></Link></>}
         </p>
       )}
       <ErrorText message={error} />

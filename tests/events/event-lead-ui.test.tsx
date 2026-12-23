@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import type { FlowEvent } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
@@ -60,6 +60,10 @@ const proposal = {
   currentVersion: null, totalCents: null, assignedSalesperson: null, unfinished: false, canDelete: true, createdAt: now, updatedAt: now,
 };
 
+// What the link to the lead page left on its history entry.
+function LeadState() {
+  return <p data-testid="lead-page">{JSON.stringify(useLocation().state)}</p>;
+}
 function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = false, communications = [] as unknown[], proposals = [proposal] as unknown[], docs = {} as Record<string, unknown> } = {}) {
   const none = { allowed: true, url: null, external: false };
   const links = { proposal: none, contract: none, payment: none, beo: none, invoice: none, ...docs } as Record<string, unknown>;
@@ -85,7 +89,10 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
   });
   render(
     <QueryClientProvider client={queryClient}><TestAuth><MemoryRouter initialEntries={[`/events/${eventId}`]}>
-      <Routes><Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} /></Routes>
+      <Routes>
+        <Route path="/events/:id" element={operations ? <EventOperationsPage /> : <EventDetail />} />
+        <Route path="/leads/:id" element={<LeadState />} />
+      </Routes>
       <ToastHost />
     </MemoryRouter></TestAuth></QueryClientProvider>,
   );
@@ -118,6 +125,13 @@ it("opens the lead, its Active proposal and the BEO from At a glance, in the pag
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
 });
 
+it.each([["the event page", false], ["Operations", true]])("opens the lead page itself from the Lead chip on %s", async (_, operations) => {
+  const user = userEvent.setup();
+  mount({ event: withLead("preparation", "closed") }, { operations });
+  await user.click(await (await glance()).findByRole("link", { name: "Fall gala" }));
+  expect(screen.getByTestId("lead-page")).toHaveTextContent('{"leadPage":true}');
+});
+
 it("offers Create Proposal and Create BEO where there is none, and makes the BEO right there", async () => {
   const user = userEvent.setup();
   mount({ event: withLead("preparation", "closed") }, { proposals: [], docs: { beo: { allowed: true, url: null, external: false, creatable: true } } });
@@ -146,12 +160,14 @@ it("moves a Pending event to Confirmed, asking nothing when its lead can't be re
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "preparation", reason: "" });
 });
 
-it("says why an event with a lead is Canceled, with Open lead and the picker, on both of its pages", async () => {
+it("says why an event with a lead is Canceled, with the picker, on both of its pages", async () => {
   for (const operations of [false, true]) {
     mount({ event: withLead("canceled", "lost") }, { operations });
     const note = await screen.findByRole("note");
     expect(note).toHaveTextContent("Its lead moved back or was lost");
-    expect(within(note).getByRole("link", { name: "Open lead" })).toHaveAttribute("href", `/leads/${leadId}`);
+    // The lead opens from its chip only.
+    expect(within(note).queryByRole("link")).not.toBeInTheDocument();
+    expect(document.querySelectorAll(`a[href="/leads/${leadId}"]`)).toHaveLength(1);
     expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "canceled");
     document.body.innerHTML = "";
     queryClient.clear();
@@ -208,7 +224,8 @@ it("says a canceled event brought back leaves its lead Lost", async () => {
   await choose(user, await statusPicker(), "preparation");
   const toast = await screen.findByText(/Its lead is still/);
   expect(toast).toHaveTextContent("Fall gala is now Confirmed · Its lead is still Lost.");
-  expect(within(toast.closest("[role='status']") as HTMLElement).getByRole("link", { name: "Open" })).toHaveAttribute("href", `/leads/${leadId}`);
+  // The event is on show already, so the message has nothing to open.
+  expect(within(toast.closest("[role='status']") as HTMLElement).queryByRole("link", { name: "Open" })).not.toBeInTheDocument();
 });
 
 it("shows the lead's and the event's conversations on Operations as one log, with no mark on either", async () => {

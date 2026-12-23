@@ -57,7 +57,7 @@ test("All events opens Events › Overview; the Operations page has no Archive",
 });
 
 // The page's one Edit turns the event's own fields into
-// inputs in place, saved with one Save changes; the status and the cards save by themselves.
+// inputs in place, saved with one Save Changes; the status and the cards save by themselves.
 test("edits the event's fields in place from the page's Edit and keeps them after a reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), eventNotes: noteFromText("") }] });
   await page.goto(`/#/events/${fallGala().id}`);

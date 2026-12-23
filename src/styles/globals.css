@@ -1732,6 +1732,21 @@ tbody tr.table-row-openable {
   border-radius: 10px;
   box-shadow: 0 0 0 3px var(--title-input-ring);
 }
+/* A card whose fields are boxes, and the line that says what Edit saves. */
+.panel[data-editing] { border-color: var(--primary); }
+.page-edit-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 10px 14px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  font-size: 13px;
+}
+.page-edit-note > svg { flex: none; margin-top: 3px; color: var(--primary-text); }
+.page-edit-note > p { margin: 0; min-width: 0; }
 /* A field Save changes needs is marked; the one that stopped it is outlined. */
 .field-label.is-required::after { content: " *"; }
 [data-edit-field][aria-invalid="true"] { border-color: var(--error); }
@@ -2071,7 +2086,7 @@ tbody tr.table-row-openable {
 .time-input__period > button[aria-pressed="true"] { background: var(--primary); color: var(--on-fill); }
 .time-input__period > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .time-input__clear { border: 0; background: none; color: var(--muted); padding: 0 4px; min-height: 0; box-shadow: none; text-decoration: underline; }
-/* The compact time (the event header's Edit form): narrower boxes
+/* The compact time (At a glance's Date boxes): narrower boxes
    and a small × to clear it, all in one group no wider than 260px. */
 .time-input--compact > input { width: 52px; min-width: 0; flex: 0 0 52px; }
 .time-input--compact > .time-input__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; text-decoration: none; }

@@ -3,6 +3,7 @@ import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-
 import { choose } from "../dropdown";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
+import { openLeadPage } from "../event-page";
 import { block, cancelRecord, editRecord } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -89,7 +90,7 @@ test("a second salesperson is added from the Add chip, at once and without a Sav
   await expect(field.getByRole("link")).toHaveText([seller.name]);
   await choose(field.getByRole("combobox", { name: "Add salesperson" }), { label: manager.name });
   await expect(field.getByRole("link")).toHaveText([seller.name, manager.name]);
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
   await page.reload();
   await expect(field.getByRole("link")).toHaveText([seller.name, manager.name]);
   await field.getByRole("button", { name: `Remove ${manager.name}` }).click();
@@ -187,7 +188,10 @@ test("picking Closing makes the event: a toast with Open, and the lead page then
   await toast.getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "pending");
-  await page.goto(`/#/leads/${nia.id}`);
+  // The event's back link isn't the lead, whose address opens the event.
+  await expect(backLink(page)).toHaveText("← All events");
+  await tile(page, "lead").getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`#/leads/${nia.id}$`));
   await expect(backLink(page)).toHaveText("← Negotiation dinner");
   await backLink(page).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
@@ -252,7 +256,7 @@ test("moving to Closed asks for the signed contract, listed in Leads › Contrac
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   const leadId = leadIdOf(fallGala().id);
   await seedProposals(leadId);
-  await page.goto(`/#/leads/${leadId}`);
+  await openLeadPage(page, fallGala().id);
   await expect(leadStatus(page)).toHaveAttribute("data-value", "closing");
   await pickStatus(page, "Closed");
   // No payment is recorded yet: asked first, as before.

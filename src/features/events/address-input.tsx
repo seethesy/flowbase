@@ -23,11 +23,12 @@ type Props = {
   // A textarea with this many rows in place of a one-line input.
   rows?: number;
   autoFocus?: boolean;
+  placeholder?: string;
 };
 
 const newSession = () => crypto.randomUUID();
 
-export function AddressInput({ value, onChange, rows, id, autoFocus, ...props }: Props) {
+export function AddressInput({ value, onChange, rows, id, autoFocus, placeholder, ...props }: Props) {
   const listId = useId();
   const boxRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
@@ -100,6 +101,7 @@ export function AddressInput({ value, onChange, rows, id, autoFocus, ...props }:
   const shared = {
     id,
     autoFocus,
+    placeholder,
     "aria-label": props["aria-label"],
     role: "combobox",
     "aria-autocomplete": "list" as const,

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { browserDb, insertNote, seedLeads } from "../database";
+import { glanceTile } from "../event-page";
 import { lead } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -60,7 +61,8 @@ test("a lead keeps its notes once it has an event, and the event's card starts w
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
   await expect(space(notesCard(page), "Company", 0)).toBeChecked();
   await expect(notesCard(page).getByText("No company notes yet")).toBeVisible();
-  await page.goto(`/#/leads/${record.id}`);
+  await glanceTile(page, "lead").getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp(`#/leads/${record.id}$`));
   await expect(noteText(notesCard(page), "Lead notes")).toHaveText("Wants the garden room");
 });
 

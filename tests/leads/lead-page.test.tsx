@@ -1,13 +1,16 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createMemoryRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes, useLocation } from "react-router-dom";
+import { createMemoryRouter, MemoryRouter, Outlet, Route, RouterProvider, Routes, useLocation, type InitialEntry } from "react-router-dom";
 import { expect, it, vi } from "vitest";
+import type { Role } from "../../shared/access";
 import type { Lead } from "../../shared/leads";
+import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
 import { queryClient } from "../../src/app/queryClient";
 import { ToastHost } from "../../src/components/shared/toast";
 import { EventDetail } from "../../src/features/events/event-detail";
 import { LeadDetail } from "../../src/features/leads/lead-detail";
+import { leadPageState } from "../../src/features/leads/lead-page-state";
 import { LeadProposalRedirect } from "../../src/features/leads/lead-proposal-redirect";
 import { TestAuth } from "../auth-provider";
 import { choose, optionTexts } from "../dropdown-helpers";
@@ -90,7 +93,7 @@ type Api = {
   assign?: (body: Record<string, unknown>) => Response;
   owners?: unknown[];
 };
-function mount(api: Api, at = `/leads/${leadId}`) {
+function mount(api: Api, at: InitialEntry = `/leads/${leadId}`, role: Role = "admin") {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
     if (path === `/api/leads/${leadId}` && init?.method !== "PUT") return api.lead();
@@ -106,7 +109,7 @@ function mount(api: Api, at = `/leads/${leadId}`) {
     return Response.json([]);
   });
   render(
-    <QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={createMemoryRouter([{
+    <QueryClientProvider client={queryClient}><TestAuth role={role}><RouterProvider router={createMemoryRouter([{
       element: <><Where /><ToastHost /><Outlet /></>,
       children: [
         { path: "/leads/:id", element: <LeadDetail /> },
@@ -207,7 +210,7 @@ it("adds and removes a salesperson at once, without Edit", async () => {
   expect(asked).toEqual([[sam.id, pat.id], [pat.id]]);
 });
 
-it("Edit changes the title, what At a glance shows and Details in one save", async () => {
+it("Edit turns the title, At a glance and Details into boxes, saved together with the values they started from", async () => {
   const user = userEvent.setup();
   const saved: Record<string, unknown>[] = [];
   mount({
@@ -217,19 +220,70 @@ it("Edit changes the title, what At a glance shows and Details in one save", asy
   });
   await user.click(await screen.findByRole("button", { name: "Edit" }));
   const type = async (label: string, value: string) => {
-    const input = screen.getByRole("textbox", { name: label });
+    const input = screen.getByLabelText(label);
     await user.clear(input);
     await user.type(input, value);
   };
   await type("Event Name", "Ortiz gala");
-  await type("Client Name", "Maya O.");
+  await type("Phone", "2025550199");
   await type("Address", "1 Example Street");
   await type("Client Notes", "Buffet now.");
-  // Email waits until the edit is done.
-  expect(screen.queryByRole("button", { name: "Email" })).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  // The header's buttons wait until the edit is done.
+  for (const name of ["Edit", "Email"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
   expect(await screen.findByRole("heading", { name: "Ortiz gala", level: 1 })).toBeInTheDocument();
-  expect(saved).toEqual([{ eventName: "Ortiz gala", name: "Maya O.", location: "1 Example Street", message: "Buffet now." }]);
+  expect(saved).toEqual([{ eventName: "Ortiz gala", phone: "2025550199", location: "1 Example Street", message: "Buffet now.",
+    was: { eventName: "Ortiz wedding", phone: "2025550142", location: "Brooklyn, NY", message: "Plated dinner for 80." } }]);
+});
+
+it("names its boxes and says where the other two fields are changed", async () => {
+  const user = userEvent.setup();
+  mount({ lead: () => Response.json({ ...lead, activeProposal: { id: proposalId, title: "Ortiz wedding proposal" } }), proposals: [] });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  const boxes = (key: string) => [...document.querySelectorAll(`[data-glance="${key}"] .edit-box__label`)].map((label) => label.textContent);
+  expect(boxes("name")).toEqual(["Client Record or Name", "Phone", "Email"]);
+  expect(boxes("eventDate")).toEqual(["Date", "Start", "End"]);
+  expect(boxes("location")).toEqual(["Venue Record or Name", "Address"]);
+  expect(boxes("source")).toEqual(["Source", "Link to the Inquiry"]);
+  expect(boxes("activeProposal")).toEqual([]);
+  expect((await tile("activeProposal")).getByRole("link", { name: "Ortiz wedding proposal" })).toBeInTheDocument();
+  expect((await tile("activeProposal")).getByText("Set in the Proposals card")).toBeInTheDocument();
+  expect((await tile("salespeople")).getByRole("combobox", { name: "Add salesperson" })).toBeInTheDocument();
+  expect((await tile("salespeople")).getByText("Saves on its own")).toBeInTheDocument();
+  expect(document.querySelector(".page-edit-note")).toHaveTextContent(
+    "Editing. Every boxed field can be changed, and nothing is saved until Save Changes. Notes, the Communication Log and Proposals save on their own, as always.");
+});
+
+it("keeps what was typed when a salesperson is added during Edit", async () => {
+  const user = userEvent.setup();
+  const pat = { id: "a1000000-0000-4000-8000-000000000002", name: "Pat Partner" };
+  mount({
+    lead: () => Response.json(lead), proposals: [], owners: [{ ...pat, role: "salesperson" }],
+    assign: () => Response.json({ ...lead, assignedSalespersonId: pat.id, salespeople: [pat], updatedAt: "2026-10-20T15:00:00.000Z" }),
+  });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.clear(screen.getByLabelText("Address"));
+  await user.type(screen.getByLabelText("Address"), "1 Example Street");
+  await user.click((await tile("salespeople")).getByRole("combobox", { name: "Add salesperson" }));
+  await user.click(await screen.findByRole("option", { name: "Pat Partner" }));
+  expect(await (await tile("salespeople")).findByRole("link", { name: "Pat Partner" })).toBeInTheDocument();
+  expect(screen.getByLabelText("Address")).toHaveValue("1 Example Street");
+});
+
+it("keeps what the lead shares with its event as values for someone who can't change events", async () => {
+  const user = userEvent.setup();
+  setPolicyMatrix({ ...defaultMatrix, salesperson: { ...defaultMatrix.salesperson, events: "read" } });
+  try {
+    mount({ lead: linked(), proposals: [] }, { pathname: `/leads/${leadId}`, state: leadPageState }, "salesperson");
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(screen.getByLabelText("Link to the Inquiry")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Budget" })).toBeInTheDocument();
+    for (const name of ["Event Name", "Client Record or Name", "Phone", "Date", "Venue Record or Name", "Address", "Guests", "Event Type", "Service Style"])
+      expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeInTheDocument();
+  } finally {
+    setPolicyMatrix(null);
+  }
 });
 
 it("keeps Edit open and says why when a save fails", async () => {
@@ -241,7 +295,7 @@ it("keeps Edit open and says why when a save fails", async () => {
   });
   await user.click(await screen.findByRole("button", { name: "Edit" }));
   await user.type(screen.getByRole("textbox", { name: "Client Notes" }), " More.");
-  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
   expect(await screen.findByText(/Choose an existing venue\./)).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Client Notes" })).toHaveValue("Plated dinner for 80. More.");
 });
@@ -261,7 +315,7 @@ it("offers every lead status, and Closing makes the event: a toast with Open, th
     proposals: [],
     status: (body) => {
       asked.push(body);
-      const event = { id: eventId, name: "Ortiz wedding", status: "pending", canceled: false, startsAt: "2026-11-14T22:30:00.000Z" };
+      const event = { id: eventId, name: "Ortiz wedding", status: "pending", canceled: false, opens: true, startsAt: "2026-11-14T22:30:00.000Z" };
       return Response.json({ ...lead, status: "closing", event, eventCreated: { id: eventId, name: "Ortiz wedding" } });
     },
   });
@@ -278,11 +332,22 @@ it("offers every lead status, and Closing makes the event: a toast with Open, th
   expect(await screen.findByRole("link", { name: "← Ortiz wedding" })).toHaveAttribute("href", `/events/${eventId}`);
 });
 
-it("keeps the back link to a canceled event", async () => {
-  mount({
-    lead: () => Response.json({ ...lead, status: "lost", event: { id: eventId, name: "Ortiz wedding", status: "canceled", canceled: true, startsAt: "2026-11-14T22:30:00.000Z" } }),
-    proposals: [],
-  });
+const linked = (extra: Record<string, unknown> = {}) => () => Response.json({ ...lead, status: "closed",
+  event: { id: eventId, name: "Ortiz wedding", status: "preparation", canceled: false, opens: true, startsAt: "2026-11-14T22:30:00.000Z", ...extra } });
+
+it.each([["Confirmed", {}], ["Canceled", { status: "canceled", canceled: true }]])("the lead's address opens its %s event", async (_, extra) => {
+  mount({ lead: linked(extra), proposals: [] });
+  await waitFor(() => expect(where()).toBe(`/events/${eventId}`));
+});
+
+it("a lead whose event the person can't open stays on its own page", async () => {
+  mount({ lead: linked({ opens: false }), proposals: [] });
+  expect(await screen.findByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeInTheDocument();
+  expect(where()).toBe(`/leads/${leadId}`);
+});
+
+it("opened from its event's Lead chip, the lead page shows, with the back link to the event", async () => {
+  mount({ lead: linked({ status: "canceled", canceled: true }), proposals: [] }, { pathname: `/leads/${leadId}`, state: leadPageState });
   expect(await screen.findByRole("link", { name: "← Ortiz wedding" })).toHaveAttribute("href", `/events/${eventId}`);
 });
 

@@ -79,17 +79,17 @@ test("Operations opens the operations page, and each More item does what it says
   await expect(page).toHaveURL(/#\/sales\/invoices\/[0-9a-f-]+$/);
 });
 
-test("in Edit, Cancel and Save changes replace Edit, and Operations and More stay", async ({ page }) => {
+test("in Edit, Cancel and Save Changes take the place of every button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const header = eventHeader(page);
   await editEvent(page);
-  expect(await actions(header)).toEqual(["events.detail.edit", "events.detail.operations", "record-header.more"]);
-  await expect(header.locator('[data-header-action="events.detail.edit"]').getByRole("button")).toHaveText(["Cancel", "Save changes"]);
+  expect(await actions(header)).toEqual(["events.detail.edit"]);
+  await expect(header.locator('[data-header-action="events.detail.edit"]').getByRole("button")).toHaveText(["Cancel", "Save Changes"]);
+  await cancelEvent(page);
   await expect(header.getByRole("link", { name: "Operations", exact: true })).toBeVisible();
   await expect(more(header)).toBeVisible();
-  await cancelEvent(page);
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 

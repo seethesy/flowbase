@@ -42,3 +42,16 @@
     :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"], [data-page-layout="beo.detail"], [data-page-layout="proposals.detail"]) .glance-tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   }
 }
+/* The page in Edit: the strip is a card outlined in green, three fields to a
+   row, the middle one wide enough for Start and End side by side. */
+.glance-hint { font-size: 12px; color: var(--muted); }
+.at-a-glance[data-editing] { container-type: inline-size; padding: 18px; border: 1px solid var(--primary); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); }
+.at-a-glance[data-editing] > .glance-tiles { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
+.at-a-glance[data-editing] .glance-tile { display: flex; padding: 0; }
+.at-a-glance[data-editing] .glance-tile > .field-value > .btn { width: fit-content; }
+@container (max-width: 860px) {
+  .at-a-glance[data-editing] > .glance-tiles { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+}
+@container (max-width: 520px) {
+  .at-a-glance[data-editing] > .glance-tiles { grid-template-columns: minmax(0, 1fr); }
+}

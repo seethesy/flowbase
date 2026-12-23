@@ -144,7 +144,7 @@ it("asks for owner and status filters from the API", async () => {
 
 // Sales › Pipeline lists leads; each shows its event in the Event column.
 const eventOf = (id: string, name: string, status: "pending" | "preparation" | "canceled") =>
-  ({ id, name, status, canceled: status === "canceled", startsAt: "2026-12-05T17:00:00.000Z" });
+  ({ id, name, status, canceled: status === "canceled", opens: true, startsAt: "2026-12-05T17:00:00.000Z" });
 const closedLead = lead({ id: "d0000000-0000-4000-8000-000000000011", name: "Ana Delgado", eventName: "Delgado 40th", status: "closed",
   event: eventOf("e0000000-0000-4000-8000-000000000011", "Delgado 40th birthday", "preparation"), proposalTotalCents: 482_500 });
 const negotiating = lead({ id: "d0000000-0000-4000-8000-000000000012", name: "Park Ave Society", eventName: "Park Ave gala", status: "negotiation", event: null, proposalTotalCents: null });
@@ -158,14 +158,16 @@ it("shows each lead's event with its status pill, and nothing before the lead ha
   });
   mount(<SalesPipeline />);
   const closedRow = (await screen.findByText("Delgado 40th")).closest("tr")!;
-  // The event's bubble opens the event; the lead's own bubble opens the lead.
+  // The event's bubble opens the event, and so does the lead's own bubble.
   expect(within(closedRow).getByRole("link", { name: "Delgado 40th birthday" })).toHaveAttribute("href", "/events/e0000000-0000-4000-8000-000000000011");
-  expect(within(closedRow).getByRole("link", { name: "Ana Delgado" })).toHaveAttribute("href", "/leads/d0000000-0000-4000-8000-000000000011");
+  expect(within(closedRow).getByRole("link", { name: "Ana Delgado" })).toHaveAttribute("href", "/events/e0000000-0000-4000-8000-000000000011");
   const pill = within(closedRow).getByText("Confirmed");
   expect(pill.closest(".status-pill")).toHaveClass("status-pill--preparation");
   expect(within(closedRow).getByText("$4,825.00")).toBeInTheDocument();
   const openRow = screen.getByText("Park Ave gala").closest("tr")!;
   expect(within(openRow).queryByRole("link", { name: /gala/ })).not.toBeInTheDocument();
+  // A lead with no event opens its own page.
+  expect(within(openRow).getByRole("link", { name: "Park Ave Society" })).toHaveAttribute("href", `/leads/${negotiating.id}`);
   expect(openRow.querySelector(".lead-event")).toBeNull();
   // The table names its columns Lead and Event.
   expect(screen.getByRole("button", { name: "Lead" })).toBeInTheDocument();
@@ -193,6 +195,8 @@ it("lists Lost leads only when the filter asks, with Canceled for the event they
   await choose(user, screen.getByLabelText("Statuses"), "Lost");
   const lostRow = (await screen.findByText("Harbor rehearsal")).closest("tr")!;
   expect(within(lostRow).getByRole("link", { name: "Harbor Lane rehearsal dinner" })).toBeInTheDocument();
+  // A Canceled event is opened by its lead too.
+  expect(within(lostRow).getByRole("link", { name: "Harbor Lane Inn" })).toHaveAttribute("href", "/events/e0000000-0000-4000-8000-000000000013");
   expect(within(lostRow).getByText("Canceled").closest(".status-pill")).toHaveClass("status-pill--canceled");
 });
 

@@ -37,7 +37,7 @@ it("breaks ties newest id first and sorts an added field by its value, without c
 });
 
 it("sorts by the lead's event and by its proposal total, a lead with neither first", () => {
-  const event = (name: string) => ({ id: "e0000000-0000-4000-8000-000000000001", name, status: "pending" as const, canceled: false, startsAt: "2026-12-05T17:00:00.000Z" });
+  const event = (name: string) => ({ id: "e0000000-0000-4000-8000-000000000001", name, status: "pending" as const, canceled: false, opens: true, startsAt: "2026-12-05T17:00:00.000Z" });
   const rows = [lead("d1", { event: event("Park Ave gala"), proposalTotalCents: 0 }), lead("d2", { event: null, proposalTotalCents: null }), lead("d3", { event: event("brightside brunch"), proposalTotalCents: 250_000 })];
   expect(ids(sortLeads(rows, "event", "asc"))).toEqual(["d2", "d3", "d1"]);
   expect(ids(sortLeads(rows, "proposalTotal", "asc"))).toEqual(["d2", "d1", "d3"]);

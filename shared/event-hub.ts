@@ -41,8 +41,14 @@ export const hubSectionSchema = z.enum([
 ]);
 export type HubSection = z.infer<typeof hubSectionSchema>;
 
+// What the viewer may do with the event's lead: change it, only open it (what
+// the two share can't be changed then), or neither.
+export const leadAccessSchema = z.enum(["change", "refused", "none"]);
+export type LeadAccess = z.infer<typeof leadAccessSchema>;
 export const eventHubSchema = z.object({
   event: eventSchema,
+  // Left out for an event with no lead.
+  leadAccess: leadAccessSchema.optional(),
   // null when the viewer can't see the client record (the event still names it).
   client: clientSchema.nullable(),
   sections: z.array(hubSectionSchema),

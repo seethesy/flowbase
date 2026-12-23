@@ -1,7 +1,7 @@
 import { can } from "../policy";
 import { canSeeField } from "../visibility";
 import { proposalPath } from "../proposals";
-import { leadChannelLabels } from "../leads";
+import { leadChannelLabels, leadOpens } from "../leads";
 import { pipelineLabels } from "../pipeline";
 import { nested, type SourceDef } from "./types";
 
@@ -13,8 +13,8 @@ export const leadFields: SourceDef = {
   readAction: "leads.read",
   listPath: "/api/leads",
   detailPath: (id) => `/api/leads/${encodeURIComponent(id)}`,
-  // A lead opens its own page.
-  recordRoute: (row) => (typeof row.id === "string" ? `/leads/${row.id}` : null),
+  // A lead opens its event once it has one, else its own page.
+  recordRoute: (row) => (typeof row.id === "string" ? leadOpens(row as Parameters<typeof leadOpens>[0]) : null),
   titleField: "name",
   relations: [
     {

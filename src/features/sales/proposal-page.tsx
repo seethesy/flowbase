@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { FilePenLine, FilePlus2, FileText, Upload } from "lucide-react";
+import { leadPath } from "../../../shared/leads";
 import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/proposal-pricing";
 import { usePermissions } from "../../app/permissions";
@@ -134,7 +135,7 @@ function OneProposalPage({ id }: { id: string }) {
     // Back to where the person came from, else the record.
     const fromInside = (location.state as { navigationTrail?: unknown[] } | null)?.navigationTrail?.length;
     if (fromInside || window.history.length > 1) navigate(-1);
-    else navigate(p.eventId ? `/events/${p.eventId}` : `/leads/${p.leadId}`, { replace: true });
+    else navigate(leadPath(p.leadId, p.eventId), { replace: true });
   };
   const more = proposalMore(p, { run, onDeleted: leave });
 

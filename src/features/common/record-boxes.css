@@ -1,0 +1,23 @@
+/* The boxes of a field in At a glance while a page is in Edit
+   (record-boxes.tsx): each under a small label, as wide as its field. */
+.glance-boxes { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; min-width: 0; }
+.edit-box { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.edit-box__label { font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--field-label); }
+.edit-box__hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+.edit-box > :is(input, .fb-select) { width: 100%; min-width: 0; }
+.edit-box > .client-inputs { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+.edit-box > .client-inputs > * { flex: none; }
+.edit-box > .client-inputs > .quick-client-button { align-self: flex-start; }
+/* Start and End side by side where the field is wide enough for both. */
+.edit-box-pair { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.edit-box > .time-input { flex-wrap: nowrap; }
+.edit-box > .time-input:has(.time-input__error) { flex-wrap: wrap; }
+.edit-box > .time-input > input { width: 38px; flex: 0 0 38px; padding-inline: 8px; }
+.edit-box > .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
+.edit-box .time-input__period > button { min-width: 32px; padding: 0 5px; font-size: 12px; }
+@media (max-width: 640px) {
+  .edit-box-pair { flex-direction: column; }
+  .edit-box > .time-input { display: flex; width: 100%; }
+  .edit-box > .time-input > input { flex: 1 1 38px; }
+  .edit-box .time-input__period > button { min-width: 44px; }
+}

@@ -1,4 +1,5 @@
 import { Dropdown } from "../../components/ui/Dropdown";
+import { leadPath } from "../../../shared/leads";
 import { proposalPath } from "../../../shared/proposals";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FilterItem } from "../../app/live-edit/layout-row";
@@ -33,7 +34,7 @@ const download = (name: string, content: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 };
 const sameFilter = (a: SalesFilter, b: SalesFilter) => JSON.stringify(salesFilterSchema.parse(a)) === JSON.stringify(salesFilterSchema.parse(b));
-const path = (row: SalesRow) => row.kind === "lead" ? `/leads/${row.id}` : row.kind === "client" ? `/clients/${row.id}` : row.kind === "proposal" ? proposalPath(row.id) : `/events/${row.eventId}`;
+const path = (row: SalesRow) => row.kind === "lead" ? leadPath(row.id, row.eventId) : row.kind === "client" ? `/clients/${row.id}` : row.kind === "proposal" ? proposalPath(row.id) : `/events/${row.eventId}`;
 // The record a row opens, as a bubble of its kind.
 const bubbleKind = (row: SalesRow) => row.kind === "lead" ? "lead" : row.kind === "client" ? "client" : row.kind === "proposal" ? "proposal" : "event";
 // The Type values in sentence case.

@@ -20,6 +20,7 @@ import {
   venueSchema,
   type ClientInput,
   type EventInput,
+  type EventUpdateInput,
   type EventPeriod,
   type EventStatus,
   type EventTransitionInput,
@@ -269,7 +270,7 @@ export const eventsApi = {
     request(eventDocLinkSchema, at("events", id, `docs/${type}/ensure`), "POST", {}),
   create: (input: EventInput) =>
     request(eventSchema, "/api/events", "POST", input),
-  update: (id: string, input: EventInput & Version) =>
+  update: (id: string, input: EventUpdateInput & Version) =>
     request(eventSchema, at("events", id), "PUT", input),
   setArchived: (id: string, archived: boolean) =>
     request(

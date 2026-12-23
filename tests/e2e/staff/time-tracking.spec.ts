@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "../auth-fixture";
 import type { ActivitySessionInput } from "../../../shared/time-tracking";
 import { fallGala, juniper } from "../fixtures";
-import { leadIdOf, seedRecords } from "../database";
+import { seedRecords } from "../database";
+import { openLeadPage } from "../event-page";
 import { createProposal } from "../create-proposal";
 
 // Automatic time tracking in a real browser with a fake clock: idle and
@@ -146,7 +147,7 @@ test("time in a proposal is credited to the proposal, then to its event", async 
   };
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   // A proposal is made on the lead's page.
-  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await openLeadPage(page, fallGala().id);
   await createProposal(page, "Gala dinner");
   // The proposal opens on its own page, credited to the proposal.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);

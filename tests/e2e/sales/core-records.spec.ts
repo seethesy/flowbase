@@ -221,7 +221,7 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await editEvent(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await eventBasics(page).getByLabel("Date", { exact: true }).fill("2026-11-21");
-  // Status changes in the dropdown beside the name, not in Edit's form.
+  // Status changes in the dropdown beside the name, not in Edit's boxes.
   await expect(eventBasics(page).getByRole("combobox", { name: "Event status" })).toHaveCount(0);
   await saveEvent(page);
   await expect(eventBasics(page)).toHaveCount(0);

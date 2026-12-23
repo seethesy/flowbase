@@ -1,8 +1,9 @@
 import "./event-detail.css";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
+import { leadPath } from "../../../shared/leads";
 import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { operationsPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
@@ -10,7 +11,7 @@ import { eventsApi } from "../../services/core";
 import { useOpenEvent } from "./open-event";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { TrailBackLink } from "../../app/navigation-trail";
+import { keepTrailState, TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordEditing } from "../../app/live-edit/record-editing";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -23,7 +24,9 @@ import { CommunicationLog, followUpPerson } from "../common/communications";
 import { NotesCard } from "../notes/notes-card";
 import { EventTasksSection } from "../tasks/task-lists";
 import { EventContentCard } from "./event-content";
-import { EventEditButtons, EventEditFields, useEventEdit } from "./event-edit";
+import { EditingNote } from "../../components/shared/page-edit";
+import { refreshRecords } from "../common/shared-details";
+import { EventEditButtons, useEventEdit, useOwnSavingCards } from "./event-edit";
 import { EventGlance } from "./event-glance";
 import { EventStatusBand } from "./event-status";
 import { EventStockCards } from "./event-stock-cards";
@@ -43,12 +46,16 @@ export function EventOperationsPage() {
   const edit = useEventEdit({
     id,
     event: hub.data?.event,
+    leadAccess: hub.data?.leadAccess,
     onChange: setEvent,
-    onSaved: () => {
+    onSaved: (saved) => {
       hub.reload();
       void refreshCards();
+      refreshRecords({ clientId: saved.client?.id, leadId: saved.lead?.id ?? hub.data?.event.lead?.id });
     },
   });
+  const [visibleIds, setVisibleIds] = useState<string[]>([]);
+  const ownSaving = useOwnSavingCards("operations", visibleIds);
   // ?tab=<card> scrolls to that card once the page has loaded.
   const [params] = useSearchParams();
   const tab = params.get("tab");
@@ -72,7 +79,7 @@ export function EventOperationsPage() {
   if (tab === "history" || tab === "activity") return <Navigate to={`/events/${id}?tab=history`} replace />;
   if (tab === "staff" || tab === "staffing") return <Navigate to={`/events/${id}?tab=staff`} replace />;
   // An address that names a lead opens the lead's page.
-  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
+  if (hub.errorLeadId) return <Navigate to={leadPath(hub.errorLeadId)} replace state={keepTrailState} />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/production" trail={back}
@@ -90,7 +97,7 @@ export function EventOperationsPage() {
       onSaved={(saved) => {
         setEvent(saved);
         // A save from Edit after this starts from the new version.
-        edit.version(saved.updatedAt);
+        edit.seen(saved);
         hub.reload();
       }} />
   );
@@ -101,11 +108,10 @@ export function EventOperationsPage() {
         <PageHeader pageKey="events.operations"
           eyebrowAside={edit.editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
           title={edit.titleInput ?? e.title}
-          titleAside={statusBand}
-          belowTitle={edit.header && <EventEditFields edit={edit} />}>
+          titleAside={statusBand}>
           <RecordHeaderActions
             edit={canEdit && <LayoutItem id="events.operations.edit" name="Edit"><EventEditButtons edit={edit} /></LayoutItem>}
-            page={<LayoutItem id="events.operations.open-event" name="Open Event">
+            page={!edit.editing && <LayoutItem id="events.operations.open-event" name="Open Event">
               <Button variant="outline" asChild><Link to={`/events/${id}`}>
                 <CalendarDays size={14} aria-hidden /><T id="events.operations.open-event">Open Event</T>
               </Link></Button>
@@ -115,14 +121,16 @@ export function EventOperationsPage() {
       </div>
       <ErrorText message={edit.error} />
       {edit.editing && <UnsavedLeaveGuard dirty={edit.dirty} />}
+      {edit.editing && <EditingNote cards={ownSaving} />}
       <RecordEditing source="events" editor={edit.editor}>
         <RecordPageLayout pageKey="events.operations">
           <PageGrid
             pageKey="events.operations"
             columns={operationsColumns}
             record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
+            onVisibleIds={setVisibleIds}
           >
-            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} /></Block>
+            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
             {/* The event page's notes, written on either page. */}
             {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
             {/* One log for the event and its lead, for whoever reads clients. */}

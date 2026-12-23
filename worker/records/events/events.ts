@@ -37,6 +37,7 @@ import {
   type EventStatusChange,
   type FlowEvent,
   type eventInputSchema,
+  type eventUpdateSchema,
 } from "../../../shared/core-records";
 import {
   automaticNextStatuses,
@@ -82,7 +83,7 @@ import {
   type Page,
   type PageRequest,
 } from "../core/paging";
-import { findVisibleClient, getClient } from "../sales/clients";
+import { findVisibleClient, getClient, updateShownContact } from "../sales/clients";
 import { hasSalesperson, salespeopleOf, salespersonIdsSql, salespersonNamed, writeEventSalespeople } from "../sales/salespeople";
 import { findVenue, venueAreaNames } from "../sales/venues";
 import { notDeleted } from "../settings/deleted";
@@ -318,6 +319,15 @@ export async function listEvents(
 
 // The row carries its salespeople's ids too, so a visibility rule
 // on the row (canSeePayments) counts every salesperson.
+// Of these events, the ones the person can open: what opening their leads opens.
+// A deleted event isn't one, whatever its status was.
+export async function openableEvents(db: DbLike, actor: Actor, ids: readonly (string | null)[]): Promise<Set<string>> {
+  const wanted = ids.filter((id) => id !== null);
+  if (!wanted.length || !can(actor, "events.read") || eventScope(actor) === "none") return new Set();
+  const rows = await db.select({ id: events.id }).from(events)
+    .where(and(inArray(events.id, wanted), isNull(events.archivedAt), visibleEvents(actor)));
+  return new Set(rows.map((row) => row.id));
+}
 export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   const [row] = await db
     .select({ ...getTableColumns(events), salespersonIds: salespersonIdsSql })
@@ -445,9 +455,11 @@ export async function getEventHub(
           if (error instanceof ApiError && error.status === 404) return null;
           throw error;
         });
+  const { leadAccess } = await import("../leads/shared-details");
   return {
     event,
     client,
+    ...(event.lead && { leadAccess: await leadAccess(db, actor, event.lead.id) }),
     sections: builtSections.filter(
       (section) =>
         (EVENT_STOCK_CARDS_ON || !stockSections.includes(section)) &&
@@ -476,21 +488,23 @@ async function resolveReferences(
   // Locked for share: the client can't be reassigned away from the
   // actor between this check and the event's commit.
   // The client is optional; with none there is no point of contact.
-  const client = input.clientId
+  // The client and contact an event already has stay on it, whoever saves.
+  const keepsClient = Boolean(current) && input.clientId === current!.clientId;
+  const client = input.clientId && !keepsClient
     ? await findVisibleClient(db, actor, input.clientId, "share").catch(() => {
         throw new ApiError(400, "INVALID_REQUEST", "Choose a client you can see.");
       })
     : null;
-  if (input.pocContactId && !client)
+  if (input.pocContactId && !input.clientId)
     throw new ApiError(400, "INVALID_REQUEST", "Choose a client before its point of contact.");
-  if (input.pocContactId && client) {
+  if (input.pocContactId && input.clientId && !(keepsClient && input.pocContactId === current!.pocContactId)) {
     const [contact] = await db
       .select({ id: clientContacts.id })
       .from(clientContacts)
       .where(
         and(
           eq(clientContacts.id, input.pocContactId),
-          eq(clientContacts.clientId, client.id),
+          eq(clientContacts.clientId, input.clientId),
           isNull(clientContacts.archivedAt),
         ),
       );
@@ -663,11 +677,16 @@ export async function createEvent(
   return getEvent(db, actor, id);
 }
 
+// `clientContact` changes the client's record and `leadContact` who inquired, in
+// the same save. An edit that comes from the event's lead (`fromLead`) isn't
+// written back to it; `dated` says it names the date, so one with no date yet
+// has it now.
 export async function updateEvent(
   db: Db,
   actor: Actor,
   id: string,
-  input: EventInput & Partial<Version>,
+  input: EventInput & Partial<Version> & Pick<z.output<typeof eventUpdateSchema>, "clientContact" | "leadContact">,
+  { fromLead = false, dated = false }: { fromLead?: boolean; dated?: boolean } = {},
 ): Promise<FlowEvent> {
   // input.status is ignored here: status changes go through overrideEventStatus.
   // So is input.eventNotes: an event's notes are changed in the notes store.
@@ -684,6 +703,9 @@ export async function updateEvent(
     ({ input, internal } = typedInput(input));
     if (internal && current.internal) refuseInternalInput(input);
     if (internal) input = { ...input, clientId: null, pocContactId: null };
+    if (input.clientContact) await updateShownContact(tx, actor, input, input.clientContact);
+    if (input.leadContact && (input.clientId || internal || !current.leadId))
+      throw new ApiError(400, "INVALID_REQUEST", "Only an event with a lead and no client record keeps a name, phone or email on its lead.");
     const resolved = await resolveReferences(tx, actor, input, current);
     const before = await eventSnapshot(tx, id);
     const values = eventValues(input, actor);
@@ -695,13 +717,14 @@ export async function updateEvent(
         address: resolved.address,
         // A record with no date yet keeps that until its date or start
         // time is changed.
-        dateTbd: current.dateTbd && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
+        dateTbd: current.dateTbd && !dated && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
       })
       .where(eq(events.id, id));
-    // The lead it was made from has the same name.
-    if (current.leadId && input.title !== current.title) {
-      const { nameLeadAfterEvent } = await import("../leads/shared-details");
-      await nameLeadAfterEvent(tx, actor, current.leadId, input.title);
+    // The lead it was made from has the same details, saved together.
+    if (current.leadId && !fromLead) {
+      const { writeEventToLead } = await import("../leads/shared-details");
+      const [saved] = await tx.select().from(events).where(eq(events.id, id));
+      await writeEventToLead(tx, actor, current.leadId, current, saved, input.leadContact);
     }
     if (resolved.salespeople)
       await writeEventSalespeople(tx, actor, id, resolved.salespeople, { validate: resolved.validateSalespeople });
