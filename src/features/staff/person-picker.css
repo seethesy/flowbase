@@ -33,6 +33,22 @@
   white-space: nowrap;
 }
 .person-picker-empty { color: var(--muted); }
+/* A person bubble that opens the picker: initials and name, dashed while empty. */
+.person-picker--bubble { max-width: 100%; }
+.person-picker--bubble > .person-picker-trigger {
+  width: auto;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 10px 3px 4px;
+  border-color: var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+}
+.person-picker--bubble > .person-picker-trigger:hover { border-color: var(--border-dark); }
+.person-picker--bubble > .person-picker-trigger[data-empty] { padding-left: 8px; border-style: dashed; border-color: var(--border-dark); color: var(--muted); }
+.person-picker--bubble > .person-picker-trigger > svg { margin-left: 0; }
+.person-picker--bubble .avatar { width: 20px; height: 20px; font-size: 8px; }
+.person-picker--bubble .avatar::before { content: attr(data-initials); }
 
 /* About 330px wide; the people scroll inside after about 8 rows of bubbles. */
 .person-picker-popover {

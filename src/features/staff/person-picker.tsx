@@ -1,10 +1,11 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, UserPlus } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { groupPeople, type AvailabilityData, type WorkState } from "../../../shared/availability";
 import { roleWindow, type SchedulePerson } from "../../../shared/schedule";
 import { T, useCopy } from "../../app/copy";
 import { FloatingPopover } from "../../app/live-edit/floating-popover";
 import { filterSkillIds, matchesSkillFilter, skillFilterValue } from "../../../shared/skills";
+import { initials } from "../../components/record-display";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useSkillCatalog } from "../../services/skills";
 import { SkillChip, skillFilterOptions, useAnyLabel } from "./skills";
@@ -49,7 +50,7 @@ function nextTabStop(from: HTMLElement, back: boolean, inside: HTMLElement | nul
   return at < 0 ? null : stops[at + (back ? -1 : 1)] ?? null;
 }
 
-export function PersonPicker({ value, people, availability, date, time = "", label = "Person", placeholder, placeholderId, className, position, currentId, onPick }: {
+export function PersonPicker({ value, people, availability, date, time = "", label = "Person", placeholder, placeholderId, className, bubble = false, position, currentId, onPick }: {
   // The person shown in the box: the user's name, or the typed name.
   value: string;
   // The role's position, whose suggested skills the Skill filter
@@ -64,6 +65,8 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
   placeholder: string;
   placeholderId: string;
   className?: string;
+  // Drawn as a person bubble (initials and name), dashed while empty.
+  bubble?: boolean;
   onPick: (choice: PersonChoice) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -137,14 +140,15 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
   };
   let index = -1;
   return (
-    <span className={["person-picker", className].filter(Boolean).join(" ")}>
-      <button ref={setTrigger} type="button" className="person-picker-trigger" role="combobox" aria-label={label}
+    <span className={["person-picker", bubble && "person-picker--bubble", className].filter(Boolean).join(" ")}>
+      <button ref={setTrigger} type="button" className="person-picker-trigger" data-empty={value ? undefined : ""} role="combobox" aria-label={label}
         aria-haspopup="dialog" aria-expanded={open} title={value || undefined}
         onClick={() => (open ? close() : setOpen(true))}>
+        {bubble && (value ? <span className="avatar" data-initials={initials(value)} aria-hidden="true" /> : <UserPlus size={13} aria-hidden="true" />)}
         {value
           ? <span className="person-picker-value">{value}</span>
           : <span className="person-picker-empty" data-copy-id={placeholderId}>{placeholder}</span>}
-        <ChevronDown size={14} aria-hidden="true" />
+        {!bubble && <ChevronDown size={14} aria-hidden="true" />}
       </button>
       {open && (
         <FloatingPopover className="person-picker-popover" label={label} onClose={close}>

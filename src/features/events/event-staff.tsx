@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, StickyNote, Trash2 } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
   shiftKindLabels,
@@ -37,7 +37,7 @@ import "./event-staff.css";
 
 // The event page's Staffing card: the same roles and notes as the event's row on
 // Staffing › Schedule. Whoever may edit the event changes every row where it is
-// (Position, Person, Shift, Note, a trash can with Undo), with no need for the
+// (Position, Person, Shift, a Note button, a trash can with Undo), with no need for the
 // page's Edit: each change saves on its own and shows on the Schedule, with the
 // Schedule's warnings beside a person who can't work it or is already booked.
 // The row under a list adds a role; a day's heading edits or removes the day.
@@ -157,11 +157,11 @@ export function EventStaffSection({ event }: { event: FlowEvent }) {
       title={title}
       action={
         <div className="page-actions event-staffing-actions">
-          <span className="card-chip card-chip--good event-staffing-filled" data-testid="staffing-filled">
+          {roles.length > 0 && <span className="card-chip card-chip--good event-staffing-filled" data-testid="staffing-filled">
             <T id="event-staffing.filled" values={{ filled, total: roles.length }}>{"{filled} of {total} Filled"}</T>
-          </span>
+          </span>}
           {actor && editsSchedule(actor) && (
-            <Link className="event-staffing-open" to={`/staffing/schedule?event=${encodeURIComponent(event.id)}`} data-usage="staffing.open">
+            <Link className="card-link" to={`/staffing/schedule?event=${encodeURIComponent(event.id)}`} data-usage="staffing.open">
               <T id="event-staffing.open-in-schedule">Open in Schedule ↗</T>
             </Link>
           )}
@@ -177,8 +177,8 @@ export function EventStaffSection({ event }: { event: FlowEvent }) {
             heading={editable || data.shifts.length > 1 ? dayHeading(shift) : null}
             actions={editable && (
               <span className="event-staffing-day-actions">
-                <button type="button" className="link-button" onClick={() => setShiftForm(shift)}><T id="event-staffing.edit-day">Edit Day</T></button>
-                <button type="button" className="link-button" onClick={() => void removeDay(shift)}><T id="event-staffing.remove-day">Remove Day</T></button>
+                <button type="button" className="card-link" onClick={() => setShiftForm(shift)}><T id="event-staffing.edit-day">Edit Day</T></button>
+                <button type="button" className="card-link" onClick={() => void removeDay(shift)}><T id="event-staffing.remove-day">Remove Day</T></button>
               </span>
             )}
           >
@@ -207,8 +207,8 @@ export function EventStaffSection({ event }: { event: FlowEvent }) {
       </div></div>
       {editable && (
         <div className="event-staffing-foot">
-          <button type="button" className="link-button event-staffing-add-day" onClick={() => setShiftForm("new")}>
-            <Plus size={12} aria-hidden="true" /> <T id="event-staffing.add-day">Add Day</T>
+          <button type="button" className="card-link" onClick={() => setShiftForm("new")}>
+            <Plus size={13} aria-hidden="true" /><T id="event-staffing.add-day">Add Day</T>
           </button>
           <p className="event-staffing-hint muted"><T id="event-staffing.saves-on-its-own">Every change saves on its own and shows on Staffing › Schedule.</T></p>
         </div>
@@ -255,6 +255,7 @@ function StaffAddRow({ date, day, positions, people, availability, onAdd }: {
   const rolePlaceholder = useCopy("event-staffing.add-row.role", "Role");
   const personPlaceholder = useCopy("event-staffing.add-row.person", "Person (optional)");
   const notesPlaceholder = useCopy("event-staffing.add-row.notes", "Notes");
+  const addLabel = useCopy("event-staffing.add-row.add", "Add");
   const [position, setPosition] = useState("");
   const [person, setPerson] = useState("");
   const [notes, setNotes] = useState("");
@@ -277,12 +278,12 @@ function StaffAddRow({ date, day, positions, people, availability, onAdd }: {
     <form className="event-staffing-add" aria-label={day ? `Add a role on ${day}` : "Add a role"} onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <Dropdown searchable variant="field" aria-label="Role" value={position} placeholder={rolePlaceholder}
         options={positions} onValueChange={setPosition} />
-      <PersonPicker className="event-staffing-add-person" label="Person (optional)" value={person} placeholder={personPlaceholder}
+      <PersonPicker bubble className="event-staffing-add-person" label="Person (optional)" value={person} placeholder={personPlaceholder}
         placeholderId="event-staffing.add-row.person" people={people} availability={availability} date={date} position={position}
         onPick={(choice) => setPerson("assigneeId" in choice ? choice.name : choice.person)} />
       <input aria-label="Role notes" value={notes} maxLength={500} placeholder={notesPlaceholder}
         data-copy-id="event-staffing.add-row.notes" onChange={(event) => setNotes(event.target.value)} />
-      <Button type="submit" disabled={adding}><Plus size={14} /><T id="event-staffing.add-row.add">Add</T></Button>
+      <Button type="submit" variant="outline" size="icon" disabled={adding} aria-label={addLabel} title={addLabel}><Plus size={14} aria-hidden="true" /></Button>
       <ErrorText message={problem} />
     </form>
   );
@@ -297,14 +298,13 @@ function StaffDay({ shift, heading, actions, children }: { shift: EventShift; he
   );
 }
 
-// The rows' column headings; on a narrow card each box says what it is instead.
+// The rows' column headings, on a card with room for one line a role.
 function StaffHeads() {
   return (
     <li className="event-staffing-heads" aria-hidden="true">
       <span><T id="event-staffing.column.position">Position</T></span>
       <span><T id="event-staffing.column.person">Person</T></span>
       <span><T id="event-staffing.column.shift">Shift</T></span>
-      <span><T id="event-staffing.column.note">Note</T></span>
     </li>
   );
 }
@@ -319,27 +319,57 @@ function StaffRow({ role, shift, positions, people, availability, onSave, onRemo
   onRemove: () => void;
 }) {
   const assign = useCopy("event-staffing.assign", "Assign");
-  const notePlaceholder = useCopy("event-staffing.note.placeholder", "Note");
   const removeLabel = useCopy("event-staffing.remove-role", "Remove {position}", { position: role.position });
   return (
     <li className="event-staffing-row" data-role-id={role.id}>
-      <Dropdown searchable variant="field" className="event-staffing-position" aria-label="Position" value={role.position}
+      <Dropdown searchable variant="quiet" className="event-staffing-position" aria-label="Position" value={role.position}
         onValueChange={(position) => position && position !== role.position && onSave({ position })}
         options={[...(positions.some((option) => option.value === role.position) ? [] : [{ value: role.position, label: role.position, text: role.position }]), ...positions]} />
       <span className="event-staffing-person">
-        <PersonPicker className={role.name ? undefined : "event-staffing-assign"} value={role.name} placeholder={assign} placeholderId="event-staffing.assign"
+        <PersonPicker bubble value={role.name} placeholder={assign} placeholderId="event-staffing.assign"
           people={people} availability={availability} date={shift.date} time={role.time || dayHours(shift)} position={role.position} currentId={role.assigneeId}
           onPick={(choice) => onSave("assigneeId" in choice ? { assigneeId: choice.assigneeId } : { person: choice.person })} />
         {availability && <UnavailableBadge availability={availability} role={role} date={shift.date} />}
         <BookedBadge role={role} />
       </span>
       <ShiftPicker time={role.time} hours={dayHours(shift)} onSave={(time) => onSave({ time })} />
-      <SaveOnBlur className="event-staffing-note" aria-label="Note" value={role.note} placeholder={notePlaceholder}
-        data-copy-id="event-staffing.note.placeholder" onSave={(note) => onSave({ note })} />
+      <NotePicker note={role.note} onSave={(note) => onSave({ note })} />
       <Button variant="destructive-ghost" size="icon" className="event-staffing-remove" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
         <Trash2 size={14} aria-hidden="true" />
       </Button>
+      {role.note && <p className="event-staffing-note-text">{role.note}</p>}
     </li>
+  );
+}
+
+// A role's note, behind a button: the row shows the note itself under it.
+// Clicking elsewhere saves what was typed, Escape leaves it as it was.
+function NotePicker({ note, onSave }: { note: string; onSave: (note: string) => void }) {
+  const label = useCopy("event-staffing.column.note", "Note");
+  const placeholder = useCopy("event-staffing.note.placeholder", "Note");
+  const [draft, setDraft] = useState<string | null>(null);
+  const save = () => {
+    if (draft === null) return;
+    setDraft(null);
+    if (draft.trim() !== note.trim()) onSave(draft.trim());
+  };
+  return (
+    <span className="event-staffing-note">
+      <Button variant="ghost" size="icon" aria-label={label} title={note || label} aria-haspopup="dialog" aria-expanded={draft !== null}
+        data-noted={note ? "" : undefined} onClick={() => (draft === null ? setDraft(note) : save())}>
+        <StickyNote size={14} aria-hidden="true" />
+      </Button>
+      {draft !== null && (
+        <FloatingPopover className="event-staffing-popover" label="Note" onClose={save}>
+          <form onSubmit={(event) => { event.preventDefault(); save(); }}
+            onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setDraft(null); } }}>
+            <textarea data-autofocus rows={3} maxLength={500} aria-label="Note" value={draft} placeholder={placeholder}
+              data-copy-id="event-staffing.note.placeholder" onChange={(event) => setDraft(event.target.value)} />
+            <Button type="submit"><T id="event-staffing.note.save">Save</T></Button>
+          </form>
+        </FloatingPopover>
+      )}
+    </span>
   );
 }
 
@@ -365,7 +395,7 @@ function ShiftPicker({ time, hours, onSave }: { time: string; hours: string; onS
         <span>{time || hours}</span>
       </button>
       {draft && (
-        <FloatingPopover className="event-staffing-shift-popover" label="Shift" onClose={() => save(true)}>
+        <FloatingPopover className="event-staffing-popover" label="Shift" onClose={() => save(true)}>
           <form onSubmit={(event) => { event.preventDefault(); save(false); }}
             onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setDraft(null); } }}>
             <FormField label={<T id="event-staffing.shift.start">Start</T>}>
