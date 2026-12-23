@@ -5,7 +5,7 @@ import { boxOf, edit, editBlock, eventColumnsDoc, namedBlock, px, putLayout, sav
 import { cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Notes, Menu, Staffing, Pull List and Financials are blocks of their own:
+// Notes, Guest restrictions, Menu, Staffing, Pull List and Financials are blocks of their own:
 // placed, folded and saved one by one.
 const KEY = "events.detail";
 const card = (page: import("@playwright/test").Page, name: string) =>
@@ -20,12 +20,14 @@ test("each card is its own block: Menu moves above Notes and stays after reload"
   await expect(card(page, "Notes")).toBeVisible();
   await settled(page);
   await edit(page);
-  for (const name of ["Notes", "Menu", "Staffing", "Pull List", "Financials"]) await expect(namedBlock(page, KEY, name)).toHaveCount(1);
+  for (const name of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(namedBlock(page, KEY, name)).toHaveCount(1);
   // Menu dropped onto Notes' cell takes it, and Notes moves down into a new
   // row directly below.
   const menuFrame = namedBlock(page, KEY, "Menu");
   await menuFrame.focus();
   await menuFrame.press("Space");
+  // Up past Guest restrictions, which stands between them.
+  await menuFrame.press("ArrowUp");
   await menuFrame.press("ArrowUp");
   await menuFrame.press("Enter");
   await save(page);
@@ -119,11 +121,12 @@ test("with no saved layout the two columns start and end level, and Financials s
     expect(edges).toHaveLength(2);
     expect(Math.abs(edges[0].top - edges[1].top)).toBeLessThanOrEqual(1);
     expect(Math.abs(edges[0].bottom - edges[1].bottom)).toBeLessThanOrEqual(1);
-    const [notes, menu, staff, pull, financials] = await Promise.all(
-      ["event-notes", "kitchen-menu", "staff", "pull-list", "financials"].map((id) => boxOf(viewBlock(page, KEY, id))));
-    // Notes then Menu on the left, Staffing then Pull List on the right.
+    const [notes, restrictions, menu, staff, pull, financials] = await Promise.all(
+      ["event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "financials"].map((id) => boxOf(viewBlock(page, KEY, id))));
+    // Notes, Guest restrictions, then Menu on the left, Staffing then Pull List on the right.
     expect(Math.abs(notes.x - menu.x)).toBeLessThanOrEqual(1);
-    expect(menu.y).toBeGreaterThan(notes.y);
+    expect(restrictions.y).toBeGreaterThan(notes.y);
+    expect(menu.y).toBeGreaterThan(restrictions.y);
     expect(Math.abs(staff.x - pull.x)).toBeLessThanOrEqual(1);
     expect(pull.y).toBeGreaterThan(staff.y);
     expect(staff.x).toBeGreaterThan(notes.x + notes.width);

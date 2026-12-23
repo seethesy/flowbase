@@ -1634,6 +1634,21 @@
       "filled",
       "total"
     ],
+    "events.guest-restrictions.add": [],
+    "events.guest-restrictions.add-allergy": [],
+    "events.guest-restrictions.add-dietary": [],
+    "events.guest-restrictions.add-done": [],
+    "events.guest-restrictions.allergies": [],
+    "events.guest-restrictions.cancel": [],
+    "events.guest-restrictions.detail": [],
+    "events.guest-restrictions.dietary": [],
+    "events.guest-restrictions.edit": [],
+    "events.guest-restrictions.none": [],
+    "events.guest-restrictions.none-reported": [],
+    "events.guest-restrictions.not-reviewed": [],
+    "events.guest-restrictions.save": [],
+    "events.guest-restrictions.saved": [],
+    "events.guest-restrictions.title": [],
     "events.internal-tag": [],
     "events.marketing-switch.hint": [],
     "events.marketing-switch.label": [],
@@ -1717,6 +1732,12 @@
     "fields.value.overdue": [],
     "fields.value.yes": [],
     "glance.title": [],
+    "guest-restrictions.block.allergies": [],
+    "guest-restrictions.block.dietary": [],
+    "guest-restrictions.block.none": [],
+    "guest-restrictions.block.none-reported": [],
+    "guest-restrictions.block.not-reviewed": [],
+    "guest-restrictions.block.not-reviewed-detail": [],
     "heading-overview.documents.eyebrow": [],
     "heading-overview.documents.title": [],
     "heading-overview.empty.title": [],
@@ -2701,23 +2722,40 @@
     "kitchen-event-menu.drinks.amount": [],
     "kitchen-event-menu.drinks.drink": [],
     "kitchen-event-menu.drinks.title": [],
-    "kitchen-event-menu.glance.food-ready-by": [],
-    "kitchen-event-menu.glance.sales-manager": [],
-    "kitchen-event-menu.glance.servings": [],
-    "kitchen-event-menu.menu.allergens": [],
-    "kitchen-event-menu.menu.dietary": [],
+    "kitchen-event-menu.line.food-ready-by": [
+      "time"
+    ],
+    "kitchen-event-menu.line.sales-manager": [
+      "name"
+    ],
+    "kitchen-event-menu.line.servings.one": [
+      "count"
+    ],
+    "kitchen-event-menu.line.servings.other": [
+      "count"
+    ],
     "kitchen-event-menu.menu.dish": [],
     "kitchen-event-menu.menu.display": [],
     "kitchen-event-menu.menu.kitchen-note": [
       "group"
     ],
     "kitchen-event-menu.menu.kitchen-note-menu": [],
-    "kitchen-event-menu.menu.notes": [],
-    "kitchen-event-menu.menu.open-recipe": [],
-    "kitchen-event-menu.menu.recipe": [],
+    "kitchen-event-menu.menu.servings": [],
+    "kitchen-event-menu.menu.tags": [],
     "kitchen-event-menu.menu.title": [],
-    "kitchen-event-menu.notes.none": [],
+    "kitchen-event-menu.menu.to-be-decided": [],
+    "kitchen-event-menu.notes.count.one": [
+      "count"
+    ],
+    "kitchen-event-menu.notes.count.other": [
+      "count"
+    ],
+    "kitchen-event-menu.notes.show-all": [],
+    "kitchen-event-menu.notes.show-less": [],
     "kitchen-event-menu.notes.title": [],
+    "kitchen-event-menu.notes.updated": [
+      "date"
+    ],
     "kitchen-event-menu.print": [],
     "kitchen-event-menu.print-preview": [],
     "kitchen-event-menu.print-preview.back": [],
@@ -5217,6 +5255,7 @@
     "structured-beo.chip.cleanup": [],
     "structured-beo.chip.notes": [],
     "structured-beo.chip.pull-lists": [],
+    "structured-beo.chip.restrictions": [],
     "structured-beo.chip.setup": [],
     "structured-beo.chip.summary": [],
     "structured-beo.drinks.add-line": [],
@@ -5308,6 +5347,7 @@
     "structured-beo.section.notes": [],
     "structured-beo.section.photos": [],
     "structured-beo.section.pull-lists": [],
+    "structured-beo.section.restrictions": [],
     "structured-beo.section.run-of-show": [],
     "structured-beo.section.setup": [],
     "structured-beo.section.staff": [],
@@ -6469,6 +6509,7 @@
         "canva-designs",
         "event-notes",
         "financials",
+        "guest-restrictions",
         "influencers",
         "kitchen-menu",
         "poster",
@@ -6637,9 +6678,9 @@
     },
     "kitchen.event-menu": {
       "blocks": [
-        "allergies",
-        "at-a-glance",
         "drinks",
+        "event-notes",
+        "guest-restrictions",
         "menu"
       ],
       "fieldCards": []

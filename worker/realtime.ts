@@ -70,6 +70,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/(kitchen-menu|recipes|drinks)(\/|$)/, ["events", "kitchen", "inventory", "tasks", "production"]],
   // Adding or removing a Menu or Pull List tab changes everything read from it.
   [/^\/api\/events\/[^/]+\/tabs(\/|$)/, ["events", "kitchen", "pull-lists", "inventory", "tasks", "production"]],
+  // Guest restrictions show on the event, its kitchen menu and its BEO.
+  [/^\/api\/events\/[^/]+\/guest-restrictions(\/|$)/, ["events", "kitchen"]],
   // An event's payment method, and a Finished one's revenue and costs, feed only
   // its own page; whether Marketing lists it feeds that list too.
   [/^\/api\/events\/[^/]+\/(financials|payment-method|marketing)(\/|$)/, ["events"]],

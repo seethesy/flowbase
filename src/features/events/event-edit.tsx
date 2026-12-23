@@ -342,6 +342,7 @@ export function useOwnSavingCards(page: "event" | "operations", shown: readonly 
   const names: Record<typeof page, Record<string, string>> = {
     event: {
       "event-notes": notes,
+      "guest-restrictions": useCopy("events.guest-restrictions.title", "Guest restrictions"),
       "kitchen-menu": useCopy("event-preparation.event-kitchen-menu-section.kitchen-menu", "Menu"),
       staff: useCopy("event-staffing.title", "Staffing"),
       "pull-list": useCopy("event-pull-list.title", "Pull List"),

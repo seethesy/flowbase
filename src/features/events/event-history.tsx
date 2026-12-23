@@ -44,6 +44,11 @@ const fieldLabels: Record<string, string> = {
   assistantLeadIds: "Assistant Leads",
   dressCode: "Dress code",
   timeNote: "Time note",
+  // The Guest restrictions card.
+  guestAllergies: "Guest allergies",
+  guestDietary: "Guest dietary needs",
+  guestDetail: "Detail for the kitchen",
+  noRestrictionsReported: "No guest restrictions reported",
   // Fields only older entries hold.
   guestRestrictions: "Guest allergies & dietary restrictions",
   arrivalTime: "Arrival at venue",

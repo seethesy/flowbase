@@ -778,6 +778,18 @@ export const liveEditRenames: LiveEditRenames = {
       // The kitchen menu page leaves out a Menu or Drinks section with nothing in it.
       "kitchen-event-menu.menu.no-dishes",
       "kitchen-event-menu.drinks.none",
+      // The kitchen menu page's facts are the line under the event's name, its
+      // dish tags one column, a dish's note is under its name and the name opens
+      // the recipe. An event with no notes has no Event notes section.
+      "kitchen-event-menu.glance.food-ready-by",
+      "kitchen-event-menu.glance.servings",
+      "kitchen-event-menu.glance.sales-manager",
+      "kitchen-event-menu.menu.allergens",
+      "kitchen-event-menu.menu.dietary",
+      "kitchen-event-menu.menu.notes",
+      "kitchen-event-menu.menu.recipe",
+      "kitchen-event-menu.menu.open-recipe",
+      "kitchen-event-menu.notes.none",
       "structured-beo.section.kitchen",
       // The event's empty Influencers card is one line, with no hint.
       "event-influencers.empty-hint",
@@ -1847,6 +1859,10 @@ export const liveEditRenames: LiveEditRenames = {
       "events.operations/history",
       "events.detail/event-facts",
       "events.operations/event-facts",
+      // The kitchen menu page's notes are under the dishes (event-notes), and
+      // its facts are in its header.
+      "kitchen.event-menu/allergies",
+      "kitchen.event-menu/at-a-glance",
       // The BEO page is At a glance, the Document and the Change log.
       "beo.detail/beo-facts",
       "beo.detail/client",

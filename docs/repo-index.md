@@ -12,8 +12,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/beo/`: beo
 - `worker/records/beo/`: beo-document, beo-documents, beo-edit-locks, beo-edit, beo-from-proposal, beo-import, beo-list, beo-offline, beo-parts, beo-render, beo-structured, beo
 - Tables: `worker/db/schema/beo.ts`
-- Also owns: `src/offline/**`, `src/services/beo.ts`, `shared/beo-list.ts`, `shared/beo.ts`, `shared/structured-beo.ts`
-- Tests: `tests/beo/` (11), `tests/db/beo/` (3), `tests/e2e/beo/` (14)
+- Also owns: `src/offline/**`, `src/services/beo.ts`, `shared/guest-restrictions.ts`, `shared/restriction-icons.ts`, `src/features/common/guest-restrictions.tsx`, `src/features/common/guest-restrictions.css`, `shared/beo-list.ts`, `shared/beo.ts`, `shared/structured-beo.ts`
+- Tests: `tests/beo/` (12), `tests/db/beo/` (3), `tests/e2e/beo/` (15)
 
 ### documents
 
@@ -25,12 +25,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### events
 
-- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-cards-menu, event-client-input, event-closeout, event-content, event-detail, event-docs, event-drinks-custom, event-drinks, event-edit, event-financials-card, event-financials, event-form, event-format, event-glance, event-history, event-influencers, event-list, event-menu-card, event-operations, event-pages-data, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-pull-list, event-salesperson, event-staff, event-status-change, event-status, event-stock-cards, event-tabs, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, loaded-event-pages, new-event, open-event, poster-card, production, pull-item-box, quick-client, readiness-questions, record-confirm, record-warnings, salespeople-chips
+- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-cards-menu, event-client-input, event-closeout, event-content, event-detail, event-docs, event-drinks-custom, event-drinks, event-edit, event-financials-card, event-financials, event-form, event-format, event-glance, event-history, event-influencers, event-list, event-menu-card, event-operations, event-pages-data, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-pull-list, event-salesperson, event-staff, event-status-change, event-status, event-stock-cards, event-tabs, event-timeline, event-trucks, events-heading, google-reconnect-notice, guest-restrictions-card, internal-event, loaded-event-pages, new-event, open-event, poster-card, production, pull-item-box, quick-client, readiness-questions, record-confirm, record-warnings, salespeople-chips
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
 - `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
-- Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-activity.ts`, `shared/event-hub.ts`, `shared/event-tabs.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (39), `tests/db/events/` (22), `tests/e2e/events/` (40)
+- Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-activity.ts`, `shared/event-hub.ts`, `shared/event-tabs.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/guest-restrictions.ts`, `shared/restriction-icons.ts`, `src/features/common/guest-restrictions.tsx`, `src/features/common/guest-restrictions.css`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
+- Tests: `tests/events/` (40), `tests/db/events/` (23), `tests/e2e/events/` (41)
 
 ### home
 
@@ -55,7 +55,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/kitchen/`: kitchen, recipes
 - `worker/records/kitchen/`: import-recipes, kitchen-menu, kitchen-overview, menu-item-stock, recipe-book-pdf, recipes
 - Tables: `worker/db/schema/kitchen.ts`
-- Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/food-packages.ts`, `shared/kitchen-overview.ts`, `shared/recipes.ts`
+- Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/food-packages.ts`, `shared/kitchen-overview.ts`, `shared/guest-restrictions.ts`, `shared/restriction-icons.ts`, `src/features/common/guest-restrictions.tsx`, `src/features/common/guest-restrictions.css`, `shared/recipes.ts`
 - Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (5), `tests/e2e/kitchen/` (10)
 
 ### leads
@@ -106,7 +106,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 App-wide code every area uses. Changes here run the full Playwright suite.
 
-- `src/features/common/`: attachments, communications, email-draft, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
+- `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
