@@ -231,9 +231,11 @@ export function TaskList() {
   );
 }
 
-// The event hub's Tasks section: the event's tasks, adding one, and Generate
-// tasks (what the matching task templates suggest, created only once ticked).
-export function EventTasksSection({ event }: { event: FlowEvent }) {
+// What the event's Tasks card shows: the tasks this person sees, the pull lists
+// its warning reads, the staff to assign and, on an event with no tasks, the
+// count of what the templates suggest. Staff load only once the event has tasks,
+// so an event without them makes no extra request.
+export function useEventTasks(event: FlowEvent) {
   const { actor, can } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = {
@@ -241,21 +243,23 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
     includeDone: "true",
     ...(communal ? {} : { mine: "true" as const }),
   };
-  const list = usePagedList(["tasks", "event", event.id, communal], (cursor) =>
-    tasksApi.list(filter, cursor),
-  );
+  const list = usePagedList(["tasks", "event", event.id, communal], (cursor) => tasksApi.list(filter, cursor));
   const pull = useResource(["event-pull-list", event.id], () => preparationApi.pullList(event.id));
-  // Task fields are edited in place here too, as on All tasks. Staff
-  // (the assignee and manager choices) load only once the event has tasks, so an
-  // event page without tasks makes no extra request.
   const staff = useActiveStaff(Boolean(list.data?.length));
+  const suggested = useTaskSuggestions(event.id, can("tasks.write") && list.data?.length === 0);
+  return { list, pull, staff, suggested };
+}
+
+// The event hub's Tasks section: the event's tasks, adding one, and Generate
+// tasks (what the matching task templates suggest, created only once ticked).
+export function EventTasksSection({ event }: { event: FlowEvent }) {
+  const { can } = usePermissions();
+  const { list, pull, staff, suggested } = useEventTasks(event);
   const tbdPullLines = pull.data?.lists.flatMap((each) => each.lines).filter((line) => line.tbd) ?? [];
   const [adding, setAdding] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const writes = can("tasks.write");
-  // The empty state's count of what the templates suggest.
-  const suggested = useTaskSuggestions(event.id, writes && list.data?.length === 0);
   const generate = <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>;
   return (
     <Section

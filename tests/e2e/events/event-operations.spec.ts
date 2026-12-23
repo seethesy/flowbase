@@ -67,6 +67,7 @@ test("a note written here is on the event page, and one written there is here", 
   await expect(noteText(notesCard(page), "Load-in")).toHaveText("Ramp at the back");
   await browserDb((db) => insertNote(db, { title: "Rain plan", text: "Tent by noon", eventId: fallGala().id }));
   await page.goto(path);
+  await page.reload();
   await expect(space(notesCard(page), "Company", 2)).toBeChecked();
   await notesCard(page).getByRole("tablist", { name: "Notes" }).getByRole("tab", { name: "Rain plan" }).click();
   await expect(noteText(notesCard(page), "Rain plan")).toHaveText("Tent by noon");

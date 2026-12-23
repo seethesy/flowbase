@@ -52,18 +52,18 @@ function useClock() {
   return now;
 }
 
+export const useCommunications = (target: CommunicationTarget) =>
+  usePagedList(["communications", ...Object.entries(target)[0]], (cursor) => communicationsApi.list(target, cursor));
+
 // The communication log of a lead, client or event: a form to log a call,
 // email, text, meeting or note, always open for whoever may log, and under it
 // the entries newest first. A lead and its event share one log: an entry logged on
 // either is on both. A next follow-up makes a task for `salesperson`, or for the
 // person logging when the record has none.
 export function CommunicationLog({ target, salesperson }: { target: CommunicationTarget; salesperson: FollowUpPerson | null }) {
-  const key = Object.entries(target)[0];
   const { can } = usePermissions();
   const now = useClock();
-  const entries = usePagedList(["communications", ...key], (cursor) =>
-    communicationsApi.list(target, cursor),
-  );
+  const entries = useCommunications(target);
   return (
     <Section title={<T id="communications.communication-log.communication-log">Communication Log</T>}>
       {can("clients.write") && <LogForm target={target} salesperson={salesperson} now={now} onLogged={() => entries.reload()} />}

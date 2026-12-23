@@ -19,10 +19,13 @@ import "./poster-card.css";
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,application/pdf";
 const errorText = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; onChanged: (event: FlowEvent) => void; canEdit: boolean }) {
-  const files = useResource(["attachments", "event", event.id], () => attachmentsApi.list("event", event.id), {
+export const useEventAttachments = (eventId: string) =>
+  useResource(["attachments", "event", eventId], () => attachmentsApi.list("event", eventId), {
     expiresAt: (list) => list.map((file) => file.urlsExpireAt).filter((at): at is string => Boolean(at)).sort()[0],
   });
+
+export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; onChanged: (event: FlowEvent) => void; canEdit: boolean }) {
+  const files = useEventAttachments(event.id);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

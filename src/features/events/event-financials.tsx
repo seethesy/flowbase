@@ -72,9 +72,12 @@ function CategoryPicker({ line, onPick }: { line: CostLine; onPick: (category: s
     onValueChange={(value) => value.startsWith(NEW) ? onPick(value.slice(NEW.length), true) : onPick(value, false)} />;
 }
 
+const profitKey = (eventId: string) => ["event-financials", eventId];
+export const useEventProfit = (eventId: string) => useResource(profitKey(eventId), () => eventFinancialsApi.get(eventId));
+
 export function EventProfit({ event }: { event: FlowEvent }) {
-  const key = ["event-financials", event.id];
-  const financials = useResource(key, () => eventFinancialsApi.get(event.id));
+  const key = profitKey(event.id);
+  const financials = useEventProfit(event.id);
   const [error, setError] = useState("");
   // Lines added here that aren't saved yet: the first change to one saves it.
   const [drafts, setDrafts] = useState<CostLine[]>([]);

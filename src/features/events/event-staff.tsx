@@ -61,17 +61,24 @@ const asRole = (eventId: string, shift: EventShift, slot: StaffSlot): SheetRole 
 // A day's own hours, which a role with no time of its own works.
 const dayHours = (shift: EventShift) => roleTimeText(shift.startTime, shift.endTime);
 
+const rosterKey = (eventId: string) => ["event-staff", eventId];
+// The event's staffing, and the staff to choose from for whoever may change it.
+export function useEventStaffing(eventId: string) {
+  const roster = useResource(rosterKey(eventId), () => eventStaffApi.roster(eventId));
+  const staff = useResource(["staff"], () => staffApi.list(), { enabled: roster.data?.canEdit ?? false, reference: true });
+  return { roster, staff };
+}
+
 // `onEvent`: Staffing Notes are part of the event, so saving them gives the
 // event a new version, which the page's Edit carries on from.
 export function EventStaffSection({ event, onEvent }: { event: FlowEvent; onEvent?: (event: FlowEvent) => void }) {
-  const key = ["event-staff", event.id];
-  const roster = useResource(key, () => eventStaffApi.roster(event.id));
+  const key = rosterKey(event.id);
+  const { roster, staff } = useEventStaffing(event.id);
   const { actor } = usePermissions();
   const settings = useBusinessSettings();
   const [error, setError] = useState("");
   const [shiftForm, setShiftForm] = useState<EventShift | "new" | null>(null);
   const editable = roster.data?.canEdit ?? false;
-  const staff = useResource(["staff"], () => staffApi.list(), { enabled: editable, reference: true });
   const title = <T id="event-staffing.title">Staffing</T>;
   if (roster.error) return <Section title={title}><ErrorText message={roster.error} /></Section>;
   if (!roster.data) return <LoadingSkeleton />;

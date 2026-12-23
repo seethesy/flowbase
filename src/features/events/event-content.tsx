@@ -50,11 +50,14 @@ const message = (cause: unknown) => (cause instanceof Error ? cause.message : St
 type Adding = { key: number; name: string; state: "waiting" | "uploading" | "failed"; error?: string };
 let nextKey = 0;
 
-export function EventContentCard({ eventId }: { eventId: string }) {
-  const { actor } = usePermissions();
-  const content = useResource(["event-content", eventId], () => contentApi.eventContent(eventId), {
+export const useEventContent = (eventId: string) =>
+  useResource(["event-content", eventId], () => contentApi.eventContent(eventId), {
     expiresAt: (data) => data.items.find((item) => item.urlsExpireAt)?.urlsExpireAt ?? undefined,
   });
+
+export function EventContentCard({ eventId }: { eventId: string }) {
+  const { actor } = usePermissions();
+  const content = useEventContent(eventId);
   const [view, setView] = useState<View>(() => readView(actor?.userId));
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState("");

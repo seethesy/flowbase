@@ -9,6 +9,7 @@ import type { EventTabState } from "../../../shared/event-tabs";
 import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { eventsApi } from "../../services/core";
+import { useOpenEvent } from "./open-event";
 import { preparationApi } from "../../services/preparation";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -50,6 +51,7 @@ const TabbedCardPending = ({ error }: { error?: string }) => (error ? <ErrorText
 export function EventDetail() {
   const { id = "" } = useParams();
   const hub = useResource(["event-hub", id], () => eventsApi.hub(id));
+  useOpenEvent(hub.data ? id : null);
   // The cards this event shows or hides, and the ones this viewer
   // could see on the page (for the Cards menu).
   const cards = useResource(["event-cards", id], () => eventsApi.cards(id));

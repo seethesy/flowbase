@@ -23,8 +23,9 @@ type Saved = EventDrinksValue;
 
 const number = (value: number | null) => (value === null ? "—" : value.toLocaleString("en-US", { maximumFractionDigits: 2 }));
 
-export function EventDrinksTab({ event }: { event: FlowEvent }) {
-  const drinks = useResource(["event-drinks", event.id], () => planningApi.drinks(event.id));
+// What the tab shows, and the choices of whoever may change it.
+export function useEventDrinks(eventId: string) {
+  const drinks = useResource(["event-drinks", eventId], () => planningApi.drinks(eventId));
   const canEdit = drinks.data?.canEdit ?? false;
   const packages = useResource(["drink-packages"], () => planningApi.drinkPackages(), { enabled: canEdit });
   const barItems = useResource(
@@ -34,6 +35,11 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
   );
   // Drink menu items for custom packages.
   const menu = useResource(["recipes", "drinks"], () => recipesApi.list(), { reference: true, enabled: canEdit });
+  return { drinks, canEdit, packages, barItems, menu };
+}
+
+export function EventDrinksTab({ event }: { event: FlowEvent }) {
+  const { drinks, canEdit, packages, barItems, menu } = useEventDrinks(event.id);
   const qtyPlaceholder = useCopy("event-drinks.qty.placeholder", "Qty");
   const [error, setError] = useState("");
   const [extra, setExtra] = useState({ itemId: "", quantity: "" });

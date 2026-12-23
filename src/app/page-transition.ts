@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from "react";
 import type { createHashRouter, To } from "react-router-dom";
 import { reduceMotion } from "./motion";
+import { loadsForView } from "./background-data";
 import { queryClient } from "./queryClient";
 
 // Page changes crossfade the page area (the CSS is in entrance.css). Every
@@ -48,12 +49,18 @@ export function onPlainPageChange(listener: () => void): () => void {
 let chunksLoading = 0;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the same bound React.lazy uses
 export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
-  return lazy(() => {
+  let loaded: { default: T } | undefined;
+  const fetchCode = async () => (loaded = await load());
+  const page = lazy(() => {
+    // Code that is here already renders at once, with no fallback in between.
+    if (loaded) return { then: (render: (code: { default: T }) => void) => render(loaded!) } as unknown as Promise<{ default: T }>;
     chunksLoading += 1;
-    return load().finally(() => {
+    return fetchCode().finally(() => {
       chunksLoading -= 1;
     });
   });
+  // Fetches the page's code ahead of opening it.
+  return Object.assign(page, { preload: fetchCode });
 }
 
 // Whether the page on screen has what it needs to draw its first screen: its
@@ -63,17 +70,17 @@ export const pageReady = () =>
   chunksLoading === 0 &&
   !(typeof document !== "undefined" && document.querySelector("#main-content [data-route-loading]")) &&
   // A query that already answered with an error has had its first load.
-  queryClient.isFetching({ predicate: (query) => query.state.data === undefined && query.state.status === "pending" }) === 0;
+  queryClient.isFetching({ predicate: (query) => query.state.data === undefined && query.state.status === "pending" && loadsForView(query) }) === 0;
 
 // Calls `reveal` once `ready` holds for PAGE_READY_CHECKS checks in a row,
-// or after PAGE_WAIT_MS at most. Returns a cancel function.
-export function revealWhenReady(ready: () => boolean, reveal: () => void): () => void {
+// or after `longest` at most. Returns a cancel function.
+export function revealWhenReady(ready: () => boolean, reveal: () => void, longest = PAGE_WAIT_MS): () => void {
   let streak = 0;
   let timer: ReturnType<typeof setTimeout>;
   const started = Date.now();
   const check = () => {
     streak = ready() ? streak + 1 : 0;
-    if (streak >= PAGE_READY_CHECKS || Date.now() - started >= PAGE_WAIT_MS) reveal();
+    if (streak >= PAGE_READY_CHECKS || Date.now() - started >= longest) reveal();
     else timer = setTimeout(check, PAGE_CHECK_MS);
   };
   timer = setTimeout(check, 0);

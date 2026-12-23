@@ -59,12 +59,13 @@ function ScheduleName({ item }: { item: ScheduleItem }) {
   return <><LabelT id="labels.schedule-kind" value={item.kind}>{scheduleKindLabels[item.kind]}</LabelT>{item.label && ` — ${item.label}`}</>;
 }
 
+export const useEventPayments = (eventId: string) =>
+  useResource(["event-payments", eventId], () => paymentsApi.get(eventId));
+
 // `onSaved` runs after every change here: the event's invoice and the balance
 // due beside a Finished event's status come from the same payments.
 export function EventPaymentHistory({ event, onSaved }: { event: FlowEvent; onSaved: () => void }) {
-  const payments = useResource(["event-payments", event.id], () =>
-    paymentsApi.get(event.id),
-  );
+  const payments = useEventPayments(event.id);
   const [error, setError] = useState("");
   const [itemForm, setItemForm] = useState<ItemForm | null>(null);
   const [payForm, setPayForm] = useState(false);

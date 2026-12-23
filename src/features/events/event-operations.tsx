@@ -7,6 +7,7 @@ import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { operationsPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { eventsApi } from "../../services/core";
+import { useOpenEvent } from "./open-event";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { TrailBackLink } from "../../app/navigation-trail";
@@ -37,6 +38,7 @@ export function EventOperationsPage() {
   const { id = "" } = useParams();
   const { can } = usePermissions();
   const hub = useResource(["event-hub", id], () => eventsApi.hub(id));
+  useOpenEvent(hub.data ? id : null);
   const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
   const edit = useEventEdit({
     id,
