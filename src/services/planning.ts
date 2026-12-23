@@ -55,7 +55,7 @@ export const planningApi = {
     request(requirementSchema.array(), at("events", eventId, "requirements")),
   setRequirements: (eventId: string, input: RequirementsInput) =>
     request(requirementSchema.array(), at("events", eventId, "requirements"), "PUT", input),
-  // The Drinks card and the drink packages it picks from.
+  // The Drinks tab and the drink packages it picks from.
   drinks: (eventId: string) => request(eventDrinksSchema, at("events", eventId, "drinks")),
   setDrinks: (eventId: string, input: EventDrinksInput) =>
     request(eventDrinksSchema, at("events", eventId, "drinks"), "PUT", input),

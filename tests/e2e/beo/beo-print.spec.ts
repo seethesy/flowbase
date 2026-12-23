@@ -72,7 +72,7 @@ databaseTest("a part-time user's printout has no client or venue contact details
   expect(text).not.toMatch(/202.{0,2}555.{0,2}0101/);
 });
 
-// The Drinks card's packages and items on the BEO, naming a
+// The Drinks tab's packages and items on the BEO, naming a
 // backup in use; hidden on the event, the BEO leaves Drinks out.
 test("lists each drink package with its items on the BEO, and leaves Drinks out when it is hidden", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 30 }] });

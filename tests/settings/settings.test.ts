@@ -67,7 +67,7 @@ it("fills defaults and bounds every business default", () => {
     runOfShowGuestThreshold: 150,
     cleanupTemplate: defaultCleanupTemplate,
     // Cards new events hide until shown.
-    hiddenEventCards: ["drinks"],
+    hiddenEventCards: [],
   });
   for (const input of [
     { rentalBufferDaysBefore: 31 },

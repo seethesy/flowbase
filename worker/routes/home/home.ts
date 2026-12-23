@@ -11,6 +11,7 @@ import { dashboardLayoutSchema } from "../../../shared/dashboard-layout";
 import { getPin, removePin, savePin } from "../../records/home/action-bar-pin";
 import { pinTargetSchema } from "../../../shared/action-bar-pin";
 import { unchanged } from "../../realtime";
+import { tabKept } from "../../records/events/event-tabs";
 
 export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
@@ -65,7 +66,7 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
     const [menus, orders] = await Promise.all([
       db.select({ count: sql<number>`count(*)::int` }).from(kitchenMenus)
         .innerJoin(events, eq(events.id, kitchenMenus.eventId))
-        .where(and(isNull(kitchenMenus.archivedAt), isNull(events.archivedAt),
+        .where(and(isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"), isNull(events.archivedAt),
           visibleEvents(actor), gte(events.startsAt, new Date()))),
       db.select({ count: sql<number>`count(*)::int` }).from(orderLists)
         .where(and(isNull(orderLists.archivedAt), sql`${orderLists.status} not in ('received', 'cancelled')`)),

@@ -9,6 +9,7 @@ import { visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { visibleProposals } from "../sales/proposal-lead";
 import { visibleTasks } from "../tasks/tasks";
+import { tabKept } from "../events/event-tabs";
 
 // The lead or event each person pinned to the action bar. Only the
 // signed-in person's row is ever read or written. Not audit-logged and pings
@@ -93,7 +94,7 @@ async function pinRows(db: DbLike, actor: Actor, lead: LeadRow | null, leadId: s
     rows.push(!event ? row("pull_lists", null, noEvent)
       : pulls ? row("pull_lists", `/events/${event.id}?tab=pull-list`) : row("pull_lists", null, { missing: "no_pull_list" }));
     const [menu] = event ? await db.select({ id: kitchenMenus.id }).from(kitchenMenus)
-      .where(and(eq(kitchenMenus.eventId, event.id), isNull(kitchenMenus.archivedAt))) : [];
+      .where(and(eq(kitchenMenus.eventId, event.id), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))) : [];
     rows.push(!event ? row("kitchen_menu", null, noEvent)
       : menu ? row("kitchen_menu", `/kitchen/events/${event.id}`) : row("kitchen_menu", null, { missing: "no_kitchen_menu" }));
   }

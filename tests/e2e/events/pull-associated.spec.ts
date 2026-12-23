@@ -5,7 +5,7 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 
-// Regenerate brings the Drinks card's items (Bar Pull List) and the
+// Regenerate brings the Drinks tab's items (Bar Pull List) and the
 // associated items of the menu and the drinks (Rental Pull List). Synthetic
 // names only.
 const master = (item: string, subitem = "") => ({

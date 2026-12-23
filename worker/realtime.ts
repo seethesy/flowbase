@@ -66,8 +66,10 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // screens that show pull lines (a quantity or list change also touches
   // inventory, in the route).
   [/^\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+(\/status)?\/?$/, ["pull-lists"]],
-  // An event's kitchen menu, recipes and Drinks card feed the kitchen screens.
+  // An event's kitchen menu, recipes and Drinks tab feed the kitchen screens.
   [/^\/api\/events\/[^/]+\/(kitchen-menu|recipes|drinks)(\/|$)/, ["events", "kitchen", "inventory", "tasks", "production"]],
+  // Adding or removing a Menu or Pull List tab changes everything read from it.
+  [/^\/api\/events\/[^/]+\/tabs(\/|$)/, ["events", "kitchen", "pull-lists", "inventory", "tasks", "production"]],
   // A Finished event's revenue and costs feed only its own page.
   [/^\/api\/events\/[^/]+\/financials(\/|$)/, ["events"]],
   [/^\/api\/events\/[^/]+\/(staff|timeline|trucks)(\/|$)/, ["events", "staff", "tasks", "production"]],
@@ -77,7 +79,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/status(\/|$)/, ["events", "leads", "proposals", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/(events|reservations|reservation-conflicts|beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],
-  // Drink packages feed events' Drinks cards.
+  // Drink packages feed events' Drinks tabs.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],
   [/^\/api\/food-packages(\/|$)/, ["kitchen", "events"]],
   [/^\/api\/proposals(\/|$)/, ["proposals", "leads", "events", "sales"]],

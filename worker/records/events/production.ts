@@ -10,6 +10,7 @@ import { consumableAllocations, eventShifts, eventStaffSlots, events, allInvento
 import { forbidden, notFound } from "../../hono";
 import { visibleEvents } from "./events";
 import { getReadiness, getReadinessForEvents } from "./readiness";
+import { pullLineKept, tabKept } from "./event-tabs";
 
 async function primaryLead(db: DbLike, actor: Actor) {
   const [row] = await db.select({ id: events.id }).from(events)
@@ -52,7 +53,7 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
       .leftJoin(taskAssignees, and(eq(taskAssignees.taskId, tasks.id), isNull(taskAssignees.archivedAt)))
       .where(and(inArray(tasks.eventId, ids), inArray(tasks.type, [...productionTaskTypes]), isNull(tasks.archivedAt))),
     db.select().from(pullLists).where(and(inArray(pullLists.eventId, ids), isNull(pullLists.archivedAt))),
-    db.select().from(kitchenMenus).where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenus.archivedAt))),
+    db.select().from(kitchenMenus).where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
     db.select({ slot: eventStaffSlots, shift: eventShifts }).from(eventStaffSlots)
       .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
       .where(and(inArray(eventShifts.eventId, ids), isNull(eventShifts.archivedAt), isNull(eventStaffSlots.archivedAt))),
@@ -77,7 +78,7 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
   const menuIds = [...menuByEvent.values()].map((menu) => menu.id);
   const relevantLists = listRows.filter((list) => list.lines.some((line) => line.eventIds.some((id) => ids.includes(id))));
   const [lineRows, dishRows, orderRows, pullerRows] = await Promise.all([
-    pullIds.length ? db.select().from(pullListLines).where(and(inArray(pullListLines.pullListId, pullIds), isNull(pullListLines.archivedAt))) : [],
+    pullIds.length ? db.select().from(pullListLines).where(and(inArray(pullListLines.pullListId, pullIds), isNull(pullListLines.archivedAt), pullLineKept)) : [],
     menuIds.length ? db.select({ id: kitchenMenuLines.id, menuId: kitchenMenuLines.menuId, quantity: kitchenMenuLines.plannedQuantity, name: recipes.name })
       .from(kitchenMenuLines).innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
       .where(and(inArray(kitchenMenuLines.menuId, menuIds), isNull(kitchenMenuLines.archivedAt))) : [],

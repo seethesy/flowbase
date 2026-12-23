@@ -879,7 +879,6 @@
     "event-drinks.custom.save": [],
     "event-drinks.custom.servings": [],
     "event-drinks.custom.type": [],
-    "event-drinks.drinks": [],
     "event-drinks.event-price": [],
     "event-drinks.guests.one": [
       "count"
@@ -939,6 +938,9 @@
     "event-history.added-position": [
       "name"
     ],
+    "event-history.added-tab": [
+      "tab"
+    ],
     "event-history.archived": [],
     "event-history.assigned-person": [
       "person",
@@ -965,6 +967,14 @@
     "event-history.created-beo": [],
     "event-history.created-invoice": [],
     "event-history.created-proposal": [],
+    "event-history.deleted-tab-rows.one": [
+      "count",
+      "tab"
+    ],
+    "event-history.deleted-tab-rows.other": [
+      "count",
+      "tab"
+    ],
     "event-history.empty": [],
     "event-history.filter": [],
     "event-history.filter-all": [],
@@ -999,6 +1009,9 @@
     "event-history.removed-scheduled-payment": [
       "amount",
       "name"
+    ],
+    "event-history.removed-tab": [
+      "tab"
     ],
     "event-history.restored": [],
     "event-history.scheduled-payment": [
@@ -1386,6 +1399,23 @@
     "event-staffing.shift-form.save-day": [],
     "event-staffing.staff": [],
     "event-staffing.title": [],
+    "event-tabs.add": [],
+    "event-tabs.options.label": [
+      "tab"
+    ],
+    "event-tabs.remove": [],
+    "event-tabs.remove.body.one": [
+      "count",
+      "tab"
+    ],
+    "event-tabs.remove.body.other": [
+      "count",
+      "tab"
+    ],
+    "event-tabs.remove.confirm": [],
+    "event-tabs.remove.title": [
+      "tab"
+    ],
     "event-timeline.entry-form.activity": [],
     "event-timeline.entry-form.add-timeline-entry": [],
     "event-timeline.entry-form.cancel": [],
@@ -1549,6 +1579,7 @@
     "events.internal-tag": [],
     "events.marketing-switch.hint": [],
     "events.marketing-switch.label": [],
+    "events.menu-card.empty": [],
     "events.navigation.operations": [],
     "events.new-event.address-hint": [],
     "events.new-event.banner": [
@@ -6076,6 +6107,7 @@
     "labels.deletable-entity.",
     "labels.document-type.",
     "labels.event-status.",
+    "labels.event-tab.",
     "labels.handle-platform.",
     "labels.hold-status.",
     "labels.import-new-lead.",
@@ -6285,7 +6317,6 @@
         "at-a-glance",
         "bar-pull-list",
         "canva-designs",
-        "drinks",
         "event-notes",
         "financials",
         "influencers",

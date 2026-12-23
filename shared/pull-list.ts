@@ -169,12 +169,13 @@ export const pullListSchema = z.object({
   tbdCount: z.number().int(),
   generatedAt: timestamp.nullable(),
   // Rental, Bar and Misc, in that order, each with its pullers and
-  // lines. A list hidden on the event (its card) is still listed, with hidden.
+  // lines. A list whose tab is removed from the event is still listed, with
+  // hidden and without its lines.
   lists: z.array(
     z.object({
       list: pullListKeySchema,
       label: z.string(),
-      // Left off the event page, its printout and the BEO (the event's Cards setting).
+      // Left off the event page, its printout and the BEO (its tab is removed).
       hidden: z.boolean(),
       pullers: z.array(z.object({ id, name: z.string() })),
       lines: z.array(pullLineSchema),

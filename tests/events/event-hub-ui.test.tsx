@@ -241,7 +241,7 @@ it("has Edit, Operations and More in the header, and Cards, Invoice and Archive 
   const none = { allowed: false, url: null, external: false };
   vi.mocked(fetch).mockImplementation(async (input, init) => String(input) === `/api/events/${eventId}/docs`
     ? Response.json({ proposal: none, contract: none, payment: none, beo: none, invoice: { allowed: true, url: "/sales/invoices/i1", external: false, version: "INV-1", at: now } })
-    : String(input) === `/api/events/${eventId}/cards` ? Response.json({ choices: {}, hidden: [], canEdit: true })
+    : String(input) === `/api/events/${eventId}/cards` ? Response.json({ choices: {}, hidden: [], tabs: [], canEdit: true })
     : base(input, init));
   await screen.findByRole("heading", { name: "Fall gala", level: 1 });
   const actions = [...document.querySelectorAll("[data-header-action]")].map((action) => action.getAttribute("data-header-action"));

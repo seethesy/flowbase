@@ -1,10 +1,12 @@
 import { internalArchiveCounts } from "../../records/events/internal-events";
 import { Hono } from "hono";
 import { eventCardChoiceInputSchema } from "../../../shared/event-cards";
+import { eventTabInputSchema, eventTabSchema } from "../../../shared/event-tabs";
 import { posterInputSchema } from "../../../shared/marketing-events";
 import { eventActivityFilterSchema } from "../../../shared/event-activity";
 import { eventActivity } from "../../records/events/event-activity";
 import { getEventCards, setEventCards } from "../../records/events/event-cards";
+import { setEventTab } from "../../records/events/event-tab-changes";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
 import { creatableEventDocTypeSchema } from "../../../shared/event-hub";
 import { linkedInventoryLines } from "../../records/events/linked-inventory";
@@ -33,6 +35,7 @@ import {
   type AppContext,
   type AppEnv,
   type RunWithDb,
+  notFound,
 } from "../../hono";
 import {
   clientHistory,
@@ -209,6 +212,15 @@ export function recordRoutes(options: {
     const id = idParam(c, "Event");
     const input = await parseBody(c, eventCardChoiceInputSchema);
     return c.json(await record(c, (db, actor) => setEventCards(db, actor, id, input)));
+  });
+  // A tab of the Menu or Pull List card, added or removed: Food and Drinks by
+  // Events write, the pull lists by whoever edits them (setEventTab).
+  routes.put("/events/:id/tabs/:tab", requirePermission("events.read"), async (c) => {
+    const id = idParam(c, "Event");
+    const tab = eventTabSchema.safeParse(c.req.param("tab"));
+    if (!tab.success) throw notFound("Tab");
+    const { on } = await parseBody(c, eventTabInputSchema);
+    return c.json(await record(c, (db, actor) => setEventTab(db, actor, id, tab.data, on)));
   });
   // The event's current poster, one of its files. Events write or
   // marketing.write (the Marketing team keeps posters).

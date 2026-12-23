@@ -1,5 +1,6 @@
 import { documentSchema } from "../../shared/documents";
 import { eventCardStateSchema } from "../../shared/event-cards";
+import { eventTabStateSchema, type EventTab } from "../../shared/event-tabs";
 import type { z } from "zod";
 import { queryClient } from "../app/queryClient";
 import { markStale } from "../app/queryAreas";
@@ -257,6 +258,9 @@ export const eventsApi = {
   cards: (id: string) => request(eventCardStateSchema, at("events", id, "cards")),
   setCards: (id: string, cards: Record<string, boolean>) =>
     request(eventCardStateSchema, at("events", id, "cards"), "PUT", { cards }),
+  // Adds or removes a tab of the Menu or Pull List card.
+  setTab: (id: string, tab: EventTab, on: boolean) =>
+    request(eventTabStateSchema.array(), at("events", id, `tabs/${tab}`), "PUT", { on }),
   // The Event Details "Docs" card.
   docs: (id: string) => request(eventDocsSchema, at("events", id, "docs")),
   // Makes the missing document (once) and answers its link.

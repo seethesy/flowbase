@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { eventTabStateSchema } from "./event-tabs";
 
 // Each event shows or hides its own cards (More › Cards on the event page),
 // for everyone who opens it. An event with no choice for a
@@ -17,7 +18,6 @@ export type EventCard = { id: string; name: string; group: EventCardGroup };
 export const eventCards: readonly EventCard[] = [
   { id: "event-notes", name: "Notes", group: "Event" },
   { id: "kitchen-menu", name: "Menu", group: "Food & drinks" },
-  { id: "drinks", name: "Drinks", group: "Food & drinks" },
   { id: "rental-pull-list", name: "Rental Pull List", group: "Pull lists" },
   { id: "bar-pull-list", name: "Bar Pull List", group: "Pull lists" },
   { id: "misc-pull-list", name: "Misc Pull List", group: "Pull lists" },
@@ -41,8 +41,8 @@ export const eventCards: readonly EventCard[] = [
 export const eventCardIds = eventCards.map((card) => card.id);
 export const isEventCard = (id: string) => eventCardIds.includes(id);
 
-// The Settings default: every card on except these.
-export const defaultHiddenEventCards: readonly string[] = ["drinks"];
+// The Settings default until the Admin changes it: every card on.
+export const defaultHiddenEventCards: readonly string[] = [];
 
 // An event's choices: card id -> shown. Absent: the default.
 export const eventCardChoicesSchema = z.record(z.string(), z.boolean());
@@ -64,6 +64,8 @@ export const eventCardStateSchema = z.object({
   choices: eventCardChoicesSchema,
   // The cards hidden on this event, defaults applied.
   hidden: z.array(z.string()),
+  // The Menu and Pull List cards' tabs.
+  tabs: z.array(eventTabStateSchema),
   // The viewer may tick and untick (Events write).
   canEdit: z.boolean(),
 });

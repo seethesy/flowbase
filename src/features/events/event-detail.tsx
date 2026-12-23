@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Pencil } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
+import type { EventTabState } from "../../../shared/event-tabs";
 import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { pullListCards, pullListKeys, pullListLabels } from "../../../shared/pull-list";
@@ -17,7 +18,7 @@ import { T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordEditing } from "../../app/live-edit/record-editing";
-import { Button, ErrorText, FoldableSections, PageHeader, RecordLoadError, RecordPlaceholder, UnsavedLeaveGuard } from "../../components/shared";
+import { Button, ErrorText, FoldableSections, LoadingSkeleton, PageHeader, RecordLoadError, RecordPlaceholder, UnsavedLeaveGuard } from "../../components/shared";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { refreshCards } from "../../components/custom-card";
 import { EmailDraftCard, emailPermission } from "../common/email-draft";
@@ -25,13 +26,13 @@ import { CanvaDesignsCard, useCanvaDesigns } from "../home/marketing-cards";
 import { NotesCard } from "../notes/notes-card";
 import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
-import { EventDrinksSection } from "./event-drinks";
 import { useEventEdit } from "./event-edit";
 import { EventHistoryDialog } from "./event-history";
 import { EventFinancialsSection } from "./event-financials";
 import { EventInfluencersCard } from "./event-influencers";
+import { EventMenuCard } from "./event-menu-card";
 import { EventPaymentsSection } from "./event-payments";
-import { EventKitchenMenuSection, EventPullListSection } from "./event-preparation";
+import { EventPullListSection } from "./event-preparation";
 import { EventStaffSection } from "./event-staff";
 import { EventStatusBand } from "./event-status";
 import { PosterCard } from "./poster-card";
@@ -44,6 +45,9 @@ const { columns: eventColumns, heights } = eventPage;
 
 // ?tab= values of cards on the event's Operations page.
 const operationsTabs = ["timeline", "trucks", "closeout", "files", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"];
+
+// The Menu card waits for the tabs the event has.
+const TabbedCardPending = ({ error }: { error?: string }) => (error ? <ErrorText message={error} /> : <LoadingSkeleton />);
 
 export function EventDetail() {
   const { id = "" } = useParams();
@@ -89,7 +93,8 @@ export function EventDetail() {
   const loaded = Boolean(hub.data);
   useEffect(() => {
     if (!tab || !loaded) return;
-    const section = document.querySelector(`[data-hub-section="${CSS.escape(tab.replace(/-/g, "_"))}"]`);
+    const name = tab === "drinks" ? "kitchen_menu" : tab.replace(/-/g, "_");
+    const section = document.querySelector(`[data-hub-section="${CSS.escape(name)}"]`);
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
   }, [tab, loaded, cards.data]);
@@ -116,6 +121,8 @@ export function EventDetail() {
   const hiddenHere = new Set(cards.data?.hidden ?? []);
   if (tab === "payments") hiddenHere.delete("payments");
   const has = (section: (typeof sections)[number]) => sections.includes(section);
+  // A tab added to or removed from the Menu or Pull List card.
+  const setTabs = (tabs: EventTabState[]) => cards.replace({ ...cards.data!, tabs });
   // A card, its fold and the ?tab= name it answers to.
   const card = (section: string, body: ReactNode) => (
     <div className="event-hub-section" data-hub-section={section}><FoldableSections defaultOpen>{body}</FoldableSections></div>
@@ -209,15 +216,16 @@ export function EventDetail() {
             pageKey="events.detail"
             columns={eventColumns}
             record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "drinks", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list", "poster", "canva-designs", "influencers", "financials", "payments"]}
+            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list", "poster", "canva-designs", "influencers", "financials", "payments"]}
             hiddenHere={hiddenHere}
             onVisibleIds={setVisibleIds}
           >
             <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} /></Block>
             {/* Its notes save by themselves, apart from the page's Edit. */}
             {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
-            {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", <EventKitchenMenuSection key={`kitchen-menu:${e.id}`} event={e} />)}</Block>}
-            {has("kitchen_menu") && <Block id="drinks" name="Drinks" h={heights.drinks}>{card("drinks", <EventDrinksSection key={`drinks:${e.id}`} event={e} />)}</Block>}
+            {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", cards.data
+              ? <EventMenuCard key={`menu:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} first={tab === "drinks" ? "drinks" : undefined} />
+              : <TabbedCardPending error={cards.error} />)}</Block>}
             {has("staff") && <Block id="staff" name="Staffing" h={heights.staff}>{card("staff", <EventStaffSection key={`staff:${e.id}`} event={e} editing={editing} />)}</Block>}
             {has("pull_list") && pullListKeys.filter((key) => pulls.error || pulls.data?.lists.some((each) => each.list === key)).map((key) => (
               <Block key={pullListCards[key]} id={pullListCards[key]} name={pullListLabels[key]} h={heights[pullListCards[key] as "rental-pull-list"]}>

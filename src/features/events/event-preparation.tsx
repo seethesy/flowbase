@@ -44,6 +44,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { usePrintDocument } from "../../components/print/print-document";
 import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
 import { recipePickOption } from "../kitchen/recipe-kind";
+import { CardActions } from "./event-tabs";
 
 // The pull list and the menu.
 
@@ -868,13 +869,13 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
 
 // --- Kitchen menu ---------------------------------------------------------------
 
-// The Event page's Menu card for most people; the Kitchen (Kitchen Lead
+// The Menu card's Food tab for most people; the Kitchen (Kitchen Lead
 // and Kitchen Staff) keeps its full view with Service style, Food leaves the
 // kitchen, the courses and prep.
-export function EventKitchenMenuSection({ event }: { event: FlowEvent }) {
+export function EventFoodTab({ event }: { event: FlowEvent }) {
   const { actor } = usePermissions();
   const kitchen = actor?.role === "kitchen_lead" || actor?.role === "kitchen_staff";
-  return kitchen ? <KitchenMenuView event={event} /> : <EventMenuCard event={event} />;
+  return kitchen ? <KitchenMenuView event={event} /> : <FoodTable event={event} />;
 }
 
 const usePrinting = (bodyClass: string) => {
@@ -924,11 +925,11 @@ function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMen
   );
 }
 
-// The Menu card. One table (Dish, Dietary, Servings, ×), an add row
+// One table (Dish, Dietary, Servings, ×), an add row
 // that searches the recipe book, and "From proposal vN", Regenerate and Print in
 // the head. Regenerate keeps dishes added by hand. No "Added" pill;
 // × is quiet and the removal shows Undo for ten seconds.
-function EventMenuCard({ event }: { event: FlowEvent }) {
+function FoodTable({ event }: { event: FlowEvent }) {
   const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");
   const menu = useResource(["event-kitchen-menu", event.id], () => preparationApi.kitchenMenu(event.id));
   const canEdit = menu.data?.canEdit ?? false;
@@ -944,22 +945,15 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
     return () => clearTimeout(timer);
   }, [removed]);
   const print = usePrinting("printing-kitchen-sheet");
-  const title = <T id="event-preparation.event-kitchen-menu-section.kitchen-menu">Menu</T>;
-  if (menu.error)
-    return (
-      <Section title={title}>
-        <ErrorText message={menu.error} />
-      </Section>
-    );
+  if (menu.error) return <ErrorText message={menu.error} />;
   if (!menu.data) return <LoadingSkeleton />;
   const data: KitchenMenu = menu.data;
   const change = (action: () => Promise<KitchenMenu>) => run(async () => menu.replace(await action()));
   const lines = data.courses.flatMap((course) => course.lines).sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0));
   const onMenu = new Set(lines.map((line) => line.recipeId));
   return (
-    <Section
-      title={title}
-      action={
+    <>
+      <CardActions>
         <span className="page-actions menu-card-head">
           {data.proposalVersion !== null && (
             <small className="muted">
@@ -978,8 +972,7 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
             <T id="event-preparation.event-kitchen-menu-section.print">Print</T>
           </Button>
         </span>
-      }
-    >
+      </CardActions>
       <ErrorText message={error || packages.error} />
       <KitchenPrintSheet event={event} data={data} />
       {!data.exists && <p className="muted"><T id="event-preparation.event-kitchen-menu-section.no-kitchen-menu-yet-start">No menu yet. Add a dish.</T></p>}
@@ -1069,7 +1062,7 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
           </button>
         </div>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -1087,19 +1080,13 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
   const [draft, setDraft] = useState({ recipeId: "", course: "", quantity: "" });
   const [task, setTask] = useState({ title: "", assigneeId: "" });
   const print = usePrinting("printing-kitchen-sheet");
-  if (menu.error)
-    return (
-      <Section title={<T id="event-preparation.event-kitchen-menu-section.kitchen-menu">Menu</T>}>
-        <ErrorText message={menu.error} />
-      </Section>
-    );
+  if (menu.error) return <ErrorText message={menu.error} />;
   if (!menu.data) return <LoadingSkeleton />;
   const data: KitchenMenu = menu.data;
   const change = (action: () => Promise<KitchenMenu>) => run(async () => menu.replace(await action()));
   return (
-    <Section
-      title={<T id="event-preparation.event-kitchen-menu-section.kitchen-menu">Menu</T>}
-      action={
+    <>
+      <CardActions>
         <span className="page-actions">
           <Button variant="outline" onClick={print}>
             <Printer size={14} />
@@ -1113,8 +1100,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
             />
           )}
         </span>
-      }
-    >
+      </CardActions>
       <ErrorText message={error} />
       <KitchenPrintSheet event={event} data={data} />
       <p>
@@ -1307,6 +1293,6 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
           </form>
         )}
       </div>
-    </Section>
+    </>
   );
 }

@@ -44,6 +44,10 @@ test.each<[string, Partial<EventActivity>, string]>([
   ["a person taken off", { record: "position", subject: "Server", changes: { person: { before: "Bo Reed", after: null } } }, "Ash Lane took Bo Reed off Server"],
   ["a recorded payment", { record: "payment", action: "create", amountCents: 50_000 }, "Ash Lane recorded a payment of $500.00"],
   ["a scheduled payment", { record: "scheduled_payment", action: "create", subject: "Deposit", amountCents: 125_000 }, "Ash Lane scheduled Deposit, $1,250.00"],
+  ["an added tab", { changes: { drinksTab: { before: false, after: true } } }, "Ash Lane added the Drinks tab"],
+  ["a removed tab", { changes: { barTab: { before: true, after: false } } }, "Ash Lane removed the Bar tab"],
+  ["a removed tab's rows deleted", { automatic: true, actorId: null, actorName: null, changes: { foodRowsDeleted: { before: null, after: 3 } } },
+    "Flowbase deleted 3 rows of the removed Food tab · Automatic"],
   ["a document made", { changes: { beo: { before: null, after: "Created" } } }, "Ash Lane created the BEO"],
 ])("%s reads in plain words", (_name, entry, text) => {
   expect(line(entry)).toBe(text);

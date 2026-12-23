@@ -14,7 +14,7 @@ import type { RegeneratePreview } from "../../../shared/planning";
 import type { PullList } from "../../../shared/pull-list";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Generating an event's pull lists brings the Drinks card's items (Bar
+// Generating an event's pull lists brings the Drinks tab's items (Bar
 // Pull List) and every associated item of the kitchen menu and the drinks
 // (Rental Pull List), against Postgres. Synthetic names only.
 const url = process.env.DATABASE_URL;
@@ -76,7 +76,7 @@ const associate = (sourceType: "recipe" | "bar", sourceId: string, items: Partia
     item: "", subitem: null, quantity: 1, basis: "event" as const, perGuests: null, countOnce: false, buffer: { mode: "none" as const }, ...row,
   })) } });
 
-// An event with a kitchen menu (two dishes) and a Drinks card: house red, and
+// An event with a kitchen menu (two dishes) and a Drinks tab: house red, and
 // prosecco that runs out and takes the rest from its backup.
 async function world() {
   const event = await send<FlowEvent>("POST", "/api/events", {
@@ -113,7 +113,7 @@ const line = (list: PullList, name: string) => lines(list).find((each) => each.n
 const regenerate = (eventId: string, discardEdits = false) => send<PullList>("POST", `${path(eventId)}/regenerate`, { discardEdits });
 
 describe("pull list generation with drinks and associated items", () => {
-  it("puts the Drinks card's items on the Bar Pull List with the card's quantities, backups included", async () => {
+  it("puts the Drinks tab's items on the Bar Pull List with the card's quantities, backups included", async () => {
     const { event, red, prosecco, cava } = await world();
     const list = await regenerate(event.id);
     const bar = lines(list).filter((each) => each.list === "bar").map((each) => [each.itemId, each.name, each.quantity, each.notes]);

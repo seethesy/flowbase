@@ -42,6 +42,7 @@ import { eventDocLinkSchema, eventDocsSchema, eventHubSchema } from "../../share
 import { itemAllocationSchema, requirementSchema } from "../../shared/allocation";
 import { drinkPackageSchema, eventDrinksSchema } from "../../shared/drinks";
 import { eventCardStateSchema } from "../../shared/event-cards";
+import { eventTabStateSchema } from "../../shared/event-tabs";
 import { beoSceneSchema, beoViewSchema } from "../../shared/beo";
 import { offlineBeosSchema } from "../../shared/offline-beos";
 import { beoListRowSchema } from "../../shared/beo-list";
@@ -422,9 +423,11 @@ export function responseSchema(
       return method === "GET" ? reservationSchema.array() : reservationSchema;
     if (action === "conflicts") return conflictSchema.array();
     if (action === "requirements") return requirementSchema.array();
-    // The Drinks card and the event's Cards menu.
+    // The Drinks tab and the event's Cards menu.
     if (action === "drinks") return eventDrinksSchema;
     if (action === "cards") return eventCardStateSchema;
+    // A tab of its Menu or Pull List card.
+    if (action === "tabs") return eventTabStateSchema.array();
     const schema =
       resource === "clients"
         ? clientSchema

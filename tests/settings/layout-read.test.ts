@@ -39,7 +39,7 @@ describe("a saved layout that places a card the page no longer has", () => {
       blocks: [builtin("lead-duplicates", 0), builtin("lead-contact", 4), builtin("lead-source", 8), builtin("lead-assignment", 12), builtin("lead-notes", 16),
         builtin("lead-payload", 20), builtin("tasks", 24), builtin("lead", 28), builtin("history", 32)],
     };
-    expect(ids(layoutAsRead("events.operations", saved))).toEqual(["tasks", "history"]);
+    expect(ids(layoutAsRead("events.operations", saved))).toEqual(["tasks"]);
   });
 });
 

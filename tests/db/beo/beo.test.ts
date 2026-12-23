@@ -252,7 +252,7 @@ describe("generating the BEO", () => {
       "notes",
       // The pull list by storage location.
       "pullLists",
-      // The Drinks card's packages and items (null while not in use).
+      // The Drinks tab's packages and items (null while not in use).
       "drinks",
     ]);
     expect(beo.content.drinks).toBeNull();

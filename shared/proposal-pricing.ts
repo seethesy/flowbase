@@ -109,7 +109,7 @@ export function parseQuantity(text: string): number | null | undefined {
 }
 
 // The event's drink packages on its Active proposal. One priced line
-// per package on the Drinks card, in a "Drinks" section: the package name, its
+// per package on the Drinks tab, in a "Drinks" section: the package name, its
 // client description, quantity = guest count and the package's price per guest
 // (blank to type when it has none). The client sees no items, brands or bottles.
 export const DRINKS_SECTION = "Drinks";

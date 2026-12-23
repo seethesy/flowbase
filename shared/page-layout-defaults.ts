@@ -29,12 +29,12 @@ export const leadPage = {
 export const eventPage = {
   columns: {
     above: ["at-a-glance"],
-    columns: [["event-notes", "kitchen-menu", "drinks"], ["staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]],
+    columns: [["event-notes", "kitchen-menu"], ["staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]],
     below: [["poster", "canva-designs", "influencers"], "financials", "payments"],
     weights: [1, 1],
   },
   heights: {
-    "at-a-glance": 4, "event-notes": 6, "kitchen-menu": 10, drinks: 2, staff: 10, "rental-pull-list": 2, "bar-pull-list": 2, "misc-pull-list": 2,
+    "at-a-glance": 4, "event-notes": 6, "kitchen-menu": 10, staff: 10, "rental-pull-list": 2, "bar-pull-list": 2, "misc-pull-list": 2,
     poster: 4, "canva-designs": 4, influencers: 4, financials: 6, payments: 6,
   },
   level: true,

@@ -7,7 +7,7 @@ import {
   splitAcrossBackups,
 } from "../../shared/drinks";
 
-// drink packages and the event's Drinks card. Synthetic ids.
+// drink packages and the event's Drinks tab. Synthetic ids.
 const a = "a0000000-0000-4000-8000-000000000484";
 const b = "b0000000-0000-4000-8000-000000000484";
 const c = "c0000000-0000-4000-8000-000000000484";
@@ -45,7 +45,7 @@ describe("package input", () => {
   });
 });
 
-describe("the event's Drinks card", () => {
+describe("the event's Drinks tab", () => {
   it("takes a primary's shortfall from backup 1, then 2, and names what is still short", () => {
     expect(splitAcrossBackups(10, [4, 3, 10])).toEqual({ parts: [4, 3, 3], shortfall: 0 });
     expect(splitAcrossBackups(10, [4, 3])).toEqual({ parts: [4, 3], shortfall: 3 });

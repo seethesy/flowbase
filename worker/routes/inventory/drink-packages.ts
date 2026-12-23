@@ -17,7 +17,7 @@ export function drinkPackageRoutes(options: { withDb?: RunWithDb; resolveActor?:
   routes.use("*", requireActor(options.resolveActor));
   const manage = requirePermission("settings.manage");
 
-  // Event planners pick packages on the Drinks card; the Admin has Events write too.
+  // Event planners pick packages on the Drinks tab; the Admin has Events write too.
   routes.get("/", requirePermission("events.write"), async (c) =>
     c.json(await record(c, (db, actor) => listDrinkPackages(db, actor))));
   routes.post("/", manage, async (c) => {

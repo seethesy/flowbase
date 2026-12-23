@@ -2,11 +2,12 @@ import { useState, type ReactNode } from "react";
 import { UserRound, Zap } from "lucide-react";
 import { eventStatusSchema } from "../../../shared/core-records";
 import { eventActivityFilters, type EventActivity, type EventActivityFilter } from "../../../shared/event-activity";
+import { deletedRowsField, eventTabLabels, eventTabs, tabField, type EventTab } from "../../../shared/event-tabs";
 import { shiftKindLabels, type ShiftKind } from "../../../shared/event-staff";
 import { formatCents, paymentMethodLabels, scheduleKindLabels, type PaymentMethod, type ScheduleKind } from "../../../shared/payments";
 import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
 import { addLocalDays, businessToday, formatBusinessDate, formatBusinessDateTime, formatBusinessInstant, formatBusinessTime, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
-import { joined, LabelT, T, useCopy } from "../../app/copy";
+import { joined, LabelT, Plural, T, useCopy } from "../../app/copy";
 import { LoadMore, usePagedList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import { initials } from "../../components/record-display";
@@ -145,8 +146,22 @@ function shown(field: string, value: unknown): ReactNode {
 
 const bold = (value: ReactNode) => <strong>{value}</strong>;
 
+// A tab of the Menu or Pull List card: added, removed, or its rows deleted when
+// the event became Finished.
+const tabChanges = new Map(eventTabs.flatMap((tab): [string, { tab: EventTab; deleted: boolean }][] =>
+  [[tabField(tab), { tab, deleted: false }], [deletedRowsField(tab), { tab, deleted: true }]]));
+
 // One field's change in plain words: "changed Guests from 100 to 120".
 function change(field: string, { before, after }: { before: unknown; after: unknown }): ReactNode {
+  const tabChange = tabChanges.get(field);
+  if (tabChange) {
+    const tab = bold(<LabelT id="labels.event-tab" value={tabChange.tab}>{eventTabLabels[tabChange.tab]}</LabelT>);
+    if (tabChange.deleted) return <Plural id="event-history.deleted-tab-rows" count={Number(after)} values={{ tab }}
+      one="deleted {count} row of the removed {tab} tab" other="deleted {count} rows of the removed {tab} tab" />;
+    return after
+      ? <T id="event-history.added-tab" values={{ tab }}>{"added the {tab} tab"}</T>
+      : <T id="event-history.removed-tab" values={{ tab }}>{"removed the {tab} tab"}</T>;
+  }
   // A document the app or a person made for the event.
   if (blank(before) && !blank(after)) {
     if (field === "proposal") return <T id="event-history.created-proposal">created a proposal</T>;

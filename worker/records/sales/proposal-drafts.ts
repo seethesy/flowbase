@@ -207,7 +207,7 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
   const open = rows.filter((row) => row.currentVersionId === null || row.draft !== null);
   if (!open.length) return;
   const values = await draftValuesFor(db, [...new Set(open.map((row) => row.leadId))]);
-  // The Active proposal's Drinks lines follow its lead's event's Drinks card,
+  // The Active proposal's Drinks lines follow its lead's event's Drinks tab,
   // once the lead has an event.
   const activeLeads = [...new Set(open.filter((row) => row.active).map((row) => row.leadId))];
   const eventOfLead = new Map((activeLeads.length
@@ -277,7 +277,7 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
   }
 }
 
-// Each event's Drinks lines: one per package on its Drinks card
+// Each event's Drinks lines: one per package on its Drinks tab
 // (custom packages included), priced as the card prices them.
 export async function drinkLinesFor(db: DbLike, eventIds: string[]): Promise<Map<string, PricedLine[]>> {
   const result = new Map<string, PricedLine[]>();

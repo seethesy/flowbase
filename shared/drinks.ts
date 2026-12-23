@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 
-// Drink packages and an event's Drinks card.
+// Drink packages and an event's Drinks tab.
 //
 // A package ("Premium Open Bar") is named for the client and lists Bar
 // Inventory items. Each line has a primary item, backups in order (what stands
 // in when the primary is out of stock) and an amount: a fixed number, so many
 // per guest, or 1 per N guests. Amounts are in the item's stock unit and round
-// up to whole units. An event picks packages; its Drinks card works out each
+// up to whole units. An event picks packages; its Drinks tab works out each
 // item's quantity from the guest count, takes a primary's shortfall from its
 // backups in order, and lets the event change a quantity, remove an item or add
 // one just for itself without touching the package in Settings.

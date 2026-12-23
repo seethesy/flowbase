@@ -13,7 +13,7 @@ BEO schedules and print views render stored wall times through the shared 12-hou
 
 ## Drinks section
 
-Once the event's Drinks card is in use (a package or an event-only item), the BEO's Drinks section lists each package name with its items and quantities underneath, a backup in use named as "(backup for <primary>)", then event-only items under "Other drinks" (`content.drinks`, `beoDrinks` in `worker/records/events/drinks.ts`), in place of the kitchen menu's drink courses. When Drinks is hidden on the event (Cards), the BEO leaves the section out (`beoSectionList`). With the card not in use, the section lists the menu's drink courses. The change log tracks it as the "Drinks" field. Tests: `tests/beo/beo-document.test.ts`, `tests/db/sales/proposal-drinks.test.ts`, `tests/e2e/beo/beo-print.spec.ts`.
+Once the event's Drinks tab is in use (a package or an event-only item), the BEO's Drinks section lists each package name with its items and quantities underneath, a backup in use named as "(backup for <primary>)", then event-only items under "Other drinks" (`content.drinks`, `beoDrinks` in `worker/records/events/drinks.ts`), in place of the kitchen menu's drink courses. When Drinks is hidden on the event (Cards), the BEO leaves the section out (`beoSectionList`). With the card not in use, the section lists the menu's drink courses. The change log tracks it as the "Drinks" field. Tests: `tests/beo/beo-document.test.ts`, `tests/db/sales/proposal-drinks.test.ts`, `tests/e2e/beo/beo-print.spec.ts`.
 
 
 ## The BEO editor

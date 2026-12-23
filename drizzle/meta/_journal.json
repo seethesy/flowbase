@@ -1625,6 +1625,13 @@
       "when": 1798009115967,
       "tag": "0231_flow_1030_shared_names",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1798017463694,
+      "tag": "0232_flow_1036_menu_tabs",
+      "breakpoints": true
     }
   ]
 }

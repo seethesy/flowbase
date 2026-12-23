@@ -726,7 +726,7 @@ export async function updateEvent(
     if (causes.length) await markPlanningStale(tx, actor, id, causes.join(", "));
     // A new date, venue buffer or guest count moves holds and per-guest needs.
     await syncEventHolds(tx, id);
-    // The Drinks card's quantities follow the guest count (except
+    // The Drinks tab's quantities follow the guest count (except
     // those changed by hand).
     if (current.guestCount !== input.guestCount || current.servingsCount !== input.servingsCount) {
       const [fresh] = await tx.select().from(events).where(eq(events.id, id));
@@ -868,6 +868,11 @@ async function changeStatus(
   if (to === "preparation") {
     const { startEventPreparation } = await import("./planning");
     await startEventPreparation(tx, current.id, actor);
+  }
+  // What someone took off the Menu and Pull List cards is deleted for good.
+  if (to === "finished") {
+    const { deleteRemovedTabRows } = await import("./event-tab-changes");
+    await deleteRemovedTabRows(tx, actor, current.id);
   }
   // An internal event has no client or invoice.
   if (current.internal) return;

@@ -90,7 +90,7 @@ function PlanningCard({
     return <Section title={cardTitles[card]}><LoadingSkeleton /></Section>;
   const rentalItems = (items.data ?? []).filter((item) => item.kind === "rental");
   const consumables = (items.data ?? []).filter((item) => item.kind === "consumable");
-  // Bar lines are shown and edited on the Drinks card.
+  // Bar lines are shown and edited on the Drinks tab.
   const otherNeeds = (needs.data ?? []).filter((need) => need.source !== "bar");
   const reloadAll = () => {
     holds.reload();

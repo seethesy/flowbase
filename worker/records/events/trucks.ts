@@ -9,6 +9,7 @@ import { events, pullListLines, pullLists, truckAssignments, trucks, users } fro
 import { ApiError, forbidden, notFound } from "../../hono";
 import { findVisibleEvent } from "./events";
 import { archiveTask, createTask } from "../tasks/tasks";
+import { pullLineKept } from "./event-tabs";
 
 const mayEdit = (actor: Actor) => can(actor, "events.write");
 const assertEdit = (actor: Actor) => { if (!mayEdit(actor)) throw forbidden(); };
@@ -123,7 +124,7 @@ export async function movePullLineToTruck(db: Db, actor: Actor, eventId: string,
     await findVisibleEvent(tx, actor, eventId);
     const [line] = await tx.select({ line: pullListLines }).from(pullListLines)
       .innerJoin(pullLists, eq(pullLists.id, pullListLines.pullListId))
-      .where(and(eq(pullLists.eventId, eventId), eq(pullListLines.id, lineId), isNull(pullListLines.archivedAt))).for("update");
+      .where(and(eq(pullLists.eventId, eventId), eq(pullListLines.id, lineId), isNull(pullListLines.archivedAt), pullLineKept)).for("update");
     if (!line) throw notFound("Pull-list line");
     if (truckId) {
       const [assignment] = await tx.select({ id: truckAssignments.id }).from(truckAssignments)

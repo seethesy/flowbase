@@ -112,7 +112,7 @@ test("adds a package to an event, works out quantities, takes a shortfall from t
 
 // A custom package for one event, with a custom drink name; it is
 // priced as one cost and adds nothing to the bar quantities.
-test("adds a custom package with a custom drink name on the event's Drinks card", async ({ page }) => {
+test("adds a custom package with a custom drink name on the event's Drinks tab", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 45 }] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "drinks", shown: true }));
   await page.goto(`/#/events/${fallGala().id}`);

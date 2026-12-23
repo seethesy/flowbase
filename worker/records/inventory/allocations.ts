@@ -94,7 +94,7 @@ let onOrderSource: OnOrderSource = vendorOrdersOnOrder;
 export const registerOnOrderSource = (source: OnOrderSource) => {
   onOrderSource = source;
 };
-// What is on order for an item, with when each order is due (the Drinks card reads it
+// What is on order for an item, with when each order is due (the Drinks tab reads it
 // for a Drinks item's projected stock).
 export const onOrderFor = (tx: DbLike, itemId: string) => onOrderSource(tx, itemId);
 

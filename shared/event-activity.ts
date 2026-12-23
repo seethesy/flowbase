@@ -37,7 +37,7 @@ export type EventActivity = z.infer<typeof eventActivitySchema>;
 // The event's own fields that belong to a part of it other than its details.
 // A change to only these is listed under that part.
 export const eventActivityFields: Record<Exclude<EventActivityKind, "details">, readonly string[]> = {
-  menu: [],
+  menu: ["foodTab", "drinksTab", "foodRowsDeleted", "drinksRowsDeleted", "deletedDishIds"],
   staffing: ["productionLeadId", "assistantLeadIds", "staffingPhases", "staffingNotes"],
   payments: ["paymentMethod", "revenueCents", "costLine", "invoice"],
 };

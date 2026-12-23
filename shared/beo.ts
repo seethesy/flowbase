@@ -305,7 +305,7 @@ export const beoContentSchema = z.object({
     ),
   }),
   notes: z.object({ additionalNotes: z.string() }),
-  // The Drinks card in use (packages or event-only items), in place of
+  // The Drinks tab in use (packages or event-only items), in place of
   // drink courses: each package with its items and quantities (a backup in use
   // names its primary), then event-only items. shown is false when Drinks is
   // hidden on the event: the BEO leaves the section out. Null when the card isn't
@@ -340,10 +340,10 @@ export type BeoContent = z.infer<typeof beoContentSchema>;
 // A kitchen menu course that is drinks rather than food prints under Drinks.
 export const isDrinkCourse = (course: string) =>
   /\b(drinks?|bar|beverages?|cocktails|mocktails?|wines?|beers?|alcohol|sodas?)\b/i.test(course);
-// The drink courses the Drinks section lists: none once the Drinks card is in use.
+// The drink courses the Drinks section lists: none once the Drinks tab is in use.
 export const beoDrinkCourses = (content: Pick<BeoContent, "drinks" | "foodSetup">) =>
   content.drinks ? [] : content.foodSetup.courses.filter((course) => isDrinkCourse(course.course));
-// One line of the Drinks card on the BEO: "Synthetic cava × 7 bottle (backup for Synthetic prosecco)".
+// One line of the Drinks tab on the BEO: "Synthetic cava × 7 bottle (backup for Synthetic prosecco)".
 export const beoDrinkItemLine = (item: { name: string; quantity: number | null; unit: string; backupFor?: string | null }) =>
   item.quantity === null ? item.name
     : `${item.name} × ${item.quantity}${item.unit && item.unit !== "each" ? ` ${item.unit}` : ""}${item.backupFor ? ` (backup for ${item.backupFor})` : ""}`;
@@ -403,7 +403,7 @@ export function beoFields(content: BeoContent): BeoField[] {
       list(foodSetup.courses.flatMap((c) => c.lines.map((l) => `${c.course}: ${l.name} × ${qty(l.quantity)}`))),
     ),
     field("leaves_kitchen", "Food leaves the kitchen", "food_setup", foodSetup.leavesKitchenTime ?? ""),
-    // Empty while the Drinks card isn't in use, so earlier BEOs show no change.
+    // Empty while the Drinks tab isn't in use, so earlier BEOs show no change.
     field("drinks", "Drinks", "food_setup", list([
       ...(content.drinks?.packages ?? []).flatMap((p) => p.items.map((item) => `${p.name}: ${beoDrinkItemLine(item)}`)),
       ...(content.drinks?.others ?? []).map((item) => `Other drinks: ${beoDrinkItemLine(item)}`),
