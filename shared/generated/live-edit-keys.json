@@ -1843,6 +1843,9 @@
     "help.whats-new.version": [
       "version"
     ],
+    "home.action-bar.add-tab": [
+      "tab"
+    ],
     "home.action-bar.collapse": [],
     "home.action-bar.dictate": [],
     "home.action-bar.dictate-offline": [],
@@ -1851,6 +1854,7 @@
     "home.action-bar.no-kitchen-menu": [],
     "home.action-bar.no-proposal": [],
     "home.action-bar.no-pull-list": [],
+    "home.action-bar.on-this-event": [],
     "home.action-bar.pin": [],
     "home.action-bar.pin-failed": [],
     "home.action-bar.pin-hint": [],
@@ -1866,6 +1870,9 @@
     "home.action-bar.proposal-version-sent": [
       "version"
     ],
+    "home.action-bar.remove-tab": [
+      "tab"
+    ],
     "home.action-bar.row-beo": [],
     "home.action-bar.row-event": [],
     "home.action-bar.row-kitchen-menu": [],
@@ -1874,6 +1881,13 @@
     "home.action-bar.row-pull-lists": [],
     "home.action-bar.row-tasks": [],
     "home.action-bar.tab": [],
+    "home.action-bar.tab-added": [
+      "tab"
+    ],
+    "home.action-bar.tab-failed": [],
+    "home.action-bar.tab-removed": [
+      "tab"
+    ],
     "home.action-bar.taskify": [],
     "home.action-bar.taskify-lines.one": [
       "count"
@@ -1887,6 +1901,10 @@
     ],
     "home.action-bar.toolbar": [],
     "home.action-bar.unpin": [],
+    "home.action-popup.done": [],
+    "home.action-popup.hint": [],
+    "home.pull-lists-popup.generate": [],
+    "home.pull-lists-popup.name": [],
     "home.taskify.empty": [],
     "home.taskify.from-selection": [],
     "home.taskify.goes-to": [
@@ -1931,6 +1949,17 @@
     "home.taskify.tag-none": [],
     "home.taskify.title": [],
     "home.taskify.voice-note": [],
+    "home.tasks-popup.all": [
+      "count"
+    ],
+    "home.tasks-popup.done": [
+      "count"
+    ],
+    "home.tasks-popup.generate": [],
+    "home.tasks-popup.name": [],
+    "home.tasks-popup.open": [
+      "count"
+    ],
     "home.voice.again": [],
     "home.voice.copied": [],
     "home.voice.copy": [],
@@ -5736,6 +5765,7 @@
     ],
     "tasks.checklist.due": [],
     "tasks.checklist.needs-delegation": [],
+    "tasks.checklist.none-done": [],
     "tasks.checklist.set-due": [],
     "tasks.checklist.time": [],
     "tasks.checklist.time-needs-date": [],
