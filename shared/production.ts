@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { readinessCheckSchema } from "./readiness";
 import { id } from "./schema-primitives";
+import { addLocalDays } from "./time";
 
 export const productionItemTypes = ["task", "pull", "kitchen", "shortage", "staff", "truck", "readiness", "order", "setup"] as const;
 export const productionItemSchema = z.object({
@@ -19,6 +20,9 @@ export type ProductionList = z.infer<typeof productionListSchema>;
 // The overview's windows (7, 14 or 30 days from today).
 export const productionWindows = [7, 14, 30] as const;
 export type ProductionWindow = (typeof productionWindows)[number];
+// Production showing one event, in the shortest window that reaches its date.
+export const productionPath = (eventId: string, eventDate: string, today: string) =>
+  `/production?event=${eventId}&days=${productionWindows.find((days) => eventDate < addLocalDays(today, days)) ?? 30}`;
 export const productionOverviewSchema = z.object({
   days: z.array(z.object({ date: z.string(), items: z.array(productionItemSchema),
     trucksAssigned: z.number().int(), truckCapacity: z.number().int(), overcommitted: z.boolean(),
