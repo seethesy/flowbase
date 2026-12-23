@@ -54,6 +54,8 @@ export type Recipient = {
   body: string;
   link: string | null;
   smsEligible?: boolean;
+  // Another address the same email also goes to.
+  alsoEmail?: string;
 };
 
 const when = (instant: Date) => {
@@ -143,12 +145,13 @@ export async function deliver(
     // One nobody chooses (an account's email change) is always emailed.
     const always = notificationCatalog[type].section === null;
     for (const row of reachable)
-      if (always || on.has(row.userId) || fallback.has(row.id))
-        await enqueueJob(tx, {
-          type: EMAIL_JOB,
-          payload: { notificationId: row.id, force: always || fallback.has(row.id) },
-          idempotencyKey: `${EMAIL_JOB}:${row.id}`,
-        });
+      if (always || on.has(row.userId) || fallback.has(row.id)) {
+        const payload = { notificationId: row.id, force: always || fallback.has(row.id) };
+        await enqueueJob(tx, { type: EMAIL_JOB, payload, idempotencyKey: `${EMAIL_JOB}:${row.id}` });
+        const { alsoEmail } = byUser.get(row.userId)!;
+        if (alsoEmail)
+          await enqueueJob(tx, { type: EMAIL_JOB, payload: { ...payload, to: alsoEmail }, idempotencyKey: `${EMAIL_JOB}:${row.id}:also` });
+      }
     return created.length;
   }));
 }
@@ -202,26 +205,6 @@ async function managersOf(db: DbLike, taskId: string) {
       eq(users.status, "active"), isNull(users.archivedAt)));
   return rows.map((row) => row.userId);
 }
-
-// task.claimed: every active manager except the claimant.
-const taskClaimed: Subscriber = async (job, db) => {
-  const payload = payloadOf(job);
-  const task = await openTask(db, payload.entityId);
-  if (!task) return [];
-  const [who] =
-    typeof payload.actorId === "string"
-      ? await db
-          .select({ name: users.name, email: users.email })
-          .from(users)
-          .where(eq(users.id, payload.actorId))
-      : [];
-  return (await managersOf(db, task.id)).filter((userId) => userId !== payload.actorId).map((userId) => ({
-      userId,
-      title: `Task claimed: ${task.title}`,
-      body: who ? `${who.name || who.email} took this task.` : "",
-      link: `/tasks/${task.id}`,
-    }));
-};
 
 // task.due_soon: the assignees of a task that is still open.
 const taskDueSoon: Subscriber = async (job, db) => {
@@ -379,9 +362,16 @@ const fromPayload: Subscriber = async (job) => {
   return recipientIds.map((userId) => ({ userId, title, body, link }));
 };
 
+// user.email_changed: the account's holder, at the new address and the old one.
+const accountEmailChanged: Subscriber = async (job, db) => {
+  const { previousEmail } = payloadOf(job);
+  return (await fromPayload(job, db)).map((recipient) =>
+    ({ ...recipient, alsoEmail: typeof previousEmail === "string" ? previousEmail : undefined }));
+};
+
 const subscribers: Partial<Record<NotificationType, Subscriber>> = {
+  account_email_changed: accountEmailChanged,
   task_assigned: taskAssigned,
-  task_claimed: taskClaimed,
   task_due_soon: taskDueSoon,
   task_due: taskDue,
   task_completed: taskCompleted,
@@ -408,8 +398,10 @@ export async function sendNotificationEmail(
   { db, env }: JobContext,
   provider: EmailProvider | undefined,
 ) {
-  const notificationId = payloadOf(job).notificationId;
+  const { notificationId, to } = payloadOf(job);
   if (typeof notificationId !== "string") return;
+  // A copy to another address, beside the person's own email.
+  const copyTo = typeof to === "string" ? to : null;
   const [row] = await db
     .select({
       notification: notifications,
@@ -421,7 +413,7 @@ export async function sendNotificationEmail(
     .from(notifications)
     .innerJoin(users, eq(users.id, notifications.userId))
     .where(eq(notifications.id, notificationId));
-  if (!row || row.notification.emailedAt || row.notification.archivedAt) return;
+  if (!row || row.notification.archivedAt || (row.notification.emailedAt && !copyTo)) return;
   if (row.status !== "active" || row.archivedAt) return;
   const type = liveType(row.notification.type);
   if (!isLiveType(type) || !(await withAudience(db, async (told) => told({ id: row.notification.userId, role: row.role }, type)))) {
@@ -439,8 +431,8 @@ export async function sendNotificationEmail(
   }
   try {
     await provider.send({
-      to: row.email,
-      ...notificationEmail(row.notification, env?.APP_URL),
+      to: copyTo ?? row.email,
+      ...notificationEmail(row.notification, env?.APP_URL, { optional: notificationCatalog[type].section !== null }),
       idempotencyKey: job.idempotencyKey,
     });
   } catch (error) {
@@ -456,7 +448,7 @@ export async function sendNotificationEmail(
     );
     throw error;
   }
-  await db
+  if (!copyTo) await db
     .update(notifications)
     .set({ emailedAt: new Date() })
     .where(eq(notifications.id, notificationId));

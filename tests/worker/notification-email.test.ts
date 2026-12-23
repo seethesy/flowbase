@@ -66,7 +66,7 @@ it("builds the email with a hash-route link into the app and escaped HTML", () =
   );
   expect(email.subject).toBe("Task <b>due</b>");
   expect(email.text).toContain("Open in Flowbase: https://flowbase.example/#/tasks/t-1");
-  expect(email.text).toContain("turn off emails");
+  expect(email.text).toContain("You can turn off emails for this kind of notification in Settings in Flowbase.");
   expect(email.html).toContain("Task &lt;b&gt;due&lt;/b&gt;");
   expect(email.html).toContain("Bring &quot;extra&quot; ice &amp; lemons");
   expect(email.html).toContain('href="https://flowbase.example/#/tasks/t-1"');
@@ -74,6 +74,14 @@ it("builds the email with a hash-route link into the app and escaped HTML", () =
   expect(notificationEmail({ title: "T", body: "", link: null }, undefined).text).not.toContain(
     "Open in Flowbase",
   );
+});
+
+it("doesn't offer to turn off an email that is always sent", () => {
+  const email = notificationEmail({ title: "Account email changed", body: "", link: null }, undefined, { optional: false });
+  for (const body of [email.text, email.html]) {
+    expect(body).toContain("This email is always sent, to protect your account.");
+    expect(body).not.toContain("turn off");
+  }
 });
 
 it("accepts only in-app paths as notification links", () => {

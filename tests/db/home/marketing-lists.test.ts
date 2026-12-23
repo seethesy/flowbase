@@ -257,20 +257,19 @@ describe("Marketing › Orders", () => {
     expect((await marketer.send<MarketingOrder[]>("GET", "/api/marketing/orders?archived=true")).map((each) => each.id)).toEqual([done.id]);
   });
 
-  it("tells the pickup person when named and when ready, who may then mark it picked up", async () => {
+  it("tells the pickup person when the order is ready, not when named, who may then mark it picked up", async () => {
     const flyers = await marketer.send<MarketingOrder>("POST", "/api/marketing/orders", { ...order, pickupById: people.casey, pickupDate: "2026-12-12" }, 201);
     expect(flyers.pickupBy).toEqual({ id: people.casey, name: "Casey Staff" });
     await drain();
-    let notices = await notificationsOf(people.casey);
-    expect(notices.map((notice) => [notice.type, notice.link])).toEqual([["pickup_assigned", `/marketing/orders?order=${flyers.id}`]]);
-    expect(notices[0].title).toContain("UPS Store");
+    expect(await notificationsOf(people.casey)).toEqual([]);
 
-    // Ready: a second notice. Saving again without a change makes none.
+    // Ready: one notice. Saving again without a change makes none.
     await marketer.send<MarketingOrder>("POST", `/api/marketing/orders/${flyers.id}/status`, { status: "ready" });
     await marketer.send<MarketingOrder>("PUT", `/api/marketing/orders/${flyers.id}`, { ...order, status: "ready", pickupById: people.casey, pickupDate: "2026-12-12" });
     await drain();
-    notices = await notificationsOf(people.casey);
-    expect(notices.map((notice) => notice.type).sort()).toEqual(["pickup_assigned", "pickup_ready"]);
+    const notices = await notificationsOf(people.casey);
+    expect(notices.map((notice) => [notice.type, notice.link])).toEqual([["pickup_ready", `/marketing/orders?order=${flyers.id}`]]);
+    expect(notices[0].title).toContain("UPS Store");
     expect(await notificationsOf(people.drew)).toEqual([]);
 
     // Casey sees Picked up and may pick only that; Drew may not touch it.
@@ -283,9 +282,9 @@ describe("Marketing › Orders", () => {
 
     // Only active staff with an account can be named.
     expect((await marketer.call("POST", "/api/marketing/orders", { ...order, pickupById: people.noAccount })).status).toBe(400);
-    // Naming someone else later tells them too.
+    // Naming someone else on an order that isn't ready tells nobody.
     await marketer.send<MarketingOrder>("PUT", `/api/marketing/orders/${flyers.id}`, { ...order, status: "picked_up", pickupById: people.drew });
     await drain();
-    expect((await notificationsOf(people.drew)).map((notice) => notice.type)).toEqual(["pickup_assigned"]);
+    expect(await notificationsOf(people.drew)).toEqual([]);
   });
 });

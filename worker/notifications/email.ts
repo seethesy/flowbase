@@ -85,15 +85,18 @@ const escapeHtml = (value: string) =>
     .replaceAll("'", "&#39;");
 
 // A notification as an email: its title, body and a link into the app. The app
-// uses hash routing, so a record's path follows "/#".
+// uses hash routing, so a record's path follows "/#". `optional`: the person can
+// turn this kind of email off, and the last line says where.
 export function notificationEmail(
   notification: { title: string; body: string; link: string | null },
   appUrl: string | undefined,
+  { optional = true }: { optional?: boolean } = {},
 ) {
   const base = appUrl?.replace(/\/$/, "");
   const url = base ? `${base}/#${notification.link ?? "/"}` : null;
-  const footer =
-    "You can turn off emails for this kind of notification on your profile in Flowbase.";
+  const footer = optional
+    ? "You can turn off emails for this kind of notification in Settings in Flowbase."
+    : "This email is always sent, to protect your account.";
   const lines = [notification.body, url ? `Open in Flowbase: ${url}` : ""];
   const text = [...lines.filter(Boolean), "", footer].join("\n");
   const html = [

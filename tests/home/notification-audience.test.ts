@@ -1,7 +1,15 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from "vitest";
 import { actorFor, builtinRoleInfos, setRoles, type Actor, type Role } from "../../shared/access";
-import { notificationCatalog, notificationSections, notificationTypes, offeredNotificationTypes } from "../../shared/notifications";
+import {
+  notificationCatalog,
+  notificationPreferencesInputSchema,
+  notificationSchema,
+  notificationSections,
+  notificationTypes,
+  offeredNotificationTypes,
+  storedNotificationTypes,
+} from "../../shared/notifications";
 import { completeMatrix, setPolicyMatrix } from "../../shared/role-permissions";
 import { mayBeTold, notificationAudience } from "../../worker/notifications/audience";
 
@@ -22,17 +30,16 @@ afterEach(() => {
 });
 
 const own = {
-  tasks: ["Task Assigned", "Task Claimed", "Task Due Soon", "Task Overdue", "Task Completed"],
+  tasks: ["Task Assigned", "Task Due Soon", "Task Overdue", "Task Completed"],
   schedule: ["Event Staff Assignment", "Removed From Event Staff"],
   messages: ["Announcement"],
 };
-const staff = { ...own, operations: ["Approval Decided", "Open BEO Offline", "Order Pickup", "Order Ready for Pickup"] };
+const staff = { ...own, operations: ["Approval Decided", "Order Ready for Pickup"] };
 const sales = ["Lead Assigned", "Unsigned Addendum", "Payment Due", "Payment Overdue"];
 const everything = {
   ...own,
   sales,
-  operations: ["Approval Requested", "Approval Decided", "Inventory Conflict", "Production Alert", "Urgent Production Alert",
-    "Open BEO Offline", "Staff Unavailable for a Shift", "Order Pickup", "Order Ready for Pickup"],
+  operations: ["Approval Requested", "Approval Decided", "Inventory Conflict", "Production Alert", "Order Ready for Pickup"],
 };
 
 describe("notification catalog", () => {
@@ -47,6 +54,16 @@ describe("notification catalog", () => {
     }
     expect(offeredNotificationTypes).not.toContain("account_email_changed");
   });
+
+  it("neither sends nor offers a retired notification, whose stored notices still read as notifications", () => {
+    const retired = storedNotificationTypes.filter((type) => !(notificationTypes as readonly string[]).includes(type));
+    expect([...retired].sort()).toEqual(["availability_conflict", "beo_changed", "offline_reminder", "pickup_assigned", "production_urgent", "proposal_approved", "task_claimed"]);
+    for (const type of retired) {
+      expect(notificationCatalog).not.toHaveProperty(type);
+      expect(notificationPreferencesInputSchema.safeParse({ email: { [type]: true } }).success, type).toBe(false);
+      expect(notificationSchema.safeParse({ id: userId, type, title: "A notice", body: "", link: "/tasks", readAt: null, createdAt: "2026-12-08T12:00:00.000Z" }).success, type).toBe(true);
+    }
+  });
 });
 
 describe("the notifications each role's settings list", () => {
@@ -55,8 +72,7 @@ describe("the notifications each role's settings list", () => {
     ["part_time_staff", staff],
     ["kitchen_staff", staff],
     ["marketing", staff],
-    ["kitchen_lead", { ...own, operations: ["Approval Decided", "Inventory Conflict", "Production Alert", "Urgent Production Alert",
-      "Open BEO Offline", "Order Pickup", "Order Ready for Pickup"] }],
+    ["kitchen_lead", { ...own, operations: ["Approval Decided", "Inventory Conflict", "Production Alert", "Order Ready for Pickup"] }],
     ["salesperson", { ...staff, sales }],
     ["admin", everything],
     ["sales_manager", everything],

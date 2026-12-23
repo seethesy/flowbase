@@ -76,8 +76,7 @@ import { groupBy, indexBy, keyset, type Page, type PageRequest, type SortKey } f
 //
 // Every change writes an audit row (entity "task"), and a change of assignees
 // emits task.assigned with the users added and removed, which is how the
-// new assignees are notified. Claiming emits task.claimed for the
-// managers, and moving to done emits task.completed.
+// new assignees are notified. Moving to done emits task.completed.
 
 type TaskRow = typeof tasks.$inferSelect;
 export type NewTask = z.output<typeof taskInputSchema>;
@@ -655,11 +654,6 @@ export async function claimTask(
     after: { ...before, assigneeIds: [...before.assigneeIds, actor.userId].sort() },
   });
   await emitAssigned(db, actor, id, [actor.userId], []);
-  await emitDomainEvent(db, {
-    name: "task.claimed",
-    entityId: id,
-    data: { actorId: actor.userId },
-  });
 }
 
 export async function dropTask(db: DbLike, actor: Actor, id: string) {

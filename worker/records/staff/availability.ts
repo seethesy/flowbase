@@ -1,37 +1,29 @@
-import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
-import { adminRoles, type Actor } from "../../../shared/access";
+import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import type { Actor } from "../../../shared/access";
 import {
-  dayState,
-  DAY,
   entryHours,
-  minutesOf,
-  stateDuring,
   usualWeekDaysSchema,
   type AvailabilityPerson,
   type PersonAvailability,
-  type Span,
   type Unavailable,
   type UnavailableInput,
   type UnavailableUpdate,
   type UsualDay,
   type UsualWeek,
 } from "../../../shared/availability";
-import { roleWindow, TIME_OFF_SUBJECT } from "../../../shared/schedule";
+import { TIME_OFF_SUBJECT } from "../../../shared/schedule";
 import { editsSchedule } from "../../../shared/visibility";
-import { businessTimeToUtc, formatBusinessTime, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { events, eventShifts, eventStaffSlots, staffTimeOff, staffUsualWeeks, users } from "../../db/schema";
+import { staffTimeOff, staffUsualWeeks, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
-import { emitDomainEvent } from "../../jobs/queue";
 import { registerApprovalSubject } from "../inventory/approvals";
 
 // Staff availability: a usual week and Unavailable entries
 // (staff_time_off rows of kind "unavailable"), all day or part of the day.
 // Admin and Sales Manager read and change anyone's, staff without a sign-in
-// included; everyone else only their own. Everything is audited, and a change
-// that makes someone unavailable during a role they hold tells Admin and Sales
-// Manager.
+// included; everyone else only their own. Everything is audited.
 
 const today = () => utcToBusinessTime(new Date()).date;
 
@@ -128,58 +120,6 @@ export async function getAvailability(db: DbLike, actor: Actor, userId = actor.u
 }
 
 // ---------------------------------------------------------------------------
-// A change that makes someone unavailable during a role they already
-// hold tells Admin and Sales Manager in one notification, except whoever made it.
-
-type Snapshot = { entries: Unavailable[]; weeks: UsualWeek[] };
-const snapshotOf = async (tx: DbLike, userId: string): Promise<Snapshot> => ({
-  entries: await unavailableBetween(tx, today(), "9999-12-31", userId),
-  weeks: await usualWeeksOf(tx, [userId]),
-});
-
-const minutesAt = (instant: Date) => minutesOf(utcToBusinessTime(instant).time);
-const clock = (instant: Date) => formatBusinessTime(utcToBusinessTime(instant).time).replace(":00 ", "").replace(" ", "");
-
-async function noticeConflicts(tx: DbLike, actor: Actor, userId: string, before: Snapshot) {
-  const roles = await tx.select({ slot: eventStaffSlots, shift: eventShifts, title: events.title })
-    .from(eventStaffSlots)
-    .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
-    .innerJoin(events, eq(events.id, eventShifts.eventId))
-    .where(and(eq(eventStaffSlots.assigneeId, userId), isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt),
-      isNull(events.archivedAt), ne(events.status, "canceled"), gte(eventShifts.endsAt, businessTimeToUtc(today(), "00:00"))))
-    .orderBy(asc(eventShifts.startsAt));
-  if (!roles.length) return;
-  const after = await snapshotOf(tx, userId);
-  const blocked = (state: Snapshot, date: string, window: Span | null) =>
-    stateDuring(dayState(state.entries, state.weeks, userId, date), window) !== "available";
-  const lines = roles.flatMap(({ slot, shift, title }) => {
-    const date = utcToBusinessTime(shift.startsAt).date;
-    const start = minutesAt(shift.startsAt);
-    const end = utcToBusinessTime(shift.endsAt).date === date ? minutesAt(shift.endsAt) : DAY;
-    // The role's typed time, else its shift's.
-    const window = roleWindow(slot.timeText) ?? [start, end > start ? end : DAY];
-    if (!blocked(after, date, window) || blocked(before, date, window)) return [];
-    const time = slot.timeText || `${clock(shift.startsAt)}–${clock(shift.endsAt)}`;
-    return [`${formatBusinessWeekdayDate(date)}: ${title} (${slot.position}, ${time})`];
-  });
-  if (!lines.length) return;
-  const recipients = await tx.select({ id: users.id }).from(users)
-    .where(and(inArray(users.role, [...adminRoles, "sales_manager"]), eq(users.status, "active"), isNull(users.archivedAt), ne(users.id, actor.userId)));
-  if (!recipients.length) return;
-  const { name } = await personOf(tx, userId);
-  await emitDomainEvent(tx, {
-    name: "staff.unavailable_for_shift",
-    entityId: userId,
-    data: {
-      recipientIds: recipients.map((each) => each.id),
-      title: lines.length === 1 ? `${name} is unavailable for a shift` : `${name} is unavailable for ${lines.length} shifts`,
-      body: lines.join("\n"),
-      link: `/staff/${userId}`,
-    },
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Writes.
 
 const weekSnapshot = (days: UsualDay[]) => Object.fromEntries(days.map((day, i) => [String(i), `${day.mode} ${day.from ?? ""}-${day.to ?? ""}`]));
@@ -188,7 +128,6 @@ export async function setUsualWeek(db: Db, actor: Actor, userId: string, days: U
   requireManage(actor, userId);
   await personOf(db, userId);
   await db.transaction(async (tx) => {
-    const before = await snapshotOf(tx, userId);
     const [current] = await tx.select().from(staffUsualWeeks).where(eq(staffUsualWeeks.userId, userId)).for("update");
     const stored = days.map((day) => day.mode === "hours" ? day : { mode: day.mode, from: null, to: null });
     if (current) {
@@ -200,7 +139,6 @@ export async function setUsualWeek(db: Db, actor: Actor, userId: string, days: U
       const [row] = await tx.insert(staffUsualWeeks).values({ userId, days: stored, createdBy: actor.userId, updatedBy: actor.userId }).returning();
       await writeAudit(tx, actor, { entityType: "staff_usual_week", entityId: row.id, action: "create", before: null, after: weekSnapshot(stored) });
     }
-    await noticeConflicts(tx, actor, userId, before);
   });
   return getAvailability(db, actor, userId);
 }
@@ -214,14 +152,12 @@ export async function addUnavailable(db: Db, actor: Actor, input: UnavailableInp
   requireManage(actor, userId);
   await personOf(db, userId);
   const id = await db.transaction(async (tx) => {
-    const before = await snapshotOf(tx, userId);
     const [row] = await tx.insert(staffTimeOff).values({
       userId, kind: "unavailable", status: "approved", fromDate: input.from, toDate: input.to,
       startTime: input.startTime, endTime: input.endTime, note: input.note,
       createdBy: actor.userId, updatedBy: actor.userId,
     }).returning();
     await writeAudit(tx, actor, { entityType: "staff_time_off", entityId: row.id, action: "create", before: null, after: entrySnapshot(row) });
-    await noticeConflicts(tx, actor, userId, before);
     return row.id;
   });
   return entryOf(db, id);
@@ -243,13 +179,11 @@ async function lockEntry(tx: DbLike, actor: Actor, id: string) {
 export async function updateUnavailable(db: Db, actor: Actor, id: string, input: UnavailableUpdate & { note: string; startTime: string | null; endTime: string | null }) {
   await db.transaction(async (tx) => {
     const current = await lockEntry(tx, actor, id);
-    const before = await snapshotOf(tx, current.userId);
     const [row] = await tx.update(staffTimeOff).set({
       fromDate: input.from, toDate: input.to, startTime: input.startTime, endTime: input.endTime, note: input.note,
       updatedBy: actor.userId, changedBy: actor.userId, changedAt: new Date(),
     }).where(eq(staffTimeOff.id, id)).returning();
     await writeAudit(tx, actor, { entityType: "staff_time_off", entityId: id, action: "update", before: entrySnapshot(current), after: entrySnapshot(row) });
-    await noticeConflicts(tx, actor, current.userId, before);
   });
   return entryOf(db, id);
 }

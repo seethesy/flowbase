@@ -14,6 +14,7 @@ import type { NotificationInbox, NotificationPreferences } from "../../../shared
 import { notificationTypes, type NotificationType } from "../../../shared/notifications";
 import type { Task } from "../../../shared/tasks";
 import { createJobRegistry } from "../../../worker/jobs/cron";
+import { changeUserEmail } from "../../../worker/records/settings/users";
 import { sendScheduleNotices } from "../../../worker/records/staff/schedule";
 import { emitDomainEvent, runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import { EMAIL_JOB, deliver } from "../../../worker/notifications/fanout";
@@ -669,14 +670,57 @@ describe("notification center", () => {
 });
 
 // A notice of a type that is no longer sent.
-it("still shows a stored notice about a changed BEO, and offers no choice for one", async () => {
-  await db.insert(schema.notifications).values({ userId: people.casey, type: "beo_changed", title: "BEO changed: Synthetic gala", body: "Guest count", sourceKey: "synthetic-beo-change" });
-  await db.insert(schema.notificationPreferences).values({ userId: people.casey, type: "beo_changed", email: true, sms: true });
+it.each([
+  "beo_changed", "task_claimed", "offline_reminder", "production_urgent", "pickup_assigned", "availability_conflict",
+] as const)("still shows a stored %s notice and opens its record, and offers no choice for one", async (type) => {
+  const link = "/events/e4300000-0000-4000-8000-000000000001";
+  await db.insert(schema.notifications).values({ userId: people.casey, type, title: "Synthetic gala", body: "Guest count", link, sourceKey: `synthetic-${type}` });
+  await db.insert(schema.notificationPreferences).values({ userId: people.casey, type, email: true, sms: true });
   const inbox = await casey.send<NotificationInbox>("GET", "/api/notifications");
-  expect(inbox.notifications.map((n) => n.title)).toEqual(["BEO changed: Synthetic gala"]);
+  expect(inbox).toMatchObject({ unreadCount: 1, notifications: [{ type, title: "Synthetic gala", link }] });
+  expect(await casey.send("POST", `/api/notifications/${inbox.notifications[0].id}/read`, {})).toMatchObject({ link });
   const { preferences } = await casey.send<{ preferences: { type: string }[] }>("GET", "/api/notifications/preferences");
-  expect(preferences.map((p) => p.type)).not.toContain("beo_changed");
-  expect((await casey.call("PUT", "/api/notifications/preferences", { email: { beo_changed: true } })).status).toBe(400);
+  expect(preferences.map((p) => p.type)).not.toContain(type);
+  expect((await casey.call("PUT", "/api/notifications/preferences", { email: { [type]: true } })).status).toBe(400);
+});
+
+describe("an account's email address changes", () => {
+  const change = (email: string) => changeUserEmail(db, { userId: people.admin, role: "admin" }, people.casey, email);
+
+  it("emails the old and the new address, whatever was saved for it, and no setting stops it", async () => {
+    await db.update(schema.notificationPreferences).set({ email: false }).where(eq(schema.notificationPreferences.userId, people.casey));
+    await change("casey-new@notify.example");
+    await drain();
+    expect(sent.map((message) => message.to).sort()).toEqual(["casey-new@notify.example", "casey@notify.example"]);
+    for (const message of sent) {
+      expect(message.text).toContain("changed from casey@notify.example to casey-new@notify.example");
+      expect(message.text).not.toContain("turn off");
+    }
+    expect(await notificationsOf("casey")).toHaveLength(1);
+    const { preferences } = await casey.send<NotificationPreferences>("GET", "/api/notifications/preferences");
+    expect(preferences.map((p) => p.type)).not.toContain("account_email_changed");
+    expect((await casey.call("PUT", "/api/notifications/preferences", { email: { account_email_changed: false } })).status).toBe(403);
+  });
+
+  it("sends each address its own email once when the first try fails or a job runs again", async () => {
+    const quiet = [vi.spyOn(console, "error"), vi.spyOn(console, "log")].map((spy) => spy.mockImplementation(() => {}));
+    try {
+      failSends = true;
+      await change("casey-new@notify.example");
+      await drain();
+      expect(sent).toEqual([]);
+      failSends = false;
+      await drain(() => new Date(Date.now() + 60 * 60_000));
+      expect(sent.map((message) => message.to).sort()).toEqual(["casey-new@notify.example", "casey@notify.example"]);
+      // The provider drops a repeat of a key it has sent.
+      expect(new Set(sent.map((message) => message.idempotencyKey)).size).toBe(2);
+      const [event] = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:user.email_changed"));
+      await registry.get(event.type)!(event, { db, env: cronEnv });
+      expect(await emailJobs()).toHaveLength(2);
+    } finally {
+      for (const spy of quiet) spy.mockRestore();
+    }
+  });
 });
 
 describe("SMS stub routing", () => {

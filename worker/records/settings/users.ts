@@ -128,7 +128,7 @@ export async function changeUserEmail(db: Db, actor: Actor, id: string, email: s
     await emitDomainEvent(tx, { name: "user.email_changed", entityId: id,
       data: { recipientIds: [id], title: "Account email changed",
         body: `Your account contact email changed from ${row.email} to ${email}. Your existing Google sign-in remains linked.`,
-        link: myProfileLink } });
+        link: myProfileLink, previousEmail: row.email } });
     return toUser(updated);
   });
 }

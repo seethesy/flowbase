@@ -24,13 +24,11 @@ const maintainsTheApp: Audience = (actor) => can(actor, "developer.read");
 export const notificationAudience: Record<NotificationType, Audience> = {
   account_email_changed: everyone,
   task_assigned: everyone,
-  task_claimed: everyone,
   task_due_soon: everyone,
   task_due: everyone,
   task_completed: everyone,
   staff_assigned: everyone,
   staff_unassigned: everyone,
-  availability_conflict: runsTheBusiness,
   lead_assigned: (actor) => sells(actor) && can(actor, "leads.read"),
   addendum_reminder: (actor) => sells(actor) && can(actor, "proposals.read"),
   payment_due: sellsAndSeesPayments,
@@ -39,9 +37,6 @@ export const notificationAudience: Record<NotificationType, Audience> = {
   approval_decided: everyone,
   inventory_conflict: (actor) => can(actor, "inventory.write"),
   production_alert: (actor) => mayViewAllProduction(actor) || actor.role === "kitchen_lead",
-  production_urgent: (actor) => mayViewAllProduction(actor) || actor.role === "kitchen_lead",
-  offline_reminder: everyone,
-  pickup_assigned: everyone,
   pickup_ready: everyone,
   announcement: everyone,
   collector_failure: maintainsTheApp,
@@ -51,7 +46,7 @@ export const mayBeTold = (actor: Actor, type: NotificationType) => notificationA
 
 // An event's own salesperson and Production Leads hear about its problems in the
 // app whatever their role is. Email and text still follow the audience.
-export const toldInAppAnyway: ReadonlySet<NotificationType> = new Set(["inventory_conflict", "production_alert", "production_urgent"]);
+export const toldInAppAnyway: ReadonlySet<NotificationType> = new Set(["inventory_conflict", "production_alert"]);
 
 // Runs `run` with the stored roles and permissions in force, and gives it a
 // check of a person's stored role against a type's audience.

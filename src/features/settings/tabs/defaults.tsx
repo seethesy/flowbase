@@ -138,7 +138,7 @@ export function DefaultsCard() {
             hint={<T id="settings.default-settings.production-escalation-hours-hint">Hours before an unaddressed production alert reaches the Sales Manager.</T>} /></SettingsFieldBox>
           <SettingsFieldBox id="balance-warning"><NumberField {...number("balanceWarningDays")}
             label={<T id="settings.default-settings.balance-warning-days">Balance warning days</T>}
-            hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises an urgent alert.</T>} /></SettingsFieldBox>
+            hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises a production alert.</T>} /></SettingsFieldBox>
           <SettingsFieldBox id="run-of-show-threshold"><NumberField {...number("runOfShowGuestThreshold")} min={1}
             label={<T id="settings.default-settings.run-of-show-guest-threshold">Run of show guest threshold</T>}
             hint={<T id="settings.default-settings.run-of-show-guest-threshold-hint">Events at or above this guest count get a run of show on the BEO.</T>} /></SettingsFieldBox>

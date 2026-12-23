@@ -7,9 +7,7 @@ import { id, text, timestamp } from "./schema-primitives";
 // worker/notifications/audience.ts says whose settings list it. Business
 // settings mark types as urgent; the SMS channel reads that flag.
 
-// Every type a stored notice or preference may carry. beo_changed and
-// proposal_approved are no longer sent or offered; a stored row may still hold
-// them.
+// Every type a stored notice may carry, the retired ones included.
 export const storedNotificationTypes = [
   "account_email_changed",
   "task_assigned",
@@ -38,8 +36,13 @@ export const storedNotificationTypes = [
   "pickup_ready",
   "proposal_approved",
 ] as const;
-type RetiredType = "beo_changed" | "proposal_approved";
-export const notificationTypes = storedNotificationTypes.filter((type): type is Exclude<typeof type, RetiredType> => type !== "beo_changed" && type !== "proposal_approved");
+// No longer sent or offered; a stored notice of one still shows in the bell and
+// opens its record.
+const retiredTypes = ["task_claimed", "production_urgent", "offline_reminder", "beo_changed", "availability_conflict", "pickup_assigned", "proposal_approved"] as const;
+type RetiredType = (typeof retiredTypes)[number];
+export const notificationTypes = storedNotificationTypes.filter(
+  (type): type is Exclude<typeof type, RetiredType> => !(retiredTypes as readonly string[]).includes(type),
+);
 export const notificationTypeSchema = z.enum(notificationTypes);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
@@ -60,7 +63,7 @@ export type NotificationTypeInfo = {
 export const notificationCatalog: Record<NotificationType, NotificationTypeInfo> = {
   account_email_changed: {
     label: "Account Email Changed",
-    description: "An Admin changed your account contact email.",
+    description: "Your account's email address changes; sent to the old and the new address.",
     event: "user.email_changed",
     section: null,
   },
@@ -68,12 +71,6 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     label: "Task Assigned",
     description: "A task is assigned to you, or reassigned from you to someone else.",
     event: "task.assigned",
-    section: "tasks",
-  },
-  task_claimed: {
-    label: "Task Claimed",
-    description: "Someone claims a task you oversee.",
-    event: "task.claimed",
     section: "tasks",
   },
   task_due_soon: {
@@ -136,18 +133,6 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     event: "production.alert_raised",
     section: "operations",
   },
-  production_urgent: {
-    label: "Urgent Production Alert",
-    description: "An urgent production issue needs attention.",
-    event: "production.urgent_raised",
-    section: "operations",
-  },
-  offline_reminder: {
-    label: "Open BEO Offline",
-    description: "Save your event's BEO on your device before you lose signal.",
-    event: "event.offline_reminder",
-    section: "operations",
-  },
   addendum_reminder: {
     label: "Unsigned Addendum",
     description: "An addendum has not been signed by the reminder date.",
@@ -179,25 +164,11 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     event: "collector.failed",
     section: "developer",
   },
-  availability_conflict: {
-    label: "Staff Unavailable for a Shift",
-    description: "Someone became unavailable during a shift they already hold.",
-    event: "staff.unavailable_for_shift",
-    section: "operations",
-  },
   announcement: {
     label: "Announcement",
     description: "An Admin posts an announcement to everyone in Messages.",
     event: "messages.announcement_posted",
     section: "messages",
-  },
-  // Marketing › Orders names you as the one picking an order up,
-  // and again when the order is ready for pickup.
-  pickup_assigned: {
-    label: "Order Pickup",
-    description: "You're named to pick up a Marketing order.",
-    event: "marketing.pickup_assigned",
-    section: "operations",
   },
   pickup_ready: {
     label: "Order Ready for Pickup",
