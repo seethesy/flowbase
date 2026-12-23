@@ -26,17 +26,20 @@ const screens = [
   "/beos", "/production", "/vendors", "/staff", "/staffing/my-schedule", "/staffing/schedule", "/staffing/payroll",
   "/marketing", "/kitchen/photos", "/documents", "/profile", "/tasks", "/tasks/all", "/tasks/templates", "/sops",
   "/settings", "/company-settings/staff", "/company-settings/lists", "/company-settings/events", "/company-settings/inventory",
-  "/company-settings/imports", "/company-settings/connections", "/company-settings/history",
+  "/company-settings/imports", "/company-settings/history", "/developer/analytics", "/developer/connections",
   // Users, Roles & permissions, Fields, Locations, Categories,
   // Imports and Archived are cards on the Staff, History and Lists,
   // Events, Inventory and Imports tabs.
-  // The Company, Staff and Connections sub-tabs, each its own
+  // The Company, Staff and Developer › Connections sub-tabs, each its own
   // page layout, and Time Tracking's Operational reports.
   "/company-settings/company", "/company-settings/company?tab=defaults", "/company-settings/company?tab=sms",
   "/company-settings/staff?tab=roles", "/company-settings/staff?tab=navigation",
-  "/company-settings/connections?tab=status", "/company-settings/connections?tab=collector",
-  "/company-settings/connections?tab=sms", "/company-settings/connections?tab=usage", "/sales/time-tracking?tab=operations",
+  "/developer/connections?tab=status", "/developer/connections?tab=collector",
+  "/developer/connections?tab=sms", "/developer/connections?tab=usage", "/sales/time-tracking?tab=operations",
 ];
+
+// The Software Engineer opens every screen, Developer's tabs too.
+test.use({ signInAs: "software_engineer" });
 
 async function editAndSave(page: Page, path: string) {
   await page.goto(`/#${path}`);

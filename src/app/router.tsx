@@ -98,6 +98,9 @@ const DocumentsOverview = lazy(() => import("../features/home/heading-overview")
 const CompanySettingsPage = lazy(() =>
   import("../features/settings/company-settings").then((module) => ({ default: module.CompanySettingsPage })),
 );
+const DeveloperPage = lazy(() =>
+  import("../features/settings/developer-page").then((module) => ({ default: module.DeveloperPage })),
+);
 const SettingsPage = lazy(() =>
   import("../features/settings/settings").then((module) => ({ default: module.SettingsPage })),
 );
@@ -363,10 +366,13 @@ export const getRouter = () =>
         // Company settings' tabs; with none named, the first the person may open.
         { path: "/company-settings", element: <CompanySettingsPage /> },
         { path: "/company-settings/:view", element: <CompanySettingsPage /> },
-        // These pages are Company settings › Connections' sub-tabs now.
-        { path: "/settings/collector", element: <Navigate replace to="/company-settings/connections?tab=collector" /> },
-        { path: "/settings/usage", element: <Navigate replace to="/company-settings/connections?tab=usage" /> },
-        { path: "/settings/operations", element: <Navigate replace to="/company-settings/connections?tab=status" /> },
+        // Developer's tabs, for a Software Engineer.
+        { path: "/developer", element: <DeveloperPage /> },
+        { path: "/developer/:view", element: <DeveloperPage /> },
+        // These pages are Developer › Connections' sub-tabs now.
+        { path: "/settings/collector", element: <Navigate replace to="/developer/connections?tab=collector" /> },
+        { path: "/settings/usage", element: <Navigate replace to="/developer/connections?tab=usage" /> },
+        { path: "/settings/operations", element: <Navigate replace to="/developer/connections?tab=status" /> },
         // The Admin's own tabs.
         { path: "/:group/p/:tab", element: <CustomTabPage /> },
         // Help & resources. No old address forwards any

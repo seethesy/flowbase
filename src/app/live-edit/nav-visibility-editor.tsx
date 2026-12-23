@@ -60,7 +60,8 @@ const sameHidden = (a: NavHidden, b: NavHidden) =>
   JSON.stringify(normalizeNavHidden(a)) === JSON.stringify(normalizeNavHidden(b));
 
 // The live-edit "Who sees this" button and popover beside a sidebar heading or
-// a tab (req. 3). Changes stay pending until the live-edit Save.
+// a tab (req. 3). Changes stay pending until the live-edit Save. Developer has
+// none: only a Software Engineer sees it.
 export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   const live = useLiveEdit();
   const { can } = usePermissions();
@@ -76,7 +77,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
-  if (!live.editing || live.previewRole || !can("users.manage")) return null;
+  if (group.fixed || !live.editing || live.previewRole || !can("users.manage")) return null;
   const name = tab ? `${group.name} › ${tab.name}` : group.name;
   return (
     <span className="nav-who-sees" ref={wrap}>

@@ -23,11 +23,11 @@ if (!url)
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
-const admin: Actor = {
+const engineer: Actor = {
   userId: "3f0b8d2c-7a41-4c69-8e1f-5d2a9b6c0e17",
-  role: "admin",
+  role: "software_engineer",
 };
-const app = createApp({ withDb, resolveActor: async () => admin });
+const app = createApp({ withDb, resolveActor: async () => engineer });
 const env = { ASSETS: { fetch }, INGEST_TOKEN_LEADS: "lead-token" };
 const postLead = (body: object, token = "lead-token") =>
   app.request(

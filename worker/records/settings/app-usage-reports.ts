@@ -20,7 +20,7 @@ import type { DbLike } from "../../db/client";
 import { leads, leadStatusHistory, usageDailyTotals, usageEvents, users } from "../../db/schema";
 import { usageCode, usageSecret, usageStatus } from "./app-usage";
 
-// App analytics reports, Admin only (the route checks). Every figure is a
+// App analytics reports, Software Engineer only (the route checks). Every figure is a
 // count, a median or a sum over many people's work: no answer names a person
 // or carries a person code or a session code, and a figure built from fewer
 // than USAGE_MIN_PEOPLE people is returned as "few_people". The aggregation

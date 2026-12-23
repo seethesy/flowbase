@@ -91,8 +91,8 @@ export const areas: readonly AreaDef[] = [
   { key: "recipes_menus", label: "Recipes and Menus", read: ["recipes.read"], write: ["recipes.write"] },
   { key: "documents", label: "Documents", read: ["attachments.read", "sops.read"], write: ["attachments.write", "sops.write"] },
   { key: "marketing_photos", label: "Marketing photos", read: ["marketing.read"], write: ["marketing.write"] },
-  { key: "reports", label: "Reports", read: ["reports.operations.read", "operations.read"], write: [] },
-  { key: "settings_users", label: "Settings and users", read: [], write: ["settings.manage", "users.manage", "jobs.manage", "ingest.manage"] },
+  { key: "reports", label: "Reports", read: ["reports.operations.read"], write: [] },
+  { key: "settings_users", label: "Settings and users", read: [], write: ["settings.manage", "users.manage"] },
   { key: "live_editing", label: "Live editing (wording and layout)", read: [], write: ["copy.edit", "layout.edit"] },
   // What used to be "full-time staff and up". Client, venue, vendor
   // and staff phones and emails (BEOs too), staff addresses, IDs and notes.

@@ -2,12 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../worker/app";
 import type { Actor, Role } from "../../shared/access";
-import { isAdminRole, roleSchema } from "../../shared/access";
+import { isSoftwareEngineer, roleSchema } from "../../shared/access";
 import type { RunWithDb } from "../../worker/hono";
 import { connectionSecrets, connectionStatuses, connectionsSchema, type ConnectionActivityInput } from "../../shared/connections";
 import { emailRunCounts, emailRunSummary } from "../../shared/collector";
 
-// Company settings › Connections.
+// Developer › Connections.
 const asDb = (mock: unknown) => mock as RunWithDb;
 const actor = (role: Role): Actor => ({ userId: "8d6f2a4e-5b1c-4e8a-9f3d-2c7b1a0e6d54", role, employmentType: "full_time" });
 const none: ConnectionActivityInput = { webhooks: {}, mailbox: null };
@@ -23,9 +23,9 @@ const secrets = {
 const mailbox = { at: "2026-12-05T14:00:00.000Z", ok: true, result: "Finished", counts: { read: 12, imported: 3, unrecognized: 2 } };
 
 describe("GET /api/admin/connections", () => {
-  it("shows an Admin seven services with no secret values", async () => {
+  it("shows a Software Engineer seven services with no secret values", async () => {
     const withDb = vi.fn().mockResolvedValue({ webhooks: {}, mailbox });
-    const app = createApp({ withDb: asDb(withDb), resolveActor: async () => actor("admin") });
+    const app = createApp({ withDb: asDb(withDb), resolveActor: async () => actor("software_engineer") });
     const response = await app.request("/api/admin/connections", {}, { ASSETS: { fetch }, ...secrets });
     expect(response.status).toBe(200);
     const text = await response.text();
@@ -40,7 +40,7 @@ describe("GET /api/admin/connections", () => {
     expect(body.find((connection) => connection.service === "lead-mailbox")?.last).toEqual(mailbox);
   });
 
-  it.each(roleSchema.options.filter((role) => !isAdminRole(role)))("refuses the %s role", async (role) => {
+  it.each(roleSchema.options.filter((role) => !isSoftwareEngineer(role)))("refuses the %s role", async (role) => {
     const withDb = vi.fn();
     const app = createApp({ withDb: asDb(withDb), resolveActor: async () => actor(role) });
     const response = await app.request("/api/admin/connections", {}, { ASSETS: { fetch }, ...secrets });

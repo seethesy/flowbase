@@ -79,9 +79,13 @@ test("hiding a dashboard card for a role hides it on their dashboard", async ({ 
 databaseTest("a Sales Manager's Company settings is Templates alone", async ({ page }) => {
   await mockBrowserAuth(page, { userId: salesManager.id });
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of [rolesTab, "/#/company-settings/connections?tab=usage", "/#/settings/collector"]) {
+  for (const [path, message] of [
+    [rolesTab, "You don't have access to this part of Company settings."],
+    ["/#/company-settings/connections?tab=usage", "You don't have access to Developer."],
+    ["/#/settings/collector", "You don't have access to Developer."],
+  ]) {
     await page.goto(path);
-    await expect(page.getByTestId("no-access")).toContainText("You don't have access to this part of Company settings.");
+    await expect(page.getByTestId("no-access")).toContainText(message);
     for (const name of ["Roles", "Areas", "Navigation", "Collector health", "Usage", "Limits"])
       await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
   }

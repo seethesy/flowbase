@@ -8,7 +8,7 @@ import { backupRuns, jobs, notifications, systemHealth, users } from "../../db/s
 import { enqueueJob } from "../../jobs/queue";
 import { deliver } from "../../notifications/fanout";
 import { storageBytes } from "./usage";
-import { companySettingsLink } from "../../../shared/settings-tabs";
+import { developerLink } from "../../../shared/settings-tabs";
 import { APP_VERSION } from "../../../shared/version";
 import { backupMissed, jobsHealth, type SystemStatus } from "../../../shared/system-health";
 
@@ -61,7 +61,7 @@ export async function scanSystemHealth(db: Db, now = new Date()) {
         idempotencyKey: `system-health:${key}:${crypto.randomUUID()}` });
       if (event) {
         await deliver(tx, event, "system_health", admins.map(({ id }) => ({
-          userId: id, title: problem.title, body: problem.body, link: companySettingsLink("connections"),
+          userId: id, title: problem.title, body: problem.body, link: developerLink("connections"),
         })));
         await tx.update(jobs).set({ status: "succeeded", completedAt: now }).where(eq(jobs.id, event.id));
       }

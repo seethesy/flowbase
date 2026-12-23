@@ -80,8 +80,6 @@ const kitchen = [
 const adminOnly = [
   "users.manage",
   "settings.manage",
-  "jobs.manage",
-  "ingest.manage",
   "inventory.sections",
   "leads.assign",
   "rentals.approve",
@@ -94,9 +92,6 @@ const adminOnly = [
   // Company settings › Imports: every spreadsheet importer. Outside the Roles &
   // permissions areas, so the matrix can't grant it to another role.
   "imports.run",
-  // Company settings › Connections: outside services' status. Outside the
-  // Roles & permissions areas too: Admin only.
-  "connections.read",
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
@@ -104,7 +99,9 @@ const adminOnly = [
 // The Software Engineer's alone, Admin's too left out. Outside the Roles &
 // permissions areas, so the matrix can't grant them to another role.
 export const engineerOnly = [
-  // The Developer page.
+  // Developer › Connections and the data behind it (/api/admin): outside
+  // services, system status, background jobs, collector health, the SMS outbox
+  // and usage.
   "developer.read",
   // App analytics: the usage reports and the collection switch.
   "usage.analytics",
@@ -148,7 +145,6 @@ export const actions = [
     "tasks.completed.read",
     // Role home and read-only operational summaries.
     "home.kitchen",
-    "operations.read",
     "reports.operations.read",
     "rentals.apply_directly",
     // Master inventory changes: staff with this action submit rental
@@ -187,7 +183,6 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "tasks.delegate",
       "tasks.triage",
       "tasks.templates",
-      "operations.read",
       "reports.operations.read",
     ]),
   },

@@ -9,7 +9,7 @@ import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { choose } from "../dropdown";
 
 // Company settings: a sidebar heading with one page per tab.
-const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics"];
+const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"];
 const tabRow = (page: Page) => page.getByRole("navigation", { name: "Company settings pages" });
 const tab = (page: Page, name: string) => tabRow(page).getByRole("link", { name, exact: true });
 

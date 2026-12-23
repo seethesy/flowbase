@@ -3,8 +3,8 @@ import { roleKeySchema } from "./access";
 import { usageStatusSchema, type UsageStep } from "./app-usage";
 import { localDate } from "./schema-primitives";
 
-// The App analytics reports (GET /api/app-usage/report, Admin only). They
-// describe the work, never the people: no answer carries a person, a person
+// The App analytics reports (GET /api/app-usage/report, Software Engineer
+// only). They describe the work, never the people: no answer carries a person, a person
 // code or a session, and a figure built from fewer than USAGE_MIN_PEOPLE
 // people is replaced by "few_people".
 

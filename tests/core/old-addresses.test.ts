@@ -12,13 +12,13 @@ describe("removed old addresses", () => {
     expect(router).not.toMatch(/\bLegacyRoute\b/);
     // Two old Marketing addresses: Marketing's Movies and Other Events open its
     // Events tab. Three old Settings addresses: the former Collector health, Usage
-    // and Operations pages open their Company settings › Connections sub-tab.
+    // and Operations pages open their Developer › Connections sub-tab.
     expect([...router.matchAll(/<Navigate\b[^>]*to="([^"]+)"/g)].map((match) => match[1])).toEqual([
       "/marketing/events",
       "/marketing/events",
-      "/company-settings/connections?tab=collector",
-      "/company-settings/connections?tab=usage",
-      "/company-settings/connections?tab=status",
+      "/developer/connections?tab=collector",
+      "/developer/connections?tab=usage",
+      "/developer/connections?tab=status",
     ]);
     expect(router.match(/<Navigate\b/g)).toHaveLength(5);
     for (const path of removedAddresses)

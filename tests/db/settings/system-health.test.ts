@@ -38,7 +38,7 @@ it("notifies active Admins once, including concurrent scans and more failures of
   for (let i = 0; i < 3; i++) { await failJob(); await scanSystemHealth(db, now); }
   const rows = await notices();
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({ userId: adminId, link: "/company-settings/connections", body: "The service could not be reached." });
+  expect(rows[0]).toMatchObject({ userId: adminId, link: "/developer/connections", body: "The service could not be reached." });
   expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "notification.email"))).toHaveLength(1);
 });
 it("keeps in-app alerts when Admin email is off", async () => {
@@ -92,9 +92,9 @@ it("a fifth failed attempt raises the alert in the same cron scan", async () => 
   await scanSystemHealth(db, now);
   expect((await notices())[0]).toMatchObject({ title: "Background job failed: example.fifth", body: "Service unavailable" });
 });
-it("the Admin status API refreshes its timestamp and reports missing email and stale jobs", async () => {
+it("the status API refreshes its timestamp and reports missing email and stale jobs", async () => {
   const { createApp } = await import("../../../worker/app");
-  const app = createApp({ withDb: (_env, run) => run(db), resolveActor: async () => ({ userId: adminId, role: "admin" }) });
+  const app = createApp({ withDb: (_env, run) => run(db), resolveActor: async () => ({ userId: adminId, role: "software_engineer" }) });
   const response = await app.request("/api/admin/system-status", {}, { ASSETS: { fetch } });
   expect(response.status).toBe(200);
   const status = await response.json() as { checkedAt: string; jobs: { status: string }; email: { configured: boolean } };

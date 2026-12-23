@@ -8,7 +8,7 @@ import {
   setNavHidden,
   type NavHidden,
 } from "../../shared/nav-visibility";
-import { breadcrumbTrail, firstVisiblePage, navigationGroups, visibleGroups } from "../../src/app/navigation";
+import { breadcrumbTrail, developerGroup, firstVisiblePage, navigationGroups, visibleGroups } from "../../src/app/navigation";
 import { defaultMatrix, setPolicyMatrix, type Matrix } from "../../shared/role-permissions";
 import { headingBlocked, tabBlocked, withCell } from "../../src/app/live-edit/nav-visibility-editor";
 import manifest from "../../shared/generated/live-edit-keys.json";
@@ -49,8 +49,10 @@ describe("navigation by role", () => {
     expect(tabBlocked(group("sales"), tab("sales", "leads"), "admin")).toBeNull();
     expect(headingBlocked(group("sales"), "part_time_staff")).toBeNull();
     // A tab that is a Software Engineer's alone isn't Admin's to show.
-    expect(tabBlocked(group("company-settings"), tab("company-settings", "app-analytics"), "admin")).toBe("This role can't open it");
-    expect(tabBlocked(group("company-settings"), tab("company-settings", "app-analytics"), "software_engineer")).toBeNull();
+    for (const own of developerGroup.tabs) {
+      expect(tabBlocked(developerGroup, own, "admin"), own.name).toBe("This role can't open it");
+      expect(tabBlocked(developerGroup, own, "software_engineer"), own.name).toBeNull();
+    }
   });
 
   it("hides a page without a tab by its own key", () => {

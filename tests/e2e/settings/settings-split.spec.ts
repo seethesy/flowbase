@@ -42,34 +42,3 @@ test("Time Tracking has two sub-tabs and no collector, SMS or usage card", async
     await cancelEditing(page);
   }
 });
-
-// An Admin finds Collector, SMS outbox and Usage under
-// Connections; the old addresses open the matching section.
-test("old Collector, Usage and Operations addresses open their Connections sub-tab", async ({ page }) => {
-  for (const [path, tab, heading] of [
-    ["/settings/collector", "collector", "Collector sites"],
-    ["/settings/usage", "usage", "Current usage"],
-    ["/settings/operations", "status", "Failed ingest receipts"],
-  ]) {
-    await page.goto(`/#${path}`);
-    await expect(page).toHaveURL(new RegExp(`#/company-settings/connections\\?tab=${tab}$`));
-    await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
-  }
-  await page.getByRole("tablist", { name: "Sections" }).getByRole("tab", { name: "SMS outbox" }).click();
-  await expect(page.getByRole("heading", { name: "SMS outbox", exact: true })).toBeVisible();
-  await expect(page.getByText("No messages yet.")).toBeVisible();
-});
-
-test("each Connections sub-tab fits at 1280×800 with the editor open", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  for (const tab of ["integrations", "status", "collector", "sms", "usage"]) {
-    await page.goto(`/#/company-settings/connections?tab=${tab}`);
-    const panel = page.locator("#sub-panel");
-    await expect(panel.locator("section.panel").first()).toBeVisible();
-    await startEditing(page);
-    for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
-    await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));
-    await cancelEditing(page);
-  }
-});

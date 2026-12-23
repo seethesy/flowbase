@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
 import { adminRoles } from "../../../shared/access";
+import { developerLink } from "../../../shared/settings-tabs";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, notifications, proposalVersions, settings, smsOutbox, usageCounters, users } from "../../db/schema";
 import { enqueueJob } from "../../jobs/queue";
@@ -229,7 +230,7 @@ export async function refreshUsage(db: Db, now = new Date(), options: UsageOptio
       const [alert] = await db.insert(notifications).values({ userId: admin.id,
         type: "production_alert", title: `${row.label} reached ${threshold}%`,
         body: `${row.value.toLocaleString()} of ${row.limit.toLocaleString()} used in ${row.period}.`,
-        link: "/settings/usage", sourceKey })
+        link: developerLink("connections", "usage"), sourceKey })
         .onConflictDoNothing({ target: [notifications.sourceKey, notifications.userId] })
         .returning({ id: notifications.id });
       if (alert) await enqueueJob(db, { type: "notification.email",

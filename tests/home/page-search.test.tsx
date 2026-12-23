@@ -32,7 +32,10 @@ describe("finding a page by its name", () => {
     expect(find("past events")).toEqual(["Past Events · Sales"]);
     expect(find("clients")).toEqual(["Clients · Sales"]);
     expect(find("venues")).toEqual(["Venues · Sales"]);
-    expect(find("connections")).toEqual(["Connections · Company settings"]);
+    expect(find("imports")).toEqual(["Imports · Company settings"]);
+    // Developer's pages, only for who opens them.
+    expect(find("connections")).toEqual([]);
+    expect(find("connections", actor("software_engineer"))).toEqual(["Connections · Developer"]);
     expect(find("help")).toEqual(["Help & resources · Workspace"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);
   });

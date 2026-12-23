@@ -26,7 +26,9 @@ it("deduplicates login alerts until the site recovers", async () => {
     startedAt: at, finishedAt: at, leadsFound: 0, status: "needs_login", message: "Expired session" });
   await scanCollectorHealth(db, at);
   await scanCollectorHealth(db, at);
-  expect(await db.select().from(schema.jobs)).toHaveLength(1);
+  const alerts = await db.select().from(schema.jobs);
+  expect(alerts).toHaveLength(1);
+  expect(JSON.stringify(alerts[0].payload)).toContain('"/developer/connections?tab=collector"');
   const next = new Date("2026-11-03T16:00:00Z");
   await db.insert(schema.collectorRuns).values({ runId: crypto.randomUUID(), site: "bark",
     startedAt: next, finishedAt: next, leadsFound: 1, status: "ok" });

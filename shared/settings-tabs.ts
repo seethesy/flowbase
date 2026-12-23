@@ -42,11 +42,28 @@ export const mySettingsLink = "/settings";
 // sub-tabs' (?tab=) don't depend on its address.
 export const COMPANY_SETTINGS_PATH = "/company-settings";
 export const companySettingsViews = [
-  "company", "staff", "lists", "events", "inventory", "imports", "templates", "connections", "history", "navigation", "analytics",
+  "company", "staff", "lists", "events", "inventory", "imports", "templates", "history", "navigation",
 ] as const;
 export type CompanySettingsView = (typeof companySettingsViews)[number];
 export const companySettingsLink = (view: CompanySettingsView, tab?: string) =>
   `${COMPANY_SETTINGS_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
+
+// Developer: the pages only a Software Engineer opens, the last sidebar heading
+// with one tab per view, in the order its tabs show. As under Company settings,
+// a view's page keys (settings.<view>) and sub-tabs don't depend on its address.
+export const DEVELOPER_PATH = "/developer";
+export const developerViews = ["analytics", "connections"] as const;
+export type DeveloperView = (typeof developerViews)[number];
+export const developerLink = (view: DeveloperView, tab?: string) =>
+  `${DEVELOPER_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
+
+// Where a Company settings address (/company-settings/<view>, with its sub-tab
+// and other parameters) opens when Developer holds that view, or null when it
+// doesn't.
+export function developerAddress(view: string | undefined, search = ""): string | null {
+  const moved = developerViews.find((each) => each === view);
+  return moved ? `${developerLink(moved)}${search}` : null;
+}
 
 // The Company settings view of one of Records' former cards, Lists by default.
 const recordsView = (card: string | null) =>
@@ -59,8 +76,9 @@ export const settingsCardLink = (card: string) =>
 // is now, or null for the Settings page's own address. Company and personal
 // settings were tabs of one page: ?view=notifications (and the older
 // ?view=company&tab=notifications) is the person's own settings, ?view=records
-// the tab holding `card`, and any other parameter goes along. A link that
-// names the Drink packages card opens it in Kitchen.
+// the tab holding `card`, a Developer view its tab there, and any other
+// parameter goes along. A link that names the Drink packages card opens it in
+// Kitchen.
 export function settingsAddress(search: string): string | null {
   const params = new URLSearchParams(search);
   const requested = params.get("view");
@@ -74,7 +92,7 @@ export function settingsAddress(search: string): string | null {
     params.delete("card");
   } else {
     const view = companySettingsViews.find((each) => each === requested);
-    if (view) path = companySettingsLink(view);
+    path = view ? companySettingsLink(view) : (developerAddress(requested) ?? path);
   }
   const rest = params.toString();
   return rest ? `${path}?${rest}` : path;

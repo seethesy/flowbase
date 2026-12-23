@@ -212,11 +212,33 @@ describe("giving and taking the role", () => {
 });
 
 describe("the role's permissions", () => {
-  it("answers App analytics for a Software Engineer and for nobody else", async () => {
-    for (const role of roles) {
-      const response = await signedInAs({ userId: people.engineer, role }).call("GET", "/api/app-usage/report");
-      if (role === "software_engineer") expect(response.status, await response.clone().text()).toBe(200);
-      else expect(response.status, role).toBe(403);
+  it("answers what Developer's pages read for a Software Engineer and for nobody else", async () => {
+    const reads = ["/api/app-usage/report", "/api/admin/system-status", "/api/admin/connections", "/api/admin/sms-outbox",
+      "/api/admin/usage", "/api/admin/collector-health", "/api/admin/backup-runs", "/api/admin/jobs", "/api/admin/ingest-receipts"];
+    for (const role of roles)
+      for (const path of reads) {
+        const response = await signedInAs({ userId: people.engineer, role }).call("GET", path);
+        if (role === "software_engineer") expect(response.status, `${path}: ${await response.clone().text()}`).toBe(200);
+        else expect(response.status, `${role} ${path}`).toBe(403);
+      }
+  });
+
+  it("lets only a Software Engineer change what Developer's pages change", async () => {
+    const limits = { noLeadsGapHours: 24, failureThreshold: 2 };
+    for (const who of ["admin", "tech"] as const) {
+      expect((await as(who).call("PUT", "/api/admin/collector-health/bark", limits)).status, who).toBe(403);
+      expect((await as(who).call("PUT", "/api/app-usage/collection", { enabled: false })).status, who).toBe(403);
+    }
+    expect((await as("engineer").call("PUT", "/api/admin/collector-health/bark", limits)).status).toBe(200);
+    await db.delete(schema.collectorSites);
+  });
+
+  it("no role's sidebar list holds Developer's keys", async () => {
+    const { hidden } = await as("engineer").send<{ hidden: Record<string, string[]> }>("GET", "/api/permissions/navigation");
+    for (const key of ["developer", "developer.connections", "company-settings.connections"]) {
+      const refused = await as("engineer").call("PUT", "/api/permissions/navigation", { hidden: { ...hidden, staff: [key] } });
+      expect(refused.status, key).toBe(400);
+      expect((await refusal(refused)).message).toBe(`There is no heading or tab "${key}".`);
     }
   });
 

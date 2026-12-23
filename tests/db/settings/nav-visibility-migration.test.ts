@@ -252,3 +252,36 @@ it("adds no arrangement where none was saved", async () => {
     (client) => client`select 1 from ui_layout where page_key = 'app.navigation'`);
   expect(read).toHaveLength(0);
 }, 30_000);
+
+// Connections and App analytics left Company settings for Developer, which no
+// role's list and no arrangement names. A layout saved for either page stays.
+it("takes Connections and App analytics off every list and out of the arrangement", async () => {
+  const analytics = { version: 8, blocks: [{ kind: "text", id: "how-to-read", text: "Synthetic note" }] };
+  const { hidden, read } = await upgradeFrom("_flow_1016_developer_tabs", async (client) => {
+    await client.unsafe(`insert into ui_layout (page_key, layout) values
+      ('app.navigation', ${json({ version: 1, groups: [
+        { id: "company-settings", tabs: [{ id: "history" }, { id: "connections", icon: "star" }, { id: "company" }, { id: "app-analytics" },
+          // Tabs of the Admin's own that only share the names.
+          { id: "connections-list", custom: true, name: "Connections list" }] },
+        { id: "team-tools", custom: true, name: "Team tools", tabs: [{ id: "connections", from: "company-settings" }, { id: "tasks", from: "dashboard" }] },
+        { id: "upkeep", custom: true, name: "Upkeep", tabs: [{ id: "app-analytics", from: "company-settings" }] },
+      ] })}),
+      ('settings.analytics', ${json(analytics)})
+      on conflict (page_key) do update set layout = excluded.layout`);
+    await client`insert into role_nav_hidden (role, hidden) values
+      ('admin', '["company-settings.app-analytics", "company-settings.connections", "marketing.seo"]'::jsonb),
+      ('technical', '["company-settings"]'::jsonb),
+      ('software_engineer', '["company-settings.connections"]'::jsonb)
+      on conflict (role) do update set hidden = excluded.hidden`;
+  }, async (client) => Object.fromEntries((await client<{ page_key: string; layout: unknown }[]>`
+    select page_key, layout from ui_layout where page_key in ('app.navigation', 'settings.analytics')`).map((row) => [row.page_key, row.layout])));
+  expect(hidden.admin).toEqual(["marketing.seo"]);
+  expect(hidden.technical).toEqual(["company-settings"]);
+  expect(hidden.software_engineer).toEqual([]);
+  expect(read!["app.navigation"]).toEqual({ version: 1, groups: [
+    { id: "company-settings", tabs: [{ id: "history" }, { id: "company" }, { id: "connections-list", custom: true, name: "Connections list" }] },
+    // A heading left with no tab goes: one needs a tab.
+    { id: "team-tools", custom: true, name: "Team tools", tabs: [{ id: "tasks", from: "dashboard" }] },
+  ] });
+  expect(read!["settings.analytics"]).toEqual(analytics);
+}, 30_000);

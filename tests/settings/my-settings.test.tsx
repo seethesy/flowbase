@@ -7,7 +7,7 @@ import { can as roleCan, type Action } from "../../shared/policy";
 import { googleConnectResultPath, googleConnectResults } from "../../shared/google-calendar";
 
 // Settings is each person's own settings, with no tabs; Company settings is one
-// page per tab, opened by the people who see that tab.
+// page per tab, opened by the people who see that tab, and Developer likewise.
 let role: Role = "admin";
 vi.mock("../../src/app/permissions", () => ({
   usePermissions: () => {
@@ -33,6 +33,7 @@ vi.mock("../../src/features/settings/tabs/connections", () => ({ ConnectionsTab:
 vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App analytics") }));
 const { SettingsPage } = await import("../../src/features/settings/settings");
 const { CompanySettingsPage } = await import("../../src/features/settings/company-settings");
+const { DeveloperPage } = await import("../../src/features/settings/developer-page");
 
 function Address() {
   const location = useLocation();
@@ -45,6 +46,8 @@ const open = (path: string, as: Role) => {
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/company-settings" element={<CompanySettingsPage />} />
       <Route path="/company-settings/:view" element={<CompanySettingsPage />} />
+      <Route path="/developer" element={<DeveloperPage />} />
+      <Route path="/developer/:view" element={<DeveloperPage />} />
     </Routes>
     <Address />
   </MemoryRouter>);
@@ -78,9 +81,8 @@ describe("Company settings", () => {
     ["/settings?view=templates", "/company-settings/templates", "Templates page"],
     ["/settings?view=events&tab=automatic-tasks", "/company-settings/events?tab=automatic-tasks", "Events page"],
     ["/settings?view=records&card=locations", "/company-settings/inventory", "Inventory page"],
-    ["/settings?view=analytics", "/company-settings/analytics", "App analytics page"],
   ])("the old address %s opens %s", (from, to, page) => {
-    open(from, "software_engineer");
+    open(from, "admin");
     expect(address()).toBe(to);
     expect(screen.getByText(page)).toBeTruthy();
   });
@@ -103,5 +105,38 @@ describe("Company settings", () => {
     open("/company-settings/staff", "sales_manager");
     expect(screen.getByText("You don't have access to this part of Company settings.")).toBeTruthy();
     expect(screen.queryByText("Staff page")).toBeNull();
+  });
+});
+
+describe("Developer", () => {
+  const old = [
+    ["/company-settings/connections", "/developer/connections", "Connections page"],
+    ["/company-settings/connections?tab=status", "/developer/connections?tab=status", "Connections page"],
+    ["/settings?view=connections&tab=usage", "/developer/connections?tab=usage", "Connections page"],
+    ["/company-settings/analytics", "/developer/analytics", "App analytics page"],
+    ["/settings?view=analytics", "/developer/analytics", "App analytics page"],
+  ] as const;
+
+  it.each(old)("the old address %s opens %s for a Software Engineer", (from, to, page) => {
+    open(from, "software_engineer");
+    expect(address()).toBe(to);
+    expect(screen.getByText(page)).toBeTruthy();
+  });
+
+  it.each(old)("the old address %s shows an Admin no access", (from, to, page) => {
+    open(from, "admin");
+    expect(address()).toBe(to);
+    expect(screen.getByText("You don't have access to Developer.")).toBeTruthy();
+    expect(screen.queryByText(page)).toBeNull();
+  });
+
+  it("opens its first tab when the address names none, and shows anyone else no access", () => {
+    const { unmount } = open("/developer", "software_engineer");
+    expect(address()).toBe("/developer/analytics");
+    unmount();
+    open("/developer/nothing-here", "software_engineer").unmount();
+    open("/developer", "technical");
+    expect(address()).toBe("/developer");
+    expect(screen.getByText("You don't have access to Developer.")).toBeTruthy();
   });
 });

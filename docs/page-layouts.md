@@ -1156,7 +1156,8 @@ Each page grid registers its `PageTools` (nested grids too).
   except the ones marked `untabbed`: pages of a heading with no tab (Sales'
   Contracts, Pricing and others). Those keep their address, breadcrumb and
   "Who sees" key, are found by search, and get a tab only where the document
-  names them.
+  names them. Developer (`developerGroup`, `fixed`) is outside the document:
+  `arrangedGroups` puts it last, for a Software Engineer.
 - **Company settings › Navigation** (Admin, `layout.edit`) arranges it, out
   of the editor: a tree of headings and tabs dragged or arrowed into order, a
   name field per row (blank goes back to the default; a built-in's name is its

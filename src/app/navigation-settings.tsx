@@ -33,7 +33,7 @@ import { COPY_QUERY_KEY, copyApi, useLiveEdit } from "./copy";
 import { saveNavLayout } from "./live-edit/nav-editor";
 import { headingBlocked, keyOf, saveNavHidden, tabBlocked, withCell } from "./live-edit/nav-visibility-editor";
 import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
-import { navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
+import { developerGroup, navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
 
 // Company settings › Navigation, where an Admin arranges the sidebar (it
@@ -696,7 +696,7 @@ export function NavigationSettings() {
             label="New heading"
             onAdd={(name) => {
               setAdding(null);
-              const id = navSlug(name, [...groups.map((group) => group.id), ...navigationGroups.map((group) => group.copyId)]);
+              const id = navSlug(name, [...groups.map((group) => group.id), ...[...navigationGroups, developerGroup].map((group) => group.copyId)]);
               setGroups([...groups, { id, name, custom: true, removed: null, tabs: [{ id: "overview", name: "Overview", custom: true, removed: null }] }]);
               setMessage(`${name} is added with one blank tab.`);
             }}

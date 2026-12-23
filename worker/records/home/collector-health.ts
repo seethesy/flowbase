@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { adminRoles } from "../../../shared/access";
+import { developerLink } from "../../../shared/settings-tabs";
 import type { Db, DbLike } from "../../db/client";
 import { collectorRuns, collectorSites, users } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -87,7 +88,7 @@ export async function scanCollectorHealth(db: Db, now = new Date()) {
         data: { recipientIds: admins.map((admin) => admin.id),
           title: `Collector ${site.site}: ${reason.replaceAll("_", " ")}`,
           body: `Check collector health and re-login instructions for ${site.site}.`,
-          link: "/settings/collector" },
+          link: developerLink("connections", "collector") },
         idempotencyKey: `collector:${site.id}:${reason}:${now.toISOString()}` });
     });
   }

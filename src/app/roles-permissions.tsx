@@ -373,7 +373,7 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
             </tr>
           </thead>
           <tbody>
-            {arrangedGroups().flatMap((group) => [
+            {arrangedGroups().filter((group) => !group.fixed).flatMap((group) => [
               <tr key={group.copyId} className="perm-nav-heading">
                 <th scope="row">{group.name}</th>
                 {activeRoleKeys().map((role) => (

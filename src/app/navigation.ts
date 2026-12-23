@@ -5,7 +5,7 @@ import { adminAlwaysSees, navHidden, navHides, navShowingAll, navTabKey, onNavHi
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, untabbedPages, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
 import { canSeePayments, editsSchedule, keepsTemplates } from "../../shared/visibility";
-import { companySettingsLink } from "../../shared/settings-tabs";
+import { companySettingsLink, developerLink } from "../../shared/settings-tabs";
 
 // The app's navigation map. The sidebar headings, the tabs at the top
 // of each heading's pages and the header breadcrumb all read it, so a
@@ -49,6 +49,9 @@ export type NavGroup = {
   custom?: boolean;
   removed?: NavRemoval;
   icon?: NavIconName;
+  // Outside the Admin's arrangement (developerGroup): always last, never moved,
+  // renamed, hidden or shown from Company settings › Navigation.
+  fixed?: true;
 };
 // Everything under a heading: its tabs, then its pages without one.
 export const groupPlaces = (group: NavGroup): NavTab[] => [...group.tabs, ...(group.pages ?? [])];
@@ -250,17 +253,30 @@ export const navigationGroups: NavGroup[] = [
       // Structured proposal and BEO templates (Admin); email templates, for
       // everyone who keeps them (personal ones beside the company's).
       { copyId: "templates", name: "Templates", to: companySettingsLink("templates"), visible: keepsTemplates },
-      // Outside services' status and setup steps.
-      { copyId: "connections", name: "Connections", to: companySettingsLink("connections"), visible: "connections.read" },
       { copyId: "history", name: "History", to: companySettingsLink("history"), visible: "settings.manage" },
       // Whoever may arrange the sidebar.
       { copyId: "navigation", name: "Navigation", to: companySettingsLink("navigation"),
         visible: (actor) => can(actor, "layout.edit") && can(actor, "copy.edit") },
-      // Counts and timings of how the app is used.
-      { copyId: "app-analytics", name: "App analytics", to: companySettingsLink("analytics"), visible: "usage.analytics" },
     ],
   },
 ];
+
+// Developer: what only whoever maintains the app needs (the Software Engineer).
+// Not one of the headings above, which the Admin arranges and shows by role, so
+// Company settings › Navigation and its saved lists never hold it. A new tab
+// goes in this order: Roles & access, App analytics, Connections, Imports,
+// Navigation, Feedback.
+export const developerGroup: NavGroup = {
+  copyId: "developer",
+  name: "Developer",
+  fixed: true,
+  tabs: [
+    // Counts and timings of how the app is used.
+    { copyId: "app-analytics", name: "App analytics", to: developerLink("analytics"), visible: "usage.analytics" },
+    // Outside services' status and setup steps.
+    { copyId: "connections", name: "Connections", to: developerLink("connections"), visible: "developer.read" },
+  ],
+};
 
 // ---- The Admin's arrangement --------------------------------------------
 // The saved document (loaded with the permissions matrix, src/app/auth.tsx) and,
@@ -314,9 +330,10 @@ export const currentNavLayout = () => (previewNavLayout !== undefined ? previewN
 
 // The headings and tabs in force: the code's, in the Admin's order, with the
 // Admin's own headings and tabs; removed ones only when `removed` is asked for.
+// Developer comes after them all.
 export function arrangedGroups(removed = false): NavGroup[] {
   const merged = mergeNav(navigationGroups, currentNavLayout());
-  return merged.flatMap((group): NavGroup[] => {
+  const arranged = merged.flatMap((group): NavGroup[] => {
     if (group.removed && !removed) return [];
     const code = navigationGroups.find((each) => each.copyId === group.id);
     const tabs = group.tabs.flatMap((tab): NavTab[] => {
@@ -344,6 +361,7 @@ export function arrangedGroups(removed = false): NavGroup[] {
       ...(group.icon ? { icon: group.icon } : {}),
     }];
   });
+  return [...arranged, developerGroup];
 }
 
 // Pages outside the headings: the bottom of the sidebar and the profile link.
@@ -489,6 +507,10 @@ export const visibleGroups = (actor: Actor | null) =>
   arrangedGroups()
     .map((group) => ({ ...group, tabs: visibleTabs(group, actor) }))
     .filter((group) => group.tabs.some((tab) => !tab.opener));
+
+// The headings whose pages a button or a help guide can point at: every one,
+// with Developer only for a person who opens it (`developer`).
+export const linkableGroups = (developer: boolean) => arrangedGroups().filter((group) => developer || !group.fixed);
 
 // The first page a role may open: its landing page when the Dashboard's
 // Overview is hidden from it.
