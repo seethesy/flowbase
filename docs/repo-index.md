@@ -60,12 +60,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### leads
 
-- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
+- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-selection, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
 - `worker/routes/leads/`: ingest, leads
 - `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads, shared-details
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (15), `tests/db/leads/` (10), `tests/e2e/leads/` (20)
+- Tests: `tests/leads/` (16), `tests/db/leads/` (10), `tests/e2e/leads/` (20)
 
 ### sales
 

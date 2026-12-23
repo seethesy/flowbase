@@ -10,6 +10,7 @@ import { createLead } from "../../../worker/records/leads/leads";
 import { invalidatePolicy, loadMatrix } from "../../../worker/records/settings/permissions";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
+import type { HistoryEntry } from "../../../shared/audit";
 import type { FlowEvent } from "../../../shared/core-records";
 import { leadSchema, type Lead, type LeadDashboard, type LeadIntake } from "../../../shared/leads";
 import type { HomeDashboard } from "../../../shared/home-dashboard";
@@ -216,6 +217,52 @@ describe("the API carries the list", () => {
     expect(await leadColumnOf(other)).toBeNull();
     // A body naming nobody to assign is refused.
     expect((await admin.call("POST", `/api/leads/${lead}/assign`, {})).status).toBe(400);
+  });
+
+  it("adds one person to several leads and takes them off, leaving each lead's others as they are", async () => {
+    const leads = [await newLead([people.jamie]), await newLead([people.jenna, people.marco]), await newLead()];
+    await db.delete(jobs);
+    const change = (body: Record<string, unknown>) => admin.send<Lead[]>("POST", "/api/leads/assign", { leadIds: leads, ...body });
+    const saved = await change({ addSalespersonId: people.jenna });
+    expect(leadSchema.array().safeParse(saved).success).toBe(true);
+    expect(saved.map((lead) => lead.id).sort()).toEqual([...leads].sort());
+    expect(await Promise.all(leads.map(leadListOf))).toEqual([[people.jamie, people.jenna], [people.jenna, people.marco], [people.jenna]]);
+    // Only the leads they are new on tell them.
+    expect((await assignedJobs()).map((job) => job.assignedSalespersonId)).toEqual([people.jenna, people.jenna]);
+    // Adding them again changes nothing.
+    await change({ addSalespersonId: people.jenna });
+    expect(await assignedJobs()).toHaveLength(2);
+
+    await change({ removeSalespersonId: people.jenna });
+    expect(await Promise.all(leads.map(leadListOf))).toEqual([[people.jamie], [people.marco], []]);
+    expect(await Promise.all(leads.map(leadColumnOf))).toEqual([people.jamie, people.marco, null]);
+
+    // Each lead's history has its own changes, by name, with who made them.
+    const history = await admin.get<HistoryEntry[]>(`/api/leads/${leads[1]}/history`);
+    expect(history.map((entry) => [entry.actorName, entry.changes.salespeople])).toEqual([
+      ["Ava Admin", { before: ["Jenna Sales", "Marco Marketing"], after: ["Marco Marketing"] }],
+      ["Ava Admin", { before: [], after: ["Jenna Sales", "Marco Marketing"] }],
+    ]);
+    const added = await admin.get<HistoryEntry[]>(`/api/leads/${leads[0]}/history`);
+    expect(added[1].changes).toEqual({ salespeople: { before: ["Jamie Sales"], after: ["Jamie Sales", "Jenna Sales"] } });
+  });
+
+  it("changes no lead when the person can't be a salesperson, a lead is gone or the asker may not assign", async () => {
+    const leads = [await newLead([people.jamie]), await newLead()];
+    const refused = async (body: Record<string, unknown>, status: number, by = admin) => {
+      expect((await by.call("POST", "/api/leads/assign", { leadIds: leads, ...body })).status).toBe(status);
+      expect(await Promise.all(leads.map(leadListOf))).toEqual([[people.jamie], []]);
+    };
+    await refused({ addSalespersonId: people.kim }, 400);
+    await refused({ leadIds: [...leads, "79300000-0000-4000-8000-0000000000ff"], addSalespersonId: people.jenna }, 404);
+    await refused({ addSalespersonId: people.jenna }, 403, jamie);
+    await refused({ removeSalespersonId: people.jamie }, 403, jamie);
+    // Someone already on a lead whose role changed doesn't stop another person's change, and can be taken off.
+    await db.update(schema.users).set({ role: "kitchen_staff" }).where(eq(schema.users.id, people.jamie));
+    await admin.send("POST", "/api/leads/assign", { leadIds: leads, addSalespersonId: people.jenna });
+    expect(await leadListOf(leads[0])).toEqual([people.jamie, people.jenna]);
+    await admin.send("POST", "/api/leads/assign", { leadIds: leads, removeSalespersonId: people.jamie });
+    expect(await leadListOf(leads[0])).toEqual([people.jenna]);
   });
 });
 

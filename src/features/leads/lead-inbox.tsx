@@ -56,11 +56,11 @@ import { NewLeadForm } from "./lead-entry";
 import { overridesLeadStatus, useLeadStatusChange } from "./lead-status-change";
 import { WarningTriangle } from "../events/record-warnings";
 import {
-  AssignForm,
   businessDate,
   LeadStatusBadge,
   leadTitle,
 } from "./lead-shared";
+import { SelectedSalespeople } from "./lead-selection";
 import { leadClientName, leadHasWarnings, leadLabel } from "./lead-client";
 import { T, useCopy, LabelT } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
@@ -163,7 +163,16 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         status: listed, heading, source: source || undefined, assigned: owner || undefined,
         search: term || undefined }, cursor)),
     { keepPrevious: true });
-  const data = useMemo(() => sortLeads(leads.data ?? [], sort, direction), [leads.data, sort, direction]);
+  // While the selection's Salespeople panel is open the rows keep their order, so
+  // a change to the sorted column never moves a selected row to another page.
+  const [held, setHeld] = useState<string[] | null>(null);
+  const data = useMemo(() => {
+    const sorted = sortLeads(leads.data ?? [], sort, direction);
+    if (!held) return sorted;
+    const place = new Map(held.map((id, index) => [id, index]));
+    const at = (lead: Lead) => place.get(lead.id) ?? held.length;
+    return [...sorted].sort((a, b) => at(a) - at(b));
+  }, [leads.data, sort, direction, held]);
   const shown = data.slice((pageNumber - 1) * pageSize, pageNumber * pageSize);
   // The first load's placeholder, and the rows it shows for the next one.
   const firstLoad = useLoadingHold(!leads.data && !leads.error);
@@ -198,8 +207,13 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const selection = useTableSelection({
     ...deletable,
     actions: (ids, clear, fail) => <>
-      <Allowed action="leads.assign"><SelectionMenu icon={UserRoundPlus} label={<T id="leads.selection.salespeople">Salespeople</T>} name="Salespeople">{() => <AssignForm label={<T id="leads.inbox.assign-selected-to">Assign selected to</T>} button={<T id="leads.inbox.assign-selected">Assign selected</T>}
-        onAssign={async (salespeople) => { await leadsApi.bulkAssign(ids, salespeople); clear(); leads.reload(); }} />}</SelectionMenu></Allowed>
+      <Allowed action="leads.assign">
+        <SelectionMenu icon={UserRoundPlus} label={<T id="leads.selection.salespeople">Salespeople</T>} name="Salespeople">
+          {() => <SelectedSalespeople leads={data.filter((lead) => ids.includes(lead.id))} people={owners.data ?? []}
+            onOpen={() => setHeld(data.map((lead) => lead.id))}
+            onClose={(changed) => { setHeld(null); if (changed) leads.reload(); }} />}
+        </SelectionMenu>
+      </Allowed>
       <SelectionDropdown icon={CircleDot} label={<T id="leads.selection.status">Status</T>} options={bulkStatuses} onChoose={async (value) => {
         const next = value as Lead["status"];
         const picked = data.filter((lead) => ids.includes(lead.id));

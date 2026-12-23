@@ -212,6 +212,9 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // The lead tables' selection has a Salespeople panel with no button to save.
+      "leads.inbox.assign-selected",
+      "leads.inbox.assign-selected-to",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",

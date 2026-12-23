@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Actor } from "../../../shared/access";
 import type { Lead, LeadStatus } from "../../../shared/leads";
 import { mayOverrideLeadStatus } from "../../../shared/policy";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { showToast } from "../../components/shared/toast";
 import { leadsApi } from "../../services/leads";
 import { usageStep } from "../../app/usage";
@@ -32,6 +32,13 @@ export const eventCreatedToast = (event: { id: string; name: string }) => ({
 // What it says when one change of several leads made more than one event.
 export const eventsCreatedToast = (count: number) => ({
   lead: <T id="leads.status-change.events-created" values={{ count }}>{"{count} events created"}</T>,
+  check: true,
+});
+
+// What it says when the change made no event.
+const statusChangedToast = (count: number) => ({
+  lead: <T id="leads.status-change.status-changed">Status changed</T>,
+  text: <Plural id="leads.status-change.leads" count={count} one="{count} lead" other="{count} leads" />,
   check: true,
 });
 
@@ -80,6 +87,7 @@ export function useLeadStatusChange({ onSaved, onError }: {
     const made = saved.flatMap((lead) => (lead.eventCreated ? [lead.eventCreated] : []));
     if (made.length === 1) showToast(eventCreatedToast(made[0]));
     else if (made.length > 1) showToast(eventsCreatedToast(made.length));
+    else if (saved.length) showToast(statusChangedToast(saved.length));
     const failed = results.find((result) => result.status === "rejected");
     if (failed) options.fail((failed.reason as Error).message);
     return saved;

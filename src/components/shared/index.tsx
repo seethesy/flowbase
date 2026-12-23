@@ -333,6 +333,7 @@ export function SearchInput({
   placeholder,
   copyId,
   clearOnEscape = false,
+  autoFocus = false,
   className,
 }: {
   value: string;
@@ -342,6 +343,8 @@ export function SearchInput({
   copyId?: string;
   // Esc empties the box (a table's Search box).
   clearOnEscape?: boolean;
+  // Takes the focus when the FloatingPopover it is in opens.
+  autoFocus?: boolean;
   className?: string;
 }) {
   const fallback = useCopy("shared.search-input.placeholder", "Search records…");
@@ -364,6 +367,7 @@ export function SearchInput({
         } : undefined}
         placeholder={placeholder}
         data-copy-id={copyId}
+        data-autofocus={autoFocus || undefined}
       />
       {value && (
         <button aria-label="Clear search" onClick={() => onChange("")}>

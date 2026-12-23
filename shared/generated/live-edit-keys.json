@@ -2920,8 +2920,6 @@
     "leads.financials.empty-link": [],
     "leads.inbox.all-owners": [],
     "leads.inbox.all-sources": [],
-    "leads.inbox.assign-selected": [],
-    "leads.inbox.assign-selected-to": [],
     "leads.inbox.beo": [],
     "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
@@ -2957,12 +2955,31 @@
     "leads.payment.paid": [],
     "leads.payment.received": [],
     "leads.payment.title": [],
+    "leads.selection.lead-salesperson": [],
+    "leads.selection.not-saved": [
+      "reason"
+    ],
     "leads.selection.salespeople": [],
+    "leads.selection.saved.one": [
+      "count"
+    ],
+    "leads.selection.saved.other": [
+      "count"
+    ],
+    "leads.selection.saves-as-you-pick": [],
+    "leads.selection.search-salespeople": [],
     "leads.selection.status": [],
     "leads.status-change.event-created": [],
     "leads.status-change.events-created": [
       "count"
     ],
+    "leads.status-change.leads.one": [
+      "count"
+    ],
+    "leads.status-change.leads.other": [
+      "count"
+    ],
+    "leads.status-change.status-changed": [],
     "list-fields.list-checkboxes.archived": [
       "label"
     ],
