@@ -11,7 +11,8 @@ import {
 } from "./document-template";
 import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "./structured-document";
 import { beoCustomEmpty, beoKitchenNotes, beoPrintedSections, beoWhen, type BeoSectionEntry, type BeoSectionKey } from "./beo-document";
-import { beoContentBlocks } from "./beo-model";
+import { beoContentBlocks, restrictionBlocks } from "./beo-model";
+import { restrictionText } from "./guest-restrictions";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
 import { formatCents } from "./proposal-pricing";
 import { tiptapToModel } from "./tiptap-doc";
@@ -72,7 +73,7 @@ export const breakdownLabels: Record<PricedSection, string> = {
 
 // The headings of a BEO's sections that no template block stands for.
 export const beoSectionTitles: Partial<Record<BeoSectionKey, string>> = {
-  summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", timeline: "Timeline", run_of_show: "Run of show", layout: "Layout",
+  restrictions: restrictionText.title, summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", timeline: "Timeline", run_of_show: "Run of show", layout: "Layout",
   setup: "Setup / decor", cleanup: "Cleanup checklist", pull_lists: "Inventory pull lists", photos: "Photos", custom: "Custom sections", notes: "Additional notes",
 };
 
@@ -306,7 +307,8 @@ class Builder {
     if (key === "custom") return this.custom();
     if (key === "photos") return this.photos({ id: key, kind: "photos", heading, maxPhotos: this.input.document.photos.length, perRow: 3 });
     this.section(heading);
-    if (key === "summary") this.beoSummary(beo);
+    if (key === "restrictions") this.body.push(...(beo.restrictions ? restrictionBlocks(beo.restrictions) : []));
+    else if (key === "summary") this.beoSummary(beo);
     else if (key === "timeline") this.beoTimeline(beo);
     else this.fromEvent(key, beo);
   }

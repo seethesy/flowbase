@@ -291,7 +291,7 @@ async function seedInvoice() {
 const figure = (page: Page, name: "subtotal" | "total" | "balance") => page.locator(`[data-invoice-figure="${name}"]`);
 const tile = (page: Page, key: string) => glance(page).locator(`[data-glance="${key}"]`);
 
-test("the invoice header, glance and columns; Send is unavailable", async ({ page }) => {
+test("the invoice header, glance and columns", async ({ page }) => {
   await seedInvoice();
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
@@ -301,9 +301,7 @@ test("the invoice header, glance and columns; Send is unavailable", async ({ pag
   await heading(page).getByRole("combobox", { name: "More", exact: true }).click();
   const options = page.getByRole("listbox", { name: "More" }).getByRole("option");
   await expect(options).toHaveText(["View PDF", "Send"]);
-  // Send is disabled and says why on hover.
-  await expect(options.last()).toHaveAttribute("aria-disabled", "true");
-  await expect(options.last()).toHaveAttribute("title", /Sending is unavailable/);
+  await expect(options.last()).not.toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   await expectGlance(page, ["client", "event", "eventDate", "total", "balanceDue", "sent"]);
   await expect(tile(page, "total")).toContainText("$1,000.00");

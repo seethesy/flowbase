@@ -1,6 +1,7 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { DOWNLOAD_URL_SECONDS, type AttachmentRecordType } from "../../../shared/attachments";
+import { ALBUM_NOT_EMPTY, contentUploadAction, DUPLICATE_ALBUM, GENERAL_ALBUM_NAME, sameAlbumName } from "../../../shared/content";
 import {
   isPhotoArea,
   photoAreaActions,
@@ -145,22 +146,48 @@ export async function listPhotoFolders(db: Db, actor: Actor) {
   return rows.map((row) => ({ id: row.id, name: row.name, createdAt: row.createdAt.toISOString() }));
 }
 
+const duplicateFolder = () => new ApiError(409, DUPLICATE_ALBUM, "An album with that name already exists.");
+
+// General is taken: every library has it.
+async function checkFolderName(db: DbLike, name: string, except?: string) {
+  if (sameAlbumName(name, GENERAL_ALBUM_NAME)) throw duplicateFolder();
+  const taken = await db.select({ id: photoFolders.id }).from(photoFolders)
+    .where(sql`lower(${photoFolders.name}) = lower(${name})`);
+  if (taken.some((folder) => folder.id !== except)) throw duplicateFolder();
+}
+
 export async function createPhotoFolder(db: Db, actor: Actor, name: string) {
-  assertCan(actor, "marketing.write");
-  const existing = await db.select({ id: photoFolders.id }).from(photoFolders).where(eq(photoFolders.name, name));
-  if (existing.length) throw new ApiError(409, "DUPLICATE_FOLDER", "A folder with that name already exists.");
-  const [row] = await db.insert(photoFolders).values({ name, createdBy: actor.userId }).returning();
+  assertCan(actor, contentUploadAction);
+  await checkFolderName(db, name);
+  const [row] = await db.insert(photoFolders).values({ name, createdBy: actor.userId }).onConflictDoNothing().returning();
+  if (!row) throw duplicateFolder();
   return { id: row.id, name: row.name, createdAt: row.createdAt.toISOString() };
 }
 
 export async function renamePhotoFolder(db: Db, actor: Actor, id: string, name: string) {
-  assertCan(actor, "marketing.write");
+  assertCan(actor, contentUploadAction);
   const [row] = await db.select().from(photoFolders).where(and(eq(photoFolders.id, id), isNull(photoFolders.archivedAt)));
   if (!row) throw notFound("Photo folder");
-  const existing = await db.select({ id: photoFolders.id }).from(photoFolders).where(eq(photoFolders.name, name));
-  if (existing.some((folder) => folder.id !== id)) throw new ApiError(409, "DUPLICATE_FOLDER", "A folder with that name already exists.");
+  await checkFolderName(db, name, id);
   const [updated] = await db.update(photoFolders).set({ name, updatedBy: actor.userId }).where(eq(photoFolders.id, id)).returning();
   return { id: updated.id, name: updated.name, createdAt: updated.createdAt.toISOString() };
+}
+
+// Only an empty album is deleted. Its deleted items, and an upload that never
+// finished, lose the album, so one restored later is in General.
+export async function deletePhotoFolder(db: Db, actor: Actor, id: string) {
+  assertCan(actor, contentUploadAction);
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select({ id: photoFolders.id }).from(photoFolders)
+      .where(and(eq(photoFolders.id, id), isNull(photoFolders.archivedAt))).for("update");
+    if (!row) throw notFound("Photo folder");
+    const [item] = await tx.select({ id: attachments.id }).from(attachments)
+      .where(and(eq(attachments.photoFolderId, id), eq(attachments.status, "ready"), isNull(attachments.archivedAt))).limit(1);
+    if (item) throw new ApiError(409, ALBUM_NOT_EMPTY, "Only an empty album can be deleted. Move or delete its items first.");
+    await tx.update(attachments).set({ photoFolderId: null }).where(eq(attachments.photoFolderId, id));
+    await tx.delete(photoFolders).where(eq(photoFolders.id, id));
+    return { id };
+  });
 }
 
 async function findPhoto(db: DbLike, actor: Actor, id: string, archived = false) {

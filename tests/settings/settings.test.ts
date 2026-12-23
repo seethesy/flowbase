@@ -1,3 +1,4 @@
+import { defaultInvoiceEmail } from "../../shared/invoice-email";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
@@ -26,6 +27,8 @@ it("validates the company profile, accepting only small inline raster logos", ()
     email: "",
     phone: "",
     invoicePaymentText: { card: "Pay online through the Square link in your email", zelle: "", ach: "", wire: "", check: "", cash: "" },
+    invoiceEmail: defaultInvoiceEmail,
+    invoiceDueDays: 7,
   });
   expect(companyProfileSchema.safeParse({ name: "" }).success).toBe(false);
   for (const logo of [

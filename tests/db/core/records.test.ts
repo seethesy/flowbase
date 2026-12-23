@@ -536,7 +536,10 @@ describe("events", () => {
     expect(response.status).toBe(200);
     const saved = (await response.json()) as FlowEvent;
     expect(sameRichText(saved.eventNotes, notes)).toBe(true);
-    for (const dropped of ["guestRestrictions", "transportationNotes", "internalNotes"]) expect(saved).not.toHaveProperty(dropped);
+    // Guest restrictions are saved on a route of their own: here they are left alone.
+    expect(saved.guestRestrictions).toEqual(event.guestRestrictions);
+    expect(saved.guestRestrictions).toMatchObject({ allergies: [], dietary: [], detail: "", noneReported: null });
+    for (const dropped of ["transportationNotes", "internalNotes"]) expect(saved).not.toHaveProperty(dropped);
     // The notes keep a history of their own, out of the event's.
     const history = await admin.get<unknown>(`/api/events/${event.id}/history`);
     expect(JSON.stringify(history)).not.toContain("eventNotes");

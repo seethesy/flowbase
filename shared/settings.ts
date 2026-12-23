@@ -7,6 +7,7 @@ import { internalEventType, isInternalEventType } from "./core-records";
 import { historyEntrySchema } from "./audit";
 import { defaultDietaryTags, defaultRecipeCategories } from "./recipes";
 import { defaultPhotoTags } from "./photos";
+import { defaultInvoiceEmail, invoiceEmailBody, invoiceEmailSubject } from "./invoice-email";
 
 // Business settings and configurable lists. Admin changes them on the
 // Settings screen without a deploy; every change is audited. Records keep the
@@ -151,6 +152,11 @@ export const companyProfileSchema = z.object({
     zelle: text(4000).default(""), ach: text(4000).default(""), wire: text(4000).default(""),
     check: text(4000).default(""), cash: text(4000).default(""),
   }).default({ card: "Pay online through the Square link in your email", zelle: "", ach: "", wire: "", check: "", cash: "" }),
+  // What an emailed invoice says (fields in braces, shared/invoice-email.ts),
+  // and an address copied on every one; blank copies nobody extra.
+  invoiceEmail: z.object({ subject: invoiceEmailSubject, body: invoiceEmailBody, cc: email.default("") }).default(defaultInvoiceEmail),
+  // Days a client has to pay a card invoice sent through Square.
+  invoiceDueDays: z.number("Enter how many days a client has to pay a card invoice.").int("Enter whole days.").min(0, "Enter 0 days or more.").max(365, "Enter 365 days or fewer.").default(7),
 });
 export type CompanyProfile = z.infer<typeof companyProfileSchema>;
 
@@ -271,6 +277,8 @@ export const defaultCompanyProfile: CompanyProfile = {
   email: "",
   phone: "",
   invoicePaymentText: { card: "Pay online through the Square link in your email", zelle: "", ach: "", wire: "", check: "", cash: "" },
+  invoiceEmail: defaultInvoiceEmail,
+  invoiceDueDays: 7,
 };
 export const defaultBusinessDefaults: BusinessDefaults =
   businessDefaultsSchema.parse({});

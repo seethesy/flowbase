@@ -277,6 +277,7 @@ it.each([
   ["/api/schedule/unavailable/1", ["staff"]],
   ["/api/places/1", ["events", "clients"]],
   ["/api/invoices/1", ["events", "sales"]],
+  ["/api/webhooks/square", ["settings"]],
   ["/api/pricing/1", ["proposals"]],
   ["/api/area-notes/marketing", ["marketing"]],
   ["/api/help-guides/1", ["documents"]],

@@ -12,7 +12,7 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 - A bottom sheet keeps room under its last line for the bar, which rises above the sheet's buttons.
 - Hidden while a select list is open (a list inside a drawer or dialog would otherwise sit under the bar). Not shown in print, while the live editor is open (it has its own Quick Actions button in the same place: [Page layouts](../page-layouts.md)), or on pages without the app shell (sign-in, print and offline pages).
 - On a phone (760px wide or less) the buttons are 44px, the bar keeps clear of the screen's bottom safe area, and it fits a 360px screen on one line.
-- Keyboard: the bar is a toolbar named "Quick actions". Tab reaches it, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened.
+- Keyboard: the bar is a toolbar named "Quick actions". Ctrl+J (⌘J on a Mac, or the person's own [shortcut](keyboard-shortcuts.md)) opens it if it is collapsed and moves to its first button; Tab reaches it too, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened.
 
 ## Taskify
 

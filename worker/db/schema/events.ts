@@ -64,6 +64,16 @@ export const events = pgTable(
     cardTabs: jsonb("card_tabs").$type<EventTabChoices>().notNull().default({}),
     marketing: boolean("marketing").notNull().default(false),
     posterAttachmentId: uuid("poster_attachment_id"),
+    // Guest restrictions: tags picked from the Settings lists `allergen` and
+    // `dietary_tag` (by label, as a recipe's are), one line for the kitchen, and
+    // who confirmed that the client reported none. restrictions_saved_at is their
+    // last save, apart from the event's own updated_at.
+    guestAllergies: jsonb("guest_allergies").$type<string[]>().notNull().default([]),
+    guestDietary: jsonb("guest_dietary").$type<string[]>().notNull().default([]),
+    restrictionsDetail: text("restrictions_detail").notNull().default(""),
+    noRestrictionsAt: timestamptz("no_restrictions_at"),
+    noRestrictionsBy: uuid("no_restrictions_by"),
+    restrictionsSavedAt: timestamptz("restrictions_saved_at"),
     staffingPhases: jsonb("staffing_phases").$type<string[]>().notNull().default([]),
     staffingNotes: text("staffing_notes").notNull().default(""),
     // A free-text note beside the start and end times, e.g. "guests 6:30, band
@@ -140,6 +150,9 @@ export const events = pgTable(
     index("events_salesperson_idx").on(table.assignedSalespersonId),
     trigram("events_title_trgm_idx", table.title),
     oneOf("events_status_check", table.status, eventStatuses),
+    // "None reported" is never set while the event has tags.
+    check("events_no_restrictions_check",
+      sql`${table.noRestrictionsAt} is null or (${table.guestAllergies} = '[]'::jsonb and ${table.guestDietary} = '[]'::jsonb)`),
     oneOf("events_payment_method_check", table.paymentMethod, paymentMethods),
   ],
 ).enableRLS();

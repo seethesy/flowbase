@@ -239,7 +239,7 @@ export function BeoAreaList({
                 <span><T id="beo-areas.beo-area-list.notes">Notes</T></span>
                 <textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
               </label>
-              <Button type="submit"><T id="beo-areas.beo-area-list.save-area">Save area</T></Button>
+              <Button shortcut="save" type="submit"><T id="beo-areas.beo-area-list.save-area">Save area</T></Button>
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
                 <T id="beo-areas.beo-area-list.cancel">Cancel</T>
               </Button>
@@ -421,7 +421,7 @@ export function BeoCleanup({
                 <Plus size={14} />
                 <T id="beo-areas.beo-cleanup.add-section">Add section</T>
               </Button>
-              <Button type="submit"><T id="beo-areas.beo-cleanup.save-checklist">Save checklist</T></Button>
+              <Button shortcut="save" type="submit"><T id="beo-areas.beo-cleanup.save-checklist">Save checklist</T></Button>
               <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
                 <T id="beo-areas.beo-cleanup.cancel">Cancel</T>
               </Button>

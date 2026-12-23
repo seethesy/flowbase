@@ -3,13 +3,15 @@ import { fillTokens, pricedSectionLabels, type RichNode } from "./document-templ
 import { formatCents, paymentMethodLabels } from "./payments";
 import { formatLongDate } from "./time";
 import { cell, paragraph, rule, text, type DocBlock, type DocCell, type DocImage, type DocModel, type DocParagraph, type DocTable } from "./doc-model";
+import { qrImage } from "./qr-image";
 import { imageFromSrc, tiptapToModel } from "./tiptap-doc";
 
 // The invoice PDF is a fixed statement, like a payment processor's:
 // company header, the event as title, Customer / Invoice details / Payment
 // columns, one item row per section and per fee, the totals, the payments and
 // "Page X of Y". The template gives only its style (fonts, accent colour) and
-// its locked text, printed as notes at the end. No due date, and never
+// its locked text, printed as notes at the end. A card invoice that is out in
+// Square ends with its "View online" link and QR code. No due date, and never
 // "Needs lines" (the Invoice page still warns).
 
 export type StatementRow = { label: string; amountCents: number };
@@ -166,6 +168,16 @@ export function buildInvoiceModel(invoice: Invoice, statement: InvoiceStatement 
     .filter((block) => block.kind !== "paragraph" || !/^invoice$/i.test(block.content.map((part) => (part.kind === "text" ? part.text : "")).join("").trim()))
     .map((block) => block.kind === "paragraph" && block.heading ? { ...block, heading: undefined, content: block.content.map((part) => part.kind === "text" ? { ...part, bold: true } : part) } : block);
   if (notes.length) body.push(paragraph([text("Notes", { bold: true })], { spaceBefore: 10 }), ...notes);
+
+  // Where the client pays online, while Square has an invoice for it.
+  if (invoice.squareInvoiceUrl) {
+    const link = invoice.squareInvoiceUrl;
+    if (statement.payments.length || notes.length) body.push(rule(DIVIDER, 1, { spaceBefore: 10, spaceAfter: 6 }));
+    body.push(grid([[
+      cell([paragraph([qrImage(link, 96)])]),
+      cell([para(" "), paragraph([text("View online", { bold: true, underline: true, color: accent, link })]), para("Open the link or scan the code to see this invoice and pay by card.", { color: MUTED })]),
+    ]], [1, 5]));
+  }
 
   return {
     header: [], footer: [], body,

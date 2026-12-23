@@ -2,7 +2,7 @@ import { Dialog } from "../../../components/shared/dialog";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, Info, Mail, Phone, Plus, Receipt, Trash2, Wallet } from "lucide-react";
+import { Check, Mail, Phone, Plus, Receipt, Trash2, Wallet } from "lucide-react";
 import { invoiceStatuses, type Invoice } from "../../../../shared/invoices";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod, formatCents } from "../../../../shared/payments";
 import { personPoc } from "../../../../shared/core-records";
@@ -12,7 +12,10 @@ import { daysBetween } from "../../../../shared/sub-rentals";
 import { usePermissions } from "../../../app/permissions";
 import { useResource } from "../../../app/useResource";
 import { queryClient } from "../../../app/queryClient";
+import { invoiceDeliverySchema } from "../../../../shared/invoice-email";
+import type { HistoryEntry } from "../../../../shared/audit";
 import { InvoiceStatus } from "./invoice-status";
+import { SendInvoice } from "./send-invoice";
 import { LabelT, Plural, T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { FilterItem, LayoutItem } from "../../../app/live-edit/layout-row";
@@ -39,6 +42,7 @@ export function InvoicesPage() {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [pay, setPay] = useState<Invoice | null>(null);
+  const [send, setSend] = useState<Invoice | null>(null);
   const [error, setError] = useState("");
   const searchPlaceholder = useCopy("invoices.search", "Search client or number");
   const statusLabel = useCopy("invoices.filter", "Status");
@@ -60,17 +64,16 @@ export function InvoicesPage() {
             ...invoiceStatuses.map((value) => ({ value, label: value === "pending" ? <T id="invoices.status.pending">Pending</T> : value === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.paid">Paid</T> }))]}
           onValueChange={setStatus} /></FilterItem>
       </FilterBar>
-      {/* a small notice above the table, not text on its title. */}
-      <p role="note" className="invoice-send-notice"><Info size={14} aria-hidden="true" /><T id="invoices.send-unavailable">Sending is unavailable until email and Square invoice delivery are connected.</T></p>
       <ErrorText message={error || resource.error} />
       {/* the Data table look, sorting and the pager. the
           Actions column stays in view at the table's right edge. */}
       <div className="invoices-table">
-        <DataTable search={false} data={rows} columns={invoiceColumns(viewPdf, setPay)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
+        <DataTable search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
           tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
           empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
       </div>
       {pay && <PayInvoice invoice={pay} onClose={() => setPay(null)} onPaid={() => { setPay(null); resource.reload(); void queryClient.invalidateQueries({ queryKey: ["invoices"] }); void queryClient.invalidateQueries({ queryKey: ["event-payments", pay.eventId] }); }} />}
+      {send && <SendInvoice invoice={send} onClose={() => setSend(null)} onSent={() => { setSend(null); resource.reload(); void queryClient.invalidateQueries({ queryKey: ["invoice", send.id] }); }} />}
     </>}
   </Block></PageGrid></>;
 }
@@ -89,7 +92,9 @@ function PayInvoice({ invoice, onClose, onPaid }: { invoice: Invoice; onClose: (
   return <Dialog open onClose={() => !busy && onClose()} title={<T id="invoices.mark-paid">Mark paid</T>} actions={<><Button variant="outline" disabled={busy} onClick={onClose}><T id="invoices.cancel">Cancel</T></Button><Button disabled={busy || !Number.isFinite(Number(amount)) || Number(amount) <= 0 || !date} onClick={() => void save()}><T id="invoices.record-payment">Record payment</T></Button></>}>
     <FormField label={<T id="invoices.amount">Amount</T>}><input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></FormField>
     <FormField label={<T id="invoices.payment-date">Payment date</T>}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></FormField>
-    <FormField label={<T id="invoices.method">Method</T>}><Dropdown value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>{paymentMethods.map((value) => <option key={value} value={value}>{paymentMethodLabels[value]}</option>)}</Dropdown></FormField><ErrorText message={error} />
+    <FormField label={<T id="invoices.method">Method</T>}><Dropdown value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>{paymentMethods.map((value) => <option key={value} value={value}>{paymentMethodLabels[value]}</option>)}</Dropdown></FormField>
+    {invoice.squareInvoiceUrl && <p><T id="invoices.cancels-square">The client's Square invoice is canceled when you record this.</T></p>}
+    <ErrorText message={error} />
   </Dialog>;
 }
 export function InvoicePage() {
@@ -126,13 +131,16 @@ function daysFromToday(date: string): ReactNode {
 // the stored PDF is refreshed and the history written once.
 function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace: (invoice: Invoice) => void; reload: () => void }) {
   const newAdjustment = useCopy("invoices.new-adjustment", "Adjustment");
-  const sendReason = useCopy("invoices.send-unavailable", "Sending is unavailable until email and Square invoice delivery are connected.");
+  const sendNeedsLines = useCopy("invoices.send-needs-lines", "Add the invoice's lines first.");
+  const sendNothingOwed = useCopy("invoices.send-nothing-owed", "Nothing is owed on this invoice.");
+  const sendWhileEditing = useCopy("invoices.send-while-editing", "Save or cancel your changes first.");
   const event = useResource(["events", invoice.eventId], () => eventsApi.get(invoice.eventId));
   const clientId = event.data?.client?.id ?? null;
   const client = useResource(["clients", clientId], () => clientsApi.get(clientId!), { enabled: Boolean(clientId) });
   const payments = useResource(["event-payments", invoice.eventId], () => paymentsApi.get(invoice.eventId));
   const history = useResource(["invoice", invoice.id, "history"], () => invoicesApi.history(invoice.id));
   const [paying, setPaying] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   // Only a Pending invoice changes (the API refuses a sent or paid one).
   const edit = usePageEdit<Invoice, InvoiceDraft>({
@@ -147,6 +155,8 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
     what: "invoice",
   });
   const { draft } = edit;
+  // Why Send is greyed out; null when the invoice can go out.
+  const sendReason = draft ? sendWhileEditing : invoice.needsLines ? sendNeedsLines : invoice.balanceDue <= 0 ? sendNothingOwed : null;
   // While editing, the figures follow the draft as it is typed.
   const figures = invoiceFigures(draft ? invoiceContentOf(draft) : invoice.content, invoice.paidToDate);
   const setLine = (id: string, change: Partial<InvoiceDraftLine>) =>
@@ -166,7 +176,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
     ...(history.data?.rows ?? []).map((entry) => ({
       key: entry.id, at: entry.at, by: entry.actorName ?? null,
       text: entry.action === "create" ? <T id="invoices.history.created">Invoice created</T>
-        : <T id="invoices.history.edited">Invoice edited; the stored PDF was refreshed</T>,
+        : deliveryText(entry) ?? <T id="invoices.history.edited">Invoice edited; the stored PDF was refreshed</T>,
     })),
     ...recorded.map((payment) => ({
       key: payment.id, at: payment.recordedAt, by: payment.recordedBy?.name ?? null,
@@ -193,8 +203,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
         more={[
           { id: "view-pdf", text: "View PDF", label: <T id="invoices.view-pdf">View PDF</T>,
             onSelect: () => { setError(""); openInvoicePdf(invoice).catch((cause: Error) => setError(cause.message)); } },
-          // Connect delivery; until then Send is greyed out and says why.
-          { id: "send", text: invoice.status === "sent" ? "Resend" : "Send", disabled: true, hint: sendReason, onSelect: () => undefined,
+          { id: "send", text: invoice.status === "sent" ? "Resend" : "Send", disabled: sendReason !== null, ...(sendReason && { hint: sendReason }), onSelect: () => setSending(true),
             label: invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T> },
         ]}
       />
@@ -340,6 +349,12 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
       </Block>
     </PageGrid>
     </RecordPageLayout>
+    {sending && <SendInvoice invoice={invoice} onClose={() => setSending(false)} onSent={(next) => {
+      setSending(false);
+      replace(next);
+      reload();
+      history.reload();
+    }} />}
     {paying && <PayInvoice invoice={invoice} onClose={() => setPaying(false)} onPaid={() => {
       setPaying(false);
       reload();
@@ -350,8 +365,20 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
   </>;
 }
 
+// A History entry about the invoice going out; null for an edit.
+function deliveryText(entry: HistoryEntry): ReactNode {
+  const { success, data } = invoiceDeliverySchema.safeParse(entry.changes.delivery?.after);
+  if (!success) return null;
+  switch (data.kind) {
+    case "email": return <T id="invoices.history.emailed" values={{ to: [...data.to, ...data.cc].join(", ") }}>{"Emailed to {to}"}</T>;
+    case "square": return <T id="invoices.history.square" values={{ to: data.to.join(", ") }}>{"Sent through Square to {to}"}</T>;
+    case "square_withdrawn": return <T id="invoices.history.square-withdrawn">Square invoice canceled; what is owed changed</T>;
+    case "square_canceled": return <T id="invoices.history.square-canceled">Canceled in Square; the invoice is Pending again</T>;
+  }
+}
+
 // The invoice list's columns for DataTable, each sorting on its value.
-function invoiceColumns(viewPdf: (invoice: Invoice) => Promise<void>, pay: (invoice: Invoice) => void): ColumnDef<Invoice, unknown>[] {
+function invoiceColumns(viewPdf: (invoice: Invoice) => Promise<void>, pay: (invoice: Invoice) => void, send: (invoice: Invoice) => void): ColumnDef<Invoice, unknown>[] {
   return [
     {
       id: "number", header: "Number", accessorFn: (invoice) => invoice.number,
@@ -370,7 +397,7 @@ function invoiceColumns(viewPdf: (invoice: Invoice) => Promise<void>, pay: (invo
     {
       id: "actions", header: "Actions", enableSorting: false,
       cell: ({ row: { original: invoice } }) => <div className="invoice-actions">{invoice.status === "pending" ? <Link to={`/sales/invoices/${invoice.id}`}><T id="invoices.review">Review</T></Link> : <Button variant="outline" onClick={() => void viewPdf(invoice)}><T id="invoices.view-pdf">View PDF</T></Button>}
-        {invoice.status !== "paid" && <><Button disabled>{invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T>}</Button><Button variant="outline" disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => pay(invoice)}><T id="invoices.mark-paid">Mark paid</T></Button></>}
+        {invoice.status !== "paid" && <><Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => send(invoice)}>{invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T>}</Button><Button variant="outline" disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => pay(invoice)}><T id="invoices.mark-paid">Mark paid</T></Button></>}
       </div>,
     },
   ];
