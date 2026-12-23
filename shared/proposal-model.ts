@@ -9,7 +9,7 @@ import {
   type TemplateStyle,
 } from "./document-template";
 import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "./structured-document";
-import { beoSectionEmpty, beoSectionList, type BeoSectionKey } from "./beo-document";
+import { beoCustomEmpty, beoKitchenNotes, beoPrintedSections, beoWhen, type BeoSectionEntry, type BeoSectionKey } from "./beo-document";
 import { beoContentBlocks } from "./beo-model";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
 import { formatCents } from "./proposal-pricing";
@@ -233,7 +233,6 @@ class Builder {
   }
 
   fields(block: BlockOf<"fields">) {
-    if (this.beo) return this.beoFields(block, this.beo);
     const breaks = new Set(block.groupBreaks);
     let gap = false;
     for (const key of block.fields) {
@@ -268,6 +267,20 @@ class Builder {
   }
 
   // --- a BEO's parts, never with a price --------------------------------
+
+  // One of the sections that print (beoPrintedSections), drawn as it is: which
+  // ones do isn't decided here.
+  beoEntry({ key, block, details }: BeoSectionEntry, beo: NonNullable<StructuredDocument["beo"]>) {
+    switch (block?.kind) {
+      case "locked": return this.locked(block);
+      case "fields": return this.beoFields(block, beo, details);
+      case "priced": return this.beoPart(block, beo);
+      case "custom": return this.custom();
+      case "photos": return this.photos(block);
+      case "page_break": return this.pageBreak();
+      default: return this.beoSection(key, beo);
+    }
+  }
 
   // What a section takes straight from the BEO's event, drawn under the
   // section's heading. Menu, Drinks and Staff are the proposal's once the BEO is
@@ -306,15 +319,13 @@ class Builder {
     if (timeline.length) this.table(["Time", "What happens", "Who / notes"], timeline.map((row) => ({ cells: [row.time.trim(), row.what.trim(), row.who.trim()] })), [1, 3, 2]);
   }
 
-  beoFields(block: BlockOf<"fields">, beo: NonNullable<StructuredDocument["beo"]>) {
-    const summary = block.fields.length > 0;
-    if (!summary && !(block.schedule && beo.timeline.length)) return;
-    this.section(block.name || (summary ? "Event summary" : "Timeline"));
+  beoFields(block: BlockOf<"fields">, beo: NonNullable<StructuredDocument["beo"]>, details = false) {
+    this.section(block.name || (block.fields.length ? "Event summary" : "Timeline"));
     for (const key of block.fields) {
       const value = fieldValue(key, this.values);
       if (value) this.para([text(`${fieldLabel[key] ?? key}: `, { bold: true }), text(value)], { list: { type: "arrow", level: 0 } });
     }
-    if (summary) this.beoSummary(beo);
+    if (details) this.beoSummary(beo);
     if (block.schedule) this.beoTimeline(beo);
   }
 
@@ -326,13 +337,15 @@ class Builder {
     switch (block.section) {
       case "catering_quote": {
         const { menuItems, customItems } = doc.catering;
-        if (block.optional && beoSectionEmpty("menu", doc)) return;
         const guests = (this.values.guestCount ?? "").trim();
         this.section(guests ? `${heading} for ${guests} guests` : heading);
         this.fromEvent("menu", beo);
         const groups = new Map<string, { name: string; note: string }[]>();
         for (const item of menuItems)
           if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), { name: item.name.trim(), note: noteOf(beoLineKey.menu(item)) }]);
+        const kitchenNotes = beoKitchenNotes(doc);
+        // A group's kitchen note, or the whole menu's, prints without a dish too.
+        for (const { group } of kitchenNotes) if (!groups.has(group.trim())) groups.set(group.trim(), []);
         for (const [group, dishes] of groups) {
           // A group's heading stays with its first dish, and a
           // line with its note.
@@ -341,8 +354,8 @@ class Builder {
             this.keepLast();
           }
           for (const dish of dishes) this.para(withNote([text(dish.name)], dish.note), { list: { type: "bullet", level: 0 }, ...(dish.note && { keepLines: true }) });
-          const note = (beo.kitchenNotes[group] ?? "").trim();
-          if (note) this.para([text("Kitchen notes: ", { bold: true }), text(note, { italic: true })]);
+          for (const { note } of kitchenNotes.filter((one) => one.group.trim() === group))
+            this.para([text("Kitchen notes: ", { bold: true }), text(note, { italic: true })]);
         }
         for (const item of customItems) {
           if (!item.name.trim()) continue;
@@ -353,7 +366,6 @@ class Builder {
         return;
       }
       case "drinks":
-        if (block.optional && beoSectionEmpty("drinks", doc)) return;
         this.section(heading);
         this.fromEvent("drinks", beo);
         for (const pack of doc.drinks) {
@@ -370,7 +382,6 @@ class Builder {
         }
         return;
       case "staffing":
-        if (block.optional && beoSectionEmpty("staff", doc)) return;
         this.section(heading);
         this.fromEvent("staff", beo);
         if (doc.staffing.length)
@@ -378,7 +389,6 @@ class Builder {
         return;
       case "rentals": {
         const lines = doc.rentals.filter((line) => line.quantity > 0);
-        if (block.optional && beoSectionEmpty("setup", doc)) return;
         this.section(heading);
         this.fromEvent("setup", beo);
         if (lines.length)
@@ -391,7 +401,6 @@ class Builder {
   }
 
   priced(block: BlockOf<"priced">) {
-    if (this.beo) return this.beoPart(block, this.beo);
     const doc = this.input.document;
     const has: Record<PricedSection, boolean> = {
       catering_quote: doc.catering.perGuestCents !== null || doc.catering.menuItems.length > 0 || doc.catering.customItems.length > 0,
@@ -561,6 +570,7 @@ class Builder {
 
   custom() {
     for (const section of this.input.document.customSections) {
+      if (this.beo && beoCustomEmpty(section, this.values)) continue;
       this.section(section.title);
       this.body.push(...fillRuns(tiptapToModel(section.content), this.values));
       const lines = section.lines.filter((line) => line.name.trim() || line.amountCents !== null);
@@ -654,8 +664,8 @@ export function buildProposalModel(input: RenderInput): DocModel {
   const values = renderValues(input);
   const builder = new Builder(input, style, values);
   let opened = false;
-  // Page 1 opens with the logo banner and the event title, before the first
-  // block that prints in the body.
+  // Page 1 opens with the logo banner and the event title (and a BEO's date and
+  // time), before the first block that prints in the body.
   const open = () => {
     if (opened) return;
     opened = true;
@@ -665,6 +675,9 @@ export function buildProposalModel(input: RenderInput): DocModel {
       builder.para([{ ...logo, width, height: Math.round((logo.height * width) / logo.width), alt: logo.alt ?? "Logo" }], { align: "center" });
     }
     if (input.title.trim()) builder.para([text(input.title.trim(), { bold: true, size: 20 })], { heading: 1, align: "center", spaceBefore: 6 });
+    // A BEO says when it is there, whatever else is on it.
+    const when = builder.beo && beoWhen(input.document, values);
+    if (when) builder.para([text(when)], { align: "center" });
   };
   const blocks = input.template.content.blocks as TemplateBlock[];
   const draw = (block: TemplateBlock) => {
@@ -682,15 +695,10 @@ export function buildProposalModel(input: RenderInput): DocModel {
     }
   };
   const beo = builder.beo;
-  if (beo)
-    for (const { key, block } of beoSectionList(blocks, input.document)) {
-      if (block) draw(block);
-      else {
-        open();
-        builder.beoSection(key, beo);
-      }
-    }
-  else blocks.forEach(draw);
+  if (beo) {
+    open();
+    for (const entry of beoPrintedSections(blocks, input.document, values)) builder.beoEntry(entry, beo);
+  } else blocks.forEach(draw);
   open();
   // No page break at the end (nothing follows it).
   while (builder.body.at(-1)?.kind === "pageBreak") builder.body.pop();

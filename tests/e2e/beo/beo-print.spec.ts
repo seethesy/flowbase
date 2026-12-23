@@ -16,7 +16,7 @@ const seedBeo = async () => {
       .insert(s.beos)
       .values({ eventId: fallGala().id, components: "food, drinks, staffing", setupStart: "15:00", setupEnd: "17:00", additionalNotes: "Synthetic: bring extra ice" })
       .returning();
-    await db.insert(s.beoAreas).values({ beoId: beo.id, eventId: fallGala().id, kind: "layout", name: "Ballroom" });
+    await db.insert(s.beoAreas).values({ beoId: beo.id, eventId: fallGala().id, kind: "layout", name: "Ballroom", notes: "Synthetic: stage on the north wall" });
     await db.insert(s.beoChecklistItems).values({ beoId: beo.id, eventId: fallGala().id, section: "Load-out", label: "Strip linens" });
     // A pull line, printed under its location with its Unload area.
     const [pull] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();
@@ -39,7 +39,7 @@ test("the print view shows every part of the BEO in order", async ({ page }) => 
   const headings = ["EVENT SUMMARY", "LAYOUT", "CLEANUP CHECKLIST", "INVENTORY PULL LISTS", "ADDITIONAL NOTES"];
   expect(lines.filter((line) => headings.includes(line))).toEqual(headings);
   const text = lines.join(" ");
-  for (const part of ["food, drinks, staffing", "3:00 PM–5:00 PM", "Ballroom", "Strip linens", "Synthetic chafers", "buffet", "Synthetic: bring extra ice", "olivia@juniper.example"])
+  for (const part of ["food, drinks, staffing", "3:00 PM–5:00 PM", "Ballroom", "stage on the north wall", "Strip linens", "Synthetic chafers", "buffet", "Synthetic: bring extra ice", "olivia@juniper.example"])
     expect(text).toContain(part);
 });
 

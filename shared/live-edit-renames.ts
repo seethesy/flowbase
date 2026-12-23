@@ -534,6 +534,9 @@ export const liveEditRenames: LiveEditRenames = {
       // The BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",
+      // The kitchen menu page leaves out a Menu or Drinks section with nothing in it.
+      "kitchen-event-menu.menu.no-dishes",
+      "kitchen-event-menu.drinks.none",
       "structured-beo.section.kitchen",
       // The event's empty Influencers card is one line, with no hint.
       "event-influencers.empty-hint",

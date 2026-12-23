@@ -38,6 +38,7 @@
 .structured-custom { border: 1px solid var(--border); border-radius: 7px; padding: var(--space-2) 10px; display: flex; flex-direction: column; gap: 6px; }
 .structured-custom-head { display: flex; gap: 6px; align-items: center; }
 .structured-custom-head input { flex: 1 1 auto; font-weight: 600; }
+.structured-custom-head > .doc-chip { flex: none; }
 .structured-custom-lines { display: flex; flex-direction: column; gap: 0; align-items: stretch; }
 .structured-custom-lines > .btn { align-self: flex-start; margin-top: var(--space-1); }
 .structured-custom-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px 90px auto; gap: 6px; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border); }

@@ -155,6 +155,22 @@ describe("the kitchen menu page", () => {
     });
   }
 
+  for (const path of [`/kitchen/events/${eventId}`, `/print/kitchen/events/${eventId}`]) {
+    it(`leaves out a Menu and drinks with nothing in them, heading and all (${path.split("/")[1]})`, async () => {
+      mount({ ...menu(notes), dishes: [], drinks: [] }, path);
+      await screen.findByRole("region", { name: "Event notes" });
+      expect(screen.queryByRole("heading", { name: "Menu" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Drinks (non-alcoholic)" })).toBeNull();
+      for (const name of ["Menu", "Drinks (non-alcoholic)"]) expect(screen.queryByRole("table", { name })).toBeNull();
+    });
+
+    it(`keeps the Menu for a kitchen note with no dish (${path.split("/")[1]})`, async () => {
+      mount({ ...menu(notes), dishes: [], drinks: [], kitchenNotes: [{ group: "", note: "Nut-free kitchen", recipeIds: [] }] }, path);
+      expect(await screen.findByRole("heading", { name: "Menu" })).toBeTruthy();
+      expect(screen.getByRole("list", { name: "Kitchen notes" }).textContent).toContain("Nut-free kitchen");
+    });
+  }
+
   it("no notes, no italics and no kitchen notes", async () => {
     mount(menu(notes));
     const table = await screen.findByRole("table", { name: "Menu" });

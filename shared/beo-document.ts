@@ -1,7 +1,10 @@
-import { beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoContent, type BeoOwnText } from "./beo";
-import type { PublishedTemplate, TemplateBlock } from "./document-template";
+import { ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoAreaKind, type BeoContent, type BeoOwnText } from "./beo";
+import { beoContacts, beoDetails } from "./beo-model";
+import { blockTitle, fillTokens, type BlockOf, type PublishedTemplate, type RichDoc, type TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
-import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoTimelineRow, type StructuredDocument } from "./structured-document";
+import { beoLineKey, drinkLineKeys } from "./structured-beo";
+import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoTimelineRow, type CustomSection, type StructuredDocument } from "./structured-document";
+import { tiptapToModel } from "./tiptap-doc";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 
 // Every BEO as one structured document: what the BEO page, the editor, the PDF,
@@ -99,7 +102,9 @@ export const beoSectionKeys = [
   "locked", "summary", "menu", "drinks", "staff", "timeline", "run_of_show", "layout", "setup", "cleanup", "pull_lists", "photos", "custom", "notes", "page_break",
 ] as const;
 export type BeoSectionKey = (typeof beoSectionKeys)[number];
-export type BeoSectionEntry = { key: BeoSectionKey; block: TemplateBlock | null };
+// `details`: the section also has what the event and the BEO hold for it. Of the
+// template's blocks of fields only the first one does; another has its fields alone.
+export type BeoSectionEntry = { key: BeoSectionKey; block: TemplateBlock | null; details?: boolean };
 
 const pricedKeys = { catering_quote: "menu", drinks: "drinks", staffing: "staff", rentals: "setup", fees: null } as const;
 function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
@@ -111,43 +116,17 @@ function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
   }
 }
 
-// Whether a section has nothing in it.
-export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument): boolean {
-  const beo = document.beo ?? beoPartsSchema.parse({});
-  const content = beo.content;
-  const event = content && !beo.builtFrom ? content : null;
-  switch (key) {
-    case "menu": return event
-      ? !event.foodSetup.leavesKitchenTime && event.foodSetup.courses.every((course) => isDrinkCourse(course.course))
-      : !document.catering.menuItems.length && !document.catering.customItems.length;
-    case "drinks": return event
-      ? !(event.drinks ? event.drinks.packages.length + event.drinks.others.length : beoDrinkCourses(event).length)
-      : !document.drinks.length;
-    case "staff": return event ? !event.staff.productionLead && !event.staff.assistantLeads.length && !event.staff.shifts.length : !document.staffing.length;
-    case "timeline": return !beo.timeline.length;
-    case "run_of_show": return !content?.runOfShow.enabled || !content.runOfShow.rows.length;
-    case "layout": return !content || (!content.layout.areas.length && !content.layout.loadInNotes && !content.layout.parkingNotes);
-    case "setup": return !(content && (content.setupCleanup.setupDetails || content.setupCleanup.areas.length)) && !document.rentals.some((line) => line.quantity > 0);
-    case "cleanup": return !content?.setupCleanup.cleanup.length;
-    case "pull_lists": return !content?.pullLists.length;
-    case "photos": return !document.photos.length;
-    case "custom": return !document.customSections.length;
-    case "notes": return !content?.notes.additionalNotes;
-    case "locked": case "summary": case "page_break": return false;
-  }
-}
-
-// The BEO's sections in the order they print, the one list every output is drawn
-// from: the template's blocks, and for a BEO that shows its event's records the
-// parts no template block stands for, each after the section it belongs with. A
-// section with something in it that the template leaves out still prints.
+// The BEO's sections in the order they print, the empty ones too: the template's
+// blocks, and for a BEO that shows its event's records the parts no template
+// block stands for, each after the section it belongs with. A section with
+// something in it that the template leaves out still has its place.
 export function beoSectionList(blocks: readonly TemplateBlock[], document: StructuredDocument): BeoSectionEntry[] {
   const content = document.beo?.content ?? null;
+  const main = blocks.find((block) => keyOfBlock(block) === "summary");
   const list = blocks.flatMap((block): BeoSectionEntry[] => {
     const key = keyOfBlock(block);
-    return key ? [{ key, block }] : [];
+    return key ? [{ key, block, ...(block === main && { details: true }) }] : [];
   });
-  if (!content) return list;
   // A template's fields can carry the timeline under them.
   const scheduled = blocks.some((block) => block.kind === "fields" && block.schedule);
   const has = (key: BeoSectionKey) => list.some((entry) => entry.key === key) || (key === "timeline" && scheduled);
@@ -156,33 +135,182 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
     const at = after.map((one) => list.map((entry) => entry.key).lastIndexOf(one)).find((index) => index >= 0);
     list.splice(at === undefined ? list.length : at + 1, 0, { key, block: null });
   };
-  if (!has("summary")) list.splice(list.map((entry) => entry.key).lastIndexOf("locked") + 1, 0, { key: "summary", block: null });
-  for (const key of ["menu", "drinks", "staff", "timeline"] as const) if (!beoSectionEmpty(key, document)) addAfter(key);
+  const addFilled = (...keys: BeoSectionKey[]) => { for (const key of keys) if (!beoSectionEmpty(key, document)) addAfter(key); };
+  if (!content) {
+    addFilled("timeline", "custom");
+    return list;
+  }
+  if (!has("summary")) list.splice(list.map((entry) => entry.key).lastIndexOf("locked") + 1, 0, { key: "summary", block: null, details: true });
+  addFilled("menu", "drinks", "staff", "timeline");
   addAfter("run_of_show", "timeline", "staff");
   addAfter("layout", "run_of_show");
   addAfter("setup", "layout");
   addAfter("cleanup", "setup");
   addAfter("pull_lists", "cleanup");
-  for (const key of ["photos", "custom"] as const) if (!beoSectionEmpty(key, document)) addAfter(key);
+  addFilled("photos", "custom");
   addAfter("notes");
   // Drinks hidden on the event stay off its BEO, and so does a run of show that is off.
   return list.filter((entry) => !(entry.key === "drinks" && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
     && !(entry.key === "run_of_show" && !content.runOfShow.enabled));
 }
 
-// The editor's cards, in its own order: the sections above, and those that are
-// always there to be filled in. Locked text and page breaks aren't among them.
+// --- What prints --------------------------------------------------------------------
+
+// A section with nothing in it is left out of everything a BEO is read from: its
+// page, the PDF, the printout, the Word file and the offline copy. Each reader's
+// own document is asked, so what is hidden from someone reads as empty to them.
+// The header, with the event's name and when it is, always prints.
+
+type Values = Partial<Record<string, string>>;
+
+// What people and the app write where there is nothing yet; it isn't content.
+const placeholders = new Set(["", "not set", "none", "tbd", "n/a", "-", "–", "—"]);
+export const hasContent = (...values: (string | null | undefined)[]) => values.some((value) =>
+  (value ?? "").split(/\r?\n/).some((line) => !placeholders.has(line.trim().replace(/\s*\.$/, "").toLowerCase())));
+
+// Under the event's name in the header: its date and time. No date yet, nothing.
+export function beoWhen(document: StructuredDocument, values: Values = document.values): string {
+  const summary = document.beo?.content?.summary;
+  const time = summary && (displayTimeRange(summary.startTime, summary.endTime) || formatBusinessTime(summary.startTime));
+  return [values.date ?? (summary ? formatBusinessDate(summary.date) : ""), values.time ?? time ?? ""].map((one) => one.trim()).filter(Boolean).join(" · ");
+}
+const inHeader = new Set(["eventTitle", "date", "time", "startTime", "endTime", "duration"]);
+const headerDetails = new Set(["Date", "Event time"]);
+
+// The Event summary beside what the header says already.
+function summaryEmpty(document: StructuredDocument, fields: readonly string[], values: Values) {
+  const { content = null, transportation = "", components = "" } = document.beo ?? {};
+  if (hasContent(transportation, components, ...fields.filter((key) => !inHeader.has(key)).map((key) => values[key]))) return false;
+  return !content || !(beoDetails(content).some((row) => !headerDetails.has(row.label) && hasContent(row.value))
+    || beoContacts(content).some((one) => hasContent(one.name, one.phone, one.email)));
+}
+
+// The lines of a rich text with its fields filled in: a heading, or text of its own.
+function richLines(content: RichDoc, values: Values) {
+  return tiptapToModel(content).flatMap((block) => (block.kind === "paragraph" ? [block]
+    : block.kind === "table" ? block.rows.flatMap((row) => row.cells.flatMap((one) => one.blocks)) : [])).map((line) => {
+    const read = (fill: Values | null) => line.content.map((part) => (part.kind === "text" ? (fill ? fillTokens(part.text, fill) : part.text) : part.kind === "lineBreak" ? "\n" : "")).join("");
+    const picture = line.content.some((part) => part.kind === "image");
+    return { heading: Boolean(line.heading), typed: picture || Boolean(read(null).trim()), filled: picture || hasContent(read(values)) };
+  });
+}
+// Locked text is its lines; the heading over lines that came to nothing isn't. A
+// text the template has as a heading alone is that heading.
+function lockedEmpty(block: BlockOf<"locked">, values: Values) {
+  const lines = richLines(block.content, values);
+  const body = lines.filter((line) => !line.heading && line.typed);
+  return !(body.length ? body : lines).some((line) => line.filled);
+}
+// A custom section is its text; its title alone is a heading over nothing.
+export const beoCustomEmpty = (section: Pick<CustomSection, "content">, values: Values = {}) =>
+  !richLines(section.content, values).some((line) => line.filled);
+
+// The menu groups' kitchen notes that print, by group: under the group's dishes,
+// or the whole menu's (its group is "") when no dish has one.
+export function beoKitchenNotes({ catering, beo }: StructuredDocument): { group: string; note: string }[] {
+  const groups = catering.menuItems.length ? [...new Set(catering.menuItems.map((item) => item.group))] : [""];
+  return groups.flatMap((group) => {
+    const note = beo?.kitchenNotes[group]?.trim();
+    return hasContent(note) ? [{ group, note: note! }] : [];
+  });
+}
+
+// Whether a section has nothing in it. An area is its notes and pictures, and a
+// checklist or pull list its lines: a name alone is a heading over nothing.
+export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument, values: Values = document.values): boolean {
+  const beo = document.beo ?? beoPartsSchema.parse({});
+  const content = beo.content;
+  const event = content && !beo.builtFrom ? content : null;
+  const note = (line: string) => beo.lineNotes[line];
+  const courses = (list: BeoContent["foodSetup"]["courses"]) => list.some((course) => course.lines.some((line) => hasContent(line.name, line.notes)));
+  const areas = (kind: BeoAreaKind, list: BeoContent["layout"]["areas"]) => {
+    const groups: string[] = [ANNOTATED_GROUP, ...areaPhotoGroups[kind].map((one) => one.group)];
+    return list.some((area) => hasContent(area.notes) || beo.areaPhotos.some((photo) => photo.areaId === area.id && groups.includes(photo.group)));
+  };
+  switch (key) {
+    case "summary": return summaryEmpty(document, [], values);
+    case "menu": return event
+      ? !event.foodSetup.leavesKitchenTime && !courses(event.foodSetup.courses.filter((course) => !isDrinkCourse(course.course)))
+      : !document.catering.menuItems.some((item) => item.name.trim() && hasContent(item.name, note(beoLineKey.menu(item))))
+        && !document.catering.customItems.some((item) => item.name.trim() && hasContent(item.name, item.details, note(beoLineKey.custom(item))))
+        && !beoKitchenNotes(document).length;
+    case "drinks": return event
+      ? !(event.drinks
+        ? hasContent(...event.drinks.packages.flatMap((pack) => [pack.name, ...pack.items.map((item) => item.name)]), ...event.drinks.others.map((item) => item.name))
+        : courses(beoDrinkCourses(event)))
+      : !document.drinks.some((pack) => hasContent(pack.name, ...pack.lines) || drinkLineKeys(pack).some((line) => hasContent(note(line))));
+    case "staff": return event
+      ? !hasContent(event.staff.productionLead, ...event.staff.assistantLeads) && !event.staff.shifts.length
+      : !document.staffing.some((line) => hasContent(line.position, note(beoLineKey.staff(line))));
+    case "timeline": return !beo.timeline.some((row) => hasContent(row.time, row.what, row.who));
+    case "run_of_show": return !content?.runOfShow.enabled || !content.runOfShow.rows.some((row) => hasContent(row.time, row.cue, row.owner, row.notes));
+    case "layout": return !content || (!areas("layout", content.layout.areas) && !hasContent(content.layout.loadInNotes, content.layout.parkingNotes));
+    case "setup": return !(content && (hasContent(content.setupCleanup.setupDetails) || areas("setup", content.setupCleanup.areas)))
+      && !document.rentals.some((line) => line.quantity > 0 && hasContent(line.item, line.details, note(beoLineKey.setup(line))));
+    case "cleanup": return !content?.setupCleanup.cleanup.some((group) => group.items.some((item) => hasContent(item.label)));
+    case "pull_lists": return !content?.pullLists.some((list) => list.lines.some((line) => hasContent(line.name)));
+    case "photos": return !document.photos.length;
+    case "custom": return document.customSections.every((section) => beoCustomEmpty(section, values));
+    case "notes": return !hasContent(content?.notes.additionalNotes);
+    case "locked": case "page_break": return false;
+  }
+}
+
+// Whether one place in the list prints. The page header (locked text at the top
+// of page 1) always does.
+export function beoSectionPrints({ key, block, details }: BeoSectionEntry, document: StructuredDocument, values: Values = document.values): boolean {
+  if (block?.kind === "locked") return block.repeat || !lockedEmpty(block, values);
+  if (block?.kind !== "fields") return !beoSectionEmpty(key, document, values);
+  if (block.schedule && !beoSectionEmpty("timeline", document, values)) return true;
+  return details ? !summaryEmpty(document, block.fields, values) : hasContent(...block.fields.map((field) => values[field]));
+}
+
+// The sections that print, in their order: what every output is drawn from. A
+// page break goes with the sections before it when none of them prints, so
+// leaving them out leaves no empty page.
+export function beoPrintedSections(blocks: readonly TemplateBlock[], document: StructuredDocument, values: Values = document.values): BeoSectionEntry[] {
+  const printed: BeoSectionEntry[] = [];
+  // Since the last page break: whether something printed, and whether something was left out.
+  let some = false;
+  let without = false;
+  for (const entry of beoSectionList(blocks, document)) {
+    if (entry.key === "page_break") {
+      if (without && !some) continue;
+      printed.push(entry);
+      some = without = false;
+    } else if (beoSectionPrints(entry, document, values)) {
+      printed.push(entry);
+      some ||= !(entry.block?.kind === "locked" && entry.block.repeat);
+    } else without = true;
+  }
+  while (printed.at(-1)?.key === "page_break") printed.pop();
+  return printed;
+}
+
+// --- In the editor's order ------------------------------------------------------------
+
+// The editor's cards, in its own order: every section above, empty or not, and
+// those that are always there to be filled in. Locked text and page breaks aren't
+// among them. `prints` says whether the card is on the BEO as it stands, and
+// `leftOut` names the template's blocks on a card that prints without them.
 const editorOrder = [
   "summary", "menu", "drinks", "staff", "setup", "cleanup", "timeline", "run_of_show", "layout", "pull_lists", "photos", "custom", "notes",
 ] as const satisfies readonly BeoSectionKey[];
 export type BeoEditorKey = (typeof editorOrder)[number];
-export type BeoEditorSection = { key: BeoEditorKey; blocks: TemplateBlock[] };
-export function beoEditorSections(blocks: readonly TemplateBlock[], document: StructuredDocument): BeoEditorSection[] {
+export type BeoEditorSection = { key: BeoEditorKey; blocks: TemplateBlock[]; prints: boolean; leftOut: string[] };
+export function beoEditorSections(blocks: readonly TemplateBlock[], document: StructuredDocument, values: Values = document.values): BeoEditorSection[] {
   const list = beoSectionList(blocks, document);
   const always: BeoEditorKey[] = ["summary", "timeline", "custom", ...(document.beo?.content ? ["run_of_show" as const] : [])];
   return editorOrder.flatMap((key) => {
     const entries = list.filter((entry) => entry.key === key);
-    return entries.length || always.includes(key) ? [{ key, blocks: entries.flatMap((entry) => (entry.block ? [entry.block] : [])) }] : [];
+    if (!entries.length && !always.includes(key)) return [];
+    // The timeline can be under the template's fields.
+    const prints = key === "timeline" ? !beoSectionEmpty(key, document, values) : entries.some((entry) => beoSectionPrints(entry, document, values));
+    return [{
+      key, prints,
+      blocks: entries.flatMap((entry) => (entry.block ? [entry.block] : [])),
+      leftOut: prints ? entries.flatMap((entry) => (entry.block && !beoSectionPrints(entry, document, values) ? [blockTitle(entry.block)] : [])) : [],
+    }];
   });
 }
 

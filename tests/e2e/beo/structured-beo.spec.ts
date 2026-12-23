@@ -6,6 +6,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { drawnHeadings, drawnLines } from "./printed-sections";
 import * as s from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { buildBeoDocument } from "../../../shared/structured-beo";
@@ -206,6 +207,33 @@ test("a timeline row added in the BEO is on the event's timeline, the BEO's Sche
   await expect(saveButton(page)).toBeDisabled();
   await page.getByRole("button", { name: "Preview" }).click();
   await expect(page.getByText("Synthetic sparkler send-off").first()).toBeVisible();
+});
+// Staff has nothing in it, so the BEO is without it until it has a line.
+test("a staff line added to an empty Staff prints it between the sections either side of it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  const beo = `/#/events/${fallGala().id}/beo/${ids.beo}`;
+  const documentCard = page.locator('[data-block-id="document"]');
+  await page.goto(beo);
+  expect(await drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "MENU", "TIMELINE"]);
+
+  await page.goto(beoPage());
+  const staff = section(page, "Staff");
+  const mark = staff.getByText("Not printing", { exact: true });
+  await expect(mark).toBeVisible();
+  await staff.getByRole("button", { name: "Override Staff" }).click();
+  await expect(mark).toBeVisible();
+  await staff.getByRole("button", { name: "Add staff line" }).click();
+  await staff.getByLabel("Position 1").fill("Synthetic server");
+  await expect(mark).toHaveCount(0);
+  await saveButton(page).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+  await page.goto(beo);
+  await expect.poll(() => drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "MENU", "STAFF", "TIMELINE"]);
+  expect((await drawnLines(documentCard)).join(" ")).toContain("Synthetic server");
 });
 
 test("a second person opening the editor sees it read-only with Take over", async ({ page }) => {

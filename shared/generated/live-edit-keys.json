@@ -2556,7 +2556,6 @@
     "kitchen-event-menu.back": [],
     "kitchen-event-menu.drinks.amount": [],
     "kitchen-event-menu.drinks.drink": [],
-    "kitchen-event-menu.drinks.none": [],
     "kitchen-event-menu.drinks.title": [],
     "kitchen-event-menu.glance.food-ready-by": [],
     "kitchen-event-menu.glance.sales-manager": [],
@@ -2569,7 +2568,6 @@
       "group"
     ],
     "kitchen-event-menu.menu.kitchen-note-menu": [],
-    "kitchen-event-menu.menu.no-dishes": [],
     "kitchen-event-menu.menu.notes": [],
     "kitchen-event-menu.menu.open-recipe": [],
     "kitchen-event-menu.menu.recipe": [],
@@ -5047,6 +5045,11 @@
     "structured-beo.menu.kitchen-note-menu": [],
     "structured-beo.menu.none": [],
     "structured-beo.menu.other": [],
+    "structured-beo.not-printing.hint": [],
+    "structured-beo.not-printing.label": [],
+    "structured-beo.not-printing.names": [
+      "names"
+    ],
     "structured-beo.note.add": [],
     "structured-beo.note.edit": [
       "name"
@@ -5690,6 +5693,7 @@
     "templates.settings.adjustments": [],
     "templates.settings.aliases": [],
     "templates.settings.as-printed": [],
+    "templates.settings.beo-empty-note": [],
     "templates.settings.beo-header-note": [],
     "templates.settings.fields": [],
     "templates.settings.heading": [],

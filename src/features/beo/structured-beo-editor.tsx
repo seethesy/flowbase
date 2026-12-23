@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useBlocker } from "react-router-dom";
-import { ArrowDown, ArrowLeft, ArrowUp, Lock, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, EyeOff, Lock, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 import type { BeoContent, BeoOwnText, BeoView } from "../../../shared/beo";
 import type { FlowEvent } from "../../../shared/core-records";
 import { blockTitle, type BlockOf, type TemplateBlock } from "../../../shared/document-template";
@@ -15,7 +15,7 @@ import {
   type StructuredBeo,
 } from "../../../shared/structured-beo";
 import {
-  beoEditorSections, beoOwnText, withEventRecords, withOwnText, type BeoEditorKey, type BeoEditorSection,
+  beoCustomEmpty, beoEditorSections, beoOwnText, beoSectionPrints, withEventRecords, withOwnText, type BeoEditorKey, type BeoEditorSection,
 } from "../../../shared/beo-document";
 import { beoPartsSchema, type BeoParts, type BeoProposalPart, type BeoTimelineRow, type CustomSection, type DrinkPackageCopy, type StructuredDocument } from "../../../shared/structured-document";
 import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime, parseTimeText } from "../../../shared/time";
@@ -32,7 +32,7 @@ import { DownloadMenu } from "../documents/export/download-menu";
 import type { ExportFormat } from "../documents/export/file-names";
 import type { DocImage } from "../../../shared/doc-model";
 import { DocumentPreview } from "../documents/render/document-preview";
-import { buildProposalModel } from "../../../shared/proposal-model";
+import { buildProposalModel, renderValues } from "../../../shared/proposal-model";
 import { loadPictures, renderInputOf } from "../documents/render/structured-files";
 import { blankCustomSection, CustomSections, FieldsEditor, PhotosEditor, type BlockProps } from "../sales/structured-editor/structured-editor";
 import {
@@ -60,6 +60,8 @@ import "./structured-beo.css";
 //   and Review changes applies it (overrides kept).
 // - The BEO's own: custom sections, photos, notes and times, kept with Save; and
 //   its areas, run of show and checklist, saved as they are changed.
+// Every section is here to be filled in; one with nothing in it reads "Not
+// printing" until it has something (beoSectionPrints).
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const move = <Item,>(list: Item[], index: number, by: number) => {
@@ -231,7 +233,9 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     context: data.context, document, editable, onChange: change, onError: setError, onEventSaved: refresh,
     pictureUrls, onPictures: (more) => setPictureUrls((current) => ({ ...current, ...more })), customAllowed: true,
   };
-  const sections = beoEditorSections(data.context.template.content.blocks, document);
+  // The fields as they print.
+  const values = renderValues(data.context);
+  const sections = beoEditorSections(data.context.template.content.blocks, document, values);
   const overriddenNote = <T id="structured-beo.rail.overridden">Overridden</T>;
   const rail: RailItem[] = sections.map(({ key }) => {
     const { kind } = originOf(key, parts);
@@ -278,9 +282,9 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   );
   const canvas = (
     <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO document">
-      <LockedHeader blocks={data.context.template.content.blocks} values={data.context.values} hint={lockedHint} />
+      <LockedHeader blocks={data.context.template.content.blocks} document={document} values={values} hint={lockedHint} />
       {sections.map((section) => (
-        <BeoSectionView key={section.key} section={section} props={props} parts={parts} setParts={setParts} setOwn={setOwn} event={event}
+        <BeoSectionView key={section.key} section={section} values={values} props={props} parts={parts} setParts={setParts} setOwn={setOwn} event={event}
           onTimeline={refreshNow} recipeNotes={recipeNotes} live={{ canCheckOff: view.canCheckOff, onView, onPhotos: refreshNow }} />
       ))}
     </div>
@@ -493,8 +497,15 @@ export function beoChips(sections: readonly BeoEditorSection[], custom: CustomSe
     : [{ id: `beo-${key}`, label: chipLabels[key] ?? sectionLabels[key] }]));
 }
 
-function BeoSectionView({ section, props, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
+// On a section that isn't on the BEO as it stands.
+function NotPrinting() {
+  const hint = useCopy("structured-beo.not-printing.hint", "Left out of the BEO's pages, PDF and printout while there's nothing in it to print.");
+  return <Chip tone="neutral" icon={<EyeOff size={11} aria-hidden />} title={hint}><T id="structured-beo.not-printing.label">Not printing</T></Chip>;
+}
+
+function BeoSectionView({ section, values, props, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
   section: BeoEditorSection;
+  values: Partial<Record<string, string>>;
   props: Omit<BlockProps, "block">;
   parts: BeoParts;
   setParts: (next: Partial<BeoParts>) => void;
@@ -513,9 +524,14 @@ function BeoSectionView({ section, props, parts, setParts, setOwn, event, onTime
   const { key } = section;
   const { content } = parts;
   const { part, kind, chip } = originOf(key, parts);
+  // Each custom section has its own mark.
+  const marked = !section.prints && !(key === "custom" && document.customSections.length > 0);
   const card = (body: ReactNode, action?: ReactNode) => (
     <EditorCard id={`beo-${key}`} kind={kind} label={sectionNames[key]} title={sectionLabels[key]}
-      className="structured-beo-section" aside={<><Chip kind={kind}>{chip}</Chip>{action}</>}>
+      className="structured-beo-section" aside={<><Chip kind={kind}>{chip}</Chip>{marked && <NotPrinting />}{action}</>}>
+      {section.leftOut.length > 0 && (
+        <p className="doc-card-hint"><T id="structured-beo.not-printing.names" values={{ names: section.leftOut.join(", ") }}>{"Not printing: {names}"}</T></p>
+      )}
       {body}
     </EditorCard>
   );
@@ -556,7 +572,8 @@ function BeoSectionView({ section, props, parts, setParts, setOwn, event, onTime
       const block = section.blocks.find((one) => one.kind === "photos");
       return card(<PhotosEditor {...props} block={block ?? { id: "photos", kind: "photos", heading: "", maxPhotos: 60, perRow: 3 }} />);
     }
-    case "custom": return card(<CustomSections document={document} editable={editable} onChange={props.onChange} priced={false} />);
+    case "custom": return card(<CustomSections document={document} editable={editable} onChange={props.onChange} priced={false}
+      mark={(one) => beoCustomEmpty(one, values) && <NotPrinting />} />);
   }
   // The rest are the event's records and the BEO's own parts beside them.
   if (!content) return null;
@@ -673,14 +690,19 @@ function SummarySection({ blocks, props, parts, setParts, setOwn }: {
 
 // The locked header text (edited only in Settings › Templates): a card with
 // the Locked text chip, the hint as its tooltip.
-function LockedHeader({ blocks, values, hint }: { blocks: TemplateBlock[]; values: Record<string, string>; hint: string }) {
+function LockedHeader({ blocks, document, values, hint }: { blocks: TemplateBlock[]; document: StructuredDocument; values: Partial<Record<string, string>>; hint: string }) {
   const locked = blocks.filter((block) => block.kind === "locked");
   if (!locked.length) return null;
   const title = locked.map((block) => blockTitle(block)).join(" · ");
   return (
     <EditorCard id="beo-locked" kind="locked" label="Locked text" title={title}
       aside={<Chip kind="locked" icon={<Lock size={11} aria-hidden />} title={hint}><T id="structured-beo.tag.locked">Locked text</T></Chip>}>
-      {locked.map((block) => block.kind === "locked" && <RichView key={block.id} doc={block.content} values={values} />)}
+      {locked.map((block) => block.kind === "locked" && (
+        <Fragment key={block.id}>
+          {!beoSectionPrints({ key: "locked", block }, document, values) && <div><NotPrinting /></div>}
+          <RichView doc={block.content} values={values} />
+        </Fragment>
+      ))}
     </EditorCard>
   );
 }

@@ -136,6 +136,14 @@ describe("opening Flowbase online", () => {
     expect(made).toBe(1);
   });
 
+  it("draws the PDF of an unchanged BEO again when the app draws BEOs differently", async () => {
+    await saveCopy(copies, ME, beoId(1));
+    rows.set(eventId(1), { ...rows.get(eventId(1))!, drawing: undefined });
+    await syncCopies(copies, ME, before);
+    await syncCopies(copies, ME, before);
+    expect(made).toBe(2);
+  });
+
   it("asks only for the BEOs that are kept here, and for none when there are none", async () => {
     await syncCopies(copies, ME, before);
     expect(asked).toEqual([]);
