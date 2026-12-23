@@ -40,6 +40,7 @@ describe("the order of the rows", () => {
     ]);
     expect(rows.open.map((each) => each.title)).toEqual(["Overdue", "Later", "No date", "No date either"]);
     expect(rows.done.map((each) => each.title)).toEqual(["Done last", "Done first"]);
+    expect(rows.all.map((each) => each.title)).toEqual(["Done first", "Overdue", "Later", "No date", "No date either", "Done last"]);
   });
 });
 

@@ -114,19 +114,36 @@ export function FloatingPopover({
       if (target instanceof Element && target.closest(".fb-select-list")) return;
       close.current();
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) close.current();
-    };
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
       const focused = document.activeElement;
       const element = drawn.current;
       if (focus === "inside" && previous?.isConnected && (!focused || focused === document.body || element?.contains(focused))) previous.focus({ preventScroll: true });
     };
   }, [previous, focus]);
+
+  // Escape closes the popover alone. A dialog around it takes Escape on the
+  // document, so inside one the popover takes it first, unless a dropdown list
+  // of its own is open.
+  useEffect(() => {
+    if (!host) return;
+    if (host === document.body) {
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape" && !event.defaultPrevented) close.current();
+      };
+      document.addEventListener("keydown", onKeyDown);
+      return () => document.removeEventListener("keydown", onKeyDown);
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector(".fb-select-list")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close.current();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [host]);
 
   // Focus moves into the popover (it sits at the end of the page) once it is
   // placed: a hidden element can't take focus. A box marked data-autofocus
