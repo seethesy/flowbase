@@ -4,16 +4,16 @@ import "./event-detail.css";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Pencil } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { EventTabState } from "../../../shared/event-tabs";
 import { eventPage } from "../../../shared/page-layout-defaults";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { eventsApi } from "../../services/core";
+import { useOpenEvent } from "./open-event";
 import { preparationApi } from "../../services/preparation";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { T, useCopy } from "../../app/copy";
+import { T } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordEditing } from "../../app/live-edit/record-editing";
@@ -25,7 +25,7 @@ import { CanvaDesignsCard, useCanvaDesigns } from "../home/marketing-cards";
 import { NotesCard } from "../notes/notes-card";
 import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
-import { useEventEdit } from "./event-edit";
+import { EventEditButtons, EventEditFields, useEventEdit } from "./event-edit";
 import { EventHistoryDialog } from "./event-history";
 import { EventFinancialsCard } from "./event-financials-card";
 import { EventInfluencersCard } from "./event-influencers";
@@ -51,6 +51,7 @@ const TabbedCardPending = ({ error }: { error?: string }) => (error ? <ErrorText
 export function EventDetail() {
   const { id = "" } = useParams();
   const hub = useResource(["event-hub", id], () => eventsApi.hub(id));
+  useOpenEvent(hub.data ? id : null);
   // The cards this event shows or hides, and the ones this viewer
   // could see on the page (for the Cards menu).
   const cards = useResource(["event-cards", id], () => eventsApi.cards(id));
@@ -73,7 +74,6 @@ export function EventDetail() {
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
   const { creating, create, error: docError, docs, stateOf } = useEventDocs(id);
   const [statusError, setStatusError] = useState("");
-  const requiredText = useCopy("events.event-detail.required", "Required.");
   const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
   const edit = useEventEdit({
     id,
@@ -166,19 +166,12 @@ export function EventDetail() {
           title={edit.titleInput ?? e.title}
           titleAside={statusBand}
           recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
-          belowTitle={edit.header && <>{edit.header}{edit.incomplete && <p className="error-message" role="alert">{requiredText}</p>}</>}>
+          belowTitle={edit.header && <EventEditFields edit={edit} />}>
           {/* One Edit for the page: Cancel and Save changes take its place while
               editing, and Operations and More stay. */}
           <RecordHeaderActions
             edit={canEdit && <LayoutItem id="events.detail.edit" name="Edit">
-              {editing ? (
-                <span className="page-actions">
-                  <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
-                  <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save changes</T></Button>
-                </span>
-              ) : (
-                <Button onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
-              )}
+              <EventEditButtons edit={edit} />
             </LayoutItem>}
             page={<LayoutItem id="events.detail.operations" name="Operations">
               <Button asChild variant="outline"><Link to={`/events/${id}/operations`}><T id="events.navigation.operations">Operations</T></Link></Button>

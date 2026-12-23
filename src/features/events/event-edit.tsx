@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Pencil } from "lucide-react";
 import { actorFor } from "../../../shared/access";
 import { isInternalEventType, type FlowEvent } from "../../../shared/core-records";
 import { fieldAvailable } from "../../../shared/field-availability";
@@ -8,6 +9,7 @@ import { T, useCopy } from "../../app/copy";
 import { recordFieldEditor } from "../../app/live-edit/record-editing";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
+import { Button } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
 import { focusInvalidTime, TimeInput } from "../../components/shared/time-input";
 import { isStale } from "../../components/stale-reload";
@@ -25,9 +27,9 @@ import { confirmClientEvent, confirmInternalSwitch } from "./record-confirm";
 type Leads = { productionLeadId: string | null; assistantLeadIds: string[] };
 const leadsOf = (event: FlowEvent): Leads => ({ productionLeadId: event.productionLeadId, assistantLeadIds: event.assistantLeadIds });
 
-// The event page's Edit: one draft of the event, edited in the page's header and
-// in the field boxes of the "This record" cards an Admin added, and saved
-// together. Every other value the event has goes back as it was, so a save
+// The Edit of the event page and of its Operations page: one draft of the event,
+// edited in the page's header and in the field boxes of the "This record" cards
+// an Admin added, and saved together. Every other value the event has goes back as it was, so a save
 // clears nothing the page doesn't show.
 export function useEventEdit({ id, event, onChange, onSaved }: {
   id: string;
@@ -242,4 +244,24 @@ export function useEventEdit({ id, event, onChange, onSaved }: {
     errors: {},
   });
   return { editing: true as const, draft, dirty, saving, error, internal, start, cancel, save, version: setVersion, header, titleInput, editor, incomplete: Boolean(error && incomplete) };
+}
+
+export type EventEdit = ReturnType<typeof useEventEdit>;
+
+// The header's Edit, or Cancel and Save changes while editing.
+export function EventEditButtons({ edit }: { edit: EventEdit }) {
+  return edit.editing ? (
+    <span className="page-actions">
+      <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
+      <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save changes</T></Button>
+    </span>
+  ) : (
+    <Button onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+  );
+}
+
+// The fields under the name while editing, and what is missing among them.
+export function EventEditFields({ edit }: { edit: EventEdit }) {
+  const requiredText = useCopy("events.event-detail.required", "Required.");
+  return <>{edit.header}{edit.incomplete && <p className="error-message" role="alert">{requiredText}</p>}</>;
 }

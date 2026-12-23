@@ -52,7 +52,7 @@ test("Add Many creates the ticked rows with the shared due and assignee on the e
   const event = pending();
   await seedRecords({ clients: [juniper()], events: [event] });
   await page.goto(`/#/events/${event.id}/operations`);
-  await tasksCard(page).getByRole("button", { name: "Add task" }).click();
+  await tasksCard(page).getByRole("button", { name: "Add Task" }).click();
   await addMany(page);
   // Opened from the event, the event is the record.
   await expect(strip(page)).toContainText("Fall gala");

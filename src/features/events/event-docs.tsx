@@ -55,8 +55,8 @@ export function useEventDocs(eventId: string) {
   return { docs, creating, create, error, stateOf: (type: EventDocType) => docMenuState(type, docs.data?.[type]) };
 }
 
-// The Documents menu in the header of an event's Operations page and of its
-// proposal, BEO and invoice pages. `current`: the document whose page this is,
+// The Documents menu in the header of an event's proposal, BEO and invoice
+// pages. `current`: the document whose page this is,
 // marked as chosen; choosing it does nothing.
 export function EventDocsMenu({ eventId, current }: { eventId: string; current?: EventDocType }) {
   const { docs, creating, create, error, stateOf: menuState } = useEventDocs(eventId);

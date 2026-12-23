@@ -5,7 +5,7 @@ import { fallGala, juniper } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { cancelEvent, editEvent, eventBasics, eventHeader } from "../event-page";
+import { cancelEvent, editEvent, eventBasics, eventHeader, operationsHeader } from "../event-page";
 import { seedUsers } from "../../../worker/db/seed";
 
 // The record page header rule on the event pages. Beside the title and the
@@ -102,21 +102,20 @@ test("an internal event shows Edit, Operations and More, and More has no Email o
   expect(await optionTexts(more(header))).toEqual(["Cards", "History", "Archive"]);
 });
 
-test("Event operations shows Documents and More; More › Open event opens the event", async ({ page }) => {
+test("an event's Operations page shows Edit and Open Event, which opens the event", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
-  const header = page.locator('[data-page-header="events.operations"]');
+  const header = operationsHeader(page);
   await expect(header.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  expect(await actions(header)).toEqual(["events.docs.menu", "record-header.more"]);
-  // Nothing on Operations is edited from the header: the lead has its own page.
-  await expect(header.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
-  expect(await optionTexts(more(header))).toEqual(["Open event"]);
+  expect(await actions(header)).toEqual(["events.operations.edit", "events.operations.open-event"]);
+  await expect(more(header)).toHaveCount(0);
+  await expect(header.getByRole("combobox", { name: "Documents", exact: true })).toHaveCount(0);
   await startEditing(page);
   await expectNoCrowding(header);
-  // Out of the page editor, where a press on More does nothing.
+  // Out of the page editor, where a press on the link selects it.
   await cancelEditing(page);
-  await choose(more(header), { label: "Open event" });
+  await header.getByRole("link", { name: "Open Event", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
 });
 

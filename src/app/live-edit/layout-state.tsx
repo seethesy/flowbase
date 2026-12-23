@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 // The app's client, named so pages render without a QueryClientProvider too (tests mount pages bare).
+import { useLoadMeta } from "../background-data";
 import { queryClient } from "../queryClient";
 import { emptyLayout, type LayoutDoc, type SavedLayout } from "../../../shared/layout";
 import { codeColumnsGrid, codeDefaultGrid, slotOf, slotOrder, withCodeBlocks, type CodeColumns, type Slot } from "../../../shared/page-grid";
@@ -48,10 +49,12 @@ export function usePageLayout(
   columns?: CodeColumns,
 ): PageLayout {
   const live = useLiveEdit();
+  const meta = useLoadMeta();
   const query = useQuery({
     queryKey: layoutQueryKey(pageKey),
     queryFn: () => layoutApi.get(pageKey),
     staleTime: LAYOUT_STALE_MS,
+    meta,
   }, queryClient);
   const saved: LayoutDoc | null = (query.data as SavedLayout | undefined)?.layout ?? null;
   const pending = live.layoutPending[pageKey];

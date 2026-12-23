@@ -38,7 +38,7 @@ import type { z } from "zod";
 // Kitchen and Inventory photos, and files on other records, are not in it.
 type Row = typeof attachments.$inferSelect;
 type UploadRequest = z.output<typeof contentUploadRequestSchema>;
-const documentIdOf = (row: Row) => row.documentId ?? row.id;
+export const documentIdOf = (row: Row) => row.documentId ?? row.id;
 
 const libraryRows = () =>
   and(
@@ -52,7 +52,7 @@ const libraryRows = () =>
   );
 
 // The latest version of each document.
-function latestVersions(rows: Row[]) {
+export function latestVersions(rows: Row[]) {
   const latest = new Map<string, Row>();
   for (const row of rows) {
     const current = latest.get(documentIdOf(row));
@@ -84,7 +84,7 @@ async function eventsOf(db: DbLike, rows: Row[]) {
 const albumOf = (row: Row, eventId: string | null): AlbumRef =>
   eventId ? { kind: "event", id: eventId } : row.photoFolderId ? { kind: "folder", id: row.photoFolderId } : { kind: "general" };
 
-const storageFor = (env: Partial<Bindings>) => {
+export const storageFor = (env: Partial<Bindings>) => {
   try {
     return fileStorage(env);
   } catch (error) {
@@ -93,8 +93,8 @@ const storageFor = (env: Partial<Bindings>) => {
   }
 };
 
-const variantOf = (row: Row, name: "thumb" | "display" | "original") => row.variants.find((entry) => entry.name === name);
-const isVideo = (row: Row) => isVideoType(variantOf(row, "original")?.contentType ?? "");
+export const variantOf = (row: Row, name: "thumb" | "display" | "original") => row.variants.find((entry) => entry.name === name);
+export const isVideo = (row: Row) => isVideoType(variantOf(row, "original")?.contentType ?? "");
 
 async function toItems(db: DbLike, env: Partial<Bindings>, rows: Row[], now = new Date()): Promise<ContentItem[]> {
   if (!rows.length) return [];

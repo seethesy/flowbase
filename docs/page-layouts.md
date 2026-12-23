@@ -230,7 +230,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.
   On a page listed in `pageDefaults` (`shared/page-layout-defaults.ts`: the lead
-  and event pages) a layout that still places such a built-in was saved before the page's
+  and event pages and an event's Operations) a layout that still places such a built-in was saved before the page's
   cards were arranged anew, so it opens as the page's code default
   (`resetToDefault`): every built-in in its default place, then each card or text
   the Admin added in a full-width row of its own, in reading order and as tall as
@@ -347,8 +347,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   viewer can't read, or one the record doesn't have (the page passes `null`,
   as for a consumable's rental price), leaves its tile out and the rest share
   the row. The BEO, invoice and order list pages have no field source: their
-  tiles are `GlanceTiles`, a fixed list in code. On the lead, event, BEO and proposal pages
-  each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
+  tiles are `GlanceTiles`, a fixed list in code. On the lead, event, Operations, BEO and
+  proposal pages each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
 
@@ -747,8 +747,8 @@ record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
 action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
 Save while editing), **Email** (on the lead page), the record's other page
-(`page`: the event page's **Operations**), **Documents** (the event's Documents
-menu, on its Operations page and on proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
+(`page`: the event page's **Operations**, and **Open Event** there), **Documents**
+(the event's Documents menu, on proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
 no Edit in the header: what they edit is the document, so **Edit** is in the
 Document card's title bar, before Open PDF and Print (`DocumentCard` in
 `src/features/sales/document-page.tsx`). A page passes them to

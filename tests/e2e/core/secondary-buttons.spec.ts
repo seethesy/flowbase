@@ -67,7 +67,7 @@ for (const theme of ["light", "dark"] as const)
     });
     const eventPath = `/#/events/${fallGala().id}`;
     for (const [path, names] of [
-      [eventPath, ["Documents", "More"]],
+      [eventPath, ["More"]],
       [`/#/proposals/${proposalId}`, ["Documents", "More"]],
       [`${eventPath}/beo/${beo.id}`, ["Documents", "More"]],
       ["/#/staff", ["More ways to add staff"]],

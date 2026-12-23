@@ -436,7 +436,6 @@
     "communications.communication-log.next-follow-up": [],
     "communications.communication-log.no-follow-up": [],
     "communications.communication-log.nothing-logged-yet": [],
-    "communications.communication-log.on-lead": [],
     "communications.communication-log.outcome.none": [],
     "communications.communication-log.outcome.person": [
       "due",
@@ -775,7 +774,6 @@
     "event-beo.event-beo-section.food-leaves-the-kitchen-at": [
       "leavesKitchenTime"
     ],
-    "event-beo.event-beo-section.generate-beo": [],
     "event-beo.event-beo-section.item": [],
     "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
@@ -796,15 +794,6 @@
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
     "event-beo.event-beo-section.unload": [],
-    "event-beo.event-beo-tile.beo": [],
-    "event-beo.event-beo-tile.guests": [
-      "count"
-    ],
-    "event-beo.event-beo-tile.none-yet": [],
-    "event-beo.event-beo-tile.open-beo": [],
-    "event-beo.event-beo-tile.version": [
-      "version"
-    ],
     "event-beo.open.open": [],
     "event-beo.tbd.tbd": [],
     "event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed": [],
@@ -1538,6 +1527,46 @@
       "count"
     ],
     "events.confirm-lost.why": [],
+    "events.content.added-by": [
+      "date",
+      "name"
+    ],
+    "events.content.album": [],
+    "events.content.choose": [],
+    "events.content.column-actions": [],
+    "events.content.column-added": [],
+    "events.content.column-added-by": [],
+    "events.content.column-name": [],
+    "events.content.column-size": [],
+    "events.content.column-type": [],
+    "events.content.delete": [],
+    "events.content.deleted": [],
+    "events.content.download": [],
+    "events.content.drop": [],
+    "events.content.drop-media": [],
+    "events.content.empty": [],
+    "events.content.empty-media": [],
+    "events.content.gallery": [],
+    "events.content.limits": [],
+    "events.content.limits-media": [],
+    "events.content.list": [],
+    "events.content.none": [],
+    "events.content.rename": [],
+    "events.content.rename-name": [],
+    "events.content.rename-save": [],
+    "events.content.rename-title": [],
+    "events.content.title": [],
+    "events.content.type-excel": [],
+    "events.content.type-file": [],
+    "events.content.type-image": [],
+    "events.content.type-pdf": [],
+    "events.content.type-photo": [],
+    "events.content.type-video": [],
+    "events.content.type-word": [],
+    "events.content.upload": [],
+    "events.content.uploading": [],
+    "events.content.view": [],
+    "events.content.waiting": [],
     "events.docs.active-proposal": [],
     "events.docs.beo": [],
     "events.docs.contract": [],
@@ -1570,11 +1599,9 @@
     "events.event-detail.internal-event": [],
     "events.event-detail.no-access": [],
     "events.event-detail.no-client": [],
-    "events.event-detail.no-notes": [],
     "events.event-detail.no-production-lead": [],
     "events.event-detail.no-venue-use-address": [],
     "events.event-detail.not-set": [],
-    "events.event-detail.notes": [],
     "events.event-detail.required": [],
     "events.event-detail.restore": [],
     "events.event-detail.save-changes": [],
@@ -1634,14 +1661,7 @@
     "events.new-event.venue.placeholder": [],
     "events.operations.back": [],
     "events.operations.no-access": [],
-    "events.operations.none-yet": [],
     "events.operations.open-event": [],
-    "events.operations.open-staffing": [],
-    "events.operations.staffing": [],
-    "events.operations.staffing-filled": [
-      "filled",
-      "total"
-    ],
     "events.poster.empty": [],
     "events.poster.pick.placeholder": [],
     "events.poster.remove": [],
@@ -5527,6 +5547,7 @@
     "task-lists.dashboard-table.tasks": [],
     "task-lists.dashboard-table.unassigned": [],
     "task-lists.event-tasks-section.add-task": [],
+    "task-lists.event-tasks-section.generate": [],
     "task-lists.event-tasks-section.generate-tasks": [],
     "task-lists.event-tasks-section.no-tasks-yet": [],
     "task-lists.event-tasks-section.production-list-pull-quantity-tbd": [],
@@ -5661,6 +5682,35 @@
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
+    "tasks.checklist.add.placeholder": [],
+    "tasks.checklist.assignee": [],
+    "tasks.checklist.clear-due": [],
+    "tasks.checklist.count": [
+      "done",
+      "total"
+    ],
+    "tasks.checklist.date": [],
+    "tasks.checklist.deleted": [],
+    "tasks.checklist.done": [
+      "count"
+    ],
+    "tasks.checklist.due": [],
+    "tasks.checklist.needs-delegation": [],
+    "tasks.checklist.set-due": [],
+    "tasks.checklist.time": [],
+    "tasks.checklist.time-needs-date": [],
+    "tasks.dialog.checklist": [],
+    "tasks.dialog.close": [],
+    "tasks.dialog.created": [
+      "date"
+    ],
+    "tasks.dialog.created-by": [
+      "date",
+      "name"
+    ],
+    "tasks.dialog.item-done": [],
+    "tasks.dialog.open": [],
+    "tasks.dialog.to-change": [],
     "tasks.generate-tasks.close": [],
     "tasks.generate-tasks.every-suggested": [],
     "tasks.generate-tasks.title": [],
@@ -6123,7 +6173,6 @@
     "event-activity.field.",
     "event-financials.revenue-source.",
     "events.event-table.",
-    "events.operations.tasks.",
     "fields.",
     "imports.dry-run-report.action.",
     "imports.row-table.column.",
@@ -6366,18 +6415,12 @@
     },
     "events.operations": {
       "blocks": [
-        "beo",
-        "closeout",
+        "at-a-glance",
         "communication-log",
-        "consumable-needs",
-        "equipment-holds",
         "event-notes",
         "files",
-        "rental-requests",
-        "staffing",
         "tasks",
-        "timeline",
-        "trucks"
+        "timeline"
       ],
       "fieldCards": []
     },
@@ -7138,7 +7181,6 @@
     "clients.client-list",
     "documents.library",
     "events.event-table",
-    "events.operations.tasks",
     "inventory-lists.bar-list",
     "inventory-lists.ingredient-list",
     "inventory-lists.inventory-list",

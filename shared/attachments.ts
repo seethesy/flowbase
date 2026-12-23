@@ -17,6 +17,8 @@ export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
 // What may be stored for each resized photo variant.
 export const MAX_VARIANT_BYTES = 5 * 1024 * 1024;
 export const PHOTO_SIZES = { thumb: 320, display: 1600 } as const;
+// A file's size as screens show it: "320 KB", "2.4 MB".
+export const sizeText = (bytes: number) => bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 export const UPLOAD_URL_SECONDS = 300;
 export const DOWNLOAD_URL_SECONDS = 300;
 

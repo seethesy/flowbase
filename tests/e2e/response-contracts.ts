@@ -108,7 +108,7 @@ import {
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
-import { contentAlbumSchema, contentItemSchema, contentReviewSchema } from "../../shared/content";
+import { contentAlbumSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
@@ -296,6 +296,8 @@ export function responseSchema(
       : action === "archive" || action === "restore"
         ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
   // The content library.
+  if (resource === "content" && id === "events")
+    return method === "GET" ? eventContentSchema : method === "PATCH" ? eventContentItemSchema : z.object({ id: z.string(), restored: z.boolean() });
   if (resource === "content")
     return id === "albums" ? contentAlbumSchema.array()
       // Marketing › Overview's "Content to review" card.

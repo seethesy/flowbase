@@ -5,6 +5,8 @@ import {
   contentAlbumSchema,
   contentItemSchema,
   contentReviewSchema,
+  eventContentItemSchema,
+  eventContentSchema,
   isVideoType,
   type ContentMove,
   type ContentStatus,
@@ -27,6 +29,14 @@ export const contentApi = {
   completeUpload: (id: string) => request(contentItemSchema, `/api/content/uploads/${id}/complete`, "POST", {}),
   archive: (id: string) => request(z.object({ id: z.string(), restored: z.boolean() }), `/api/photos/${id}/archive`, "POST", {}),
   restore: (id: string) => request(z.object({ id: z.string(), restored: z.boolean() }), `/api/photos/${id}/restore`, "POST", {}),
+  // An event's Content and Files: its album and its other files.
+  eventContent: (eventId: string) => request(eventContentSchema, `/api/content/events/${eventId}`),
+  renameEventItem: (eventId: string, id: string, name: string) =>
+    request(eventContentItemSchema, `/api/content/events/${eventId}/items/${id}`, "PATCH", { name }),
+  archiveEventItem: (eventId: string, id: string) =>
+    request(z.object({ id: z.string(), restored: z.boolean() }), `/api/content/events/${eventId}/items/${id}/archive`, "POST", {}),
+  restoreEventItem: (eventId: string, id: string) =>
+    request(z.object({ id: z.string(), restored: z.boolean() }), `/api/content/events/${eventId}/items/${id}/restore`, "POST", {}),
 };
 
 type Prepared = { name: "thumb" | "display" | "original"; blob: Blob; type: string };

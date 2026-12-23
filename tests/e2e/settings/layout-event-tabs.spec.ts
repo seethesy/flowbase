@@ -8,7 +8,6 @@ import { addColumn, halfWidthAndMove } from "./page-grid-helpers";
 import { startEditing, saveAndExit } from "../live-edit";
 
 const sections = [
-  ["events.trucks", "assignments", "Truck assignments"],
   ["events.timeline", "timeline", "Event timeline"],
 ] as const;
 for (const [pageKey, id, name] of sections) {

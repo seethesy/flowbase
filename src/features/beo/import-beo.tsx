@@ -27,7 +27,7 @@ import { EventPicker } from "../events/event-picker";
 import { readBeoFile } from "./beo-import-read";
 import "./import-beo.css";
 
-// Import BEO on the BEOs tab and an event's BEO page: pick the event
+// Import BEO on the BEOs tab and, for its event, in the BEO page's More: pick the event
 // (or, for an event not in Flowbase yet, create it from the file) and a Word
 // or PDF BEO. The file is read here, in the browser, and a review shows each
 // value with where it goes; any can be fixed or skipped, and text that fits no
@@ -35,12 +35,12 @@ import "./import-beo.css";
 // Nothing is saved until Import BEO (or Replace BEO); Cancel saves nothing.
 // Then the BEO is saved (BEO-only), the file stored in Documents as the
 // event's BEO, and the BEO page opens.
-export function ImportBeoButton({ event, onImported }: { event?: FlowEvent; onImported?: () => void }) {
+export function ImportBeoButton() {
   const [open, setOpen] = useState(false);
   return (
     <Allowed action="events.write">
       <Button variant="outline" onClick={() => setOpen(true)}><T id="beo.import.button">Import BEO</T></Button>
-      {open && <ImportBeoDrawer event={event} onImported={onImported} onClose={() => setOpen(false)} />}
+      {open && <ImportBeoDrawer onClose={() => setOpen(false)} />}
     </Allowed>
   );
 }

@@ -285,18 +285,15 @@ test("event table changes an event's status with the pill dropdown", async ({ pa
   await expect(page.getByRole("combobox", { name: "Status for Fall gala" })).toHaveAttribute("data-value", "pending");
 });
 
-test("an event's Tasks section changes a task's status in place", async ({ page }) => {
-  const event = { ...fallGala(), date: "2026-09-17", startTime: "18:00" };
-  await seedRecords({ clients: [juniper()], events: [event] });
-  // The event's Tasks card is on Operations.
-  await page.goto(`/#/events/${event.id}/operations`);
-  await page.getByRole("button", { name: "Add task", exact: true }).click();
+test("the Tasks table changes a task's status in place", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto("/#/tasks/all");
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Fold napkins");
   await drawer.getByRole("button", { name: "Create task" }).click();
   await expect(drawer).toHaveCount(0);
-  // The Tasks card is the shared task table.
-  const tasks = page.getByRole("region", { name: "Event tasks" });
+  const tasks = page.getByRole("region", { name: "Tasks" });
   const status = async () => {
     await expect(tasks.getByRole("row", { name: /Fold napkins/ })).toBeVisible();
     const headers = (await tasks.locator("thead th").allTextContents()).map((text) => text.replace(/[↑↓]/g, "").trim());

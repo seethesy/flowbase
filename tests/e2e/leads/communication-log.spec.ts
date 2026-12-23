@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, signedInUser, test, type Page } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { block } from "../record-page";
@@ -142,9 +142,28 @@ test("a client's page and Event Operations have the same card", async ({ page })
   const onClient = block(page, "communications");
   await expect(onClient.getByRole("form", { name: "Log Conversation" }).getByLabel("Next Follow-Up", { exact: true })).toHaveValue("2026-11-18");
   await page.goto(`/#/events/${fallGala().id}/operations`);
-  await page.getByRole("button", { name: "Unfold Communication Log" }).click();
   await expect(form(page)).toBeVisible();
   await form(page).getByLabel("Summary").fill("Confirmed load-in.");
   await form(page).getByRole("button", { name: "Log Conversation" }).click();
   await expect(entry(page, "Confirmed load-in.")).toContainText("Follow-Up Due Wed, Nov 18, 2026 · 3:30 PM");
+});
+
+test("a lead and its event share one log, whichever page the conversation was logged on", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  const leadId = leadIdOf(fallGala().id);
+  await page.clock.setFixedTime(now);
+  const add = async (summary: string) => {
+    await form(page).getByLabel("Summary").fill(summary);
+    await form(page).getByRole("button", { name: "Log Conversation" }).click();
+    await expect(entry(page, summary)).toBeVisible();
+  };
+  await page.goto(`/#/events/${fallGala().id}/operations`);
+  await add("Confirmed load-in.");
+  await page.goto(`/#/leads/${leadId}`);
+  await expect(entry(page, "Confirmed load-in.")).toBeVisible();
+  await add("Asked about parking.");
+  await page.goto(`/#/events/${fallGala().id}/operations`);
+  await expect(log(page).locator(".communication-log > li")).toHaveCount(2);
+  // Nothing says which page an entry came from.
+  await expect(entry(page, "Asked about parking.")).not.toContainText(/on lead/i);
 });

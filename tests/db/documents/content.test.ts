@@ -9,10 +9,11 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
-import { CONTENT_REVIEW_ITEMS, eventAlbumId, type ContentAlbum, type ContentItem, type ContentReview } from "../../../shared/content";
+import { CONTENT_REVIEW_ITEMS, eventAlbumId, type ContentAlbum, type ContentItem, type ContentReview, type EventContent } from "../../../shared/content";
 
 // The content library against the real schema and routes: albums,
-// uploads with originals and videos, the status, access per role, size limits.
+// uploads with originals and videos, the status, access per role, size limits,
+// and an event's Content and Files, which shares its album.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -248,6 +249,110 @@ it("moves items between albums and deletes with marketing.write only", async () 
   // The item is one Document of type Photo in the library, not a copy.
   const documents = (await (await admin("GET", "/api/documents?docType=photo")).json()) as { id: string }[];
   expect(documents.map((document) => document.id)).toContain(id);
+});
+
+// Adds one document to an event through /api/attachments, as its card does.
+async function attach(caller: Caller, eventId: string, fileName = "Floor plan.pdf") {
+  const started = await caller("POST", "/api/attachments", { recordType: "event", recordId: eventId, fileName,
+    variants: [{ name: "original", contentType: "application/pdf", size: 320_000 }] });
+  if (started.status !== 201) return started.status;
+  const ticket = (await started.json()) as UploadTicket;
+  stored.set(decodeURIComponent(new URL(ticket.uploads[0].url).pathname.replace("/storage/v1/s3/files/", "")), 320_000);
+  expect((await caller("POST", `/api/attachments/${ticket.attachment.id}/complete`)).status).toBe(200);
+  return ticket.attachment.id;
+}
+const eventContent = async (caller: Caller, eventId: string) => {
+  const response = await caller("GET", `/api/content/events/${eventId}`);
+  expect(response.status).toBe(200);
+  return (await response.json()) as EventContent;
+};
+const names = (content: EventContent) => content.items.map((item) => item.name).sort();
+
+it("lists an event's files with its album's photos and videos, the photos in both places and the files on the event only", async () => {
+  await upload(sam, eventAlbumId(eventA), { name: "Arch.jpg" });
+  await upload(sam, eventAlbumId(eventA), { type: "video/mp4", seconds: 24.4, size: 48 * MB, name: "Walkthrough.mp4" });
+  const plan = await attach(sam, eventA);
+  const content = await eventContent(sam, eventA);
+  expect(names(content)).toEqual(["Arch.jpg", "Floor plan.pdf", "Walkthrough.mp4"]);
+  expect((await items(sam, eventAlbumId(eventA))).map((item) => item.title).sort()).toEqual(["Arch.jpg", "Walkthrough.mp4"]);
+  const of = (name: string) => content.items.find((item) => item.name === name)!;
+  expect(of("Arch.jpg")).toMatchObject({ kind: "photo", contentType: "image/jpeg", size: 3 * MB, addedBy: "Synthetic Sam" });
+  expect(of("Walkthrough.mp4")).toMatchObject({ kind: "video", size: 48 * MB, seconds: 24 });
+  expect(of("Walkthrough.mp4").urls?.thumb).toMatch(/thumb\.jpg/);
+  expect(of("Floor plan.pdf")).toMatchObject({ id: plan, kind: "file", contentType: "application/pdf", size: 320_000 });
+  expect(of("Floor plan.pdf").urls).toMatchObject({ thumb: null, display: null });
+  expect(of("Floor plan.pdf").urls?.download).toMatch(/response-content-disposition=attachment/);
+  // Someone else's event answers as if it weren't there.
+  expect((await sam("GET", `/api/content/events/${eventB}`)).status).toBe(404);
+  expect((await eventContent(admin, eventB)).items).toEqual([]);
+});
+
+it("keeps what the event's files and its album had, and leaves out the PDFs Flowbase makes and signed contracts", async () => {
+  // Rows as each writer stores them: a photo resized on its record with no
+  // original kept, a file sent through Documents in two versions, a BEO area's
+  // photo, and the event's own BEO, invoice and contract.
+  const by = { createdBy: ids.sam, updatedBy: ids.sam, status: "ready" as const };
+  const variant = (name: "thumb" | "display" | "original", contentType: string, size: number) => ({ name, key: `synthetic/${crypto.randomUUID()}/${name}`, contentType, size });
+  const resized = [variant("thumb", "image/jpeg", 18_000), variant("display", "image/jpeg", 240_000)];
+  const pdf = [variant("original", "application/pdf", 90_000)];
+  const [beo] = await db.insert(schema.beos).values({ eventId: eventA }).returning();
+  const [area] = await db.insert(schema.beoAreas).values({ beoId: beo.id, eventId: eventA, kind: "setup", name: "Ballroom" }).returning();
+  const [photo, seating, setup, menu] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+  const event = { recordType: "event", recordId: eventA, ...by };
+  await db.insert(schema.attachments).values([
+    { ...event, id: photo, documentId: photo, displayName: "IMG_1.heic", fileName: "IMG_1.heic", caption: "Head table", docType: "photo", variants: resized },
+    { ...event, id: seating, documentId: seating, displayName: "Seating", fileName: "seating.pdf", docType: "other", versionNumber: 1, variants: pdf },
+    { ...event, documentId: seating, displayName: "Seating", fileName: "seating-2.pdf", docType: "other", versionNumber: 2, variants: [variant("original", "application/pdf", 95_000)] },
+    { ...by, recordType: "beo_area", recordId: area.id, id: setup, documentId: setup, displayName: "stage.jpg", fileName: "stage.jpg", group: "actual", docType: "photo", variants: resized },
+    { ...event, documentId: eventA, displayName: "BEO", fileName: "beo.pdf", group: "generated", docType: "beo", protected: true, variants: pdf },
+    { ...event, displayName: "INV-1", documentId: crypto.randomUUID(), fileName: "invoice.pdf", group: "invoice", docType: "invoice", protected: true, variants: pdf },
+    { ...event, displayName: "Signed contract", documentId: crypto.randomUUID(), fileName: "contract.pdf", group: "contract", docType: "contract", variants: pdf },
+    { ...event, id: menu, documentId: menu, displayName: "Old menu", fileName: "menu.pdf", docType: "menu", archivedAt: new Date(), variants: pdf },
+  ]);
+  const content = await eventContent(sam, eventA);
+  expect(names(content)).toEqual(["Head table", "Seating", "stage.jpg"]);
+  expect(content.items.find((item) => item.id === photo)).toMatchObject({ kind: "photo", size: 240_000 });
+  expect(content.items.find((item) => item.id === seating)).toMatchObject({ kind: "file", fileName: "seating-2.pdf", size: 95_000 });
+  // The album has the same two photos.
+  expect((await items(sam, eventAlbumId(eventA))).map((item) => item.id).sort()).toEqual([photo, setup].sort());
+  await db.delete(schema.attachments).where(sql`record_id in (${eventA}, ${area.id})`);
+  await db.delete(schema.beoAreas).where(sql`id = ${area.id}`);
+  await db.delete(schema.beos).where(sql`id = ${beo.id}`);
+});
+
+it("deletes and renames an item in the event's files and its album at once, by whoever may, and Undo puts it back", async () => {
+  const photo = (await upload(sam, eventAlbumId(eventA), { name: "Arch.jpg" })) as string;
+  const plan = (await attach(sam, eventA)) as string;
+  const path = (id: string, action = "") => `/api/content/events/${eventA}/items/${id}${action}`;
+  // Marketing changes the photo as in the library, and none of the event's files.
+  const seen = await eventContent(mia, eventA);
+  expect(seen).toMatchObject({ mayAddFiles: false, mayAddMedia: true });
+  expect(seen.items.map((item) => [item.id, item.mayRename, item.mayDelete])).toEqual(expect.arrayContaining([[photo, true, true], [plan, false, false]]));
+  expect((await mia("POST", path(plan, "/archive"))).status).toBe(403);
+  expect((await mia("PATCH", path(plan), { name: "Mine" })).status).toBe(403);
+  expect((await mia("PATCH", path(photo), { name: "Arch at dusk" })).status).toBe(200);
+  expect((await items(sam, eventAlbumId(eventA)))[0].title).toBe("Arch at dusk");
+
+  expect((await sam("POST", path(photo, "/archive"))).status).toBe(200);
+  expect(await items(admin, eventAlbumId(eventA))).toEqual([]);
+  expect(names(await eventContent(sam, eventA))).toEqual(["Floor plan.pdf"]);
+  expect((await sam("POST", path(photo, "/restore"))).status).toBe(200);
+  expect((await items(admin, eventAlbumId(eventA))).map((item) => item.id)).toEqual([photo]);
+  // Deleted from the album, it leaves the event's files.
+  expect((await mia("POST", `/api/photos/${photo}/archive`)).status).toBe(200);
+  expect(names(await eventContent(sam, eventA))).toEqual(["Floor plan.pdf"]);
+
+  // Staff who can open the event see its files and add or change none of them.
+  const [shift] = await db.insert(schema.eventShifts).values({ eventId: eventA, kind: "event_day",
+    startsAt: new Date("2026-12-05T22:00:00Z"), endsAt: new Date("2026-12-06T02:00:00Z") }).returning();
+  await db.insert(schema.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service", assigneeId: ids.stan });
+  const staffView = await eventContent(stan, eventA);
+  expect(staffView).toMatchObject({ mayAddFiles: false, mayAddMedia: false });
+  expect(staffView.items.map((item) => [item.name, item.mayRename, item.mayDelete])).toEqual([["Floor plan.pdf", false, false]]);
+  expect(await attach(stan, eventA)).toBe(403);
+  expect((await stan("POST", path(plan, "/archive"))).status).toBe(403);
+  // An item of another event isn't found under this one.
+  expect((await admin("POST", `/api/content/events/${eventB}/items/${plan}/archive`)).status).toBe(404);
 });
 
 it("counts the New items and lists the newest few for Marketing › Overview's Content to review", async () => {

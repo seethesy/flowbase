@@ -13,9 +13,9 @@ import { Dropdown } from "../ui/Dropdown";
 //              so their Edit is in the Document card (DocumentCard in
 //              src/features/sales/document-page.tsx), before Open PDF and Print
 //   email      Email, right of Edit, on a lead: opens an email draft
-//   page       a link to the record's other page (an event's Operations)
-//   documents  the event's Documents menu, on its Operations page and its
-//              documents' pages
+//   page       a link to the record's other page (an event's Operations, and
+//              Open Event there)
+//   documents  the event's Documents menu, on its documents' pages
 //   more       every other action, in one More menu
 //
 // More lists its items in a stable order whatever order a page gives them:

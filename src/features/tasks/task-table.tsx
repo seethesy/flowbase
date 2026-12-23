@@ -29,7 +29,8 @@ import { names } from "./task-form";
 import { archiveTasks, restoreTasks, saveTask } from "./task-writes";
 import "./tasks.css";
 
-// The task tables: the Tasks subtab's four cards and All tasks. Like
+// The task tables: the Tasks subtab's four cards and All tasks. An event's Tasks
+// card is a checklist of its own (task-checklist.tsx). Like
 // the app's other tables: a check circle first that marks the task done (and
 // un-done), row colors for overdue, due today and done, fields edited in place,
 // and Pick Up, Drop and Delete (with Undo) as icons in the last column.
@@ -37,7 +38,7 @@ import "./tasks.css";
 // same rules: status for anyone who sees the task, the rest for whoever manages
 // it (mayManageTask).
 
-const mayManage = (actor: ReturnType<typeof usePermissions>["actor"], task: TaskSummary) =>
+export const mayManage = (actor: ReturnType<typeof usePermissions>["actor"], task: TaskSummary) =>
   !!actor && mayManageTask(actor, { createdBy: task.creator?.id ?? null, managerIds: task.managers.map((person) => person.id) });
 
 // New York wall-clock "YYYY-MM-DDTHH:MM" for the Due cell's editor, the
@@ -84,7 +85,7 @@ export function ClaimButton({ task, onDone, onGone, onError, busy = false }: {
 
 // The check circle: shows the new state at once and goes back
 // if the save fails.
-function DoneCheck({ task, save, onError }: {
+export function DoneCheck({ task, save, onError }: {
   task: Pick<TaskSummary, "title" | "status">;
   save: (done: boolean) => Promise<void>;
   onError: (message: string) => void;
@@ -121,7 +122,7 @@ function TitleCell({ task }: { task: TaskSummary }) {
 // One action of a row as a bare icon. Its name shows above it on hover and
 // keyboard focus, drawn over the page so the table's scrolling never cuts it
 // off; a screen reader hears the name with the task's title.
-function RowIcon({ icon, name, label, tone, disabled, ownSound = false, onClick }: {
+export function RowIcon({ icon, name, label, tone, disabled, ownSound = false, onClick }: {
   icon: ReactNode;
   name: ReactNode;
   label: string;
@@ -224,7 +225,6 @@ export function TaskTable({
   now = new Date(),
   paging,
   search,
-  hidden = [],
   loading,
 }: {
   tasks: TaskSummary[];
@@ -244,9 +244,6 @@ export function TaskTable({
   paging?: TablePaging;
   // All tasks searches on the server.
   search?: TableSearch;
-  // Columns left out until an Admin adds them (an event's Tasks card
-  // has no Event column).
-  hidden?: readonly string[];
 }) {
   const navigate = useNavigate();
   const { actor } = usePermissions();
@@ -392,7 +389,7 @@ export function TaskTable({
       paging={paging}
       loading={loading}
       search={search}
-      columns={hidden.length ? columns.map((column) => column.id && hidden.includes(column.id) ? { ...column, meta: { ...column.meta, defaultHidden: true } } : column) : columns}
+      columns={columns}
       onRow={(task) => navigate(`/tasks/${task.id}`)}
       label={<T id="task-lists.dashboard-table.tasks">tasks</T>}
       phoneCard={(task) => <TaskCard task={task} overdue={taskRowState(task, now) === "overdue"} action={

@@ -1,101 +1,11 @@
-import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
-import { browserDb, seedRecords } from "../database";
+import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
-import { optionTexts } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
-import * as s from "../../../worker/db/schema";
 
-// Event pages: the ops page in
-// day-of order with no lead cards, its inventory cards
-// ending in rows, "None yet" or an error, and the event page's one title row.
-// Invented data only.
+// The event page's one title row. Invented data only.
 test.use({ openCards: false });
-
-// With no saved layout the ops page draws its cards in code order, without
-// the grid's block frames: each card is an event-hub-section, named here by
-// its block id.
-const hubBlockIds: Record<string, string> = { event_notes: "event-notes", communication_log: "communication-log",
-  holds: "equipment-holds", rentals: "rental-requests", needs: "consumable-needs" };
-const opsBlocks = (page: Page) => page.locator("#main-content .event-hub-section");
-const blockIds = (page: Page) => opsBlocks(page).evaluateAll((sections, names) => sections
-  .filter((section) => !section.parentElement?.closest(".event-hub-section"))
-  .map((section) => {
-    const key = section.getAttribute("data-inventory-card") ?? section.getAttribute("data-hub-section") ?? "";
-    return names[key] ?? key;
-  }), hubBlockIds);
-const opsCard = (page: Page, id: string) => {
-  const inventory = Object.entries(hubBlockIds).find(([, block]) => block === id)?.[0];
-  return page.locator(inventory && ["holds", "rentals", "needs"].includes(inventory)
-    ? `[data-inventory-card="${inventory}"]` : `[data-hub-section="${inventory ?? id}"]`).first();
-};
-
-test("an event's Operations opens on Notes with no lead cards and no inline BEO", async ({ page, isMobile }) => {
-  test.skip(isMobile, "One viewport is enough.");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  await expect(opsBlocks(page).first()).toBeVisible();
-  // Notes first, then the day-of cards; the lead's cards are on the lead's page.
-  await expect.poll(() => blockIds(page)).toEqual(expect.arrayContaining(["event-notes", "beo", "tasks"]));
-  const ids = await blockIds(page);
-  expect(ids[0]).toBe("event-notes");
-  expect(ids).not.toContain("lead");
-  const order = ["event-notes", "beo", "staffing", "tasks", "timeline", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout", "files"]
-    .filter((id) => ids.includes(id));
-  expect(ids.filter((id) => order.includes(id!))).toEqual(order);
-  await expect(page.getByRole("heading", { name: "Lead contact", exact: true })).toHaveCount(0);
-  // No inline BEO; a BEO tile instead.
-  await expect(page.locator(".structured-editor, .document-preview-page")).toHaveCount(0);
-  await expect(opsCard(page, "beo")).toContainText("BEO");
-  // The header: title, status, then Documents and More › Open event; no Edit
-  // and no Archive.
-  const heading = page.locator(".record-heading");
-  await expect(heading.getByRole("combobox", { name: "Event status" })).toBeVisible();
-  await expect(heading.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  expect(await optionTexts(heading.getByRole("combobox", { name: "More", exact: true }))).toEqual(["Open event"]);
-  await expect(heading.getByRole("button", { name: "Archive", exact: true })).toHaveCount(0);
-  // The editor open at 1280×800 crowds nothing.
-  await startEditing(page);
-  await expectNoCrowding(page.locator('[data-page-header="events.operations"]').first());
-});
-
-test("holds, rentals and consumables say None yet; Tasks is a table with headers", async ({ page, isMobile }) => {
-  test.skip(isMobile, "One viewport is enough.");
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.insert(s.tasks).values({ eventId: fallGala().id, title: "Synthetic linens", type: "production",
-    dueAt: new Date("2026-11-12T14:00:00.000Z") }));
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  // Within 2 seconds, never a spinner.
-  for (const id of ["equipment-holds", "rental-requests", "consumable-needs"]) {
-    const card = opsCard(page, id);
-    await card.scrollIntoViewIfNeeded();
-    const fold = card.getByRole("button", { name: /^Unfold / });
-    if (await fold.count()) await fold.first().click();
-    await expect(card).toContainText("None yet", { timeout: 2000 });
-  }
-  // The shared task table's headers.
-  const tasks = page.getByRole("region", { name: "Event tasks" });
-  await expect(tasks.locator("thead th")).toContainText(["Task", "Due", "Status", "Assignee"]);
-  await expect(tasks.getByRole("row", { name: /Synthetic linens/ })).toBeVisible();
-});
-
-test("a failed inventory request shows its error", async ({ page, isMobile }) => {
-  test.skip(isMobile, "One viewport is enough.");
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.route(/\/api\/events\/[^/]+\/reservations$/, (route) =>
-    route.fulfill({ status: 500, json: { error: { message: "Synthetic outage", requestId: "req-719" } } }));
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  const holds = opsCard(page, "equipment-holds");
-  await holds.scrollIntoViewIfNeeded();
-  const fold = holds.getByRole("button", { name: /^Unfold / });
-  if (await fold.count()) await fold.first().click();
-  await expect(holds.getByRole("alert")).toBeVisible();
-  await expect(holds).not.toContainText("None yet");
-});
 
 test("the event page's title row holds the actions, the client shows once, and the back row is All events only", async ({ page, isMobile }) => {
   test.skip(isMobile, "The title row is the desktop layout.");

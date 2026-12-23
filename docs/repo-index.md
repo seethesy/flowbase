@@ -19,18 +19,18 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/documents/`: confirm-delete, document-page, documents, photos, recent-pdfs, export/, render/
 - `worker/routes/documents/`: attachments, content, documents, photos
-- `worker/records/documents/`: content, documents, photos
+- `worker/records/documents/`: content, documents, event-content, photos
 - Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/doc-model.ts`, `shared/doc-layout.ts`, `shared/doc-pdf.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
 - Tests: `tests/documents/` (18), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
 
 ### events
 
-- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-cards-menu, event-client-input, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-edit, event-financials-card, event-financials, event-form, event-format, event-glance, event-history, event-influencers, event-list, event-menu-card, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-pull-list, event-salesperson, event-staff, event-status-change, event-status, event-tabs, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, pull-item-box, quick-client, readiness-questions, record-confirm, record-warnings, salespeople-chips
+- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-cards-menu, event-client-input, event-closeout, event-content, event-detail, event-docs, event-drinks-custom, event-drinks, event-edit, event-financials-card, event-financials, event-form, event-format, event-glance, event-history, event-influencers, event-list, event-menu-card, event-operations, event-pages-data, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-pull-list, event-salesperson, event-staff, event-status-change, event-status, event-stock-cards, event-tabs, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, loaded-event-pages, new-event, open-event, poster-card, production, pull-item-box, quick-client, readiness-questions, record-confirm, record-warnings, salespeople-chips
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
 - `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-activity.ts`, `shared/event-hub.ts`, `shared/event-tabs.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (35), `tests/db/events/` (22), `tests/e2e/events/` (39)
+- Tests: `tests/events/` (36), `tests/db/events/` (22), `tests/e2e/events/` (40)
 
 ### home
 
@@ -47,7 +47,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, food-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
-- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (21)
+- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (18)
 
 ### kitchen
 
@@ -95,25 +95,25 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### tasks
 
-- `src/features/tasks/`: generate-tasks, review-rows, sops, task-chips, task-dashboard, task-form, task-lists, task-people, task-review-list, task-table, task-templates, task-writes, taskify-split, tasks
+- `src/features/tasks/`: generate-tasks, review-rows, sops, task-checklist-rows, task-checklist, task-chips, task-dashboard, task-dialog, task-due-text, task-form, task-lists, task-people, task-review-list, task-status, task-table, task-templates, task-writes, taskify-split, tasks
 - `worker/routes/tasks/`: sops, tasks
 - `worker/records/tasks/`: create-many, sops, task-templates, task-views, tasks
 - Tables: `worker/db/schema/tasks.ts`
 - Also owns: `src/services/sops.ts`, `src/services/tasks.ts`, `shared/sops.ts`, `shared/tasks.ts`
-- Tests: `tests/tasks/` (7), `tests/db/tasks/` (4), `tests/e2e/tasks/` (7)
+- Tests: `tests/tasks/` (8), `tests/db/tasks/` (4), `tests/e2e/tasks/` (8)
 
 ### core (no area)
 
 App-wide code every area uses. Changes here run the full Playwright suite.
 
-- `src/features/common/`: attachments, communications, email-draft, list-fields, record-facts, suggestion-list, upload-error
+- `src/features/common/`: attachments, communications, email-draft, list-fields, media-viewer, record-facts, signed-links, suggestion-list, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, entrance, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (98), `tests/worker/` (66), `tests/e2e/core/` (38)
+- Tests: `tests/core/` (99), `tests/worker/` (66), `tests/e2e/core/` (38)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 

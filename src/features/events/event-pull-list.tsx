@@ -343,14 +343,12 @@ function PullLineRow({
   );
 }
 
-// One list: a checklist (search, one row per line, the check crosses a line
-// off, the add row at the bottom). Only the Admin gets the schedule, the pullers
-// and the ⋯ details. The Admin, Sales Manager and Salesperson add and remove
-// lines and Generate; pullers check lines off. The event has one schedule, and
-// each list its own pullers.
-export function PullListTab({ event, list: key }: { event: FlowEvent; list: PullListKey }) {
-  const searchPlaceholder = useCopy("event-preparation.event-pull-list-section.search.placeholder", "Search items or notes");
-  const list = useResource(["event-pull-list", event.id], () => preparationApi.pullList(event.id));
+export const useEventPullLists = (eventId: string) =>
+  useResource(["event-pull-list", eventId], () => preparationApi.pullList(eventId));
+
+// What a tab needs: the event's lists, and the items, sections and staff to choose from.
+export function usePullListTab(eventId: string, key: PullListKey) {
+  const list = useEventPullLists(eventId);
   const sections = useResource(["inventory-sections"], () => sectionsApi.list());
   const staff = useResource(["staff"], () => staffApi.list());
   // Suggestions come from the current Inventory List (the master
@@ -366,6 +364,17 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
     () => allPages((cursor) => inventoryApi.list({ list: "bar" }, cursor)),
     { reference: true, enabled: key === "bar" },
   );
+  return { list, sections, staff, items, barItems };
+}
+
+// One list: a checklist (search, one row per line, the check crosses a line
+// off, the add row at the bottom). Only the Admin gets the schedule, the pullers
+// and the ⋯ details. The Admin, Sales Manager and Salesperson add and remove
+// lines and Generate; pullers check lines off. The event has one schedule, and
+// each list its own pullers.
+export function PullListTab({ event, list: key }: { event: FlowEvent; list: PullListKey }) {
+  const searchPlaceholder = useCopy("event-preparation.event-pull-list-section.search.placeholder", "Search items or notes");
+  const { list, sections, staff, items, barItems } = usePullListTab(event.id, key);
   const inventory = [...(key === "bar" ? (barItems.data ?? []) : []), ...(items.data ?? [])]
     .filter((item) => item.kind !== "service");
   const { error, run } = useAction();
@@ -632,7 +641,7 @@ export function EventPullListCard({ event, tabs, onTabs }: {
   tabs: readonly EventTabState[];
   onTabs: (states: EventTabState[]) => void;
 }) {
-  const list = useResource(["event-pull-list", event.id], () => preparationApi.pullList(event.id));
+  const list = useEventPullLists(event.id);
   const sent = list.data?.lists.map((each) => each.list);
   const card = useCardTabs({ eventId: event.id, tabs: pullTabs, states: tabs.filter((state) => sent?.some((key) => key === state.tab)), onChange: onTabs });
   const actions = useCardActions();

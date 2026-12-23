@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
 import { codeColumnIds, codeColumnsGrid, newRow } from "../../shared/page-grid";
-import { eventPage } from "../../shared/page-layout-defaults";
+import { eventPage, operationsPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
 // A saved page layout is read against the cards the page has now: a card the
 // page no longer has is left out, and the page opens with the rest.
-const builtin = (id: string, y: number) => ({ kind: "builtin" as const, id, x: 0, y, w: 12, h: 4 });
 const ids = (doc: LayoutDoc) => doc.blocks.map((block) => (block.kind === "builtin" ? block.id : block.kind));
 
 describe("a saved Staffing › Schedule layout from before My schedule", () => {
@@ -29,17 +28,6 @@ describe("a saved Staffing › Schedule layout from before My schedule", () => {
       { kind: "builtin", id: "staffing", x: 0, y: 0, w: 1, h: 1 },
       { kind: "builtin", id: "pinned-note", x: 0, y: 1, w: 1, h: 1 },
     ]);
-  });
-});
-
-describe("a saved layout that places a card the page no longer has", () => {
-  it("opens the Operations page without its lead cards", () => {
-    const saved: LayoutDoc = {
-      ...emptyLayout(),
-      blocks: [builtin("lead-duplicates", 0), builtin("lead-contact", 4), builtin("lead-source", 8), builtin("lead-assignment", 12), builtin("lead-notes", 16),
-        builtin("lead-payload", 20), builtin("tasks", 24), builtin("lead", 28), builtin("history", 32)],
-    };
-    expect(ids(layoutAsRead("events.operations", saved))).toEqual(["tasks"]);
   });
 });
 
@@ -174,5 +162,49 @@ describe("a saved event page layout with cards the page doesn't have", () => {
   it("keeps a layout saved on the page as it is now", () => {
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(Object.keys(eventPage.heights)), { columns: [["staff", "at-a-glance"], Object.keys(eventPage.heights).filter((id) => id !== "staff" && id !== "at-a-glance")] }) };
     expect(layoutAsRead("events.detail", now)).toEqual(now);
+  });
+});
+
+// A saved Operations page layout from when the page had more cards opens as the
+// page's default.
+describe("a saved Operations page layout with cards the page doesn't have", () => {
+  const standard = codeColumnIds(operationsPage.columns);
+  // The page as code laid it out before: one card to a row.
+  const before = ["event-notes", "beo", "staffing", "tasks", "timeline", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout", "files", "communication-log"];
+  const stacked = (cards: string[]): LayoutDoc => ({ ...emptyLayout(), ...codeColumnsGrid(blocksOf(cards), { above: cards, columns: [] }) });
+
+  it("opens with the page's default and the Admin's cards under it, with no empty row", () => {
+    const old = stacked(before);
+    old.blocks.push({ ...added("added-1"), y: old.grid.rows.length });
+    old.grid.rows.push({ height: 260, cols: [10000], merges: [], stacks: [] });
+    const read = layoutAsRead("events.operations", old);
+    expect(read.blocks.map((block) => block.id)).toEqual([...standard, "added-1"]);
+    expect(read.grid.rows.at(-1)!.height).toBe(260);
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("events.operations", read)).toEqual([]);
+  });
+
+  it.each(["beo", "staffing", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout", "lead-contact"])("never places %s again, hidden or not", (id) => {
+    const old = stacked(["tasks", id]);
+    (old.blocks.find((block) => block.id === id) as { hidden?: boolean }).hidden = true;
+    expect(layoutAsRead("events.operations", old).blocks.map((block) => block.id)).toEqual(standard);
+  });
+
+  it("drops the columns, filters and rows saved for the Tasks card as a table, so it can be saved again", () => {
+    const old: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), operationsPage.columns),
+      tables: { "events.operations.tasks": { columns: [{ key: "title" }] } } } as LayoutDoc;
+    const tasks = old.blocks.find((block) => block.id === "tasks") as Extract<LayoutBlock, { kind: "builtin" }>;
+    tasks.data = { filters: [], limit: 5, display: { type: "table", columns: [{ key: "title" }] } };
+    expect(layoutProblems("events.operations", old)).toHaveLength(2);
+    const read = layoutAsRead("events.operations", old);
+    expect(read.tables).toEqual({});
+    expect(read.blocks.every((block) => block.kind !== "builtin" || !block.data)).toBe(true);
+    expect(read.grid).toEqual(old.grid);
+    expect(layoutProblems("events.operations", read)).toEqual([]);
+  });
+
+  it("keeps a layout saved on the page as it is now", () => {
+    const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["timeline", "at-a-glance", "files"], ["tasks", "event-notes", "communication-log"]] }) };
+    expect(layoutAsRead("events.operations", now)).toEqual(now);
   });
 });

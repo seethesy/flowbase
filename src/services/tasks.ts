@@ -31,9 +31,10 @@ const template = (id: string, action = "") =>
 export const tasksApi = {
   // `search` is the table's Search box, sent beside the filters.
   // Sort "due" lists the soonest due first (overdue, then the rest).
-  list: (filter: TaskFilter = {}, cursor?: string, search?: string, sort?: "due") => {
+  // `limit` is the rows in a page, when a list needs more than the usual.
+  list: (filter: TaskFilter = {}, cursor?: string, search?: string, sort?: "due", limit?: number) => {
     const query = new URLSearchParams(
-      Object.entries({ ...filter, ...(search ? { search } : {}), ...(sort ? { sort } : {}), ...(cursor ? { cursor } : {}) }).filter(
+      Object.entries({ ...filter, ...(search ? { search } : {}), ...(sort ? { sort } : {}), ...(limit ? { limit: String(limit) } : {}), ...(cursor ? { cursor } : {}) }).filter(
         (entry): entry is [string, string] => typeof entry[1] === "string",
       ),
     ).toString();

@@ -109,9 +109,6 @@ export const communicationSchema = z.object({
   leadId: id.nullable(),
   clientId: id.nullable(),
   eventId: id.nullable(),
-  // On an event's log: the entry was logged on the lead the event was made
-  // from.
-  fromLead: z.boolean().default(false),
   kind: communicationKindSchema,
   occurredAt: timestamp,
   summary: z.string(),

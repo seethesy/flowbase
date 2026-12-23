@@ -28,6 +28,7 @@ import { confirmDialog } from "../../components/shared/dialog";
 import { staffApi } from "../../services/staff";
 import { tasksApi } from "../../services/tasks";
 import { Attachments } from "../common/attachments";
+import { TaskStatusPill, taskStatusPillClass } from "./task-status";
 import { ClaimButton } from "./task-table";
 import { useUpcomingEvents } from "./task-form";
 import { dateTimeLabel } from "../inventory/inventory-labels";
@@ -60,23 +61,6 @@ function AssignmentHistory({ history }: { history: { data?: Awaited<ReturnType<t
     {entry.user.name} · {entry.action === "added" ? <T id="tasks.task-detail.assigned">Assigned</T> : <T id="tasks.task-detail.removed">Removed</T>}
     {entry.actor && <> · <T id="tasks.task-detail.history-by" values={{ name: entry.actor.name }}>{"by {name}"}</T></>} · {dateTimeLabel(entry.at)}
   </li>)}</ul>;
-}
-
-// A task status's bubble colour: the header's Status dropdown, the
-// glance tile and Details use the same one.
-export const taskStatusTone: Record<TaskStatus, string> = {
-  todo: "neutral",
-  in_progress: "info",
-  blocked: "error",
-  awaiting_approval: "warning",
-  done: "success",
-};
-export const taskStatusPillClass = (status: string) =>
-  `status-pill status-pill--${taskStatusTone[status as TaskStatus] ?? "neutral"}`;
-export function TaskStatusPill({ status }: { status: TaskStatus }) {
-  return <span className={taskStatusPillClass(status)} data-task-status={status}>
-    <LabelT id="labels.task-status" value={status}>{taskStatusLabels[status]}</LabelT>
-  </span>;
 }
 
 // The header's Status dropdown, drawn as the status bubble.

@@ -3,6 +3,7 @@ import { test, expect } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
+import { glanceTile } from "../event-page";
 
 // A proposal shows its lead's client and a BEO its event's, and the BEO
 // editor's guest count writes the event. Synthetic client and event only.
@@ -27,9 +28,8 @@ test("a new client reaches the lead's proposal and the event's BEO, and the BEO'
     await db.update(s.events).set({ clientId: maple.id, pocContactId: null }).where(eq(s.events.id, fallGala().id));
   });
   expect(await clientOf()).toBe(maple.id);
-  // The event's BEO card is on its Operations page.
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await page.getByRole("link", { name: "Open BEO", exact: true }).click();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await glanceTile(page, "beo").getByRole("link").click();
   await page.locator('[data-block-id="document"]').getByRole("link", { name: "Edit", exact: true }).click();
   const summary = page.getByRole("region", { name: "Event summary", exact: true });
   await expect(summary.getByRole("combobox", { name: "Client" })).toHaveText("Maple Studio");

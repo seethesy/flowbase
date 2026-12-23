@@ -5,6 +5,7 @@ import {
   contentStatusChangeSchema,
   contentStatusSchema,
   contentUploadRequestSchema,
+  eventContentChangeSchema,
 } from "../../../shared/content";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { ApiError, idParam, parseBody, queryParam, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
@@ -17,6 +18,7 @@ import {
   setStatus,
   startMediaUpload,
 } from "../../records/documents/content";
+import { archiveEventContent, listEventContent, renameEventContent } from "../../records/documents/event-content";
 
 // /api/content: the content library. Every signed-in user lists,
 // downloads and uploads; marketing.write sets statuses and moves items. Delete
@@ -52,5 +54,16 @@ export function contentRoutes(options: { withDb?: RunWithDb; resolveActor?: Reso
     const { ids, album } = await parseBody(c, contentMoveSchema);
     return c.json(await record(c, (db, actor) => moveItems(db, actor, c.env ?? {}, ids, album)));
   });
+  // An event's Operations page: its photos and videos (the event's album) with
+  // its other files. Each item's own rules decide who may change it.
+  routes.get("/events/:id", requirePermission("events.read"), async (c) =>
+    c.json(await record(c, (db, actor) => listEventContent(db, actor, c.env ?? {}, idParam(c, "Event")))));
+  routes.patch("/events/:id/items/:itemId", requirePermission("events.read"), async (c) => {
+    const { name } = await parseBody(c, eventContentChangeSchema);
+    return c.json(await record(c, (db, actor) => renameEventContent(db, actor, c.env ?? {}, idParam(c, "Event"), idParam(c, "File", "itemId"), name)));
+  });
+  for (const action of ["archive", "restore"] as const)
+    routes.post(`/events/:id/items/:itemId/${action}`, requirePermission("events.read"), async (c) =>
+      c.json(await record(c, (db, actor) => archiveEventContent(db, actor, idParam(c, "Event"), idParam(c, "File", "itemId"), action === "restore"))));
   return routes;
 }

@@ -17,7 +17,7 @@ import { fetchFile } from "./export/download";
 import { docxToPdf } from "./export/html-pdf";
 import { useMadePdf } from "./export/made-pdf";
 import { ProposalPdfView } from "../sales/proposal-pdf-view";
-import { sizeText } from "./documents";
+import { sizeText } from "../../../shared/attachments";
 import { recentPdfs } from "./recent-pdfs";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { formatBusinessDate } from "../../../shared/time";

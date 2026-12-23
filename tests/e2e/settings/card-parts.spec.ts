@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { test, expect, type Page } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
-import { events, listValues, uiLayout } from "../../../worker/db/schema";
+import { listValues, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 import { openPanel, saveAndExit, selectElement, startEditing } from "../live-edit";
 
@@ -60,30 +60,26 @@ test("the Lists card's deleted Restore leaves the archived rows and comes back f
   await expect(lists.getByRole("button", { name: "Restore", exact: true })).toBeVisible();
 });
 
-test("an Event's Upload moves into the Files card, the Notes body is restyled, and both stay after reload", async ({ page }) => {
+test("an Event's Upload moves into the Content and Files card and stays after reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await startEditing(page);
   await selectElement(page, "Upload");
   await tools(page, "Upload").getByRole("button", { name: "Move Upload into the card", exact: true }).click();
-  await selectElement(page, "Notes body");
-  await tools(page, "Notes body").getByRole("button", { name: "Size L: Notes body", exact: true }).click();
   await saveAndExit(page);
 
   const saved = await storedOf("events.operations");
-  expect(saved?.rows?.["attachments.title.event-files.actions"]?.items?.["attachments.upload"]?.inCard).toBe(true);
-  expect(saved?.rows?.["attachments.title.event-files.parts"]?.order?.[0]).toBe("attachments.upload");
-  expect(saved?.rows?.["events.event-detail.notes.parts"]?.items?.["events.event-detail.notes-body"]?.style?.font?.size).toBe("large");
+  expect(saved?.rows?.["events.content.title.actions"]?.items?.["event-content.upload"]?.inCard).toBe(true);
+  expect(saved?.rows?.["events.content.title.parts"]?.order?.[0]).toBe("event-content.upload");
 
   await page.reload();
   const files = page.locator('[data-block-id="files"]').first();
   // In the card's body now, not its heading; it still opens the file picker's input.
   // Unstyled, a part draws no wrapper of its own in view mode.
-  await expect(files.getByRole("button", { name: "Add files" })).toBeVisible();
-  await expect(files.locator(".section-heading").getByRole("button", { name: "Add files" })).toHaveCount(0);
-  await expect(files.getByLabel("Add to Event files")).toHaveCount(1);
-  await expect(page.locator('[data-row-item="events.event-detail.notes-body"]')).toHaveCount(1);
+  await expect(files.getByRole("button", { name: "Upload", exact: true })).toBeVisible();
+  await expect(files.locator(".section-heading").getByRole("button", { name: "Upload", exact: true })).toHaveCount(0);
+  await expect(files.getByLabel("Upload files")).toHaveCount(1);
 });
 
 test("on a Client page the Files hint hides and Upload is deleted, then Restore brings Upload back", async ({ page }) => {
@@ -114,27 +110,4 @@ test("no built-in card says its content can't be changed", async ({ page }) => {
   await startEditing(page);
   await expect(page.getByText("can't be changed here")).toHaveCount(0);
   await expect(page.locator(".layout-fixed-note")).toHaveCount(0);
-});
-
-test("Closeout's Close out event, moved above Final notes and enlarged, still closes out the event", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(events).set({ status: "preparation" }).where(eq(events.id, fallGala().id)));
-  const CLOSE = "event-closeout.event-closeout-section.close-out-event";
-  const doc: LayoutDoc = { ...emptyLayout(), rows: { "finish.parts": {
-    order: [CLOSE, "event-closeout.event-closeout-section.final-notes"],
-    items: { [CLOSE]: { style: { font: { size: "large" } } } },
-  } } };
-  await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.closeout", layout: doc }));
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  const finish = page.locator('[data-page-layout="events.closeout"] [data-block-id="finish"]').first();
-  const close = finish.locator(`[data-row-item="${CLOSE}"]`);
-  await expect(close.getByRole("button", { name: "Close out event" })).toBeVisible();
-  // First in the card now: before the Final notes field.
-  const first = await finish.locator("[data-row-item], .form-field").first().getAttribute("data-row-item");
-  expect(first).toBe(CLOSE);
-  await page.getByRole("textbox", { name: "Final notes" }).fill("All returned.");
-  const posted = page.waitForResponse((response) => response.url().includes("/closeout") && response.request().method() === "POST");
-  await close.getByRole("button", { name: "Close out event" }).click();
-  expect((await posted).ok()).toBe(true);
 });

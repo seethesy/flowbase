@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { liveEditRenames } from "../../shared/live-edit-renames";
 import { codeColumnsGrid } from "../../shared/page-grid";
-import { eventPage } from "../../shared/page-layout-defaults";
+import { eventPage, operationsPage } from "../../shared/page-layout-defaults";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
 // The event page's default: At a glance, two equal columns, the marketing cards
@@ -36,19 +36,30 @@ describe("the Event page's cards", () => {
   });
 });
 
-// The Inventory block is its own cards, Equipment holds where
-// Inventory was and the others below it (there is no Bar plan card).
-describe("the Event page's Inventory cards", () => {
-  const cards = ["equipment-holds", "rental-requests", "consumable-needs"];
-  it("moves the inventory cards to Operations and retires their old layout ids", () => {
+// The Operations page's default: At a glance, two equal columns, then Content
+// and Files across the page.
+describe("the Operations page's cards", () => {
+  const { grid: { rows }, blocks } = codeColumnsGrid(Object.entries(operationsPage.heights).map(([id, h]) => ({ id, h })), operationsPage.columns);
+  const at = (id: string) => blocks.find((block) => block.id === id);
+
+  it("places Notes and Communication Log left, Tasks and Timeline right, in columns of one width", () => {
+    expect(rows).toHaveLength(3);
+    expect(at("at-a-glance")).toMatchObject({ y: 0 });
+    expect(rows[1].cols).toEqual([5000, 5000]);
+    expect(at("event-notes")).toMatchObject({ y: 1, at: 0, sub: 0 });
+    expect(at("communication-log")).toMatchObject({ y: 1, at: 0, sub: 1 });
+    expect(at("tasks")).toMatchObject({ y: 1, at: 1, sub: 0 });
+    expect(at("timeline")).toMatchObject({ y: 1, at: 1, sub: 1 });
+    expect(at("files")).toMatchObject({ y: 2, x: 0, w: 1 });
+  });
+
+  it("retires the BEO, Staffing, stock, truck and closeout cards", () => {
     expect(liveEditRenames.removed.blocks).toContain("events.detail/inventory");
-    const eventBlocks = manifest.layout["events.detail"].blocks;
-    const operations = manifest.layout["events.operations"].blocks;
-    for (const id of cards) {
-      expect(eventBlocks).not.toContain(id);
-      expect(operations).toContain(id);
-      expect(liveEditRenames.removed.blocks).toContain(`events.detail/${id}`);
-    }
+    for (const id of ["beo", "staffing", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout"])
+      for (const page of ["events.detail", "events.operations"]) {
+        expect((manifest.layout as Record<string, { blocks: string[] }>)[page].blocks).not.toContain(id);
+        if (id !== "staffing") expect(liveEditRenames.removed.blocks).toContain(`${page}/${id}`);
+      }
   });
 });
 

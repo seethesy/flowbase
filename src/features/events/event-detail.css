@@ -1,7 +1,7 @@
 .event-salesperson, .event-salesperson-name { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .event-salesperson-name .avatar { width: 24px; height: 24px; font-size: 10px; }
 
-/* The event page's default look. Low in specificity (where) so the
+/* The default look of the event page and its Operations page. Low in specificity (where) so the
    page's defaults and each element's own look in live edit still win. */
 .event-page-heading .record-title-line h1 { font-size: 28px; line-height: 1.2; }
 .event-page-heading .record-title-line { align-items: center; flex-wrap: wrap; gap: 8px 12px; }
@@ -42,21 +42,21 @@
 }
 
 /* Cards: 15px semibold headers; labels in sentence case, 12px grey; values 14px. */
-:where(.page-grid[data-page-layout="events.detail"]) :is(.panel, .layout-card) > .section-heading :is(h2, h3) { font-size: 15px; font-weight: 600; }
-/* The same labels styles (globals.css), on this page only. */
-:where(.page-grid[data-page-layout="events.detail"]) :is(.form-field > span, .layout-box > small, .layout-box-input > small, .panel-details dt, dl > dt, dl > div > dt, .field-label) {
+:where(.page-grid:is([data-page-layout="events.detail"], [data-page-layout="events.operations"])) :is(.panel, .layout-card) > .section-heading :is(h2, h3) { font-size: 15px; font-weight: 600; }
+/* The same labels styles (globals.css), on these pages only. */
+:where(.page-grid:is([data-page-layout="events.detail"], [data-page-layout="events.operations"])) :is(.form-field > span, .layout-box > small, .layout-box-input > small, .panel-details dt, dl > dt, dl > div > dt, .field-label) {
   font-size: 12px;
   font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
   color: var(--field-label);
 }
-:where(.page-grid[data-page-layout="events.detail"]) .field-value { font-size: 14px; }
+:where(.page-grid:is([data-page-layout="events.detail"], [data-page-layout="events.operations"])) .field-value { font-size: 14px; }
 
 /* Under a Canceled event's status: why, and the way to its lead. */
 .event-canceled-note { margin: var(--space-1) 0 0; color: var(--muted); font-size: 0.875rem; }
 
-/* The name and Edit / Operations / More share one row at desktop widths. */
+/* The name and the header's buttons share one row at desktop widths. */
 .event-page-heading .page-heading.fixed-page-header { flex-wrap: nowrap; align-items: flex-start; }
 .event-page-heading .fixed-page-header .page-header-title { flex: 1 1 auto; }
 .event-page-heading .fixed-page-header .page-header-right { flex: 0 0 auto; flex-wrap: nowrap; padding-top: 14px; }

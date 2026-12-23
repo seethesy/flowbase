@@ -239,18 +239,24 @@ function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMen
   );
 }
 
+// What the Food tab shows, and the choices of whoever may change it.
+export function useEventFood(eventId: string) {
+  const menu = useResource(["event-kitchen-menu", eventId], () => preparationApi.kitchenMenu(eventId));
+  const canEdit = menu.data?.canEdit ?? false;
+  const { can } = usePermissions();
+  const pick = canEdit && (can("events.write") || can("settings.manage"));
+  const packages = useResource(["food-packages"], planningApi.foodPackages, { enabled: pick });
+  const dishes = useResource(["recipes", "active"], () => recipesApi.list(), { enabled: canEdit });
+  return { menu, canEdit, pick, packages, dishes };
+}
+
 // One table (Dish, Dietary, Servings, ×), an add row
 // that searches the recipe book, and "From proposal vN", Regenerate and Print in
 // the head. Regenerate keeps dishes added by hand. No "Added" pill;
 // × is quiet and the removal shows Undo for ten seconds.
 function FoodTable({ event }: { event: FlowEvent }) {
   const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");
-  const menu = useResource(["event-kitchen-menu", event.id], () => preparationApi.kitchenMenu(event.id));
-  const canEdit = menu.data?.canEdit ?? false;
-  const { can } = usePermissions();
-  const pick = canEdit && (can("events.write") || can("settings.manage"));
-  const packages = useResource(["food-packages"], planningApi.foodPackages, { enabled: pick });
-  const dishes = useResource(["recipes", "active"], () => recipesApi.list(), { enabled: canEdit });
+  const { menu, pick, packages, dishes } = useEventFood(event.id);
   const { error, run } = useAction();
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
   useEffect(() => {

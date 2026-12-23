@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { clientSchema, eventSchema } from "./core-records";
 
+// Whether an event has its stock cards: Equipment Holds, Vendor Rental Requests,
+// Consumable Needs, Truck Log, and Closeout and Returns. Off: no page shows them,
+// and nothing asks for a step that can only be done on one (the readiness check,
+// the production list and its alerts). Their records, API and code stay, so
+// Inventory, the Calendar, Order lists and exports still read what they hold.
+// Set it to true and they are back on the event's Operations page
+// (EventStockCards in src/features/events/event-stock-cards.tsx).
+export const EVENT_STOCK_CARDS_ON: boolean = false;
+
 // The event hub: one route per event that gathers everything about it.
 // Sections are listed in display order. A section appears only once its module
 // exists and the viewer may see it; each module ticket adds its own.

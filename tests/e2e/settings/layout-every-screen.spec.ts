@@ -1,11 +1,7 @@
-import { eq } from "drizzle-orm";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import type { Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
-import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
 import { addColumn, halfWidthAndMove } from "./page-grid-helpers";
-import * as s from "../../../worker/db/schema";
 import { startEditing, saveAndExit, saveChanges, blockTab, inspectorTab, phoneToggle, styleSection } from "../live-edit";
 
 // Against the real Worker and database, on the page grid
@@ -55,21 +51,6 @@ for (const screen of screens)
     expect(await seen.getAttribute("style")).toBe(placed);
     await context.close();
   });
-
-test("moves a card on an event tab without moving the tab", async ({ page, isMobile }) => {
-  test.skip(isMobile, "The phone has its own 390px test.");
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(s.events).set({ status: "preparation" }).where(eq(s.events.id, fallGala().id)));
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await expect(page.getByRole("heading", { name: "Closeout and returns" })).toBeVisible();
-  await startEditing(page);
-  await halfWidthAndMove(page, "events.closeout", "Final notes");
-  await save(page);
-  await expect(block(page, "events.closeout", "finish")).toHaveAttribute("style", halfWidth);
-  await page.reload();
-  await expect(block(page, "events.closeout", "finish")).toHaveAttribute("style", halfWidth);
-  await expect(page.getByRole("textbox", { name: "Final notes" })).toBeVisible();
-});
 
 test("saves the new style options and Default look restores the card", async ({ page, browser }) => {
   await page.goto("/#/recipes");

@@ -29,9 +29,23 @@ const TITLES_SHOWN = 5;
 
 type Flush = () => Promise<boolean>;
 
+const placeKey = (place: NotePlace) => ["notes", "place", place.kind, place.key];
+const usePlaceNotes = (place: NotePlace) => useResource(placeKey(place), () => notesApi.places(place));
+const useNote = (id: string) => useResource(["notes", "doc", id], () => notesApi.get(id));
+
+// What the card opens with, loaded ahead of it: the titles and the newest Company note.
+export function NotesCardData({ place }: { place: NotePlace }) {
+  const first = usePlaceNotes(place).data?.company.notes[0];
+  return first ? <NoteData id={first.id} /> : null;
+}
+function NoteData({ id }: { id: string }) {
+  useNote(id);
+  return null;
+}
+
 export function NotesCard({ place }: { place: NotePlace }) {
-  const listKey = ["notes", "place", place.kind, place.key];
-  const listed = useResource(listKey, () => notesApi.places(place));
+  const listKey = placeKey(place);
+  const listed = usePlaceNotes(place);
   const phone = usePhone();
   const [space, setSpace] = useState<NoteSpace>("company");
   // The note open in each space.
@@ -211,7 +225,7 @@ type CardNoteProps = {
 };
 
 function CardNote(props: CardNoteProps) {
-  const note = useResource(["notes", "doc", props.id], () => notesApi.get(props.id));
+  const note = useNote(props.id);
   if (note.error) return <ErrorText message={note.error} />;
   if (!note.data) return <LoadingSkeleton compact />;
   return <OpenCardNote {...props} doc={note.data} onSaved={note.replace} />;

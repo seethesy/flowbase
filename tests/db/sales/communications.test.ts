@@ -241,6 +241,34 @@ describe("the log", () => {
     }
   });
 
+  it("shares one log between a lead and its event, whichever page the entry was logged on", async () => {
+    const leadId = await newLead(people.sam);
+    await db.update(schema.events).set({ leadId }).where(eq(schema.events.id, eventId));
+    const otherLead = await newLead(people.sam, "Noah Bell");
+    await sam.log({ leadId, kind: "call", summary: "Asked about parking", occurredAt: "2026-11-01T15:00:00.000Z" });
+    await sam.log({ eventId, kind: "text", summary: "Confirmed load-in", occurredAt: "2026-11-02T15:00:00.000Z", followUpDate: "2026-11-20" });
+    await sam.log({ leadId: otherLead, kind: "note", summary: "Someone else's" });
+    const lists = await Promise.all([`leadId=${leadId}`, `eventId=${eventId}`].map((target) => sam.get<Communication[]>(`/api/communications?${target}`)));
+    expect(lists[0].map((entry) => entry.summary)).toEqual(["Confirmed load-in", "Asked about parking"]);
+    expect(lists[1]).toEqual(lists[0]);
+    // Nothing says which of the two an entry was logged on.
+    expect(lists[0][0]).not.toHaveProperty("fromLead");
+    // A page of the log runs over both, newest first.
+    const first = await sam.call("GET", `/api/communications?leadId=${leadId}&limit=1`);
+    expect(((await first.json()) as Communication[]).map((entry) => entry.summary)).toEqual(["Confirmed load-in"]);
+  });
+
+  it("keeps the entries logged on the event before it shared its lead's log, in the event's and the lead's", async () => {
+    const leadId = await newLead(people.sam);
+    await db.insert(schema.communications).values({ eventId, kind: "meeting", occurredAt: new Date("2026-10-01T15:00:00Z"), summary: "Walked the venue", createdBy: people.sam, updatedBy: people.sam });
+    // Without a lead the event keeps a log of its own.
+    expect((await sam.get<Communication[]>(`/api/communications?eventId=${eventId}`)).map((entry) => entry.summary)).toEqual(["Walked the venue"]);
+    expect(await sam.get<Communication[]>(`/api/communications?leadId=${leadId}`)).toEqual([]);
+    await db.update(schema.events).set({ leadId }).where(eq(schema.events.id, eventId));
+    for (const target of [`eventId=${eventId}`, `leadId=${leadId}`])
+      expect((await sam.get<Communication[]>(`/api/communications?${target}`)).map((entry) => entry.summary)).toEqual(["Walked the venue"]);
+  });
+
   it("shows a follow-up as done, with when and by whom, once its task is finished", async () => {
     const leadId = await newLead(people.sam);
     const entry = await sam.log({ leadId, kind: "call", summary: "Call back", followUpDate: "2026-11-20", followUpTime: "10:00" });
