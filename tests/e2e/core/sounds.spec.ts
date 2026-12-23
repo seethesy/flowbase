@@ -83,11 +83,11 @@ test("Export CSV, New lead, Invite staff, Add design and the button that closes 
 
 test("a link drawn as a button plays Pop, then the page change", async ({ page }) => {
   await page.goto("/#/documents/templates");
-  const link = page.getByRole("link", { name: "Template builder in Settings" });
+  const link = page.getByRole("link", { name: "Template builder in Company settings" });
   await expect(link).toBeVisible();
   await forget(page);
   await link.click();
-  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   await expectHeard(page, ["pop", "page"]);
 });
 

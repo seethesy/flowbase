@@ -46,6 +46,8 @@ test.describe("on a desktop", () => {
 
   test("the card grows to the centre and shrinks back into its place", async ({ page }) => {
     await openLead(page);
+    // The card has its full height once its note has loaded.
+    await expect(noteText(notesCard(page), "Lead notes")).toBeVisible();
     await expand(page).scrollIntoViewIfNeeded();
     const card = (await notesCard(page).boundingBox())!;
     const growing = await pressAndSample(expand(page));
