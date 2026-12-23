@@ -11,7 +11,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { PurgeResult } from "../../../shared/deletions";
 import type { ProposalDetail } from "../../../shared/proposals";
-import { defaultMatrix } from "../../../shared/role-permissions";
+import { defaultMatrix, type Level } from "../../../shared/role-permissions";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import type { Lead } from "../../../shared/leads";
 import { noteFromText, type NoteDoc, type NotePlace, type NoteSpace, type PlaceNotes } from "../../../shared/notes";
@@ -39,7 +39,7 @@ const people = {
 } as const;
 const publish = vi.fn(async () => {});
 // loadPolicy: the stored role permissions apply, as in the deployed Worker.
-const as = (who: keyof typeof people, options: { loadPolicy?: boolean } = {}) => {
+const as = (who: keyof typeof people, options: { loadPolicy?: boolean; isolateCaches?: boolean } = {}) => {
   const actor: Actor = { userId: people[who].id, role: people[who].role as Role, employmentType: "full_time" };
   const app = createApp({ withDb, publishChanged: publish, resolveActor: async () => actor, ...options });
   const call = (method: string, path: string, body?: unknown) =>
@@ -331,9 +331,12 @@ describe("a proposal's notes", () => {
   it("lets whoever reads the proposal but may not edit it read its Company notes, change none and keep their own", async () => {
     const { place } = await newProposal();
     const note = await add(manager, place, "company", "Menu call");
-    await db.execute(sql`update role_permissions set level = 'read' where role = 'sales_manager' and area = 'proposals'`);
+    // Another file may have emptied the table: a level nobody stored is added.
+    const setLevel = (level: Level) => db.insert(schema.rolePermissions).values({ role: "sales_manager", area: "proposals", level })
+      .onConflictDoUpdate({ target: [schema.rolePermissions.role, schema.rolePermissions.area], set: { level } });
+    await setLevel("read");
     try {
-      const reader = as("manager", { loadPolicy: true });
+      const reader = as("manager", { loadPolicy: true, isolateCaches: false });
       const seen = await list(reader, place);
       expect([titles(seen.company), seen.canAdd, seen.company.notes[0].canEdit]).toEqual([["Menu call"], false, false]);
       expect((await reader.call("POST", "/api/notes", { title: "Mine now", space: "company", place })).status).toBe(403);
@@ -342,7 +345,7 @@ describe("a proposal's notes", () => {
       expect((await reader.call("POST", `/api/notes/${note.id}/archive`)).status).toBe(403);
       expect((await add(reader, place, "personal", "Reminder")).canEdit).toBe(true);
     } finally {
-      await db.execute(sql`update role_permissions set level = ${defaultMatrix.sales_manager.proposals} where role = 'sales_manager' and area = 'proposals'`);
+      await setLevel(defaultMatrix.sales_manager.proposals);
     }
   });
 

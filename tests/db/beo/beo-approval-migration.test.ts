@@ -49,7 +49,7 @@ it("opens every BEO as it was and closes the requests that were waiting", async 
       await client`insert into events (id, title, guest_count, starts_at) values (${id(1, n)}, ${`Synthetic event ${n}`}, 40,
         ${past ? client`now() - interval '9 days'` : client`now() + interval '9 days'`})`;
       await client`insert into beos (id, event_id, status, additional_notes, setup_details, approved_at, approved_by)
-        values (${id(2, n)}, ${id(1, n)}, ${status}, ${`Synthetic notes ${n}`}, ${`Synthetic setup ${n}`}, ${past ? new Date() : null}, ${past ? user : null})`;
+        values (${id(2, n)}, ${id(1, n)}, ${status}, ${`Synthetic notes ${n}`}, ${`Synthetic setup ${n}`}, ${past ? client`now()` : null}, ${past ? user : null})`;
       await client`insert into beo_changes (beo_id, event_id, field_key, field_label, section, old_value, new_value, changed_by, marked)
         values (${id(2, n)}, ${id(1, n)}, 'dress_code', 'Dress code', 'summary', 'Black tie', ${`Synthetic attire ${n}`}, ${user}, ${past})`;
     }

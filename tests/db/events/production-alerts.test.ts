@@ -89,7 +89,7 @@ it("reminds each assigned person to open the BEO offline once the day before", a
 
 it("raises BEO missing for an event close to its date that has none, and nothing about a BEO it has", async () => {
   const alerts = async () => (await db.select().from(s.jobs).where(eq(s.jobs.type, "event:production.alert_raised")))
-    .map((job) => (job.payload as { data: { title: string } }).data.title).filter((title) => title.includes("BEO"));
+    .map((job) => (job.payload as { title: string }).title).filter((title) => title.includes("BEO"));
   // Four days before it, there is still time.
   await scanProductionAlerts(db, new Date("2026-11-10T16:00:00.000Z"));
   expect(await alerts()).toEqual([]);

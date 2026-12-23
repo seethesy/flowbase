@@ -4,6 +4,8 @@
   "main": "worker.ts",
   "compatibility_date": "2026-10-19",
   "compatibility_flags": ["nodejs_compat"],
+  // The PDF fonts load as bytes, as in the deployed Worker.
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
   "assets": {
     "directory": "../../dist",
     "binding": "ASSETS",

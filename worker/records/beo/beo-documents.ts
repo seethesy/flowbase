@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne, notInArray, sql } from "drizzle-orm";
 import type { Bindings } from "../../bindings";
 import type { DbLike } from "../../db/client";
 import { attachments, beos, jobs, type AttachmentVariant } from "../../db/schema";
@@ -56,9 +56,10 @@ export function registerBeoDocuments(registry: JobRegistry) {
     const variants: AttachmentVariant[] = [{ name: "original", key, contentType: "application/pdf", size: rendered.bytes.length }];
     const unused = await db.transaction(async (tx) => {
       const [current] = await tx.select({ archivedAt: beos.archivedAt, updatedBy: beos.updatedBy }).from(beos).where(eq(beos.id, beoId)).for("update");
-      // A later change's render that has already run holds newer content.
+      // A later change's render that has already run holds newer content. This
+      // render's own row reads as later too, as its time is cut to the millisecond.
       const newer = await tx.select({ id: jobs.id }).from(jobs)
-        .where(and(eq(jobs.type, RENDER), sql`${jobs.payload}->>'beoId' = ${beoId}`, gt(jobs.createdAt, job.createdAt), notInArray(jobs.status, ["pending", "failed"]))).limit(1);
+        .where(and(eq(jobs.type, RENDER), sql`${jobs.payload}->>'beoId' = ${beoId}`, ne(jobs.id, job.id), gt(jobs.createdAt, job.createdAt), notInArray(jobs.status, ["pending", "failed"]))).limit(1);
       if (!current || current.archivedAt || newer.length) return [key];
       const [stored] = await tx.select({ variants: attachments.variants }).from(attachments).where(eq(attachments.id, beoId));
       const [last] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
