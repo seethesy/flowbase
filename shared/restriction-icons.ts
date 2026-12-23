@@ -82,6 +82,8 @@ export const tagIconPaths = {
     "M12 9v4",
     "M12 17h.01",
   ],
+  info: ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20", "M12 16v-4", "M12 8h.01"],
+  "circle-check": ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20", "M9 12L11 14L15 10"],
 } as const;
 export type TagIcon = keyof typeof tagIconPaths;
 

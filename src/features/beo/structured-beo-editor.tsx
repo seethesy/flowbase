@@ -43,6 +43,7 @@ import { NumberInput } from "../sales/structured-editor/priced-sections";
 import { RichView } from "../sales/structured-editor/rich-view";
 import { BeoAreaList, BeoCleanup } from "./beo-areas";
 import { downloadBeo } from "./beo-document";
+import { GuestRestrictionsBlock } from "../common/guest-restrictions";
 import { EventContacts, EventDrinks, EventMenu, EventPullLists, EventStaff, Tbd } from "./beo-event-parts";
 import { BeoRunOfShow } from "./beo-run-of-show";
 import "../sales/structured-editor/structured-editor.css";
@@ -441,6 +442,7 @@ const beoKey: ColorKeyEntry[] = [
 // --- The sections -----------------------------------------------------
 
 const sectionLabels: Record<BeoEditorKey, ReactNode> = {
+  restrictions: <T id="structured-beo.section.restrictions">Guest restrictions</T>,
   summary: <T id="structured-beo.section.summary">Event summary</T>,
   menu: <T id="structured-beo.section.menu">Menu</T>,
   drinks: <T id="structured-beo.section.drinks">Drinks</T>,
@@ -456,7 +458,7 @@ const sectionLabels: Record<BeoEditorKey, ReactNode> = {
   notes: <T id="structured-beo.section.notes">Additional notes</T>,
 };
 const sectionNames: Record<BeoEditorKey, string> = {
-  summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup & decor", cleanup: "Cleanup checklist",
+  restrictions: "Guest restrictions", summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup & decor", cleanup: "Cleanup checklist",
   timeline: "Timeline", run_of_show: "Run of show", layout: "Layout", pull_lists: "Inventory pull lists", photos: "Photos",
   custom: "Custom sections", notes: "Additional notes",
 };
@@ -472,7 +474,7 @@ function originOf(key: BeoEditorKey, parts: BeoParts): { kind: string; chip: Rea
     ? { part, kind: "overridden", chip: <T id="structured-beo.part.overridden">Overridden</T> }
     : { part, kind: "proposal", chip: <T id="structured-beo.part.from-proposal">From the proposal</T> };
   switch (key) {
-    case "menu": case "drinks": case "staff": case "pull_lists": return { kind: "proposal", chip: <T id="structured-beo.part.from-event">From the event</T> };
+    case "restrictions": case "menu": case "drinks": case "staff": case "pull_lists": return { kind: "proposal", chip: <T id="structured-beo.part.from-event">From the event</T> };
     case "photos": return { kind: "photos", chip: <T id="structured-beo.tag.photos">Photos</T> };
     case "custom": return { kind: "custom", chip: <T id="structured-beo.tag.custom">Custom section</T> };
     default: return { kind: "fields", chip: <T id="structured-beo.tag.field">Field</T> };
@@ -487,6 +489,7 @@ const chipLabels: Partial<Record<BeoEditorKey, ReactNode>> = {
   cleanup: <T id="structured-beo.chip.cleanup">Cleanup</T>,
   pull_lists: <T id="structured-beo.chip.pull-lists">Pull lists</T>,
   notes: <T id="structured-beo.chip.notes">Notes</T>,
+  restrictions: <T id="structured-beo.chip.restrictions">Restrictions</T>,
 };
 export function beoChips(sections: readonly BeoEditorSection[], custom: CustomSection[]): PhoneChip[] {
   return sections.flatMap(({ key }): PhoneChip[] => (key === "custom"
@@ -563,6 +566,8 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
     );
   }
   switch (key) {
+    // Entered on the event page; read here.
+    case "restrictions": return card(parts.restrictions && <GuestRestrictionsBlock value={parts.restrictions} />);
     case "summary": return card(<SummarySection blocks={section.blocks} props={props} parts={parts} setParts={setParts} setOwn={setOwn} />);
     case "timeline": return card(<TimelineEditor eventId={event.id} stored={parts.timeline} full={parts.fromEvent} editable={editable} onSaved={onTimeline} onError={props.onError} />);
     case "photos": {

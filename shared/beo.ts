@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { localTime } from "./core-records";
+import { guestRestrictionsSchema, restrictionsLine, restrictionState, restrictionText, type GuestRestrictions } from "./guest-restrictions";
 import { id, text, timestamp } from "./schema-primitives";
 import { cleanupSectionSchema } from "./settings";
 import { formatBusinessTime } from "./time";
@@ -305,6 +306,8 @@ export const beoContentSchema = z.object({
     ),
   }),
   notes: z.object({ additionalNotes: z.string() }),
+  // The event's guest restrictions. Null on a copy saved before BEOs had them.
+  guestRestrictions: guestRestrictionsSchema.nullable().default(null),
   // The Drinks card in use (packages or event-only items), in place of
   // drink courses: each package with its items and quantities (a backup in use
   // names its primary), then event-only items. shown is false when Drinks is
@@ -465,9 +468,16 @@ export function beoFields(content: BeoContent): BeoField[] {
       "setup_cleanup",
       list(setupCleanup.cleanup.map((s) => `${s.section}: ${s.items.map((i) => i.label).join(", ")}`)),
     ),
+    // Empty until someone enters or confirms them, so a BEO from before them
+    // shows no change.
+    field("guest_restrictions", restrictionText.title, "event", restrictionsField(content.guestRestrictions)),
     field("additional_notes", "Additional notes", "notes", notes.additionalNotes),
   ];
 }
+
+// "Allergies: Peanuts · Dietary: Vegan · Fryer is shared"; empty while nobody has reviewed them.
+const restrictionsField = (value: GuestRestrictions | null | undefined) =>
+  value ? [restrictionState(value) === "not_reviewed" ? "" : restrictionsLine(value), value.detail].filter(Boolean).join(" · ") : "";
 
 export type BeoFieldChange = { key: string; label: string; section: BeoSection; from: string; to: string };
 

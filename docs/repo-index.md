@@ -13,7 +13,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/beo/`: beo-document, beo-documents, beo-edit-locks, beo-edit, beo-from-proposal, beo-import, beo-list, beo-offline, beo-parts, beo-render, beo-structured, beo
 - Tables: `worker/db/schema/beo.ts`
 - Also owns: `src/offline/**`, `src/services/beo.ts`, `shared/guest-restrictions.ts`, `shared/restriction-icons.ts`, `src/features/common/guest-restrictions.tsx`, `src/features/common/guest-restrictions.css`, `shared/beo-list.ts`, `shared/beo.ts`, `shared/structured-beo.ts`
-- Tests: `tests/beo/` (11), `tests/db/beo/` (3), `tests/e2e/beo/` (14)
+- Tests: `tests/beo/` (12), `tests/db/beo/` (3), `tests/e2e/beo/` (15)
 
 ### documents
 

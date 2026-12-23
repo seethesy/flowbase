@@ -3,6 +3,7 @@ import { z } from "zod";
 import { beoContentSchema } from "./beo";
 import { adjustmentSchema, pricedSectionLabels, publishedTemplateSchema, richDocSchema, type PricedSection } from "./document-template";
 import { drinkPricingSchema, drinkTypeSchema, eventDrinksInputSchema } from "./drinks";
+import { guestRestrictionsSchema } from "./guest-restrictions";
 import type { InvoiceContent } from "./invoices";
 import type { PricedLine, ProposalPricing } from "./proposal-pricing";
 import { recipeKindSchema } from "./recipes";
@@ -151,6 +152,9 @@ export const beoPartsSchema = z.object({
   // the BEO is read (shared/beo-document.ts), never stored with the document.
   content: beoContentSchema.nullable().default(null),
   areaPhotos: z.array(beoAreaPhotoSchema).default([]),
+  // The event's guest restrictions, on every BEO, one built from a proposal too.
+  // Filled in with the records above; null on a copy saved before BEOs had them.
+  restrictions: guestRestrictionsSchema.nullable().default(null),
 });
 export type BeoParts = z.infer<typeof beoPartsSchema>;
 

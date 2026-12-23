@@ -7,11 +7,13 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
+import type { BeoView } from "../../../shared/beo";
 import type { HistoryEntry } from "../../../shared/audit";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { GuestRestrictions, GuestRestrictionsInput } from "../../../shared/guest-restrictions";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import { noteFromText } from "../../../shared/notes";
+import type { StructuredBeo } from "../../../shared/structured-beo";
 
 // An event's guest restrictions through the real API and database: the tags,
 // the kitchen's line, none reported, who may save them, and what the kitchen
@@ -113,6 +115,21 @@ describe("an event's guest restrictions", () => {
     await db.update(schema.events).set({ dressCode: "Black" }).where(eq(schema.events.id, eventId));
     await admin("PUT", `/api/events/${eventId}/guest-restrictions`, { ...stale, loadedAt: updatedAt });
     await cook("PUT", `/api/events/${eventId}/guest-restrictions`, stale, 403);
+  });
+});
+
+describe("the event's BEO", () => {
+  it("has them in its document as they are now, keeps none of its own and logs a change", async () => {
+    await admin("POST", `/api/events/${eventId}/beo`, {});
+    const document = async () => (await admin<StructuredBeo>("GET", `/api/events/${eventId}/beo/structured`)).context.document.beo!;
+    expect((await document()).restrictions).toEqual(await read());
+    const logged = async () => (await admin<BeoView>("GET", `/api/events/${eventId}/beo`)).changes.filter((change) => change.fieldKey === "guest_restrictions");
+    expect(await logged()).toEqual([]);
+    await save({ allergies: ["Peanuts"], dietary: ["Vegan"], detail: "Synthetic: plate theirs first" });
+    expect((await document()).restrictions).toEqual(await read());
+    expect(await logged()).toMatchObject([{ fieldLabel: "Guest restrictions", from: "", to: "Allergies: Peanuts · Dietary: Vegan · Synthetic: plate theirs first" }]);
+    const [row] = await db.select().from(schema.beos).where(eq(schema.beos.eventId, eventId));
+    expect(JSON.stringify(row.document ?? {})).not.toContain("Peanuts");
   });
 });
 

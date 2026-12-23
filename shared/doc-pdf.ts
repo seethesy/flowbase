@@ -1,6 +1,7 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pdf-lib";
+import { LineCapStyle, PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pdf-lib";
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "./doc-model";
-import { fallbackFace, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
+import { BOX_DASH, boxPath, fallbackFace, ICON_STROKE, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
+import { TAG_ICON_SIZE, tagIconPaths } from "./restriction-icons";
 
 // The PDF of a structured document, drawn from its page layout with
 // real text (a text layer) in the template's font: Playfair Display is
@@ -99,6 +100,17 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
           break;
         case "dot":
           page.drawCircle({ x: item.x, y: flip(item.y), size: item.r, color: color(item.color) });
+          break;
+        case "box":
+          page.drawSvgPath(boxPath(item), {
+            x: 0, y: LETTER.height, color: color(item.fill), borderColor: color(item.color), borderWidth: item.width, ...(item.dashed && { borderDashArray: BOX_DASH }),
+          });
+          break;
+        case "icon":
+          for (const path of tagIconPaths[item.icon])
+            page.drawSvgPath(path, {
+              x: item.x, y: flip(item.y), scale: item.size / TAG_ICON_SIZE, borderColor: color(item.color), borderWidth: ICON_STROKE, borderLineCap: LineCapStyle.Round,
+            });
           break;
         case "arrow": {
           const s = item.size;

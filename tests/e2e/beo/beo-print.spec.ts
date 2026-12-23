@@ -36,7 +36,7 @@ test("the print view shows every part of the BEO in order", async ({ page }) => 
   await page.goto(printView());
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   const lines = await printed(page);
-  const headings = ["EVENT SUMMARY", "LAYOUT", "CLEANUP CHECKLIST", "INVENTORY PULL LISTS", "ADDITIONAL NOTES"];
+  const headings = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "LAYOUT", "CLEANUP CHECKLIST", "INVENTORY PULL LISTS", "ADDITIONAL NOTES"];
   expect(lines.filter((line) => headings.includes(line))).toEqual(headings);
   const text = lines.join(" ");
   for (const part of ["food, drinks, staffing", "3:00 PM–5:00 PM", "Ballroom", "stage on the north wall", "Strip linens", "Synthetic chafers", "buffet", "Synthetic: bring extra ice", "olivia@juniper.example"])
