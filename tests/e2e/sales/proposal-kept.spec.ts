@@ -191,7 +191,7 @@ test("after signing out, the next person's proposal loads from the start", async
   await leave(page);
   await page.evaluate(() => { (window as unknown as { sameTab: boolean }).sameTab = true; });
   await page.getByRole("main").getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toBeVisible();
   const manager = personOf("sales_manager");
   await signInHere(page, manager.id);
   await expect(page.getByRole("heading", { name: manager.name })).toBeVisible();

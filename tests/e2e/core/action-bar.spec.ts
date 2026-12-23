@@ -114,7 +114,7 @@ test("the sign-in page has no action bar", async ({ page }) => {
   await page.goto("/#/profile");
   await expect(host(page)).toHaveCount(1);
   await page.getByRole("main").getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toBeVisible();
   await expect(host(page)).toHaveCount(0);
 });
 
