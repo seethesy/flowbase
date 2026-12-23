@@ -39,9 +39,13 @@ const places: Record<string, (page: Page, name: string, status?: string) => Prom
     await page.goto(`/#/leads/${leadId}`);
   },
 };
-const finishTask = (id: string) => browserDb((db) => db.insert(s.tasks).values({
-  title: "Call back about the date", leadId: id, status: "done", completedAt: new Date(), completedBy: personOf("staff").id, createdBy: personOf("admin").id,
-}));
+// Finished by the person it was assigned to, whose page lists it.
+const finishTask = (id: string) => browserDb(async (db) => {
+  const [task] = await db.insert(s.tasks).values({
+    title: "Call back about the date", leadId: id, status: "done", completedAt: new Date(), completedBy: personOf("staff").id, createdBy: personOf("admin").id,
+  }).returning({ id: s.tasks.id });
+  await db.insert(s.taskAssignees).values({ taskId: task.id, userId: personOf("staff").id });
+});
 
 for (const status of ["preparation", "canceled"] as const)
   test(`a lead whose event is ${status === "canceled" ? "Canceled" : "Confirmed"} opens the event from every place`, async ({ page }) => {
