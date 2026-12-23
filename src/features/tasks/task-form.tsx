@@ -198,7 +198,7 @@ export function NewTaskDrawer({
       add
       onClose={onClose}
       className="task-quick"
-      usage={many ? undefined : "task.save"}
+      usage="task.save"
       size={many ? "xl" : "md"}
       title={<T id="task-lists.new-task-drawer.new-task">New task</T>}
       onSubmit={many ? createMany : save}
