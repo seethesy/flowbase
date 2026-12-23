@@ -63,7 +63,12 @@ async function seedPdfProposal(page: Page, { pages = 2, active = false } = {}) {
     return route.fulfill({ body: files.get(pathname) ?? first, contentType: PDF_TYPE, headers: cors });
   });
 }
-const drawn = (page: Page) => expect(card(page, "document").locator("canvas.proposal-pdf-page").first()).toBeVisible({ timeout: 60_000 });
+// The document loads once its card is in view.
+const showDocument = (page: Page) => card(page, "document").getByLabel("Proposal PDF").scrollIntoViewIfNeeded();
+const drawn = async (page: Page) => {
+  await showDocument(page);
+  await expect(card(page, "document").locator("canvas.proposal-pdf-page").first()).toBeVisible({ timeout: 60_000 });
+};
 
 const loseLead = () =>
   browserDb((db) => db.update(leads).set({ status: "lost", lostReason: "Went elsewhere" }).where(eq(leads.id, leadIdOf(fallGala().id))));
@@ -252,6 +257,7 @@ test("Open PDF and Print pressed early wait for the PDF", async ({ page, isMobil
 test("uploading a new version shows it in the Document card and keeps the older one", async ({ page }) => {
   await seedPdfProposal(page);
   await page.goto(proposalPage);
+  await showDocument(page);
   await expect(card(page, "document").getByTestId("document-pages")).toHaveText("Page 1 of 2");
   await page.getByLabel("Upload version (.docx or PDF)").setInputFiles({ name: "Gala new.pdf", mimeType: PDF_TYPE, buffer: await pdfSaying("Second version", 3) });
   await expect(card(page, "document").getByTestId("document-pages")).toHaveText("Page 1 of 3", { timeout: 30_000 });
@@ -419,6 +425,7 @@ test("shows the loading indicator until the proposal's PDF is drawn", async ({ p
     await route.fulfill({ body: template, contentType: DOCX_TYPE, headers: { "Access-Control-Allow-Origin": "*" } });
   });
   await page.goto(`/#/proposals/${gala.proposal}`);
+  await showDocument(page);
   const view = page.getByLabel("Proposal PDF");
   const status = view.getByRole("status", { name: "Loading records" });
   await expect(status).toHaveText("Loading proposal…");
