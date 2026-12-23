@@ -37,6 +37,8 @@ export const vendors = pgTable(
     minimumOrderCents: moneyCents("minimum_order_cents"),
     leadTimeDays: integer("lead_time_days"),
     orderingInstructions: text("ordering_instructions").notNull().default(""),
+    // Not read or written: the vendor's notes are rows of notes_docs. Holds
+    // the text they were made from.
     notes: text("notes").notNull().default(""),
     // Social handles (platform + handle or link) and where Marketing
     // stands with a partner.
@@ -197,6 +199,8 @@ export const inventoryRentalDetails = pgTable("inventory_rental_details", {
   replacementCostCents: moneyCents("replacement_cost_cents"),
   dimensions: text("dimensions").notNull().default(""),
   colors: jsonb("colors").$type<string[]>().notNull().default([]),
+  // Not read or written: the item's notes are rows of notes_docs. Holds the
+  // text they were made from.
   notes: text("notes").notNull().default(""),
   assemblyNotes: text("assembly_notes").notNull().default(""),
   bufferDaysBefore: integer("buffer_days_before").notNull().default(1),
