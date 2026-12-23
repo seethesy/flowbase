@@ -37,12 +37,15 @@
   position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 8px; border-radius: 6px; background: var(--media-overlay); color: var(--on-fill); font-size: 11px; font-weight: 600;
 }
-.event-content__caption { display: flex; align-items: flex-start; gap: 4px; margin-top: 6px; }
+.event-content__caption { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; }
 .event-content__caption > div { flex: 1; min-width: 0; }
 .event-content__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; }
 .event-content__caption small { display: block; color: var(--muted); font-size: 12px; }
 .event-content__menu.fb-select { flex: none; min-height: 32px; padding: 4px 8px; }
 .event-content__menu .fb-select__chevron { display: none; }
+
+/* The words only a screen reader gets scroll with the table, so they never widen the page. */
+.event-content__table { position: relative; }
 
 .event-content__open {
   display: inline-flex; align-items: center; gap: 8px; max-width: 320px; padding: 0;
