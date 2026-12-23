@@ -15,8 +15,11 @@ import { Dropdown, type DropdownOption } from "./ui/Dropdown";
 
 // ---- The filters a page keeps, as one value ----------------------------------
 // What Clear resets and a saved view stores: each filter's value, its setter
-// and its value when nothing is set.
+// and its value when nothing is set. `also`: filters in the bar that Clear and
+// saved views leave alone (the Calendar's layers); one the Admin takes off the
+// bar still goes back to its default.
 export type FilterState = {
+  also?: FilterState;
   value: Record<string, unknown>;
   empty: Record<string, unknown>;
   apply: (value: Record<string, unknown>) => void;

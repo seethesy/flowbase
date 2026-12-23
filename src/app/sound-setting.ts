@@ -2,24 +2,31 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../services/core";
 import { queryClient } from "./queryClient";
-import { setSoundsOn } from "./sounds";
-import { DEFAULT_SOUNDS, SOUNDS_STORAGE_KEY, soundsSchema, storedSounds, toSounds } from "../../shared/sounds";
+import { playSound, setSoundsOn } from "./sounds";
+import {
+  DEFAULT_SOUNDS, SOUND_STORAGE_KEYS, soundsSchema, storedSound, toSound,
+  type SoundsChange, type SoundsSetting, type SoundSwitch,
+} from "../../shared/sounds";
 
-// The person's Sounds switch (profile menu, My settings › Sounds), kept like
-// Appearance: remembered in this browser so the first-load sound knows it
-// before anything is fetched, and after sign-in the choice saved on their user
-// wins, so it follows them to every device.
+// The person's Sound effects and Message sounds switches (profile menu,
+// Settings › Sounds), kept like Appearance: remembered in this browser so the
+// first-load sound knows them before anything is fetched, and after sign-in
+// the choices saved on their user win, so they follow them to every device.
 
 export const soundsApi = {
   get: () => request(soundsSchema, "/api/auth/sounds"),
-  save: (sounds: boolean) => request(soundsSchema, "/api/auth/sounds", "PUT", { sounds }),
+  save: (change: SoundsChange) => request(soundsSchema, "/api/auth/sounds", "PUT", change),
 };
 
 const soundsKey = ["sounds"];
+const SWITCHES = Object.keys(SOUND_STORAGE_KEYS) as SoundSwitch[];
 
-function remembered(): boolean {
+function remembered(): SoundsSetting {
   try {
-    return toSounds(window.localStorage.getItem(SOUNDS_STORAGE_KEY));
+    return {
+      soundEffects: toSound("soundEffects", window.localStorage.getItem(SOUND_STORAGE_KEYS.soundEffects)),
+      messageSounds: toSound("messageSounds", window.localStorage.getItem(SOUND_STORAGE_KEYS.messageSounds)),
+    };
   } catch {
     return DEFAULT_SOUNDS;
   }
@@ -29,25 +36,24 @@ let current = typeof window === "undefined" ? DEFAULT_SOUNDS : remembered();
 setSoundsOn(current);
 const listeners = new Set<() => void>();
 
-// Turns sounds on or off now and remembers it in this browser.
-export function applySounds(on: boolean) {
-  current = on;
-  setSoundsOn(on);
+// Applies both switches now and remembers them in this browser.
+export function applySounds(next: SoundsSetting) {
+  current = next;
+  setSoundsOn(next);
   try {
-    window.localStorage.setItem(SOUNDS_STORAGE_KEY, storedSounds(on));
+    for (const which of SWITCHES) window.localStorage.setItem(SOUND_STORAGE_KEYS[which], storedSound(next[which]));
   } catch {
     // Private browsing without storage: it still applies until the page closes.
   }
   for (const listener of listeners) listener();
 }
 
-// After sign-in the choice saved on the person's user wins (AppShell).
+// After sign-in the choices saved on the person's user win (AppShell).
 export function useSavedSounds() {
-  const saved = useQuery({ queryKey: soundsKey, queryFn: soundsApi.get, staleTime: Infinity, retry: false }, queryClient);
-  const sounds = saved.data?.sounds;
+  const { data } = useQuery({ queryKey: soundsKey, queryFn: soundsApi.get, staleTime: Infinity, retry: false }, queryClient);
   useEffect(() => {
-    if (sounds !== undefined) applySounds(sounds);
-  }, [sounds]);
+    if (data) applySounds(data);
+  }, [data]);
 }
 
 const subscribe = (listener: () => void) => {
@@ -55,18 +61,23 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-// Whether sounds are on, and a setter that switches at once and saves it.
-export function useSounds(): [boolean, (on: boolean) => Promise<void>] {
-  const on = useSyncExternalStore(subscribe, () => current);
-  const choose = async (next: boolean) => {
-    const before = current;
-    applySounds(next);
-    try {
-      queryClient.setQueryData(soundsKey, await soundsApi.save(next));
-    } catch (error) {
-      applySounds(before);
-      throw error;
-    }
-  };
-  return [on, choose];
+// Switches one of them at once and saves it; a failed save switches it back
+// and throws. Turning one on plays its own sound, so the person hears what
+// they chose.
+export async function chooseSound(which: SoundSwitch, on: boolean): Promise<void> {
+  const before = current[which];
+  applySounds({ ...current, [which]: on });
+  if (on) playSound(which === "messageSounds" ? "message" : "pop");
+  try {
+    await soundsApi.save({ [which]: on });
+  } catch (error) {
+    applySounds({ ...current, [which]: before });
+    throw error;
+  } finally {
+    // What is on screen, so the other switch's save in flight isn't undone.
+    queryClient.setQueryData(soundsKey, current);
+  }
 }
+
+// The two switches as they are now.
+export const useSounds = (): SoundsSetting => useSyncExternalStore(subscribe, () => current);

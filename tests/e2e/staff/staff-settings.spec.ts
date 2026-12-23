@@ -61,7 +61,7 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
   page,
 }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   await choose(page.getByLabel(/^List/), { label: "Service types" });
   await page.getByLabel("Add to Service types").fill("Drop-off");
   await page.getByRole("button", { name: "Add", exact: true }).click();
@@ -75,7 +75,7 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
   await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "Service type", exact: true }))).toEqual(["—", "Full Service", "Drop-off"]);
   await cancelEvent(page);
 
-  await page.goto("/#/settings?view=lists");
+  await page.goto("/#/company-settings/lists");
   await choose(page.getByLabel(/^List/), { label: "Service types" });
   await page
     .getByRole("list", { name: "Service types" })

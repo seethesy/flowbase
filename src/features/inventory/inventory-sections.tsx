@@ -19,6 +19,7 @@ import {
   ErrorText,
   DataTable,
 } from "../../components/shared";
+import { useFilterSet } from "../../components/filter-row";
 import { FilterItem } from "../../components/table-filters";
 import { usePageLayoutContext } from "../../app/live-edit/layout-state";
 import { LayoutRow } from "../../app/live-edit/layout-row";
@@ -26,7 +27,7 @@ import "./inventory.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, LabelT } from "../../app/copy";
 
-// Settings › Records › Locations (a card):
+// Company settings › Records › Locations (a card):
 // where stock lives, and the kitchen's storage areas. Admin adds,
 // renames, reorders and archives them; a location that still holds stock can't
 // be archived.
@@ -34,6 +35,7 @@ export function LocationsCard() {
   const layout = usePageLayoutContext();
   const tableMode = Boolean(layout?.editing || layout?.doc?.tables["settings.locations"]);
   const [archived, setArchived] = useState(false);
+  const filters = useFilterSet({ archived: [archived, setArchived, false] });
   const sections = useResource(
     ["sections", { archived }],
     () => sectionsApi.list({ archived }),
@@ -120,8 +122,8 @@ export function LocationsCard() {
           </form>
         </Allowed>
       )}
-      <FilterBar table="settings.locations">
-        <FilterItem id="locations-show-archived" name="Show archived"><label className="checkbox-filter">
+      <FilterBar table="settings.locations" state={filters} clear={false}>
+        <FilterItem id="locations-show-archived" name="Show archived" keys={["archived"]}><label className="checkbox-filter">
           <RoundCheck
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}

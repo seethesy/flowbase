@@ -62,7 +62,7 @@ export function permissionRoutes(options: { withDb?: RunWithDb }) {
     if (problem) throw new ApiError(400, "INVALID_NAV_LAYOUT", problem);
     return c.json({ layout: await record(c, (db, actor) => saveNavLayout(db, actor, layout)) });
   });
-  // Delete and rename the Admin's own tabs (Settings › Navigation's
+  // Delete and rename the Admin's own tabs (Company settings › Navigation's
   // Save, before the arrangement): their pages, wording and who-sees keys go
   // or move with them, in one transaction. Answers with both settings.
   routes.post("/navigation-layout/tabs", requirePermission("layout.edit"), async (c) => {

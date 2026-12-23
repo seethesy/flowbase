@@ -7,7 +7,7 @@ it("formats malformed records, unknown routes and unsupported methods consistent
   const app = createApp();
   for (const [path, init] of [
     ["/api/unknown", undefined],
-    ["/api/demo/clients/cli-1", { method: "PUT", body: "{" }],
+    ["/api/clients", { method: "POST", body: "{" }],
     ["/api/health", { method: "POST" }],
   ] as const) {
     const response = await app.request(path, init);

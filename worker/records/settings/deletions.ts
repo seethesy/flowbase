@@ -24,7 +24,7 @@ import {
   users,
   vendorOrders,
 } from "../../db/schema";
-import type { Bindings } from "../../bindings";
+import type { Bindings, FileStore } from "../../bindings";
 import { ApiError, forbidden } from "../../hono";
 import { proposalDeleteBlocked, proposalDeleteName, setProposalArchived } from "../sales/proposals";
 import { beoDeleteBlocked, beoDeleteName, setBeoArchived } from "../beo/beo";
@@ -43,7 +43,7 @@ import { getVenue, setVenueArchived } from "../sales/venues";
 // (its visibility, locking, audit and domain events) and opens a deletions row
 // that hides it from the Show archived lists. A record with linked data is
 // skipped with the reason. Restore re-runs the record's restore and closes the
-// row: the person who deleted it can (Undo), and an Admin can (Settings ›
+// row: the person who deleted it can (Undo), and an Admin can (Company settings ›
 // Archived).
 
 type Entity = {
@@ -189,15 +189,20 @@ const reasonOf = (error: unknown) => {
   return error instanceof Error ? error.message : String(error);
 };
 
+// The record's own archive or restore and its deletions row commit together, so
+// an archived record always has its row. The record's transaction runs as a
+// savepoint inside this one.
 async function archiveAndRecord(db: Db, actor: Actor, entityType: DeletableEntity, id: string, name: string) {
-  await entities[entityType].archive(db, actor, id, true);
-  await db.insert(deletions).values({
-    entityType,
-    entityId: id,
-    name,
-    deletedBy: actor.userId,
-    createdBy: actor.userId,
-    updatedBy: actor.userId,
+  await db.transaction(async (tx) => {
+    await entities[entityType].archive(tx as unknown as Db, actor, id, true);
+    await tx.insert(deletions).values({
+      entityType,
+      entityId: id,
+      name,
+      deletedBy: actor.userId,
+      createdBy: actor.userId,
+      updatedBy: actor.userId,
+    });
   });
 }
 
@@ -255,11 +260,13 @@ export async function restoreRecords(db: Db, actor: Actor, input: BulkDelete): P
   if (!isAdmin(actor) && open.some((row) => row.deletedBy !== actor.userId)) throw forbidden();
   const restored: string[] = [];
   for (const row of open) {
-    await entity.archive(db, actor, row.entityId, false);
-    await db
-      .update(deletions)
-      .set({ restoredAt: new Date(), restoredBy: actor.userId, updatedBy: actor.userId })
-      .where(eq(deletions.id, row.id));
+    await db.transaction(async (tx) => {
+      await entity.archive(tx as unknown as Db, actor, row.entityId, false);
+      await tx
+        .update(deletions)
+        .set({ restoredAt: new Date(), restoredBy: actor.userId, updatedBy: actor.userId })
+        .where(eq(deletions.id, row.id));
+    });
     restored.push(row.entityId);
   }
   return { restored };
@@ -270,9 +277,27 @@ const openDeletions = (db: DbLike, where?: SQL) =>
 type OpenDeletion = typeof deletions.$inferSelect;
 const STORAGE_BATCH = 1000;
 
+// Deletes a purged record's files. A batch the store refuses is logged with its
+// keys (the store still removes the ones it can) and the rest go on: the record
+// is already gone, so nothing here may fail the purge.
+async function deleteFiles(files: FileStore, keys: string[]) {
+  for (let at = 0; at < keys.length; at += STORAGE_BATCH) {
+    const batch = keys.slice(at, at + STORAGE_BATCH);
+    try {
+      await files.delete(batch);
+    } catch (error) {
+      console.error(JSON.stringify({
+        event: "purge_files_failed",
+        keys: batch,
+        message: error instanceof Error ? error.message : String(error),
+      }));
+    }
+  }
+}
+
 // Delete permanently (every type): the deleted
 // record's row goes for good with the rows it owns and their files, in one
-// transaction; it leaves Settings › History and can't be restored. A record
+// transaction; it leaves Company settings › History and can't be restored. A record
 // something else still uses is skipped with the reason. Returns that reason, or
 // null once purged.
 async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenDeletion): Promise<string | null> {
@@ -305,7 +330,7 @@ async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenD
   }
   // After the commit: a failed storage delete leaves unreachable files, never a
   // record pointing at missing ones.
-  for (let at = 0; at < keys.length; at += STORAGE_BATCH) await env.FILES!.delete(keys.slice(at, at + STORAGE_BATCH));
+  if (keys.length) await deleteFiles(env.FILES!, keys);
   return null;
 }
 
@@ -332,7 +357,7 @@ export async function purgeRecords(db: Db, actor: Actor, env: Partial<Bindings>,
   };
 }
 
-// Settings › History's Clear history: Delete permanently for every
+// Company settings › History's Clear history: Delete permanently for every
 // deleted record at once, oldest first; what can't go stays, with the reason.
 export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>): Promise<ClearResult> {
   if (!isAdmin(actor)) throw forbidden();
@@ -351,7 +376,7 @@ export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>)
   }
 }
 
-// Settings › History: every deleted record not yet restored, newest first.
+// Company settings › History: every deleted record not yet restored, newest first.
 export async function listDeleted(db: DbLike, actor: Actor): Promise<DeletedRecord[]> {
   if (!isAdmin(actor)) throw forbidden();
   const rows = await db

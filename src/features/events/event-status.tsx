@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { eventStatusSchema, type FlowEvent } from "../../../shared/core-records";
+import { eventStatuses, eventStatusSchema, type FlowEvent } from "../../../shared/core-records";
 import { formatCents } from "../../../shared/payments";
 import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { ErrorText } from "../../components/shared";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
-import { eventsApi } from "../../services/core";
-import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
+import { useEventStatusChange } from "./event-status-change";
+import { InternalTag } from "./internal-event";
 import "./event-status.css";
 
 // A Finished event the client still owes money on, beside its status. It goes
@@ -20,11 +20,11 @@ export function BalanceDuePill({ event }: { event: FlowEvent }) {
 }
 
 // The status beside an event's name, on the event page and its Operations
-// page. Admin and the event's salesperson pick it; everyone else sees the
-// pill. A client event offers Pending, Preparation and Finished (Pending only
-// with a lead: Pending and Preparation move the lead with them); an internal
-// event offers Scheduled, Done and Canceled. A Canceled client event shows the
-// pill and why, with Open lead and no picker: its lead brings it back.
+// page. Admin and the event's salesperson pick any of the four statuses, on an
+// internal event too; everyone else sees the pill. Pending and Confirmed move
+// the event's lead with them, and Canceled asks first, as the lead moves to
+// Lost (event-status-change.tsx). A Canceled event with a lead says why, with
+// Open lead.
 export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(e.internal), onSaved }: {
   event: FlowEvent;
   canChangeStatus: boolean;
@@ -34,38 +34,26 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
 }) {
   const [error, setError] = useState("");
   const { can } = usePermissions();
-  // Canceled by its lead: only the lead changes that.
-  const canceledByLead = e.status === "canceled" && !e.internal && Boolean(e.leadId);
+  const change = useEventStatusChange({ onSaved, onError: setError });
+  const canceledWithLead = e.status === "canceled" && !e.internal && Boolean(e.leadId);
   return (
     <div className="record-summary"><div>
       <div className="record-heading-meta">
-        {canChangeStatus && !canceledByLead ? (
+        {canChangeStatus ? (
           <StatusSelect
             label="Event status"
             value={e.status}
-            internal={Boolean(e.internal)}
-            options={statusOptionsFor(e)}
-            onChange={async (value) => {
-              setError("");
-              const status = eventStatusSchema.parse(value);
-              // An internal event's Canceled asks to confirm first.
-              const reason = await askStatusReason(e, status);
-              if (reason === null) return;
-              try {
-                onSaved(await eventsApi.setStatus(e.id, { status, reason }));
-              } catch (cause) {
-                setError((cause as Error).message);
-              }
-            }}
+            options={eventStatuses}
+            onChange={(value) => void change(e, eventStatusSchema.parse(value))}
           />
         ) : (
-          <StatusPill status={e.status} internal={Boolean(e.internal)} />
+          <StatusPill status={e.status} />
         )}
         <BalanceDuePill event={e} />
         {internal && <InternalTag />}
         {e.archivedAt && <span className="badge error"><T id="events.event-detail.archived">Archived</T></span>}
       </div>
-      {canceledByLead && (
+      {canceledWithLead && (
         <p className="event-canceled-note" role="note">
           <T id="events.event-status.canceled-note">Its lead moved back or was lost</T>
           {can("leads.read") && <>{" · "}<Link to={`/leads/${e.leadId}`}><T id="events.event-status.open-lead">Open lead</T></Link></>}

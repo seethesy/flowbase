@@ -56,7 +56,7 @@ import "./structured-editor.css";
 // event's fields and the default template (New from template); each data field
 // is an input that saves to the event (PUT /api/events/:id, audited, which
 // keeps other proposals in step); the client-facing wording stays locked
-// (edited only in Settings › Templates); the salesperson adds one-off custom
+// (edited only in Company settings › Templates); the salesperson adds one-off custom
 // sections and photos. Save as new version renders the PDF and the Word file
 // and uploads them with the document as a new, immutable version.
 // One person edits at a time (the edit lock) and the work is kept on
@@ -433,7 +433,7 @@ function BlockEditor(props: BlockProps) {
   const [locked, setLocked] = useState(true);
   // On a phone a section's total is a row at its end instead.
   const phone = usePhone();
-  const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Settings › Templates.");
+  const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Company settings › Templates.");
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
   const optionalHint = useCopy("structured-editor.priced.optional", "Optional: printed only when it has lines.");
   const title = blockTitle(block);

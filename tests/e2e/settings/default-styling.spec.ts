@@ -46,7 +46,8 @@ test.describe("every routed page (sweep)", () => {
       }
       for (const block of await reportBlocks(page)) {
         expect.soft(block.shortBy, `${path} ${block.id}: its card stops short of the cell`).toBeLessThanOrEqual(1);
-        expect.soft(block.folds, `${path} ${block.id}: no fold control`).toBe(true);
+        // At a glance is the page's facts, not a card, and never folds.
+        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance");
         expect.soft(block.overflow, `${path} ${block.id}: content past the card's right edge`).toEqual([]);
       }
       for (const table of await reportTables(page)) {
@@ -222,7 +223,7 @@ test.describe("one table look", () => {
 
   test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
     await page.setViewportSize(desktop);
-    await page.goto("/#/settings?view=staff&tab=roles");
+    await page.goto("/#/company-settings/staff?tab=roles");
     const grid = page.getByRole("table", { name: "Area permissions by role" });
     await expect(grid).toBeVisible();
     expect(await grid.locator("tbody tr").first().locator(":is(th, td)").first().evaluate((cell) => getComputedStyle(cell).position)).toBe("sticky");

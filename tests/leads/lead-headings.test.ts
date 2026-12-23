@@ -5,9 +5,6 @@ import {
   eventStatusLabels,
   eventStatusSchema,
   eventStatuses,
-  internalStatusLabels,
-  internalEventStatuses,
-  internalStatusFor,
   listedEventStatuses,
 } from "../../shared/core-records";
 import {
@@ -33,23 +30,16 @@ describe("lead and event statuses", () => {
     expect(leadStatuses.map((status) => leadStatusLabels[status])).toEqual(["Inquiry", "Pitching", "P Creation", "P Sent", "Negotiation", "Closing", "Closed", "Lost"]);
     expect(leadStatusSchema.safeParse("finished").success).toBe(false);
   });
-  it("an event is Pending, Preparation or Finished, with Canceled kept out of lists", () => {
+  it("an event is Pending, Confirmed or Finished, with Canceled kept out of lists", () => {
     expect([...eventStatuses]).toEqual(["pending", "preparation", "finished", "canceled"]);
-    expect(eventStatuses.map((status) => eventStatusLabels[status])).toEqual(["Pending", "Preparation", "Finished", "Canceled"]);
+    expect(eventStatuses.map((status) => eventStatusLabels[status])).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
     expect([...listedEventStatuses]).toEqual(["pending", "preparation", "finished"]);
     expect([...bookedEventStatuses]).toEqual(["preparation", "finished"]);
     expect([...eventsHeadingStatuses]).toEqual(["pending", "preparation", "finished"]);
     for (const old of ["inquiry", "closing", "closed", "lost"]) expect(eventStatusSchema.safeParse(old).success).toBe(false);
   });
-  it("an event made without a lead starts at Preparation", () => {
+  it("an event made without a lead starts Confirmed", () => {
     expect(defaultEventStatus).toBe("preparation");
-  });
-  it("an internal event reads Scheduled, Done or Canceled", () => {
-    expect([...internalEventStatuses]).toEqual(["preparation", "finished", "canceled"]);
-    expect(internalEventStatuses.map((status) => internalStatusLabels[status])).toEqual(["Scheduled", "Done", "Canceled"]);
-    expect(internalStatusFor("pending")).toBe("preparation");
-    expect(internalStatusFor("finished")).toBe("finished");
-    expect(internalStatusFor("canceled")).toBe("canceled");
   });
   it("a lead has an event at Closing and Closed, and the two statuses follow each other", () => {
     expect(leadStatuses.filter(hasEventAt)).toEqual(["closing", "closed"]);

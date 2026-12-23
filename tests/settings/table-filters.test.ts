@@ -115,6 +115,16 @@ describe("saved filter setup", () => {
     expect(arrangedFilters(saved, builtins).map((item) => item.id)).toEqual(["f-status", "has-car", "position"]);
   });
 
+  it("puts a built-in the saved setup doesn't list where the code has it", () => {
+    const builtins = ["search", "owners", "statuses", "archived"].map((id) => ({ id, name: id }));
+    const order = (saved: { id: string; field?: string }[]) => arrangedFilters(saved, builtins).map((item) => item.id);
+    // Search heads the bar; Show archived follows the last one, before nothing.
+    expect(order([{ id: "statuses" }, { id: "owners" }])).toEqual(["search", "statuses", "owners", "archived"]);
+    expect(order([{ id: "search" }, { id: "statuses" }, { id: "f-name", field: "name" }, { id: "archived" }])).toEqual(["search", "owners", "statuses", "f-name", "archived"]);
+    // One the code no longer has leaves the list.
+    expect(order([{ id: "gone" }, { id: "owners" }, { id: "search" }, { id: "statuses" }, { id: "archived" }])).toEqual(["owners", "search", "statuses", "archived"]);
+  });
+
   it("validates what a list request sends", () => {
     expect(tableWhereSchema.safeParse([{ field: "status", in: ["active"] }]).success).toBe(true);
     expect(tableWhereSchema.safeParse([{ field: "status", op: "is" }]).success).toBe(false);

@@ -9,7 +9,7 @@ import { barInventoryItems, drinkPackages, recipes } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
-// Settings › Records › Drink packages. Anyone who plans events
+// Kitchen › Packages. Anyone who plans events
 // (events.write) reads the packages to pick them on an event's Drinks card;
 // only the Admin (settings.manage) changes them. Every change is audited.
 type PackageRow = typeof drinkPackages.$inferSelect;
@@ -45,7 +45,7 @@ export async function drinkMenuItems(db: DbLike, ids: Iterable<string>): Promise
   return new Map(rows.map((row) => [row.id, row.name]));
 }
 
-async function recipesById(db: DbLike, ids: string[]) {
+export async function recipesById(db: DbLike, ids: string[]) {
   const wanted = [...new Set(ids)];
   if (!wanted.length) return new Map<string, { name: string; archived: boolean }>();
   const rows = await db.select({ id: recipes.id, name: recipes.name, archivedAt: recipes.archivedAt }).from(recipes).where(inArray(recipes.id, wanted));

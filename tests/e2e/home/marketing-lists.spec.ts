@@ -52,14 +52,14 @@ async function newEventFromTab(page: Page, title: string) {
   await expect(form).toHaveCount(0);
 }
 
-test("New event from the tab lists it with Scheduled, menu and schedule links", async ({ page }) => {
+test("New event from the tab lists it with Confirmed, menu and schedule links", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala(), movieNight()] });
   await page.goto("/#/marketing/events");
   const rows = table(page).getByRole("row");
   // Only the flagged event; the gala stays off the tab.
   await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
   await expect(table(page).getByText("Fall gala")).toHaveCount(0);
-  await expect(rows.filter({ hasText: "Casablanca" }).getByText("Scheduled")).toBeVisible();
+  await expect(rows.filter({ hasText: "Casablanca" }).getByText("Confirmed")).toBeVisible();
   await expect(rows.filter({ hasText: "Casablanca" }).getByRole("link", { name: "Add menu" })).toHaveAttribute("href", `#/kitchen/events/${movieNight().id}`);
   await expect(rows.filter({ hasText: "Casablanca" }).getByRole("link", { name: "Add schedule" })).toHaveAttribute("href", `#/events/${movieNight().id}/operations?tab=timeline`);
 

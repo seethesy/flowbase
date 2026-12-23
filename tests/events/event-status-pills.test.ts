@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { eventStatuses, eventStatusLabels } from "../../shared/core-records";
 import { leadStatuses } from "../../shared/leads";
 
-// The event status pills: Pending, Preparation and Finished each have a muted
+// The event status pills: Pending, Confirmed and Finished each have a muted
 // pastel fill with dark text, Canceled is the neutral pill, and the calendar's
 // own pills and chips take the same colours. Lead statuses keep theirs.
 const tokens = readFileSync("src/styles/tokens.css", "utf8");
@@ -21,10 +21,10 @@ const pill = (css: string, selector: string) => {
 
 describe("event status pills", () => {
   it("name the four event statuses", () => {
-    expect(eventStatuses.map((status) => eventStatusLabels[status])).toEqual(["Pending", "Preparation", "Finished", "Canceled"]);
+    expect(eventStatuses.map((status) => eventStatusLabels[status])).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
   });
 
-  it("are pastel yellow for Pending, pastel red for Preparation and pale green for Finished", () => {
+  it("are pastel yellow for Pending, pastel red for Confirmed and pale green for Finished", () => {
     const colours = (status: string) => {
       const { bg, fg } = pill(globals, `.status-pill--${status}`);
       return [token(bg!), token(fg!)];

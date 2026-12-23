@@ -1,11 +1,11 @@
 import { roleKeyOf, type Actor } from "../../shared/access";
 import { can, type Action } from "../../shared/policy";
 import { useSyncExternalStore } from "react";
-import { navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
+import { adminAlwaysSees, navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
 import type { NavIconName } from "../../shared/nav-icon-names";
-import { customTabPath, mergeNav, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
-import { canSeePayments, editsSchedule } from "../../shared/visibility";
-import { MY_SETTINGS_VIEW, settingsView } from "../../shared/settings-tabs";
+import { customTabPath, mergeNav, untabbedPages, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
+import { canSeePayments, editsSchedule, keepsTemplates } from "../../shared/visibility";
+import { companySettingsLink } from "../../shared/settings-tabs";
 
 // The app's navigation map. The sidebar headings, the tabs at the top
 // of each heading's pages and the header breadcrumb all read it, so a
@@ -36,8 +36,22 @@ export type NavTab = {
   // The Overview that opens a heading (withOverview): never a reason on its
   // own to show the heading.
   opener?: boolean;
+  // A page of the heading with no tab until an Admin adds it in Company settings ›
+  // Navigation. It keeps its address, breadcrumb and "Who sees this" key.
+  untabbed?: true;
 };
-export type NavGroup = { copyId: string; name: string; tabs: NavTab[]; custom?: boolean; removed?: NavRemoval; icon?: NavIconName };
+export type NavGroup = {
+  copyId: string;
+  name: string;
+  tabs: NavTab[];
+  // Its pages without a tab, in an arranged heading (arrangedGroups).
+  pages?: NavTab[];
+  custom?: boolean;
+  removed?: NavRemoval;
+  icon?: NavIconName;
+};
+// Everything under a heading: its tabs, then its pages without one.
+export const groupPlaces = (group: NavGroup): NavTab[] => [...group.tabs, ...(group.pages ?? [])];
 
 // The wording key of a nav name.
 export const navKey = (copyId: string) => `nav.${copyId}`;
@@ -75,41 +89,32 @@ export const navigationGroups: NavGroup[] = [
       // No Approvals tab; the queue is Inventory › Order › Approvals.
     ],
   },
-  // Getting and pitching leads (Leads) and closing them (Sales) have
-  // their own headings. Leads › Overview is the leads table at /leads, limited to
-  // the early stages; Sales › Overview lists the late ones. Who saw the old
-  // Sales › Leads and Sales › Proposals tabs moved with them (migration 0083).
-  {
-    copyId: "leads",
-    name: "Leads",
-    tabs: [
-      { copyId: "overview", name: "Overview", to: "/leads", visible: "leads.read" },
-      { copyId: "proposals", name: "Proposals", to: "/proposals", visible: "proposals.read" },
-      { copyId: "contracts", name: "Contracts", to: "/leads/contracts", visible: "proposals.read" },
-      { copyId: "payment", name: "Payment", to: "/leads/payment", visible: (actor) => can(actor, "events.read") && canSeePayments(actor, { assignedSalespersonId: actor.userId }) },
-      // One name for the key on all three headings (it read "BEO").
-      { copyId: "beos", name: "BEOs", to: "/beos", visible: "beos.read" },
-    ],
-  },
+  // Getting, pitching and closing leads. Pipeline is the leads table past
+  // Pitching, Leads (/leads) the same table for the early stages. The rest are
+  // pages without a tab: opened from search and from links in other pages.
   {
     copyId: "sales",
     name: "Sales",
-    tabs: withOverview("sales", "/sales/overview", [
-      // Overview, Past Events, Network, Analytics, Pricing, Time
-      // Tracking. Network holds the Clients and Venues tables (their record
-      // pages sit under it), Analytics the Sales tracker and its reports. Who
-      // had Clients, Venues or the tracker hidden moved with them (migration 0090).
-      // The leads table past Pitching, moved off the Overview (its tiles).
+    tabs: [
       { copyId: "pipeline", name: "Pipeline", to: "/sales/pipeline", visible: "leads.read" },
-      { copyId: "past-events", name: "Past Events", to: "/sales/past-events", visible: "events.read" },
+      { copyId: "leads", name: "Leads", to: "/leads", visible: "leads.read" },
+      { copyId: "proposals", name: "Proposals", to: "/proposals", visible: "proposals.read" },
       { copyId: "invoices", name: "Invoices", to: "/sales/invoices", visible: "payments.record" },
-      { copyId: "network", name: "Network", to: "/sales/network", also: ["/clients", "/venues"],
-        visible: (actor) => can(actor, "clients.read") || can(actor, "venues.read") },
-      { copyId: "analytics", name: "Analytics", to: "/sales/analytics", visible: "proposals.read" },
-      // The price list salespeople quote from.
-      { copyId: "pricing", name: "Pricing", to: "/sales/pricing", visible: "proposals.read" },
       { copyId: "time-tracking", name: "Time Tracking", to: "/sales/time-tracking", visible: (actor) => can(actor, "time.read") || can(actor, "reports.operations.read") },
-    ]),
+      { copyId: "overview", name: "Overview", to: "/sales/overview", untabbed: true, visible: "leads.read" },
+      { copyId: "contracts", name: "Contracts", to: "/leads/contracts", untabbed: true, visible: "proposals.read" },
+      { copyId: "payment", name: "Payment", to: "/leads/payment", untabbed: true, visible: (actor) => can(actor, "events.read") && canSeePayments(actor, { assignedSalespersonId: actor.userId }) },
+      { copyId: "past-events", name: "Past Events", to: "/sales/past-events", untabbed: true, visible: "events.read" },
+      // Network holds the Clients and Venues tables; their record pages sit under it.
+      { copyId: "network", name: "Network", to: "/sales/network", untabbed: true, also: ["/clients", "/venues"],
+        visible: (actor) => can(actor, "clients.read") || can(actor, "venues.read") },
+      // The Sales tracker and its reports.
+      { copyId: "analytics", name: "Analytics", to: "/sales/analytics", untabbed: true, visible: "proposals.read" },
+      // The price list salespeople quote from.
+      { copyId: "pricing", name: "Pricing", to: "/sales/pricing", untabbed: true, visible: "proposals.read" },
+      // Events › BEOs and Documents › BEOs are the tabs for this list.
+      { copyId: "beos", name: "BEOs", to: "/beos", untabbed: true, visible: "beos.read" },
+    ],
   },
   {
     copyId: "events",
@@ -119,7 +124,7 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "overview", name: "Overview", to: "/events/overview", also: ["/events"], visible: "events.read" },
       // Every event's BEO.
       { copyId: "production", name: "Production", to: "/production", visible: "production.read" },
-      // Every BEO with its saved PDF, like Leads › Proposals.
+      // Every BEO with its saved PDF, like Sales › Proposals.
       { copyId: "beos", name: "BEOs", to: "/events/beos", visible: "beos.read" },
     ],
   },
@@ -169,6 +174,7 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "ingredients", name: "Ingredients", to: "/kitchen/ingredients", visible: "recipes.read" },
       // Every menu PDF: Documents of type Menu and the client recipe book.
       { copyId: "menus", name: "Menus", to: "/kitchen/menus", visible: "recipes.read" },
+      { copyId: "packages", name: "Packages", to: "/kitchen/packages", visible: "settings.manage" },
       // Kitchen photos.
       { copyId: "photos", name: "Photos", to: "/kitchen/photos", visible: "recipes.read" },
     ],
@@ -225,6 +231,35 @@ export const navigationGroups: NavGroup[] = [
         visible: (actor) => can(actor, "beos.read") && !navHides(navHidden(), roleKeyOf(actor), "documents", "documents") },
     ]),
   },
+  // How the business works; each person's own settings are the gear
+  // (secondaryPages). Always in sight of Admin, with its Navigation tab
+  // (adminAlwaysSees in shared/nav-visibility.ts).
+  {
+    copyId: "company-settings",
+    name: "Company settings",
+    tabs: [
+      { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: "settings.manage" },
+      // People (users.manage), and roles and access for the Admin.
+      { copyId: "staff", name: "Staff", to: companySettingsLink("staff"), visible: "users.manage" },
+      { copyId: "lists", name: "Lists", to: companySettingsLink("lists"), visible: "settings.manage" },
+      { copyId: "events", name: "Events", to: companySettingsLink("events"), visible: "settings.manage" },
+      { copyId: "inventory", name: "Inventory", to: companySettingsLink("inventory"), visible: "settings.manage" },
+      // An importer's page, one import's and the bulk file imports sit below it.
+      { copyId: "imports", name: "Imports", to: companySettingsLink("imports"), also: ["/settings/imports"],
+        visible: (actor) => can(actor, "settings.manage") && can(actor, "imports.run") },
+      // Structured proposal and BEO templates (Admin); email templates, for
+      // everyone who keeps them (personal ones beside the company's).
+      { copyId: "templates", name: "Templates", to: companySettingsLink("templates"), visible: keepsTemplates },
+      // Outside services' status and setup steps.
+      { copyId: "connections", name: "Connections", to: companySettingsLink("connections"), visible: "connections.read" },
+      { copyId: "history", name: "History", to: companySettingsLink("history"), visible: "settings.manage" },
+      // Whoever may arrange the sidebar.
+      { copyId: "navigation", name: "Navigation", to: companySettingsLink("navigation"),
+        visible: (actor) => can(actor, "layout.edit") && can(actor, "copy.edit") },
+      // Counts and timings of how the app is used.
+      { copyId: "app-analytics", name: "App analytics", to: companySettingsLink("analytics"), visible: "usage.analytics" },
+    ],
+  },
 ];
 
 // ---- The Admin's arrangement --------------------------------------------
@@ -280,7 +315,8 @@ export const currentNavLayout = () => (previewNavLayout !== undefined ? previewN
 // The headings and tabs in force: the code's, in the Admin's order, with the
 // Admin's own headings and tabs; removed ones only when `removed` is asked for.
 export function arrangedGroups(removed = false): NavGroup[] {
-  return mergeNav(navigationGroups, currentNavLayout()).flatMap((group): NavGroup[] => {
+  const merged = mergeNav(navigationGroups, currentNavLayout());
+  return merged.flatMap((group): NavGroup[] => {
     if (group.removed && !removed) return [];
     const code = navigationGroups.find((each) => each.copyId === group.id);
     const tabs = group.tabs.flatMap((tab): NavTab[] => {
@@ -296,10 +332,13 @@ export function arrangedGroups(removed = false): NavGroup[] {
         ...(tab.icon ? { icon: tab.icon } : {}),
       }];
     });
+    const without = untabbedPages(navigationGroups, merged, group.id);
+    const pages = code?.tabs.filter((tab) => without.includes(tab.copyId)) ?? [];
     return [{
       copyId: group.id,
       name: code?.name ?? group.name ?? group.id,
       tabs,
+      ...(pages.length ? { pages } : {}),
       ...(group.custom ? { custom: true } : {}),
       ...(group.removed ? { removed: group.removed } : {}),
       ...(group.icon ? { icon: group.icon } : {}),
@@ -308,7 +347,7 @@ export function arrangedGroups(removed = false): NavGroup[] {
 }
 
 // Pages outside the headings: the bottom of the sidebar and the profile link.
-const otherPages: Record<string, NavLabel> = {
+export const otherPages: Record<string, NavLabel> = {
   "/settings": { copyId: "settings", label: "Settings" },
   "/help": { copyId: "help-resources", label: "Help & resources" },
   "/profile": { copyId: "employee-profile", label: "Employee profile" },
@@ -326,7 +365,7 @@ const subPages: Record<string, NavLabel> = {
   "/settings/collector": { copyId: "collector-health", label: "Collector health" },
   "/settings/usage": { copyId: "usage", label: "Usage" },
   "/settings/operations": { copyId: "operations", label: "Operations" },
-  // The bulk file imports, below Settings › Imports.
+  // The bulk file imports, below Company settings › Imports.
   "/settings/imports/files/proposals": { copyId: "import-proposals", label: "Import proposals" },
   "/settings/imports/files/beos": { copyId: "import-beos", label: "Import BEOs" },
   // Help › Manage guides, and a guide being written.
@@ -334,28 +373,6 @@ const subPages: Record<string, NavLabel> = {
   "/help/guides/new": { copyId: "new-guide", label: "New guide" },
   // Every released version, below Help & resources.
   "/help/changelog": { copyId: "whats-new", label: "What's new" },
-};
-// Settings' tabs are views of one page (/settings?view=<view>); each gets a
-// crumb, "Workspace / Settings / Templates". With no view, Settings opens on
-// its first tab and the breadcrumb ends at Settings.
-const settingsViews: Record<string, NavLabel> = {
-  company: { copyId: "company", label: "Company" },
-  [MY_SETTINGS_VIEW]: { copyId: "my-settings", label: "My settings" },
-  staff: { copyId: "staff", label: "Staff" },
-  lists: { copyId: "lists", label: "Lists" },
-  events: { copyId: "events", label: "Events" },
-  inventory: { copyId: "inventory", label: "Inventory" },
-  imports: { copyId: "imports", label: "Imports" },
-  templates: { copyId: "templates", label: "Templates" },
-  connections: { copyId: "connections", label: "Connections" },
-  history: { copyId: "history", label: "History" },
-  navigation: { copyId: "navigation", label: "Navigation" },
-};
-// Path segments with no page of their own that still get a crumb, linking where
-// their pages are listed: every import page sits under Settings › Imports,
-// whose tab is /settings?view=imports.
-const linkedSegments: Record<string, NavLabel & { to: string }> = {
-  "/settings/imports": { copyId: "imports", label: "Imports", to: "/settings?view=imports" },
 };
 
 // `<base>/<id>` is a record page. Named kinds are looked up for their name; the
@@ -437,10 +454,9 @@ const recordBases: Record<string, RecordBase> = {
 const beoPage = /^(\/events\/([^/]+)\/beo\/[^/]+)(\/edit)?$/;
 const beoNoun: NavLabel = { copyId: "beo", label: "BEO" };
 // Path segments with no page of their own: count mode (/inventory/counts/:id)
-// sits under Inventory now the Counts list is gone; an importer's
-// page and the bulk file imports under Settings, whose Records tab
-// lists them.
-const passThrough = new Set(["/inventory/counts", "/settings/imports", "/settings/imports/files", "/settings/imports/log"]);
+// sits under Inventory now the Counts list is gone; the bulk file imports and
+// one import's page under Company settings › Imports, which lists them.
+const passThrough = new Set(["/inventory/counts", "/settings/imports/files", "/settings/imports/log"]);
 // Pages below a record: an event's Operations, a proposal's, BEO's or guide's editor.
 const recordChildren: Record<string, NavLabel> = { operations: { copyId: "operations", label: "Operations" }, edit: { copyId: "edit", label: "Edit" } };
 
@@ -451,17 +467,21 @@ export function canSee(tab: NavTab, actor: Actor | null) {
   return typeof tab.visible === "function" ? tab.visible(actor) : can(actor, tab.visible);
 }
 // Whether the Admin hid this tab, or its heading, from the actor's role in
-// Settings › Roles & permissions. It only narrows: a tab that isn't
+// Company settings › Roles & permissions. It only narrows: a tab that isn't
 // hidden still needs canSee.
 // A tab moved under another heading keeps its own key.
 export function navHiddenFor(group: NavGroup, tab: NavTab, actor: Actor | null) {
   if (!actor) return false;
   const role = roleKeyOf(actor);
   if (!tab.home || tab.home === group.copyId) return navHides(navHidden(), role, group.copyId, tab.copyId);
+  if (adminAlwaysSees(role, navTabKey(tab.home, tab.copyId))) return false;
   return navHides(navHidden(), role, group.copyId) || navHides(navHidden(), role, navTabKey(tab.home, tab.copyId));
 }
-export const visibleTabs = (group: NavGroup, actor: Actor | null) =>
-  group.tabs.filter((tab) => !tab.removed && canSee(tab, actor) && !navHiddenFor(group, tab, actor));
+const opens = (group: NavGroup, tab: NavTab, actor: Actor | null) =>
+  !tab.removed && canSee(tab, actor) && !navHiddenFor(group, tab, actor);
+export const visibleTabs = (group: NavGroup, actor: Actor | null) => group.tabs.filter((tab) => opens(group, tab, actor));
+// A heading's tabs and its pages without one that the user may open.
+export const visiblePlaces = (group: NavGroup, actor: Actor | null) => groupPlaces(group).filter((tab) => opens(group, tab, actor));
 // Headings with no tab the user may open are hidden. Its
 // Overview alone doesn't count: a heading whose other tabs are all
 // hidden from the role, or moved under another heading, is hidden too.
@@ -489,7 +509,7 @@ export function matchNavigation(pathname: string, preferredGroup?: string): NavM
   let best: NavMatch | null = null;
   // Removed tabs too: their pages show "Not available".
   for (const group of arrangedGroups(true))
-    for (const tab of group.tabs)
+    for (const tab of groupPlaces(group))
       for (const prefix of [tab.to, ...(tab.also ?? [])]) {
         if (prefix === tab.to ? !owns(prefix, pathname) : !ownsBelow(prefix, pathname)) continue;
         const longer = !best || prefix.length > best.prefix.length;
@@ -505,7 +525,7 @@ export function matchNavigation(pathname: string, preferredGroup?: string): NavM
 export function pageHiddenFrom(match: NavMatch, actor: Actor | null) {
   if (!actor) return false;
   const owners = arrangedGroups(true).flatMap((group) =>
-    group.tabs
+    groupPlaces(group)
       .filter((tab) => [tab.to, ...(tab.also ?? [])].includes(match.prefix))
       .map((tab) => ({ group, tab })),
   );
@@ -530,16 +550,28 @@ export type Crumb = {
 // The heading and tab crumbs. The name shows once when the tab would only repeat
 // the heading: a heading with one page, a tab with the heading's name
 // (Inventory › Inventory), or the heading's own Overview above one of its pages
-// (a lead, an event, an event's kitchen menu). The heading then links to that
+// (an event, an event's kitchen menu). The heading then links to that
 // tab: "Workspace / Kitchen / <event>".
 function placeCrumbs({ group, tab }: NavMatch, actor: Actor | null, below: boolean): Crumb[] {
   // Without a signed-in user (tests, sign-in) every tab is listed.
   const tabs = actor ? visibleTabs(group, actor) : group.tabs;
   const overview = below && tab.copyId === "overview" && (!tab.home || tab.home === group.copyId);
-  const once = group.tabs.length < 2 || overview || tab.name === group.name;
+  const once = groupPlaces(group).length < 2 || overview || tab.name === group.name;
   const heading: Crumb = { copyId: group.copyId, label: group.name, to: once ? tab.to : (tabs[0] ?? tab).to, ...(group.custom ? { plain: true } : {}) };
   if (once) return [heading];
   return [heading, { copyId: tab.copyId, label: tab.name, to: tab.to, ...(tab.custom ? { plain: true } : {}) }];
+}
+
+// Tab pages whose address also opens one of their records, by the query key
+// that names it: an album of Marketing › Content is /marketing?album=<id>.
+const recordKeys: Record<string, string> = { "/marketing": "album" };
+// The page below its tab that such an address shows, without the filters beside
+// it; null for every other address (the tab's own page included).
+export function pageBelowTab(address: string): string | null {
+  const [pathname, query = ""] = address.split("?");
+  const key = Object.hasOwn(recordKeys, pathname) ? recordKeys[pathname] : null;
+  const record = key && new URLSearchParams(query).get(key);
+  return record ? `${pathname}?${key}=${encodeURIComponent(record)}` : null;
 }
 
 // A record's name in a crumb: at most 40 characters, cut with an ellipsis (the
@@ -550,16 +582,16 @@ export const crumbName = (name: string) =>
 
 // Where a page lives, the same however it was reached: Workspace /
 // <Heading> / <Tab> / <Record> / <page below the record>. A record listed in
-// another record's page names its own list: a proposal is under Leads ›
+// another record's page names its own list: a proposal is under Sales ›
 // Proposals, a BEO under Events › BEOs, an invoice under Sales › Invoices.
-// Every crumb but the last links to its page. `address` is a path, with its
-// query string when Settings' tab should be named.
+// Every crumb but the last links to its page. `address` is a path; its query
+// string, if any, names no page.
 export function breadcrumbTrail(
   address: string,
   actor: Actor | null,
   preferredGroup?: string,
 ): Crumb[] {
-  const [pathname, query = ""] = address.split("?");
+  const [pathname] = address.split("?");
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const crumbs: Crumb[] = [{ copyId: "workspace", label: "Workspace", to: "/" }];
   const notAvailable = () => finish([crumbs[0], { copyId: "not-available", label: "Not available" }]);
@@ -584,11 +616,6 @@ export function breadcrumbTrail(
     if (!other) return finish([...crumbs, { copyId: "page-not-found", label: "Page not found" }]);
     crumbs.push({ ...otherPages[other], to: other });
     covered = other;
-    if (path === "/settings") {
-      const params = new URLSearchParams(query);
-      const view = settingsView(params.get("view"), params.get("card"), params.get("tab"));
-      if (view && Object.hasOwn(settingsViews, view)) crumbs.push({ ...settingsViews[view], to: `/settings?view=${view}` });
-    }
   }
   const rest = path.slice(covered === "/" ? 1 : covered.length + 1).split("/").filter(Boolean);
   let base = covered;
@@ -597,7 +624,6 @@ export function breadcrumbTrail(
     const next = `${base}/${segment}`;
     if (subPages[next] || passThrough.has(next)) {
       if (subPages[next]) crumbs.push({ ...subPages[next], to: next });
-      else if (linkedSegments[next]) crumbs.push({ ...linkedSegments[next] });
       base = next;
       continue;
     }
@@ -618,7 +644,7 @@ export function breadcrumbTrail(
 const finish = (crumbs: Crumb[]) =>
   crumbs.map((crumb, index) => (index === crumbs.length - 1 ? { ...crumb, to: undefined } : crumb));
 
-// The sidebar's bottom links (Settings, Help).
+// The sidebar's bottom links: each person's own Settings (the gear), and Help.
 export const secondaryPages = [
   { copyId: "settings", name: "Settings", to: "/settings" },
   { copyId: "help-resources", name: "Help & resources", to: "/help" },

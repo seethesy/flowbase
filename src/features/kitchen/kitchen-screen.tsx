@@ -18,7 +18,7 @@ import { weekday } from "../events/calendar-entries";
 import { DocumentUpload } from "../documents/documents";
 import { useMenuCover } from "./menu-cover";
 import "./kitchen-screen.css";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 
 // The Kitchen screen's heading, the same on its tabs (Overview,
 // Recipes, Ingredients, Menus), each with its own line under it and
@@ -101,7 +101,7 @@ export function MenusPage() {
       <PageGrid pageKey="kitchen.menus">
         <Block id="menus" name="Menus" h={24}>
           <FilterBar state={filters} views={false}>
-            <LayoutItem id="kitchen-screen.menus" name="Type"><MultiFilter
+            <FilterItem id="kitchen-screen.menus" name="Type" keys={["kind"]}><MultiFilter
               label="Type"
               value={kind}
               options={(["event", "seasonal", "recipe_book"] as const).map((value) => ({
@@ -110,7 +110,7 @@ export function MenusPage() {
                 text: filterLabels[value],
               }))}
               onChange={(next) => setKind(next as MenuKind[])}
-            /></LayoutItem>
+            /></FilterItem>
           </FilterBar>
           {showEventMenus && (
             <Section title={<T id="kitchen-screen.event-menus.title">Event menus</T>}>

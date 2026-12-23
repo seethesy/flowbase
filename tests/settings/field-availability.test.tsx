@@ -17,7 +17,7 @@ import { renameCopyOverrides, resolveCopyKey } from "../../shared/live-edit-rena
 import { ColumnPicker } from "../../src/app/live-edit/column-picker";
 import type { Actor } from "../../shared/access";
 
-// Settings › Fields: the availability filter every picker, table and
+// Company settings › Fields: the availability filter every picker, table and
 // field box goes through.
 const admin: Actor = { userId: "38700000-0000-4000-8000-000000000001", role: "admin" };
 afterEach(() => setFieldAvailability(null));

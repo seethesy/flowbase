@@ -36,7 +36,7 @@ test("the sidebar is gone while editing and the canvas's tabs don't navigate", a
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await startEditing(page);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Pricing" }).click();
+  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Proposals" }).click();
   await page.waitForTimeout(300);
   await expect(page).toHaveURL(/#\/sales\/overview$/);
   await expect(editorBar(page)).toBeVisible();

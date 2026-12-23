@@ -3,9 +3,11 @@ import { Hono } from "hono";
 import { expect, it, vi } from "vitest";
 import { createApp } from "../../worker/app";
 import { ApiError, type AppEnv } from "../../worker/hono";
-import { announceChanges, publishChanged, publishMessagePings, routeAreas, touches, unchanged, onlyFor } from "../../worker/realtime";
+import { announceChanges, pingsNobody, publishChanged, publishMessagePings, routeAreas, touches, unchanged, onlyFor } from "../../worker/realtime";
 import type { Bindings } from "../../worker/bindings";
 import { CHANGED_AREAS_HEADER, CHANGED_EVENT, CHANGES_CHANNEL, CLIENT_HEADER, type ChangeArea } from "../../shared/realtime";
+import { SOURCE_AREAS } from "../../src/app/queryAreas";
+import { deletableEntities } from "../../shared/deletions";
 import { MESSAGE_EVENT, messagesTopic } from "../../shared/messages";
 
 // A committed write sends one data-free "changed" ping;
@@ -62,7 +64,7 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   app.post("/api/things/1/archive", () => {
     throw new Error("Transaction rolled back");
   });
-  app.post("/api/demo/things", (c) => c.json({ ok: true }));
+  app.post("/api/dev/things", (c) => c.json({ ok: true }));
   // area-declaring writes, no-op writes and writes that ping nothing.
   app.put("/api/leads/:id", (c) => c.json({ ok: true }));
   app.post("/api/events/:id", (c) => {
@@ -82,6 +84,7 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   app.delete("/api/proposals/:id/edit-lock", (c) => c.json({ ok: true }));
   app.post("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
   app.delete("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
+  app.post("/api/imports/dry-run", (c) => c.json({ ok: true }));
   app.post("/api/unmapped-things", (c) => c.json({ ok: true }));
   return app;
 }
@@ -97,7 +100,7 @@ it("pings after a committed write only", async () => {
   expect(
     (await app.request("/api/things/1/archive", { method: "POST" })).status,
   ).toBe(500);
-  expect((await app.request("/api/demo/things", { method: "POST" })).status).toBe(
+  expect((await app.request("/api/dev/things", { method: "POST" })).status).toBe(
     200,
   );
   expect(publish).not.toHaveBeenCalled();
@@ -187,6 +190,7 @@ it("sends no ping for tracker sessions, previews, editor locks and no-op writes"
     ["/api/proposals/1/edit-lock", "DELETE"],
     ["/api/events/1/beo/structured/edit-lock", "POST"],
     ["/api/events/1/beo/structured/edit-lock", "DELETE"],
+    ["/api/imports/dry-run", "POST"],
   ]) {
     const response = await app.request(path, { method });
     expect(response.status).toBeLessThan(300);
@@ -212,7 +216,97 @@ it("covers role, status and permission changes with the areas sessions re-check"
   for (const path of [`${proposal}/stage`, `${proposal}/import-stage`, `${proposal}/contracts`])
     expect(routeAreas(path), path).toEqual(expect.arrayContaining(["proposals", "leads", "events", "clients", "tasks", "sales"]));
   expect(routeAreas(proposal)).toEqual(["proposals", "leads", "events", "sales"]);
-  expect(routeAreas("/api/imports/events")).toBeNull();
+});
+
+// Every router mounted in worker/app.ts: a write either names the areas it
+// changes or pings nobody. A mount with no rule is one of these.
+const MOUNTS_WITHOUT_AREAS: Record<string, "reads only" | "pings nobody"> = {
+  "/api/health": "reads only",
+  "/api/search": "reads only",
+  "/api/operational-reports": "reads only",
+  "/api/auth": "pings nobody",
+  "/api/dev": "pings nobody",
+  "/api/home": "pings nobody",
+  "/api/messages": "pings nobody",
+  "/api/notifications": "pings nobody",
+  "/api/transcribe": "pings nobody",
+};
+function unmapped(app: ReturnType<typeof createApp>) {
+  // Middleware is registered for ALL methods; endpoints name theirs.
+  const endpoints = app.routes.filter((route) => route.method !== "ALL" && route.path.startsWith("/api/"));
+  const mountOf = (path: string) => path.split("/").slice(0, 3).join("/");
+  const writes = endpoints
+    .filter((route) => route.method !== "GET" && !routeAreas(route.path) && !pingsNobody(route.path))
+    .map((route) => `${route.method} ${route.path}`);
+  const mounts = [...new Set(endpoints.map((route) => mountOf(route.path)))]
+    .filter((mount) => !(mount in MOUNTS_WITHOUT_AREAS) && !endpoints.some((route) => mountOf(route.path) === mount && routeAreas(route.path)));
+  return [...new Set([...writes, ...mounts])];
+}
+
+it("gives every router mounted in the app its areas, or lists why it has none", () => {
+  const app = createApp();
+  expect(unmapped(app)).toEqual([]);
+  // The list holds no router that has since gained a rule or gone.
+  const paths = app.routes.map((route) => route.path);
+  for (const mount of Object.keys(MOUNTS_WITHOUT_AREAS)) {
+    expect(routeAreas(mount), mount).toBeNull();
+    expect(paths.some((path) => path.startsWith(mount)), mount).toBe(true);
+  }
+});
+
+it("notices a new router without areas, whether it writes or only reads", () => {
+  const app = createApp();
+  app.post("/api/brand-new/:id", (c) => c.json({ ok: true }));
+  app.get("/api/brand-new-reads", (c) => c.json([]));
+  expect(unmapped(app)).toEqual(["POST /api/brand-new/:id", "/api/brand-new", "/api/brand-new-reads"]);
+});
+
+it.each([
+  ["/api/notes/1", ["notes"]],
+  ["/api/roles/server", ["settings", "users", "staff"]],
+  ["/api/layout-palette", ["layout"]],
+  ["/api/document-templates/1", ["proposals"]],
+  ["/api/email-templates/1/used", ["communications"]],
+  ["/api/skills/1", ["staff"]],
+  ["/api/schedule/sheet/roles/1", ["events", "staff", "tasks", "production"]],
+  ["/api/schedule/sheet/events/1/roles", ["events", "staff", "tasks", "production"]],
+  ["/api/schedule/sheet/events/1", ["events", "leads", "proposals", "sales", "staff", "tasks", "inventory", "production"]],
+  ["/api/schedule/unavailable/1", ["staff"]],
+  ["/api/places/1", ["events", "clients"]],
+  ["/api/invoices/1", ["events", "sales"]],
+  ["/api/pricing/1", ["proposals"]],
+  ["/api/area-notes/marketing", ["marketing"]],
+  ["/api/help-guides/1", ["documents"]],
+  ["/api/marketing/orders/1", ["marketing"]],
+  ["/api/influencers/1", ["marketing"]],
+  ["/api/deletions/recipe", ["kitchen", "events"]],
+  ["/api/deletions/clear", ["settings"]],
+  ["/api/imports/1/rows", ["events", "leads", "clients", "proposals", "sales", "tasks", "inventory", "vendors", "kitchen", "production"]],
+  ["/api/content/status", ["documents", "marketing"]],
+  ["/api/reservation-conflicts/1/resolve", ["events", "tasks", "inventory", "production"]],
+] as [string, ChangeArea[]][])("pings a write to %s with its own areas only", async (path, areas) => {
+  const publish = vi.fn(async () => {});
+  const app = new Hono<AppEnv>();
+  app.use("/api/*", announceChanges(publish));
+  app.post("/api/*", (c) => c.json({ ok: true }));
+  const response = await app.request(path, { method: "POST" });
+  expect(publish.mock.calls).toEqual([[undefined, areas]]);
+  expect(response.headers.get(CHANGED_AREAS_HEADER)).toBe(areas.join(","));
+});
+
+it("pings a bulk delete with the areas of the record's own archive", () => {
+  const own: Record<(typeof deletableEntities)[number], string> = {
+    lead: "leads", client: "clients", venue: "venues", event: "events", vendor: "vendors", inventory_item: "inventory",
+    recipe: "recipes", staff_member: "staff", sop: "sops", beo: "beos", order_list: "order-lists", proposal: "proposals",
+  };
+  for (const entity of deletableEntities)
+    for (const action of ["", "/restore", "/purge"]) {
+      const areas = routeAreas(`/api/deletions/${entity}${action}`)!;
+      expect([...areas].sort(), entity).toEqual([...routeAreas(`/api/${own[entity]}/1/archive`)!].sort());
+      // The deleted records card hears of every one of them.
+      expect(areas.some((area) => SOURCE_AREAS["settings-deleted"].includes(area)), entity).toBe(true);
+    }
+  expect(routeAreas("/api/imports")!.some((area) => SOURCE_AREAS["settings-imports"].includes(area))).toBe(true);
 });
 
 // The ping names the tab that saved (a random id it sends), so that tab

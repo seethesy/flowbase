@@ -43,7 +43,7 @@ import {
   useRequiredFields,
 } from "../../components/shared";
 import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -124,18 +124,22 @@ export function VenueList() {
       <PageGrid pageKey="venues.list">
         <Block id="list" name="List" h={24}>
           <FilterBar table="venues.venue-list" state={filters}>
-            <SearchInput
-              value={search}
-              onChange={setSearch}
-              placeholder={searchVenuesPlaceholder} copyId="venues.venue-list.search-venues.placeholder"
-            />
-            <label className="checkbox-filter">
-              <RoundCheck
-                checked={archived}
-                onChange={(e) => setArchived(e.target.checked)}
+            <FilterItem id="search" name="Search">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={searchVenuesPlaceholder} copyId="venues.venue-list.search-venues.placeholder"
               />
-              <T id="venues.venue-list.show-archived">Show archived</T>
-            </label>
+            </FilterItem>
+            <FilterItem id="archived" name="Show archived">
+              <label className="checkbox-filter">
+                <RoundCheck
+                  checked={archived}
+                  onChange={(e) => setArchived(e.target.checked)}
+                />
+                <T id="venues.venue-list.show-archived">Show archived</T>
+              </label>
+            </FilterItem>
             <span className="result-count">
               {venues.hasMore ? <T id="venues.venue-list.venues-2" values={{ dataCount: data.length }}>{"{dataCount}+ venues"}</T> : <T id="venues.venue-list.venues-3" values={{ dataCount: data.length }}>{"{dataCount} venues"}</T>}
             </span>

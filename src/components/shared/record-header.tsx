@@ -58,7 +58,7 @@ export function MoreMenu({ items, children }: { items: MoreItems; children?: Rea
   if (!shown.length) return null;
   return (
     <span className="record-more">
-      <Dropdown aria-label="More" value="" summary={<T id="shared.record-header.more">More</T>}
+      <Dropdown variant="button" aria-label="More" value="" summary={<T id="shared.record-header.more">More</T>}
         options={shown.map((item) => ({
           value: item.id,
           label: item.label,

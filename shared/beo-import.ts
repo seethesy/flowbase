@@ -285,7 +285,7 @@ export const beoImportNewEventSchema = z.object({
   guestCount: z.number().int().min(0).max(100_000).nullable().default(null),
   address: text(500).default(""),
   eventType: text(100).default(""),
-  // The bulk import creates the event in Preparation, as Import BEO does, with
+  // The bulk import creates a Confirmed event, as Import BEO does, with
   // its end time and the client read from the file.
   status: z.literal("preparation").default("preparation"),
   endTime: localTime.nullable().default(null),

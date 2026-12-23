@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ExternalLink, Plus, ShoppingBag } from "lucide-react";
@@ -137,7 +138,9 @@ export function MarketingOrdersTable() {
         actions={writer && (
           <Button onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="marketing-orders.add">New order</T></Button>
         )}>
-        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-orders.search.placeholder" />
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-orders.search.placeholder" />
+        </FilterItem>
       </FilterBar>
       {orders.error ? <ErrorText message={orders.error} />
         : (

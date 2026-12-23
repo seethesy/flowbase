@@ -27,46 +27,46 @@ const tab = (groupId: string, tabId: string) => group(groupId).tabs.find((each) 
 afterEach(() => setNavHidden(emptyNavHidden()));
 
 describe("navigation by role", () => {
-  it("hides Sales › Network for Part-time Staff only", () => {
-    expect(tabs(partTime, "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
-    setNavHidden(hiding(["sales.network", "sales.time-tracking"]));
-    expect(tabs(partTime, "Sales")).toEqual(["Overview", "Past Events"]);
-    setNavHidden(hiding(["sales.past-events", "sales.network", "sales.time-tracking"]));
-    // Those were the only other Sales tabs, so Overview (and the heading) goes too.
+  it("hides Sales › Time Tracking for Part-time Staff only", () => {
+    expect(tabs(partTime, "Sales")).toEqual(["Time Tracking"]);
+    setNavHidden(hiding(["sales.time-tracking"]));
+    // That was their only Sales tab, so the heading goes too, though its pages without one still open.
     expect(headings(partTime)).not.toContain("Sales");
+    expect(breadcrumbTrail("/sales/network", partTime).map((crumb) => crumb.label)).toEqual(["Workspace", "Sales", "Network"]);
     expect(headings(partTime)).toContain("Events");
     // The breadcrumb's heading link skips a hidden tab.
     expect(breadcrumbTrail("/events/overview", partTime)[1]).toMatchObject({ label: "Events", to: "/events/overview" });
     // Admin and other roles are unchanged.
     expect(tabs(admin, "Sales")).toContain("Time Tracking");
-    expect(tabs(actor("staff"), "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
+    expect(tabs(actor("staff"), "Sales")).toEqual(["Time Tracking"]);
   });
 
   it("only narrows: showing a tab a role can't open does nothing", () => {
     setNavHidden(emptyNavHidden());
-    expect(tabs(partTime, "Leads")).toEqual(["BEOs"]);
-    expect(tabBlocked(group("leads"), tab("leads", "overview"), "part_time_staff")).toBe("No access to Leads");
+    expect(tabs(partTime, "Sales")).toEqual(["Time Tracking"]);
+    expect(tabBlocked(group("sales"), tab("sales", "leads"), "part_time_staff")).toBe("No access to Leads");
     expect(tabBlocked(group("sales"), tab("sales", "network"), "part_time_staff")).toBeNull();
-    expect(tabBlocked(group("leads"), tab("leads", "overview"), "admin")).toBeNull();
+    expect(tabBlocked(group("sales"), tab("sales", "leads"), "admin")).toBeNull();
     expect(headingBlocked(group("sales"), "part_time_staff")).toBeNull();
   });
 
-  it("hides Network and Analytics by their own keys", () => {
+  it("hides a page without a tab by its own key", () => {
     const salesperson = actor("salesperson");
     setNavHidden({ ...emptyNavHidden(), salesperson: ["sales.network", "sales.analytics"] });
-    expect(tabs(salesperson, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Pricing", "Time Tracking"]);
+    expect(tabs(salesperson, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
+    expect(breadcrumbTrail("/sales/analytics", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
+    expect(breadcrumbTrail("/sales/pricing", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Sales", "Pricing"]);
     // A record page under a hidden Network names no heading or tab.
     expect(breadcrumbTrail("/clients/c-1", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
   });
 
-  it("hides the moved Leads tabs by their new keys", () => {
+  it("hides Sales tabs one by one, and all of Sales with the heading", () => {
     const salesperson = actor("salesperson");
-    expect(tabs(salesperson, "Leads")).toEqual(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
-    setNavHidden({ ...emptyNavHidden(), salesperson: ["leads.proposals"] });
-    expect(tabs(salesperson, "Leads")).toEqual(["Overview", "Contracts", "Payment", "BEOs"]);
-    setNavHidden({ ...emptyNavHidden(), salesperson: ["leads"] });
-    expect(headings(salesperson)).not.toContain("Leads");
-    expect(headings(salesperson)).toContain("Sales");
+    setNavHidden({ ...emptyNavHidden(), salesperson: ["sales.leads", "sales.proposals"] });
+    expect(tabs(salesperson, "Sales")).toEqual(["Pipeline", "Invoices", "Time Tracking"]);
+    setNavHidden({ ...emptyNavHidden(), salesperson: ["sales"] });
+    expect(headings(salesperson)).not.toContain("Sales");
+    expect(breadcrumbTrail("/leads/contracts", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
   });
 
   it("hides Documents › Templates from a role the Documents tab is hidden from", () => {
@@ -92,7 +92,7 @@ describe("navigation by role", () => {
   it("lands a role on its first visible page when the Dashboard is hidden", () => {
     expect(firstVisiblePage(partTime)).toBe("/");
     setNavHidden(hiding(["dashboard"]));
-    expect(firstVisiblePage(partTime)).toBe("/beos");
+    expect(firstVisiblePage(partTime)).toBe("/sales/time-tracking");
     expect(firstVisiblePage(admin)).toBe("/");
   });
 
@@ -104,6 +104,18 @@ describe("navigation by role", () => {
     expect(navHides(hiding(["sales"]), "admin", "sales")).toBe(false);
     expect(navHides({ ...emptyNavHidden(), admin: ["sales"] }, "admin", "sales")).toBe(true);
     expect(navHides(hiding(["sales"]), "part_time_staff", "sales", "time-tracking")).toBe(true);
+  });
+
+  it("always shows Admin Company settings and its Navigation tab, where the lists are kept", () => {
+    const known = new Set(manifest.nav);
+    for (const key of ["company-settings", "company-settings.navigation"])
+      expect(navHiddenProblem({ ...emptyNavHidden(), admin: [key] }, known), key).toBe("Company settings and its Navigation tab always show to Admin.");
+    expect(navHiddenProblem({ ...emptyNavHidden(), admin: ["company-settings.history"], sales_manager: ["company-settings"] }, known)).toBeNull();
+    // A list saved with them all the same still leaves Admin the way back.
+    setNavHidden({ ...emptyNavHidden(), admin: ["company-settings", "company-settings.navigation", "company-settings.history"], sales_manager: ["company-settings"] });
+    expect(tabs(admin, "Company settings")).toContain("Navigation");
+    expect(tabs(admin, "Company settings")).not.toContain("History");
+    expect(headings(actor("sales_manager"))).not.toContain("Company settings");
   });
 
   it("changes one cell and keeps lists sorted without duplicates", () => {

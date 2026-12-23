@@ -16,7 +16,7 @@ import { eventSnapshot, lockEvent } from "../events/events";
 import { salespersonIdsOf, salespersonUsers, writeEventSalespeople } from "../sales/salespeople";
 import { defineImportModule } from "./imports";
 
-// The Event owners importer, in Settings › Imports. Sets only the
+// The Event owners importer, in Company settings › Imports. Sets only the
 // Owner (the salespeople list, with `events.assigned_salesperson_id`
 // as its first entry) of existing Events records from an events export,
 // matched by name and date; it never creates an event and changes nothing
@@ -73,7 +73,7 @@ async function currentOwnerName(db: DbLike, id: string | null) {
 export const eventOwnersImporter = defineImportModule<EventOwnerImportRow>({
   key: "event-owners",
   label: "Event owners",
-  // Settings › Imports is Admin only.
+  // Company settings › Imports is Admin only.
   permission: "imports.run",
   fields: eventOwnerImportFields,
   parse: parseEventOwnerRow,

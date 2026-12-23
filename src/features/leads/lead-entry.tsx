@@ -30,7 +30,7 @@ function OptionalPart({ title, children }: { title: ReactNode; children: ReactNo
 // Manual lead entry ("New lead"), an add form laid out to work on a phone:
 // a Required box (Source, starting as Phone, and Name, with Handle beside
 // them for a social source), then the optional Contact and Event parts,
-// Salespeople and Notes. Event type is picked from Settings › Lists › Event
+// Salespeople and Notes. Event type is picked from Company settings › Lists › Event
 // types, without Internal. Duplicate checks run when it is saved; possible
 // duplicates then show in the Duplicates tab. `initialSource` presets the
 // source ("New social lead" on Marketing › Influencers).

@@ -1,11 +1,12 @@
 import { useEffect, type ReactNode } from "react";
+import { DEFAULT_SOUNDS, type SoundsSetting, type SoundSwitch } from "../../shared/sounds";
 
 // The app's soft sounds, made in the browser with the Web Audio API (no audio
 // files). Every sound is played by name through playSound, so a sound can be
 // changed here in one place:
 //
 //   entrance  Whoosh and note, as the dark logo screen starts to fade
-//   page      Whisper, as a page change starts
+//   page      Low whisper, one soft low breath as a page change starts
 //   pop       a button or toggle press with no sound of its own
 //   save      a record created or a form saved
 //   delete    something deleted or removed
@@ -13,15 +14,20 @@ import { useEffect, type ReactNode } from "react";
 //   message   a message or notification arrives live
 //
 // One sound per action: a press's own sound wins over Pop, and a second sound
-// within DROP_MS of the first is dropped. No sound plays while the person's
-// Sounds switch is off, while the live editor is open, or on print and offline
-// pages. Before the person has interacted with the page the browser keeps
-// audio suspended; the first-load sound is then skipped, never queued.
+// within DROP_MS of the first is dropped. A press that also changes the page
+// plays its Pop, then the Low whisper. The person's Message sounds switch
+// governs `message` and their Sound effects switch every other sound; nothing
+// plays while the live editor is open, or on print and offline pages. Until
+// the person presses something the browser may keep audio suspended: a sound
+// then waits WAKE_MS at most for it to start, and is otherwise skipped, never
+// played late.
 
 export type SoundName = "entrance" | "page" | "pop" | "save" | "delete" | "error" | "message";
 
 // A second sound this soon after the first is dropped.
 export const DROP_MS = 80;
+// The longest a sound waits for the browser to start audio before any press.
+export const WAKE_MS = 500;
 // The player's fixed level; each recipe's gains are multiplied by it.
 export const VOLUME = 0.6;
 
@@ -72,6 +78,9 @@ function noise(ctx: AudioContext, out: AudioNode, at: number, start: number, dur
   return source;
 }
 
+// How long Pop lasts, in seconds.
+const POP_LENGTH = 0.045;
+
 // The recipes. Each returns its voices so a sound can be cut short.
 type Recipe = (ctx: AudioContext, out: AudioNode, at: number) => Voice[];
 export const recipes: Record<SoundName, Recipe> = {
@@ -80,8 +89,8 @@ export const recipes: Record<SoundName, Recipe> = {
     tone(ctx, out, at, 523.25, 0.55, 1.3, "sine", 0.14, undefined, 0.02),
     tone(ctx, out, at, 783.99, 0.55, 1.1, "sine", 0.05, undefined, 0.02),
   ],
-  page: (ctx, out, at) => [noise(ctx, out, at, 0, 0.13, 0.08, 3200, 1200)],
-  pop: (ctx, out, at) => [tone(ctx, out, at, 320, 0, 0.045, "sine", 0.12, 640)],
+  page: (ctx, out, at) => [noise(ctx, out, at, 0, 0.17, 0.09, 1500, 650)],
+  pop: (ctx, out, at) => [tone(ctx, out, at, 320, 0, POP_LENGTH, "sine", 0.12, 640)],
   save: (ctx, out, at) => [
     tone(ctx, out, at, 660, 0, 0.12, "sine", 0.14, 990),
     tone(ctx, out, at, 1320, 0.09, 0.18, "sine", 0.06),
@@ -96,11 +105,15 @@ export const recipes: Record<SoundName, Recipe> = {
 
 // ---- When sounds may play ---------------------------------------------------
 
-let soundsOn = true;
-// The person's Sounds switch (sound-setting.ts keeps it).
-export function setSoundsOn(on: boolean) {
-  soundsOn = on;
-  if (!on) cancelPop();
+// Which of the person's switches governs a sound.
+export const switchFor = (name: SoundName): SoundSwitch => (name === "message" ? "messageSounds" : "soundEffects");
+
+let switches: SoundsSetting = DEFAULT_SOUNDS;
+// The person's Sound effects and Message sounds switches (sound-setting.ts
+// keeps them).
+export function setSoundsOn(next: SoundsSetting) {
+  switches = next;
+  if (!next.soundEffects) cancelPop();
 }
 
 // Other reasons to stay quiet: the live editor is open, or a print or
@@ -110,7 +123,7 @@ export function setQuietWhen(check: () => boolean) {
   quiet = check;
 }
 
-const mayPlay = () => soundsOn && !quiet();
+const mayPlay = (name: SoundName) => switches[switchFor(name)] && !quiet();
 
 // ---- The player -------------------------------------------------------------
 
@@ -133,34 +146,71 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
+// Whether the person has pressed anything since the page loaded.
+let interacted = false;
+let stopWaiting = () => {};
+
 // A press or key lets the browser start audio: make or wake the context
-// then, so the press's own sound plays.
+// then, so the press's own sound plays. A sound still waiting for the browser
+// is given up, so it never plays because of the press.
 export function unlockAudio() {
-  if (!soundsOn) return;
+  interacted = true;
+  stopWaiting();
+  if (!switches.soundEffects && !switches.messageSounds) return;
   const context = audio();
   if (context?.state === "suspended") void context.resume().catch(() => undefined);
 }
 
+// Plays `name` as soon as the browser starts audio, unless that takes longer
+// than WAKE_MS or the person presses something first. A new context starts
+// suspended even where sound is allowed, and runs a moment later.
+function playOnceAwake(name: SoundName, context: AudioContext) {
+  stopWaiting();
+  const started = () => {
+    if (context.state !== "running") return;
+    stop();
+    playSound(name);
+  };
+  const timer = setTimeout(() => stop(), WAKE_MS);
+  let waiting = true;
+  const stop = () => {
+    waiting = false;
+    clearTimeout(timer);
+    context.removeEventListener("statechange", started);
+  };
+  stopWaiting = stop;
+  context.addEventListener("statechange", started);
+  void context.resume().then(() => {
+    if (waiting) started();
+  }).catch(() => undefined);
+}
+
 let last: { name: SoundName; at: number; voices: Voice[] } | null = null;
 
-// Plays `name` now. Returns whether it played. Dropped when sounds are off or
-// quiet, within DROP_MS of the last sound (unless that was Pop, which any
-// other sound cuts short), and, for the first-load sound, while the browser
-// still has audio suspended.
+// Plays `name` now. Returns whether it played. Dropped when its switch is off
+// or the app is quiet, and within DROP_MS of the last sound, unless that was
+// Pop: a page change follows it and any other sound cuts it short. Before any
+// press, a sound the browser still holds back waits (playOnceAwake).
 export function playSound(name: SoundName): boolean {
-  if (name !== "pop") cancelPop();
-  if (!mayPlay()) return false;
+  if (!mayPlay(name)) return false;
+  if (name === "page") playPendingPop();
+  else if (name !== "pop") cancelPop();
   const now = performance.now();
   if (last && now - last.at < DROP_MS && !(last.name === "pop" && name !== "pop")) return false;
   const context = audio();
   if (!context || !master || context.state === "closed") return false;
   if (context.state !== "running") {
-    if (name === "entrance") return false;
+    if (!interacted) {
+      playOnceAwake(name, context);
+      return false;
+    }
     void context.resume().catch(() => undefined);
   }
-  if (last?.name === "pop" && name !== "pop") for (const voice of last.voices) voice.stop(context.currentTime);
+  let delay = 0;
+  if (last?.name === "pop" && name === "page") delay = Math.max(0, POP_LENGTH - (now - last.at) / 1000);
+  else if (last?.name === "pop" && name !== "pop") for (const voice of last.voices) voice.stop(context.currentTime);
   try {
-    last = { name, at: now, voices: recipes[name](context, master, context.currentTime) };
+    last = { name, at: now, voices: recipes[name](context, master, context.currentTime + delay) };
   } catch {
     return false;
   }
@@ -169,10 +219,13 @@ export function playSound(name: SoundName): boolean {
 
 // ---- Pop: the press with no sound of its own --------------------------------
 
-// What counts as a press: buttons, toggles, tabs, menu items, options,
-// check boxes and radios. Links change the page (its own sound); text fields
-// never sound.
+// A link drawn as a button. Any other link makes no Pop: it changes the page,
+// which has its own sound.
+const BUTTON_LINK = "a.btn, a.social-button, a[role='button']";
+// What counts as a press: buttons, links drawn as buttons, toggles, tabs, menu
+// items, options, check boxes and radios. Text fields never sound.
 const PRESSABLE = [
+  BUTTON_LINK,
   "button", "summary", "input[type='checkbox']", "input[type='radio']",
   "[role='button']", "[role='switch']", "[role='tab']", "[role='radio']", "[role='checkbox']",
   "[role='menuitem']", "[role='menuitemcheckbox']", "[role='menuitemradio']", "[role='option']",
@@ -182,15 +235,16 @@ const PRESSABLE = [
 export const OWN_SOUND = "data-own-sound";
 
 // The element a click presses, or null when the click makes no Pop: not a
-// press, a link, disabled, a form's submit (a save sounds its own result), or
-// marked as having its own sound.
+// press, a link in text, disabled, a form's submit (a save sounds its own
+// result), or marked as having its own sound. A button with no `type` reads as
+// "submit" even outside a form, so only one that has a form submits.
 export function popTarget(target: EventTarget | null): Element | null {
   if (!(target instanceof Element)) return null;
   const pressed = target.closest(PRESSABLE);
-  if (!pressed || pressed.closest("a[href]")) return null;
+  if (!pressed || pressed.closest("a[href]")?.matches(BUTTON_LINK) === false) return null;
   if (pressed.closest(`[${OWN_SOUND}]`)) return null;
   if (pressed.matches(":disabled, [aria-disabled='true']")) return null;
-  if ((pressed instanceof HTMLButtonElement || pressed instanceof HTMLInputElement) && pressed.type === "submit") return null;
+  if ((pressed instanceof HTMLButtonElement || pressed instanceof HTMLInputElement) && pressed.type === "submit" && pressed.form) return null;
   return pressed;
 }
 
@@ -202,12 +256,22 @@ function cancelPop() {
 // Pop waits until the press's own handlers have run: a sound they play in the
 // same press wins and Pop is dropped.
 export function pressed(target: EventTarget | null) {
-  if (!popTarget(target) || !mayPlay()) return;
+  if (!popTarget(target) || !mayPlay("pop")) return;
   cancelPop();
-  pendingPop = setTimeout(() => {
-    pendingPop = undefined;
-    playSound("pop");
-  }, 0);
+  pendingPop = setTimeout(playPendingPop, 0);
+}
+function playPendingPop() {
+  if (pendingPop === undefined) return;
+  cancelPop();
+  playSound("pop");
+}
+
+// The element an Enter or Space presses: the focused one, or the option it
+// points at in an open list.
+export function keyPressTarget(event: KeyboardEvent): Element | null {
+  if ((event.key !== "Enter" && event.key !== " ") || event.repeat || !(event.target instanceof Element)) return null;
+  const option = event.target.getAttribute("aria-activedescendant");
+  return popTarget((option && document.getElementById(option)) || event.target);
 }
 
 // Plays the error sound when `message` appears (an error line, a banner),
@@ -225,6 +289,9 @@ export function resetSounds() {
   last = null;
   ctx = null;
   master = null;
-  soundsOn = true;
+  stopWaiting();
+  stopWaiting = () => {};
+  interacted = false;
+  switches = DEFAULT_SOUNDS;
   quiet = () => false;
 }

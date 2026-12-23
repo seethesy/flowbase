@@ -1,0 +1,82 @@
+/* The edit mode's Quick Actions (edit-actions.tsx): the action bar's pill and
+   buttons (features/home/action-bar.css) at the bottom centre of the page
+   being edited, clear of the docked panel and under a floating one. */
+.edit-actions-host {
+  position: fixed;
+  left: calc(var(--sidebar-width, 0px) + var(--editor-left, 0px));
+  right: var(--editor-right, 0px);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  z-index: var(--z-dock);
+  display: flex;
+  justify-content: center;
+  /* The host spans the page; only the bars themselves take presses. */
+  pointer-events: none;
+}
+.edit-actions-host > * { pointer-events: auto; }
+.edit-actions-host .action-bar { gap: 4px; }
+.edit-actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.edit-actions__menu {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100vw - 16px);
+  border-radius: 22px;
+}
+/* The icon dims, not the label that says why. */
+.edit-actions-host .action-bar__button[aria-disabled="true"] { opacity: 1; }
+.edit-actions-host .action-bar__button[aria-disabled="true"] > :not(.action-bar__label) { opacity: 0.4; }
+.edit-actions-host .action-bar__label { text-align: center; }
+.edit-actions-host .action-bar__label small {
+  display: block;
+  width: max-content;
+  max-width: 220px;
+  font-size: 11px;
+  opacity: 0.85;
+  white-space: normal;
+}
+/* With a second bar open, the main bar's labels show above both. */
+.has-menu .edit-actions__main,
+.has-menu .edit-actions__main .action-bar__button { position: static; }
+.has-menu .edit-actions__main .action-bar__button:hover .action-bar__label,
+.has-menu .edit-actions__main .action-bar__button:focus-visible .action-bar__label,
+.has-menu .edit-actions__main .action-bar__button[data-show-label] .action-bar__label { visibility: visible; }
+.edit-actions__delete { color: var(--action-bar-recording); }
+.edit-actions__crossed { position: relative; display: inline-flex; }
+.edit-actions__crossed > svg:last-child {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+}
+/* Room under the page, so its last row scrolls clear of the bars. */
+.app-shell:has(.edit-actions-host) .app-main { padding-bottom: 64px; }
+.app-shell:has(.edit-actions-host.has-menu) .app-main { padding-bottom: 120px; }
+/* The page grid's messages and its place picker sit above the bars. */
+body.workspace-editing .app-shell:has(.edit-actions-host) > .layout-toolbar { bottom: calc(var(--space-4) + 52px); }
+body.workspace-editing .app-shell:has(.edit-actions-host.has-menu) > .layout-toolbar { bottom: calc(var(--space-4) + 102px); }
+/* The control a Styling action opened, for a moment. */
+[data-control][data-revealed] {
+  outline: 2px solid var(--editor);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 760px) {
+  /* The window was narrowed while editing: the bars take its whole width, over
+     the panel, and labels sit centred above them. */
+  .edit-actions-host { left: 0; right: 0; z-index: var(--z-dock-bar); }
+  .edit-actions__menu { border-radius: 26px; }
+  .edit-actions__menu .action-bar__button { min-width: 36px; }
+  .edit-actions__menu,
+  .edit-actions-host .action-bar__button { position: static; }
+  .app-shell:has(.edit-actions-host) .editor-panel-body { padding-bottom: 72px; }
+}
+@media print {
+  .edit-actions-host { display: none; }
+}

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
-import { halfWidthAndMove, gridRow } from "./page-grid-helpers";
+import { addColumn, halfWidthAndMove } from "./page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { startEditing, saveAndExit, saveChanges, blockTab, inspectorTab, phoneToggle, styleSection } from "../live-edit";
 
@@ -120,7 +120,7 @@ test.describe("on a phone", () => {
     // My tasks half width on desktop and on a phone alike.
     const label = await page.locator("[data-grid-key][data-slot-key]").and(page.getByLabel(/^My tasks, row \d/)).first().getAttribute("aria-label");
     const row = /, row (\d+)/.exec(label ?? "")![1];
-    await (await gridRow(page, row)).getByRole("button", { name: `Add a column to row ${row}`, exact: true }).click();
+    await addColumn(page, row);
     await (await phoneToggle(page, "Managing")).click();
     await save(page);
     await expect(block(page, "tasks.dashboard", "overseeing")).toBeVisible();

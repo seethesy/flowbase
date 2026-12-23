@@ -73,7 +73,7 @@ beforeEach(async () => {
     { id: ids.gala, title: "Fall gala", startsAt: on(3, "17:00"), address: "1 Gala Way", arrivesAt: on(3, "15:30") },
     { id: ids.brunch, title: "Spring brunch", startsAt: on(10, "09:00") },
     { id: ids.old, title: "Old party", startsAt: on(-5, "18:00") },
-    // A Preparation or Pending event with no roles yet shows on the sheet; a
+    // A Confirmed or Pending event with no roles yet shows on the sheet; a
     // Canceled one never does.
     { id: ids.booked, title: "Winter lunch", startsAt: on(5, "12:00"), status: "preparation" },
     { id: ids.lead, title: "Maybe party", startsAt: on(6, "12:00"), status: "pending" },
@@ -116,7 +116,7 @@ const sheetOf = async (who: keyof typeof people = "admin", past = false) =>
   as(who)<StaffingSheet>(`/api/schedule/sheet${past ? "?past=1" : ""}`);
 const rowOf = (sheet: StaffingSheet, id: string) => sheet.events.find((event) => event.id === id)!;
 
-it("the sheet lists Pending, Preparation and Finished events, never a Canceled one, with their roles and names", async () => {
+it("the sheet lists Pending, Confirmed and Finished events, never a Canceled one, with their roles and names", async () => {
   for (const who of ["admin", "manager"] as const) {
     const sheet = await sheetOf(who);
     expect(sheet.events.map((event) => event.title)).toEqual(["Fall gala", "Winter lunch", "Maybe party", "Spring brunch"]);

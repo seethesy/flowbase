@@ -28,8 +28,7 @@ test("no link on a page in the nav goes to a removed address", async ({ page }) 
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const pages = [...new Set([
     ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
-    "/settings", "/settings?view=staff", "/settings?view=lists", "/settings?view=events", "/settings?view=inventory",
-    "/settings?view=imports", "/settings?view=history", "/profile", "/inventory/order/approvals",
+    "/settings", "/profile", "/inventory/order/approvals",
     // The record pages whose back links pointed at an old address.
     `/clients/${juniper().id}`, `/events/${fallGala().id}`,
   ])];
@@ -44,11 +43,10 @@ test("no link on a page in the nav goes to a removed address", async ({ page }) 
   expect(found).toEqual([]);
 });
 
-test("Network and Overview stay highlighted on their record pages", async ({ page }) => {
+test("a client's page goes back to Network, and an event's keeps Overview highlighted", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
-  await expect(tabs(page, "Sales").filter({ hasText: "Network" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("link", { name: "← All clients" }).click();
   await expect(page).toHaveURL(/#\/sales\/network$/);
   await page.goto(`/#/events/${fallGala().id}`);

@@ -79,7 +79,7 @@ test("tracks proposal stages independently of the event", async ({
   const row = page.getByRole("listitem", { name: "Gala dinner" });
   await expect(row).toContainText("Lost");
   await expect(row).toContainText("No version yet");
-  // A lost proposal never moves the event: one in Preparation stays there.
+  // A lost proposal never moves the event: a Confirmed one stays there.
   await expect(
     page.locator(".record-heading").getByRole("combobox", { name: "Event status" }),
   ).toHaveAttribute("data-value", "preparation");

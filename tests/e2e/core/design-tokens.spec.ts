@@ -36,6 +36,6 @@ test("cards have the hairline, corners and shadow; a card's main action is fille
   await expectCard(page, "lead");
   expect(await newProposal.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe("rgb(50, 116, 89)");
 
-  await page.goto("/#/settings");
+  await page.goto("/#/company-settings/company");
   await expectCard(page, "settings");
 });

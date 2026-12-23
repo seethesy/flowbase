@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useCopy } from "../../app/copy";
+import { scrollMotion } from "../../app/motion";
 import { useBottomBarLift } from "../../features/home/action-bar";
 import "./page-jump.css";
 
@@ -17,8 +18,6 @@ export function pageJumpShown(scrollY: number, viewport: number, height: number)
   if (viewport <= 0 || height <= viewport * 2) return { top: false, bottom: false };
   return { top: scrollY > viewport, bottom: height - (scrollY + viewport) > viewport };
 }
-
-const reduceMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function usePageJumpShown() {
   const [shown, setShown] = useState<PageJumpShown>({ top: false, bottom: false });
@@ -65,7 +64,7 @@ export function PageJump() {
     if (!shown.top && active === topButton.current && shown.bottom) bottomButton.current?.focus({ preventScroll: true });
     if (!shown.bottom && active === bottomButton.current && shown.top) topButton.current?.focus({ preventScroll: true });
   }, [shown.top, shown.bottom]);
-  const jump = (top: number) => window.scrollTo({ top, behavior: reduceMotion() ? "auto" : "smooth" });
+  const jump = (top: number) => window.scrollTo({ top, behavior: scrollMotion() });
   return (
     <div ref={host} className="page-jump-host" style={{ "--page-jump-lift": `${lift}px` } as React.CSSProperties}>
       <div className="page-jump">

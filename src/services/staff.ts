@@ -4,6 +4,7 @@ import {
   type ProposalRequestInput,
   type StaffUpdate,
 } from "../../shared/staff";
+import { completedTasksSchema } from "../../shared/completed-tasks";
 import { request } from "./core";
 
 // Staff directory.
@@ -11,6 +12,8 @@ const path = (id: string) => `/api/staff/${encodeURIComponent(id)}`;
 export const staffApi = {
   list: () => request(staffMemberSchema.array(), "/api/staff"),
   get: (id: string) => request(staffMemberSchema, path(id)),
+  // How many tasks they finished, and the newest.
+  completedTasks: (id: string) => request(completedTasksSchema, `${path(id)}/completed-tasks`),
   // A staff member without a Flowbase account.
   create: (input: StaffCreate) => request(staffMemberSchema, "/api/staff", "POST", input),
   update: (id: string, input: StaffUpdate) =>

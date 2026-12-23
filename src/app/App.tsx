@@ -1,7 +1,6 @@
 import { RouterProvider } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./queryClient";
-import { DemoProvider } from "./store";
 import { getRouter } from "./router";
 import { AuthGate } from "./auth";
 import { CopyProvider } from "./copy";
@@ -31,7 +30,7 @@ function Workspace() {
   }, []);
   return (
     <CopyProvider canEdit={permissions.can("copy.edit")} canEditLayout={permissions.can("layout.edit")} userId={permissions.actor?.userId ?? null}>
-      <DemoProvider><RouterProvider router={getRouter()} /></DemoProvider>
+      <RouterProvider router={getRouter()} />
       {/* confirmDialog() questions. */}
       <ConfirmHost />
     </CopyProvider>

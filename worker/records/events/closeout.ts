@@ -149,7 +149,7 @@ export async function closeOutEvent(
     const [existing] = await tx.select({ id: eventCloseouts.id }).from(eventCloseouts).where(eq(eventCloseouts.eventId, eventId));
     if (existing) throw new ApiError(409, "ALREADY_CLOSED_OUT", "This event is already closed out.");
     if (!canCloseOut(event.status))
-      throw new ApiError(409, "NOT_READY", "Only an event in Preparation or Finished can be closed out.");
+      throw new ApiError(409, "NOT_READY", "Only a Confirmed or Finished event can be closed out.");
 
     const rows = await readLines(tx, eventId);
     const given = new Map<string, (typeof input.lines)[number]>();

@@ -23,6 +23,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // open tasks, pull list and kitchen menu, and whether it was archived.
   "action-bar-pin": ["leads", "events", "proposals", "tasks", "pull-lists", "kitchen", "production"],
   "admin-users": ["users", "staff"],
+  "area-notes": ["marketing"],
   "approval-queue": ["approvals", "proposals", "events"],
   attachments: ["documents"],
   beo: eventPaperwork,
@@ -30,6 +31,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "beo-page-event": eventPaperwork,
   calendar: ["events", "leads", "tasks", "staff", "clients"],
   clients: ["clients"],
+  // Finished tasks on a staff page, with the record each belongs to.
+  "completed-tasks": ["tasks", "staff", "events", "leads", "clients"],
   "collector-health": ["leads", "communications", "settings"],
   communications: ["communications"],
   "cost-history": ["inventory", "vendors"],
@@ -42,8 +45,9 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-drinks": eventPlanning,
   // The event's shown and hidden cards, and their Settings default.
   "event-cards": ["events", "settings"],
-  // Drink packages (Settings › Records).
+  // Drink packages (Company settings › Records).
   "drink-packages": ["settings", "inventory", "events"],
+  "food-packages": ["kitchen", "events"],
   "event-beo": eventPaperwork,
   "event-closeout": ["events", "pull-lists", "inventory"],
   "event-conflicts": eventPlanning,
@@ -91,7 +95,6 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "offline-beo": eventPaperwork,
   "offline-beos": eventPaperwork,
   "offline-copy": [...eventPaperwork, "record-notes"],
-  "open-addendums": proposals,
   "order-list": ["inventory", "vendors"],
   "order-lists": ["inventory", "vendors"],
   permissions: ["settings"],
@@ -127,7 +130,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
 // The areas a custom card's rows come from (key ["layout-card", source, ...]).
 export const SOURCE_AREAS: Record<SourceKey, readonly ChangeArea[]> = {
   documents: ["documents"],
-  "working-staff": ["time", "staff", "tasks"],
+  "working-staff": ["time", "staff", "tasks", "events"],
   sops: ["documents"],
   recipes: ["kitchen", "inventory"],
   leads: ["leads", "events", "record-notes"],
@@ -140,11 +143,14 @@ export const SOURCE_AREAS: Record<SourceKey, readonly ChangeArea[]> = {
   venues: ["clients"],
   vendors: ["vendors", "inventory"],
   "settings-fields": ["settings"],
-  "settings-deleted": ["settings"],
+  // Deleting or restoring any record pings that record's own areas
+  // (/api/deletions in worker/realtime.ts), not "settings".
+  "settings-deleted": ["settings", "leads", "clients", "events", "inventory", "kitchen", "staff", "documents", "proposals"],
   "settings-history": ["settings"],
   "settings-locations": ["inventory"],
   "settings-categories": ["inventory"],
-  "settings-imports": ["settings"],
+  // An import pings what its rows change, always with "vendors" among them.
+  "settings-imports": ["settings", "vendors"],
 };
 
 // The areas a query shows, or null when any change may alter it.

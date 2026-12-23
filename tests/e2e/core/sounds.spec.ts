@@ -1,84 +1,19 @@
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
+import { expectHeard, forget, heard, recordSounds, setSounds } from "../sounds";
+import { clients } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
 
-// The app's soft sounds on the real Worker and database. A stand-in
-// AudioContext records which sound each recipe started (by its first
-// oscillator's pitch or its noise sweep's starting band), so the checks read
-// the sounds, not audio. Like a browser's autoplay rule, a new context starts
-// suspended until someone has pressed something in the tab.
-
-type Sound = "entrance" | "page" | "pop" | "save" | "delete" | "error" | "message";
-
-async function recordSounds(target: Page | BrowserContext) {
-  await target.addInitScript(() => {
-    const heard: string[] = [];
-    (window as unknown as { heardSounds: string[] }).heardSounds = heard;
-    const ACTIVE = "flowbase.test.pressed";
-    document.addEventListener("pointerdown", () => sessionStorage.setItem(ACTIVE, "1"), true);
-    const tones: Record<number, string> = { 320: "pop", 660: "save", 520: "delete", 160: "error", 500: "message" };
-    const bands: Record<number, string> = { 300: "entrance", 3200: "page" };
-    const param = (onFirst?: (value: number) => void) => {
-      let first = true;
-      return {
-        value: 0,
-        setValueAtTime(value: number) {
-          if (first && onFirst) onFirst(value);
-          first = false;
-        },
-        linearRampToValueAtTime() {},
-        exponentialRampToValueAtTime() {},
-      };
-    };
-    const node = () => ({ connect() {}, disconnect() {} });
-    class RecordingContext {
-      currentTime = 0;
-      sampleRate = 8000;
-      destination = node();
-      state: AudioContextState = sessionStorage.getItem(ACTIVE) ? "running" : "suspended";
-      async resume() {
-        if (sessionStorage.getItem(ACTIVE)) this.state = "running";
-      }
-      createGain() {
-        return { ...node(), gain: param() };
-      }
-      createOscillator() {
-        return { ...node(), type: "sine", frequency: param((value) => { if (tones[value]) heard.push(tones[value]); }), start() {}, stop() {} };
-      }
-      createBuffer(_channels: number, length: number) {
-        const data = new Float32Array(length);
-        return { getChannelData: () => data };
-      }
-      createBufferSource() {
-        return { ...node(), buffer: null, start() {}, stop() {} };
-      }
-      createBiquadFilter() {
-        return { ...node(), type: "", Q: param(), frequency: param((value) => { if (bands[value]) heard.push(bands[value]); }) };
-      }
-    }
-    Object.defineProperty(window, "AudioContext", { value: RecordingContext, configurable: true, writable: true });
-  });
-}
-
-const heard = (page: Page) => page.evaluate(() => [...(window as unknown as { heardSounds: string[] }).heardSounds]);
-// Forgets what was heard, once the last press's Pop (played just after its
-// handlers) and the drop window after it have passed.
-async function forget(page: Page) {
-  await page.waitForTimeout(150);
-  await page.evaluate(() => { (window as unknown as { heardSounds: string[] }).heardSounds.length = 0; });
-}
-// Exactly `sounds` were heard, and nothing more turns up a moment later.
-async function expectHeard(page: Page, sounds: Sound[]) {
-  await expect.poll(() => heard(page)).toEqual(sounds);
-  await page.waitForTimeout(400);
-  expect(await heard(page)).toEqual(sounds);
-}
+// The app's soft sounds on the real Worker and database, heard through a
+// stand-in AudioContext (../sounds.ts) that blocks sound until a press, like
+// most browsers. Sound effects are off to start, so the specs of them turn them
+// on for the Admin first.
 
 const admin = seedUsers[0];
 const staff = seedUsers.find((user) => user.role === "staff")!;
@@ -101,12 +36,17 @@ async function newTask(page: Page, title: string) {
 
 test.beforeEach(async ({ page }) => {
   await recordSounds(page);
+  await setSounds(admin, { soundEffects: true });
 });
 
-test("a filter press plays Pop once; a sidebar link plays only Whisper", async ({ page }) => {
+test("a filter press plays Pop once, by mouse or keyboard; a sidebar link plays only Low whisper", async ({ page }) => {
   await openTasks(page);
   await forget(page);
   await page.getByRole("combobox", { name: "Type", exact: true }).click();
+  await expectHeard(page, ["pop"]);
+  await page.keyboard.press("Escape");
+  await forget(page);
+  await page.getByRole("combobox", { name: "Type", exact: true }).press("Enter");
   await expectHeard(page, ["pop"]);
   await page.keyboard.press("Escape");
 
@@ -114,6 +54,41 @@ test("a filter press plays Pop once; a sidebar link plays only Whisper", async (
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Events" }).first().click();
   await expect(page).toHaveURL(/#\/events/);
   await expectHeard(page, ["page"]);
+});
+
+test("Export CSV, New lead, Invite staff, Add design and the button that closes their form each play one Pop", async ({ page }) => {
+  // A client to export: an empty list has no table.
+  await browserDb((db) => db.insert(clients).values({ name: "Synthetic Gala", kind: "organization" }));
+  for (const { path, name, close } of [
+    { path: "/sales/network", name: "Export CSV", close: null },
+    { path: "/leads", name: "New lead", close: "Cancel" },
+    { path: "/staff", name: "Invite staff", close: "Close" },
+    { path: "/marketing/overview", name: "Add design", close: "Cancel" },
+  ]) {
+    await page.goto(`/#${path}`);
+    const button = page.getByRole("button", { name, exact: true }).first();
+    await expect(button).toBeEnabled();
+    await forget(page);
+    await button.click();
+    await expectHeard(page, ["pop"]);
+    if (!close) continue;
+    const form = page.getByRole("dialog");
+    await forget(page);
+    // The footer's, after the ✕ in the head.
+    await form.getByRole("button", { name: close, exact: true }).last().click();
+    await expect(form).toHaveCount(0);
+    await expectHeard(page, ["pop"]);
+  }
+});
+
+test("a link drawn as a button plays Pop, then the page change", async ({ page }) => {
+  await page.goto("/#/documents/templates");
+  const link = page.getByRole("link", { name: "Template builder in Company settings" });
+  await expect(link).toBeVisible();
+  await forget(page);
+  await link.click();
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expectHeard(page, ["pop", "page"]);
 });
 
 test("creating a task plays only the save sound; a failed save plays only Low thud", async ({ page }) => {
@@ -159,11 +134,27 @@ async function asUser(browser: Browser, userId: string) {
   return { context, page };
 }
 
-test("a new message arriving while the person is on another page plays Bubble", async ({ page, browser }) => {
+const badge = (page: Page) => page.locator(".sidebar-badge");
+const profileSwitch = (page: Page, name: string) => page.locator(".profile-dropdown").getByRole("switch", { name });
+const savedSounds = (page: Page) => page.waitForResponse((response) =>
+  response.url().endsWith("/api/auth/sounds") && response.request().method() === "PUT" && response.ok());
+
+// The reader keeps what everyone starts with: message sounds only.
+test("a new message plays Bubble with Message sounds on, and is silent with only Sound effects on", async ({ page, browser }) => {
   const reader = await asUser(browser, staff.id);
+  const theirs = reader.page;
   try {
-    await reader.page.goto("/#/tasks");
-    await expect(reader.page.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await theirs.goto("/#/tasks");
+    await expect(theirs.getByRole("navigation", { name: "Main" })).toBeVisible();
+    // Presses and page changes are silent; the first press lets the browser play.
+    await theirs.getByRole("button", { name: "Open profile menu" }).click();
+    await expect(profileSwitch(theirs, "Sound effects")).not.toBeChecked();
+    await expect(profileSwitch(theirs, "Message sounds")).toBeChecked();
+    await theirs.keyboard.press("Escape");
+    await theirs.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staffing" }).click();
+    await expect(theirs).not.toHaveURL(/#\/tasks$/);
+    await expectHeard(theirs, []);
+
     // Admin writes to them from the Messages page.
     await page.goto("/#/messages");
     await page.getByRole("button", { name: "New message" }).click();
@@ -171,75 +162,112 @@ test("a new message arriving while the person is on another page plays Bubble", 
     await dialog.getByRole("group", { name: "People" }).getByRole("checkbox", { name: staff.name }).check();
     await dialog.getByRole("button", { name: "Open chat" }).click();
     const composer = page.getByRole("textbox", { name: "Message", exact: true });
-    await composer.fill("Can you cover Sunday brunch?");
-    await composer.press("Enter");
-    await expect(composer).toHaveValue("");
+    const send = async (text: string) => {
+      await composer.fill(text);
+      await composer.press("Enter");
+      await expect(composer).toHaveValue("");
+    };
+    await send("Can you cover Sunday brunch?");
     // Their sidebar badge picks it up (the poll, with no Realtime here), with Bubble.
-    await expect(reader.page.locator(".sidebar-badge")).toHaveText("1", { timeout: 20_000 });
-    await expect.poll(() => heard(reader.page)).toContain("message");
+    await expect(badge(theirs)).toHaveText("1", { timeout: 20_000 });
+    await expect.poll(() => heard(theirs)).toContain("message");
+    expect((await heard(theirs)).filter((sound) => sound !== "message")).toEqual([]);
+
+    // The other way round: presses sound, the next message doesn't.
+    await theirs.getByRole("button", { name: "Open profile menu" }).click();
+    for (const name of ["Message sounds", "Sound effects"]) {
+      const saved = savedSounds(theirs);
+      await profileSwitch(theirs, name).click();
+      await saved;
+    }
+    await theirs.keyboard.press("Escape");
+    await forget(theirs);
+    await send("Doors open at ten.");
+    await expect(badge(theirs)).toHaveText("2", { timeout: 20_000 });
+    await expectHeard(theirs, []);
+    await theirs.getByRole("button", { name: "Open profile menu" }).click();
+    await expectHeard(theirs, ["pop"]);
   } finally {
     await reader.context.close();
   }
 });
 
-test("with Sounds turned off nothing plays, and the choice is kept after reloading", async ({ page }) => {
-  await openTasks(page);
-  await page.getByRole("button", { name: "Open profile menu" }).click();
-  const menuSwitch = page.locator(".profile-dropdown").getByRole("switch", { name: "Sounds" });
-  await expect(menuSwitch).toBeChecked();
-  const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/sounds") && response.request().method() === "PUT" && response.ok());
-  await menuSwitch.click();
-  await saved;
-  await expect(menuSwitch).not.toBeChecked();
-
-  await page.reload();
-  // No tasks yet: the page shows its empty state until the first is created.
-  await expect(page.getByRole("heading", { name: "Team tasks" })).toBeVisible();
-  const tasks = page.getByRole("region", { name: "Tasks" });
-  await forget(page);
-  await page.getByRole("combobox", { name: "Type", exact: true }).click();
-  await page.keyboard.press("Escape");
-  const form = await newTask(page, "Quiet task");
-  await form.getByRole("button", { name: "Create task" }).click();
-  await expect(tasks.getByRole("link", { name: "Quiet task" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Events" }).first().click();
-  await expect(page).toHaveURL(/#\/events/);
-  await page.waitForTimeout(400);
-  expect(await heard(page)).toEqual([]);
-
-  // Both switches read Off after the reload; My settings › Sounds turns it back on.
-  await page.getByRole("button", { name: "Open profile menu" }).click();
-  await expect(page.locator(".profile-dropdown").getByRole("switch", { name: "Sounds" })).not.toBeChecked();
-  await page.keyboard.press("Escape");
-  await page.goto("/#/settings?view=notifications");
+test("each switch plays its own sound when turned on, and the profile menu and Settings follow each other", async ({ page }) => {
+  await setSounds(admin, { soundEffects: false, messageSounds: false });
+  await page.goto("/#/settings");
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
-  const settingSwitch = card.getByRole("switch", { name: "Play sounds" });
-  await expect(settingSwitch).not.toBeChecked();
-  await settingSwitch.click();
-  await expect(settingSwitch).toBeChecked();
+  const setting = (name: string) => card.getByRole("switch", { name });
+  await expect(setting("Message sounds")).not.toBeChecked();
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await expect(profileSwitch(page, "Sound effects")).not.toBeChecked();
+
+  // The menu's switches change the card's, which stays on screen behind it.
+  await forget(page);
+  let saved = savedSounds(page);
+  await profileSwitch(page, "Sound effects").click();
+  await saved;
+  await expect(setting("Sound effects")).toBeChecked();
+  await expect(setting("Message sounds")).not.toBeChecked();
+  await expectHeard(page, ["pop"]);
+  await forget(page);
+  saved = savedSounds(page);
+  await profileSwitch(page, "Message sounds").click();
+  await saved;
+  await expect(setting("Message sounds")).toBeChecked();
+  await expectHeard(page, ["message"]);
+  await page.keyboard.press("Escape");
+
+  // And the card's change the menu's, kept after reloading.
+  saved = savedSounds(page);
+  await setting("Sound effects").click();
+  await saved;
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await expect(profileSwitch(page, "Sound effects")).not.toBeChecked();
+  await page.reload();
+  await expect(setting("Message sounds")).toBeChecked();
+  await expect(setting("Sound effects")).not.toBeChecked();
 });
 
-test("My settings › Sounds fits at 1280×800 with the editor open", async ({ page }) => {
+test("a failed save switches it back and says so, in the profile menu too", async ({ page }) => {
+  await openTasks(page);
+  await page.route("**/api/auth/sounds", (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The server could not save it." }) })
+      : route.fallback());
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await expect(profileSwitch(page, "Message sounds")).toBeChecked();
+  await profileSwitch(page, "Message sounds").click();
+  await expect(page.locator(".profile-dropdown").getByRole("alert")).toBeVisible();
+  await expect(profileSwitch(page, "Message sounds")).toBeChecked();
+});
+
+test("Settings › Sounds and the profile menu fit at 1280×800", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await expect(profileSwitch(page, "Message sounds")).toBeVisible();
+  await expectNoCrowding(page.locator(".profile-dropdown"));
+  await page.keyboard.press("Escape");
+
   await startEditing(page);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
-  await expect(card.getByRole("switch", { name: "Play sounds" })).toBeVisible();
+  await expect(card.getByRole("switch", { name: "Sound effects" })).toBeVisible();
+  await expect(card.getByRole("switch", { name: "Message sounds" })).toBeVisible();
   await expectNoCrowding(card);
 });
 
 test.describe("the first-load sound", () => {
   test.use({ playEntrance: true });
 
-  test("refreshing after an earlier press plays Whoosh and note as the dark screen fades; before any press it is skipped", async ({ page }) => {
-    await page.goto("/#/tasks");
+  test("where the browser blocks sound until a press, nothing plays on load and the first press plays only its Pop", async ({ page }) => {
+    // The reload has the switch remembered in this browser, so only the
+    // browser's rule keeps it silent.
+    await page.goto("/#/tasks/all");
     await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
-    // No press yet: the browser keeps audio suspended, so it was skipped.
-    expect(await heard(page)).not.toContain("entrance");
-    await page.getByRole("heading", { level: 1 }).first().click();
-
     await page.reload();
-    await expect.poll(() => heard(page), { timeout: 8000 }).toEqual(["entrance"]);
     await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
+    expect(await heard(page)).toEqual([]);
+    await page.getByRole("combobox", { name: "Type", exact: true }).click();
+    await expectHeard(page, ["pop"]);
   });
 });

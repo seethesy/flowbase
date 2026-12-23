@@ -35,12 +35,12 @@ async function seedDish() {
   })));
 }
 
-test("the tabs read Overview | Recipes | Ingredients | Menus | Photos under the Kitchen heading", async ({ page }) => {
+test("the tabs read Overview | Recipes | Ingredients | Menus | Packages | Photos under the Kitchen heading", async ({ page }) => {
   for (const path of ["/kitchen/overview", "/recipes", "/kitchen/ingredients", "/kitchen/menus"]) {
     await page.goto(`/#${path}`);
     await expect(page.getByRole("heading", { name: /^(Kitchen overview|Recipes and menu items|Ingredients|Menus)$/, level: 1 })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link"))
-      .toHaveText(["Overview", "Recipes", "Ingredients", "Menus", "Photos"]);
+      .toHaveText(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
   }
 });
 

@@ -98,7 +98,7 @@ export function ColumnChrome({
                 exact={{ value: config.width ?? 0, min: 0, max: 1200, onChange: (px) => onChange({ width: px === 0 ? undefined : Math.max(40, px) }) }}
               />
               <small className="layout-field-help">Dragging the header's edge sets an exact width too.</small>
-              <Choice label="Align" value={config.align} options={columnAligns} names={alignNames} onChange={(align) => onChange({ align })} />
+              <Choice control="align" label="Align" value={config.align} options={columnAligns} names={alignNames} onChange={(align) => onChange({ align })} />
               <Choice label="Long text" value={config.longText} options={columnLongTexts} names={longTextNames} onChange={(longText) => onChange({ longText })} />
               <small className="layout-field-help">Cut text shows in full on hover. Neither chosen: as the table draws it.</small>
               {(moves || onHide) && (

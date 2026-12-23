@@ -66,8 +66,8 @@ beforeEach(() => {
     "retired.screen.title": "Old title",
   });
   vi.mocked(listLayouts).mockResolvedValue([
-    { pageKey: "events.detail", layout: layout([{ id: "old-details" }, { id: "gone-section" }]) },
-    { pageKey: "retired.page", layout: layout([{ id: "list" }]) },
+    { pageKey: "events.detail", layout: asLatest(layout([{ id: "old-details" }, { id: "gone-section" }])) },
+    { pageKey: "retired.page", layout: asLatest(layout([{ id: "list" }])) },
   ]);
   vi.mocked(getLayout).mockResolvedValue({
     pageKey: "events.detail",

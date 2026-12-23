@@ -78,7 +78,7 @@ describe("Events importer", () => {
     expect(parsed.get(7)).toEqual({
       errors: [
         "Date is required.",
-        'Status "Maybe" isn\'t one of Inquiry, Pitching, P Creation, P Sent, Negotiation, Closing, Closed, Lost, Pending, Preparation, Finished, Canceled.',
+        'Status "Maybe" isn\'t one of Inquiry, Pitching, P Creation, P Sent, Negotiation, Closing, Closed, Lost, Pending, Confirmed, Finished, Canceled.',
       ],
     });
     expect(parseEventRow({ event: "X", date: "2027-01-01" })).toEqual({ errors: ["Client or Contact is required."] });

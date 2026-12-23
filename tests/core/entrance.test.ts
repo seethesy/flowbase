@@ -160,8 +160,8 @@ describe("page transitions", () => {
   });
 
   it("don't start for a query, a tab or a step through history", () => {
-    expect(startsPageTransition("/settings", "/settings?view=notifications")).toBe(false);
-    expect(startsPageTransition("/settings", "?view=templates")).toBe(false);
+    expect(startsPageTransition("/leads", "/leads?view=board")).toBe(false);
+    expect(startsPageTransition("/company-settings/events", "?tab=automatic-tasks")).toBe(false);
     expect(startsPageTransition("/tasks", { search: "?manager=1" })).toBe(false);
     expect(startsPageTransition("/tasks/", "/tasks")).toBe(false);
     expect(startsPageTransition("/tasks", -1)).toBe(false);

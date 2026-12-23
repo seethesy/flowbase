@@ -1,7 +1,7 @@
 // Undo and Redo for the live-edit session: every staged change
 // (wording, layout, navigation) records the state before it, until Save or
 // Cancel. Typing into one field (the same key within a short time) is one
-// step, not one per keystroke. Pure: CopyProvider keeps a History of its
+// step, not one per keystroke; a grid action is always a step of its own. Pure: CopyProvider keeps a History of its
 // pending edits and calls these.
 
 export type History<S> = {
@@ -28,6 +28,9 @@ export function record<S>(history: History<S>, next: S, key: string, now: number
   const past = joins ? history.past : [...history.past, history.present].slice(-MAX_STEPS);
   return { present: next, past, future: [], last: { key, at: now } };
 }
+
+// Ends the last step: the next change is a step of its own, however soon.
+export const endStep = <S>(history: History<S>): History<S> => (history.last ? { ...history, last: undefined } : history);
 
 export function undo<S>(history: History<S>): History<S> {
   if (!history.past.length) return history;

@@ -249,7 +249,7 @@ export const businessDefaultsSchema = z.object({
   // The cleanup checklist every new BEO starts from.
   cleanupTemplate: z.array(cleanupSectionSchema).max(20).default(defaultCleanupTemplate),
   // Event cards an event hides until someone shows them there
-  // (Settings › Records › Event cards).
+  // (Company settings › Records › Event cards).
   hiddenEventCards: keyList.default([...defaultHiddenEventCards]),
 });
 export type BusinessDefaults = z.infer<typeof businessDefaultsSchema>;
@@ -295,7 +295,7 @@ export const businessSettingsSchema = z.object({
 });
 export type BusinessSettings = z.infer<typeof businessSettingsSchema>;
 
-// Built-in settings for when the API can't be reached (demo, first load errors).
+// Built-in settings for when the API can't be reached (first load errors).
 export const fallbackSettings: BusinessSettings = {
   company: defaultCompanyProfile,
   defaults: defaultBusinessDefaults,

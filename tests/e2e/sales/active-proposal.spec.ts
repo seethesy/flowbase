@@ -4,7 +4,7 @@ import { fallGala, juniper } from "../fixtures";
 import { leadIdOf, seedRecords } from "../database";
 
 // As the seeded Admin on the real Worker and database: a PDF proposal
-// uploaded from Documents is a real proposal, listed in Leads › Proposals and in
+// uploaded from Documents is a real proposal, listed in Sales › Proposals and in
 // Documents, opening its proposal page from both; an event with two
 // proposals shows no warning and one Active proposal, and Make active
 // moves the mark.
@@ -37,7 +37,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   const firstUrl = page.url();
   await expect(page.getByRole("heading", { name: "Gala menu", level: 1 })).toBeVisible();
 
-  // Listed in Leads › Proposals, Active, with its PDF; the row opens the page.
+  // Listed in Sales › Proposals, Active, with its PDF; the row opens the page.
   await page.goto("/#/proposals");
   const table = page.getByRole("table", { name: "Proposal files" });
   const listed = table.getByRole("row", { name: "Open Gala menu", exact: true });

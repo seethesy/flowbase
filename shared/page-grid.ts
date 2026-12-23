@@ -32,8 +32,7 @@ export type { PageGridSpecV4, Rect } from "./page-grid-v4";
 // lets one tall element sit beside two short ones. Merging across rows is
 // gone: a version 4 region spanning rows converts into stacks (convertV4).
 //
-// One element sits in each cell or merged area, or several free ones placed
-// by percentages inside it; empty cells keep their space.
+// One element sits in each cell or merged area; empty cells keep their space.
 // An element's place is its line (row `y`, or sub-row `sub` of the stack at
 // column `at` of row y) and its columns in that line (`x`, `w`); `h` is
 // always 1. Card grids (field boxes inside a field card or a Boxes
@@ -75,16 +74,11 @@ export type GridItem = Rect & {
   removed?: true;
   locked?: boolean;
   fill?: boolean;
-  // Placed freely inside its cell instead of filling it.
-  free?: FreeRect;
+  // Read from older documents only: a place of its own inside the cell, `z`
+  // its order among the cell's pieces. Every read snaps it to the grid
+  // (snapPieces), so no current document has one.
+  free?: { x: number; y: number; w: number; h: number; z: number };
 };
-// A free element's place inside its cell: left, top, width and
-// height as basis points of the cell's width and height (100% = 10000), and
-// its stacking order among the cell's free elements (higher is in front).
-export type FreeRect = { x: number; y: number; w: number; h: number; z: number };
-export const FREE_TOTAL = 10000;
-// A free element is at least 5% of its cell each way.
-export const MIN_FREE = 500;
 export type GridDoc<I extends GridItem = GridItem> = { grid: PageGridSpec; blocks: I[] };
 export type GridResult<D = LayoutDoc> = { ok: true; doc: D; outcome: Outcome } | Refusal;
 // A block's name in outcome messages.
@@ -240,17 +234,6 @@ function lineProblems(line: GridLine, path: string, name: string, problems: Grid
   });
 }
 
-// A free element stays inside its cell and is at least 5% of it each way.
-function freeProblems(free: FreeRect, path: string, id: string, problems: GridProblem[]) {
-  const whole = [free.x, free.y, free.w, free.h, free.z].every(Number.isInteger);
-  if (!whole) problems.push({ path, message: `"${id}"'s free place must be whole basis points.` });
-  else if (free.w < MIN_FREE || free.h < MIN_FREE)
-    problems.push({ path, message: `"${id}" is at least ${MIN_FREE / 100}% of its cell each way.` });
-  else if (free.x < 0 || free.y < 0 || free.x + free.w > FREE_TOTAL || free.y + free.h > FREE_TOTAL)
-    problems.push({ path, message: `"${id}" must stay inside its cell.` });
-  else if (free.z < 0 || free.z > 999) problems.push({ path: `${path}.z`, message: `"${id}"'s stacking order is 0 to 999.` });
-}
-
 export function gridProblems(doc: GridDoc): GridProblem[] {
   const problems: GridProblem[] = [];
   const { rows } = doc.grid;
@@ -280,7 +263,7 @@ export function gridProblems(doc: GridDoc): GridProblem[] {
         problems.push({ path: `grid.rows.${y}.downs.${index}`, message: `A cell of row ${y + 1} merged down must line up with the ${down.h - 1 === 1 ? "row" : "rows"} below it.` });
     });
   });
-  const taken = new Map<string, { id: string; free: boolean }[]>();
+  const taken = new Map<string, string>();
   doc.blocks.forEach((block, index) => {
     if (!blockShown(block)) return;
     const path = `blocks.${index}`;
@@ -298,19 +281,10 @@ export function gridProblems(doc: GridDoc): GridProblem[] {
     else if (!slot) problems.push({ path, message: `"${block.id}" sits outside the grid, or on a cell that is split into a stack.` });
     else if (slot.x !== block.x || slot.w !== block.w)
       problems.push({ path, message: `"${block.id}" must fill exactly one cell or merged area.` });
-    if (block.free) freeProblems(block.free, `${path}.free`, block.id, problems);
-    // A cell holds one snapped element, or free ones only.
     const key = slotKey(slotOf(block));
-    const here = taken.get(key) ?? [];
-    const other = here.find((item) => !item.free) ?? (block.free ? undefined : here[0]);
-    if (other)
-      problems.push({
-        path,
-        message: other.free || block.free
-          ? `"${block.id}" and "${other.id}" share a cell: a cell holds one snapped element or free ones.`
-          : `"${block.id}" and "${other.id}" share a cell.`,
-      });
-    taken.set(key, [...here, { id: block.id, free: Boolean(block.free) }]);
+    const other = taken.get(key);
+    if (other) problems.push({ path, message: `"${block.id}" and "${other}" share a cell.` });
+    taken.set(key, block.id);
   });
   return problems;
 }
@@ -419,8 +393,8 @@ const replaceRow = (doc: LayoutDoc, y: number, row: GridRow, blocks: LayoutBlock
 // the block; a cell holding one element becomes a stack of that element, at
 // the cell's height, and the new block under it. "full" when that stack has
 // no room for another sub-row; null when there is no such column (no row of
-// columns, or its right-most cell is merged across rows or holds free
-// elements), so the block takes a new full-width row at the bottom.
+// columns, or its right-most cell is merged across rows), so the block takes a
+// new full-width row at the bottom.
 function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): LayoutDoc | "full" | null {
   let y = doc.grid.rows.length - 1;
   while (y >= 0 && rowSpans(doc.grid.rows[y]).length < 2) y--;
@@ -438,7 +412,6 @@ function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): La
   const inCell = (block: LayoutBlock) => !inStack(block) && block.y === y && block.x === right.x;
   const here = doc.blocks.filter((block) => inCell(block) && blockShown(block));
   if (!here.length) return { ...doc, blocks: [...doc.blocks, place(fresh, slot)] };
-  if (here.some((block) => block.free)) return null;
   const stacked: GridStack = { x: right.x, w: right.w, rows: [newLine([SHARE_TOTAL], row.height), newLine([SHARE_TOTAL], height)] };
   // The cell's element (and any hidden one's last place there) moves into the stack's first sub-row.
   const blocks = doc.blocks.map((block) => (inCell(block) && !block.removed ? place(block, { y, at: right.x, sub: 0, x: 0, w: 1 }) : block));
@@ -677,12 +650,100 @@ export function convertV6(doc: LayoutDocV6): LayoutDocV7 {
 // down and no Page defaults of its own.
 export const convertV7 = (doc: LayoutDocV7): LayoutDoc => ({ ...doc, version: 8 }) as LayoutDoc;
 
+// A stored document with the parts every version has: a row written by SQL may
+// lack its tables or field boxes, which the save schema would have filled in.
+const withParts = <D extends StoredLayoutDoc>(doc: D): D =>
+  (doc.tables && doc.fieldBoxes ? doc : { ...doc, tables: doc.tables ?? {}, fieldBoxes: doc.fieldBoxes ?? {} });
+
+// ---- Pieces placed freely in older documents ------------------------------------------
+
+// Every piece sits in its cell. One that an older document placed freely
+// inside its cell takes the cell; where a cell held several, the cell becomes
+// a stack with a row for each, back to front (a stack's own cell: each next
+// piece takes a new stack row under it, with the same columns). Past a
+// stack's row limit the pieces go into new rows at the bottom. A document with
+// none is returned as it is.
+export function snapPieces<D extends GridDoc>(doc: D): D {
+  if (!doc.blocks.some((block) => block.free)) return doc;
+  const cells = new Map<string, GridItem[]>();
+  for (const block of doc.blocks) {
+    if (!blockShown(block)) continue;
+    const key = slotKey(slotOf(block));
+    cells.set(key, [...(cells.get(key) ?? []), block]);
+  }
+  // A cell's pieces in order; the sort keeps the document's order for equals.
+  const held = [...cells.values()].map((here) => here.sort((a, b) => (a.free?.z ?? 0) - (b.free?.z ?? 0)));
+  const places = new Map<string, Slot>();
+  // Where each stack row went, for the hidden pieces that keep a last place there.
+  const moved = new Map<string, number>();
+  const bottom: GridRow[] = [];
+  // The sub-row a piece takes, or a new row at the bottom when the stack is full.
+  const put = (piece: GridItem, slot: Slot) => {
+    if (slot.sub! < MAX_GRID_ROWS) places.set(piece.id, slot);
+    else places.set(piece.id, { y: doc.grid.rows.length + bottom.push(newRow()) - 1, x: 0, w: 1 });
+  };
+  const rows = doc.grid.rows.map((row, y): GridRow => {
+    const split = held.filter((here) => here.length > 1 && here[0].y === y && !inStack(here[0]));
+    const grown = row.stacks.map((stack): GridStack => {
+      const lines: GridLine[] = [];
+      stack.rows.forEach((line, sub) => {
+        const here = held.filter((each) => each[0].y === y && each[0].at === stack.x && each[0].sub === sub);
+        const count = Math.max(1, ...here.map((each) => each.length));
+        const top = lines.length;
+        moved.set(lineKey({ y, at: stack.x, sub }), Math.min(top, MAX_GRID_ROWS - 1));
+        here.forEach((pieces) => pieces.forEach((piece, k) => put(piece, { ...slotOf(piece), sub: top + k })));
+        for (let k = 0; k < count && lines.length < MAX_GRID_ROWS; k++) lines.push({ ...line, height: clampRow(line.height / count) });
+      });
+      return { ...stack, rows: lines };
+    });
+    const made = split.map((pieces): GridStack => {
+      const { x, w } = pieces[0];
+      pieces.forEach((piece, sub) => put(piece, { y, at: x, sub, x: 0, w: 1 }));
+      const count = Math.min(pieces.length, MAX_GRID_ROWS);
+      return { x, w, rows: Array.from({ length: count }, () => newLine([SHARE_TOTAL], clampRow(row.height / count))) };
+    });
+    if (!made.length) return { ...row, stacks: grown };
+    // A cell that becomes a stack no longer reaches down over the rows below.
+    const downs = row.downs?.filter((down) => !made.some((stack) => stack.x === down.x));
+    return { ...row, stacks: [...grown, ...made].sort((a, b) => a.x - b.x), ...(downs && { downs }) };
+  });
+  const blocks = doc.blocks.map((block) => {
+    const next = { ...block };
+    delete next.free;
+    const to = places.get(block.id);
+    if (to && blockShown(block)) return place(next, to);
+    return inStack(block) ? { ...next, sub: moved.get(lineKey(block)) ?? block.sub } : next;
+  });
+  return { ...doc, grid: fixDowns({ rows: [...rows, ...bottom] }), blocks };
+}
+const snapBoxes = (container: BoxGrid): BoxGrid => {
+  const next = snapPieces({ grid: container.grid, blocks: container.boxes });
+  return next.blocks === container.boxes ? container : { ...container, grid: next.grid, boxes: next.blocks };
+};
+// The page's own grid and every card's, or the same document with nothing to snap.
+function snapped(doc: LayoutDoc): LayoutDoc {
+  const free = (items: GridItem[]) => items.some((item) => item.free);
+  const inCard = (block: LayoutBlock) => {
+    const display = block.kind === "card" ? block.card.display : block.kind === "builtin" ? block.data?.display : undefined;
+    return display?.type === "boxes" && free(display.boxes);
+  };
+  if (!free(doc.blocks) && !doc.blocks.some(inCard) && !Object.values(doc.fieldBoxes).some((container) => free(container.boxes))) return doc;
+  const page = snapPieces(doc);
+  return {
+    ...page,
+    blocks: page.blocks.map((block) => blockGrids(block, (container) => snapBoxes(container as BoxGrid))),
+    fieldBoxes: Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, value]) => [key, snapBoxes(value as BoxGrid)])),
+  };
+}
+
 // Any saved version as the current one. Idempotent: a version 8 document with
-// every card on a grid is returned as it is.
-export const asLatest = (doc: StoredLayoutDoc): LayoutDoc =>
-  doc.version === 8 ? withBoxGrids(doc, boxGridOf)
-  : convertV7(doc.version === 7 ? withBoxGrids(doc, boxGridOf)
-  : convertV6(doc.version === 6 ? withBoxGrids(doc, boxGridOf) : convertV5(doc.version === 5 ? doc : convertV4(asV4(doc)))));
+// all its parts and every card on a grid is returned as it is.
+export function asLatest(stored: StoredLayoutDoc): LayoutDoc {
+  const doc = withParts(stored);
+  return snapped(doc.version === 8 ? withBoxGrids(doc, boxGridOf)
+    : convertV7(doc.version === 7 ? withBoxGrids(doc, boxGridOf)
+    : convertV6(doc.version === 6 ? withBoxGrids(doc, boxGridOf) : convertV5(doc.version === 5 ? doc : convertV4(asV4(doc))))));
+}
 
 // ---- Rendering --------------------------------------------------------------------
 
@@ -698,12 +759,21 @@ export function hideHere<I extends GridItem>(shown: I[], present: I[], hidden: R
   };
 }
 
+// The rows of a page that hold nothing: no block on the grid sits in them. A
+// row under a cell merged down holds that cell's element.
+const noRows: ReadonlySet<number> = new Set();
+export function emptyRows(grid: PageGridSpec, blocks: GridItem[]): ReadonlySet<number> {
+  const held = new Set(blocks.filter(blockShown).map((block) => block.y));
+  return new Set(grid.rows.map((_, y) => y).filter((y) => !held.has(y)));
+}
+
 // The grid view mode draws: a column of a line, a row or a
 // stack's sub-row whose only occupants are absent (not rendered by the code,
-// or hidden from the role) collapses; tracks authored empty never do. Returns
-// the pruned grid and the present items placed on it. Column shares stay as
-// they were (fr units), so the kept ones keep their ratios.
-export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], present: I[]): { grid: PageGridSpec; items: I[] } {
+// or hidden from the role) collapses; tracks authored empty never do, except
+// the rows named in `closed` (a page's rows that hold nothing, emptyRows).
+// Returns the pruned grid and the present items placed on it. Column shares
+// stay as they were (fr units), so the kept ones keep their ratios.
+export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], present: I[], closed: ReadonlySet<number> = noRows): { grid: PageGridSpec; items: I[] } {
   const presentIds = new Set(present.map((item) => item.id));
   const keepIndex = (count: number, keep: (index: number) => boolean) => Array.from({ length: count }, (_, k) => k).filter(keep);
   const covering = (items: I[], x: number) => items.filter((item) => covers(item, x));
@@ -729,7 +799,7 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
       for (const item of inRow.filter((i) => presentIds.has(i.id))) placed.push({ ...item, y: newY });
       return;
     }
-    if (!decide(inRow)) return;
+    if (closed.has(y) || !decide(inRow)) return;
     const newY = rows.length;
     const rowLevel = inRow.filter((item) => !inStack(item));
     const keptCols = keepIndex(row.cols.length, (x) => {

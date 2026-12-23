@@ -1,3 +1,5 @@
+import { availableFoodPackages } from "../../../shared/food-packages";
+import { planningApi } from "../../services/planning";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -930,6 +932,9 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
   const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");
   const menu = useResource(["event-kitchen-menu", event.id], () => preparationApi.kitchenMenu(event.id));
   const canEdit = menu.data?.canEdit ?? false;
+  const { can } = usePermissions();
+  const pick = canEdit && (can("events.write") || can("settings.manage"));
+  const packages = useResource(["food-packages"], planningApi.foodPackages, { enabled: pick });
   const dishes = useResource(["recipes", "active"], () => recipesApi.list(), { enabled: canEdit });
   const { error, run } = useAction();
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
@@ -949,7 +954,7 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
   if (!menu.data) return <LoadingSkeleton />;
   const data: KitchenMenu = menu.data;
   const change = (action: () => Promise<KitchenMenu>) => run(async () => menu.replace(await action()));
-  const lines = data.courses.flatMap((course) => course.lines);
+  const lines = data.courses.flatMap((course) => course.lines).sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0));
   const onMenu = new Set(lines.map((line) => line.recipeId));
   return (
     <Section
@@ -975,7 +980,7 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
         </span>
       }
     >
-      <ErrorText message={error} />
+      <ErrorText message={error || packages.error} />
       <KitchenPrintSheet event={event} data={data} />
       {!data.exists && <p className="muted"><T id="event-preparation.event-kitchen-menu-section.no-kitchen-menu-yet-start">No menu yet. Add a dish.</T></p>}
       {lines.length > 0 && (
@@ -1041,6 +1046,11 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
             onValueChange={(recipeId) => recipeId && void change(() =>
               preparationApi.addKitchenLine(event.id, { recipeId, plannedQuantity: data.servings }))}
           />
+          {pick && <Dropdown searchable aria-label="Add a package" value=""
+            placeholder={<T id="event-preparation.menu.add-package">Add a package</T>}
+            options={availableFoodPackages(packages.data ?? []).filter((pack) => pack.menuItems.some((item) => !onMenu.has(item.recipeId)))
+              .map((pack) => ({ value: pack.id, label: pack.name }))}
+            onValueChange={(packageId) => packageId && void change(() => preparationApi.addKitchenLine(event.id, { packageId }))} />}
         </div>
       )}
       {removed && (

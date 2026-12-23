@@ -1,3 +1,4 @@
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { DateFilter, useFilterSet } from "../../components/filter-row";
 import { useState } from "react";
@@ -34,6 +35,7 @@ import {
   RecordBubble,
 } from "../../components/shared";
 import { T, LabelT, useCopy } from "../../app/copy";
+import { reduceMotion } from "../../app/motion";
 
 // Lead dashboard: which lead sources are worth paying for. Dollar
 // figures come from proposal totals only: each closed record
@@ -141,9 +143,13 @@ const statusColumns: ColumnDef<StatusRow, unknown>[] = [
 
 export function LeadDashboardPage() {
   const navigate = useNavigate();
+  // The chart draws at once when motion is off.
+  const animate = reduceMotion() ? false : "auto";
   const [range, setRange] = useState<{ from?: string; to?: string }>({});
   // Clear goes back to the default dates.
-  const filters = useFilterSet({ range: [range, setRange, {}] });
+  const setFrom = (from: string) => setRange((current) => ({ ...current, from: from || undefined }));
+  const setTo = (to: string) => setRange((current) => ({ ...current, to: to || undefined }));
+  const filters = useFilterSet({ from: [range.from ?? "", setFrom, ""], to: [range.to ?? "", setTo, ""] });
   const dashboard = useResource(
     ["lead-dashboard", range.from, range.to],
     () => leadsApi.dashboard(range),
@@ -174,12 +180,16 @@ export function LeadDashboardPage() {
       <Block id="totals" name="Totals" h={8}>
       <FilterBar state={filters} views={false}>
         {/* date pills, as on every list page. */}
-        <DateFilter label={<T id="lead-dashboard.lead-dashboard-page.from">From</T>}
-          value={range.from ?? data?.from ?? ""}
-          onChange={(e) => setRange((current) => ({ ...current, from: e.target.value || undefined }))} />
-        <DateFilter label={<T id="lead-dashboard.lead-dashboard-page.to">To</T>}
-          value={range.to ?? data?.to ?? ""}
-          onChange={(e) => setRange((current) => ({ ...current, to: e.target.value || undefined }))} />
+        <FilterItem id="lead-dashboard.lead-dashboard-page.from" name="From" keys={["from"]}>
+          <DateFilter label={<T id="lead-dashboard.lead-dashboard-page.from">From</T>}
+            value={range.from ?? data?.from ?? ""}
+            onChange={(e) => setFrom(e.target.value)} />
+        </FilterItem>
+        <FilterItem id="lead-dashboard.lead-dashboard-page.to" name="To" keys={["to"]}>
+          <DateFilter label={<T id="lead-dashboard.lead-dashboard-page.to">To</T>}
+            value={range.to ?? data?.to ?? ""}
+            onChange={(e) => setTo(e.target.value)} />
+        </FilterItem>
       </FilterBar>
       {dashboard.error ? (
         <ErrorText message={dashboard.error} />
@@ -229,10 +239,10 @@ export function LeadDashboardPage() {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
                     <XAxis dataKey="source" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip isAnimationActive={animate} />
                     <Legend />
-                    <Bar dataKey="leads" name="Leads" fill="var(--soft)" stroke="var(--primary)" />
-                    <Bar dataKey="converted" name="Converted" fill="var(--primary)" />
+                    <Bar dataKey="leads" name="Leads" fill="var(--soft)" stroke="var(--primary)" isAnimationActive={animate} />
+                    <Bar dataKey="converted" name="Converted" fill="var(--primary)" isAnimationActive={animate} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

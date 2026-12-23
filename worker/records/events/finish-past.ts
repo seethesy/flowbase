@@ -4,8 +4,8 @@ import type { Db } from "../../db/client";
 import { events } from "../../db/schema";
 import { advanceEventStatus, lockEvent } from "./events";
 
-// The nightly step that finishes booked events: every event in Preparation
-// (an internal one in Scheduled) dated before today in New York moves to
+// The nightly step that finishes booked events: every Confirmed event
+// (an internal one too) dated before today in New York moves to
 // Finished, as a person's change would, recorded as made by Flowbase. A
 // Pending event waits for a person, a Canceled one is left alone, and an event
 // whose date is still to be decided has no date to pass.

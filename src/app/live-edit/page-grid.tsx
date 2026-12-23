@@ -20,7 +20,7 @@ import {
 } from "react";
 import { cardOrganizerKind, organizerTitleBase } from "../../../shared/organizers";
 import { builtinCard, cardTitle, GRID_COLUMNS, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
-import { blockShown, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
+import { blockShown, emptyRows, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
 import { liftOffsets, lineKey, type LineBox, type PlacedBox } from "../../../shared/fold-placement";
 import { fillStyle, GridLayout } from "./grid-layout";
 import { blockFillDefault, useRecordColumns } from "./record-columns";
@@ -50,8 +50,9 @@ import {
 } from "../../../shared/role-permissions";
 import { roleKeyOf, type Actor } from "../../../shared/access";
 import { conditionsMet, type Condition } from "../../../shared/show-when";
-import { betweenPx, organizerStyle, pageDefaultsCss, pageTitleCss, type PageDefaults } from "../../../shared/page-defaults";
+import { betweenPx, glanceStyle, organizerStyle, pageDefaultsCss, pageTitleCss, type PageDefaults } from "../../../shared/page-defaults";
 import { usePageDefaults } from "./app-defaults";
+import { EmptyState } from "../../components/shared/empty-state";
 import { NothingForRole } from "./nothing-for-role";
 
 // The entire layout toolbar and editor are loaded only when an Admin edits.
@@ -60,7 +61,7 @@ import { LazyPageNote } from "../../features/notes/lazy-page-note";
 import { ContentButton, ContentList, contentTextKind } from "../../components/content-view";
 import { NotesFold, noteLabel, OrganizerFold } from "./notes-fold";
 import { blockPartKind } from "../../../shared/layout-editability";
-import { blockOrganizerKind } from "./element-kinds";
+import { blockOrganizerKind, isGlance } from "./element-kinds";
 import type { OrganizerKind } from "../../../shared/organizers";
 
 // A page's arrangeable layout. Each <Block> is one of the page's
@@ -69,8 +70,8 @@ import type { OrganizerKind } from "../../../shared/organizers";
 // blocks sit on the page grid (version 5): each row has
 // its own columns, shares of the content width, and its own minimum height in
 // px, so rows adding up to more than the screen make the page
-// scroll. Each block fills its whole cell, merged area or stack row,
-// empty cells keeping their space. In edit mode an Admin edits that
+// scroll. Each block fills its whole cell, merged area or stack row, an
+// empty cell beside one keeping its space. In edit mode an Admin edits that
 // grid. The edit chrome's wording isn't wrapped in <T>.
 
 // Set inside a page grid's cell: a PageGrid there (an event tab's grid). Its
@@ -183,7 +184,17 @@ export function blockClass(block: LayoutBlock, kind?: OrganizerKind | null, defa
 const noDefaults: PageDefaults = {};
 // An organizer's style as the page draws it, its Page defaults filling
 // what it leaves unset; a page's loose Divider keeps its own.
-export const blockLook = (block: LayoutBlock, defaults: PageDefaults) => (block.kind === "text" ? block.style : organizerStyle(block.style, defaults));
+// At a glance has no card look, whatever the page's or its own saved style says;
+// only a text color and its own margins reach it.
+export function blockLook(block: LayoutBlock, defaults: PageDefaults) {
+  if (block.kind === "text") return block.style;
+  const style = organizerStyle(block.style, defaults);
+  return isGlance(block) ? glanceStyle(style) : style;
+}
+// The blocks drawn as folded lines are: their line drops its set height and
+// takes its content's.
+export const contentHeightBlocks = (blocks: readonly LayoutBlock[], folded: ReadonlySet<string>): ReadonlySet<string> =>
+  new Set([...folded, ...blocks.filter(isGlance).map((block) => block.id)]);
 // The gap between organizers, from the Page defaults.
 export const pageGap = (defaults: PageDefaults) => (defaults.between ? betweenPx[defaults.between] : GRID_GAP);
 // The CSS a page's text, label and table defaults add, and the
@@ -342,8 +353,9 @@ export function PageGrid({
 
 // View mode: no guides, labels or controls. A block the code didn't
 // render this time (another tab, a permission) or that this role can't see is
-// absent: a column, row or stack row holding only absent blocks collapses, the
-// others keep their shares and heights; tracks authored empty keep their space.
+// absent: a column, row or stack row holding only absent blocks collapses, and
+// so does a row that holds no block at all; the others keep their shares and
+// heights, and an empty cell beside a card keeps its space.
 // Each row is its height in px at least and
 // grows to fit its cards; every card fills its cell, so a row that
 // grows stretches each card in it, except a record page's card in
@@ -376,7 +388,7 @@ function GridView({
     authored.filter((block) => blockVisible(pageKey, block, role) && (block.kind !== "builtin" || content.has(block.id))),
     hiddenHere,
   );
-  const view = viewGrid(doc.grid, shown, present);
+  const view = viewGrid(doc.grid, shown, present, emptyRows(doc.grid, doc.blocks));
   const frame = useGridFrame();
   // A record page's cards in columns keep their own height (its own
   // grid's; a grid inside a card keeps the usual fill).
@@ -389,7 +401,8 @@ function GridView({
   // A folded card is only as tall as its header, and a row whose
   // cards are all folded shrinks to them, so the cards below move up.
   const folds = useBlockFolds();
-  const collapsed = (ref: LineRef) => lineFolded(view.items, ref, folds.folded);
+  const short = contentHeightBlocks(view.items, folds.folded);
+  const collapsed = (ref: LineRef) => lineFolded(view.items, ref, short);
   // Each block's height while open, for a folded card's kept space. The
   // observer lives in an effect (StrictMode-safe); every render it watches the
   // grid's blocks and notes the open ones' heights.
@@ -460,7 +473,6 @@ function GridView({
       collapsed={collapsed}
       reservedHeight={reservedHeight}
       renderItem={(block, place) => {
-        const folded = folds.folded.has(block.id);
         const fillDefault = blockFillDefault(pageKey, recordColumns, view.grid, place.slot);
         // A folded card beside an open one shrinks to
         // its header; the line's minimum height keeps the open neighbor's size.
@@ -472,7 +484,7 @@ function GridView({
           // the older rule (its row's set height at least, then its own
           // content), the default for a record page's card in a column.
           // Folded: just its header.
-          style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, folded, fillDefault), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
+          style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, short.has(block.id), fillDefault), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
           {...{ [blockIdAttribute]: block.id }}
           {...(headingDeleted(pageKey, doc, block) && { role: "region", "aria-label": blockName(block, builtins) })}
           data-fill={(block.fill ?? fillDefault) ? undefined : "false"}
@@ -520,7 +532,7 @@ function measureLifts(
   const boxes: PlacedBox[] = [];
   for (const element of root.querySelectorAll<HTMLElement>(":scope > .grid-row > [data-block-id], :scope > .grid-row > .grid-stack > .grid-subrow > [data-block-id]")) {
     const item = byId.get(element.dataset.blockId ?? "");
-    if (!item || item.free) continue;
+    if (!item) continue;
     const rect = element.getBoundingClientRect();
     const lift = current.get(item.id) ?? 0;
     const isFolded = folded.has(item.id);
@@ -590,6 +602,19 @@ export function recordMeets(record: PageLayout["record"], conditions: Condition[
   return conditionsMet(record.source, record.row ?? null, conditions, { actor });
 }
 
+// A built-in card the code has nothing to put in right now (no payment
+// suggestions): its name and the shared empty look, so the card keeps its
+// place open, folded and after a reload. A block meant to stay blank holds an
+// empty fragment.
+function NothingInCard({ name }: { name: string }) {
+  return (
+    <section className="panel">
+      <div className="section-heading"><h2>{name}</h2></div>
+      <EmptyState />
+    </section>
+  );
+}
+
 export function BlockContent({
   pageKey,
   block,
@@ -611,14 +636,15 @@ export function BlockContent({
     const edited = block.data ? builtinCard(pageKey, block.id, block.data) : null;
     if (!edited) {
       // What the page puts straight in a built-in card is its parts.
-      const body = <LayoutBlockContext.Provider value={block.id}><BlockHeading blockId={block.id}><CardParts rowKey={`${block.id}.parts`}>{content.get(block.id)}</CardParts></BlockHeading></LayoutBlockContext.Provider>;
+      const placed = content.get(block.id);
+      const body = <LayoutBlockContext.Provider value={block.id}><BlockHeading blockId={block.id}><CardParts rowKey={`${block.id}.parts`}>{Children.toArray(placed).length ? placed : <NothingInCard name={builtinName ?? block.id} />}</CardParts></BlockHeading></LayoutBlockContext.Provider>;
       // A block that never folds: no arrow on it, and none on a card in it.
-      if (unfolded.has(block.id))
+      if (unfolded.has(block.id) || isGlance(block))
         return <BlockFoldContext.Provider value={null}><BlockFoldConfigContext.Provider value={null}>{body}</BlockFoldConfigContext.Provider></BlockFoldContext.Provider>;
       // Every built-in organizer folds; one
       // with no card of its own that folds folds as a whole.
       const notes = blockPartKind(pageKey, block.id) === "notes";
-      return <OrganizerFold label={builtinName ?? (notes ? "Notes" : block.id)} foldKey={`${block.id}.${notes ? "notes" : "block"}`}>{body}</OrganizerFold>;
+      return <OrganizerFold label={builtinName ?? (notes ? "Notes" : block.id)} foldKey={`${block.id}.${notes ? "notes" : "block"}`} textSummary={notes}>{body}</OrganizerFold>;
     }
     return <OrganizerFold label={builtinName ?? block.id} foldKey={`${block.id}.block`}><CustomCard card={edited} cardId={block.id} pageKey={pageKey} record={record ? { source: record.source, id: record.id } : null} /></OrganizerFold>;
   }
@@ -633,7 +659,7 @@ export function BlockContent({
       ? block.card.display.boxes.find((box) => box.kind === "note" && !layoutItemGone(box)) : undefined;
     const title = block.card.title || organizerTitleBase[cardOrganizerKind(block.card)];
     return (
-      <OrganizerFold label={note ? noteLabel(note.noteTitle, note.text ?? "", title) : title} foldKey={`${block.id}.${note ? "note" : "block"}`}>
+      <OrganizerFold label={note ? noteLabel(note.noteTitle, note.text ?? "", title) : title} foldKey={`${block.id}.${note ? "note" : "block"}`} textSummary={Boolean(note)}>
         <BlockFoldContext.Provider value={null}>
           <BlockFoldConfigContext.Provider value={null}>{card}</BlockFoldConfigContext.Provider>
         </BlockFoldContext.Provider>

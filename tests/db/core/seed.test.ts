@@ -65,7 +65,7 @@ it("seeds repeatable counts, all roles and employment types, event statuses and 
     }
     const stages =
       await client`select distinct status from events where id::text like 'f026%'`;
-    // Seeded events have no lead, so they are booked: Preparation or Finished.
+    // Seeded events have no lead, so they are booked: Confirmed or Finished.
     expect(stages.length).toBe(bookedEventStatuses.length);
     const sections =
       await client`select distinct s.name from inventory_stock x join inventory_locations s on s.id=x.section_id join all_inventory_items i on i.id=x.item_id where i.kind='rental' and i.id::text like 'f026%'`;

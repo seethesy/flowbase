@@ -583,3 +583,13 @@ describe("the BEO's timeline is the event's", () => {
     ]);
   });
 });
+
+it("keeps package dishes together on the kitchen sheet without quoting the price", () => {
+  const quote = proposalDoc();
+  const pack = { id: crypto.randomUUID(), name: "Lunch", mode: "flat" as const, priceCents: 1500, clientDescription: "",
+    menuItems: ["Rice", "Beans"].map((name) => ({ recipeId: crypto.randomUUID(), name })) };
+  quote.catering.packages = [pack];
+  const { catering } = buildBeoDocument(input(quote));
+  expect(catering.menuItems.slice(-2)).toMatchObject([{ name: "Rice", group: "Lunch" }, { name: "Beans", group: "Lunch" }]);
+  expect(catering.packages).toBeUndefined();
+});

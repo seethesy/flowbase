@@ -34,8 +34,7 @@ import { involving, visibleTasks } from "../tasks/tasks";
 // count. Layers add production tasks, staff shifts, kitchen
 // menus, the viewer's tasks, truck busy windows and expected vendor
 // deliveries; they come with every response so the page can toggle them
-// without a request. Each event carries its type, venue and staff for the
-// filters.
+// without a request. Each event carries its type and owner for the filters.
 
 // Enough for any real month; a guard against an unbounded response.
 const MAX_ROWS = 1000;
@@ -58,7 +57,6 @@ async function calendarEvents(db: DbLike, actor: Actor, where: SQL | undefined):
       endsAt: events.endsAt,
       clientName: clients.name,
       venueName: venues.name,
-      venueId: events.venueId,
       eventType: events.eventType,
       guestCount: events.guestCount,
       salespersonName: users.name,
@@ -67,8 +65,8 @@ async function calendarEvents(db: DbLike, actor: Actor, where: SQL | undefined):
       // Every salesperson, in order, by name (email for a user with none).
       salespeople: sql<{ id: string; name: string }[]>`(select coalesce(json_agg(json_build_object('id', u.id, 'name', coalesce(nullif(trim(u.name), ''), u.email)) order by s.position, s.created_at, s.id), '[]'::json) from ${eventSalespeople} s join ${users} u on u.id = s.user_id where s.event_id = ${events.id})`,
       leadId: events.leadId,
-      // People assigned to the event's staffing slots, each once.
-      staffIds: sql<string[]>`(select coalesce(json_agg(distinct ${eventStaffSlots.assigneeId}), '[]'::json) from ${eventStaffSlots} join ${eventShifts} on ${eventShifts.id} = ${eventStaffSlots.shiftId} where ${eventShifts.eventId} = ${events.id} and ${eventShifts.archivedAt} is null and ${eventStaffSlots.archivedAt} is null and ${eventStaffSlots.assigneeId} is not null)`,
+      // People assigned to the event's staffing slots, each counted once.
+      staffCount: sql<number>`(select count(distinct ${eventStaffSlots.assigneeId})::int from ${eventStaffSlots} join ${eventShifts} on ${eventShifts.id} = ${eventStaffSlots.shiftId} where ${eventShifts.eventId} = ${events.id} and ${eventShifts.archivedAt} is null and ${eventStaffSlots.archivedAt} is null and ${eventStaffSlots.assigneeId} is not null)`,
     })
     .from(events)
     .leftJoin(clients, eq(clients.id, events.clientId))
@@ -111,15 +109,13 @@ async function calendarEvents(db: DbLike, actor: Actor, where: SQL | undefined):
     guestCount: row.guestCount,
     // A user without a name shows as their email, as on the roster.
     salespersonName: row.salespersonName || row.salespersonEmail || null,
-    staffCount: row.staffIds.length,
+    staffCount: row.staffCount,
     salespersonId: row.salespersonId,
     salespeople: row.salespeople,
     leadId: row.leadId,
     proposal: proposalOf.get(row.id) ?? null,
     beoId: beoOf.get(row.id) ?? null,
     eventType: row.eventType,
-    venueId: row.venueId,
-    staffIds: row.staffIds,
   }));
 }
 
@@ -134,7 +130,7 @@ export async function getCalendar(
     db,
     actor,
     and(
-      // Pending, in Preparation or Finished; never Canceled.
+      // Pending, Confirmed or Finished; never Canceled.
       inArray(events.status, [...calendarEventStatuses]),
       // Overlaps the range: starts before its end and ends (or, without an end
       // time, starts) on or after its start. Compared column by column, so each
@@ -146,16 +142,8 @@ export async function getCalendar(
       ),
     ),
   );
-  // The Staff filter's names: the people working the events in view.
-  const staffIds = [...new Set(calendarRows.flatMap((event) => event.staffIds))];
-  const staffRows = staffIds.length
-    ? await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, staffIds))
-    : [];
   return {
     events: calendarRows,
-    staff: staffRows
-      .map((row) => ({ id: row.id, name: row.name || row.email }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
     layers: await getLayers(db, actor, start, end),
   };
 }

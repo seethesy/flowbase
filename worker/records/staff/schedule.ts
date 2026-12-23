@@ -29,7 +29,7 @@ import type { Db, DbLike } from "../../db/client";
 import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
-import { createEvent, getEvent, lockVisibleEvent, makeInternal, moveToInternalStatus, updateEvent } from "../events/events";
+import { createEvent, getEvent, lockVisibleEvent, makeInternal, updateEvent } from "../events/events";
 import { getRoster } from "../events/event-staff";
 import { assertListLabels } from "../settings/settings";
 import { unavailableBetween, usualWeeksOf } from "./availability";
@@ -47,7 +47,7 @@ const today = () => utcToBusinessTime(new Date()).date;
 const dateOf = (instant: Date) => utcToBusinessTime(instant).date;
 const clock = (instant: Date) => formatBusinessTime(utcToBusinessTime(instant).time).replace(":00 ", "").replace(" ", "");
 
-// The sheet shows the events the Events lists show (Pending, Preparation and
+// The sheet shows the events the Events lists show (Pending, Confirmed and
 // Finished), internal ones included; a Canceled event is left out.
 const LISTED: readonly EventStatus[] = listedEventStatuses;
 // How far back "Show past" reaches.
@@ -236,12 +236,11 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
     phases: event.staffingPhases, notes: event.staffingNotes, roles: [] };
 }
 
-// + Add event: a minimal event in Preparation (a confirmed job, with no lead),
+// + Add event: a minimal Confirmed event (a booked job, with no lead),
 // with no phases or roles. Internal shifts are events too.
 export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
   requireEditor(actor);
-  // Preparation is an internal event's Scheduled. Internal checked gives the
-  // event the Internal type, which makes it internal.
+  // Internal checked gives the event the Internal type, which makes it internal.
   const created = await createEvent(db, actor, eventInputSchema.parse({
     title: input.title, date: input.date, startTime: "09:00", status: defaultEventStatus,
     eventType: input.internal ? internalEventType : "",
@@ -295,7 +294,6 @@ async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pic
         ...(made?.text && { salesRecordsArchived: made.text }),
       },
     });
-    if (made) await moveToInternalStatus(tx, actor, eventId);
   });
 }
 

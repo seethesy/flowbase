@@ -30,10 +30,9 @@ it.each([
   expect(response.status).toBe(401);
   expect(mock).not.toHaveBeenCalled();
 });
-it("leaves health open and protects demo records", async () => {
+it("leaves health open", async () => {
   const app = createApp();
   expect((await app.request("/api/health", {}, env)).status).toBe(200);
-  expect((await app.request("/api/demo/clients", {}, env)).status).toBe(401);
 });
 it("answers 404 for a malformed record id", async () => {
   const { mock, withDb } = mockDb();

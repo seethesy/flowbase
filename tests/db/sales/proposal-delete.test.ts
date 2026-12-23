@@ -14,7 +14,7 @@ import type { DeletedRecord } from "../../../shared/deletions";
 import { DOCX_TYPE, type Proposal, type ProposalDetail, type ProposalLibraryFile } from "../../../shared/proposals";
 
 // Deleting a proposal archives it with its versions (restorable from
-// Settings › History); the Admin can delete it permanently, removing its files.
+// Company settings › History); the Admin can delete it permanently, removing its files.
 // Only the Admin and the record's salesperson; a signed or BEO'd
 // proposal only by the Admin.
 const url = process.env.DATABASE_URL;
@@ -97,7 +97,7 @@ const setup = async () => {
 const listed = async (eventId: string) => (await sam<Proposal[]>("GET", `/api/proposals?eventId=${eventId}`)).map((row) => row.id);
 
 describe("delete a proposal", () => {
-  it("archives it with its versions, and Settings › History restores both", async () => {
+  it("archives it with its versions, and Company settings › History restores both", async () => {
     const { event, proposal, versionId } = await setup();
     // The record's salesperson may delete it and sees Delete.
     expect((await sam<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).canDelete).toBe(true);
@@ -125,7 +125,7 @@ describe("delete a proposal", () => {
     expect((await db.select().from(auditLog).where(eq(auditLog.entityId, proposal.id))).map((row) => row.action)).toContain("restore");
   });
 
-  it("deletes it permanently from Settings › History, removing its files", async () => {
+  it("deletes it permanently from Company settings › History, removing its files", async () => {
     const { proposal } = await setup();
     await sam("DELETE", `/api/proposals/${proposal.id}`);
     // Only the Admin deletes permanently, and only a deleted proposal.

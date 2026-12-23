@@ -15,16 +15,18 @@ import {
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
+import { confirmDialog } from "../../components/shared/dialog";
 import { Button, DetailDrawer, ErrorText, FormPlaceholder } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { emailTemplatesApi } from "../../services/email-templates";
 import "./email-draft.css";
 
-// Email on the event page and the lead card. A centered card: pick a
-// Clients template, the fields fill in from the event (an empty one shows as
-// "[Event date]", highlighted in the preview), edit the text, then Open in
-// Gmail (its compose window, in a new tab) or Copy. Nothing is sent from the
-// app. Each draft is noted in the event's communication log.
+// Email on the event page. A centered card, ready to write in: To is filled,
+// Subject and Message are blank. A Clients template is optional; picking one
+// fills them in from the event (an empty field shows as "[Event date]",
+// highlighted in the preview). Then Open in Gmail (its compose window, in a new
+// tab) or Copy. Nothing is sent from the app. Each draft is noted in the
+// event's communication log.
 // The same button on an influencer's page offers the Influencers
 // templates, fills the influencer's name and handle, and notes the draft in
 // the influencer's activity. The picker lists the person's own templates
@@ -44,9 +46,8 @@ export function EmailButton(target: EmailTarget) {
   </>;
 }
 
-type Draft = { to: string; subject: string; body: string };
-export const draftFrom = (template: EmailTemplate, fill: EmailFill): Draft => ({
-  to: fill.to,
+type Written = { subject: string; body: string };
+const draftFrom = (template: EmailTemplate, fill: EmailFill): Written => ({
   subject: fillText(template.subject, fill.values),
   body: fillText(bodyText(template.body), fill.values),
 });
@@ -66,11 +67,15 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
   const templates = useResource(["email-templates", audience], () => emailTemplatesApi.list(audience));
   const fill = useResource(["email-fill", audience, targetId], () => emailTemplatesApi.fill(target));
   const [templateId, setTemplateId] = useState("");
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // To as typed; until then it is the event's or influencer's own address.
+  const [to, setTo] = useState<string | null>(null);
+  const [written, setWritten] = useState<Written>({ subject: "", body: "" });
+  // What the last template filled in: a template replaces that without asking.
+  const filled = useRef<Written | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const logged = useRef(new Set<string>());
-  const pickPlaceholder = useCopy("email-draft.pick", "Pick a template");
+  const noTemplate = useCopy("email-draft.no-template", "No template");
   const mineGroup = useCopy("email-draft.group.mine", "My templates");
   const companyGroup = useCopy("email-draft.group.company", "Company templates");
   // My templates first, then the company's. Others' personal templates (sent
@@ -81,38 +86,53 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
   ];
   const template = offered.find((one) => one.id === templateId) ?? null;
 
-  const pick = (id: string) => {
+  const draft = { to: to ?? fill.data?.to ?? "", ...written };
+  const hasText = Boolean(written.subject.trim() || written.body.trim());
+  const typed = hasText && (written.subject !== filled.current?.subject || written.body !== filled.current?.body);
+
+  const pick = async (id: string) => {
+    if (id === templateId) return;
     const chosen = offered.find((one) => one.id === id);
+    // Back to No template: the text stays.
+    if (chosen && fill.data) {
+      if (typed && !(await confirmDialog({
+        title: <T id="email-draft.replace.title">Replace what you wrote?</T>,
+        body: <T id="email-draft.replace.body" values={{ template: chosen.name }}>{"{template} replaces the subject and message."}</T>,
+        confirmLabel: <T id="email-draft.replace.yes">Yes, replace it</T>,
+        cancelLabel: <T id="email-draft.replace.no">No, keep it</T>,
+      }))) return;
+      filled.current = draftFrom(chosen, fill.data);
+      setWritten(filled.current);
+    }
     setTemplateId(id);
     setNotice("");
-    if (chosen && fill.data) setDraft(draftFrom(chosen, fill.data));
   };
-  const set = (key: keyof Draft, value: string) => setDraft((current) => (current ? { ...current, [key]: value } : current));
-  // Logged once per template: "Email drafted from Proposal sent".
+  const set = (key: keyof Written, value: string) => setWritten((current) => ({ ...current, [key]: value }));
+  // Logged once per template, and once without one: "Email drafted from
+  // Proposal sent", "Email drafted: <subject>".
   const canNote = audience === "clients" ? can("clients.write") : can("marketing.read");
   const noteUse = async () => {
-    if (!template || !canNote || logged.current.has(template.id)) return;
-    logged.current.add(template.id);
+    if (!canNote || logged.current.has(templateId)) return;
+    logged.current.add(templateId);
     try {
-      await emailTemplatesApi.used(template.id, target);
+      await (template ? emailTemplatesApi.used(template.id, target) : emailTemplatesApi.drafted(target, written.subject));
       if (target.influencerId) void client.invalidateQueries({ queryKey: ["influencer-activity", target.influencerId] });
       else void client.invalidateQueries({ queryKey: ["communications", "eventId", target.eventId] });
     } catch (cause) {
-      logged.current.delete(template.id);
+      logged.current.delete(templateId);
       setError((cause as Error).message);
     }
   };
-  const gmail = draft ? gmailComposeUrl(draft) : null;
-  const missing = draft ? missingFields(`${draft.subject}\n${draft.body}`) : [];
+  const gmail = hasText ? gmailComposeUrl(draft) : null;
+  const missing = missingFields(`${draft.subject}\n${draft.body}`);
   const openGmail = () => {
     if (!gmail) return;
     window.open(gmail, "_blank", "noopener,noreferrer");
     void noteUse();
   };
   const copy = async () => {
-    if (!draft) return;
     try {
-      await navigator.clipboard.writeText(`Subject: ${draft.subject}\n\n${draft.body}`);
+      await navigator.clipboard.writeText([draft.subject.trim() && `Subject: ${draft.subject}`, draft.body].filter(Boolean).join("\n\n"));
       setNotice("Copied. Paste it into your email.");
       void noteUse();
     } catch {
@@ -125,11 +145,11 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
     <DetailDrawer open card="lg" onClose={onClose}
       title={<T id="email-draft.title">Draft an email</T>}
       description={audience === "clients"
-        ? <T id="email-draft.description">Pick a template. The fields fill in from this event; edit anything before you send it from Gmail.</T>
-        : <T id="email-draft.description-influencer">Pick a template. The fields fill in from this influencer; type the event details, then send it from Gmail.</T>}
+        ? <T id="email-draft.description">Write your email, or pick a template to fill it in from this event. Then send it from Gmail.</T>
+        : <T id="email-draft.description-influencer">Write your email, or pick a template to fill it in from this influencer. Then send it from Gmail.</T>}
       footer={<>
-        {draft && !gmail && <span className="form-actions__note"><T id="email-draft.too-long">Too long for a Gmail link. Copy it instead.</T></span>}
-        <Button variant="outline" type="button" disabled={!draft} onClick={() => void copy()}><Copy size={14} aria-hidden /><T id="email-draft.copy">Copy</T></Button>
+        {hasText && !gmail && <span className="form-actions__note"><T id="email-draft.too-long">Too long for a Gmail link. Copy it instead.</T></span>}
+        <Button variant="outline" type="button" disabled={!hasText} onClick={() => void copy()}><Copy size={14} aria-hidden /><T id="email-draft.copy">Copy</T></Button>
         <Button type="button" disabled={!gmail} onClick={openGmail}><SquareArrowOutUpRight size={14} aria-hidden /><T id="email-draft.gmail">Open in Gmail</T></Button>
       </>}>
       <ErrorText message={templates.error || fill.error || error} />
@@ -138,24 +158,26 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
         <div className="email-draft">
           <label className="form-field">
             <span><T id="email-draft.template">Template</T></span>
-            <Dropdown aria-label="Template" value={templateId} placeholder={pickPlaceholder}
-              options={offered.map((one) => ({ value: one.id, label: one.name, text: one.name, group: one.group === "mine" ? mineGroup : companyGroup }))}
-              onChange={(event) => pick(event.target.value)} />
+            <Dropdown aria-label="Template" value={templateId}
+              options={[{ value: "", label: noTemplate, text: noTemplate },
+                ...offered.map((one) => ({ value: one.id, label: one.name, text: one.name, group: one.group === "mine" ? mineGroup : companyGroup }))]}
+              onChange={(event) => void pick(event.target.value)} />
           </label>
-          {!offered.length && <p className="muted"><T id="email-draft.no-templates">No email templates yet. They're made in Settings › Templates.</T></p>}
-          {draft && <>
-            <label className="form-field">
-              <span><T id="email-draft.to">To</T></span>
-              <input type="email" value={draft.to} onChange={(event) => set("to", event.target.value)} />
-            </label>
-            <label className="form-field">
-              <span><T id="email-draft.subject">Subject</T></span>
-              <input value={draft.subject} onChange={(event) => set("subject", event.target.value)} />
-            </label>
-            <label className="form-field">
-              <span><T id="email-draft.body">Message</T></span>
-              <textarea rows={10} value={draft.body} onChange={(event) => set("body", event.target.value)} />
-            </label>
+          {!offered.length && <p className="muted"><T id="email-draft.no-templates">No email templates yet. They're made in Company settings › Templates.</T></p>}
+          <label className="form-field">
+            <span><T id="email-draft.to">To</T></span>
+            <input type="email" value={draft.to} onChange={(event) => setTo(event.target.value)} />
+          </label>
+          <label className="form-field">
+            <span><T id="email-draft.subject">Subject</T></span>
+            <input value={draft.subject} onChange={(event) => set("subject", event.target.value)} />
+          </label>
+          <label className="form-field">
+            <span><T id="email-draft.body">Message</T></span>
+            <textarea rows={10} value={draft.body} onChange={(event) => set("body", event.target.value)} />
+          </label>
+          {/* What a template's fields came to; plain typing needs no preview. */}
+          {hasText && (template || missing.length > 0) && (
             <section className="email-draft-preview" aria-label="Preview">
               <h3><T id="email-draft.preview">Preview</T></h3>
               {missing.length > 0 && (
@@ -166,8 +188,8 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
               <p className="email-draft-subject"><strong><FilledPreview text={draft.subject} /></strong></p>
               <div className="email-draft-body"><FilledPreview text={draft.body} /></div>
             </section>
-            {notice && <p role="status">{notice}</p>}
-          </>}
+          )}
+          {notice && <p role="status">{notice}</p>}
         </div>
       )}
     </DetailDrawer>

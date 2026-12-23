@@ -1,3 +1,4 @@
+import { foodPackageSchema, type FoodPackageInput } from "../../shared/food-packages";
 import { z } from "zod";
 import {
   itemAllocationSchema,
@@ -22,6 +23,12 @@ import { at, query, request } from "./core";
 // Equipment holds, conflicts and consumable requirements and
 // allocations.
 export const planningApi = {
+  foodPackages: () => request(foodPackageSchema.array(), "/api/food-packages"),
+  saveFoodPackage: (input: FoodPackageInput, id?: string) => id
+    ? request(foodPackageSchema, `/api/food-packages/${id}`, "PUT", input)
+    : request(foodPackageSchema, "/api/food-packages", "POST", input),
+  archiveFoodPackage: (id: string, archived: boolean) =>
+    request(foodPackageSchema, `/api/food-packages/${id}/${archived ? "archive" : "restore"}`, "POST", {}),
   holds: (eventId: string) =>
     request(reservationSchema.array(), at("events", eventId, "reservations")),
   placeHold: (eventId: string, input: { itemId: string; quantity: number }) =>

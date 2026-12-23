@@ -1,14 +1,14 @@
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
-import { browserDb, seedRecords, leadIdOf } from "../database";
-import { fallGala, juniper } from "../fixtures";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { fallGala, juniper, lead } from "../fixtures";
 import { eq } from "drizzle-orm";
 import { invoices, leads, proposals } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
 import { baseInvoiceContent } from "../../../shared/document-template";
-import { editorBar, startEditing } from "../live-edit";
+import { cancelEditing, editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
 // Sidebar headings, tabs and collapse edge, and the breadcrumb, header and
@@ -16,7 +16,9 @@ import { expectNoCrowding } from "../no-crowding";
 const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
-const allHeadings = ["Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
+const allHeadings = ["Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
+// Company settings comes last, for those with a tab under it.
+const withCompanySettings = [...allHeadings, "Company settings"];
 async function headings(page: Page, isMobile: boolean) {
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   return page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
@@ -28,7 +30,7 @@ test("admin sees every heading and tab, and tabs deep-link", async ({ page, isMo
   await page.goto("/#/sales/time-tracking");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Sales\s*\/\s*Time Tracking/);
   await expect(tabs(page, "Sales").filter({ hasText: "Time Tracking" })).toHaveAttribute("aria-current", "page");
-  expect(await headings(page, isMobile)).toEqual(allHeadings);
+  expect(await headings(page, isMobile)).toEqual(withCompanySettings);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Help & resources", exact: true })).toBeVisible();
 });
@@ -52,33 +54,96 @@ test("a heading opens its first tab", async ({ page, isMobile }) => {
   await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
 });
 
-databaseTest("a salesperson sees Leads and Sales but not operational reports", async ({ page, isMobile }) => {
+const salesTabs = ["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"];
+const markedTabs = (page: Page) => page.getByRole("navigation", { name: "Sales pages" }).locator('a[aria-current="page"]');
+
+databaseTest("a salesperson sees every heading and all five Sales tabs", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: salesperson.id });
-  // The leads table is Leads › Overview; Sales › Pricing.
   await page.goto("/#/leads");
-  await expect(tabs(page, "Leads")).toHaveText(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Leads\s*\/\s*Overview/);
-  await page.goto("/#/sales/overview");
-  // Past Events, Network and Analytics.
-  await expect(tabs(page, "Sales")).toHaveText(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
-  expect(await headings(page, isMobile)).toEqual(allHeadings);
+  await expect(tabs(page, "Sales")).toHaveText(salesTabs);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Sales\s*\/\s*Leads/);
+  expect(await headings(page, isMobile)).toEqual(withCompanySettings);
+});
+
+test("Sales opens on Pipeline, and each of its pages marks its own tab", async ({ page, isMobile }) => {
+  await seedProposal();
+  await page.goto("/");
+  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true }).click();
+  await expect(page).toHaveURL(/#\/sales\/pipeline$/);
+  await expect(tabs(page, "Sales")).toHaveText(salesTabs);
+  for (const [path, tab] of [
+    ["/sales/pipeline", "Pipeline"], ["/leads", "Leads"], ["/proposals", "Proposals"], ["/sales/invoices", "Invoices"], ["/sales/time-tracking", "Time Tracking"],
+    [`/leads/${leadIdOf(fallGala().id)}`, "Leads"], [`/proposals/${proposalId}`, "Proposals"],
+  ]) {
+    await page.goto(`/#${path}`);
+    await expect(markedTabs(page), path).toHaveText([tab]);
+  }
+});
+
+test("a Sales page without a tab opens from its address under Sales, with no tab marked", async ({ page, isMobile }) => {
+  await seedRecords({ clients: [juniper()] });
+  for (const [path, name] of [
+    ["/sales/overview", "Overview"], ["/leads/contracts", "Contracts"], ["/leads/payment", "Payment"], ["/sales/past-events", "Past Events"],
+    ["/sales/network", "Network"], ["/sales/analytics", "Analytics"], ["/sales/pricing", "Pricing"], ["/beos", "BEOs"],
+  ]) {
+    await page.goto(`/#${path}`);
+    const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+    // Phones show a back arrow and the page's name.
+    if (!isMobile) await expect(crumbs.getByRole("link"), path).toHaveText(["Workspace", "Sales"]);
+    await expect(crumbs.locator('[aria-current="page"]'), path).toHaveText(name);
+    await expect(tabs(page, "Sales"), path).toHaveText(salesTabs);
+    await expect(markedTabs(page), path).toHaveCount(0);
+  }
+  await page.goto(`/#/clients/${juniper().id}`);
+  await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
+  await expect(markedTabs(page)).toHaveCount(0);
+  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true })).toHaveClass(/active/);
+});
+
+test("all five Sales tabs can be reached at 390 wide", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/sales/pipeline");
+  for (const name of [...salesTabs].reverse()) {
+    await tabs(page, "Sales").filter({ hasText: name }).click();
+    await expect(markedTabs(page)).toHaveText([name]);
+    // The marked tab is bolder, so wider: the bar can still show all of it.
+    await markedTabs(page).scrollIntoViewIfNeeded();
+    await expect(markedTabs(page)).toBeInViewport({ ratio: 0.99 });
+  }
+  // The tab bar scrolls on its own; the page doesn't.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the Sales tabs and lead rows on Pipeline and Leads don't crowd at 1280×800 with the editor open", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedLeads([lead({ name: "Pat Pitch", status: "p_sent" }), lead({ name: "Iva Inquiry", status: "inquiry" })]);
+  for (const [path, name] of [["/sales/pipeline", "Pat Pitch"], ["/leads", "Iva Inquiry"]]) {
+    await page.goto(`/#${path}`);
+    await expect(page.getByRole("row").filter({ hasText: name })).toBeVisible();
+    await startEditing(page);
+    await expectNoCrowding(page.getByRole("navigation", { name: "Sales pages" }));
+    await expectNoCrowding(page.locator('[data-block-id="lead-table"]').getByRole("row").filter({ hasText: name }));
+    await cancelEditing(page);
+  }
 });
 
 databaseTest("part-time staff only see the tabs they can open", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: partTimeStaff.id });
-  // Venues are under Sales › Network; they can't read clients.
+  // Venues are on Network; they can't read clients.
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("heading", { name: "Venues", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Clients" })).toHaveCount(0);
-  await expect(tabs(page, "Sales")).toHaveText(["Overview", "Past Events", "Network", "Time Tracking"]);
+  // The section tab bar is omitted when Time Tracking is this role's only Sales tab.
+  await expect(tabs(page, "Sales")).toHaveCount(0);
   await page.goto("/#/inventory");
   await expect(tabs(page, "Inventory")).toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
   await page.goto("/#/beos");
-  // The section tab bar is omitted when BEO is this role's only Leads tab.
-  await expect(tabs(page, "Leads")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Leads");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("BEOs");
   expect(await headings(page, isMobile)).toEqual(allHeadings);
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true })).toHaveAttribute("href", "#/sales/overview");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true })).toHaveAttribute("href", "#/sales/time-tracking");
 });
 
 test("the right edge collapses and expands the sidebar, and it is remembered", async ({ page, isMobile }) => {
@@ -143,30 +208,30 @@ async function seedProposal() {
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: longTitle, stage: "negotiation" }));
 }
 
-test("Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
+test("Company settings › Templates reads Workspace / Company settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();
   await page.goto(`/#/proposals/${proposalId}/edit`);
   await expect(page.locator("#main-content h1").first()).toContainText(longTitle);
-  // From the editor (the header's profile menu), then Settings' Templates tab.
+  // From the editor (the header's profile menu), then Company settings' Templates tab.
   await page.getByRole("button", { name: "Open profile menu" }).click();
   await page.getByRole("link", { name: "Manage users" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=staff$/);
-  await page.getByRole("tab", { name: "Templates" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/staff$/);
+  await tabs(page, "Company settings").filter({ hasText: "Templates" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   const crumbs = crumbsOf(page);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company settings\s*\/\s*Templates\s*$/);
   await expect(crumbs).not.toContainText(longTitle.slice(0, 20));
   const fromEditor = await crumbText(crumbs);
-  // From the sidebar: the same breadcrumb. (The breadcrumb's own Settings
-  // crumb is a link too.)
-  await page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true }).click();
-  await page.getByRole("tab", { name: "Templates" }).click();
-  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
+  // From the sidebar: the same breadcrumb. (The breadcrumb's own Company
+  // settings crumb is a link too.)
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings", exact: true }).click();
+  await tabs(page, "Company settings").filter({ hasText: "Templates" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company settings\s*\/\s*Templates\s*$/);
   expect(await crumbText(crumbs)).toBe(fromEditor);
-  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Settings"]);
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Company settings"]);
 });
 
 test("a task's crumb is its title and an invoice's its number, on a direct visit and after a reload", async ({ page, isMobile }) => {
@@ -197,7 +262,7 @@ test("a record page's breadcrumb is the same from its list and from a link on an
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const crumbs = crumbsOf(page);
   const clientCrumbs = /^\s*Workspace\s*\/\s*Sales\s*\/\s*Network\s*\/\s*Juniper & Co\.\s*$/;
-  // The client from its list, Sales › Network: the row opens it (its name
+  // The client from its list, Network: the row opens it (its name
   // is not a link of its own).
   await page.goto("/#/sales/network");
   await page.locator("#main-content").getByRole("row", { name: /Juniper & Co\./ }).getByText("Juniper & Co.", { exact: true }).click();

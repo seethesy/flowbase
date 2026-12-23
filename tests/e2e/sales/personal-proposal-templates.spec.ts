@@ -28,7 +28,7 @@ test("a salesperson copies the default proposal template, publishes it and start
   await storage(page);
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await page.goto("/#/settings?view=templates");
+  await page.goto("/#/company-settings/templates");
   const mine = page.getByRole("region", { name: "My proposal templates" });
   await mine.getByRole("button", { name: "Make my copy" }).click();
   await choose(mine.getByRole("combobox", { name: "Copy of" }), "Base default proposal");

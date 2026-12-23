@@ -43,6 +43,6 @@
 /* On a phone the cards stack in one column, whatever the saved layout. */
 @media (max-width: 640px) {
   .page-grid[data-page-layout="marketing.overview"] > .grid-row { grid-template-columns: minmax(0, 1fr) !important; }
-  .page-grid[data-page-layout="marketing.overview"] > .grid-row > :is(.grid-stack, .page-grid-block, .grid-free-area) { grid-column: 1 / -1 !important; }
+  .page-grid[data-page-layout="marketing.overview"] > .grid-row > :is(.grid-stack, .page-grid-block) { grid-column: 1 / -1 !important; }
   .marketing-review { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

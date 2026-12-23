@@ -90,7 +90,7 @@ export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
 
 // The arrow keys move between the toolbar's buttons; Tab enters at the one
 // last used.
-function useRovingFocus(toolbar: React.RefObject<HTMLElement | null>) {
+export function useRovingFocus(toolbar: React.RefObject<HTMLElement | null>) {
   const buttons = () => [...(toolbar.current?.querySelectorAll<HTMLButtonElement>("[data-bar-button]") ?? [])];
   const settle = (current: HTMLButtonElement | undefined) => {
     for (const button of buttons()) button.tabIndex = button === current ? 0 : -1;

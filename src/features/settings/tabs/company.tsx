@@ -11,7 +11,7 @@ import { SettingsFields } from "../settings-fields";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 import { SubTabs } from "./sub-tabs";
 
-// Settings › Company (Admin): three sub-tabs, each its own page
+// Company settings › Company (Admin): three sub-tabs, each its own page
 // layout with one Save: Company (the profile), Defaults and SMS. Leaving one
 // with unsaved changes asks first. The Admin's own notifications are in My
 // settings, as everyone's are.

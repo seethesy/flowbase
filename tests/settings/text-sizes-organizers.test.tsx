@@ -137,7 +137,7 @@ describe("Button and List content", () => {
 
 describe("where a clicked Add tile goes", () => {
   const pageTools = (label: string, main: boolean): PageTools => ({ pageKey: label, label, main, refusal: () => undefined, startAdd: vi.fn(), placing: false } as unknown as PageTools);
-  const organizer: OrganizerTools = { label: "Fields of Event details", ownerKey: "block:events.detail:card-1", refusal: () => undefined, startAdd: vi.fn(), placing: false };
+  const organizer: OrganizerTools = { label: "Fields of Event details", ownerKey: "block:events.detail:card-1", refusal: () => undefined, startAdd: vi.fn(), add: vi.fn(), placing: false };
   const grids = [
     { key: "page:events.detail", page: pageTools("This page", true) },
     { key: "page:events.timeline", page: pageTools("Timeline", false) },

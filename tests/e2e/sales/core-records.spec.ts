@@ -227,11 +227,11 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(eventBasics(page)).toContainText("120 guests");
 
   // The status is a pill picker under the title. An event made here has no
-  // lead: it starts at Preparation and offers Preparation and Finished.
+  // lead: it starts at Confirmed and offers the same four statuses.
   const status = page.locator("#main-content").getByRole("combobox", { name: "Event status" });
   await expect(status).toHaveAttribute("data-value", "preparation");
   await status.click();
-  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Preparation", "Finished"]);
+  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Confirmed", "Finished", "Canceled"]);
   await page.getByRole("option", { name: "Finished", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "finished");
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
@@ -240,7 +240,7 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(page.getByText("Inside Tent, Outside Tent", { exact: true })).toBeVisible();
   await page.goto(`${page.url().split("?")[0]}/operations`);
   const history = page.getByRole("list", { name: "Status history" });
-  await expect(history.getByText("Preparation → Finished")).toBeVisible();
+  await expect(history.getByText("Confirmed → Finished")).toBeVisible();
 });
 
 // A save made from a copy another page has since changed is refused,

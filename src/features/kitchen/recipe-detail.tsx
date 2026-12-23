@@ -331,7 +331,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
   const r = recipe.data!;
   const { draft } = edit;
   // An empty section's add action starts the page's Edit.
-  const onAdd = edit.canEdit && !edit.editing ? edit.start : undefined;
+  const onAdd = edit.canEdit && edit.ready && !edit.editing ? edit.start : undefined;
   const parts: RecipeDraftEdit | null = draft && { draft, set: edit.set, update: edit.update, field: edit.field };
   // Each card's inputs, in the card, while the page is in Edit.
   const form = (part: ReactNode) => (parts ? <div className="card-edit-form">{part}</div> : undefined);

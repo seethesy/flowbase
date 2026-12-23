@@ -1,0 +1,8 @@
+[
+  {"kind": "Fixed", "text": "An empty card, such as Payment suggestions with nothing to suggest, stays in its place when you fold it, unfold it or reload the page.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-885"]},
+  {"kind": "Improved", "text": "The facts at the top of an event, proposal, BEO, client or staff page sit straight on the page and always show; Collapse no longer folds them away.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-975"]},
+  {"kind": "Fixed", "text": "In Import BEO the checkbox, the event and the file are evenly spaced, with the same text size and labels as other forms.", "area": "Events", "link": "/beos", "keys": ["FLOW-884"]},
+  {"kind": "Improved", "text": "Documents, More and other secondary buttons now look the same on every page, in Light and Dark.", "area": "Other", "keys": ["FLOW-976"]},
+  {"kind": "Fixed", "text": "The WORKSPACE label in the sidebar is no longer cut off in a short window; the sidebar scrolls instead.", "area": "Other", "keys": ["FLOW-977"]},
+  {"kind": "Improved", "text": "Sales › Leads no longer shows a Collapse button, since it is one table.", "area": "Leads", "link": "/leads", "keys": ["FLOW-1002"]}
+]

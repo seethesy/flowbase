@@ -16,8 +16,9 @@ import { GenerateBeoButton } from "../beo/generate-from-proposal";
 import { DeleteProposalButton } from "./delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "./active-proposal";
 import "./proposal-library.css";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { formatBusinessDate } from "../../../shared/time";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 
 // The Proposals library: every proposal with its latest
 // uploaded version's files, as a list or a grid; one with no upload yet shows
@@ -113,10 +114,12 @@ export function ProposalLibrary() {
     <PageGrid pageKey="proposals.library">
     <Block id="files" name="Proposal files" h={20}>
     <FilterBar actionsOf="proposals.library.files" state={filters}>
-      <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="proposals.library.search.placeholder" />
-      <LayoutItem id="proposal-library.uploaded" name="Uploaded"><Dropdown aria-label="Uploaded" value={uploaded} onValueChange={setUploaded}>
+      <FilterItem id="proposals.library.search.placeholder" name="Search box" keys={["search"]}>
+        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="proposals.library.search.placeholder" />
+      </FilterItem>
+      <FilterItem id="proposal-library.uploaded" name="Uploaded" keys={["uploaded"]}><Dropdown aria-label="Uploaded" value={uploaded} onValueChange={setUploaded}>
         <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
-      </Dropdown></LayoutItem>
+      </Dropdown></FilterItem>
     </FilterBar>
     {/* only when there is no default structured template, which the
         proposal editor starts from; a notice, not loose text. */}
@@ -124,7 +127,7 @@ export function ProposalLibrary() {
       <Info size={14} aria-hidden="true" />
       <span>
         <T id="proposals.library.no-structured-template">No default proposal template yet, so the proposal editor has nothing to start from.</T>{" "}
-        <Link to="/settings?view=templates"><T id="proposals.library.set-up-template">Set one up in Settings › Templates</T></Link>
+        <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company settings › Templates</T></Link>
       </span>
     </p>}
     {firstLoad ? <TablePlaceholder tableClassName="proposal-file-table" rowsKey="proposals.library" phone={phone || view !== "list"} columns={[

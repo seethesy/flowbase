@@ -14,7 +14,7 @@ import {
   setDefaultTemplate,
 } from "../../records/settings/document-templates";
 
-// /api/document-templates: Settings › Templates. Company templates
+// /api/document-templates: Company settings › Templates. Company templates
 // are the Admin's (settings.manage); anyone who writes proposals
 // (proposals.write) keeps personal proposal templates, checked per template in
 // the record functions. A structured proposal reads its template version

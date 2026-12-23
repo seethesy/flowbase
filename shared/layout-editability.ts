@@ -232,7 +232,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("notes.list", "mixed", ["notes-list"]),
   // Marketing › Notes' Tab notes, each Marketing tab's shared note.
   ...parts("notes.list", "notes", ["tab-notes"]),
-  // Settings › Fields: one Available toggle per field.
+  // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
   ...parts("notifications.settings", "form", ["preferences"]),
@@ -260,7 +260,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("beo.detail", "record", ["at-a-glance", "event", "client", "beo-facts"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
-  // Settings › Templates, the template list and the builder.
+  // Company settings › Templates, the template list and the builder.
   // And the email templates.
   ...parts("settings.templates", "form", ["templates", "builder", "my-proposal-templates", "my-template-builder", "email-templates"]),
   // One document's page: its file and its earlier versions.
@@ -289,12 +289,12 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.tracker", "controls", ["filters"]),
   ...parts("sales.tracker", "report", ["table"]),
   ...parts("settings.collector", "form", ["monitoring", "sites"]),
-  // Settings › Connections' System status (with failed receipts) and SMS outbox.
+  // Company settings › Connections' System status (with failed receipts) and SMS outbox.
   ...parts("settings.operations", "history", ["receipts"]),
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
-  // The Company and Staff sub-tabs' and My settings' editors with their own controls.
-  ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds"]),
+  // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
+  ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds", "animations"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
@@ -303,14 +303,14 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.lists", "controls", ["lists"]),
   ...parts("settings.events", "controls", ["fields", "event-cards", "cost-categories"]),
   ...parts("settings.automatic-tasks", "controls", ["automatic-tasks"]),
-  ...parts("settings.inventory", "controls", ["drink-packages"]),
+  ...parts("kitchen.packages", "controls", ["food-packages", "drink-packages"]),
   // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
   ...parts("settings.history", "controls", ["roles"]),
-  // Settings › Navigation, an editor with its own Save.
+  // Company settings › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
-  // Settings › App analytics: the range and role filters, the collection switch and the report.
+  // Company settings › App analytics: the range and role filters, the collection switch and the report.
   ...parts("settings.analytics", "controls", ["filters", "collection"]),
   ...parts("settings.analytics", "report", ["headline", "journey"]),
   ...parts("sops.detail", "files", ["attachments"]),
@@ -322,6 +322,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staff.detail", "no-source", ["staff-positions"]),
   // The proposal title and bio card, edited in Edit mode or sent for approval.
   ...parts("staff.detail", "form", ["staff-proposal"]),
+  // The tasks the person finished, from the task records.
+  ...parts("staff.detail", "report", ["completed-tasks"]),
   // The person's usual week and Unavailable entries.
   ...parts("staff.detail", "form", ["staff-availability"]),
   // The person's skills, edited with the card's own Edit.
@@ -342,8 +344,6 @@ export const fixedBlocks: Record<string, FixedReason> = {
 
 // DataTables (copyKey or tableKey) that aren't layout-aware, with the reason.
 export const fixedTables: Record<string, string> = {
-  // The legacy Proposals component is not routed.
-  "proposals.proposals": "Not on a routed page.",
 };
 
 // Why a block's content can't be changed in live edit, or null when it can.

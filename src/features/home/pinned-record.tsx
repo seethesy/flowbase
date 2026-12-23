@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Pin } from "lucide-react";
 import { LabelT, T, useCopy } from "../../app/copy";
+import { queryClient } from "../../app/queryClient";
 import { useResource } from "../../app/useResource";
 import { StatusPill } from "../../components/ui/status-pill";
 import { showToast } from "../../components/shared/toast";
@@ -74,10 +75,13 @@ export function PinnedRecordSlot() {
     if (busy) return;
     setBusy(true);
     try {
+      // The menu's own load, still on its way, would bring back the pin as it was.
+      await queryClient.cancelQueries({ queryKey: pinKey, exact: true });
       pin.replace(await action());
       setOpen(false);
     } catch (error) {
       showToast({ lead: failed, text: error instanceof Error ? error.message : undefined });
+      pin.reload();
     } finally {
       setBusy(false);
     }
@@ -166,7 +170,7 @@ function PinMenu({ id, ref, pin, active, pinThis, unpin, close }: {
             aria-current={row.key === active ? "page" : undefined}
             onMouseDown={(event) => event.preventDefault()} onClick={close}>
             <span className="pin-menu__name"><RowName row={row} /></span>
-            <span className="pin-menu__detail"><RowDetail row={row} internal={pin.internal} /></span>
+            <span className="pin-menu__detail"><RowDetail row={row} /></span>
           </Link>
         ) : (
           <div key={row.key} role="menuitem" aria-disabled="true" data-row={row.key} className="pin-menu__row is-missing">
@@ -202,9 +206,9 @@ function RowName({ row }: { row: PinRow }) {
   }
 }
 
-function RowDetail({ row, internal }: { row: PinRow; internal: boolean }) {
+function RowDetail({ row }: { row: PinRow }) {
   if ((row.key === "lead" || row.key === "event") && row.status)
-    return <StatusPill status={row.status as PipelineStatus | EventStatus} internal={row.key === "event" && internal} />;
+    return <StatusPill status={row.status as PipelineStatus | EventStatus} />;
   if (row.key === "proposal") {
     if (row.version === null) return row.sent ? <T id="home.action-bar.proposal-sent">Sent</T> : <T id="home.action-bar.proposal-draft">Draft</T>;
     return row.sent

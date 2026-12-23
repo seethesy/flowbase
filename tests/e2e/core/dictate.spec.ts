@@ -87,7 +87,8 @@ test("Insert in the rich-text editor goes in at the cursor and keeps the formatt
   await panelButton(page, "Insert").click();
   await expect(editor).toHaveText(`Menu: three ${TEST_TRANSCRIPT} courses`);
   await expect(editor.locator("strong")).toHaveText("Menu:");
-  // It is typing like any other: the note saves it.
+  // It is typing like any other: the note saves it, a moment later.
+  await expect(page.locator(".note-doc-status")).toHaveText(/^Saved at \d/);
   await page.reload();
   await expect(editor).toHaveText(`Menu: three ${TEST_TRANSCRIPT} courses`);
 });

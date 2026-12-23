@@ -113,3 +113,5 @@
   .table-card[aria-busy="true"] tbody:not(.placeholder-body) { transition: none; }
   .top-loading-bar__runner { animation: none; left: 0; width: 100%; opacity: 0.7; }
 }
+/* The same with the Animations switch off (globals.css stops the motion). */
+:root[data-motion="off"] .top-loading-bar__runner { left: 0; width: 100%; opacity: 0.7; }

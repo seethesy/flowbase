@@ -1,0 +1,6 @@
+[
+  { "kind": "Fixed", "text": "Deleting or changing rows in edit mode now saves on every Settings page, and My settings no longer has empty gaps between its cards.", "area": "Settings", "link": "/settings?view=notifications", "keys": ["FLOW-973"] },
+  { "kind": "Fixed", "text": "In edit mode a card is dimmed only when you or everyone can't see it; one hidden from other roles keeps its color, with a label naming them.", "area": "Settings", "keys": ["FLOW-974"] },
+  { "kind": "Improved", "text": "In edit mode every filter on a page can be hidden, deleted and added back, and a filter you take off no longer narrows the page.", "area": "Settings", "keys": ["FLOW-1000"] },
+  { "kind": "Improved", "text": "The Events calendar's filter bar is shorter: Status, Event type, Owner and Layers. Internal events always show.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1001"] }
+]

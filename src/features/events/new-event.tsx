@@ -6,7 +6,7 @@ import { T } from "../../app/copy";
 import { EventForm } from "./event-form";
 
 // New event on Events › Overview. An event made here has no lead and starts
-// at Preparation: the form asks for the client and no status, and the new
+// at Confirmed: the form asks for the client and no status, and the new
 // event opens.
 export function NewEventButton() {
   const [open, setOpen] = useState(false);

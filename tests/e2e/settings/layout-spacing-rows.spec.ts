@@ -134,7 +134,7 @@ test("a Leads filter moves and is removed from the bar", async ({ page }) => {
   await save(page);
   await page.reload();
   const slots = page.locator('[data-table-filters="leads.inbox.table"] [data-filter-id]');
-  await expect(slots).toHaveCount(2);
+  await expect(slots).toHaveCount(3);
   const ids = await slots.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-filter-id")));
-  expect(ids).toEqual(["statuses", "owners"]);
+  expect(ids).toEqual(["search", "statuses", "owners"]);
 });

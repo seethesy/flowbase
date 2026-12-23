@@ -1,3 +1,4 @@
+import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
@@ -29,7 +30,7 @@ import { authConfigSchema, trackingNoticeSchema, userSchema } from "../../shared
 import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
-import { recordSchemas } from "../../shared/records";
+import { animationsSchema } from "../../shared/animations";
 import {
   clientSchema,
   venueSchema,
@@ -117,6 +118,7 @@ import {
   listValueSchema,
   settingsHistoryEntrySchema,
 } from "../../shared/settings";
+import { completedTasksSchema } from "../../shared/completed-tasks";
 import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
 import {
@@ -236,19 +238,15 @@ export function responseSchema(
   if (resource === "operational-reports") return operationalReportSchema;
   if (resource === "admin" && id === "usage") return z.array(z.object({ percent: z.number().nullable() }));
   if (resource === "admin" && id === "collector-health") return z.array(z.object({ status: z.string() }));
-  // Settings › Connections.
+  // Company settings › Connections.
   if (resource === "admin" && id === "system-status") return systemStatusSchema;
   if (resource === "admin" && id === "connections") return connectionsSchema;
   if (resource === "admin" && id === "sms-outbox") return z.array(z.object({ id: z.string(), status: z.string() }));
-  // Settings › Connections › System status: Retry answers with the requeued job.
+  // Company settings › Connections › System status: Retry answers with the requeued job.
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
-    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : userSchema;
-  if (resource === "demo") {
-    const schema = recordSchemas[id as keyof typeof recordSchemas];
-    if (schema) return method === "GET" ? schema.array() : schema;
-  }
+    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : userSchema;
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
@@ -361,6 +359,7 @@ export function responseSchema(
   // Sales › Pricing's price list: the list, otherwise one price.
   if (resource === "pricing") return !id && method === "GET" ? priceItemSchema.array() : priceItemSchema;
   if (resource === "drink-packages") return !id && method === "GET" ? drinkPackageSchema.array() : drinkPackageSchema;
+  if (resource === "food-packages") return !id && method === "GET" ? foodPackageSchema.array() : foodPackageSchema;
   // Vendor directory: the list, otherwise the vendor with its items.
   if (resource === "vendors") {
     if (action === "history") return historyEntrySchema.array();
@@ -477,7 +476,7 @@ export function responseSchema(
     if (id === "history") return settingsHistoryEntrySchema.array();
     if (id === "company") return companyProfileSchema;
     if (id === "defaults") return businessDefaultsSchema;
-    // Settings › Fields.
+    // Company settings › Fields.
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
@@ -493,6 +492,7 @@ export function responseSchema(
     return !id && method === "GET" ? importLogSchema.array() : importLogSchema;
   }
   // A person's whole set of skills.
+  if (resource === "staff" && action === "completed-tasks") return completedTasksSchema;
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;
@@ -618,7 +618,7 @@ export function responseSchema(
     if (path.endsWith("/archive") || path.endsWith("/restore")) return noteDocSummarySchema;
     return noteDocSchema;
   }
-  // Settings › Templates.
+  // Company settings › Templates.
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
@@ -640,7 +640,7 @@ export function responseSchema(
   // Email templates and drafting from an event or an influencer.
   if (resource === "email-templates") {
     if (id === "fill") return emailFillSchema;
-    if (action === "used") return z.union([communicationSchema, influencerActivitySchema]);
+    if (id === "used" || action === "used") return z.union([communicationSchema, influencerActivitySchema]);
     return !id && method === "GET" ? emailTemplateSchema.array() : emailTemplateSchema;
   }
   throw new Error(`Missing shared response contract for ${method} ${path}`);

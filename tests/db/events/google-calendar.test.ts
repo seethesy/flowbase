@@ -227,7 +227,7 @@ describe("Google Calendar sync", () => {
   });
 
   it("connects through Google, stores the refresh token encrypted and never returns it", async () => {
-    expect(await connect("sam")).toBe("https://flowbase.example/#/settings?view=notifications&google=connected");
+    expect(await connect("sam")).toBe("https://flowbase.example/#/settings?google=connected");
     const [row] = await db
       .select()
       .from(schema.googleCalendarConnections)
@@ -250,11 +250,11 @@ describe("Google Calendar sync", () => {
 
   it("refuses a forged or missing state", async () => {
     const forged = await anonymous.request("/api/google-calendar/callback?code=x&state=bad.state", {}, env);
-    expect(forged.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=failed");
+    expect(forged.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=failed");
     const { consentUrl, cookie } = await startConnect("sam");
     const state = consentUrl.searchParams.get("state")!;
     const denied = await callback(`error=access_denied&state=${encodeURIComponent(state)}`, cookie);
-    expect(denied.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=cancelled");
+    expect(denied.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=cancelled");
     expect(await db.select().from(schema.googleCalendarConnections)).toHaveLength(0);
   });
 
@@ -265,10 +265,10 @@ describe("Google Calendar sync", () => {
     google.codes.set("code-sue-1", "sue");
     // Sue finishes it in her own browser: no binding cookie, then her own.
     const noCookie = await callback(`code=code-sue-1&state=${state}`);
-    expect(noCookie.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=failed");
+    expect(noCookie.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=failed");
     const { cookie: suesCookie } = await startConnect("sue");
     const otherBrowser = await callback(`code=code-sue-1&state=${state}`, suesCookie);
-    expect(otherBrowser.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=failed");
+    expect(otherBrowser.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=failed");
     expect(await db.select().from(schema.googleCalendarConnections)).toHaveLength(0);
     expect(google.calls).not.toContain("POST /calendar/v3/calendars");
   });
@@ -279,12 +279,12 @@ describe("Google Calendar sync", () => {
     google.codes.set("code-sam-a", "sam");
     google.codes.set("code-sam-b", "sam");
     const first = await callback(`code=code-sam-a&state=${state}`, cookie);
-    expect(first.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=connected");
+    expect(first.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=connected");
     // The callback clears the binding cookie.
     expect(first.headers.get("Set-Cookie")).toMatch(/flowbase_google_connect=;.*Max-Age=0/i);
     const before = await db.select().from(schema.googleCalendarConnections);
     const replay = await callback(`code=code-sam-b&state=${state}`, cookie);
-    expect(replay.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=failed");
+    expect(replay.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=failed");
     const after = await db.select().from(schema.googleCalendarConnections);
     expect(after).toEqual(before);
     expect(google.calls.filter((call) => call === "POST /calendar/v3/calendars")).toHaveLength(1);
@@ -296,7 +296,7 @@ describe("Google Calendar sync", () => {
     expect(await verifyState(tokenKey, stale, browser)).toBeNull();
     google.codes.set("code-sam-old", "sam");
     const expired = await callback(`code=code-sam-old&state=${encodeURIComponent(stale)}`, `flowbase_google_connect=${browser}`);
-    expect(expired.headers.get("Location")).toBe("https://flowbase.example/#/settings?view=notifications&google=failed");
+    expect(expired.headers.get("Location")).toBe("https://flowbase.example/#/settings?google=failed");
     // The same state, fresh, is accepted by the same browser.
     const fresh = await signState(tokenKey, people.sam, browser);
     expect(await verifyState(tokenKey, fresh, browser)).toMatchObject({ userId: people.sam });

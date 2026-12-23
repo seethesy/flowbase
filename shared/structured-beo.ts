@@ -122,7 +122,8 @@ function proposalParts(input: Pick<BeoBuildInput, "version" | "drinks" | "rental
   return {
     catering: {
       perGuestCents: null,
-      menuItems: doc.catering.menuItems,
+      menuItems: [...doc.catering.menuItems, ...(doc.catering.packages ?? []).flatMap((pack) =>
+        pack.menuItems.map((dish) => ({ ...dish, id: `${pack.id}:${dish.recipeId}`, group: pack.name.slice(0, 100) })))],
       customItems: doc.catering.customItems.map((item) => ({ ...item, priceCents: 0 })),
     },
     drinks: input.drinks.map((pack) => ({ ...pack, priceCents: 0, pricing: null })),

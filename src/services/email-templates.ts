@@ -24,4 +24,6 @@ export const emailTemplatesApi = {
   // An event's draft comes back as the communication logged; an influencer's as
   // the activity entry.
   used: (id: string, target: EmailTarget) => request(z.unknown(), path(id, "used"), "POST", target),
+  // The same for an email written without a template.
+  drafted: (target: EmailTarget, subject: string) => request(z.unknown(), path("used"), "POST", { ...target, subject }),
 };

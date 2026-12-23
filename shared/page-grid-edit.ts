@@ -11,14 +11,13 @@ import {
   getLine,
   inStack,
   lineOf,
+  MAX_GRID_COLUMNS,
   MAX_GRID_ROWS,
   MAX_ROW,
   MIN_ROW,
   newLine,
   NEW_ROW,
   newRow,
-  FREE_TOTAL,
-  MIN_FREE,
   overlaps,
   place,
   sameLine,
@@ -28,7 +27,6 @@ import {
   slotOf,
   stackAt,
   type CellRef,
-  type FreeRect,
   type GridDoc,
   type GridItem,
   type GridResult,
@@ -158,7 +156,7 @@ export const placementOf = (block: LayoutBlock): Slot | null => (block.removed ?
 export const occupant = <D extends GridDoc>(doc: D, slot: Slot): D["blocks"][number] | undefined =>
   doc.blocks.find((block) => blockShown(block) && sameSlot(slotOf(block), slot));
 
-// Everything shown in a cell: one snapped element, or any number of free ones.
+// Everything shown in a cell: one element, or none.
 export const occupants = <D extends GridDoc>(doc: D, slot: Slot): D["blocks"][number][] =>
   doc.blocks.filter((block) => blockShown(block) && sameSlot(slotOf(block), slot));
 
@@ -209,41 +207,21 @@ const findShown = <D extends GridDoc>(doc: D, id: string): D["blocks"][number] |
 const lockedReason = (names: Names, block: GridItem) => `${names(block.id)} is locked. Unlock it first.`;
 
 // Place or move a block into a cell or merged area; an occupied one swaps.
-// A locked block neither moves nor is swapped away. A free element,
-// or one dropped with `free` (Snap to grid off), joins the cell's
-// free elements at the front; a cell holding a snapped element takes no free
-// one, and a cell of free elements takes no snapped one.
+// A locked block neither moves nor is swapped away.
 export function moveBlock<D extends GridDoc>(
   doc: D,
   id: string,
   to: CellRef,
   names: Names = plainName,
-  options: { free?: Omit<FreeRect, "z"> } = {},
 ): GridResult<D> {
   const block = findShown(doc, id);
   if (!block) return refuse("That block isn't on the grid.");
   const target = slotAt(doc.grid, to);
   if (!target) return refuse("That place isn't a cell of the grid.");
   const from = slotOf(block);
-  const here = sameSlot(target, from);
-  if (here && !options.free) return refuse(`${names(id)} is already there.`, { highlight: [target] });
+  if (sameSlot(target, from)) return refuse(`${names(id)} is already there.`, { highlight: [target] });
   if (block.locked) return refuse(lockedReason(names, block), { highlight: [from] });
-  const others = occupants(doc, target).filter((other) => other !== block);
-  if (options.free || block.free) {
-    const snapped = others.find((other) => !other.free);
-    if (snapped)
-      return refuse(`${names(snapped.id)} fills ${placeName(target)}: a cell holds one snapped element or free ones.`, { highlight: [target] });
-    const rect = options.free ?? block.free!;
-    const free = clampFree({ ...rect, z: here && block.free ? block.free.z : frontZ(others) });
-    const blocks = doc.blocks.map((b) => (b === block ? { ...place(b, target), free } : b));
-    const message = here
-      ? `${capital(names(id))} is placed freely at ${freeName(free)} of ${placeName(target)}.`
-      : `Move ${names(id)} to ${placeName(target)}, placed freely at ${freeName(free)}.`;
-    return { ok: true, doc: withBlocks(doc, blocks), outcome: { message, moves: [{ id, from, to: target }], highlight: [target] } };
-  }
-  if (others.some((other) => other.free))
-    return refuse(`${capital(placeName(target))} holds free elements. Turn off Snap to grid to place ${names(id)} among them.`, { highlight: [target] });
-  const other = others[0];
+  const other = occupant(doc, target);
   if (other?.locked) return refuse(lockedReason(names, other), { highlight: [target] });
   const blocks = doc.blocks.map((b) => (b === block ? place(b, target) : b === other ? place(b, from) : b));
   const moves: Move[] = [{ id, from, to: target }, ...(other ? [{ id: other.id, from: target, to: from }] : [])];
@@ -251,96 +229,6 @@ export function moveBlock<D extends GridDoc>(
     ? `Swap ${names(id)} with ${names(other.id)}: ${names(id)} goes to ${placeName(target)}, ${names(other.id)} to ${placeName(from)}.`
     : `Move ${names(id)} to ${placeName(target)}.`;
   return { ok: true, doc: withBlocks(doc, blocks), outcome: { message, moves, highlight: [target, ...(other ? [from] : [])] } };
-}
-
-// ---- Free placement -------------------------------------------------------
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-// A free place kept inside its cell and at least 5% of it each way.
-export function clampFree(rect: FreeRect): FreeRect {
-  const w = clamp(Math.round(rect.w), MIN_FREE, FREE_TOTAL);
-  const h = clamp(Math.round(rect.h), MIN_FREE, FREE_TOTAL);
-  return {
-    x: clamp(Math.round(rect.x), 0, FREE_TOTAL - w),
-    y: clamp(Math.round(rect.y), 0, FREE_TOTAL - h),
-    w,
-    h,
-    z: clamp(Math.round(rect.z), 0, 999),
-  };
-}
-// In front of a cell's free elements.
-const frontZ = (items: GridItem[]) => Math.min(999, Math.max(-1, ...items.map((item) => item.free?.z ?? -1)) + 1);
-const pctText = (value: number) => `${(value / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
-export const freeName = (rect: Pick<FreeRect, "x" | "y">) => `${pctText(rect.x)} across, ${pctText(rect.y)} down`;
-
-// Snap to grid or Free for one element. Free starts as the whole cell, in
-// front of the cell's other free elements. Back to Snap, it fills the cell
-// again: refused while the cell holds other free elements.
-export function setPlacement<D extends GridDoc>(doc: D, id: string, free: boolean, names: Names = plainName): GridResult<D> {
-  const block = findShown(doc, id);
-  if (!block) return refuse("That element isn't on the grid.");
-  const slot = slotOf(block);
-  if (block.locked) return refuse(lockedReason(names, block), { highlight: [slot] });
-  if (free === Boolean(block.free)) return refuse(`${capital(names(id))} is already ${free ? "free" : "snapped to the grid"}.`);
-  const others = occupants(doc, slot).filter((other) => other !== block);
-  if (!free && others.length)
-    return refuse(
-      `${capital(placeName(slot))} also holds ${listNames(others.map((other) => names(other.id)))}: a snapped element fills its cell alone. Move ${others.length > 1 ? "them" : "it"} out first.`,
-      { highlight: [slot] },
-    );
-  const blocks = doc.blocks.map((b) => {
-    if (b !== block) return b;
-    if (free) return { ...b, free: { x: 0, y: 0, w: FREE_TOTAL, h: FREE_TOTAL, z: frontZ(others) } };
-    const next = { ...b };
-    delete next.free;
-    return next;
-  });
-  const message = free
-    ? `${capital(names(id))} is placed freely in ${placeName(slot)}: drag it, its handles or the arrow keys.`
-    : `${capital(names(id))} snaps to the grid again and fills ${placeName(slot)}.`;
-  return { ok: true, doc: withBlocks(doc, blocks), outcome: { message, moves: [], highlight: [slot] } };
-}
-
-// A free element's place, kept inside its cell (a drag or a resize).
-export function setFreeRect<D extends GridDoc>(doc: D, id: string, rect: Omit<FreeRect, "z">): D {
-  const block = findShown(doc, id);
-  if (!block?.free || block.locked) return doc;
-  const free = clampFree({ ...rect, z: block.free.z });
-  return withBlocks(doc, doc.blocks.map((b) => (b === block ? { ...b, free } : b)));
-}
-
-// The arrow keys: by 0.5% of the cell, 5% with Shift.
-export function nudgeFree<D extends GridDoc>(doc: D, id: string, dx: number, dy: number, names: Names = plainName): GridResult<D> {
-  const block = findShown(doc, id);
-  if (!block?.free) return refuse(`${capital(names(id))} isn't placed freely.`);
-  if (block.locked) return refuse(lockedReason(names, block), { highlight: [slotOf(block)] });
-  const next = setFreeRect(doc, id, { ...block.free, x: block.free.x + dx, y: block.free.y + dy });
-  const free = next.blocks.find((b) => b.id === id)!.free!;
-  if (free.x === block.free.x && free.y === block.free.y) return refuse(`${capital(names(id))} is at the edge of its cell.`);
-  return { ok: true, doc: next, outcome: { message: `${capital(names(id))} is at ${freeName(free)} of its cell.`, moves: [], highlight: [] } };
-}
-
-// Bring forward / Send back: one step among the cell's free elements.
-export function restack<D extends GridDoc>(doc: D, id: string, direction: "forward" | "back", names: Names = plainName): GridResult<D> {
-  const block = findShown(doc, id);
-  if (!block?.free) return refuse(`${capital(names(id))} isn't placed freely.`);
-  if (block.locked) return refuse(lockedReason(names, block), { highlight: [slotOf(block)] });
-  const order = occupants(doc, slotOf(block))
-    .filter((item) => item.free)
-    .sort((a, b) => a.free!.z - b.free!.z || doc.blocks.indexOf(a) - doc.blocks.indexOf(b));
-  const index = order.indexOf(block);
-  const swap = direction === "forward" ? index + 1 : index - 1;
-  if (swap < 0 || swap >= order.length)
-    return refuse(`${capital(names(id))} is already ${direction === "forward" ? "in front" : "at the back"}.`);
-  const passed = order[swap];
-  [order[index], order[swap]] = [passed, block];
-  const z = new Map(order.map((item, k) => [item, k]));
-  const blocks = doc.blocks.map((b) => (z.has(b) ? { ...b, free: { ...b.free!, z: z.get(b)! } } : b));
-  const message =
-    direction === "forward"
-      ? `${capital(names(id))} is in front of ${names(passed.id)}.`
-      : `${capital(names(id))} is behind ${names(passed.id)}.`;
-  return { ok: true, doc: withBlocks(doc, blocks), outcome: { message, moves: [], highlight: [] } };
 }
 
 // Merge cells of one line, absorbing any merged area the span touches. A
@@ -571,6 +459,183 @@ export function unmergeDown<D extends GridDoc>(doc: D, slot: Slot, names: Names 
   return { ok: true, doc: withBlocks(doc, doc.blocks, grid), outcome: { message, moves: [], highlight: [slot] } };
 }
 
+// ---- A block of cells --------------------------------------------------------
+
+// A cell's place by its edges: rows (a stack's own rows inside one stack) and
+// shares of the width, so cells of rows with different columns compare.
+type Box = { top: number; bottom: number; left: number; right: number };
+const withinStack = (grid: PageGridSpec, slot: Slot): Box => {
+  const [left, right] = spanEdges(getLine(grid, slot)!.cols, slot);
+  return { top: slot.sub!, bottom: slot.sub! + 1, left, right };
+};
+const onRows = (grid: PageGridSpec, slot: Slot): Box => {
+  const span = inStack(slot) ? stackAt(grid, slot.y, slot.at!)! : slot;
+  const [left, right] = spanEdges(grid.rows[slot.y].cols, span);
+  return { top: slot.y, bottom: slot.y + (inStack(slot) ? 1 : slotRows(grid, slot)), left, right };
+};
+const around = (boxes: Box[]): Box => ({
+  top: Math.min(...boxes.map((box) => box.top)),
+  bottom: Math.max(...boxes.map((box) => box.bottom)),
+  left: Math.min(...boxes.map((box) => box.left)),
+  right: Math.max(...boxes.map((box) => box.right)),
+});
+// Edges this close (in shares) count as the same when picking cells.
+const EDGE_SLACK = 50;
+
+// The cell at a place: its own, or the merged-down cell above that covers it.
+export function cellAt(grid: PageGridSpec, cell: CellRef): Slot | undefined {
+  const own = slotAt(grid, cell);
+  if (own || inStack(cell) || !grid.rows[cell.y] || cell.x < 0 || cell.x >= grid.rows[cell.y].cols.length) return own;
+  const [left, right] = spanEdges(grid.rows[cell.y].cols, { x: cell.x, w: 1 });
+  return allSlots(grid).find((slot) => {
+    if (inStack(slot) || slot.y >= cell.y || slot.y + slotRows(grid, slot) <= cell.y) return false;
+    const box = onRows(grid, slot);
+    return box.left < right && left < box.right;
+  });
+}
+
+// The cells of the block between two cells, in reading order: a drag from one
+// to the other, or a click and a Shift-click. Inside one stack the block is
+// made of the stack's own rows; otherwise of whole rows, a stack counting with
+// all its cells. A merged cell on the edge pulls the block out to its own
+// edges. Empty when either cell isn't on the grid.
+export function areaCells(grid: PageGridSpec, from: CellRef, to: CellRef = from): Slot[] {
+  const a = cellAt(grid, from);
+  const b = cellAt(grid, to);
+  if (!a || !b) return [];
+  if (sameSlot(a, b)) return [a];
+  const oneStack = inStack(a) && inStack(b) && a.y === b.y && a.at === b.at;
+  const boxOf = (slot: Slot) => (oneStack ? withinStack(grid, slot) : onRows(grid, slot));
+  const all = allSlots(grid).filter((slot) => !oneStack || (slot.y === a.y && slot.at === a.at));
+  let area = around([boxOf(a), boxOf(b)]);
+  for (;;) {
+    const cells = all.filter((slot) => {
+      const box = boxOf(slot);
+      return box.top < area.bottom && area.top < box.bottom && box.left < area.right - EDGE_SLACK && area.left + EDGE_SLACK < box.right;
+    });
+    const merged = cells.filter((slot) => slot.w > 1 || (!oneStack && slotRows(grid, slot) > 1)).map(boxOf);
+    const next = around([area, ...merged]);
+    if (JSON.stringify(next) === JSON.stringify(area)) return cells;
+    area = next;
+  }
+}
+
+// The picked cells of one line as one span: what the row actions act on.
+export function cellsRun(cells: Slot[], anchor: Slot): Slot {
+  const line = cells.filter((slot) => sameLine(slot, anchor));
+  if (!line.length) return anchor;
+  const x = Math.min(...line.map((slot) => slot.x));
+  return { ...lineOf(anchor), x, w: Math.max(...line.map((slot) => slot.x + slot.w)) - x };
+}
+
+// What a block of cells spans, if it can be one cell: whole cells side by side
+// with the same outer edges in every row.
+function mergeTarget(doc: GridDoc, cells: Slot[], names: Names): { ok: true; area: Box; inside?: GridItem } | Refusal {
+  const highlight = cells;
+  if (cells.length < 2) return refuse("Select two or more cells first.", { highlight });
+  if (cells.some(inStack))
+    return refuse(
+      cells.every((slot) => inStack(slot) && slot.y === cells[0].y && slot.at === cells[0].at)
+        ? "A stack's cells merge along one of its rows, not down."
+        : "A cell split into a stack can't be merged. Unstack it first.",
+      { highlight },
+    );
+  const boxes = cells.map((slot) => onRows(doc.grid, slot));
+  const area = around(boxes);
+  for (let y = area.top; y < area.bottom; y++) {
+    const across = boxes.filter((box) => box.top <= y && y < box.bottom).sort((a, b) => a.left - b.left);
+    const whole = across.length > 0 && across[0].left === area.left && across[across.length - 1].right === area.right
+      && across.every((box, index) => index === 0 || box.left === across[index - 1].right);
+    if (!whole) return refuse("Those cells don't line up into one block: their rows need the same column edges first.", { highlight });
+  }
+  const inside = cells.flatMap((slot) => occupants(doc, slot));
+  if (inside.length > 1)
+    return refuse(`Move ${listNames(inside.map((block) => names(block.id)))} out first: a merged cell holds one element.`, { highlight: inside.map(slotOf) });
+  if (inside[0]?.locked) return refuse(lockedReason(names, inside[0]), { highlight });
+  return { ok: true, area, inside: inside[0] };
+}
+const oneLine = (doc: GridDoc, cells: Slot[]) =>
+  cells.length > 1 && cells.every((slot) => sameLine(slot, cells[0]) && slotRows(doc.grid, slot) === 1);
+
+// Why the picked cells can't become one cell, or undefined when they can.
+export function mergeAreaProblem(doc: GridDoc, cells: Slot[], names: Names = plainName): string | undefined {
+  const result = mergeArea(doc, cells, names);
+  return result.ok ? undefined : result.reason;
+}
+
+// Merge a block of cells into one cell, across columns and rows. It holds one
+// element, which fills it; with several inside, the merge is refused.
+export function mergeArea<D extends GridDoc>(doc: D, cells: Slot[], names: Names = plainName): GridResult<D> {
+  if (oneLine(doc, cells)) return mergeCells(doc, cellsRun(cells, cells[0]), names);
+  const target = mergeTarget(doc, cells, names);
+  if (!target.ok) return target;
+  const { area, inside } = target;
+  const spanIn = (row: GridRow): Span => {
+    const starts = row.cols.map((_, x) => sum(row.cols.slice(0, x)));
+    const x = starts.indexOf(area.left);
+    const w = starts.filter((start) => start >= area.left && start < area.right).length;
+    return { x, w };
+  };
+  const h = area.bottom - area.top;
+  const grid: PageGridSpec = {
+    rows: doc.grid.rows.map((row, y) => {
+      if (y < area.top || y >= area.bottom) return row;
+      const span = spanIn(row);
+      const merges = [...row.merges.filter((m) => !overlaps(m, span)), ...(span.w > 1 ? [span] : [])].sort((a, b) => a.x - b.x);
+      const downs = [...(row.downs ?? []).filter((d) => !overlaps(d, span)), ...(y === area.top && h > 1 ? [{ ...span, h }] : [])].sort((a, b) => a.x - b.x);
+      const next: GridRow = { ...row, merges, downs };
+      if (!downs.length) delete next.downs;
+      return next;
+    }),
+  };
+  const top: Slot = { y: area.top, ...spanIn(doc.grid.rows[area.top]) };
+  const blocks = doc.blocks.map((block) => (block === inside ? place(block, top) : block));
+  const where = `${range("row", area.top, h)}, ${range("column", top.x, top.w)}`;
+  return {
+    ok: true,
+    doc: withBlocks(doc, blocks, grid),
+    outcome: {
+      message: inside ? `Merge ${where}; ${names(inside.id)} fills it.` : `Merge ${where} into one cell.`,
+      moves: inside && !sameSlot(slotOf(inside), top) ? [{ id: inside.id, from: slotOf(inside), to: top }] : [],
+      highlight: [top],
+    },
+  };
+}
+
+// Whether a cell is merged, across columns or rows.
+export const isMerged = (grid: PageGridSpec, cell: CellRef) => {
+  const slot = slotAt(grid, cell);
+  return Boolean(slot && (slot.w > 1 || slotRows(grid, slot) > 1));
+};
+
+// Split a merged cell back into all the cells it was made of, across columns
+// and rows; its element goes to the first.
+export function splitMerged<D extends GridDoc>(doc: D, cell: CellRef, names: Names = plainName): GridResult<D> {
+  const slot = slotAt(doc.grid, cell);
+  const down = slot && downAt(doc.grid, slot);
+  if (!slot || !down) return unmergeRegion(doc, cell, names);
+  const inside = occupants(doc, slot)[0];
+  if (inside?.locked) return refuse(lockedReason(names, inside), { highlight: [slot] });
+  const edges = spanEdges(doc.grid.rows[slot.y].cols, slot);
+  const grid: PageGridSpec = {
+    rows: doc.grid.rows.map((row, y) => {
+      if (y < slot.y || y >= slot.y + down.h) return row;
+      const span = spanWithEdges(row, edges);
+      const next: GridRow = { ...row, merges: row.merges.filter((m) => !span || !overlaps(m, span)), downs: row.downs?.filter((d) => d !== down) };
+      if (!next.downs?.length) delete next.downs;
+      return next;
+    }),
+  };
+  const first: Slot = { y: slot.y, x: slot.x, w: 1 };
+  const blocks = doc.blocks.map((block) => (block === inside ? place(block, first) : block));
+  const message = inside ? `Split ${placeName(slot)} back into its cells; ${names(inside.id)} goes to ${placeName(first)}.` : `Split ${placeName(slot)} back into its cells.`;
+  return {
+    ok: true,
+    doc: withBlocks(doc, blocks, grid),
+    outcome: { message, moves: inside && slot.w > 1 ? [{ id: inside.id, from: slot, to: first }] : [], highlight: [slot] },
+  };
+}
+
 // ---- Drop rules ------------------------------------------------------------
 
 // Where a dragged element is dropped: a cell (or merged area), or the space
@@ -585,14 +650,12 @@ export type DropTarget = CellRef | { between: number };
 //   below), with the same columns, the occupant moves down into it in the
 //   same columns, and the dropped block takes the cell;
 // - onto the space under the last row or between rows: a new row there holds it.
-// A cell of free elements, or a free drop (Snap to grid off), keeps the free
-// rules of moveBlock. One result, so one undo step.
+// One result, so one undo step.
 export function dropBlock<D extends GridDoc>(
   doc: D,
   id: string,
   target: DropTarget,
   names: Names = plainName,
-  options: { free?: Omit<FreeRect, "z"> } = {},
 ): GridResult<D> {
   const block = findShown(doc, id);
   if (!block) return refuse("That block isn't on the grid.");
@@ -614,9 +677,8 @@ export function dropBlock<D extends GridDoc>(
   }
   const slot = slotAt(doc.grid, target);
   if (!slot) return refuse("That place isn't a cell of the grid.");
-  const others = occupants(doc, slot).filter((other) => other !== block);
-  const other = others.find((each) => !each.free);
-  if (options.free || block.free || others.some((each) => each.free) || !other) return moveBlock(doc, id, target, names, options);
+  const other = occupant(doc, slot);
+  if (!other || other === block) return moveBlock(doc, id, target, names);
   if (block.locked) return refuse(lockedReason(names, block), { highlight: [slotOf(block)] });
   if (other.locked) return refuse(lockedReason(names, other), { highlight: [slot] });
   const from = slotOf(block);
@@ -726,6 +788,11 @@ export function fitAllRows<D extends GridDoc>(
 }
 
 // Where rows are added and removed: the page's rows, or one stack's sub-rows.
+// The most columns a row of a page's own grid can be given; a grid inside a card
+// or an organizer takes MAX_GRID_COLUMNS. A wider row saved before keeps its columns.
+export const MAX_PAGE_COLUMNS = 3;
+// A new row's columns: the row's it copies, or as many equal ones as it may have.
+const columnsLike = (cols: number[], max: number) => (cols.length > max ? apportion(Array<number>(max).fill(1), SHARE_TOTAL) : cols);
 export type RowScope = { y?: undefined } | { y: number; at: number };
 const scopeStack = (grid: PageGridSpec, scope: RowScope) => (scope.y === undefined ? undefined : stackAt(grid, scope.y, scope.at));
 const scopeLine = (scope: RowScope, index: number): LineRef => (scope.y === undefined ? { y: index } : { y: scope.y, at: scope.at, sub: index });
@@ -733,13 +800,13 @@ const scopeLine = (scope: RowScope, index: number): LineRef => (scope.y === unde
 // Add a row at position `at`: 180 px tall (a stack's sub-row: its
 // neighbour's height), with its neighbour's columns, or row `like`'s (+ Row
 // above). The other rows keep their heights and columns.
-export function addRow<D extends GridDoc>(doc: D, scope: RowScope, at: number, like?: number): GridResult<D> {
+export function addRow<D extends GridDoc>(doc: D, scope: RowScope, at: number, like?: number, maxColumns: number = MAX_GRID_COLUMNS): GridResult<D> {
   if (scope.y === undefined) {
     const count = doc.grid.rows.length;
     if (count >= MAX_GRID_ROWS) return refuse(`A grid holds at most ${MAX_GRID_ROWS} rows.`);
     const neighbour = doc.grid.rows[like ?? Math.max(0, Math.min(at - 1, count - 1))];
     const rows = growDowns(doc.grid.rows, at);
-    rows.splice(at, 0, newRow(neighbour?.cols ?? [SHARE_TOTAL]));
+    rows.splice(at, 0, newRow(columnsLike(neighbour?.cols ?? [SHARE_TOTAL], maxColumns)));
     const blocks = doc.blocks.map((block) => (!block.removed && block.y >= at ? { ...block, y: block.y + 1 } : block));
     const slot: Slot = { y: at, x: 0, w: rows[at].cols.length };
     return {
@@ -753,7 +820,7 @@ export function addRow<D extends GridDoc>(doc: D, scope: RowScope, at: number, l
   if (stack.rows.length >= MAX_GRID_ROWS) return refuse(`A stack holds at most ${MAX_GRID_ROWS} rows.`);
   const neighbour = stack.rows[Math.max(0, Math.min(at - 1, stack.rows.length - 1))];
   const lines = [...stack.rows];
-  lines.splice(at, 0, newLine(neighbour.cols, neighbour.height));
+  lines.splice(at, 0, newLine(columnsLike(neighbour.cols, maxColumns), neighbour.height));
   const grid: PageGridSpec = {
     rows: doc.grid.rows.map((row, y) => (y === scope.y ? { ...row, stacks: row.stacks.map((s) => (s === stack ? { ...s, rows: lines } : s)) } : row)),
   };
@@ -993,22 +1060,6 @@ export function addBlockInNewRow<D extends GridDoc>(doc: D, block: D["blocks"][n
     ok: true,
     doc: withBlocks(doc, blocks, { rows }),
     outcome: { message: `${capital(names(block.id))} goes into ${where}, ${NEW_ROW} px tall.`, moves: [{ id: block.id, from: null, to: slot }], highlight: [slot] },
-  };
-}
-
-// A new block dropped into a cell of free elements is
-// placed freely there, in front of them, centred where it was dropped.
-export function addFreeBlock<D extends GridDoc>(doc: D, block: D["blocks"][number], to: CellRef, rect: Omit<FreeRect, "z">, names: Names = plainName): GridResult<D> {
-  const target = slotAt(doc.grid, to);
-  if (!target) return refuse("That place isn't a cell of the grid.");
-  const others = occupants(doc, target);
-  const snapped = others.find((other) => !other.free);
-  if (snapped) return refuse(`${capital(names(snapped.id))} fills ${placeName(target)}: a cell holds one snapped element or free ones.`, { highlight: [target] });
-  const free = clampFree({ ...rect, z: frontZ(others) });
-  return {
-    ok: true,
-    doc: withBlocks(doc, [...doc.blocks, { ...place(block, target), free }]),
-    outcome: { message: `${capital(names(block.id))} goes into ${placeName(target)}, placed freely at ${freeName(free)}.`, moves: [{ id: block.id, from: null, to: target }], highlight: [target] },
   };
 }
 

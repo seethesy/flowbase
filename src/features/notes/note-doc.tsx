@@ -60,13 +60,13 @@ export function NoteTitle({ note, className, selected = false }: { note: OpenNot
   useEffect(() => () => void save(), [save]);
   return (
     <>
-      <input ref={input} className={className ?? "note-title"} aria-label="Note title" data-note-title="" value={draft ?? note.doc.title} maxLength={200}
+      <input ref={input} className={className ?? "note-title"} aria-label="Note title" data-note-title="" data-typing={draft === null ? undefined : ""} value={draft ?? note.doc.title} maxLength={200}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => void save()}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
           if (event.key !== "Escape" || draft === null) return;
-          // Only the typing is dropped, not the sheet around the note.
+          // Only the typing is dropped; what is around the note stays open.
           event.stopPropagation();
           setDraft(null);
         }} />

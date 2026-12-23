@@ -28,6 +28,7 @@ import {
   type PanelName,
 } from "./editor-context";
 import { setPageZoom } from "../../components/shared/screen-scale";
+import { EditActions } from "./edit-actions";
 import { AddPanel, DeletedPanel, useAddToPage } from "./editor-panels";
 import { printable } from "./content-settings";
 import { changedPageCount, trackChangedPages, type ChangedPages } from "./edit-navigation";
@@ -56,6 +57,7 @@ import { equalAllColumns, fitAllRows } from "../../../shared/page-grid-edit";
 // elements and resets the page's wording. Ctrl/Cmd+\ (or Hide
 // panels) hides the panel. The page is laid out at the width
 // staff see and scales it to fit beside the panel (Fit width, 100%, − and +).
+// The Quick Actions button floats over the bottom of the page (edit-actions.tsx).
 // Each session opens in this default view. Edit chrome uses indigo;
 // its wording isn't wrapped in <T>.
 
@@ -163,6 +165,12 @@ export default function EditorShell({ pageName }: { pageName: string }) {
             selectByKeyboard(next);
           }
         }
+        return;
+      }
+      // Esc clears picked cells: those of an organizer's grid first, with the
+      // organizer still selected.
+      if (event.key === "Escape" && editor?.pick && !busy && editor.pick.gridKey !== editor.selection?.gridKey) {
+        editor.setPick(null);
         return;
       }
       if (event.key === "Escape" && editor?.selection && !busy) {
@@ -408,6 +416,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
           </p>
         )}
       </header>
+      {!previewing && <EditActions />}
       {panelShown && prefs && (
         <EditorPanel
           tab={prefs.panel}
@@ -769,9 +778,9 @@ function PageQuickButtons() {
 
 // ---- The Grid tab ---------------------------------------------------
 
-// The selection's grid (an Event tab's nested grid, or a card's grid while
-// one of its boxes is selected), else the page's own. An organizer's inner
-// grid also has a Grid tab in its inspector.
+// The selection's grid, under its name: a selected organizer's own grid (or the
+// grid one of its boxes sits on), an Event tab's nested grid, else the page's
+// own. An organizer's inner grid also has a Grid tab in its inspector.
 function GridPanel() {
   const editor = useEditor();
   const grids = editor?.grids ?? [];

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { roles, type Role } from "./access";
-import { eventStatusSchema, type EventStatus } from "./core-records";
+import { eventStatusLabels, eventStatusSchema, type EventStatus } from "./core-records";
 import { shiftKindSchema } from "./event-staff";
 import type { Action } from "./policy";
 import { id, localDate, timestamp } from "./schema-primitives";
@@ -31,7 +31,7 @@ export type CalendarRange = z.infer<typeof calendarRangeSchema>;
 
 const wallClock = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
-// The calendar shows events that are Pending, in Preparation or Finished.
+// The calendar shows events that are Pending, Confirmed or Finished.
 // Canceled events stay off the grid.
 export const calendarEventStatuses = ["pending", "preparation", "finished"] as const satisfies readonly EventStatus[];
 export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
@@ -44,10 +44,10 @@ export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
 export const calendarStatusGroups = ["pending", "confirmed", "done", "lost"] as const;
 export type CalendarStatusGroup = (typeof calendarStatusGroups)[number];
 export const calendarStatusGroupLabels: Record<CalendarStatusGroup, string> = {
-  pending: "Pending",
-  confirmed: "Preparation",
-  done: "Finished",
-  lost: "Canceled",
+  pending: eventStatusLabels.pending,
+  confirmed: eventStatusLabels.preparation,
+  done: eventStatusLabels.finished,
+  lost: eventStatusLabels.canceled,
 };
 export const calendarGroupStatuses: Record<CalendarStatusGroup, readonly EventStatus[]> = {
   pending: ["pending"],
@@ -57,7 +57,7 @@ export const calendarGroupStatuses: Record<CalendarStatusGroup, readonly EventSt
 };
 export const calendarListStatuses = [...calendarEventStatuses, "canceled"] as const satisfies readonly EventStatus[];
 // The event statuses the events table asks for: those of the groups the status
-// filter has ticked, or Pending, Preparation and Finished with none ticked.
+// filter has ticked, or Pending, Confirmed and Finished with none ticked.
 export const calendarListStatusesFor = (groups: readonly CalendarStatusGroup[]): EventStatus[] =>
   groups.length ? groups.flatMap((group) => [...calendarGroupStatuses[group]]) : [...calendarEventStatuses];
 // The calendar status an event shows as; null for statuses the calendar leaves out.
@@ -92,10 +92,8 @@ export const calendarEventSchema = z.object({
   leadId: id.nullable(),
   proposal: z.object({ id, title: z.string() }).nullable(),
   beoId: id.nullable(),
-  // The filters: the event type, the venue and the people working it.
+  // For the Event type filter.
   eventType: z.string(),
-  venueId: id.nullable(),
-  staffIds: z.array(id),
 });
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 
@@ -185,8 +183,6 @@ export type CalendarDelivery = z.infer<typeof calendarDeliverySchema>;
 
 export const calendarSchema = z.object({
   events: z.array(calendarEventSchema),
-  // The people working the events above, for the Staff filter.
-  staff: z.array(z.object({ id, name: z.string() })),
   layers: z.object({
     // Open production tasks the viewer may see (FT+ all, others their own).
     production: z.array(calendarTaskSchema),
@@ -206,18 +202,13 @@ export const calendarSchema = z.object({
 export type Calendar = z.infer<typeof calendarSchema>;
 
 // Filters. Each is a list: values combine OR within a filter and AND
-// across filters; an empty list means all. "me" in Owner or Staff is the viewer,
-// so a role default can say "my events".
+// across filters; an empty list means all. "me" in Owner is the viewer,
+// so a role default can say "my events". Anything else an address or a saved
+// default names (`staff`, `venue`, `internal`) is ignored.
 export const CALENDAR_ME = "me";
-export const calendarFilterKeys = ["status", "type", "owner", "staff", "venue", "layers", "internal"] as const;
+export const calendarFilterKeys = ["status", "type", "owner", "layers"] as const;
 export type CalendarFilterKey = (typeof calendarFilterKeys)[number];
 const filterList = z.array(z.string().max(200)).max(100).default([]);
-export const calendarInternalChoices = ["shown", "hidden"] as const;
-export type CalendarInternalChoice = (typeof calendarInternalChoices)[number];
-export const calendarInternalLabels: Record<CalendarInternalChoice, string> = {
-  shown: "Internal events shown",
-  hidden: "Internal events hidden",
-};
 export const calendarFilterSchema = z.object({
   // A filter saved with the old Prep group reads as Confirmed.
   status: z.preprocess(
@@ -226,14 +217,10 @@ export const calendarFilterSchema = z.object({
   ).default([]),
   type: filterList,
   owner: filterList,
-  staff: filterList,
-  venue: filterList,
   layers: z.array(z.enum(calendarLayers)).max(20).default([]),
-  // Internal events show unless this says to hide them.
-  internal: z.enum(calendarInternalChoices).optional(),
 });
 export type CalendarFilter = z.infer<typeof calendarFilterSchema>;
-export const emptyCalendarFilter = (): CalendarFilter => ({ status: [], type: [], owner: [], staff: [], venue: [], layers: [], internal: "shown" });
+export const emptyCalendarFilter = (): CalendarFilter => ({ status: [], type: [], owner: [], layers: [] });
 
 // "me" becomes the viewer's id.
 const resolveMe = (values: readonly string[], userId: string) =>
@@ -242,20 +229,16 @@ const anyOf = (chosen: readonly string[], value: string | null) => chosen.length
 
 // Whether an event passes the filters (layers aside).
 export function matchesCalendarFilter(
-  event: { status: string; eventType: string; salespersonId: string | null; salespersonIds?: readonly string[]; venueId: string | null; staffIds?: readonly string[]; internal?: boolean },
+  event: { status: string; eventType: string; salespersonId: string | null; salespersonIds?: readonly string[] },
   filter: Omit<CalendarFilter, "layers">,
   userId: string,
 ) {
   const owners = resolveMe(filter.owner, userId);
-  const staff = resolveMe(filter.staff, userId);
   return (
-    !(filter.internal === "hidden" && event.internal) &&
     anyOf(filter.status, calendarStatusGroup(event.status)) &&
     anyOf(filter.type, event.eventType) &&
     // An event matches an owner when any of its salespeople is picked.
-    (owners.length === 0 || [event.salespersonId, ...(event.salespersonIds ?? [])].some((person) => person !== null && owners.includes(person))) &&
-    anyOf(filter.venue, event.venueId) &&
-    (staff.length === 0 || (event.staffIds ?? []).some((person) => staff.includes(person)))
+    (owners.length === 0 || [event.salespersonId, ...(event.salespersonIds ?? [])].some((person) => person !== null && owners.includes(person)))
   );
 }
 
@@ -267,10 +250,7 @@ export function calendarFilterToParams(filter: CalendarFilter): Record<CalendarF
     status: filter.status.join(","),
     type: filter.type.join(","),
     owner: filter.owner.join(","),
-    staff: filter.staff.join(","),
-    venue: filter.venue.join(","),
     layers: filter.layers.length ? filter.layers.join(",") : "none",
-    internal: filter.internal === "hidden" ? "hidden" : "",
   };
 }
 export function calendarFilterFromParams(params: { get(key: string): string | null }): CalendarFilter {
@@ -282,10 +262,7 @@ export function calendarFilterFromParams(params: { get(key: string): string | nu
     status,
     type: list("type"),
     owner: list("owner"),
-    staff: list("staff"),
-    venue: list("venue"),
     layers: list("layers").filter((layer): layer is CalendarLayer => calendarLayers.includes(layer as CalendarLayer)),
-    internal: params.get("internal") === "hidden" ? "hidden" : "shown",
   };
 }
 // Whether the address names any filter; when it doesn't, the saved view applies.
@@ -310,7 +287,7 @@ export const calendarViewsSchema = z.object({
 });
 export type CalendarViews = z.infer<typeof calendarViewsSchema>;
 
-// Private calendar feed (Settings › My settings › Calendar feed): an ICS
+// Private calendar feed (Company settings › Calendar feed): an ICS
 // address Google Calendar and other apps subscribe to, read-only. It holds a
 // secret token, so it works without signing in; making a new one or turning
 // it off stops the old one at once. `path` is on this site (null when the

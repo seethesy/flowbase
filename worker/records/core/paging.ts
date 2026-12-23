@@ -39,6 +39,9 @@ const expression = (key: SortKey<never>) =>
     ? sql`date_trunc('milliseconds', ${key.column})`
     : sql`${key.column}`;
 
+// The form ids are written in. Postgres refuses anything else in a ::uuid cast.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const invalidCursor = () =>
   new ApiError(
     400,
@@ -72,7 +75,8 @@ function decode(cursor: string, keys: SortKey<never>[]): (string | number)[] {
       type === "number"
         ? typeof value === "number" && Number.isFinite(value)
         : typeof value === "string" &&
-          (type !== "timestamp" || !Number.isNaN(Date.parse(value)));
+          (type !== "timestamp" || !Number.isNaN(Date.parse(value))) &&
+          (type !== "uuid" || UUID.test(value));
     if (!ok) throw invalidCursor();
   });
   return values as (string | number)[];

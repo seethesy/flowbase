@@ -64,11 +64,12 @@ it("verifies a real signature and accepts an invited personal Google account", a
   });
   const withDb: RunWithDb = (_env, run) => run({} as Db);
   const response = await createApp({ withDb }).request(
-    "/api/demo/clients",
+    "/api/unknown",
     { headers: { Authorization: `Bearer ${jwt}` } },
     env,
   );
-  expect(response.status).toBe(200);
+  // Signed in: the request reaches the router, which has no such route.
+  expect(response.status).toBe(404);
   expect(
     (
       await createApp({ withDb }).request(
@@ -107,7 +108,7 @@ it("refuses tampered signatures, malformed and missing tokens before accessing t
     `Bearer ${header}.${payload}.AAAA`,
   ]) {
     const response = await app.request(
-      "/api/demo/clients",
+      "/api/unknown",
       { headers: authorization ? { Authorization: authorization } : {} },
       env,
     );
@@ -132,7 +133,7 @@ it("the production app rejects the browser fixture signing key before any databa
   const response = await createApp({
     withDb: db as unknown as RunWithDb,
   }).request(
-    "/api/demo/clients",
+    "/api/unknown",
     {
       headers: { Authorization: `Bearer ${jwt}` },
     },
@@ -145,7 +146,7 @@ it("refuses a deactivated/uninvited user on the next request with an existing va
   vi.mocked(resolveUser).mockResolvedValue(null);
   const withDb: RunWithDb = (_env, run) => run({} as Db);
   const response = await createApp({ withDb }).request(
-    "/api/demo/clients",
+    "/api/unknown",
     { headers: { Authorization: `Bearer ${await token()}` } },
     env,
   );
@@ -189,9 +190,8 @@ it("allows only the supported lifecycle transitions", () => {
   ] as const)
     expect(nextUserStatus(status, action)).toBeNull();
 });
-it("protects demo, dev, unknown and ordinary API routes without a token", async () => {
+it("protects dev, unknown and ordinary API routes without a token", async () => {
   for (const path of [
-    "/api/demo/clients",
     "/api/dev/db-check",
     "/api/admin/users",
     "/api/auth/me",

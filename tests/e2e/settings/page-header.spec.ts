@@ -5,11 +5,12 @@ import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 
 const pages = [
-  ["/settings", "Business settings"], ["/settings?view=staff", "Staff and roles"],
-  ["/settings?view=lists", "Lists"], ["/settings?view=events", "Events"],
-  ["/settings?view=inventory", "Inventory"], ["/settings?view=imports", "Imports"],
-  ["/settings?view=templates", "Templates"], ["/settings?view=connections", "Connections"],
-  ["/settings?view=history", "History"], ["/settings?view=navigation", "Navigation"],
+  ["/settings", "Settings"], ["/company-settings/company", "Business settings"],
+  ["/company-settings/staff", "Staff and roles"],
+  ["/company-settings/lists", "Lists"], ["/company-settings/events", "Events"],
+  ["/company-settings/inventory", "Inventory"], ["/company-settings/imports", "Imports"],
+  ["/company-settings/templates", "Templates"], ["/company-settings/connections", "Connections"],
+  ["/company-settings/history", "History"], ["/company-settings/navigation", "Navigation"],
   ["/inventory", "Master inventory"], ["/inventory/bar", "Bar inventory"],
   ["/inventory/order", "Order lists"], ["/vendors", "Vendors"],
   ["/kitchen/overview", "Kitchen overview"], ["/recipes", "Recipes and menu items"],

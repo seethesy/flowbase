@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isInternalEventType, leadEventTypeOptions } from "../../shared/leads";
 import type { ListValue } from "../../shared/settings";
 
-// New lead's Event type choices come from Settings › Lists › Event types.
+// New lead's Event type choices come from Company settings › Lists › Event types.
 // A lead is always a client event, so the Internal type is never offered.
 
 let sortOrder = 0;

@@ -10,7 +10,7 @@ const env = {
 };
 const app = createApp({ resolveActor: async () => ({ userId: "3f0b8d2c-7a41-4c69-8e1f-5d2a9b6c0e17", role: "admin" }) });
 
-it.each(["/", "/index.html", "/assets/app-abc123.js", "/api/health", "/api/demo/clients", "/api/missing"])("secures %s", async (path) => {
+it.each(["/", "/index.html", "/assets/app-abc123.js", "/api/health", "/api/clients", "/api/missing"])("secures %s", async (path) => {
   const response = await app.request(`https://acecrm.cloud${path}`, {}, env);
   expect(response.headers.get("X-Frame-Options")).toBe("DENY");
   expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
@@ -43,7 +43,7 @@ it("keeps page/service-worker revalidation and immutable build caching", async (
   expect((await app.request("/assets/app-abc123.js", {}, env)).headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
 });
 it("secures unauthenticated and malformed API responses too", async () => {
-  const denied = await createApp().request("/api/demo/clients", {}, env);
+  const denied = await createApp().request("/api/clients", {}, env);
   expect(denied.status).toBe(401);
   expect(denied.headers.get("X-Frame-Options")).toBe("DENY");
 });

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
-import { collapseTrail } from "../../src/app/navigation-trail";
+import { pageBelowTab } from "../../src/app/navigation";
+import { collapseTrail, trailOnArrival } from "../../src/app/navigation-trail";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -14,4 +15,27 @@ it("routes every page back control through TrailBackLink", () => {
     entry.isDirectory() ? files(join(dir, entry.name)) : entry.name.endsWith(".tsx") ? [join(dir, entry.name)] : []);
   for (const file of files("src"))
     expect(readFileSync(file, "utf8"), file).not.toMatch(/<(?:Link|button)\b[^>]*className="back-link"/);
+});
+
+const event = { to: "/events/e1", label: "Fall gala" };
+const content = { to: "/marketing?status=new", label: "Content" };
+const album = "/marketing?album=event%3Ae1";
+it("knows an album as a page below Content, whatever filter it has", () => {
+  expect(pageBelowTab(album)).toBe(album);
+  expect(pageBelowTab("/marketing?status=new&album=event:e1")).toBe(album);
+  expect(pageBelowTab("/marketing?status=new")).toBeNull();
+  expect(pageBelowTab("/events?album=event%3Ae1")).toBeNull();
+});
+it("keeps the page an album was opened from", () => {
+  expect(trailOnArrival({ from: event.to, to: album, current: [], source: [event] })).toEqual([event]);
+  expect(trailOnArrival({ from: content.to, to: album, current: [], source: [content] })).toEqual([content]);
+  // From a direct address there is nothing to go back to but its tab.
+  expect(trailOnArrival({ from: "/", to: album, current: [], source: [] })).toEqual([]);
+});
+it("stays on the same trail while an album is filtered", () => {
+  expect(trailOnArrival({ from: album, to: `${album}&status=posted`, current: [event], source: [event, { to: album, label: "Album" }] })).toEqual([event]);
+});
+it("starts a new trail on a tab's own page, and adds a step for any other", () => {
+  expect(trailOnArrival({ from: album, to: "/marketing?status=new", current: [event], source: [event] })).toEqual([]);
+  expect(trailOnArrival({ from: "/clients/c1", to: "/events/e1", current: [], source: [{ to: "/clients/c1", label: "Juniper" }] })).toEqual([{ to: "/clients/c1", label: "Juniper" }]);
 });

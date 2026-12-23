@@ -459,7 +459,7 @@ describe("Kitchen Inventory importer", () => {
   });
 });
 
-describe("Settings › Imports lists", () => {
+describe("Company settings › Imports lists", () => {
   it("Master, Bar and Kitchen each fill their own table and nothing crosses", async () => {
     await runImport("kitchen_inventory", kitchenRows(), "Kitchen.csv");
     expect(await db.select().from(masterInventoryItems)).toEqual([]);

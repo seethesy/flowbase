@@ -4,7 +4,6 @@ import { canonicalOrigin, canonicalRedirect, retiredServiceWorker, withPageCachi
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
-import { recordSchemas } from "../shared/records";
 import {
   connectionCheckInputSchema,
   healthSchema,
@@ -82,6 +81,7 @@ import { proposalRoutes } from "./routes/sales/proposals";
 import { salesRoutes } from "./routes/sales/sales";
 import { pricingRoutes } from "./routes/sales/pricing";
 import { drinkPackageRoutes } from "./routes/inventory/drink-packages";
+import { foodPackageRoutes } from "./routes/inventory/food-packages";
 import { operationalReportRoutes } from "./routes/home/operational-reports";
 import { homeRoutes } from "./routes/home/home";
 import { areaNoteRoutes } from "./routes/home/area-notes";
@@ -92,7 +92,6 @@ import { vendorRoutes } from "./routes/inventory/vendors";
 import { deletionRoutes } from "./routes/settings/deletions";
 import { orderListRoutes } from "./routes/inventory/order-lists";
 import { announceChanges, publishPing, type Publish } from "./realtime";
-import * as fixtures from "../shared/demo-fixtures";
 import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from "./records/settings/usage";
 import { requestDb } from "./db/request";
 import { productionScanJob } from "./jobs/production-scan";
@@ -354,29 +353,6 @@ export function createApp(options: Options = {}) {
       throw error;
     }
   });
-  // Temporary demo adapters. Writes validate and echo, without database storage.
-  for (const resource of ["clients", "proposals", "inventory"] as const) {
-    const schema = recordSchemas[resource];
-    app.get(`/api/demo/${resource}`, (c) =>
-      c.json(schema.array().parse(fixtures[resource])),
-    );
-    app.put(`/api/demo/${resource}/:id`, async (c) => {
-      const parsed = schema.safeParse(await c.req.json().catch(() => null));
-      if (!parsed.success || parsed.data.id !== c.req.param("id"))
-        return c.json(
-          {
-            error: {
-              code: "INVALID_RECORD",
-              message: "Invalid record.",
-              requestId: c.get("requestId"),
-            },
-          },
-          400,
-        );
-      return c.json(parsed.data);
-    });
-    app.delete(`/api/demo/${resource}/:id`, (c) => c.body(null, 204));
-  }
   app.route("/api/admin", adminRoutes(options));
   app.route("/api/inventory", inventoryRoutes(options));
   app.route(
@@ -436,8 +412,9 @@ export function createApp(options: Options = {}) {
   app.route("/api/proposals", proposalRoutes(options));
   app.route("/api/sales", salesRoutes(options));
   app.route("/api/pricing", pricingRoutes(options));
-  // Settings › Records › Drink packages.
+  // Kitchen › Packages.
   app.route("/api/drink-packages", drinkPackageRoutes(options));
+  app.route("/api/food-packages", foodPackageRoutes(options));
   app.route("/api/operational-reports", operationalReportRoutes(options));
   app.route("/api/home", homeRoutes(options));
   app.route("/api/area-notes", areaNoteRoutes(options));

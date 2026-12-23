@@ -109,10 +109,7 @@ test("switches between list and grid views and remembers the choice", async ({ p
 
 test("the Sales tracker and its reports are Sales › Analytics", async ({ page }) => {
   await seedLibrary();
-  // Proposals sit under Leads; the tracker stays under Sales, on
-  // the Analytics tab with the reports.
-  await page.goto("/#/sales/overview");
-  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Analytics" }).click();
+  await page.goto("/#/sales/analytics");
   await expect(page).toHaveURL(/#\/sales\/analytics$/);
   await expect(page.getByRole("heading", { name: "Sales tracker", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Sales tracker" })).toHaveAttribute("aria-selected", "true");
@@ -228,15 +225,15 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
 });
 
 // With no default structured template, the Admin sees a notice
-// linking to Settings › Templates. (The base default is always seeded here, so
+// linking to Company settings › Templates. (The base default is always seeded here, so
 // the status route answers as it would without one.)
-test("with no default structured template, the list shows a notice linking to Settings › Templates", async ({ page }) => {
+test("with no default structured template, the list shows a notice linking to Company settings › Templates", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.route("**/api/proposals/template", (route) => route.fulfill({ json: { exists: false, structured: false } }));
   await page.goto("/#/proposals");
   const notice = page.getByRole("status").filter({ hasText: "No default proposal template yet" });
   await expect(notice).toHaveClass(/proposal-template-missing/);
-  await expect(notice.getByRole("link", { name: "Set one up in Settings › Templates" })).toHaveAttribute("href", "#/settings?view=templates");
+  await expect(notice.getByRole("link", { name: "Set one up in Company settings › Templates" })).toHaveAttribute("href", "#/company-settings/templates");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-page-header="proposals.library"] .page-header-right'));
   await cancelEditing(page);

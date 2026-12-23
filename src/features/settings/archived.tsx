@@ -7,6 +7,7 @@ import { LabelT, T, useCopy } from "../../app/copy";
 import { Button, ConfirmationDialog, DataTable, DateTimeCell, EmptyState, ErrorText, FilterBar, LoadingSkeleton, SearchInput, Section } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { LayoutRow } from "../../app/live-edit/layout-row";
+import { useFilterSet } from "../../components/filter-row";
 import { FilterItem } from "../../components/table-filters";
 import { usePageLayoutContext } from "../../app/live-edit/layout-state";
 import { deletableEntities, deletableLabels, type ClearResult, type DeletedRecord } from "../../../shared/deletions";
@@ -25,7 +26,7 @@ export const dateTimeOf = (iso: string) => {
 const skippedText = (skipped: { name: string; reason: string }[]) =>
   skipped.map((row) => `${row.name || "Untitled"}: ${row.reason}`).join("; ");
 
-// Settings › History › Deleted records: records deleted from a
+// Company settings › History › Deleted records: records deleted from a
 // table, newest first. The Admin restores one once its Undo toast has gone,
 // deletes one permanently, or clears them all (oldest first; a record still
 // used by a live record is kept and listed with the reason).
@@ -36,6 +37,7 @@ export function DeletedRecordsCard() {
   const deleted = useResource(["deletions"], deletionsApi.list);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
+  const filters = useFilterSet({ search: [search, setSearch, ""], type: [type, setType, ""] });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
@@ -100,9 +102,9 @@ export function DeletedRecordsCard() {
       {!deleted.data ? <LoadingSkeleton /> : !all.length && !editing ? (
         <EmptyState icon={Trash2} title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>} />
       ) : <>
-        <FilterBar table="settings.deleted-records">
-          <FilterItem id="deleted-records-search" name="Search"><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.deleted-records.search.placeholder" /></FilterItem>
-          <FilterItem id="deleted-records-type" name="Type"><Dropdown aria-label="Type" value={type} onValueChange={setType}>
+        <FilterBar table="settings.deleted-records" state={filters} clear={false}>
+          <FilterItem id="deleted-records-search" name="Search" keys={["search"]}><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.deleted-records.search.placeholder" /></FilterItem>
+          <FilterItem id="deleted-records-type" name="Type" keys={["type"]}><Dropdown aria-label="Type" value={type} onValueChange={setType}>
             <option value="">All types</option>
             {deletableEntities.map((entry) => <option key={entry} value={entry}>{deletableLabels[entry]}</option>)}
           </Dropdown></FilterItem>
@@ -139,7 +141,7 @@ export function DeletedRecordsCard() {
   );
 }
 
-// Settings › History › Archived roles.
+// Company settings › History › Archived roles.
 export function ArchivedRolesCard() {
   const roles = useResource(["roles"], rolesApi.list);
   const [busy, setBusy] = useState("");

@@ -1,7 +1,7 @@
 import type { TaskTemplate, TaskTemplateAssignTo, TaskTemplateAutoAdd, TaskTemplateInput } from "../../../shared/tasks";
 import { formatBusinessTime } from "../../../shared/time";
 
-// Settings › Events › Suggested tasks: one template card's unsaved choices
+// Company settings › Events › Suggested tasks: one template card's unsaved choices
 // (which events it adds itself to, and who gets each item's task), whether a
 // save calls for the "add to booked events" question, and the template input
 // the save sends.

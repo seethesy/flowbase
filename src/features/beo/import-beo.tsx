@@ -16,7 +16,7 @@ import {
 import { beoApi } from "../../services/beo";
 import { uploadDocument } from "../../services/documents";
 import { useUploadError } from "../common/upload-error";
-import { Button, FormDrawer, FormField, UploadField } from "../../components/shared";
+import { AddField, AddFormScope, Button, FormDrawer, FormField, UploadDropZone } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Allowed } from "../../app/permissions";
 import { LabelT, T } from "../../app/copy";
@@ -198,17 +198,21 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
         saveLabel={<T id="beo.import.read">Read file</T>}
         cancelLabel={<T id="beo.import.cancel">Cancel</T>}
       >
-        {!fixed && (
-          <label className="round-check-label">
-            <RoundCheck checked={createEvent} onChange={(e) => setCreateEvent(e.target.checked)} />
-            <T id="beo.import.create-event">{"The event isn't in Flowbase yet: create it from the file"}</T>
-          </label>
-        )}
-        {!fixed && !createEvent && <EventPicker value={event} onChange={setEvent} />}
-        {fixed && <p><T id="beo.import.for-event" values={{ title: fixed.title }}>{"For {title}"}</T></p>}
-        <UploadField heading={<T id="beo.import.file">BEO file *</T>} label="BEO file"
-          accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          files={file ? [file] : []} onFiles={(picked) => setFile(picked[0] ?? null)} />
+        <AddFormScope>
+          {!fixed && (
+            <label className="add-form__check">
+              <RoundCheck checked={createEvent} onChange={(e) => setCreateEvent(e.target.checked)} />
+              <T id="beo.import.create-event">{"The event isn't in Flowbase yet: create it from the file"}</T>
+            </label>
+          )}
+          {!fixed && !createEvent && <EventPicker value={event} onChange={setEvent} />}
+          {fixed && <p><T id="beo.import.for-event" values={{ title: fixed.title }}>{"For {title}"}</T></p>}
+          <AddField label={<T id="beo.import.file">BEO file</T>} required>
+            <UploadDropZone label="BEO file"
+              accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              files={file ? [file] : []} onFiles={(picked) => setFile(picked[0] ?? null)} />
+          </AddField>
+        </AddFormScope>
       </FormDrawer>
     );
 

@@ -81,6 +81,9 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .fb-select--primary:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); }
 .fb-select--primary .fb-select__value { display: inline-flex; align-items: center; gap: var(--gap-control); }
 .fb-select--primary .fb-select__chevron { color: var(--on-fill); }
+/* A menu that is a button (Documents, More): the outline button's look
+   (.btn-outline, on the same element) with the chevron. */
+.fb-select--button .fb-select__value { display: inline-flex; align-items: center; gap: var(--gap-control); }
 .fb-select-pill { display: inline-flex; width: max-content; }
 .fb-select-pill.status-pill { min-height: 22px; padding: 2px 10px; }
 .fb-select-list { z-index: var(--z-menu); display: flex; flex-direction: column; overflow: hidden; padding: 5px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 28px var(--menu-shadow); font-size: 12px; }
@@ -114,7 +117,7 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .status-pill--closing { --status-bg: var(--status-closing-bg); --status-fg: var(--status-closing-fg); }
 .status-pill--closed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .status-pill--lost { --status-bg: var(--status-lost-bg); --status-fg: var(--status-lost-fg); }
-/* An event's statuses: muted pastels for Pending, Preparation and Finished;
+/* An event's statuses: muted pastels for Pending, Confirmed and Finished;
    Canceled is the neutral pill. */
 .status-pill--pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); }
 .status-pill--preparation { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); }
@@ -377,6 +380,10 @@ strong {
 }
 .logo-dot {
   color: var(--sidebar-accent);
+}
+/* A window too short for the sidebar scrolls it; nothing in it shrinks. */
+.sidebar > * {
+  flex-shrink: 0;
 }
 .nav-label {
   font-size: 9px;
@@ -765,7 +772,8 @@ strong {
 .record-page-heading .record-summary { display: flex; align-items: center; gap: 12px; }
 .page-header-order { display: flex; flex-wrap: wrap; gap: 8px; }
 .fixed-page-header .page-header-action[data-variant="primary"] .btn { background: var(--primary); color: var(--on-fill); border-color: var(--primary); }
-.fixed-page-header .page-header-action[data-variant="outline"] .btn { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.fixed-page-header .page-header-action[data-variant="outline"] .btn { background: var(--surface); color: var(--text); border: 1px solid var(--border-dark); }
+.fixed-page-header .page-header-action[data-variant="outline"] .btn:hover { background: var(--soft); }
 .fixed-page-header .page-header-action[data-variant="ghost"] .btn { background: transparent; color: var(--text); border-color: transparent; }
 @media (max-width: 760px) {
   .page-heading.fixed-page-header { flex-direction: row; align-items: center; }
@@ -1178,19 +1186,6 @@ td[data-actions] > * {
   display: flex;
   align-items: center;
   gap: 7px;
-}
-.module-summary > div {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.module-summary strong {
-  font-size: 23px;
-  letter-spacing: -0.7px;
-}
-.module-summary span {
-  font-size: 11px;
-  color: var(--muted);
 }
 .filter-bar {
   display: flex;
@@ -1832,7 +1827,10 @@ tbody tr.table-row-openable {
   font-size: 10px;
   color: var(--muted);
 }
-/* The Sounds switch, a row like the menu's links. */
+.profile-dropdown .error-message {
+  margin: 4px 10px 7px;
+}
+/* A sound switch, a row like the menu's links. */
 .profile-sounds {
   display: flex;
   align-items: center;
@@ -2179,32 +2177,6 @@ dl > div > dd,
   z-index: var(--z-toast);
   max-width: 90vw;
 }
-.file-list > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px;
-  margin-bottom: 10px;
-}
-.file-list svg {
-  color: var(--file-list-icon);
-  flex-shrink: 0;
-}
-.file-list strong {
-  font-size: 11px;
-}
-.file-list small {
-  display: block;
-  font-size: 9px;
-  color: var(--muted);
-  margin-top: 3px;
-}
-.file-list .badge {
-  margin-left: auto;
-  font-size: 8px;
-}
 .note {
   border-top: 1px solid var(--border);
   padding: 18px 0;
@@ -2218,29 +2190,6 @@ dl > div > dd,
   display: block;
   margin-top: 9px;
   font-size: 10px;
-}
-.view-toggle .btn {
-  min-height: 29px;
-  padding: 5px 9px;
-  font-size: 10px;
-}
-.view-toggle .btn-primary {
-  background: var(--view-toggle-active-bg);
-  color: var(--primary-text);
-}
-.kanban-heading > div {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.kanban-heading h2 {
-  font-size: 11px;
-}
-.kanban-heading > span {
-  font-size: 10px;
-  color: var(--muted);
-  display: block;
-  margin: 6px 0 0 13px;
 }
 .count {
   margin-left: auto;
@@ -2262,37 +2211,8 @@ dl > div > dd,
 .stage-Lost {
   background: var(--stage-lost-bg);
 }
-.proposal-card-top > div {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
 .priority {
   color: var(--priority-fg);
-}
-.proposal-card p {
-  color: var(--muted);
-  font-size: 10px;
-  margin-bottom: 17px;
-}
-.proposal-card > strong {
-  font-size: 15px;
-  letter-spacing: -0.3px;
-}
-.proposal-card-footer {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border-top: 1px solid var(--proposal-card-footer-border);
-  margin-top: 13px;
-  padding-top: 10px;
-}
-.proposal-card-footer > span:first-child {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 9px;
-  color: var(--muted);
 }
 .tiny {
   width: 23px;
@@ -2495,10 +2415,6 @@ dl > div > dd,
   }
   .panel {
     padding: 17px;
-  }
-  .module-summary span {
-    display: block;
-    margin-top: 4px;
   }
   .record-heading {
     flex-wrap: wrap;
@@ -2771,13 +2687,11 @@ dl > div > dd,
     display: block;
     font-size: 8px;
   }
-  .module-summary strong {
-    font-size: 21px;
-  }
   .filter-bar {
     gap: 8px;
   }
-  .filter-bar .search-input {
+  .filter-bar .search-input,
+  .filter-slot:has(> .search-input) {
     width: 100%;
   }
   .filter-bar select {
@@ -2862,16 +2776,6 @@ dl > div > dd,
   .drawer-foot.form-actions {
     padding: 14px 20px;
   }
-  .file-list > div {
-    gap: 8px;
-    padding: 12px;
-  }
-  .file-list small {
-    font-size: 8px;
-  }
-  .file-list .badge {
-    font-size: 7px;
-  }
   .info-grid {
     gap: 21px 15px;
   }
@@ -2887,6 +2791,16 @@ dl > div > dd,
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+/* The person's Animations switch, turned off (src/app/motion.ts): the same as
+   the device asking for reduced motion. */
+:root[data-motion="off"],
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }
 /* Core record forms and filters. */
 .checkbox-filter {
@@ -3600,13 +3514,6 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .grid-subrow {
   min-height: 0;
 }
-/* A cell of free elements. Each sits at its % place and size,
-   in stacking order; content that doesn't fit scrolls inside the element. */
-.grid-free-area {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-}
 /* A cell merged down is drawn from its top row over the rows it
    spans; the space it covers in those rows lets the pointer through to it. */
 .grid-covered {
@@ -3618,22 +3525,6 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 .grid-row:has(> .grid-covered) > :not(.grid-covered) {
   pointer-events: auto;
-}
-/* A free element keeps its stacking order inline; while one is
-   selected its area sits above the row's guides and quick-action bar
- , as a selected element in a cell does, so its mini toolbar stays
-   on top. */
-.grid-free-area:has(> [data-selected="true"]) {
-  z-index: var(--z-page-selected);
-}
-.grid-free-area > * {
-  box-sizing: border-box;
-  min-width: 0;
-}
-.grid-free-area > :is(.page-grid-block, .layout-box),
-.grid-free-area > :is(.layout-block-frame, .layout-card-box-frame) > :is(.layout-block-body, .layout-box) {
-  overflow: auto;
-  min-height: 0;
 }
 /* The grid spans the whole content width of a record page or the dashboard
   : every column of the wrapper, on its own row. */
@@ -4007,8 +3898,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 /* "Hide on phone": its cell stays empty. */
 @media (max-width: 899px) {
-  .page-grid .grid-line > .layout-hide-phone,
-  .page-grid .grid-free-area > .layout-hide-phone {
+  .page-grid .grid-line > .layout-hide-phone {
     display: none !important;
   }
 }
@@ -5170,8 +5060,9 @@ button.layout-box-remove { color: var(--info); }
 }
 
 
-/* Live edit shows everything: a heading, tab or block hidden from
-   any role, Admin included, is dimmed with a "Hidden" badge naming who. */
+/* Live edit shows everything. A heading or tab hidden from any role, and a
+   block hidden from the person editing or from every role, is dimmed with a
+   "Hidden" badge naming who. */
 .nav-is-hidden,
 .layout-block-frame.is-hidden-from > .layout-block-body {
   opacity: 0.55;
@@ -5316,7 +5207,7 @@ button.layout-box-remove { color: var(--info); }
 .table-filters-popover li.is-hidden > span:first-child { opacity: 0.5; }
 .table-filters-actions {
   display: inline-flex;
-  gap: 2px;
+  gap: 6px;
 }
 .table-filters-actions button {
   display: inline-flex;
@@ -5700,11 +5591,11 @@ body.workspace-editing .app-shell > .layout-toolbar {
   max-width: calc(100vw - var(--sidebar-width, 240px) - var(--editor-left, 0px) - var(--editor-right, 0px) - 24px);
 }
 /* Scrolling an element into view leaves it clear of the sticky top bar and of
-   the page grid's toolbar. */
+   the Quick Actions button with the page grid's toolbar above it. */
 html:has(body.workspace-editing) {
   /* The top bar's height, two lines when it splits. */
   scroll-padding-top: calc(var(--editor-top, 56px) + 24px);
-  scroll-padding-bottom: 72px;
+  scroll-padding-bottom: 132px;
 }
 /* And clear of the panel docked on the left, when the page scrolls sideways. */
 html:has(body.workspace-dock) {
@@ -5932,12 +5823,6 @@ html:has(body.workspace-dock) {
 .editor-grid-hint {
   margin: 0;
 }
-/* A free element's stacking buttons. */
-.layout-inspector-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .layout-inspector-action {
   align-self: flex-start;
   padding: 4px 10px;
@@ -6022,6 +5907,57 @@ html:has(body.workspace-dock) {
 .layout-row-actions button:hover,
 .layout-row-actions button:focus-visible {
   background: color-mix(in srgb, var(--on-fill) 20%, transparent);
+}
+.layout-row-actions button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Add Row and Add Column (row-actions.tsx): their choices open right under
+   the button, touching it, so the pointer can go down into them. */
+.layout-row-menu {
+  position: relative;
+  display: inline-flex;
+}
+.layout-row-menu > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.layout-row-menu.is-open .layout-row-menu-arrow {
+  transform: rotate(90deg);
+}
+.layout-row-menu-items {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: var(--z-page-menu);
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 0 6px 6px 6px;
+  background: var(--editor);
+  box-shadow: 0 6px 18px var(--float-shadow);
+}
+.layout-row-menu-items button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--on-fill);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.layout-row-menu-items button:hover,
+.layout-row-menu-items button:focus-visible {
+  background: color-mix(in srgb, var(--on-fill) 20%, transparent);
+}
+/* Open, the choices draw over the row's selected element. */
+.layout-line-guides:has(.layout-row-menu.is-open) {
+  z-index: var(--z-page-menu);
 }
 /* Fit content: for a moment, the row with no set height and nothing stretched. */
 .grid-row.is-measuring {
@@ -6163,6 +6099,12 @@ html:has(body.workspace-dock) {
 .is-moving * {
   cursor: grabbing !important;
 }
+/* A drag across cells selects them, not the page's words. */
+.is-sweeping,
+.is-sweeping * {
+  cursor: cell !important;
+  user-select: none;
+}
 .layout-block-tag {
   position: absolute;
   top: -1px;
@@ -6193,6 +6135,27 @@ html:has(body.workspace-dock) {
   top: 2px;
   left: 6px;
   z-index: var(--z-page-tag);
+}
+/* Names the other roles a card is hidden from, in a line above the card. */
+.layout-roles-label {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 4px 0 0 4px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 18px;
+  border: 1px solid var(--border-dark);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text);
+  cursor: pointer;
+}
+.layout-roles-label:focus-visible {
+  outline: 2px solid var(--editor);
+  outline-offset: 1px;
 }
 /* Hidden on this event (the Cards menu), shown bottom-left so it
    never covers the role "Hidden" badge. */
@@ -6258,39 +6221,6 @@ html:has(body.workspace-dock) {
 }
 .layout-block-frame {
   height: auto;
-}
-/* A free element's resize handles (when selected) and the pink
-   alignment guides shown while it is dragged. */
-.layout-free-handle {
-  position: absolute;
-  z-index: var(--z-page-handle);
-  width: 10px;
-  height: 10px;
-  background: var(--surface);
-  border: 2px solid var(--editor);
-  border-radius: 2px;
-  touch-action: none;
-}
-/* Inside the frame's edges, so each handle is under the pointer whole. */
-.layout-free-handle.is-nw { left: 0; top: 0; cursor: nwse-resize; }
-.layout-free-handle.is-n { left: calc(50% - 5px); top: 0; cursor: ns-resize; }
-.layout-free-handle.is-ne { right: 0; top: 0; cursor: nesw-resize; }
-.layout-free-handle.is-e { right: 0; top: calc(50% - 5px); cursor: ew-resize; }
-.layout-free-handle.is-se { right: 0; bottom: 0; cursor: nwse-resize; }
-.layout-free-handle.is-s { left: calc(50% - 5px); bottom: 0; cursor: ns-resize; }
-.layout-free-handle.is-sw { left: 0; bottom: 0; cursor: nesw-resize; }
-.layout-free-handle.is-w { left: 0; top: calc(50% - 5px); cursor: ew-resize; }
-.layout-free-guide {
-  position: absolute;
-  z-index: var(--z-page-handle-guide);
-  pointer-events: none;
-  background: var(--editor-free-guide);
-}
-.layout-free-guide.is-x { width: 1px; }
-.layout-free-guide.is-y { height: 1px; }
-[data-free="true"].layout-block-frame,
-[data-free="true"].layout-card-box-frame {
-  touch-action: none;
 }
 /* Just above the selected element's top-left corner, so it never
    covers the element's title or words; raised over an open row bar it would
@@ -6991,7 +6921,7 @@ button.layout-delete.layout-delete--words {
   display: inline-flex;
   width: 14px;
 }
-/* Settings › Navigation. */
+/* Company settings › Navigation. */
 .nav-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
@@ -7052,6 +6982,7 @@ button.layout-delete.layout-delete--words {
 }
 .nav-settings-step:disabled { opacity: 0.4; cursor: default; }
 .nav-settings-name { flex: 1 1 160px; min-width: 120px; }
+.nav-settings-adds { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .nav-settings-add { margin-left: var(--space-6); border-style: dashed; color: var(--muted); }
 .nav-settings-who { flex-basis: 100%; margin: var(--space-1) 0 0; }
 .nav-settings-who ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }

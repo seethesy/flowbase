@@ -1,9 +1,11 @@
-import { Children, isValidElement, lazy, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { isValidElement, lazy, useEffect, useRef, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { canReadField, fieldDef, type SourceKey } from "../../shared/fields";
-import { layoutTables } from "../../shared/layout";
+import { layoutTables, type LayoutDoc } from "../../shared/layout";
 import { filterControl, tableWhereParam, type TableFilterItem, type TableFilterValue } from "../../shared/table-filters";
 import { T, useCopy } from "../app/copy";
 import { usePageLayoutContext } from "../app/live-edit/layout-context";
+import { FilterItem, flatten, rowItemOut, type FilterItemProps } from "../app/live-edit/layout-row";
+import { shownTo, useViewerRole } from "../app/live-edit/viewer-role";
 import { Selectable } from "../app/live-edit/selectable";
 import { styleClass, styleVars } from "../app/live-edit/layout-style-view";
 import { usePermissions } from "../app/permissions";
@@ -12,12 +14,14 @@ import { staffApi } from "../services/staff";
 import { Dropdown } from "./ui/Dropdown";
 import { PeoplePicker } from "./ui/people-picker";
 import { FieldLabel } from "./layout-fields";
+import type { FilterState } from "./filter-row";
 
 // A table's filter bar as the Admin set it up in live edit: the
 // code's filters (each a <FilterItem>) in the saved order, minus hidden ones,
 // plus added filters on registry fields, each with a control for its type.
-// Search, toggles and the result count (children that aren't FilterItems) stay
-// where the code puts them. With no saved setup the bar is exactly the code's.
+// Every filter in a bar is a FilterItem (tests/settings/layout-row-coverage
+// .test.ts); what isn't one (a result count) stays before or after them. With
+// no saved setup the bar is exactly the code's.
 
 // ---- What each viewer picked, per table (not saved to the layout) ----------------
 const picked = new Map<string, TableFilterValue[]>();
@@ -60,19 +64,55 @@ export function useTableFilterValues(table: string | undefined): TableFilterValu
 // The `tableWhere=` a paged table adds to its list request.
 export const useTableWhere = (table: string) => tableWhereParam(useTableFilterValues(table));
 
-// A built-in filter the Admin can hide and reorder: its id is saved, its name
-// shows in the live-edit filter list.
-export function FilterItem({ children }: { id: string; name: string; children: ReactNode }) {
-  return <>{children}</>;
-}
-type ItemProps = { id: string; name: string; children: ReactNode };
-const isItem = (child: unknown): child is ReactElement<ItemProps> => isValidElement(child) && child.type === FilterItem;
+export { FilterItem };
+const isItem = (child: unknown): child is ReactElement<FilterItemProps> => isValidElement(child) && (child.type as unknown) === FilterItem;
 
-// The filters in force: the saved order, then any built-in the code added since.
+// The filters in force: the saved order, with the built-ins it doesn't list
+// (the code added them since) where the code has them: right after the built-in
+// before them, at the front when there is none, or at the end when only earlier
+// ones are listed.
 export function arrangedFilters(saved: TableFilterItem[] | undefined, builtins: { id: string; name: string }[]): TableFilterItem[] {
-  const items = (saved ?? []).filter((item) => item.field || builtins.some((builtin) => builtin.id === item.id));
-  for (const builtin of builtins) if (!items.some((item) => item.id === builtin.id)) items.push({ id: builtin.id });
+  const ids = builtins.map((builtin) => builtin.id);
+  const items = (saved ?? []).filter((item) => item.field || ids.includes(item.id));
+  const listed = new Set(items.map((item) => item.id));
+  const lastListed = ids.findLastIndex((id) => listed.has(id));
+  ids.forEach((id, k) => {
+    if (listed.has(id)) return;
+    const before = items.findIndex((item) => item.id === ids[k - 1]);
+    items.splice(lastListed >= 0 && k > lastListed ? items.length : before + 1, 0, { id });
+  });
   return items;
+}
+
+// The FilterState keys of the filters in a bar that the Admin hid, deleted or
+// limited to other roles.
+export function filterKeysOff(children: ReactNode, doc: LayoutDoc | null | undefined, bar: { table?: string; rowKey?: string }, role?: string): string[] {
+  if (!doc) return [];
+  const off = (id: string) => {
+    if (bar.table) return rowItemOut(doc.tableFilters?.[bar.table]?.find((item) => item.id === id));
+    const state = bar.rowKey ? doc.rows?.[bar.rowKey]?.items?.[id] : undefined;
+    return rowItemOut(state) || !shownTo(state?.visibleTo, role);
+  };
+  return flatten(children).filter(isItem).filter((item) => off(item.props.id)).flatMap((item) => item.props.keys ?? [item.props.id]);
+}
+// A filter off its bar stops filtering: whatever it was set to (from the
+// address, a saved view, or before it was hidden) goes back to its default.
+export function useFiltersOff(state: FilterState | undefined, children: ReactNode, bar: { table?: string; rowKey?: string }) {
+  const layout = usePageLayoutContext();
+  const role = useViewerRole();
+  const off = state ? filterKeysOff(children, layout?.doc, bar, layout?.editing ? undefined : role) : [];
+  const stuckIn = (each: FilterState) =>
+    off.filter((key) => key in each.value && JSON.stringify(each.value[key]) !== JSON.stringify(each.empty[key]));
+  const sets = [state, state?.also].filter((each) => each !== undefined).map((each) => ({ each, keys: stuckIn(each) }));
+  const reset = useRef(() => {});
+  reset.current = () => {
+    for (const { each, keys } of sets)
+      if (keys.length) each.apply({ ...each.value, ...Object.fromEntries(keys.map((key) => [key, each.empty[key]])) });
+  };
+  const stuck = sets.flatMap(({ keys }) => keys).join(",");
+  useEffect(() => {
+    if (stuck) reset.current();
+  }, [stuck]);
 }
 
 const FilterBarChrome = lazy(() => import("../app/live-edit/element-chrome").then((module) => ({ default: module.FilterBarChrome })));
@@ -87,23 +127,27 @@ export function LayoutFilterBar({ table, children }: { table: string; children: 
   const layout = usePageLayoutContext();
   const { actor } = usePermissions();
   const source = layoutTables[table]?.source ?? null;
-  const all = Children.toArray(children);
+  const all = flatten(children);
   const items = all.filter(isItem);
   const saved = layout?.doc?.tableFilters?.[table];
   const editing = Boolean(layout?.editing);
   const bar = layout?.doc?.rows?.[filterBarRowKey(table)];
+  const builtins = items.map((item) => ({ id: item.props.id, name: item.props.name }));
+  // Another page with the same table and no filter bar lists none.
+  useEffect(() => {
+    tableFilterBuiltins.set(table, builtins);
+    return () => void tableFilterBuiltins.delete(table);
+  });
   // Hidden from the page (Hidden items brings it back).
   if (bar?.hidden) return null;
   const look = bar?.style;
   const className = `filter-bar ${styleClass(look)}`;
   if (!saved && !editing && !look) return <div className="filter-bar">{children}</div>;
-  const builtins = items.map((item) => ({ id: item.props.id, name: item.props.name }));
   tableFilterBuiltins.set(table, builtins);
   const arranged = arrangedFilters(saved, builtins);
   const first = all.findIndex(isItem);
-  const last = all.length - 1 - [...all].reverse().findIndex(isItem);
   const before = first === -1 ? all : all.slice(0, first);
-  const after = first === -1 ? [] : all.slice(last + 1).filter((child) => !isItem(child));
+  const after = first === -1 ? [] : all.slice(first).filter((child) => !isItem(child));
   const shown = arranged.flatMap((item) => {
     if (item.hidden || item.deleted || item.removed) return [];
     if (!item.field) {
@@ -115,7 +159,7 @@ export function LayoutFilterBar({ table, children }: { table: string; children: 
     return [<FilterSlot key={item.id} id={item.id}><AddedFilter table={table} source={source} item={item} /></FilterSlot>];
   });
   const body = <>{before}{shown}{after}</>;
-  if (!editing || !layout || !source)
+  if (!editing || !layout)
     return <div className={className} style={styleVars(look)} data-table-filters={table}>{body}</div>;
   // Selected as a whole in live edit; its inspector holds the filters.
   const key = `filters:${layout.pageKey}:${table}`;

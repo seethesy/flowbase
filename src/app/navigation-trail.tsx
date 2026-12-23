@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { breadcrumbTrail, matchNavigation, pageHiddenFrom } from "./navigation";
+import { breadcrumbTrail, matchNavigation, pageBelowTab, pageHiddenFrom } from "./navigation";
 import { usePermissions } from "./permissions";
 import { FOLD_ALL_RANK, FoldAllSlot } from "../components/shared/card-fold";
 
@@ -9,11 +9,25 @@ const storageKey = "flowbase.navigation-trail";
 // How long a click's source page waits for the navigation it may cause.
 export const PENDING_TRAIL_MS = 10_000;
 const Context = createContext<TrailEntry[]>([]);
+const FromHere = createContext<() => TrailEntry[]>(() => []);
 
 // Longer than `most`: the first two and the last two, with null for the
 // collapsed middle ("…").
 export function collapseTrail<T>(entries: T[], most = 5): (T | null)[] {
   return entries.length <= most ? entries : [...entries.slice(0, 2), null, ...entries.slice(-2)];
+}
+
+// The trail of the page just reached: `source` is the trail its link or button
+// left, else the one saved on the history entry. A heading's own tab page (a
+// list such as Clients) starts a new trail, as a sidebar click does: the trail
+// never leads into a list page, so a record just archived from its page isn't
+// left in it. An album is a page below its tab, so it keeps the trail, and
+// filtering it is still the same page.
+export function trailOnArrival({ from, to, current, source }: { from: string; to: string; current: TrailEntry[]; source: TrailEntry[] }): TrailEntry[] {
+  const below = pageBelowTab(to);
+  if (below) return below === pageBelowTab(from) ? current : source;
+  const pathname = to.split("?")[0];
+  return matchNavigation(pathname)?.prefix === pathname ? [] : source;
 }
 
 export function NavigationTrail({ children }: { children: ReactNode }) {
@@ -32,13 +46,10 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
   const previous = useRef(path);
   useEffect(() => {
     if (previous.current === path) return;
+    const from = previous.current;
     previous.current = path;
     const saved = (location.state as { navigationTrail?: TrailEntry[] } | null)?.navigationTrail;
-    // A heading's own tab page (a list such as Clients) starts a new trail,
-    // as a sidebar click does: the trail never leads into a list page, so a
-    // record just archived from its page isn't left in it.
-    const top = matchNavigation(location.pathname);
-    const next = top?.prefix === location.pathname ? [] : pending.current ?? saved ?? [];
+    const next = trailOnArrival({ from, to: path, current: entries, source: pending.current ?? saved ?? [] });
     pending.current = null;
     setEntries(next);
     try { sessionStorage.setItem(storageKey, JSON.stringify({ path, entries: next })); } catch { /* storage unavailable */ }
@@ -51,20 +62,21 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
       else delete usr.navigationTrail;
       window.history.replaceState({ ...state, usr }, "");
     }
-  }, [path, location.pathname, location.state]);
+  }, [path, entries, location.state]);
   // A creation form ("…/new") is left behind once saved: it never becomes a
   // page to go back to, so the trail stays as it was before it.
   const creating = /\/new$/.test(location.pathname);
   const currentEntries = (): TrailEntry[] => {
     if (creating) return entries;
-    const base = entries.length ? entries : breadcrumbTrail(location.pathname, actor).slice(1, -1)
-      .filter((crumb) => crumb.to).map((crumb) => ({ to: crumb.to!, label: crumb.label }));
+    const below = pageBelowTab(path);
+    const base = entries.length ? entries : breadcrumbTrail(location.pathname, actor).slice(1, below ? undefined : -1)
+      .map((crumb) => ({ to: crumb.to ?? (below ? location.pathname : ""), label: crumb.label })).filter((crumb) => crumb.to);
     const match = matchNavigation(location.pathname);
     if (match && pageHiddenFrom(match, actor)) return [];
     const fallback = breadcrumbTrail(location.pathname, actor).at(-1)?.label ?? "Page";
     // A title edited where it stands (a note's) is an input in the heading.
     const heading = document.querySelector("#main-content h1");
-    const label = match?.tab.to === location.pathname ? match.tab.name
+    const label = match?.tab.to === location.pathname && !below ? match.tab.name
       : heading?.textContent?.trim() || heading?.querySelector("input")?.value.trim() || fallback;
     return [...base, { to: path, label }];
   };
@@ -97,11 +109,19 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     if (existing >= 0) { pending.current = entries.slice(0, existing); return; }
     pending.current = currentEntries();
   };
-  return <Context.Provider value={entries}><div className="navigation-trail-root" onClickCapture={capture}>{children}</div></Context.Provider>;
+  return <Context.Provider value={entries}><FromHere.Provider value={currentEntries}>
+    <div className="navigation-trail-root" onClickCapture={capture}>{children}</div>
+  </FromHere.Provider></Context.Provider>;
 }
 
 function locationOrigin() { return window.location.origin; }
 export const useNavigationTrail = () => useContext(Context);
+// The state for a navigate() that must lead back to this page however it was
+// chosen: a menu's option picked with the keyboard makes no click to capture.
+export function useTrailState(): () => { navigationTrail: TrailEntry[] } {
+  const fromHere = useContext(FromHere);
+  return () => ({ navigationTrail: fromHere() });
+}
 
 export function TrailBackLink({ to, children, actions, className = "back-link" }: { to: string; children: ReactNode; actions?: ReactNode; className?: string }) {
   const trail = useNavigationTrail();

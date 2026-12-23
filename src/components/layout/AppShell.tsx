@@ -22,7 +22,7 @@ import {
 import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
-import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
+import { DetailDrawer, ErrorText, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -48,6 +48,7 @@ import { useAuth } from "../../app/auth";
 import {
   arrangedGroups,
   breadcrumbTrail,
+  pageBelowTab,
   crumbName,
   firstVisiblePage,
   MARKETING_ANALYTICS_PATH,
@@ -63,11 +64,14 @@ import {
   type NavTab,
 } from "../../app/navigation";
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { useSavedAppearance } from "../../app/appearance";
-import { useSavedSounds, useSounds } from "../../app/sound-setting";
+import { chooseSound, useSavedSounds, useSounds } from "../../app/sound-setting";
+import { useSavedAnimations } from "../../app/animation-setting";
 import { RoundCheck } from "../ui/round-check";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
+import type { SoundSwitch } from "../../../shared/sounds";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
@@ -123,13 +127,17 @@ export function Breadcrumbs() {
     // A phone shows a back arrow and the page's name instead of the
     // breadcrumb. The arrow goes where the back link does, the trail's last
     // step, else the nearest parent; a heading's first tab is named after its
-    // heading (Leads, not Overview).
+    // heading (Events, not Overview).
     const visited = trail.filter((entry) => {
       const match = matchNavigation(entry.to);
       return !match || !pageHiddenFrom(match, actor);
     }).map((entry): Crumb => ({ label: entry.label, copyId: "trail", to: entry.to }));
-    const steps = visited.length ? [...visited, crumbs.at(-1)!] : crumbs;
-    const back = steps.slice(0, -1).reverse().find((crumb) => crumb.to && crumb.to !== pathname);
+    // An album is a page below its tab: from a direct address its arrow goes to
+    // the tab's own page.
+    const below = pageBelowTab(`${pathname}${search}`) !== null;
+    const steps = visited.length ? [...visited, crumbs.at(-1)!]
+      : below ? [...crumbs.slice(0, -1), { ...crumbs.at(-1)!, to: pathname }, crumbs.at(-1)!] : crumbs;
+    const back = steps.slice(0, -1).reverse().find((crumb) => crumb.to && (below || crumb.to !== pathname));
     const page = crumbs.length > 2 && crumbs.at(-2)?.to === pathname ? crumbs.at(-2)! : crumbs.at(-1)!;
     return (
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
@@ -271,7 +279,8 @@ function Sidebar({
           <nav className="secondary-nav" aria-label="Settings and help">
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
-              const active = pathname === to || pathname.startsWith(`${to}/`);
+              // An import's page (/settings/imports/…) is Company settings'.
+              const active = !match && (pathname === to || pathname.startsWith(`${to}/`));
               return (
                 <Link
                   to={to}
@@ -324,7 +333,7 @@ function Sidebar({
 function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boolean; close: () => void }) {
   const group = arrangedGroups(true).find((each) => each.copyId === shown.copyId) ?? shown;
   const hidden = useHiddenClass(group);
-  // The icon chosen in Settings › Navigation, else the built-in one.
+  // The icon chosen in Company settings › Navigation, else the built-in one.
   const Icon = groupIcon(group);
   return (
     <>
@@ -343,7 +352,7 @@ function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boo
         {shown.copyId === "messages" && <MessagesBadge />}
         {hidden && <NavEdit kind="hidden" group={group} />}
       </Link>
-      {/* Which roles see a heading is set in Settings › Navigation. */}
+      {/* Which roles see a heading is set in Company settings › Navigation. */}
     </>
   );
 }
@@ -397,7 +406,7 @@ function SectionTabs() {
   );
 }
 // The navigation's live-edit "Hidden" badge, loaded only in edit
-// mode. Headings and tabs are arranged in Settings › Navigation.
+// mode. Headings and tabs are arranged in Company settings › Navigation.
 const NavEditPieces = lazy(() => import("../../app/live-edit/nav-editor").then((module) => ({
   default: ({ group, tab }: { kind: "hidden"; group?: NavGroup; tab?: NavTab }) => <module.HiddenBadge group={group!} tab={tab} />,
 })));
@@ -446,15 +455,28 @@ function HiddenPageGuard({ children }: { children: ReactNode }) {
     </Suspense>
   );
 }
-// The profile menu's Sounds switch: on by default, saved for the person
-// (My settings › Sounds is the same switch). A failed save switches it back.
-function SoundsSwitch() {
-  const [on, choose] = useSounds();
+// The profile menu's Sound effects and Message sounds switches, saved for the
+// person (Settings › Sounds has the same two). A failed save switches it
+// back and says so.
+function SoundSwitches() {
+  const sounds = useSounds();
+  const [error, setError] = useState("");
+  const toggle = (which: SoundSwitch, on: boolean) => {
+    setError("");
+    chooseSound(which, on).catch((cause: Error) => setError(cause.message));
+  };
   return (
-    <label className="profile-sounds">
-      <span><T id="app-shell.top-header.sounds">Sounds</T></span>
-      <RoundCheck role="switch" checked={on} onChange={(event) => void choose(event.target.checked).catch(() => undefined)} />
-    </label>
+    <>
+      <label className="profile-sounds">
+        <span><T id="app-shell.top-header.sound-effects">Sound effects</T></span>
+        <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => toggle("soundEffects", event.target.checked)} />
+      </label>
+      <label className="profile-sounds">
+        <span><T id="app-shell.top-header.message-sounds">Message sounds</T></span>
+        <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => toggle("messageSounds", event.target.checked)} />
+      </label>
+      <ErrorText message={error} />
+    </>
   );
 }
 function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
@@ -532,11 +554,11 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
                   <T id="app-shell.top-header.employee-profile">Employee profile</T>
                 </Link>
                 {permissions.can("users.manage") && (
-                  <Link to="/settings?view=staff" onClick={() => setProfile(false)}>
+                  <Link to={companySettingsLink("staff")} onClick={() => setProfile(false)}>
                     <T id="app-shell.top-header.manage-users">Manage users</T>
                   </Link>
                 )}
-                <SoundsSwitch />
+                <SoundSwitches />
                 <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign out</T></button>
               </div>
             )}
@@ -547,7 +569,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
         open={global}
         onClose={() => setGlobal(false)}
         title={<T id="app-shell.top-header.search-your-workspace">Search your workspace</T>}
-        description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find clients, leads, events, venues and inventory items.</T>}
+        description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find pages, clients, leads, events, venues, inventory items, vendors and recipes.</T>}
       >
         <GlobalSearch
           onOpen={(path) => {
@@ -575,8 +597,10 @@ export function AppShell() {
   useUsageRecording();
   // The Appearance saved on the person's user (Light, Dark, Match my device).
   useSavedAppearance();
-  // The Sounds switch saved on the person's user.
+  // The sound switches saved on the person's user.
   useSavedSounds();
+  // The Animations switch saved on the person's user.
+  useSavedAnimations();
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();

@@ -1,7 +1,7 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { proposalPath } from "../../../shared/proposals";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { FilterItem } from "../../app/live-edit/layout-row";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { StatusPill } from "../../components/ui/status-pill";
@@ -95,23 +95,27 @@ export function SalesTracker() {
           catch (cause) { setError((cause as Error).message); }
         }}
         onDelete={async (id) => { try { await salesApi.deleteView(id); views.reload(); } catch (cause) { setError((cause as Error).message); } }} />}>
-      <SearchInput value={filter.search} onChange={(search) => patch({ search })} placeholder={searchPlaceholder} copyId="sales.sales-tracker.search" />
-      <LayoutItem id="sales.sales-tracker.type-filter" name="Type"><Dropdown variant="filter" aria-label="Type" value={filter.kind} className={filter.kind !== "all" ? "is-filtering" : undefined}
+      <FilterItem id="sales.sales-tracker.search" name="Search box" keys={["search"]}>
+        <SearchInput value={filter.search} onChange={(search) => patch({ search })} placeholder={searchPlaceholder} copyId="sales.sales-tracker.search" />
+      </FilterItem>
+      <FilterItem id="sales.sales-tracker.type-filter" name="Type" keys={["kind"]}><Dropdown variant="filter" aria-label="Type" value={filter.kind} className={filter.kind !== "all" ? "is-filtering" : undefined}
         options={salesKinds.map((kind) => ({ value: kind, label: kind === "all" ? <T id="sales.sales-tracker.all-types">All types</T> : salesKindLabels[kind] }))}
-        onValueChange={(kind) => patch({ kind: kind as SalesFilter["kind"] })} /></LayoutItem>
-      <LayoutItem id="sales.sales-tracker.stage-filter" name="Stage"><Dropdown variant="filter" aria-label="Stage" value={filter.stage} className={filter.stage ? "is-filtering" : undefined}
+        onValueChange={(kind) => patch({ kind: kind as SalesFilter["kind"] })} /></FilterItem>
+      <FilterItem id="sales.sales-tracker.stage-filter" name="Stage" keys={["stage"]}><Dropdown variant="filter" aria-label="Stage" value={filter.stage} className={filter.stage ? "is-filtering" : undefined}
         options={[{ value: "", label: <T id="sales.sales-tracker.all-stages">All stages</T> },
           ...[...new Set(data.data.rows.map((row) => row.stage))].sort().map((stage) => ({ value: stage, label: stageLabel(stage) }))]}
-        onValueChange={(stage) => patch({ stage })} /></LayoutItem>
-      <LayoutItem id="sales.sales-tracker.salesperson-filter" name="Salesperson"><Dropdown variant="filter" aria-label="Salesperson" value={filter.owner ?? ""} className={filter.owner ? "is-filtering" : undefined}
+        onValueChange={(stage) => patch({ stage })} /></FilterItem>
+      <FilterItem id="sales.sales-tracker.salesperson-filter" name="Salesperson" keys={["owner"]}><Dropdown variant="filter" aria-label="Salesperson" value={filter.owner ?? ""} className={filter.owner ? "is-filtering" : undefined}
         options={[{ value: "", label: <T id="sales.sales-tracker.all-salespeople">All salespeople</T> }, ...owners.map(([id, name]) => ({ value: id, label: name }))]}
-        onValueChange={(owner) => patch({ owner: owner || undefined })} /></LayoutItem>
-      <LayoutItem id="sales.sales-tracker.sort-filter" name="Sort"><Dropdown variant="filter" aria-label="Sort" value={filter.sort}
+        onValueChange={(owner) => patch({ owner: owner || undefined })} /></FilterItem>
+      <FilterItem id="sales.sales-tracker.sort-filter" name="Sort" keys={["sort"]}><Dropdown variant="filter" aria-label="Sort" value={filter.sort}
         options={[{ value: "activity", label: <T id="sales.sales-tracker.sort-activity">Sort: Recent activity</T> }, { value: "eventDate", label: <T id="sales.sales-tracker.sort-event-date">Sort: Event date</T> },
           { value: "client", label: <T id="sales.sales-tracker.sort-client">Sort: Client</T> }, { value: "total", label: <T id="sales.sales-tracker.sort-total">Sort: Total</T> }]}
-        onValueChange={(sort) => patch({ sort: sort as SalesFilter["sort"] })} /></LayoutItem>
+        onValueChange={(sort) => patch({ sort: sort as SalesFilter["sort"] })} /></FilterItem>
       {/* a checkbox with its label beside it. */}
-      <label className="checkbox-filter"><RoundCheck checked={filter.history} onChange={(event) => patch({ history: event.target.checked })} /><T id="sales.sales-tracker.include-finished-and-lost-events">{" Include finished and lost events"}</T></label>
+      <FilterItem id="sales.sales-tracker.include-finished-and-lost-events" name="Include finished and lost events" keys={["history"]}>
+        <label className="checkbox-filter"><RoundCheck checked={filter.history} onChange={(event) => patch({ history: event.target.checked })} /><T id="sales.sales-tracker.include-finished-and-lost-events">{" Include finished and lost events"}</T></label>
+      </FilterItem>
     </FilterBar>
     </Block>
     <Block id="table" name="Sales table" h={24}>

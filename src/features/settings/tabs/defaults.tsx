@@ -201,7 +201,7 @@ export function DefaultsCard() {
   );
 }
 
-// Settings › Company › SMS: which notifications also go out by SMS,
+// Company settings › Company › SMS: which notifications also go out by SMS,
 // and the monthly cap (moved from Defaults).
 export function SmsSettingsCard() {
   const { draft, set, save, submit, dirty } = useCardDraft("sms");

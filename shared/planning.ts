@@ -2,7 +2,7 @@ import { z } from "zod";
 import { id, timestamp } from "./schema-primitives";
 
 // An event's preparation steps. They run once, on their
-// own, when the event first reaches Preparation. Steps whose module isn't built yet are
+// own, when the event first reaches Confirmed. Steps whose module isn't built yet are
 // recorded as skipped.
 export const planningSteps = [
   "holds",

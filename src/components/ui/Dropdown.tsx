@@ -32,7 +32,7 @@ import { OWN_SOUND } from "../../app/sounds";
 // role="combobox"> that keeps focus and points at the active option with
 // aria-activedescendant; the list is role="listbox" with role="option" rows.
 
-export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary";
+export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary" | "button";
 
 export type DropdownOption = {
   value: string;
@@ -470,7 +470,8 @@ export function Dropdown(props: DropdownProps) {
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         data-testid={props["data-testid"]}
         data-value={multiple ? values.join(",") : value}
-        className={clsx("fb-select", `fb-select--${variant}`, className)}
+        // A menu that is a button draws as every secondary button does.
+        className={clsx("fb-select", `fb-select--${variant}`, variant === "button" && "btn btn-outline", className)}
         onClick={() => (open ? setOpen(false) : openAt())}
         onKeyDown={onKeyDown}
         onBlur={(event) => {

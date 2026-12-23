@@ -31,7 +31,7 @@ import { findVisibleEvent, visibleEvents } from "../events/events";
 import { eventNotesText } from "../notes/record-notes";
 
 // Kitchen › Overview: one row per event the viewer may open that is Pending,
-// in Preparation or Finished and starts today through the next 14 days (New
+// that is Confirmed or Finished and starts today through the next 14 days (New
 // York time). Sorted by date, food ready time, event.
 
 // Active Kitchen Lead and Kitchen Staff users, custom roles based on them too

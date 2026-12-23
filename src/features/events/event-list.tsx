@@ -2,28 +2,26 @@ import { usePermissions } from "../../app/permissions";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
-import { eventStatusLabelFor, eventStatusLabels, eventStatusSchema, internalStatusLabels, isInternalStatus, type EventInput, type FlowEvent } from "../../../shared/core-records";
+import { eventStatuses, eventStatusLabels, eventStatusSchema, listedEventStatuses, type EventInput, type EventStatus, type FlowEvent } from "../../../shared/core-records";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { DataTable, DateTimeCell, dateTimeSortKey, RecordBubble, type TablePaging, type TableSearch, type TableSelection, ErrorText } from "../../components/shared";
 import { date, time } from "./event-format";
 import { calendarWhen, calendarWhenParts } from "./calendar-entries";
-import { LabelT, T } from "../../app/copy";
-import { calendarStatusGroup, calendarStatusGroupLabels } from "../../../shared/calendar";
+import { T } from "../../app/copy";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { mayOverrideStatus } from "../../../shared/policy";
 import { formatBusinessDate } from "../../../shared/time";
 import { confirmArchive } from "./record-confirm";
 import { BalanceDuePill } from "./event-status";
-import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
+import { useEventStatusChange } from "./event-status-change";
+import { InternalTag } from "./internal-event";
 import { Button } from "../../components/ui/button";
 import { Archive } from "lucide-react";
 import { SalespeopleNames, salespeopleText } from "./event-salesperson";
 
 // The shared events table, with inline field saves. Events ›
 // Overview lists it under the calendar; the old events list page is gone
-
-export const statusLabels = eventStatusLabels;
 
 // A record with no date yet (a lead that gave none) says so.
 export const when = (event: FlowEvent) =>
@@ -70,6 +68,7 @@ export function EventTable({
   exportAll,
   selection,
   onSaved,
+  listed = listedEventStatuses,
   variant = "list",
   owners = [],
   paging,
@@ -93,6 +92,9 @@ export function EventTable({
   // Every matching event when the list is paged.
   exportAll?: (onProgress: (rows: number) => void) => Promise<FlowEvent[]>;
   onSaved?: () => void;
+  // The statuses the list shows: an event given any other leaves it, and a
+  // message says so. Canceled events are left out unless a list asks for them.
+  listed?: readonly EventStatus[];
   // An API-paged list: the pager fetches more in place of Load more.
   paging?: TablePaging;
   // On a record page (a client's or venue's events): every row, no pager.
@@ -109,10 +111,27 @@ export function EventTable({
     await saveEventFields(event.id, change);
     onSaved?.();
   };
+  const changeStatus = useEventStatusChange({ onSaved: () => onSaved?.(), onError: setStatusError, listed });
   if (error) return <ErrorText message={error} />;
+  // The same status menu as the event page, for whoever may change it by hand
+  // (Admin or the event's salesperson); everyone else sees the pill. First in
+  // the calendar's list, it stays outside the row's link.
+  const statusColumn: ColumnDef<FlowEvent, unknown> = {
+    id: "status",
+    header: "Status",
+    accessorFn: (event) => eventStatusLabels[event.status],
+    cell: ({ row }) => {
+      const event = row.original;
+      return withBalanceDue(event, actor && mayOverrideStatus(actor, event)
+        ? <StatusSelect label={`Status for ${event.title}`} value={event.status} options={eventStatuses}
+          onChange={(value) => void changeStatus(event, eventStatusSchema.parse(value))} />
+        : <StatusPill status={event.status} />);
+    },
+    meta: { opensRecord: true },
+  };
   // An Archive button per row, left out until the Admin adds the
   // column from live edit's Columns list. It asks first; the archived row
-  // leaves the list (restore it from the event page or Settings › History).
+  // leaves the list (restore it from the event page or Company settings › History).
   const archiveColumn: ColumnDef<FlowEvent, unknown> = {
     id: "archive",
     header: "Archive",
@@ -174,33 +193,7 @@ export function EventTable({
       accessorFn: (event) => event.guestCount ?? "",
       meta: { field: { source: "events", key: "guestCount" }, edit: "number", canEdit: () => can("events.write"), onEdit: (row, value) => edit(row, { guestCount: value ? Number(value) : null }) },
     },
-    {
-      id: "status",
-      header: "Status",
-      accessorFn: (event) => eventStatusLabelFor(event),
-      // The status pill dropdown, for whoever may change it by hand
-      // (Admin or the event's salesperson, as on the event page). An event
-      // its lead canceled shows the pill only: the lead brings it back.
-      cell: ({ row }) => {
-        const event = row.original;
-        const canceledByLead = event.status === "canceled" && !event.internal && Boolean(event.leadId);
-        const control = actor && mayOverrideStatus(actor, event) && !canceledByLead
-          ? <StatusSelect label={`Status for ${event.title}`} value={event.status} includeEventStages
-            internal={Boolean(event.internal)}
-            options={statusOptionsFor(event)}
-            onChange={async (value) => {
-              const status = eventStatusSchema.parse(value);
-              // An internal event's Canceled asks to confirm first.
-              const reason = await askStatusReason(event, status);
-              if (reason === null) return;
-              setStatusError("");
-              try { await eventsApi.setStatus(event.id, { status, reason }); onSaved?.(); }
-              catch (cause) { setStatusError((cause as Error).message); }
-            }} />
-          : <StatusPill status={event.status} internal={Boolean(event.internal)} />;
-        return withBalanceDue(event, control);
-      },
-    },
+    statusColumn,
     archiveColumn,
   ];
   // Every salesperson, named by the response (the owners list
@@ -210,32 +203,11 @@ export function EventTable({
   const ownerName = (event: FlowEvent) => salespeopleText(salespeopleOf(event)) || "—";
   // Each salesperson's bubble opens their staff page.
   const ownerBubble = (event: FlowEvent) => <SalespeopleNames people={salespeopleOf(event)} oneLine empty="—" />;
-  // Events › Calendar's upcoming events: read-only (edits happen on
-  // the event page), Status as the calendar's plain status, then Date & Time,
-  // Event Type, the event, client, Address, guests and owner.
-  const calendarStatus = (event: FlowEvent) => calendarStatusGroup(event.status);
+  // Events › Overview's list: only Status is changed here (the rest on the
+  // event page). Then Date & Time, Event Type, the event, client, Address,
+  // guests and owner.
   const columns: ColumnDef<FlowEvent, unknown>[] = variant === "list" ? listColumns : [
-    {
-      id: "status",
-      header: "Status",
-      accessorFn: (event) => {
-        if (event.internal && isInternalStatus(event.status)) return internalStatusLabels[event.status];
-        const group = calendarStatus(event);
-        return group ? calendarStatusGroupLabels[group] : "";
-      },
-      cell: ({ row }) => {
-        const group = calendarStatus(row.original);
-        // An internal event reads Scheduled, Done or Canceled.
-        if (row.original.internal && isInternalStatus(row.original.status) && group)
-          return <span className={`status-pill status-pill--calendar-${group}`}>
-            <LabelT id="labels.internal-status" value={row.original.status}>{internalStatusLabels[row.original.status]}</LabelT>
-          </span>;
-        const pill = group ? <span className={`status-pill status-pill--calendar-${group}`}>
-          <LabelT id="labels.calendar-status" value={group}>{calendarStatusGroupLabels[group]}</LabelT>
-        </span> : null;
-        return withBalanceDue(row.original, pill);
-      },
-    },
+    statusColumn,
     {
       id: "when",
       header: "Date & Time",

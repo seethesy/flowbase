@@ -34,14 +34,14 @@ const labels: Record<UserAction, string> = {
   reactivate: "Reactivate",
 };
 
-// Settings › Staff: the Users page's two cards. Both read the same
+// Company settings › Staff: the Users page's two cards. Both read the same
 // "admin-users" list, so an invite shows in Staff access at once.
 const adminUsers = () => request(userSchema.array(), "/api/admin/users");
 const signInLinkSent = "They already have a sign-in. We sent them a sign-in link.";
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 // Sends the invite in an Email, Role and Mobile number form and says what went
-// out. Shared by Settings › Staff's card and the Staff directory's Invite staff
+// out. Shared by Company settings › Staff's card and the Staff directory's Invite staff
 async function sendInvite(form: HTMLFormElement): Promise<string> {
   return (await postInvite(form)).message;
 }
@@ -72,7 +72,7 @@ function RoleChoice() {
 }
 
 // Staffing › Staff directory's Invite staff: the same invite as
-// Settings › Staff, as an add form. Email, Role and Mobile number are
+// Company settings › Staff, as an add form. Email, Role and Mobile number are
 // required; a missing or invalid value shows its message under the field, and
 // counts in the banner and the footer, after the first Send invite, never the
 // browser's own pop-up.

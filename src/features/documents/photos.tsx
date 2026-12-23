@@ -362,8 +362,10 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
 // Each gallery's page layout; the Filters block stays for saved
 // layouts, empty since the Marketing filters moved to the content library.
 function GalleryBlocks({ area, gallery }: { area: GalleryArea; gallery: ReactNode }) {
-  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo filters" h={4}>{null}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
-  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo filters" h={4}>{null}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
+  // An empty fragment, not nothing: a block with nothing in it draws the empty card.
+  const noFilterCard = <></>;
+  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
+  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
 }
 
 export function KitchenPhotosPage() {

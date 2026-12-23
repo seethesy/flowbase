@@ -172,8 +172,6 @@
   --popover-shadow-soft: rgb(0 0 0 / 0.12);
   --primary-soft: rgba(50, 116, 89, 0.08);
   --primary-soft-strong: rgba(50, 116, 89, 0.12);
-  --proposal-card-drag-shadow: #223c2b20;
-  --proposal-card-shadow: #20332603;
   --ring: #2563eb;
   --row-selected-bg: #e3efe7;
   --row-selected-hover-bg: #d7e9dd;
@@ -245,7 +243,6 @@
   --check-hover-ring: #3274591f;
   --drop-refused: #b42318;
   --editor-accent-hover-bg: #eef3fd;
-  --editor-free-guide: #ec4899;
   --editor-guide: #3b6fb6;
   --editor-tree-selected: rgba(79, 70, 229, 0.1);
   --editor-wording-hover: rgba(79, 70, 229, 0.05);
@@ -331,13 +328,9 @@
   --doc-final-fg: #35459d;
   --document-type-photo-bg: #fcece0;
   --document-type-photo-fg: #93501f;
-  --drag-handle-fg: #8fa184;
   --drinks-backup-fg: #555;
-  --drop-active-bg: #dcead6;
-  --drop-active-border: #82a57b;
   --event-doc-disabled-bg: #eef0ee;
   --event-doc-disabled-border: #e2e5e2;
-  --file-list-icon: #6b8261;
   --guide-badge-bg: #ede9fe;
   --guide-badge-fg: #4338ca;
   --guide-highlight: #f59e0b;
@@ -356,8 +349,6 @@
   --item-placeholder-bg: #eaf0e4;
   --item-placeholder-border: #dde7d6;
   --item-placeholder-fg: #77926a;
-  --kanban-column-bg: #eef2eb;
-  --kanban-column-border: #e5ebe0;
   --kitchen-fact-label: #444;
   --kpi-bottom-alt-fg: #956b29;
   --kpi-bottom-border: #f0f2ed;
@@ -407,10 +398,6 @@
   --production-type-staff-fg: #6d28d9;
   --production-type-truck-bg: #e0ecff;
   --production-type-truck-fg: #1d4ed8;
-  --proposal-card-border: #e0e7dc;
-  --proposal-card-footer-border: #eef2e9;
-  --proposal-card-hover-border: #a8bda0;
-  --proposal-card-top-fg: #72816a;
   --proposal-file-focus: #3b5bdb;
   --proposal-file-unfinished-bg: #e7e7ea;
   --proposal-file-unfinished-fg: #55565c;
@@ -421,14 +408,12 @@
   --required-group-border: #d5e5da;
   --schedule-editing-bar-border: #f3d48b;
   --sku-text: #667663;
-  --stage-dot-bg: #aebbae;
   --stage-lost-bg: #cba5a1;
   --stage-negotiating-bg: #d7ac65;
   --stage-sent-bg: #89a9c6;
   --stock-warning-border: #f5e6b7;
   --tiny-chip-bg: #e4ebde;
   --tiny-chip-fg: #657e57;
-  --view-toggle-active-bg: #eaf1e6;
   --warning-triangle-border: #f2c94c;
   --warning-triangle-fg: #a15c07;
   --welcome-strip-fg: #62755d;
@@ -454,8 +439,6 @@
   --z-page-row-actions: 10;
   --z-page-selected: 20;
   --z-page-menu: 30;
-  --z-page-handle: 31;
-  --z-page-handle-guide: 32;
   /* A phone document editor's sticky section chips and bottom bar, over the
      page's own menus and under the sidebar's scrim: */
   --z-page-bar: 33;
@@ -489,7 +472,7 @@
   --z-toast: 100;
 }
 
-/* Dark mode: the person's Appearance in My settings sets
+/* Dark mode: the person's Appearance in Settings sets
    data-theme="dark" on <html> (public/theme.js before the first paint,
    src/app/appearance.ts after). Every colour token has its Dark value here;
    tokens not listed (paper, the colour picker's spectrum, the sidebar and
@@ -625,8 +608,6 @@
     --popover-shadow-soft: rgb(0 0 0 / 36%);
     --primary-soft: rgb(115 181 151 / 13%);
     --primary-soft-strong: rgb(115 181 151 / 19%);
-    --proposal-card-drag-shadow: rgb(0 0 0 / 38%);
-    --proposal-card-shadow: rgb(0 0 0 / 25%);
     --ring: #6b9bff;
     --row-selected-bg: #242d27;
     --row-selected-hover-bg: #233229;
@@ -709,13 +690,9 @@
     --doc-final-fg: #b0c2fd;
     --document-type-photo-bg: #31261d;
     --document-type-photo-fg: #f5aa7a;
-    --drag-handle-fg: #b2c5a7;
     --drinks-backup-fg: #c4c4c4;
-    --drop-active-bg: #263121;
-    --drop-active-border: #44643e;
     --event-doc-disabled-bg: #272927;
     --event-doc-disabled-border: #393b39;
-    --file-list-icon: #aec7a3;
     --guide-badge-bg: #2b2737;
     --guide-badge-fg: #b6c0fc;
     --guide-highlight-ring: rgb(236 162 65 / 40%);
@@ -731,8 +708,6 @@
     --item-placeholder-bg: #272b22;
     --item-placeholder-border: #363e30;
     --item-placeholder-fg: #abc89e;
-    --kanban-column-bg: #262924;
-    --kanban-column-border: #363b32;
     --kitchen-fact-label: #c4c4c4;
     --kpi-bottom-alt-fg: #e3b575;
     --kpi-bottom-border: #353632;
@@ -781,10 +756,6 @@
     --production-type-staff-fg: #c5b9fc;
     --production-type-truck-bg: #222b39;
     --production-type-truck-fg: #a8c4fd;
-    --proposal-card-border: #373d34;
-    --proposal-card-footer-border: #343730;
-    --proposal-card-hover-border: #42543b;
-    --proposal-card-top-fg: #b3c4ab;
     --proposal-file-focus: #a4bcfb;
     --proposal-file-unfinished-bg: #2c2c2e;
     --proposal-file-unfinished-fg: #c2c4cb;
@@ -797,7 +768,6 @@
     --stock-warning-border: #45390b;
     --tiny-chip-bg: #282e24;
     --tiny-chip-fg: #acc89e;
-    --view-toggle-active-bg: #262b23;
     --warning-triangle-border: #52420f;
     --warning-triangle-fg: #f6ab67;
     --welcome-strip-fg: #b0c5ab;

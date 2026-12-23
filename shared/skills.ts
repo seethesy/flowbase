@@ -3,7 +3,7 @@ import { id, text } from "./schema-primitives";
 
 // Staff skills: what someone can do (bartending, forklift, food
 // handler…), apart from Positions, which are what someone is booked as. Skills
-// sit in categories; Admins manage both on Settings › Lists › Skills and add
+// sit in categories; Admins manage both on Company settings › Lists › Skills and add
 // skills to anyone (staff.skills.write). Archived skills stay on the people who
 // have them, greyed, and can't be added to more people.
 

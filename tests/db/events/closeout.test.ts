@@ -87,7 +87,7 @@ afterAll(async () => {
   await client.end();
 });
 
-// A gala in Preparation (closeout is offered in Preparation and Finished) with 100 plates and 10 napkin packs pulled, and a stocked
+// A Confirmed gala (closeout is offered in Confirmed and Finished) with 100 plates and 10 napkin packs pulled, and a stocked
 // Warehouse and Pantry.
 async function setup(status: "preparation" | "finished" | "pending" = "preparation") {
   const { id: clientId } = await sam.send<Client>(

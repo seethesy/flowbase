@@ -103,14 +103,17 @@ export const namedBlock = (page: Page, pageKey: string, name: string) =>
 export const selectBlock = (page: Page, pageKey: string, name: string) => select(page, namedBlock(page, pageKey, name), name);
 // The page's own grid's guides, controls and dividers.
 export const dividers = (grid: Locator) => grid.locator(".layout-divider");
-// Gives the block's row a second column from the Grid panel (the block is then
-// half width) and moves the block into it with the keyboard.
+// Gives the block's row a second column from the row's own bar (the block is
+// then half width) and moves the block into it with the keyboard. The Grid
+// panel would show the block's own grid, if it has one.
 export async function halfWidthAndMove(page: Page, pageKey: string, name: string) {
   const item = namedBlock(page, pageKey, name);
   const label = (await item.getAttribute("aria-label")) ?? "";
   const rowNumber = Number(/, row (\d+)/.exec(label)?.[1] ?? "1");
   await pressFrame(item);
-  await (await gridRow(page, rowNumber)).getByRole("button", { name: `Add a column to row ${rowNumber}`, exact: true }).click();
+  const bar = editGrid(page, pageKey).locator(`> .grid-row[data-row="${rowNumber - 1}"] > .layout-line-guides`).getByRole("toolbar", { name: `Row ${rowNumber} actions`, exact: true });
+  await bar.getByRole("button", { name: "Add Column" }).hover();
+  await bar.getByRole("menuitem", { name: "Right" }).click();
   await expect(editGrid(page, pageKey).getByRole("button", { name: `Empty cell, row ${rowNumber}, column 2`, exact: true })).toBeVisible();
   await item.focus();
   // Space picks an organizer up (Enter steps inside it).
@@ -127,6 +130,16 @@ export const openGridPanel = (page: Page) => openPanel(page, "Grid");
 export async function gridRow(page: Page, n: number | string) {
   const panel = await openGridPanel(page);
   await panel.getByRole("button", { name: `Row ${n} in the map`, exact: true }).click();
+  return panel;
+}
+
+// Adds a column to row n from the Grid tab's row actions: beside its picked
+// cell, else at the row's start or end.
+export async function addColumn(page: Page, n: number | string, side: "Left" | "Right" = "Right") {
+  const panel = await gridRow(page, n);
+  const actions = panel.getByRole("group", { name: `Row ${n} quick actions`, exact: true });
+  await actions.getByRole("button", { name: "Add Column" }).hover();
+  await actions.getByRole("menuitem", { name: side }).click();
   return panel;
 }
 

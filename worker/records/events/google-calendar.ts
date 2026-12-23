@@ -164,7 +164,7 @@ async function spendState(db: Db, nonce: string, expiresAt: Date): Promise<boole
 
 // The OAuth callback: exchange the code, store the refresh token encrypted,
 // create the "Flowbase events" calendar and queue the first sync. Answers the
-// app path to send the browser back to: My settings, with the outcome.
+// app path to send the browser back to: Settings, with the outcome.
 export async function completeConnect(
   db: Db,
   env: Bindings | undefined,

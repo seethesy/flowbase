@@ -9,7 +9,7 @@ import { addLocalDays } from "./time";
 // and the others are short. The rules are pure; the Worker reads stock, events
 // and orders and stores the result (worker/records/inventory/allocations.ts).
 
-// Events whose requirements become allocations: the booked ones (Preparation
+// Events whose requirements become allocations: the booked ones (Confirmed
 // and Finished), until their closeout records what was used and what came back
 // (holdsStock in worker/records/events/closeout-state.ts). A Pending event isn't
 // booked yet, and a Canceled one no longer needs stock set aside.
@@ -276,7 +276,7 @@ export const requirementSchema = z.object({
   source: z.string(),
   // What the event needs now (per guest × guests for the per_guest basis).
   required: z.number(),
-  // From the last recompute; null until the event is in Preparation and the job has run.
+  // From the last recompute; null until the event is Confirmed and the job has run.
   allocated: z.number().nullable(),
   shortage: z.number().nullable(),
   projectedStock: z.number().nullable(),

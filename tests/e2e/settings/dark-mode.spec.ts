@@ -10,13 +10,13 @@ import { builtin, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Dark mode (My settings › Appearance) on the real Worker and database.
+// Dark mode (Settings › Appearance) on the real Worker and database.
 
 const appearanceCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Appearance" }) });
 const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 
 async function choose(page: Page, name: "Light" | "Dark" | "Match my device") {
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/appearance") && response.request().method() === "PUT" && response.ok());
   await appearanceCard(page).getByRole("radio", { name }).click();
   await saved;
@@ -28,7 +28,7 @@ const style = (locator: Locator, property: "color" | "backgroundColor") =>
   locator.evaluate((element, name) => getComputedStyle(element)[name], property).then(toHex);
 
 test("a new person starts in Light; Dark switches at once and follows them to another browser", async ({ page, browser }) => {
-  await page.goto("/#/settings?view=notifications");
+  await page.goto("/#/settings");
   const card = appearanceCard(page);
   await expect(card.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
   expect(await theme(page)).toBeNull();
@@ -158,7 +158,7 @@ test("text on Dashboard, Leads and an event page meets AA contrast in Dark", asy
   }
 });
 
-test("My settings fits at 1280×800 in Dark with the editor open", async ({ page }) => {
+test("Settings fits at 1280×800 in Dark with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await choose(page, "Dark");
   await startEditing(page);

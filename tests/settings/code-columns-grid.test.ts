@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codeColumnsGrid, codeRow, gridProblems, SHARE_TOTAL } from "../../shared/page-grid";
 
-// The Settings › Records tab's code default, in two columns.
+// The Company settings › Records tab's code default, in two columns.
 const builtins = [
   { id: "lists", h: 20 },
   { id: "ratio-defaults", h: 10 },

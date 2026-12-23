@@ -258,7 +258,7 @@ function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, ava
           ))}
         </ul>
         <div className="sheet-role-actions">
-          <Dropdown searchable variant="filter" aria-label={addRole} value="" placeholder={<><Plus size={16} aria-hidden="true" />{addRole}</>}
+          <Dropdown searchable variant="button" aria-label={addRole} value="" placeholder={<><Plus size={16} aria-hidden="true" />{addRole}</>}
             onValueChange={(position) => position && onChange(() => scheduleApi.addRole(event.id, position))}
             options={positions.map((option) => ({ ...option, text: option.label }))} />
           <span className="sheet-filled">
