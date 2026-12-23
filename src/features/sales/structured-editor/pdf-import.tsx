@@ -6,7 +6,8 @@ import { Plural, T } from "../../../app/copy";
 import { Button } from "../../../components/shared";
 import { proposalsApi } from "../../../services/proposals";
 import { fetchFile } from "../../documents/export/download";
-import { inSteps, readProposalPdfLines } from "../proposal-pdf";
+import { inSteps } from "../../documents/export/steps";
+import { readProposalPdfLines } from "../proposal-pdf";
 import { ProposalPdfView, useProposalPdf } from "../proposal-pdf-view";
 import { proposalFromPdf, type PdfConversion } from "./proposal-from-pdf";
 import "../proposal-page.css";
@@ -84,12 +85,12 @@ export function PdfTotalNotice({ pdfCents, cents, editable, onDismiss }: { pdfCe
   );
 }
 
-export function PdfBeside({ eventTitle, version }: { eventTitle: string; version: ProposalVersion }) {
-  const { pdf, error, loading } = useProposalPdf(eventTitle, version);
+export function PdfBeside({ version }: { version: ProposalVersion }) {
+  const pdf = useProposalPdf(version);
   return (
     <aside className="pdf-import-original" aria-label="Original PDF">
       <h3><T id="structured-editor.pdf.original">Original PDF</T></h3>
-      <ProposalPdfView label="Original PDF pages" pdf={pdf} error={error} loading={loading} />
+      <ProposalPdfView label="Original PDF pages" pdf={pdf} />
     </aside>
   );
 }

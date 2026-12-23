@@ -11,9 +11,9 @@
 .structured-editor-body.has-pdf .doc-table { display: block; overflow-x: auto; }
 .pdf-import-original { position: sticky; top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .pdf-import-original h3 { margin: 0; font-size: 0.875rem; }
-.pdf-import-original .proposal-pdf-pages { max-height: calc(100vh - 160px); }
+.pdf-import-original .proposal-pdf-pages { height: max(320px, calc(100vh - 160px)); }
 @media (max-width: 900px) {
   .structured-editor-body.has-pdf { grid-template-columns: minmax(0, 1fr); }
   .pdf-import-original { position: static; }
-  .pdf-import-original .proposal-pdf-pages { max-height: 60vh; }
+  .pdf-import-original .proposal-pdf-pages { height: max(320px, 60vh); }
 }

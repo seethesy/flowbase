@@ -1,15 +1,19 @@
-/* A proposal's PDF pages. */
-.proposal-pdf { display: grid; gap: 8px; height: 100%; min-height: 0; }
+/* A document's PDF pages. The box is as high before they come as after, so nothing
+   under it moves. */
+.proposal-pdf { position: relative; }
 .proposal-pdf-pages {
   display: grid;
+  align-content: start;
   gap: 12px;
   width: 100%;
-  max-height: calc(100vh - 220px);
-  min-height: 320px;
+  height: max(320px, calc(100vh - 220px));
   overflow-y: auto;
   overflow-x: hidden;
   background: var(--pdf-backdrop);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+/* What stands in the box while no page does: the loading indicator, or why there
+   are none. */
+.proposal-pdf-instead { position: absolute; inset: 1px 1px auto; padding: 24px 16px; border-radius: 7px 7px 0 0; background: var(--paper); color: var(--text); }
 .proposal-pdf-page { display: block; max-width: 100%; background: var(--paper); box-shadow: 0 1px 3px var(--pdf-page-shadow); }

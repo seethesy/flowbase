@@ -64,7 +64,7 @@ export function ProposalPage() {
   const [seen, setSeen] = useState(false);
   const show = useCallback(() => setSeen(true), []);
   const [pages, setPages] = useState(0);
-  const pdf = useProposalPdf(eventTitle, seen ? currentVersion : undefined);
+  const pdf = useProposalPdf(seen ? currentVersion : undefined);
   // The event's BEO, for whoever may see BEOs.
   const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && can("beos.read") });
   const [error, setError] = useState("");
@@ -175,7 +175,7 @@ export function ProposalPage() {
         <Block id="document" name="Document" h={30}>
           {currentVersion ? (
             <DocumentCard edit={edit} file={{ url: pdf.pdf?.url ?? null, ready: pdf.ready }} pages={pages} onSeen={show}>
-              <ProposalPdfView pdf={pdf.pdf} error={pdf.error} loading={pdf.loading} onPages={setPages} />
+              <ProposalPdfView pdf={pdf} onPages={setPages} />
             </DocumentCard>
           ) : (
             <DocumentCard file={null} pages={0}>
