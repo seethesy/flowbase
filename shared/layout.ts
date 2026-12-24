@@ -426,13 +426,20 @@ export const cardSourceSchema = z.discriminatedUnion("type", [
 ]);
 export type CardSource = z.infer<typeof cardSourceSchema>;
 // Whether people can collapse a card, and how it starts. `stamp`
-// changes whenever the Admin changes `start`, so everyone's remembered fold
-// for the card is reset once. Absent: the code decides.
+// changes whenever the Admin changes the setting, so everyone's remembered
+// fold for the card is reset once. Absent: the card can collapse.
 export const foldStarts = ["open", "collapsed"] as const;
 export const foldSchema = z
   .object({ allowed: z.boolean(), start: z.enum(foldStarts), stamp: z.string().max(40).optional() })
   .strict();
 export type CardFoldConfig = z.infer<typeof foldSchema>;
+// Whether a card on a page's grid can be collapsed: the Admin's saved
+// setting for its block, else it can.
+export const cardCanFold = (_pageKey: string | undefined, fold: CardFoldConfig | null | undefined) => (fold ? fold.allowed : true);
+// Whether a page offers Collapse / Expand: the Admin's saved switch
+// (`pageHeader.foldAll`), else the page's default, which is on unless its
+// code turns it off (`code`).
+export const pageFoldAllShown = (_pageKey: string | undefined, saved: boolean | undefined, code = true) => saved ?? code;
 // Options every block has: its look and "Hide on phone". "Fit
 // content" (`fit`) is read from version 1 documents only and dropped on
 // conversion: rows keep their shares.
@@ -560,6 +567,9 @@ function schemasFor<G extends z.ZodType>(grid: G) {
       subheadingShown: z.boolean().optional(),
       // Unset, the page name shows only when it differs from the title.
       pageNameShown: z.boolean().optional(),
+      // "Show collapse all": whether the page offers Collapse / Expand.
+      // Unset, the page's default (`pageFoldAllShown`).
+      foldAll: z.boolean().optional(),
       order: z.array(layoutKeySchema).max(100).optional(),
       buttons: z.record(layoutKeySchema, z.object({
         side: z.enum(["left", "right"]).optional(),

@@ -5835,6 +5835,13 @@ html:has(body.workspace-dock) {
   margin: 0 0 0 22px;
   font-size: 11px;
 }
+/* A card's Can collapse box, its Starts choice and their note: one group
+   in the Layout tab, spaced like the tab's other lines. */
+.layout-fold-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 /* The Grid tab's one-line explanations of Merge down and Split a cell. */
 .editor-grid-hint {
   margin: 0;

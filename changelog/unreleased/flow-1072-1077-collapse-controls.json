@@ -1,0 +1,3 @@
+[
+  { "kind": "New", "text": "When editing a page, its header has a Show collapse all switch that shows or hides the page's Collapse and Expand button, and each card has a Can collapse switch.", "area": "Settings", "keys": ["FLOW-1072"] }
+]

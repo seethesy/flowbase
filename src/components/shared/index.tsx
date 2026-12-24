@@ -86,7 +86,7 @@ import { CardTitleContext } from "../../app/live-edit/card-title-context";
 import { TableCardHead, TableSearchContext, TableTitled } from "../../app/live-edit/table-title";
 import { foldText, TABLE_SEARCH_DELAY_MS, TABLE_SEARCH_MIN_ROWS, textMatches, valueText } from "./table-search";
 export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
-import { layoutTables, tableConfigOf } from "../../../shared/layout";
+import { cardCanFold, layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
 import { LayoutFilterBar, setPickedFor, useFiltersOff, useTableFilterValues } from "../table-filters";
 import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
@@ -1586,10 +1586,10 @@ type CardFolding = { collapsible: boolean; folded: boolean; keepSpace: boolean; 
 
 // A card's folding: the arrow, its remembered state, Expand all /
 // Collapse all and the page grid's folded rows.
-// Every organizer on a page grid folds; the outermost card in a
-// block (it gets the block's fold reporter) always has the arrow, and the
-// Admin's setting on the block only says how it starts, until the
-// person folds or unfolds it. Off the grid the screen decides, as before.
+// On a page grid the outermost card in a block (it gets the block's fold
+// reporter) has the arrow unless the Admin's setting on the block says it
+// can't collapse (`cardCanFold`). The setting also says how it starts, until the
+// person folds or unfolds it. Off the grid the screen decides.
 // `own`: the block's own fold (OrganizerFold), which folds only while no card
 // inside has claimed the block.
 export function useCardFolding({
@@ -1609,11 +1609,12 @@ export function useCardFolding({
   const config = useContext(BlockFoldConfigContext);
   const reportFold = useContext(BlockFoldContext);
   const inBlock = reportFold !== null;
-  const collapsible = own ?? (inBlock || (config ? config.allowed : (collapsibleProp ?? group !== null)));
-  const defaultOpen = config ? config.start === "open" : (defaultOpenProp ?? group?.defaultOpen ?? true);
   const { actor } = usePermissions();
   const pageLayout = usePageLayoutContext();
   const pageKey = pageLayout?.pageKey ?? "page";
+  const onGrid = cardCanFold(pageLayout?.pageKey, config);
+  const collapsible = own !== undefined ? own && onGrid : inBlock ? onGrid : config ? config.allowed : (collapsibleProp ?? group !== null);
+  const defaultOpen = config ? config.start === "open" : (defaultOpenProp ?? group?.defaultOpen ?? true);
   // Live edit keeps the authored sizes whatever is folded: rows
   // grow to their content, so a folded card there keeps its body's
   // space, unseen, instead of collapsing.

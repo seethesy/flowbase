@@ -97,8 +97,9 @@ export function FoldAllProvider({ children }: { children: ReactNode }) {
   return <FoldAllContext.Provider value={{ cards, register, hosts, host, off: offBy.length > 0, turnOff }}>{children}</FoldAllContext.Provider>;
 }
 
-// A page that shows no fold-all control (the Marketing pages): its
-// cards keep their own fold arrows, but no Collapse / Expand is offered.
+// A page that shows no fold-all control (the Marketing pages, or one whose
+// "Show collapse all" an Admin turned off): its cards keep their own fold
+// arrows, but no Collapse / Expand is offered.
 export function NoFoldAll() {
   const turnOff = useContext(FoldAllContext)?.turnOff;
   const id = useId();

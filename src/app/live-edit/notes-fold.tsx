@@ -3,8 +3,9 @@ import { BlockFoldClaimContext } from "../../components/shared/card-fold";
 import { useCardFolding } from "../../components/shared";
 import { Plural } from "../copy";
 
-// Every organizer on a page grid
-// folds. A block whose content has a card that folds (a Section, a custom
+// An organizer on a page grid folds unless its saved setting says it can't
+// collapse.
+// A block whose content has a card that folds (a Section, a custom
 // organizer) lets that card fold it: the card claims the block. A block with
 // nothing that folds (a table under its filter row, a Note's doc, a row of
 // tiles) folds here instead: the fold arrow at the top right ("Fold <title>")
@@ -21,16 +22,17 @@ export function OrganizerFold({ label, foldKey, textSummary = false, children }:
   // by the time this one runs, before paint.
   const [settled, setSettled] = useState(false);
   useLayoutEffect(() => setSettled(true), []);
-  const own = settled && !claimed;
+  // An organizer is as tall in the editor as on the page, folded
+  // too, so it doesn't keep its folded body's space while editing.
+  const fold = { ...useCardFolding({ label, cardKey: foldKey, own: settled && !claimed }), keepSpace: false };
+  // Its own fold: no card inside took it, and the block may be collapsed.
+  const own = fold.collapsible;
   // Once wrapped, it stays wrapped, so a card that claims the block later
   // doesn't remount everything in it; only the head goes.
   const [wrapped, setWrapped] = useState(false);
   useLayoutEffect(() => {
     if (own) setWrapped(true);
   }, [own]);
-  // An organizer is as tall in the editor as on the page, folded
-  // too, so it doesn't keep its folded body's space while editing.
-  const fold = { ...useCardFolding({ label, cardKey: foldKey, own }), keepSpace: false };
   const body = useRef<HTMLDivElement>(null);
   const summary = useFoldSummary(body, own && fold.folded, textSummary);
   const content = <BlockFoldClaimContext.Provider value={claim}>{children}</BlockFoldClaimContext.Provider>;

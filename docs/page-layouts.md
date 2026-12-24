@@ -272,8 +272,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   that holds nothing at all takes no space either (`emptyRows` in
   `shared/page-grid.ts`); only edit mode draws it. "Hide on phone"
   (`hidePhone`) drops an element below 900 px and leaves its cell empty.
-- **Every organizer folds**: on a page grid a block's outermost
-  card (a `Section`, a custom organizer) always has the fold arrow; a block
+- **Organizers fold**: on a page grid a block's outermost
+  card (a `Section`, a custom organizer) has the fold arrow; a block
   with no card that folds (a table under its filter row, a Note)
   folds as a whole (`OrganizerFold`, `notes-fold.tsx`): open, its arrow
   sits in the top right corner over the first row, which keeps room for it;
@@ -282,7 +282,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (`textSummary`). Any other card shows its title alone. A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
-  starts. Off the page grid the screen decides. A block the code marks
+  starts. A block whose saved **Can collapse** is off has no arrow and always
+  shows open (`cardCanFold` in `shared/layout.ts`). Off the page grid the screen decides. A block the code marks
   `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
   on a card in it. Nor does At a glance, whatever its saved fold says.
 - **Empty cards**: a built-in block whose code has nothing to put in it now
@@ -291,9 +292,15 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   left draws the empty look under its title, so an empty card stays put
   open, folded and after a reload.
 - **Collapse / Expand**: the fold-all control shows while a card on the page
-  folds, at the right end of the page's top row. A page whose `PageHeader`
-  has `foldAll={false}` offers none (`NoFoldAll` in `card-fold.tsx`); its cards
-  keep their own arrows.
+  can fold, at the right end of the page's top row. The header's **Show
+  collapse all** switch (Header inspector › Content, saved as
+  `pageHeader.foldAll` with the page's layout, so it applies to everyone and
+  is undone and redone like any layout edit) turns it off or on for a page.
+  Never changed, the page's default applies (`pageFoldAllShown`): on, except
+  on a page whose `PageHeader` has `foldAll={false}` (the Marketing pages). Off, the page offers none (`NoFoldAll` in
+  `card-fold.tsx`) and its cards keep their own arrows. While no card on the
+  page can fold the control is hidden whatever the switch says, and the
+  switch carries a note saying so.
 - **Folded cards**: a block whose foldable cards are all
   folded is header height (`data-folded`). A row whose present blocks are all
   folded drops its minimum. A block moves up into space freed by folded cards
@@ -340,7 +347,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   presets and saved looks don't reach it), and its line is as tall as its
   tiles, so the space under it is the grid's gap. In the editor its name shows
   on its selection outline; it moves and hides like any block and has no Style
-  tab or Starts setting. It is a row of tiles (section
+  tab and no Can collapse or Starts setting. It is a row of tiles (section
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
@@ -742,7 +749,8 @@ Applies to page blocks and to boxes in cards.
 The fixed page header sits above the grid, with an 84 px
 minimum band, a page name, title, optional subheading, and page buttons. It cannot
 be moved, deleted, or styled per page. Selecting it opens the Header inspector:
-Content edits wording and enables the subheading (off by default), Layout orders
+Content edits wording, enables the subheading (off by default) and holds **Show
+collapse all** (the page's Collapse / Expand, above), Layout orders
 buttons and chooses Left/Right and Primary/Outline/Ghost, and Visibility hides the
 whole header. Left buttons follow the title by 24 px; buttons have 8 px gaps and
 wrap below the title on narrow screens. A hidden header occupies no space in view
@@ -1004,7 +1012,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Note's title and edit roles; a button's link; a table's Header, Columns,
   Filters and Rows), **Layout** (width and row height, Fill the whole
   space, Show on phones, Locked, spacing, an organizer's inner grid, and
-  Starts: Open / Collapsed), **Style** (above) and
+  Can collapse with Starts: Open / Collapsed), **Style** (above) and
   **Visibility** (roles, "Not a security setting", Show only when…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
 - **Select several**: Shift-click adds or removes a block on the same
@@ -1019,9 +1027,12 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   cells), on the page and in the Grid tab's map alike. A drag that starts on a
   card, or on its Move handle, moves the card. Esc clears.
 - **Card folding**: `fold: { allowed, start, stamp? }` on
-  a block sets how it starts (`allowed` is always saved true and no longer
-  stops a card folding); a person's remembered choice counts only while its
-  stamp matches, so a changed Starts shows once to everyone.
+  a block says whether people can collapse it (**Can collapse**, `allowed`)
+  and how it starts (**Starts**, shown while it can collapse). A block with
+  no `fold` folds. Every
+  change gets a new `stamp`; a person's remembered choice counts only while
+  its stamp matches, so a changed setting shows once to everyone. **Use the
+  page's setting** removes the saved `fold`.
 
 ### The canvas and the Grid panel
 
