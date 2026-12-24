@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it } from "vitest";
 import { TestAuth } from "../auth-provider";
 import { FoldableSections, Section } from "../../src/components/shared";
-import { BlockFoldConfigContext, BlockFoldContext, FoldAllButton, FoldAllProvider, NoFoldAll, readFolded } from "../../src/components/shared/card-fold";
+import { BlockFoldConfigContext, BlockFoldContext, FoldAllButton, FoldAllProvider, HostPageFoldsContext, NoFoldAll, readFolded } from "../../src/components/shared/card-fold";
 import { PageLayoutProvider, type PageLayout } from "../../src/app/live-edit/layout-context";
 import { FoldSettings } from "../../src/app/live-edit/inspector-tabs";
 import { emptyLayout, type CardFoldConfig } from "../../shared/layout";
@@ -52,6 +52,19 @@ it("on a single-row page a card the Admin allowed to collapse folds, and starts 
   mount(onPage("leads.inbox", onGrid({ allowed: true, start: "collapsed", stamp: "s1" }, <Section title="Reminders"><p>Call back</p></Section>)));
   expect(screen.getByRole("button", { name: "Unfold Reminders" })).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByText("Call back")).not.toBeVisible();
+});
+
+it("a single-row page's card drawn on another page folds there, unless it was saved as can't collapse", () => {
+  const elsewhere = (fold: CardFoldConfig | null) => (
+    <HostPageFoldsContext.Provider value={true}>
+      {onPage("leads.inbox", onGrid(fold, <Section title="Reminders"><p>Call back</p></Section>))}
+    </HostPageFoldsContext.Provider>
+  );
+  const open = mount(elsewhere(null));
+  expect(screen.getByRole("button", { name: "Fold Reminders" })).toHaveAttribute("aria-expanded", "true");
+  open.unmount();
+  mount(elsewhere({ allowed: false, start: "open", stamp: "s1" }));
+  expect(screen.queryByRole("button", { name: /fold reminders/i })).not.toBeInTheDocument();
 });
 
 it("on any other page a card with no saved setting folds", () => {

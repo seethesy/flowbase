@@ -160,6 +160,11 @@ export const SectionFoldContext = createContext<{ defaultOpen: boolean } | null>
 // don't; a nested page grid's blocks give their own. Null: the code decides.
 export const BlockFoldConfigContext = createContext<CardFoldConfig | null>(null);
 
+// True around a card drawn on another page (a dashboard's card from another
+// page): the page it sits on decides whether its cards fold, not the page it
+// comes from, so a single-row page's card still folds there.
+export const HostPageFoldsContext = createContext(false);
+
 // A block that can fold its own content when nothing inside does
 // (a Notes block) offers this; a card that takes the block's fold setting
 // claims it, so the block adds no second fold arrow.

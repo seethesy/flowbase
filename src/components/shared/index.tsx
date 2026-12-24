@@ -96,7 +96,7 @@ import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
 export { usePhone, PHONE_QUERY } from "./use-phone";
 import type { SourceKey } from "../../../shared/fields/types";
-import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, SectionFoldContext, useCardFold } from "./card-fold";
+import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { CellBody, InfoTip, TableScroll } from "./table-scroll";
@@ -1595,7 +1595,8 @@ type CardFolding = { collapsible: boolean; folded: boolean; keepSpace: boolean; 
 // reporter) has the arrow when the Admin's setting on the block allows it,
 // or, with no setting, when the page's cards fold (`cardCanFold`: every page
 // but a single-row one). The setting also says how it starts, until the
-// person folds or unfolds it. Off the grid the screen decides.
+// person folds or unfolds it. A card drawn on another page (a dashboard's)
+// folds as that page's cards do. Off the grid the screen decides.
 // `own`: the block's own fold (OrganizerFold), which folds only while no card
 // inside has claimed the block.
 export function useCardFolding({
@@ -1618,7 +1619,8 @@ export function useCardFolding({
   const { actor } = usePermissions();
   const pageLayout = usePageLayoutContext();
   const pageKey = pageLayout?.pageKey ?? "page";
-  const onGrid = cardCanFold(pageLayout?.pageKey, config);
+  const onHostPage = useContext(HostPageFoldsContext);
+  const onGrid = cardCanFold(onHostPage ? undefined : pageLayout?.pageKey, config);
   const collapsible = own !== undefined ? own && onGrid : inBlock ? onGrid : config ? config.allowed : (collapsibleProp ?? group !== null);
   const defaultOpen = config ? config.start === "open" : (defaultOpenProp ?? group?.defaultOpen ?? true);
   // Live edit keeps the authored sizes whatever is folded: rows

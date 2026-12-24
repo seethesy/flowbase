@@ -314,8 +314,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (`singleRowPages` in `shared/layout.ts`; a new single-row page adds its key
   there). An Admin turns either back on in live editing: the header's **Show
   collapse all** and a card's **Can collapse**. A card someone had left
-  collapsed on such a page shows open. The staffing sheet's own Collapse all
-  and Expand all, which fold its rows, are not part of this.
+  collapsed on such a page shows open. A card of such a page pinned to a
+  dashboard folds there like the dashboard's other cards. The staffing sheet's
+  own Collapse all and Expand all, which fold its rows, are not part of this.
 - **Content height**: a block the code marks `<Block fit>` (Marketing › Content's
   albums) ends right after its content: like At a glance and a folded card, its
   line ignores the height set for its row, in view and while editing.
