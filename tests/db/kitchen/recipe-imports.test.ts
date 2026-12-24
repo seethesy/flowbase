@@ -171,7 +171,7 @@ describe("Recipes importer", () => {
     expect(sides.map((recipe) => recipe.name)).toContain("Sample Baked Ziti");
     const pasta = await admin<Recipe[]>("GET", "/api/recipes?subcategory=Pasta");
     expect(pasta.map((recipe) => recipe.name)).toContain("Sample Baked Ziti");
-    expect((await recipeNamed("Example Penne (Sides)")).allergens).toEqual(["Tree Nuts", "Milk"]);
+    expect((await recipeNamed("Example Penne (Sides)")).allergens).toEqual(["Tree nuts", "Milk"]);
     expect((await recipeNamed("Invented Garden Salad")).allergens).toEqual([]);
     // New ingredients are made once, used by every dish that has them.
     const made = await db.select({ name: kitchenIngredients.name }).from(kitchenIngredients).where(eq(kitchenIngredients.name, "ziti"));

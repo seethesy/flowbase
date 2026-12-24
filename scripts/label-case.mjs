@@ -98,7 +98,8 @@ const SENTENCE_CALLS = set(rules.sentenceCalls);
 const PASS_CALLS = set(rules.passCalls);
 const LABEL_NAMES = new RegExp(`(${rules.labelNames.join("|")})$`, "i");
 const SENTENCE_NAMES = new RegExp(`(${rules.sentenceNames.join("|")})$`, "i");
-const SENTENCES = set(config.sentences);
+// Texts that keep their wording: the listed sentences, and the values a settings list starts with (they are data, written as the database holds them).
+const SENTENCES = set([...(config.sentences ?? []), ...(config.data ?? [])]);
 
 // "badge" matches the class badge; "*-heading" and "card-chip*" match by end and start.
 const classRule = (className, list) =>

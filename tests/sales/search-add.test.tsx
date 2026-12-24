@@ -29,7 +29,7 @@ describe("SearchAdd", () => {
     fireEvent.focus(search);
     fireEvent.change(search, { target: { value: "Hot Cocoa Bar" } });
     act(() => { vi.advanceTimersByTime(500); });
-    expect(screen.getByRole("option", { name: /Create a custom item "Hot Cocoa Bar"/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Create a Custom Item "Hot Cocoa Bar"/ })).toBeTruthy();
   });
 
   it("leaving the box still closes the list", () => {

@@ -55,7 +55,7 @@ describe("splitting the ingredients list", () => {
 describe("allergens", () => {
   it("maps Dairy to Milk and Gluten to Wheat, the rest by name, None to nothing", () => {
     expect(mapAllergens("Dairy, Gluten, Egg, Tree Nuts, Peanuts, Shellfish, Fish, Soy, Sesame").tags)
-      .toEqual(["Milk", "Wheat", "Eggs", "Tree Nuts", "Peanuts", "Shellfish", "Fish", "Soy", "Sesame"]);
+      .toEqual(["Milk", "Wheat", "Eggs", "Tree nuts", "Peanuts", "Shellfish", "Fish", "Soy", "Sesame"]);
     expect(mapAllergens("None (top 9)")).toEqual({ tags: [], notes: [], unmapped: [] });
   });
 

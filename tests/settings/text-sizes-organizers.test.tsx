@@ -156,7 +156,7 @@ describe("where a clicked Add tile goes", () => {
     expect(into.refusal({ kind: "fields" })).toMatch(/can't go inside another organizer/);
   });
   it("names the page", () => {
-    expect(pageLabel("Event")).toBe("Event Page");
+    expect(pageLabel("Event")).toBe("Event page");
     expect(pageLabel("This page")).toBe("This page");
   });
 });

@@ -119,20 +119,20 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   const tagsBlock = block(page, "tags");
   await tagsBlock
     .getByRole("group", { name: "Allergens" })
-    .getByLabel("Tree Nuts", { exact: true })
+    .getByLabel("Tree nuts", { exact: true })
     .check();
   const dietary = tagsBlock.getByRole("group", { name: "Dietary Tags" });
   await expect(dietary.getByText("No ingredient contains meat.")).toBeVisible();
   await dietary.getByLabel("Gluten-free", { exact: true }).check();
   await saveRecord(page, "recipes.detail");
-  await expect(tags).toContainText("Milk, Tree Nuts");
+  await expect(tags).toContainText("Milk, Tree nuts");
   await expect(tags).toContainText("Gluten-free");
 
   // A recipe saves without a yield.
   await editRecord(page, "recipes.detail");
   await block(page, "dish").getByLabel(/^Yield/).fill("");
   await saveRecord(page, "recipes.detail");
-  await expect(tags).toContainText("Milk, Tree Nuts");
+  await expect(tags).toContainText("Milk, Tree nuts");
   await expect(page.getByRole("row", { name: /^Per Serving Needs a yield/ })).toBeVisible();
 
   // No yield, no quantities.

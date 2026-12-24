@@ -150,6 +150,15 @@ describe("live edit mode", () => {
     expect(screen.queryByRole("button", { name: "Edit Page" })).toBeNull();
   });
 
+  it("shows a label the Admin retyped exactly as typed, whatever its case", async () => {
+    mount({ canEdit: false, overrides: { "test.screen.title": "incoming leads", "test.screen.save-lead": "save this lead NOW" } });
+    expect(await screen.findByRole("heading", { name: "incoming leads" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "save this lead NOW" })).toBeInTheDocument();
+    // The key finds the wording, not its built-in words.
+    expect(screen.queryByRole("heading", { name: "Inbox" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Save lead$/i })).toBeNull();
+  });
+
   it("edits text inside a button or link without firing it", async () => {
     const { onAction, router } = mount();
     startEditing();

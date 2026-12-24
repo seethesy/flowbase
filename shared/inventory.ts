@@ -153,7 +153,7 @@ export const allergenLabels: Record<Allergen, string> = {
   eggs: "Eggs",
   fish: "Fish",
   shellfish: "Shellfish",
-  tree_nuts: "Tree Nuts",
+  tree_nuts: "Tree nuts",
   peanuts: "Peanuts",
   wheat: "Wheat",
   soy: "Soy",

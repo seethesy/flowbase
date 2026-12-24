@@ -386,7 +386,7 @@ describe("recipe lists from settings", () => {
       "Appetizers", "Mains", "Sides", "Desserts", "Drinks", "Additional items",
     ]);
     expect(lists.allergen.map((value) => value.label)).toEqual([
-      "Milk", "Eggs", "Fish", "Shellfish", "Tree Nuts", "Peanuts", "Wheat", "Soy", "Sesame",
+      "Milk", "Eggs", "Fish", "Shellfish", "Tree nuts", "Peanuts", "Wheat", "Soy", "Sesame",
     ]);
     expect(lists.dietary_tag.map((value) => value.label)).toEqual([
       "Vegan", "Vegetarian", "Gluten-free", "Dairy-free",
@@ -474,7 +474,7 @@ describe("recipe lists from settings", () => {
       expect(byName.get(`Legacy ${code}`)?.category, code).toBe(label);
     expect(byName.get("Legacy tags")).toMatchObject({
       category: "Mains",
-      allergens: ["Tree Nuts", "Milk", "Sesame"],
+      allergens: ["Tree nuts", "Milk", "Sesame"],
       dietaryTags: ["Gluten-free", "Vegan", "Dairy-free"],
     });
     expect(byName.get("Legacy plain")).toMatchObject({ allergens: [], dietaryTags: [] });

@@ -2,6 +2,9 @@
   "keep": [
     "px"
   ],
+  "data": [
+    "Tree nuts"
+  ],
   "skip": [
     "shared/beo-document.ts",
     "shared/beo-import.ts",

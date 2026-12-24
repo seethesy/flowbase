@@ -58,7 +58,7 @@ describe("guest restrictions", () => {
 
   it("give every default tag a picture, and a new tag its column's", () => {
     expect(defaultListValues.allergen.map((label) => tagIcon("allergy", label))).not.toContain("triangle-alert");
-    expect([tagIcon("allergy", "Shellfish"), tagIcon("allergy", "Fish"), tagIcon("allergy", "Peanuts"), tagIcon("allergy", "Tree Nuts")])
+    expect([tagIcon("allergy", "Shellfish"), tagIcon("allergy", "Fish"), tagIcon("allergy", "Peanuts"), tagIcon("allergy", "Tree nuts")])
       .toEqual(["shell", "fish", "bean", "nut"]);
     expect([tagIcon("dietary", "Vegan"), tagIcon("dietary", "Gluten-free"), tagIcon("dietary", "Halal")]).toEqual(["vegan", "wheat-off", "leaf"]);
     expect(tagIcon("allergy", "Kiwi")).toBe("triangle-alert");
