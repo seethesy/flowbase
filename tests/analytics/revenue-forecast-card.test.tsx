@@ -48,7 +48,7 @@ describe("the Revenue Forecast card", () => {
   it("says what it covers and states the forecast and its two parts", async () => {
     open();
     expect(await screen.findByText("$411,000 is forecast for the next twelve months: $253,000 already booked and $158,000 expected from open proposals.")).toBeVisible();
-    expect(within(card()).getByText("As of December 23, 2026 · By event month")).toBeVisible();
+    expect(within(card()).getByText("As of December 23, 2026 · By Event Month")).toBeVisible();
     expect(within(card()).getByText("Based on 4 booked events and open leads.")).toBeVisible();
     expect(asked).toEqual(["/api/analytics/forecast"]);
   });
@@ -58,11 +58,11 @@ describe("the Revenue Forecast card", () => {
     const chart = await screen.findByRole("application", { name: /^Revenue Forecast: chart/ });
     chart.focus();
     await user.keyboard("{ArrowRight}");
-    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Jan 2027Confirmed$120,000Open proposals, weighted$100,000Forecast$220,000"));
+    await waitFor(() => expect(within(card()).getByRole("status")).toHaveTextContent("Jan 2027Confirmed$120,000Open Proposals, Weighted$100,000Forecast$220,000"));
     await user.click(within(card()).getByRole("radio", { name: "Table" }));
     const table = within(card()).getByRole("table", { name: "Revenue Forecast" });
     const [head, ...rows] = within(table).getAllByRole("row");
-    expect([...head.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Month", "Confirmed", "Open proposals", "Open proposals, weighted", "Forecast"]);
+    expect([...head.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Month", "Confirmed", "Open Proposals", "Open Proposals, Weighted", "Forecast"]);
     expect(rows).toHaveLength(13);
     expect(rows.slice(0, 3).map(cells)).toEqual([
       ["Dec 2026", "$0", "$0", "$0", "$0"],
@@ -96,7 +96,7 @@ describe("the Revenue Forecast card", () => {
     expect(screen.getByRole("button", { name: "1 open lead has no event date" })).toBeVisible();
     expect(screen.getByRole("button", { name: "1 open lead has an event date that has passed" })).toBeVisible();
     await user.click(line);
-    const dialog = screen.getByRole("dialog", { name: "Open leads with no price" });
+    const dialog = screen.getByRole("dialog", { name: "Open Leads With No Price" });
     expect(within(dialog).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Synthetic lead 1", "/leads/c2200000-0000-4000-8000-000000000001"], ["Synthetic lead 2", "/leads/c2200000-0000-4000-8000-000000000002"],
     ]);
@@ -117,7 +117,7 @@ describe("the Revenue Forecast card", () => {
 
   it("follows Event Type, and says under Period that it doesn't apply", async () => {
     open("?type=Wedding&type=Gala&period=last-month");
-    expect(await screen.findByText("As of December 23, 2026 · Wedding, Gala · By event month")).toBeVisible();
+    expect(await screen.findByText("As of December 23, 2026 · Wedding, Gala · By Event Month")).toBeVisible();
     expect(asked).toEqual(["/api/analytics/forecast?type=Wedding&type=Gala"]);
     expect(screen.getByText("Period does not apply to Revenue Forecast.")).toBeVisible();
     expect(screen.queryByText(/Event Type does not apply/)).toBeNull();

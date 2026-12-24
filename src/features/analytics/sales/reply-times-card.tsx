@@ -59,7 +59,7 @@ export function ReplyTimesCard() {
     }),
   };
   return (
-    <ReportCard title={<T id="analytics.reply-times.title">Booked Rate by First Reply Time</T>} period={period} basis="received_date"
+    <ReportCard title={<T id="analytics.reply-times.title">Booked Rate By First Reply Time</T>} period={period} basis="received_date"
       filters={[...covers, sources.join(", ")]}
       status={reportStatus(report, ({ leads, leftOut }) => countOf(leads, leftOut))} data={report.data ? data : null}
       chart={{ form: "bar", rows: true }} summary={<Summary groups={groups} />} words={words}

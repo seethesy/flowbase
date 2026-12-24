@@ -21,7 +21,7 @@ test("the two cards sit side by side and fit at 1280×800, with the editor open 
   await startEditing(page);
   await expect(editGrid(page, pageKey)).toBeVisible();
   await expectNoCrowding(page.locator(".fixed-page-header"));
-  await expectNoCrowding(page.getByRole("tablist", { name: "Your settings" }));
+  await expectNoCrowding(page.getByRole("tablist", { name: "Your Settings" }));
   for (const id of ["my-proposal-templates", "my-email-templates"]) await expectNoCrowding(editBlock(page, pageKey, id));
   await cancelEditing(page);
 });
@@ -59,6 +59,6 @@ databaseTest("a role that can't write proposals has only My Email Templates", as
 databaseTest("someone who keeps no templates has no My Templates tab", async ({ page }) => {
   await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "kitchen_staff")!.id });
   await page.goto(address);
-  await expect(page.getByRole("tablist", { name: "Your settings" }).getByRole("tab")).toHaveText(["Settings", "Profile"]);
+  await expect(page.getByRole("tablist", { name: "Your Settings" }).getByRole("tab")).toHaveText(["Settings", "Profile"]);
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
 });

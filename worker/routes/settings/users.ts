@@ -91,7 +91,7 @@ function mailer(env: Bindings, requestId: string) {
     throw new ApiError(
       502,
       "INVITE_DELIVERY_FAILED",
-      "The invitation is saved, but its email couldn't be sent. Use Resend invite to retry.",
+      "The invitation is saved, but its email couldn't be sent. Use Resend Invite to retry.",
     );
   };
   const appUrl = env.APP_URL;

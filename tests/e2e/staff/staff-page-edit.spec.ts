@@ -46,7 +46,7 @@ test("the header says who the person is; positions, skills and drives are on Wor
   // Message, then Deactivate last, are under More; no Edit for the whole page.
   expect(await optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Message", "Deactivate"]);
   await expect(header(page).getByRole("button", { name: /^Edit/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
 
   // The person's own, on Settings › Profile, has the same cards and header.
   await page.goto("/#/settings?tab=profile");
@@ -81,11 +81,11 @@ test("with unsaved changes on Contact, Edit on Work asks before discarding, and 
   await editCard(page, contact);
   await box(page, contact, "Address").fill("Not saved yet");
   await cardPencil(page, work).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(box(page, contact, "Address")).toHaveValue("Not saved yet");
   await expect(cardPencil(page, work)).toBeVisible();
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/staff/${staffUser.id}$`));
 
   await cardPencil(page, work).click();

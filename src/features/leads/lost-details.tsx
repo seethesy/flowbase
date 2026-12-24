@@ -56,7 +56,7 @@ export function LostForm({ target, onCancel, onSave }: { target: LostTarget; onC
         : <T id="lead-move.lost.optional">Every field is optional, and can be changed later on the lead.</T>}
       actions={<>
         <Button variant="outline" type="button" onClick={onCancel}><T id="events.confirm-lost.cancel">Cancel</T></Button>
-        <Button type="submit" form="lead-lost-form" disabled={busy}><T id="events.confirm-lost.mark-lost">Mark lost</T></Button>
+        <Button type="submit" form="lead-lost-form" disabled={busy}><T id="events.confirm-lost.mark-lost">Mark Lost</T></Button>
       </>}>
       <form id="lead-lost-form" className="lead-move-form" onSubmit={async (event) => {
         event.preventDefault();

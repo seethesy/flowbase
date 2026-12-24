@@ -156,7 +156,7 @@ test("a stack's total, a row's name and a tile are buttons that open what is beh
 
   // The row with nothing to open is named, and is no button.
   await expect(openers("rows-pick")).toHaveText(["Wedding", "Corporate holiday party", "Bar and bat mitzvah", "Cocktail reception", "Drop-off"]);
-  await expect(plot(page, "rows-pick").getByText("No event type")).toBeVisible();
+  await expect(plot(page, "rows-pick").getByText("No Event Type")).toBeVisible();
   await press("rows-pick", "Open Wedding");
   await expect(opened).toHaveText("Opened: Wedding");
   await enter("rows-pick", "Open Cocktail reception");

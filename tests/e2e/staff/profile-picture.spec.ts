@@ -19,9 +19,9 @@ const colleague = personOf("staff");
 const profile = "/#/settings?tab=profile";
 
 const header = (page: Page) => page.locator("[data-page-header]").first();
-const menu = (page: Page) => page.getByRole("combobox", { name: "Your profile picture" });
+const menu = (page: Page) => page.getByRole("combobox", { name: "Your Profile Picture" });
 const sidebarRow = (page: Page) => page.locator(".sidebar a.profile");
-const accountButton = (page: Page) => page.getByRole("button", { name: "Open profile menu" });
+const accountButton = (page: Page) => page.getByRole("button", { name: "Open Profile Menu" });
 const pictureIn = (scope: ReturnType<Page["locator"]>) => scope.locator("img.avatar-picture");
 
 const chooseFile = async (page: Page, name: string, buffer: Buffer, mimeType = "image/png") => {
@@ -155,7 +155,7 @@ test("Show Profile Pictures off shows this person everyone's initials, on every 
   await other.goto(`/#/staff/${me.id}`);
   await expect(pictureIn(header(other))).toBeVisible();
   // It is a colleague's: nothing to upload or remove.
-  await expect(header(other).getByRole("combobox", { name: /profile picture/ })).toHaveCount(0);
+  await expect(header(other).getByRole("combobox", { name: /Profile Picture/ })).toHaveCount(0);
   await other.context().close();
 });
 
@@ -164,7 +164,7 @@ test("an Admin removes someone else's picture from their profile, and can't uplo
   await uploadPicture(other);
   await page.goto(`/#/staff/${colleague.id}`);
   await expect(pictureIn(header(page))).toBeVisible();
-  const theirs = page.getByRole("combobox", { name: `${colleague.name}'s profile picture` });
+  const theirs = page.getByRole("combobox", { name: `${colleague.name}'s Profile Picture` });
   await theirs.click();
   await expect(page.getByRole("option")).toHaveText(["Remove Picture"]);
   await page.getByRole("option", { name: "Remove Picture" }).click();
@@ -183,7 +183,7 @@ test("the Profile tab at 1280×800 with the picture's menu open, then the editor
   await page.setViewportSize({ width: 1280, height: 800 });
   await uploadPicture(page);
   await menu(page).click();
-  const list = page.getByRole("listbox", { name: "Your profile picture" });
+  const list = page.getByRole("listbox", { name: "Your Profile Picture" });
   await expect(list.getByRole("option")).toHaveText(["Upload Picture", "Remove Picture"]);
   await expectNoCrowding(header(page));
   await expectNoCrowding(list);

@@ -201,7 +201,7 @@ it("a lead marked Lost, or taken up again, while the page is in Edit keeps the p
     status: ({ status, lost = {} }) => { now = { ...now, status: status as Lead["status"], ...(lost as Partial<Lead>) }; return Response.json(now); },
     update: ({ was, ...body }) => { saved.push({ ...body, was }); now = { ...now, ...body }; return Response.json(now); },
   });
-  const status = () => screen.findByRole("combobox", { name: "Lead status" });
+  const status = () => screen.findByRole("combobox", { name: "Lead Status" });
   const competitor = () => screen.findByRole("combobox", { name: "Competitor" });
   await user.click(await screen.findByRole("button", { name: "Edit" }));
   const guests = () => screen.getByRole("spinbutton", { name: "Guests" });
@@ -209,7 +209,7 @@ it("a lead marked Lost, or taken up again, while the page is in Edit keeps the p
   await user.type(guests(), "90");
   await choose(user, await status(), "lost");
   await user.type(await competitor(), "Example Catering");
-  await user.click(screen.getByRole("button", { name: "Mark lost" }));
+  await user.click(screen.getByRole("button", { name: "Mark Lost" }));
   // What was entered in the dialog is in the page's box, beside what was typed before.
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(await competitor()).toHaveValue("Example Catering");

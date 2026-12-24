@@ -162,7 +162,7 @@ it("explains a mail-settings failure and logs the Supabase error with the reques
   const body = await response.json();
   expect(body.error.code).toBe("INVITE_MAIL_SETTINGS");
   expect(body.error.message).toContain("mail settings");
-  expect(body.error.message).not.toContain("Resend invite");
+  expect(body.error.message).not.toContain("Resend Invite");
   const line = log.mock.calls.map((call) => String(call[0])).find((text) => text.includes("invite_delivery_failed"));
   expect(line).toBeDefined();
   expect(JSON.parse(line!)).toMatchObject({

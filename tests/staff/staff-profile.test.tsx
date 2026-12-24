@@ -64,15 +64,15 @@ describe("a person's profile", () => {
     expect(card("Contact")).toHaveTextContent("dana@example.test");
     for (const text of ["Positions", "Server", "Skills", "Drives"]) expect(card("Work")).toHaveTextContent(text);
     expect(document.body).not.toHaveTextContent("Staff ID");
-    edit("Edit contact");
+    edit("Edit Contact");
     expect(document.body).not.toHaveTextContent("Staff ID");
     expect(screen.queryByText("0141")).toBeNull();
   });
 
   it("turns only the card whose Edit is pressed into a form, and saves only its fields", async () => {
     await open(admin);
-    expect(pencils()).toEqual(["Edit contact", "Edit work", "Edit shown on proposals"]);
-    edit("Edit contact");
+    expect(pencils()).toEqual(["Edit Contact", "Edit Work", "Edit Shown on Proposals"]);
+    edit("Edit Contact");
     expect(within(card("Contact")).getByRole("textbox", { name: "Phone" })).toHaveValue("202-555-0141");
     expect(within(card("Work")).queryByRole("checkbox")).toBeNull();
     expect(within(card("Work")).queryByRole("combobox")).toBeNull();
@@ -82,19 +82,19 @@ describe("a person's profile", () => {
     await waitFor(() => expect(card("Contact")).toHaveTextContent("(202) 555-0199"));
     expect(update).toHaveBeenCalledTimes(1);
     expect(Object.keys(update.mock.calls[0][1]).sort()).toEqual(["address", "mobile", "name", "secondaryEmail", "smsConsent"]);
-    expect(pencils()).toContain("Edit contact");
+    expect(pencils()).toContain("Edit Contact");
   });
 
   it("asks before another card's Edit discards what is typed, and changes nothing when it stays", async () => {
     await open(admin);
-    edit("Edit contact");
+    edit("Edit Contact");
     fireEvent.change(screen.getByRole("textbox", { name: "Phone" }), { target: { value: "202-555-0199" } });
-    edit("Edit work");
-    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep editing" }));
+    edit("Edit Work");
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep Editing" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(screen.getByRole("textbox", { name: "Phone" })).toHaveValue("202-555-0199");
     expect(within(card("Work")).queryByRole("combobox", { name: "Drives" })).toBeNull();
-    edit("Edit work");
+    edit("Edit Work");
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard" }));
     expect(await within(card("Work")).findByRole("combobox", { name: "Drives" })).toBeInTheDocument();
     expect(card("Contact")).toHaveTextContent("(202) 555-0141");
@@ -104,7 +104,7 @@ describe("a person's profile", () => {
   it("has the person's Notes card for everyone who opens it, outside every card's Edit", async () => {
     await open(admin);
     expect(screen.getByText(`Notes of staff ${danaId}`)).toBeInTheDocument();
-    edit("Edit contact");
+    edit("Edit Contact");
     expect(screen.getByText(`Notes of staff ${danaId}`)).toBeInTheDocument();
     cleanup();
     // The person themselves, who may not read what the company notes say.
@@ -114,8 +114,8 @@ describe("a person's profile", () => {
 
   it("moves straight to another card when nothing was typed", async () => {
     await open(admin);
-    edit("Edit contact");
-    edit("Edit work");
+    edit("Edit Contact");
+    edit("Edit Work");
     expect(await within(card("Work")).findByRole("combobox", { name: "Drives" })).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Phone" })).toBeNull();
@@ -123,7 +123,7 @@ describe("a person's profile", () => {
 
   it("asks before leaving the page with unsaved changes", async () => {
     const router = await open(admin);
-    edit("Edit contact");
+    edit("Edit Contact");
     fireEvent.change(screen.getByRole("textbox", { name: "Phone" }), { target: { value: "202-555-0199" } });
     void router.navigate("/tasks");
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
@@ -132,12 +132,12 @@ describe("a person's profile", () => {
 
   it("gives the person their own fields, with the rest to read and why", async () => {
     await open();
-    expect(pencils()).toEqual(["Edit contact", "Edit shown on proposals"]);
-    edit("Edit contact");
-    expect(within(card("Contact")).getAllByRole("textbox").map((box) => box.getAttribute("aria-label"))).toEqual(["Phone", "Secondary email"]);
+    expect(pencils()).toEqual(["Edit Contact", "Edit Shown on Proposals"]);
+    edit("Edit Contact");
+    expect(within(card("Contact")).getAllByRole("textbox").map((box) => box.getAttribute("aria-label"))).toEqual(["Phone", "Secondary Email"]);
     expect(card("Contact")).toHaveTextContent("dana@example.testChanged by an Admin");
     expect(card("Contact")).toHaveTextContent("12 Example LaneChanged by an Admin");
-    fireEvent.click(within(card("Contact")).getByRole("checkbox", { name: /Text me work updates/ }));
+    fireEvent.click(within(card("Contact")).getByRole("checkbox", { name: /Text Me Work Updates/ }));
     fireEvent.click(within(card("Contact")).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
     expect(Object.keys(update.mock.calls[0][1]).sort()).toEqual(["mobile", "secondaryEmail", "smsConsent"]);
@@ -152,7 +152,7 @@ describe("a person's profile", () => {
 
   it("marks the field the server refuses on its card, and keeps what was typed", async () => {
     await open(admin);
-    edit("Edit contact");
+    edit("Edit Contact");
     const phone = screen.getByRole("textbox", { name: "Phone" });
     fireEvent.change(phone, { target: { value: "12" } });
     update.mockRejectedValueOnce(Object.assign(new ApiRequestError(400, "INVALID_REQUEST", "Enter a valid phone number."), { body: { field: "mobile" } }));

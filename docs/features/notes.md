@@ -12,7 +12,7 @@ One notes system: every note is a **notes doc** (a title and a rich-text body, T
   | Client | Whoever sees the client (`clients.read`) | `clients.write` |
   | Vendor | `vendors.read` | `vendors.write`, or `marketing.write` on a partner |
   | Inventory item | Whoever reads the item's list | Whoever may write the list, on a consumable; on a rental also `rentals.apply_directly` |
-  | Person's profile | Whoever reads Contact details (`contacts.read`), which being the person doesn't grant | `users.manage`, among those who read them |
+  | Person's profile | Whoever reads Contact Details (`contacts.read`), which being the person doesn't grant | `users.manage`, among those who read them |
   | Marketing tab | `marketing.read` | `marketing.read` |
 
   **About a person**, on their profile, the readers are fewer than those who see the place. Anyone else who opens the profile gets a card with only My Notes (`readsCompany: false`, no count), and every route answers 404 for such a note.

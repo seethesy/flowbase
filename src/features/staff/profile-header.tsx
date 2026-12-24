@@ -69,10 +69,10 @@ export function ProfileHeader({ pageKey, id, name, own, manage, titleAside, subt
   return (
     <PageHeader pageKey={pageKey} title={name} titleAside={titleAside} subtitle={subtitle} belowTitle={<ErrorText message={error} />}
       lead={options.length ? <>
-        <Dropdown variant="pill" className="profile-picture-menu" aria-label={own ? "Your profile picture" : `${name}'s profile picture`} value="" options={options}
+        <Dropdown variant="pill" className="profile-picture-menu" aria-label={own ? "Your Profile Picture" : `${name}'s Profile Picture`} value="" options={options}
           summary={<>{circle}<span className="profile-picture-menu__badge"><Camera size={12} aria-hidden="true" /></span></>}
           onValueChange={(choice) => (choice === "upload" ? file.current?.click() : void remove())} />
-        <input ref={file} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Profile picture file"
+        <input ref={file} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Profile Picture File"
           onChange={(event) => {
             const [picked] = event.target.files ?? [];
             // The same file can be chosen again.
@@ -90,7 +90,7 @@ export function ProfileHeader({ pageKey, id, name, own, manage, titleAside, subt
 export function ProfileRole({ role }: { role: string | null }) {
   return role
     ? <span className="status-pill status-pill--info" data-staff-role={role}><RoleText role={role} /></span>
-    : <span className="status-pill status-pill--neutral" data-staff-role=""><T id="staff.staff-profile.no-account">{"No {crmName} account"}</T></span>;
+    : <span className="status-pill status-pill--neutral" data-staff-role=""><T id="staff.staff-profile.no-account">{"No {crmName} Account"}</T></span>;
 }
 
 // How a person's status reads: Invited until they sign in, then Active or Inactive.

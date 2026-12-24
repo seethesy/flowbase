@@ -47,7 +47,7 @@ test("a salesperson copies the default proposal template, publishes it and start
   // Leaving with unsaved changes asks first.
   const back = page.getByRole("link", { name: "Back to My Templates" });
   await back.click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Keep editing" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Keep Editing" }).click();
   await expect(name).toHaveValue("Sam's proposal");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Live version 1")).toBeVisible();
@@ -89,7 +89,7 @@ test("a salesperson starts one from scratch, duplicates it and deletes it", asyn
   await mockBrowserAuth(page, { userId: seller().id });
   await page.goto("/#/settings?tab=templates");
   await page.getByRole("button", { name: "New Template" }).click();
-  await page.getByRole("textbox", { name: "Name of your template" }).fill("Garden parties");
+  await page.getByRole("textbox", { name: "Name of Your Template" }).fill("Garden parties");
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Garden parties");
   await page.getByRole("link", { name: "Back to My Templates" }).click();
@@ -119,7 +119,7 @@ test("a link to the old place of a personal template opens it under My Templates
   }
   // Company settings › Templates has the company's only, and says where theirs are.
   await page.goto("/#/company-settings/templates");
-  await expect(page.getByRole("region", { name: "Email templates" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
   await expect(page.getByText("Copy of Base default proposal")).toHaveCount(0);
   await page.getByRole("link", { name: "Your own templates are in Settings › My Templates" }).click();
   await expect(page.getByRole("list", { name: "My Proposal Templates" })).toContainText("Copy of Base default proposal");

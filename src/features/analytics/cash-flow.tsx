@@ -39,11 +39,11 @@ export function CashFlowCard() {
     week: useCopy("analytics.cash-flow.week-of", "Week of"),
     month: useCopy("analytics.cash-flow.month", "Month"),
     deposits: useCopy("analytics.cash-flow.deposits", "Deposits"),
-    balances: useCopy("analytics.cash-flow.balances", "Remaining balances"),
-    due: useCopy("analytics.cash-flow.still-due", "Still due"),
+    balances: useCopy("analytics.cash-flow.balances", "Remaining Balances"),
+    due: useCopy("analytics.cash-flow.still-due", "Still Due"),
     received: useCopy("analytics.cash-flow.received", "Received"),
   };
-  const showBy = useCopy("analytics.cash-flow.show-by", "Show payments by");
+  const showBy = useCopy("analytics.cash-flow.show-by", "Show Payments By");
   const units = [
     { value: "week", label: useCopy("analytics.cash-flow.by-week", "By Week") },
     { value: "month", label: useCopy("analytics.cash-flow.by-month", "By Month") },
@@ -99,7 +99,7 @@ export function CashFlowCard() {
         {report && flow && <Notes report={report} flow={flow} by={by} />}
       </ReportCard>
       {opened === EVERY && flow && (
-        <Installments title={<T id="analytics.cash-flow.every">Every payment still due</T>} items={flow.installments} onClose={() => setOpened(null)} />
+        <Installments title={<T id="analytics.cash-flow.every">Every Payment Still Due</T>} items={flow.installments} onClose={() => setOpened(null)} />
       )}
       {group && <Installments title={<GroupTitle group={group} by={by} />} items={group.installments} onClose={() => setOpened(null)} />}
     </>
@@ -133,9 +133,9 @@ function Notes({ report: { undated }, flow, by }: { report: CashFlowReport; flow
 }
 
 function GroupTitle({ group: { key }, by }: { group: CashFlowGroup; by: CashFlowUnit }) {
-  if (key === OVERDUE) return <T id="analytics.cash-flow.overdue-payments">Overdue payments</T>;
+  if (key === OVERDUE) return <T id="analytics.cash-flow.overdue-payments">Overdue Payments</T>;
   return by === "week"
-    ? <T id="analytics.cash-flow.due-week" values={{ date: formatBusinessDate(key) }}>{"Due the week of {date}"}</T>
+    ? <T id="analytics.cash-flow.due-week" values={{ date: formatBusinessDate(key) }}>{"Due the Week of {date}"}</T>
     : <T id="analytics.cash-flow.due-month" values={{ month: formatBusinessMonth(key) }}>{"Due in {month}"}</T>;
 }
 

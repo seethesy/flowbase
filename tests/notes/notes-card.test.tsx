@@ -145,7 +145,7 @@ it("gives someone who may not read the Company notes only their own, with no swi
   expect(screen.getByText("Personal")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).toBeNull();
   expect(document.body).not.toHaveTextContent("Company");
-  await user.click(screen.getAllByRole("button", { name: "New note" })[0]);
+  await user.click(screen.getAllByRole("button", { name: "New Note" })[0]);
   expect(await screen.findByRole("textbox", { name: "Untitled note" })).toBeInTheDocument();
   expect(notes[0].space).toBe("personal");
 });

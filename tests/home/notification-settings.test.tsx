@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 const open = async () => {
-  render(<TestAuth><MemoryRouter><EmailSettings title="My notifications" /><ToastHost /></MemoryRouter></TestAuth>);
+  render(<TestAuth><MemoryRouter><EmailSettings title="My Notifications" /><ToastHost /></MemoryRouter></TestAuth>);
   await screen.findByRole("heading", { name: "Tasks" });
 };
 const box = (name: string) => screen.getByRole("checkbox", { name });

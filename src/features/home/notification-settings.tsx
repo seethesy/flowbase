@@ -43,7 +43,7 @@ const textsOffReasons: Record<NonNullable<NotificationPreferences["textsOff"]>, 
 export function NotificationSettings() {
   return (
     <PageGrid pageKey="notifications.settings">
-      <Block id="preferences" name="Notification preferences" h={18}>
+      <Block id="preferences" name="Notification Preferences" h={18}>
         <EmailSettings title={<T id="notifications.settings.title">Notifications</T>} />
       </Block>
     </PageGrid>

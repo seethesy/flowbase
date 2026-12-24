@@ -13,7 +13,7 @@ const results: Record<SimulatorResult, { name: ReactNode; unit: Unit }> = {
   fixedCost: { name: <T id="analytics.pricing-simulator.fixed-cost">Fixed Cost</T>, unit: "money" },
   profit: { name: <T id="analytics.pricing-simulator.profit">Profit</T>, unit: "money" },
   margin: { name: <T id="analytics.pricing-simulator.margin">Margin</T>, unit: "percent" },
-  profitPerGuest: { name: <T id="analytics.pricing-simulator.profit-per-guest">Profit per Guest</T>, unit: "unit_price" },
+  profitPerGuest: { name: <T id="analytics.pricing-simulator.profit-per-guest">Profit Per Guest</T>, unit: "unit_price" },
 };
 const needs: Record<Extract<Outcome, { value: null }>["needs"], ReactNode> = {
   price: <T id="analytics.pricing-simulator.needs-price">Needs a price</T>,
@@ -34,7 +34,7 @@ const write = (result: SimulatorResult, outcome: Outcome): ReactNode =>
   outcome.value === null ? <span className="simulator-needs">{needs[outcome.needs]}</span> : formatFigure(outcome.value, results[result].unit);
 
 export function SimulatorResults({ original, whatIf }: { original: SimulatorOutcomes; whatIf: SimulatorOutcomes }) {
-  const label = useCopy("analytics.pricing-simulator.results", "Original and What If results");
+  const label = useCopy("analytics.pricing-simulator.results", "Original and What If Results");
   const change = changeOf("profit", whatIf.profit, original.profit);
   const profit = write("profit", whatIf.profit);
   return (

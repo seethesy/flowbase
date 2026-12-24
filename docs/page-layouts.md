@@ -32,7 +32,7 @@ layout a page renders exactly as its code does.
 | The editor panel's Add and Deleted tabs (Reset Wording, saved edits that match no screen) | `src/app/live-edit/editor-panels.tsx` |
 | Selecting from the outside in: organizer, then element | `src/app/live-edit/selection-step.ts` |
 | The editor's Page Menu and canvas navigation | `src/app/live-edit/page-menu.tsx`, `edit-navigation.ts`, `src/app/last-record.ts` |
-| Company settings › Navigation and the icon library | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
+| Company Settings › Navigation and the icon library | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
 | Element registry: names, tabs, toolbar actions, style options | `src/app/live-edit/element-kinds.ts` |
 | Shared inspector controls (`ColorField`, `SizePick`, `SpacingField`, `Stepper`, `Choice`) | `src/app/live-edit/inspector-controls.tsx`, `color-palette.tsx` |
 | Style tab (`StylePanel`) and how a style renders (`styleClass`, `styleVars`) | `src/app/live-edit/layout-style.tsx`, `layout-style-view.ts` |
@@ -666,7 +666,7 @@ Applies to page blocks and to boxes in cards.
   gives the first problem's), in page-wide Edit too.
 - **Fields only a list shows** (`listOnlyFields` in `shared/layout.ts`: a staff
   member's staff ID) aren't offered or shown on the record's own page, in its
-  field card or a "This record" card; lists, exports and imports keep them.
+  field card or a "This Record" card; lists, exports and imports keep them.
 
 ## Tables
 
@@ -1271,7 +1271,7 @@ Each page grid registers its `PageTools` (nested grids too).
   "Who sees" key, are found by search, and get a tab only where the document
   names them. Developer (`developerGroup`, `fixed`) is outside the document:
   `arrangedGroups` puts it last, for a Software Engineer.
-- **Company settings › Navigation** (Admin, `layout.edit`) arranges it, out
+- **Company Settings › Navigation** (Admin, `layout.edit`) arranges it, out
   of the editor: a tree of headings and tabs dragged or arrowed into order, a
   name field per row (blank goes back to the default; a built-in's name is its
   wording `nav.<id>`), Hide/Show, "Visible to" role checks, an icon picker
@@ -1295,10 +1295,10 @@ Each page grid registers its `PageTools` (nested grids too).
   Sales Manager"); hidden from every role that could open it, it reads
   "Hidden for everyone" and the preview leaves it out. The document's
   `removed` flag is no longer set; a built-in removed before shows as hidden
-  for everyone until Show. Company settings and its Navigation tab always show
+  for everyone until Show. Company Settings and its Navigation tab always show
   to Admin, so neither has Hide and Admin's checks on them are locked
   (`adminAlwaysSees` in `shared/nav-visibility.ts`).
-- Company settings › Navigation re-reads both settings when either changes (in live
+- Company Settings › Navigation re-reads both settings when either changes (in live
   edit, another tab or browser) while it has nothing unsaved (`setNavHidden`
   bumps the navigation version). Save first runs `navLayoutProblem` in the
   browser, then reads `GET /api/permissions` again: if the arrangement or

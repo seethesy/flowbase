@@ -102,7 +102,7 @@ describe("Developer's addresses", () => {
     ["connections", "?tab=sms", "/developer/connections?tab=sms"],
     ["connections", "?tab=usage&from=help", "/developer/connections?tab=usage&from=help"],
     ["analytics", "", "/developer/analytics"],
-  ])("opens %s%s of Company settings and of the older Settings page there", (view, search, to) => {
+  ])("opens %s%s of Company Settings and of the older Settings page there", (view, search, to) => {
     expect(developerAddress(view, search)).toBe(to);
     expect(settingsAddress(`?view=${view}${search.replace("?", "&")}`)).toBe(to);
   });

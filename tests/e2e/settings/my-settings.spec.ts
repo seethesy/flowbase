@@ -36,10 +36,10 @@ const settingRow = (page: Page, name: string) =>
 // The gear at the bottom of the sidebar.
 const gear = (page: Page) => page.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings", exact: true });
 
-const strip = (page: Page) => page.getByRole("tablist", { name: "Your settings" });
+const strip = (page: Page) => page.getByRole("tablist", { name: "Your Settings" });
 const openTab = (page: Page) => strip(page).getByRole("tab", { selected: true });
 const profileMenu = async (page: Page) => {
-  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("button", { name: "Open Profile Menu" }).click();
   return page.locator(".profile-dropdown");
 };
 
@@ -62,7 +62,7 @@ test("the gear opens Settings on its first tab, and the old addresses open it to
 test("the profile menu is the name and role, Profile and Sign out, and Profile opens the person's own details", async ({ page }) => {
   await page.goto("/#/tasks");
   const menu = await profileMenu(page);
-  await expect(menu.locator("> *")).toHaveText(["Test Admin", "Admin", "Profile", "Sign out"]);
+  await expect(menu.locator("> *")).toHaveText(["Test Admin", "Admin", "Profile", "Sign Out"]);
   await expect(menu.getByRole("switch")).toHaveCount(0);
   await menu.getByRole("link", { name: "Profile" }).click();
   await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
@@ -127,7 +127,7 @@ test("the Settings tab is one General card, its title not showing, above the oth
   await stubGoogle(page, () => notConnected);
   await page.goto("/#/settings");
   await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
-  await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
+  await expect(cards(page)).toHaveText(["General", "My Notifications", "Keyboard Shortcuts"]);
   await expect(cards(page).first()).toBeHidden();
   const top = async (card: Locator) => (await card.boundingBox())!.y;
   expect(await top(generalCard(page))).toBeLessThan(await top(page.locator("#record-panel section.panel").last()));
@@ -500,7 +500,7 @@ test("Settings with an older stored layout opens with General on top and no empt
   };
   expect(await gap()).toBeGreaterThanOrEqual(0);
   expect(await gap()).toBeLessThanOrEqual(24);
-  await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
+  await expect(cards(page)).toHaveText(["General", "My Notifications", "Keyboard Shortcuts"]);
 
   // The editor shows General's row, the empty one, Notifications' and the shortcuts'.
   await startEditing(page);

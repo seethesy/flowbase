@@ -57,11 +57,11 @@ describe("From Inquiry to Booked", () => {
   it("shows both rates and what became of the leads at the stage chosen", async () => {
     open(<JourneyCard />, { search: "&type=Wedding" });
     expect(await screen.findByText(/Inquiry to Closed: 30% \(6 of 20\)\./)).toHaveTextContent("Proposal Sent to Closed: 50% (6 of 12).");
-    expect(screen.getByText("April 2026 · Wedding · By date received")).toBeVisible();
+    expect(screen.getByText("April 2026 · Wedding · By Date Received")).toBeVisible();
     expect(screen.getByText(/Based on 20 leads\./)).toHaveTextContent("Based on 20 leads. 2 left out.");
     expect(screen.getByText("2 leads left out: they were imported from past records, so the days they arrived aren't known.")).toBeInTheDocument();
 
-    const steps = within(screen.getByRole("list", { name: "From Inquiry to Booked: steps" }));
+    const steps = within(screen.getByRole("list", { name: "From Inquiry to Booked: Steps" }));
     expect(steps.getAllByRole("listitem")).toHaveLength(5);
     const pressed = () => steps.getAllByRole("button", { pressed: true }).map((button) => button.textContent);
     expect(pressed()).toEqual([expect.stringContaining("Proposal Sent to Closing: 66.7% of the step before")]);
@@ -97,18 +97,18 @@ describe("From Inquiry to Booked", () => {
     await user.click(screen.getByRole("combobox", { name: "Lead Source" }));
     await user.click(await screen.findByRole("option", { name: "Bark" }));
     await waitFor(() => expect(api.journey).toHaveBeenLastCalledWith({ ...range, types: [], sources: ["Bark"], salespeople: [] }));
-    expect(cardText()).toContain("April 2026 · Bark · By date received");
+    expect(cardText()).toContain("April 2026 · Bark · By Date Received");
     await user.click(screen.getByRole("combobox", { name: "Salesperson" }));
     await user.click(await screen.findByRole("option", { name: "Rae Example" }));
     await waitFor(() => expect(api.journey).toHaveBeenLastCalledWith({ ...range, types: [], sources: ["Bark"], salespeople: ["c1100000-0000-4000-8000-000000000004"] }));
-    expect(cardText()).toContain("Bark · Rae Example · By date received");
+    expect(cardText()).toContain("Bark · Rae Example · By Date Received");
     expect(await screen.findByRole("button", { name: /Inquiry to First Response/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("tells a salesperson it is their own leads, and offers them no salesperson", async () => {
     api.journey.mockResolvedValue({ ...journey, scope: "own" });
     open(<JourneyCard />, { role: "salesperson" });
-    expect(await screen.findByText("April 2026 · Your leads only · By date received")).toBeVisible();
+    expect(await screen.findByText("April 2026 · Your leads only · By Date Received")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "More Filters" }));
     expect(screen.getByRole("combobox", { name: "Lead Source" })).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Salesperson" })).toBeNull();
@@ -148,16 +148,16 @@ describe("Booked Rate by First Reply Time", () => {
 
   it("gives a bar its rate and what it is out of, and says when there are too few to compare", async () => {
     open(<ReplyTimesCard />);
-    const said = await chartWords("Booked Rate by First Reply Time");
+    const said = await chartWords("Booked Rate By First Reply Time");
     expect(said.filter((text) => text!.endsWith("%"))).toEqual(["60%", "33.3%"]);
     expect(said).toEqual(expect.arrayContaining(["of 10 decided, 2 open", "of 6 decided, 0 open", "3 decided, 1 open: too few to compare", "2 decided, 1 open: too few to compare"]));
   });
 
   it("has the same numbers in its table", async () => {
     open(<ReplyTimesCard />);
-    await chartWords("Booked Rate by First Reply Time");
+    await chartWords("Booked Rate By First Reply Time");
     await showTable();
-    expect(rows("Booked Rate by First Reply Time")).toEqual([
+    expect(rows("Booked Rate By First Reply Time")).toEqual([
       ["Under 1 Hour", "60%", "6", "4", "2"],
       ["1 to 4 Hours", "33.3%", "2", "4", "0"],
       ["4 to 8 Hours", "Too few to compare", "1", "2", "1"],
@@ -226,7 +226,7 @@ describe("Lost Business", () => {
   it("says what was lost, what was never quoted and how many leads have nothing entered", async () => {
     open(<LostCard />);
     expect(await screen.findByText(/5 leads were lost\./)).toHaveTextContent("5 leads were lost. $9,500 had been quoted, and 2 had no quote.");
-    expect(screen.getByText("April 2026 · By date lost")).toBeVisible();
+    expect(screen.getByText("April 2026 · By Date Lost")).toBeVisible();
     expect(screen.getByText("Not entered on these leads: Reason on 1, Competitor on 4, Budget on 4.")).toBeVisible();
   });
 
@@ -276,12 +276,12 @@ describe("Lead Time: Booking to Event", () => {
   it("shows each group's median and its bookings, and how far ahead all of them were made", async () => {
     open(<LeadTimeCard />);
     expect(await screen.findByText("The median booking was made 45 days before its event.")).toBeVisible();
-    expect(screen.getByText("April 2026 · By booking date")).toBeVisible();
-    await chart("Median Lead Time by Event Type");
+    expect(screen.getByText("April 2026 · By Booking Date")).toBeVisible();
+    await chart("Median Lead Time By Event Type");
     const [medians, ahead] = [...document.querySelectorAll(".report-pair > div")];
     expect([...medians.querySelectorAll(".report-chart__names > span")].map((word) => word.textContent))
       .toEqual(["70.5 days", "5 bookings", "2 bookings: too few for a median"]);
-    expect(within(ahead as HTMLElement).getByRole("heading", { name: "All Bookings by Days Before the Event" })).toBeVisible();
+    expect(within(ahead as HTMLElement).getByRole("heading", { name: "All Bookings By Days Before the Event" })).toBeVisible();
     expect([...ahead.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")].map((name) => name.textContent))
       .toEqual(["0 to 30", "31 to 60", "61 to 90", "91 to 180", "181 to 365", "Over 365"]);
     expect([...ahead.querySelectorAll(".report-chart__names > span")].map((word) => word.textContent)).toEqual(["2", "2", "1", "1", "1", "0"]);
@@ -289,7 +289,7 @@ describe("Lead Time: Booking to Event", () => {
 
   it("has the same numbers in its table", async () => {
     open(<LeadTimeCard />);
-    await chart("Median Lead Time by Event Type");
+    await chart("Median Lead Time By Event Type");
     await showTable();
     expect(rows("Lead Time: Booking to Event")).toEqual([
       ["Wedding", "70.5 days", "5", "1", "1", "1", "1", "1", "0"],
@@ -300,10 +300,10 @@ describe("Lead Time: Booking to Event", () => {
 
   it("groups by the season of the event", async () => {
     open(<LeadTimeCard />);
-    await chart("Median Lead Time by Event Type");
+    await chart("Median Lead Time By Event Type");
     await user.click(screen.getByRole("combobox", { name: "Group By" }));
     await user.click(await screen.findByRole("option", { name: "Season of the Event" }));
-    expect(await chart("Median Lead Time by Season of the Event")).toBeVisible();
+    expect(await chart("Median Lead Time By Season of the Event")).toBeVisible();
     expect(api.leadTimes).toHaveBeenLastCalledWith({ ...range, types: [], by: "season" });
   });
 
@@ -315,7 +315,7 @@ describe("Lead Time: Booking to Event", () => {
     expect(screen.getByRole("link", { name: "Garden wedding" })).toHaveAttribute("href", "/leads/c1300000-0000-4000-8000-000000000001");
     await user.click(screen.getByRole("combobox", { name: "Group By" }));
     await user.click(await screen.findByRole("option", { name: "Season of the Event" }));
-    await chart("Median Lead Time by Season of the Event");
+    await chart("Median Lead Time By Season of the Event");
     expect(screen.getByRole("link", { name: "Garden wedding" })).toBeVisible();
   });
 

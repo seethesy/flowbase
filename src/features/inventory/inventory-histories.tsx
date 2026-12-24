@@ -122,13 +122,13 @@ export function MovementHistory({
 // that pack, not the item's present one.
 const priceColumns: { key: string; name: ReactNode; value: (change: CostChange) => ReactNode }[] = [
   { key: "when", name: <T id="inventory-histories.cost-history.when">When</T>, value: (change) => dateTimeLabel(change.changedAt) },
-  { key: "cost", name: <T id="inventory-histories.cost-history.unit-cost">Unit cost</T>, value: (change) => centsLabel(change.unitCostCents) },
+  { key: "cost", name: <T id="inventory-histories.cost-history.unit-cost">Unit Cost</T>, value: (change) => centsLabel(change.unitCostCents) },
   { key: "was", name: <T id="inventory-histories.cost-history.was">Was</T>, value: (change) => centsLabel(change.previousCents) },
   {
     key: "vendor",
     name: <T id="inventory-histories.cost-history.vendor">Vendor</T>,
     value: ({ vendorId, vendorName }) =>
-      !vendorName ? <T id="inventory-histories.cost-history.unknown-vendor">Unknown vendor</T>
+      !vendorName ? <T id="inventory-histories.cost-history.unknown-vendor">Unknown Vendor</T>
         : vendorId ? <RecordBubble kind="vendor" id={vendorId}>{vendorName}</RecordBubble>
           : vendorName,
   },

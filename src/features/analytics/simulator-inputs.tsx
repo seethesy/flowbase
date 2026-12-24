@@ -16,9 +16,9 @@ import { formatFigure, type Unit } from "../../components/reports/format";
 // record or typed, and the What If sliders beside it.
 
 const inputNames: Record<SimulatorInput, ReactNode> = {
-  price: <T id="analytics.pricing-simulator.price">Price per Guest</T>,
+  price: <T id="analytics.pricing-simulator.price">Price Per Guest</T>,
   guests: <T id="analytics.pricing-simulator.guests">Guests</T>,
-  variable: <T id="analytics.pricing-simulator.variable">Variable Cost per Guest</T>,
+  variable: <T id="analytics.pricing-simulator.variable">Variable Cost Per Guest</T>,
   fixed: <T id="analytics.pricing-simulator.fixed">Fixed Cost</T>,
 };
 const units: Record<SimulatorInput, Unit> = { price: "unit_price", guests: "count", variable: "unit_price", fixed: "unit_price" };

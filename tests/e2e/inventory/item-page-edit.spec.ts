@@ -237,20 +237,20 @@ test("a new cost asks for its vendor and joins Cost history with it, uncrowded a
   });
   await page.goto(`/#/inventory/${prosecco.id}`);
   const history = block(page, "cost-history");
-  await expect(history.getByRole("row").filter({ hasText: "$24.00" })).toContainText("Unknown vendor");
+  await expect(history.getByRole("row").filter({ hasText: "$24.00" })).toContainText("Unknown Vendor");
 
   await editRecord(page, pageKey);
   const purchasing = block(page, "purchasing");
-  const vendor = purchasing.getByRole("combobox", { name: /^Vendor for this price/ });
+  const vendor = purchasing.getByRole("combobox", { name: /^Vendor for This Price/ });
   await expect(vendor).toHaveCount(0);
-  await purchasing.getByLabel(/^Unit cost/).fill("30");
+  await purchasing.getByLabel(/^Unit Cost/).fill("30");
   await choose(vendor, { label: "Synthetic Harbor Wine" });
   await expectNoCrowding(purchasing);
   await saveRecord(page, pageKey);
   const latest = history.getByRole("row").filter({ hasText: "$30.00" });
   await expect(latest.getByRole("link", { name: "Synthetic Harbor Wine" })).toBeVisible();
   await expect(latest).toContainText("case of 12");
-  await expect(history.getByRole("row").filter({ hasText: "Unknown vendor" })).toContainText("$24.00");
+  await expect(history.getByRole("row").filter({ hasText: "Unknown Vendor" })).toContainText("$24.00");
   await expectNoCrowding(history);
   await startEditing(page);
   await expect(latest).toBeVisible();

@@ -49,7 +49,7 @@ export type EmailTemplateEditing = { template: EmailTemplate } | { start: EmailT
 // "Subject · Clients": the audience for someone who has more than one.
 export function EmailTemplateNote({ template, audiences }: { template: EmailTemplate; audiences: EmailAudience[] }) {
   return <>
-    {template.subject || <T id="email-templates.no-subject">No subject</T>}
+    {template.subject || <T id="email-templates.no-subject">No Subject</T>}
     {audiences.length > 1 && <>{" · "}{emailAudienceLabels[template.audience]}</>}
   </>;
 }

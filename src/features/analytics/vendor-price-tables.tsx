@@ -16,7 +16,7 @@ import { recipeChanges, unitName, type ComparedPrice, type PricedRecipe, type Pr
 // How a price was recorded, in the filter, the legend and the table.
 export const useSourceNames = (): Record<CostChange["source"], string> => ({
   receiving: useCopy("analytics.vendor-prices.received", "Received"),
-  manual: useCopy("analytics.vendor-prices.edited-by-hand", "Edited by Hand"),
+  manual: useCopy("analytics.vendor-prices.edited-by-hand", "Edited By Hand"),
 });
 
 // "per bottle", or "each" for an item that is counted and has no better word.
@@ -37,7 +37,7 @@ export function PriceTable({ item, prices }: { item: VendorPrices["item"]; price
     {
       key: "vendor", name: <T id="analytics.vendor-prices.vendor">Vendor</T>,
       cell: ({ supplier: { name }, vendorId }) => (vendorId && can("vendors.read") ? <RecordBubble kind="vendor" id={vendorId}>{name}</RecordBubble>
-        : name ?? <T id="analytics.vendor-prices.unknown-vendor">Unknown vendor</T>),
+        : name ?? <T id="analytics.vendor-prices.unknown-vendor">Unknown Vendor</T>),
     },
     { key: "pack", name: <T id="analytics.vendor-prices.pack">Pack</T>, cell: (price) => packLabel(price) ?? "—" },
     { key: "price", name: <T id="analytics.vendor-prices.price">Price</T>, numeric: true, cell: ({ costCents }) => formatCell(costCents, "money", true) },

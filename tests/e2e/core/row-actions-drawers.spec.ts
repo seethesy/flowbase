@@ -125,7 +125,7 @@ test("Start stock count asks Count which locations? instead of repeating its lab
 
 test("the profile's check boxes (positions) are square, not round", async ({ page }) => {
   await page.goto("/#/profile");
-  await page.getByRole("button", { name: "Edit work", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Work", exact: true }).click();
   const checks = page.getByRole("checkbox");
   await expect(checks.first()).toBeVisible();
   for (const check of await checks.all()) await expect(check).toHaveCSS("border-radius", "4px");

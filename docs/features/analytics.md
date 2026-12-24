@@ -18,7 +18,7 @@ Analytics, the last sidebar heading before Company Settings, holds the reports a
 | What an event is worth | `worker/records/sales/event-revenue.ts` |
 | The Sales tab's reports: arithmetic and API schemas | `shared/sales-reports.ts` |
 | The leads those reports count (SQL), and who reads them | `worker/records/analytics/sales-reports.ts` |
-| The lead journey and working hours, shared with App analytics | `shared/lead-journey.ts`, `worker/records/leads/lead-journey.ts` |
+| The lead journey and working hours, shared with App Analytics | `shared/lead-journey.ts`, `worker/records/leads/lead-journey.ts` |
 | The tabs and their addresses | `shared/analytics-tabs.ts`, `src/app/navigation.ts` |
 | The page, its filters and its tabs' reports | `src/features/analytics/`, the Sales tab's in `src/features/analytics/sales/` |
 | Filters in the address | `shared/report-filters.ts` |
@@ -66,7 +66,7 @@ Two cards, for people who read every tab. Profit and margin columns are there on
 
 **Venues and Referral Partners** shows the period's finished events and bookings two ways, Venues and Referrals. Each event is once in either, each view's Revenue total is the `revenue` figure, and the two are never added together. A row opens the leads and events behind it.
 
-- **Venues**: Events, Revenue, Profit and Margin by event date, and Bookings by booking date. Conversion reads "Not collected": a venue is recorded on booked events only, so lost leads have none and a rate would count wins alone.
+- **Venues**: Events, Revenue, Profit and Margin by event date, and Bookings by booking date. Conversion reads "Not Collected": a venue is recorded on booked events only, so lost leads have none and a rate would count wins alone.
 - **Referrals** groups by the lead's source, whatever its capitals. Leads are the ones that came in during the period, and Conversion is the booked share of those already booked or lost, with both counts ("2 of 5"); the ones still open are a count beside Leads ("3 open") and in no rate. A booked lead whose event was canceled is in Leads alone. Bookings go by booking date and money by event date, so a row's Bookings can differ from its conversion's.
 - What has no venue, or no source, is in an **Unattributed** row, always last.
 
@@ -93,13 +93,13 @@ Each is a card of Analytics › Sales with a request of its own under `/api/anal
 
 **From Inquiry to Booked** (`GET /journey`, also `source` and `salesperson`, both repeatable) follows the leads *received* in the period through five stages: Inquiry, First Response, Proposal Sent, Closing and Closed.
 
-- **Reaching a stage** follows the lead journey (`shared/lead-journey.ts`), the one App analytics uses: First Response is the first move out of Inquiry other than to Lost, and each later stage the first move to it or past it. A lead whose status is past a stage has passed it even with no history of the move.
+- **Reaching a stage** follows the lead journey (`shared/lead-journey.ts`), the one App Analytics uses: First Response is the first move out of Inquiry other than to Lost, and each later stage the first move to it or past it. A lead whose status is past a stage has passed it even with no history of the move.
 - **Time between two stages** is the median over the leads that moved to one and then, by a move of its own, to the other. A stage that one move went past counts as passed and gets no time, neither to it nor from it. The time to First Response is in working hours; the others are by the clock.
 - **Still Open and Lost** are the leads that went no further than a stage: Lost if that is their status now, else open. With the ones that moved on they add up to the leads at the stage. A booked lead lost later still counts at Closed.
 - **Past records** that an import made at a later status have no arrival day of their own, so they are left out and counted as left out (`past_record`).
 - The two rates are Inquiry to Closed and Proposal Sent to Closed.
 
-**Booked Rate by First Reply Time** (`GET /reply-times`, also `source`) groups the leads *received* in the period by the working time from their arrival to their first response: Under 1 Hour, 1 to 4 Hours, 4 to 8 Hours, 1 to 2 Working Days (8 to 16 hours), Over 2 Working Days, and Not Answered.
+**Booked Rate By First Reply Time** (`GET /reply-times`, also `source`) groups the leads *received* in the period by the working time from their arrival to their first response: Under 1 Hour, 1 to 4 Hours, 4 to 8 Hours, 1 to 2 Working Days (8 to 16 hours), Over 2 Working Days, and Not Answered.
 
 - **The rate** is the booked leads (Closed now) out of the *decided* ones, booked or lost. Open leads are counted beside it and are in no rate. A group with fewer than five decided leads (`MIN_DECIDED`) shows its counts and "too few to compare".
 - **Not Answered** is a lead still at Inquiry or lost from it. One that has been past Inquiry with no first response on record (taken up again after it was lost) is left out and counted as left out (`no_reply_time`), as past records are.
@@ -107,7 +107,7 @@ Each is a card of Analytics › Sales with a request of its own under `/api/anal
 
 **Lost Business** (`GET /lost`, also `by`) is about the leads *lost* in the period: Lost now, by the day of their latest move to Lost. A reopened lead is out of it until it is lost again. `by` groups them by `reason` (the default), `competitor`, `budget` or `event_type`.
 
-- **Quoted value lost** is the total of the lead's last proposal version finished before the loss, across its proposals, once per lead: the version's own price, else the total read from its file. A lead with none, or whose last version has no total, is **unquoted**: it counts, and adds nothing to the value.
+- **Quoted Value Lost** is the total of the lead's last proposal version finished before the loss, across its proposals, once per lead: the version's own price, else the total read from its file. A lead with none, or whose last version has no total, is **unquoted**: it counts, and adds nothing to the value.
 - **The budget** is what was entered with the loss ([Leads](leads.md)). It decides the budget range and has a column of its own, and is never part of the quoted value. It follows the rule for who sees an event's payments (`seesLostBudgets`): without it the answer has no budgets (`budgets: false`) and grouping by them is a 403.
 - **Unknown** holds the leads with nothing entered, last in every grouping; a lead with only a note is Unknown by reason. The card says how many have no reason, no competitor and no budget. Names match whatever their capitals, the group that lost the most comes first, and the budget ranges keep their order and are always listed.
 - **A lead imported as Lost** never moved there, so its day isn't known: it is left out and counted as left out (`no_lost_date`).
@@ -151,7 +151,7 @@ Five figures for the page's period and event types: revenue, profit, margin, boo
 
 ### Yearly targets
 
-**Set Targets** opens a form for one year: revenue, profit and bookings for the whole year, a margin and an average event value. An empty box is no target. A target is more than zero, a margin is at most 100%, and bookings are a whole number. They are the company's, over every event type together, so with event types chosen a tile says "No target set for one event type." and the chart has no target line. They are one setting (`targets`), and a change is in Company settings › History as "Analytics targets".
+**Set Targets** opens a form for one year: revenue, profit and bookings for the whole year, a margin and an average event value. An empty box is no target. A target is more than zero, a margin is at most 100%, and bookings are a whole number. They are the company's, over every event type together, so with event types chosen a tile says "No target set for one event type." and the chart has no target line. They are one setting (`targets`), and a change is in Company Settings › History as "Analytics targets".
 
 What a year's target asks of a period (`targetOver`), all of it, also while the period is still running:
 
@@ -177,8 +177,8 @@ Last year's period is the same dates a year earlier; the end of a month stays th
 What each of the next twelve months is expected to bring, by event date: this month, from its first day, and the eleven after it. Period does not apply to it; Event Type does.
 
 - **Confirmed** is the `booked_revenue` figure: Confirmed and Finished events at what they are worth. A Closed lead with no event counts too, on the lead's own date at its proposal's total. A month whose booked events have no total is unknown, not zero.
-- **Open proposals** are the leads from Inquiry to Closing that have no booked event, each once, at the total of its deciding proposal. The table shows them whole, whether or not they are weighted.
-- **Open proposals, weighted** is that total times the weight of the lead's stage, rounded for each lead. **Forecast** is Confirmed and this added up.
+- **Open Proposals** are the leads from Inquiry to Closing that have no booked event, each once, at the total of its deciding proposal. The table shows them whole, whether or not they are weighted.
+- **Open Proposals, Weighted** is that total times the weight of the lead's stage, rounded for each lead. **Forecast** is Confirmed and this added up.
 - **A stage's weight** is the share of decided leads that booked, of those that reached the stage. A lead that reached a stage reached the ones before it. It counts the leads that are Closed or Lost now and were decided in the twelve months up to today: a Closed one on the day it first moved to Closed, a Lost one on the day it last moved to Lost. A status a lead came in with (an imported record, a past lead brought in as Lost) decides nothing, and archived leads are left out. The weights are the company's, over every event type.
 - **Fewer than ten decided leads** give a stage no weight (`MIN_DECIDED`). Its proposals stay out of the forecast, and a line under the chart says what they are worth.
 - **Open leads in no month** are counted under the chart: the ones with no price, with no event date, and with a date that has passed. A lead can be in two of the lists. Each list opens to the leads the person may open; the others are only counted.
@@ -189,7 +189,7 @@ The scheduled payments clients still owe, by the day each is due: Overdue, then 
 
 - **What is owed** comes from the payment schedules of Pending, Confirmed and Finished events. Canceled, archived and internal events are left out. What a client has paid goes to their oldest scheduled payment first, the same as on the event itself, and only what is left of each payment counts.
 - **Overdue** is a payment whose due date is before today. It is in no week or month. One due today isn't overdue: it is in this week, and this month.
-- **Deposits and Remaining balances** are the two parts of a bar: deposits, and every other payment.
+- **Deposits and Remaining Balances** are the two parts of a bar: deposits, and every other payment.
 - **Received** is what came in so far this week or month, by the day it was received, canceled events' payments included. It is a column of its own, never added to what is due or taken from it.
 - **Pressing a bar or its total** opens the payments behind it, each with its event and, once there is one, its invoice. The table's total row opens every one of them.
 - **No due date**: what an invoice asks for past its event's schedule, less what was paid past it, is in a line under the chart and in no week or month. An invoice still waiting for its lines asks for nothing yet.
@@ -201,8 +201,8 @@ A card on Operations: what one consumable cost, supplier by supplier, and what i
 
 - **One common unit**: the item's stock unit; stock kept by the case is compared by the each. A price is what one purchase unit cost divided by what that purchase unit held **then**, never by the item's present pack: $24 for a case of 12 and $30 for a case of 15 are both $2.00. Fractions of a cent are kept until the number is written.
 - **Unit not comparable**: a price whose own pack can't be converted, or one with no pack recorded, unless the item is bought by the common unit itself and none of its recorded prices is for anything else. It is in the table at its recorded cost, and off the line. An entry that cleared the cost is not a price.
-- **Suppliers**: by the vendor's record (its present name), else by the name on the price, else "Unknown vendor". A price with only a name joins the vendor on record with that name, unless two have it. The one with the latest comparable price comes first and Unknown vendor last. The first three have a line, and the card says how many more are in the table. The order is taken over every price, so the filter never recolours a line.
-- **Received or Edited by Hand**: a solid or a hollow point, and a filter. The summary and the change follow the filter.
+- **Suppliers**: by the vendor's record (its present name), else by the name on the price, else "Unknown Vendor". A price with only a name joins the vendor on record with that name, unless two have it. The one with the latest comparable price comes first and Unknown Vendor last. The first three have a line, and the card says how many more are in the table. The order is taken over every price, so the filter never recolours a line.
+- **Received or Edited By Hand**: a solid or a hollow point, and a filter. The summary and the change follow the filter.
 - **The change** is the latest comparable price less the comparable one before it, whichever supplier each is from.
 - **Recipes This Changes**: that change times what each recipe's lines use of the item, converted by its present pack, for the full recipe and for one serving. Archived recipes are left out, and so are menu items linked to the item without a recipe. Someone without `recipes.read` doesn't see this part, and the API answers `recipes: null`.
 - **Table** lists every price, newest first, with the pack it was for.
@@ -220,8 +220,8 @@ A card on Operations that shows what a job would make at another price, guest co
 | It starts from | An event | A proposal |
 | --- | --- | --- |
 | Guests | Its guest count | Its event's guest count, else its lead's |
-| Price per Guest | Its revenue as Analytics counts it ÷ guests. A $0 nobody typed is no price yet, not a free event | The current version's total, with its taxes, service fee and other fees ÷ guests |
-| Variable Cost per Guest | Costs marked complete: its Food and Drinks lines ÷ guests. Otherwise the recipe cost per serving of each dish on its kitchen menu × its planned servings ÷ guests | The same recorded costs, for the proposal its event was made from. Otherwise the recipe cost per serving of each dish on its menu, a serving a guest (or the event's servings count) |
+| Price Per Guest | Its revenue as Analytics counts it ÷ guests. A $0 nobody typed is no price yet, not a free event | The current version's total, with its taxes, service fee and other fees ÷ guests |
+| Variable Cost Per Guest | Costs marked complete: its Food and Drinks lines ÷ guests. Otherwise the recipe cost per serving of each dish on its kitchen menu × its planned servings ÷ guests | The same recorded costs, for the proposal its event was made from. Otherwise the recipe cost per serving of each dish on its menu, a serving a guest (or the event's servings count) |
 | Fixed Cost | Costs marked complete: every other cost line | The same recorded costs, for the proposal its event was made from |
 
 A proposal's menu is what was picked in one made in the app (its menu items and food packages, a dish in both once, and its custom items, which have no recipe), else the menu lines reviewed from its file. Until someone reviews the file its menu isn't known.
