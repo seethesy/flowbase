@@ -6,14 +6,11 @@ import { AuthGate } from "./auth";
 import { CopyProvider } from "./copy";
 import { usePermissions } from "./permissions";
 import { ConfirmHost } from "../components/shared/dialog";
-import { DevSiteBanner } from "../components/DevSiteBanner";
 import { useLayoutEffect } from "react";
 import { entranceReady, plainPath } from "./entrance";
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      {/* only on the dev site. */}
-      <DevSiteBanner />
       <AuthGate>
         <Workspace />
       </AuthGate>

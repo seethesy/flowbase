@@ -202,7 +202,7 @@ function unguarded(app: ReturnType<typeof createApp>) {
       // feed trusts only the secret token in its address
       // (tests/db/events/calendar-feed.test.ts).
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/:file"].includes(route.path) ||
-      /^\/api\/(dev|ingest|webhooks)\//.test(route.path)
+      /^\/api\/(ingest|webhooks)\//.test(route.path)
     )
       continue;
     const key = `${route.method} ${route.path}`;

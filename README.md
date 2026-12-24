@@ -6,15 +6,11 @@ Flowbase is a catering operations workspace for a team of 15–20 employees. Cli
 
 Requires Node.js 22.23.4 (pinned in `.node-version` and `package.json`) and npm. CI and Cloudflare Workers Builds use this pin.
 
-```sh
-npm ci
-npm run build
-npm run dev:worker
-```
+To run the app with the sample data, signed in, follow [Run it locally](docs/development.md#run-it-locally): a local Postgres, the development seed and the test sign-in.
 
 The Worker serves the built SPA and `/api/*` at `http://localhost:8787`. `GET /api/health` returns `{ ok: true, version, database }`. For frontend hot reload, run `npm run dev` in another terminal; Vite proxies `/api` to the local Worker. Rebuild to update the SPA served by Wrangler. Hash routing supports direct record URLs and browser back/forward without server rewrites. Fonts are bundled locally.
 
-Google sign-in is required to enter the workspace. Follow [Sign-in setup](docs/sign-in-setup.md) to configure Supabase, the allowlist hook, invitation delivery and the first Admin. `.env.example` lists optional Sentry configuration and the disposable CI database URL. Keep later local Worker secrets in ignored `.dev.vars`, and Vite variables in ignored `.env.local`. Never put secrets in `VITE_*`, which are shipped to the browser.
+In production, Google sign-in is required to enter the workspace. [Sign-in setup](docs/sign-in-setup.md) configures Supabase, the allowlist hook, invitation delivery and the first Admin. `.env.example` lists optional Sentry configuration and the disposable CI database URL. Keep local Vite variables in ignored `.env.local`. Never put secrets in `VITE_*`, which are shipped to the browser.
 
 ## Explore
 

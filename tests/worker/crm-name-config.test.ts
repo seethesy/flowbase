@@ -17,12 +17,12 @@ it("names the CRM without a sign-in, read at each load and never cached", async 
   vi.mocked(loadCrmName).mockResolvedValueOnce("Harbor CRM").mockResolvedValueOnce("Lantern CRM");
   const first = await config({ withDb });
   expect(first.headers.get("Cache-Control")).toBe("no-store");
-  expect(await first.json()).toEqual({ url: env.SUPABASE_URL, publishableKey: "publishable", devSite: false, crmName: "Harbor CRM" });
+  expect(await first.json()).toEqual({ url: env.SUPABASE_URL, publishableKey: "publishable", crmName: "Harbor CRM" });
   expect(await (await config({ withDb })).json()).toMatchObject({ crmName: "Lantern CRM" });
 });
 
 it("still answers, without a name, when the database is missing, failing or slow", async () => {
-  const nameless = { url: env.SUPABASE_URL, publishableKey: "publishable", devSite: false };
+  const nameless = { url: env.SUPABASE_URL, publishableKey: "publishable" };
   expect(await (await config({})).json()).toEqual(nameless);
   vi.mocked(loadCrmName).mockRejectedValueOnce(new Error("connection refused"));
   expect(await (await config({ withDb })).json()).toEqual(nameless);

@@ -1730,6 +1730,13 @@
       "when": 1798064235752,
       "tag": "0246_flow_1102_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1798075435330,
+      "tag": "0247_flow_1065_drop_connection_checks",
+      "breakpoints": true
     }
   ]
 }
