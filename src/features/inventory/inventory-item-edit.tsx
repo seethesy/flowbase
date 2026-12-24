@@ -32,7 +32,7 @@ import { ItemServiceSection } from "./inventory-item-service";
 // approval instead of saved, as the edit drawer did.
 
 // Everything the item form edits; who saves it adds the rest at save time.
-export type ItemDraft = Omit<ItemFormState, "allergens" | "rentalCostsVisible" | "costHidden" | "barSectionId">;
+export type ItemDraft = Omit<ItemFormState, "allergens" | "rentalCostsVisible" | "costHidden" | "savedCostCents" | "barSectionId">;
 
 export const itemDraftOf = (item: InventoryItem): ItemDraft => ({
   kind: item.kind,
@@ -89,6 +89,7 @@ export function useItemSave(onSubmitted: () => void) {
       allergens: record.consumable?.allergens ?? [],
       rentalCostsVisible: actor !== null && canSeeRentalCosts(actor),
       costHidden: record.consumable?.costHidden ?? false,
+      savedCostCents: record.consumable?.unitCostCents ?? null,
       barSectionId: record.consumable?.storageSectionId,
     });
     if (draft.kind !== "consumable" && !can("rentals.apply_directly")) {
@@ -285,6 +286,7 @@ export function ItemPurchasingEdit({
         form={form}
         subtype={draft.subtype}
         costHidden={item.consumable?.costHidden ?? false}
+        savedCostCents={item.consumable?.unitCostCents ?? null}
         vendorOptions={vendorOptions}
         storage={storage.data ?? []}
       />

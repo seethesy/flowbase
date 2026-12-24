@@ -128,7 +128,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("analytics.sales", "report", ["reports"]),
   ...parts("analytics.profitability", "report", ["reports"]),
   ...parts("analytics.clients-venues", "report", ["client-value", "partners"]),
-  ...parts("analytics.operations", "report", ["reports"]),
+  ...parts("analytics.operations", "report", ["pricing-simulator", "vendor-prices"]),
   ...parts("approvals.queue", "no-source", ["queue"]),
   // The Messages page's chat list and open conversation, with their own search and composer.
   ...parts("messages.page", "mixed", ["conversations"]),

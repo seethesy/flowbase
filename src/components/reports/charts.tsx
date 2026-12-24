@@ -11,15 +11,20 @@ import { addUp, seriesColor, valueOf, type ReportData, type ReportRow, type Seri
 // through it, Escape closes it), names its series in a legend and beside their
 // marks, and fits the width of its card.
 export type ChartForm =
-  // A trend over time.
-  | { form: "line" }
+  // A trend over time. `joined`: each series has its own days, so its line runs
+  // on across the ones it has no value for, and the tooltip names only the
+  // series that has one. `kinds`: points of two kinds, solid and hollow.
+  | { form: "line"; joined?: boolean; kinds?: PointKinds }
   // Amounts side by side, one bar to a series. `rows`: bars across, for
   // categories with long names (event types, venues).
   | { form: "bar"; rows?: boolean }
   // Parts of a whole, one on another.
   | { form: "stacked" };
 
-const MARK = { bar: 24, gap: 2, line: 2, dot: 5, dotApart: 24 };
+// How a line's points were recorded: solid, or hollow for the rows named.
+export type PointKinds = { solid: string; hollow: string; hollowRows: ReadonlySet<string> };
+
+const MARK = { bar: 24, gap: 2, line: 2, dot: 5, dotApart: 24, small: 4 };
 const HEIGHT = 240;
 const TOP = 14;
 const AXIS = 26;
@@ -71,11 +76,12 @@ export default function ReportChart({ data, label, ...chart }: { data: ReportDat
     left.current = false;
   };
   const props = { data, label, width, tip: dismissed ? false : undefined };
+  const kinds = chart.form === "line" ? chart.kinds : undefined;
   return (
     <div className="report-chart" data-narrow={width > 0 && width < NARROW ? "" : undefined}>
-      {data.series.length > 1 && <Legend data={data} line={chart.form === "line"} />}
+      {(data.series.length > 1 || kinds) && <Legend data={data} line={chart.form === "line"} kinds={kinds} />}
       <div ref={ref} className="report-chart__plot" onKeyDownCapture={onKeyDown} onPointerMove={() => setDismissed(false)} onFocus={onFocus} onBlur={() => { left.current = true; }}>
-        {width > 0 && (rows ? <RowsPlot {...props} /> : <ColumnsPlot {...props} form={chart.form} />)}
+        {width > 0 && (rows ? <RowsPlot {...props} /> : <ColumnsPlot {...props} form={chart.form} joined={chart.form === "line" && chart.joined} kinds={kinds} />)}
       </div>
     </div>
   );
@@ -83,27 +89,33 @@ export default function ReportChart({ data, label, ...chart }: { data: ReportDat
 
 const Swatch = ({ series, line = false }: { series: Series; line?: boolean }) =>
   <span className={line ? "report-swatch report-swatch--line" : "report-swatch"} style={{ background: seriesColor(series.color) }} aria-hidden="true" />;
+const KindSwatch = ({ hollow = false }: { hollow?: boolean }) =>
+  <span className={hollow ? "report-swatch report-swatch--dot report-swatch--hollow" : "report-swatch report-swatch--dot"} aria-hidden="true" />;
 const TargetSwatch = () => <span className="report-swatch report-swatch--target" aria-hidden="true" />;
 
-function Legend({ data, line }: { data: ReportData; line: boolean }) {
+function Legend({ data, line, kinds }: { data: ReportData; line: boolean; kinds?: PointKinds }) {
   return (
     <ul className="report-legend">
       {data.series.map((series) => <li key={series.key}><Swatch series={series} line={line} />{series.name}</li>)}
       {data.target && <li><TargetSwatch />{data.target.name}</li>}
+      {kinds && <><li><KindSwatch />{kinds.solid}</li><li><KindSwatch hollow />{kinds.hollow}</li></>}
     </ul>
   );
 }
 
 // What a chart's tooltip says: the row's name, each series' number, a stack's
 // total and the target. The same words for a pointer, a tap and the keyboard.
-function Tip({ row, data, stacked, line }: { row: ReportRow | undefined; data: ReportData; stacked: boolean; line: boolean }) {
+function Tip({ row, data, stacked, line, joined = false, kinds }: {
+  row: ReportRow | undefined; data: ReportData; stacked: boolean; line: boolean; joined?: boolean; kinds?: PointKinds;
+}) {
   if (!row) return null;
+  const hollow = kinds?.hollowRows.has(row.key);
   const write = (value: number | null): ReactNode => (value === null ? "—" : formatFigure(value, data.unit));
   const total = stacked && data.series.length > 1 ? addUp(data.series.map((series) => valueOf(row, series))) : null;
   return (
     <div className="report-tip" role="status">
       <span className="report-tip__title">{row.label}</span>
-      {data.series.map((series) => (
+      {data.series.filter((series) => !joined || valueOf(row, series) !== null).map((series) => (
         <span className="report-tip__row" key={series.key}>
           {data.series.length > 1 && <Swatch series={series} line={line} />}
           <span>{series.name}</span><strong>{write(valueOf(row, series))}</strong>
@@ -111,6 +123,7 @@ function Tip({ row, data, stacked, line }: { row: ReportRow | undefined; data: R
       ))}
       {total !== null && <span className="report-tip__row"><span><T id="shared.report-card.total">Total</T></span><strong>{write(total)}</strong></span>}
       {data.target && <span className="report-tip__row"><TargetSwatch /><span>{data.target.name}</span><strong>{write(data.target.value)}</strong></span>}
+      {kinds && <span className="report-tip__row"><KindSwatch hollow={hollow} /><span>{hollow ? kinds.hollow : kinds.solid}</span></span>}
     </div>
   );
 }
@@ -120,7 +133,7 @@ const useChartLabel = (label: string) => useCopy("shared.report-card.chart-label
 
 // Lines and standing bars: categories along the bottom, the scale at the left,
 // each series (and the target) named at the right edge, by its last value.
-function ColumnsPlot({ data, label, width, tip, form }: PlotProps & { form: ChartForm["form"] }) {
+function ColumnsPlot({ data, label, width, tip, form, joined = false, kinds }: PlotProps & { form: ChartForm["form"]; joined?: boolean; kinds?: PointKinds }) {
   const name = useChartLabel(label);
   const line = form === "line";
   const stacked = form === "stacked";
@@ -158,7 +171,7 @@ function ColumnsPlot({ data, label, width, tip, form }: PlotProps & { form: Char
       <YAxis width={scale} tick={TICK} tickLine={false} axisLine={false} domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} interval={0} tickFormatter={(tick: number) => formatTick(tick, data.unit)} />
       <Tooltip active={tip} isAnimationActive={false} filterNull={false}
         cursor={line ? { stroke: "var(--border-dark)", strokeWidth: 1 } : BAND}
-        content={({ active, label: key }) => <Tip row={active ? data.rows.find((row) => row.key === key) : undefined} data={data} stacked={stacked} line={line} />} />
+        content={({ active, label: key }) => <Tip row={active ? data.rows.find((row) => row.key === key) : undefined} data={data} stacked={stacked} line={line} joined={joined} kinds={kinds} />} />
       {/* Below zero is a loss: the baseline is where zero is, not the chart's foot. */}
       {ticks[0] < 0 && <ReferenceLine y={0} {...AXIS_LINE} />}
       {data.target && <ReferenceLine y={data.target.value} {...TARGET} />}
@@ -172,12 +185,19 @@ function ColumnsPlot({ data, label, width, tip, form }: PlotProps & { form: Char
         <LineChart {...shared}>
           {frame}
           {data.series.map((series, index) => {
-            const dot = { r: MARK.dot, fill: seriesColor(series.color), stroke: "var(--surface)", strokeWidth: 2 };
+            const color = seriesColor(series.color);
+            const dot = { r: MARK.dot, fill: color, stroke: "var(--surface)", strokeWidth: 2 };
+            const hollow = { fill: "var(--surface)", stroke: color };
+            const kindOf = (at: number | undefined) => (kinds?.hollowRows.has(data.rows[at ?? -1]?.key ?? "") ? hollow : {});
+            // Where the points say something of their own, each is drawn, smaller when they are close.
+            const own = joined || kinds;
             return (
-              <Line key={series.key} type="linear" dataKey={`s${index}`} name={series.name} stroke={seriesColor(series.color)} strokeWidth={MARK.line}
-                isAnimationActive={false} activeDot={{ ...dot, r: MARK.dot + 1 }}
+              <Line key={series.key} type="linear" dataKey={`s${index}`} name={series.name} stroke={color} strokeWidth={MARK.line}
+                isAnimationActive={false} connectNulls={joined}
+                activeDot={kinds ? ({ key, cx, cy, index: at }) => <circle key={key} {...dot} {...kindOf(at)} r={MARK.dot + 1} cx={cx} cy={cy} /> : { ...dot, r: MARK.dot + 1 }}
                 // A point with no neighbour has no line to show it, so it always has its dot.
-                dot={dense ? ({ key, cx, cy, index: at }) => (alone(data.rows, series, at) ? <circle key={key} {...dot} cx={cx} cy={cy} /> : <g key={key} />) : dot} />
+                dot={own ? ({ key, cx, cy, index: at }) => (cy == null ? <g key={key} /> : <circle key={key} {...dot} {...kindOf(at)} r={dense ? MARK.small : MARK.dot} cx={cx} cy={cy} data-point={kinds?.hollowRows.has(data.rows[at]?.key) ? "hollow" : "solid"} />)
+                  : dense ? ({ key, cx, cy, index: at }) => (alone(data.rows, series, at) ? <circle key={key} {...dot} cx={cx} cy={cy} /> : <g key={key} />) : dot} />
             );
           })}
         </LineChart>

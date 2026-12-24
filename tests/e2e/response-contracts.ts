@@ -170,6 +170,8 @@ import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
 import { clientsReportSchema } from "../../shared/analytics-clients";
 import { partnersReportSchema } from "../../shared/analytics-partners";
+import { vendorPriceItemSchema, vendorPricesSchema } from "../../shared/vendor-prices";
+import { pricingBaselineSchema, simulatorProposalSchema } from "../../shared/pricing-simulator";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -275,8 +277,13 @@ export function responseSchema(
         : productionListSchema;
     }
   }
-  // Analytics: Client Lifetime Value, Venues and Referral Partners, and the
-  // business figures behind the other reports.
+  // Analytics. Vendor Price History: the items to pick from, otherwise one item's prices.
+  if (resource === "analytics" && id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
+  // What the Pricing Simulator starts from.
+  if (resource === "analytics" && id === "pricing-simulator")
+    return action === "proposals" ? simulatorProposalSchema.array() : pricingBaselineSchema;
+  // Client Lifetime Value, Venues and Referral Partners, and the business
+  // figures behind the other reports.
   if (resource === "analytics")
     return id === "clients" ? clientsReportSchema : id === "partners" ? partnersReportSchema : figuresReportSchema;
   if (resource === "sales") {

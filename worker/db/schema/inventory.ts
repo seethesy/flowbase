@@ -283,8 +283,10 @@ export const inventoryBarDetails = pgTable(
   },
   (table) => [oneOf("inventory_bar_details_container_check", table.container, containers)],
 ).enableRLS();
-// Every unit-cost change of a consumable: by hand from the item, or from
-// receiving.
+// Every price of a consumable: typed on the item, or from receiving. created_at
+// is the day it is from. The supplier and the pack are as they were then, so
+// neither a new preferred vendor nor a new pack size rewrites an older price;
+// both are null where nobody recorded them.
 export const inventoryCostHistory = pgTable(
   "inventory_cost_history",
   {
@@ -293,6 +295,14 @@ export const inventoryCostHistory = pgTable(
     previousCents: moneyCents("previous_cents"),
     unitCostCents: moneyCents("unit_cost_cents"),
     source: text("source", { enum: costSources }).notNull(),
+    vendorId: uuid("vendor_id").references(() => vendors.id),
+    // Its name then; also the name on an order whose vendor has no record.
+    vendorName: text("vendor_name"),
+    // What unit_cost_cents buys one of, e.g. a case of 12 of 750 ml each.
+    purchaseUnit: text("purchase_unit"),
+    packCount: integer("pack_count"),
+    eachSizeQuantity: quantity("each_size_quantity"),
+    eachSizeUnit: text("each_size_unit"),
   },
   (table) => [
     index("inventory_cost_history_item_idx").on(table.itemId),

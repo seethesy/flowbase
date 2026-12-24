@@ -127,8 +127,12 @@
         "shared/analytics-partners.ts",
         "shared/analytics-tabs.ts",
         "src/services/analytics-clients.ts",
+        "shared/pricing-simulator.ts",
+        "src/services/pricing-simulator.ts",
         "shared/report-filters.ts",
         "shared/report-periods.ts",
+        "shared/vendor-prices.ts",
+        "src/services/vendor-prices.ts",
         "tests/e2e/gallery/**"
       ],
       "specs": [

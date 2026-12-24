@@ -53,6 +53,7 @@ export type FieldName =
   | "eachSizeUnit"
   | "recipeUnit"
   | "unitCost"
+  | "costVendorId"
   | "preferredVendor"
   | "preferredVendorId"
   | "parLevel"
@@ -102,6 +103,8 @@ export const initialItemFields = (item: InventoryItem | undefined): ItemFields =
   eachSizeUnit: item?.consumable?.eachSize?.unit ?? "",
   recipeUnit: item?.consumable?.recipeUnit ?? "",
   unitCost: dollars(item?.consumable?.unitCostCents),
+  // Kept with a new price, not on the item, so it always starts blank.
+  costVendorId: "",
   preferredVendor: item?.consumable?.preferredVendor ?? "",
   preferredVendorId: item?.consumable?.preferredVendorId ?? "",
   parLevel: numberText(item?.consumable?.parLevel),
@@ -126,6 +129,13 @@ export const consumableDraft = (fields: ItemFields) => ({
       : null,
 });
 
+// Whether the cost typed is a new price, which is when it can name its vendor:
+// there is one, and it isn't the item's saved cost (null for a new item).
+export const isNewCost = (unitCost: string, savedCents: number | null) => {
+  const cents = toCents(unitCost);
+  return cents !== null && cents !== savedCents;
+};
+
 export type ItemFormState = {
   kind: ItemKind;
   subtype: string;
@@ -144,6 +154,8 @@ export type ItemFormState = {
   // consumable's hidden cost is left alone.
   rentalCostsVisible: boolean;
   costHidden: boolean;
+  // The cost saved on the item, null when it has none.
+  savedCostCents?: number | null;
   // Where a saved bar item is kept. The form doesn't show it, so a save sends
   // it back as it was.
   barSectionId?: string | null;
@@ -221,6 +233,9 @@ export function buildItemInput(state: ItemFormState): ItemInput {
         ...consumableDraft(fields),
         recipeUnit: (fields.recipeUnit || null) as Unit | null,
         ...(!state.costHidden && { unitCostCents: toCents(fields.unitCost) }),
+        ...(!state.costHidden && fields.costVendorId && isNewCost(fields.unitCost, state.savedCostCents ?? null) && {
+          costVendorId: fields.costVendorId,
+        }),
         preferredVendor: fields.preferredVendor,
         preferredVendorId: fields.preferredVendorId || null,
         parLevel: toNumber(fields.parLevel),

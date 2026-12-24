@@ -109,6 +109,19 @@ describe("delete permanently", () => {
     await db.delete(users).where(eq(users.id, seller));
   });
 
+  it("refuses a vendor whose price is in an item's price history", async () => {
+    const [vendor] = await db.insert(schema.vendors).values({ name: "Synthetic Orchard", type: "food_distributor" }).returning();
+    const [price] = await db.insert(schema.inventoryCostHistory).values({ itemId: "f4750000-0000-4000-8000-0000000000a1", unitCostCents: 1200,
+      source: "manual", vendorId: vendor.id, vendorName: vendor.name }).returning();
+    await admin("POST", "/api/deletions/vendor", { ids: [vendor.id] });
+    const purge = () => admin<PurgeResult>("POST", "/api/deletions/vendor/purge", { ids: [vendor.id] });
+    expect(await purge()).toEqual({ purged: [], skipped: [expect.objectContaining({ id: vendor.id, name: "Synthetic Orchard", reason: expect.stringContaining("price history") })] });
+    expect(await db.select().from(schema.vendors).where(eq(schema.vendors.id, vendor.id))).toHaveLength(1);
+    // Without the price it goes.
+    await db.delete(schema.inventoryCostHistory).where(eq(schema.inventoryCostHistory.id, price.id));
+    expect((await purge()).purged).toEqual([vendor.id]);
+  });
+
   it("refuses a record that isn't deleted", async () => {
     const juniper = await newClient("Juniper & Co.");
     const result = await admin<PurgeResult>("POST", "/api/deletions/client/purge", { ids: [juniper.id] });

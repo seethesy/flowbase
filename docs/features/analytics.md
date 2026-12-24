@@ -14,6 +14,11 @@ Analytics, the last sidebar heading before Company settings, holds the reports a
 | The tabs and their addresses | `shared/analytics-tabs.ts`, `src/app/navigation.ts` |
 | The page, its filters and its tabs' reports | `src/features/analytics/` |
 | Filters in the address | `shared/report-filters.ts` |
+| Vendor Price History: schemas, the common unit, suppliers, changes | `shared/vendor-prices.ts` |
+| Its records, routes and card | `worker/records/analytics/vendor-prices.ts`, `worker/routes/analytics/vendor-prices.ts`, `src/features/analytics/vendor-price-history.tsx`, `vendor-price-tables.tsx` |
+| The Pricing Simulator: its arithmetic, who may use it, its API schemas | `shared/pricing-simulator.ts` |
+| What it starts from | `worker/records/analytics/pricing-baseline.ts`, `worker/routes/analytics/pricing-simulator.ts` |
+| Its card | `src/features/analytics/pricing-simulator.tsx`, `proposal-picker.tsx`, `simulator-inputs.tsx`, `simulator-results.tsx` |
 | Report cards, charts, tables, tiles | `src/components/reports/` ([Charts and Reports](../design-standards.md#charts-and-reports)) |
 
 ### The figures
@@ -77,6 +82,43 @@ The **Analytics** area in Roles & permissions decides (`analytics.read`, `analyt
 - **In the address**: `?period=last-month`, or `?from=2026-04-01&to=2026-04-30` for a custom range, and `&type=` for each event type. The defaults leave it clean, and a part that makes no sense falls back to its default. A tab link carries these keys (`carries` in `src/app/navigation.ts`), so a choice stays from tab to tab, from the sidebar's Analytics and the breadcrumb (`linkFrom`), after a reload and in a copied link. A named period moves with the calendar: a link to Last Month opened in June shows May.
 - **A report that can't use a filter** names it (`ignores` on `ReportCard`), and the page writes it under that control: "Event Type does not apply to Cash Flow."
 - **Blocks**: each tab has its own page layout (`analytics.<tab>`), a `Block` to a report, so an Admin moves, hides and limits reports by role in the page editor ([Page layouts](../page-layouts.md)).
+
+### Vendor Price History
+
+A card on Operations: what one consumable cost, supplier by supplier, and what its latest change does to the recipes that use it. It reads the item's cost history ([Inventory](inventory.md)) and writes nothing. Its prices belong to no event, so it uses neither Period nor Event Type.
+
+- **One common unit**: the item's stock unit; stock kept by the case is compared by the each. A price is what one purchase unit cost divided by what that purchase unit held **then**, never by the item's present pack: $24 for a case of 12 and $30 for a case of 15 are both $2.00. Fractions of a cent are kept until the number is written.
+- **Unit not comparable**: a price whose own pack can't be converted, or one with no pack recorded, unless the item is bought by the common unit itself and none of its recorded prices is for anything else. It is in the table at its recorded cost, and off the line. An entry that cleared the cost is not a price.
+- **Suppliers**: by the vendor's record (its present name), else by the name on the price, else "Unknown vendor". A price with only a name joins the vendor on record with that name, unless two have it. The one with the latest comparable price comes first and Unknown vendor last. The first three have a line, and the card says how many more are in the table. The order is taken over every price, so the filter never recolours a line.
+- **Received or Edited by Hand**: a solid or a hollow point, and a filter. The summary and the change follow the filter.
+- **The change** is the latest comparable price less the comparable one before it, whichever supplier each is from.
+- **Recipes This Changes**: that change times what each recipe's lines use of the item, converted by its present pack, for the full recipe and for one serving. Archived recipes are left out, and so are menu items linked to the item without a recipe. Someone without `recipes.read` doesn't see this part, and the API answers `recipes: null`.
+- **Table** lists every price, newest first, with the pack it was for.
+
+`GET /api/analytics/vendor-prices/items` answers the items with a price, the latest first, archived ones left out; `GET /api/analytics/vendor-prices?item=<id>` answers one item with its latest 1,000 prices and its recipe lines. Both need Read on Analytics and the right to see inventory costs (`costs.read`), and answer 403 otherwise; a person without that right sees the card say so.
+
+### Pricing Simulator
+
+A card on Operations that shows what a job would make at another price, guest count or cost, beside what it makes now. It is a sandbox: it only reads, keeps its numbers in the open card, and forgets them when the page is left or another record is picked. Period and Event Type don't apply to it.
+
+- **Start From** an event, a proposal, or Typed Values. The four numbers it starts from are the **Original**. One the record gives is text with where it comes from under it; one it can't give is a box to type it in, with the reason beside it. With Typed Values all four are boxes.
+- **What If** has a slider and a number box for each of the four. They follow the original until they are moved, and **Reset to the Quote** makes them follow it again. A slider runs from zero to about twice the original, or to a number typed past that.
+- **Results**: revenue is price × guests, variable cost is cost per guest × guests, profit is revenue less both costs, margin is profit as a percentage of revenue. Original and What If stand side by side with the change beside each What If number. An input that is empty or can't be used is named beside its box, and only the results that need it say so ("Needs a guest count"); the rest still show.
+
+| It starts from | An event | A proposal |
+| --- | --- | --- |
+| Guests | Its guest count | Its event's guest count, else its lead's |
+| Price per Guest | Its revenue as Analytics counts it ÷ guests. A $0 nobody typed is no price yet, not a free event | The current version's total, with its taxes, service fee and other fees ÷ guests |
+| Variable Cost per Guest | Costs marked complete: its Food and Drinks lines ÷ guests. Otherwise the recipe cost per serving of each dish on its kitchen menu × its planned servings ÷ guests | The same recorded costs, for the proposal its event was made from. Otherwise the recipe cost per serving of each dish on its menu, a serving a guest (or the event's servings count) |
+| Fixed Cost | Costs marked complete: every other cost line | The same recorded costs, for the proposal its event was made from |
+
+A proposal's menu is what was picked in one made in the app (its menu items and food packages, a dish in both once, and its custom items, which have no recipe), else the menu lines reviewed from its file. Until someone reviews the file its menu isn't known.
+
+A number that isn't known is left for the person to type, never guessed and never $0: one dish with no recipe cost, no planned servings or no recipe leaves the whole variable cost unknown. Recipe costs cover food only, and the card says so.
+
+`GET /api/analytics/pricing-simulator/baseline?event=<id>` (or `?proposal=<id>`, exactly one) answers `pricingBaselineSchema`: each input with its value and source, or with why it is missing. `GET /api/analytics/pricing-simulator/proposals?search=` lists the 20 newest live proposals that match by lead (its event or its contact), client or title, leaving out Lost leads'. There is no route that writes.
+
+It is for whoever reads all of Analytics and may see both costs and payments (`maySimulatePricing`): Admin and the Sales Manager to begin with. Anyone else who can open the tab sees that they have no access, and both routes answer 403.
 
 ### Adding a report
 

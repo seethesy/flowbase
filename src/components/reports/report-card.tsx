@@ -19,9 +19,13 @@ import "./reports.css";
 // Charts load when the first one is drawn: their library is too big for every page.
 const ReportChart = lazy(() => import("./charts"));
 
-const bases: Record<DateBasis, ReactNode> = {
+// Which date puts a record in the report. A price has a date of its own and no
+// event behind it.
+type Basis = DateBasis | "price_date";
+const bases: Record<Basis, ReactNode> = {
   event_date: <T id="shared.report-card.by-event-date">By event date</T>,
   booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
+  price_date: <T id="shared.report-card.by-price-date">By the day a price was recorded</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
 
@@ -29,8 +33,8 @@ const noFilters: readonly ReportFilter[] = [];
 // number in a sentence, draws its chart or the same numbers as a table, counts
 // its records, and explains itself. With no number to show it says why instead
 // (ReportState). Give it one `data`: the chart and the table both read it. A
-// report with a row to a client or a venue has no chart: its `table` (a
-// RecordTable) is what it draws.
+// report with a row to a client or a venue has no chart: its `table` is what it
+// draws.
 export function ReportCard({
   title,
   period,
@@ -47,6 +51,8 @@ export function ReportCard({
   calculation,
   more,
   ignores = noFilters,
+  controls,
+  children,
 }: {
   // A <T>: its words also name the chart and the table to a screen reader.
   title: ReactNode;
@@ -54,11 +60,14 @@ export function ReportCard({
   period: ReactNode;
   filters?: readonly ReactNode[];
   // Left out by a table whose columns each say their own.
-  basis?: DateBasis;
+  basis?: Basis;
   status: ReportStatus;
   // Null until the report has loaded.
   data?: ReportData | null;
   chart?: ChartForm | { form: "funnel" };
+  // A table of its own, for records with more to them than a chart's numbers.
+  // Beside a chart it is the Table view, and is offered even when the chart can
+  // draw none of them.
   table?: ReactNode;
   // The switch between a table report's views, where a chart has Chart / Table.
   action?: ReactNode;
@@ -74,6 +83,10 @@ export function ReportCard({
   more?: { controls: ReactNode; set: number };
   // The page's filters this report can't use.
   ignores?: readonly ReportFilter[];
+  // What the report is about, where the person picks it (an item): always in view.
+  controls?: ReactNode;
+  // What follows from the numbers, under the chart or table.
+  children?: ReactNode;
 }) {
   const status = useSettled(given);
   const [view, setView] = useState<"chart" | "table">("chart");
@@ -84,16 +97,18 @@ export function ReportCard({
     { value: "table", label: useCopy("shared.report-card.table", "Table") },
   ] as const;
   useIgnoredFilters(title, ignores);
+  const listed = (chart ? isCounted(status) && status.state !== "no_records" : hasNumber(status)) ? table : undefined;
   // A true zero is its number; only values that cancel out have something to draw.
   const drawn = hasNumber(status) && data && chart && !(status.state === "zero" && isFlat(data)) ? data : null;
   return (
-    <Section title={title} action={action ?? (drawn && (
+    <Section title={title} action={action ?? (chart && (drawn || listed) && (
       <LayoutItem id="shared.report-card.view" name="Chart or table">
         <span className="report-view"><SegmentedControl quiet label={showAs} value={view} options={views} onChange={setView} /></span>
       </LayoutItem>
     ))}>
       <div className="report">
         <p className="report-covers">{joined([period, ...filters, basis && bases[basis]])}</p>
+        {controls && <div className="report-controls">{controls}</div>}
         {more && (
           <Disclosure icon={<SlidersHorizontal size={14} aria-hidden="true" />} name={<T id="shared.report-card.more-filters">More Filters</T>} count={more.set}>
             <div className="report-more">{more.controls}</div>
@@ -101,13 +116,14 @@ export function ReportCard({
         )}
         {isCounted(status) && figure}
         {hasNumber(status) && <p className="report-summary">{summary}</p>}
-        {hasNumber(status) && table ? table : drawn && chart ? (
+        {listed && (!chart || view === "table") ? listed : drawn && chart ? (
           view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
             : chart.form === "funnel" ? <Funnel data={drawn} label={name} />
               : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} {...chart} /></Suspense>
         ) : hasNumber(status) && data ? <p className="report-number">{formatFigure(status.value, data.unit)}</p>
           : <ReportState status={status} words={words} />}
         <RecordCount status={status} words={words} />
+        {children}
         {status.state !== "not_allowed" && (
           <Disclosure icon={<CircleHelp size={14} aria-hidden="true" />} name={<T id="shared.report-card.how">How Is This Calculated</T>}>
             <div className="report-how">
@@ -116,7 +132,7 @@ export function ReportCard({
                 <ul>
                   <li><T id="shared.report-card.counted" values={{ records: words.counted(status.records) }}>{"Counted: {records}."}</T></li>
                   {status.leftOut.map((left) => <li key={left.reason}><LeftOutLine {...left} /></li>)}
-                  <li><T id="shared.report-card.no-internal">Internal events are never counted.</T></li>
+                  {basis !== "price_date" && <li><T id="shared.report-card.no-internal">Internal events are never counted.</T></li>}
                 </ul>
               )}
             </div>

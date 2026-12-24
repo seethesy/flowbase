@@ -36,6 +36,7 @@ const reasons: Record<MissingReason, ReactNode> = {
   no_complete_costs: <T id="shared.report-state.no-complete-costs">No finished event in this period has its costs marked complete.</T>,
   no_costs: <T id="shared.report-state.no-costs">None of these events has a cost entered yet.</T>,
   no_totals: <T id="shared.report-state.no-totals">None of these records has a total yet.</T>,
+  no_comparable_units: <T id="shared.report-state.no-comparable-units">None of these prices is in a unit that can be compared.</T>,
   zero_base: <T id="shared.report-state.zero-base">It would be a percentage of zero.</T>,
   no_base: <T id="shared.report-state.no-base">There is nothing earlier to compare with.</T>,
 };
@@ -101,5 +102,7 @@ export function LeftOutLine({ reason, count }: LeftOut) {
     return <Plural id="shared.report-state.no-total" count={count} one="{count} record left out: it has no total yet." other="{count} records left out: they have no total yet." />;
   if (reason === "no_client")
     return <Plural id="shared.report-state.no-client" count={count} one="{count} event left out: it has no client." other="{count} events left out: they have no client." />;
+  if (reason === "unit_not_comparable")
+    return <Plural id="shared.report-state.unit-not-comparable" count={count} one="{count} price left out: its unit can't be compared." other="{count} prices left out: their units can't be compared." />;
   return <Plural id="shared.report-state.no-date" count={count} one="{count} event left out: it has no date yet." other="{count} events left out: they have no date yet." />;
 }

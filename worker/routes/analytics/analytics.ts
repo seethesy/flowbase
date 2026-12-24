@@ -7,6 +7,8 @@ import { ApiError, queryParam, recordRunner, type AppEnv, type RunWithDb } from 
 import { clientsReport } from "../../records/analytics/clients";
 import { figuresReport } from "../../records/analytics/figures";
 import { partnersReport } from "../../records/analytics/partners";
+import { pricingSimulatorRoutes } from "./pricing-simulator";
+import { vendorPriceRoutes } from "./vendor-prices";
 
 // The page's Period and Event Type, as every report is asked: ?from=&to=&type=&type=
 function reportQuery<S extends z.ZodType>(c: Context<AppEnv>, schema: S, more: Record<string, unknown> = {}): z.output<S> {
@@ -34,5 +36,7 @@ export function analyticsRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     const query = reportQuery(c, reportQuerySchema);
     return c.json(await record(c, (db, actor) => partnersReport(db, actor, query)));
   });
+  routes.route("/vendor-prices", vendorPriceRoutes(record));
+  routes.route("/pricing-simulator", pricingSimulatorRoutes(record));
   return routes;
 }

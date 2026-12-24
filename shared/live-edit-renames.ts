@@ -215,6 +215,10 @@ export const liveEditRenames: LiveEditRenames = {
       "analytics.clients-venues.coming",
       // The test-data bar of a site that no longer exists.
       "app.dev-site-banner",
+      // Analytics › Operations has reports in place of what it said without any.
+      "analytics.operations.coming",
+      // Each price in an item's Cost history names its own pack, so the heading doesn't name one unit.
+      "inventory-histories.cost-history.cost-per",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.
@@ -1887,6 +1891,8 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      // Each Analytics › Operations report is a block of its own.
+      "analytics.operations/reports",
       // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
       "events.operations/beo",
       "events.operations/staffing",

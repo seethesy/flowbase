@@ -9,6 +9,7 @@
 .report-count { margin: 0; font-size: 12px; color: var(--muted); }
 .report-failed { display: grid; justify-items: start; gap: 10px; padding: 16px 0; }
 
+.report-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
 .report-disclosure > .btn { gap: 6px; margin-left: -8px; padding-inline: 8px; color: var(--muted); }
 .report-disclosure__arrow { transition: transform 0.15s ease; }
 .report-disclosure > .btn[aria-expanded="true"] .report-disclosure__arrow { transform: rotate(180deg); }
@@ -40,6 +41,9 @@
 .report-chart[data-narrow] .report-legend { order: 1; }
 .report-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
 .report-swatch--line { width: 14px; height: 3px; border-radius: 2px; }
+/* A point's two kinds, on lines whose points say how each was recorded. */
+.report-swatch--dot { box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; background: var(--muted); }
+.report-swatch--hollow { background: var(--surface); }
 .report-swatch--target { width: 14px; height: 0; border-top: 2px dashed var(--muted); border-radius: 0; }
 /* The series named beside their marks. */
 .report-chart__names { position: absolute; inset: 0; pointer-events: none; }
@@ -81,8 +85,8 @@
 .report-table__basis, .report-table__note { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
 .report-table__says { color: var(--muted); }
 /* A row's name opens its record or its list; the whole row does too. */
-.report-table tbody th :is(a, .report-table__open) { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.report-table tbody tr:hover th :is(a, .report-table__open) { text-decoration: underline; }
+.report-table .report-table__open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.report-table tbody tr:hover .report-table__open { text-decoration: underline; }
 .report-records { display: grid; gap: 12px; }
 .report-records .search-input { justify-self: start; }
 .report-records > * { min-width: 0; margin: 0; }

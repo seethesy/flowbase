@@ -1,6 +1,7 @@
 import {
   barTierLabels,
   barTierSchema,
+  packLabel,
   type BarTier,
   type InventoryItem,
   type ItemKind,
@@ -25,15 +26,8 @@ export const centsLabel = (cents: number | null) =>
         style: "currency",
         currency: "USD",
       }).format(cents / 100);
-export function purchaseLabel(consumable: InventoryItem["consumable"]) {
-  if (!consumable) return "—";
-  const size = consumable.eachSize
-    ? `${Number(consumable.eachSize.quantity)} ${unitLabel(consumable.eachSize.unit)}`
-    : "";
-  if (consumable.purchaseUnit === "case")
-    return `case of ${consumable.packCount ?? "?"}${size && ` × ${size}`}`;
-  return `${unitLabel(consumable.purchaseUnit)}${size && ` (each ≈ ${size})`}`;
-}
+export const purchaseLabel = (consumable: InventoryItem["consumable"]) =>
+  (consumable && packLabel(consumable)) ?? "—";
 export const variantLabel = (item: InventoryItem) =>
   [item.group, item.tier, item.color].filter(Boolean).join(" · ");
 // "Dec 11, 2026, 7:00 PM".

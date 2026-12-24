@@ -9,7 +9,7 @@ import { rowOpenProps } from "../shared/row-open";
 import { TableScroll } from "../shared/table-scroll";
 import { formatCell, hasCents, type Unit } from "./format";
 
-// The table every report draws: a name to a row and a number to a column, each
+// The table of a report's numbers: a name to a row and a number to a column, each
 // in its own unit. It sorts, unknown values stay last either way, and the total
 // row is kept at the foot. ReportTable gives it a chart's numbers; a report
 // about clients, venues or sources gives it its own columns.
@@ -91,7 +91,7 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
     <td key={column.key} data-numeric="true"><span className="report-table__name" aria-hidden="true">{column.name}</span><span className="report-table__says">{column.says}</span></td>;
   const opens = (row: Row) => {
     const to = routed ? link?.(row) : null;
-    if (to) return { row: rowLinkProps(to, () => navigator.current?.(to)), name: <a href={rowTabHref(to)}>{name(row)}</a> };
+    if (to) return { row: rowLinkProps(to, () => navigator.current?.(to)), name: <a className="report-table__open" href={rowTabHref(to)}>{name(row)}</a> };
     if (onOpen) return { row: rowOpenProps(() => onOpen(row)), name: <button type="button" className="report-table__open" aria-haspopup="dialog" onClick={() => onOpen(row)}>{name(row)}</button> };
     return { row: {}, name: name(row) };
   };
