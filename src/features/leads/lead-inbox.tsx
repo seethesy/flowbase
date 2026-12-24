@@ -3,6 +3,7 @@ import { formatPhone } from "../../../shared/phone";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { Fragment, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { CircleDot, UserRoundPlus } from "lucide-react";
 import { formatBusinessDate } from "../../../shared/time";
 import { formatCents } from "../../../shared/payments";
 import { usePageSize } from "../../components/shared/page-size";
@@ -45,6 +46,8 @@ import {
   cellContent,
   usePhone,
   RecordBubble,
+  SelectionDropdown,
+  SelectionMenu,
 } from "../../components/shared";
 import { rowLinkProps } from "../../components/shared/row-link";
 import { useListLabels } from "../common/list-fields";
@@ -53,11 +56,11 @@ import { NewLeadForm } from "./lead-entry";
 import { overridesLeadStatus, useLeadStatusChange } from "./lead-status-change";
 import { WarningTriangle } from "../events/record-warnings";
 import {
-  AssignForm,
   businessDate,
   LeadStatusBadge,
   leadTitle,
 } from "./lead-shared";
+import { SelectedSalespeople } from "./lead-selection";
 import { leadClientName, leadHasWarnings, leadLabel } from "./lead-client";
 import { T, useCopy, LabelT } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
@@ -99,6 +102,10 @@ export function LeadEventLink({ event }: { event: LeadEvent | null | undefined }
     <StatusPill status={event.status} />
   </span>;
 }
+
+// Finished isn't offered (the event moves there on its own), nor Closed (it
+// follows Closing).
+const bulkStatuses = leadStatusSchema.options.filter((value) => value !== "closed").map((value) => ({ value, label: leadStatusLabels[value] }));
 
 // The columns Sales › Pipeline shows first, in order.
 const pipelineFirstColumns = ["eventName", "name", "eventDate", "source", "salespeople", "proposalTotal", "status", "event"];
@@ -150,13 +157,25 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   // Every matching lead is loaded, so the sort runs in the browser
   // (lead-sort.ts), and other filters keep the rows on screen, dimmed, until
   // the new ones arrive.
-  const leads = useResource(["leads", "table", heading, listed, source, owner, term],
+  const view = ["leads", "table", heading, listed, source, owner, term];
+  // While the selection's Salespeople panel is open its rows stay as they are:
+  // in the same order, and not loaded again, so a change to the sorted column or
+  // to what the filter lists never takes a selected lead away from the panel.
+  const [panel, setPanel] = useState<{ view: string; ids: string[] } | null>(null);
+  const held = panel?.view === view.join() ? panel.ids : null;
+  const leads = useResource(view,
     () => loadEveryPage((cursor) =>
       leadsApi.list({
         status: listed, heading, source: source || undefined, assigned: owner || undefined,
         search: term || undefined }, cursor)),
-    { keepPrevious: true });
-  const data = useMemo(() => sortLeads(leads.data ?? [], sort, direction), [leads.data, sort, direction]);
+    { keepPrevious: true, enabled: !held });
+  const data = useMemo(() => {
+    const sorted = sortLeads(leads.data ?? [], sort, direction);
+    if (!held) return sorted;
+    const place = new Map(held.map((id, index) => [id, index]));
+    const at = (lead: Lead) => place.get(lead.id) ?? held.length;
+    return [...sorted].sort((a, b) => at(a) - at(b));
+  }, [leads.data, sort, direction, held]);
   const shown = data.slice((pageNumber - 1) * pageSize, pageNumber * pageSize);
   // The first load's placeholder, and the rows it shows for the next one.
   const firstLoad = useLoadingHold(!leads.data && !leads.error);
@@ -186,25 +205,27 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const changeStatus = (lead: Lead, next: Lead["status"]) =>
     statusChange.change(lead, next, { override: overridesLeadStatus(actor, lead) });
   // selection: drag, Shift+click and Ctrl/Cmd+click select rows instead
-  // of opening them. Finished isn't offered (the event moves
-  // there on its own), nor Closed (it follows Closing).
+  // of opening them.
   const deletable = useDeletable("lead", () => leads.reload());
   const selection = useTableSelection({
     ...deletable,
-    actions: (ids, clear) => <>
-      <Allowed action="leads.assign"><AssignForm label={<T id="leads.inbox.assign-selected-to">Assign selected to</T>} button={<T id="leads.inbox.assign-selected">Assign selected</T>}
-        onAssign={async (salespeople) => { await leadsApi.bulkAssign(ids, salespeople); clear(); leads.reload(); }} /></Allowed>
-      <Dropdown variant="dark" aria-label="Change selected status" value="" onChange={async (event) => {
-        const next = event.target.value as Lead["status"];
-        if (!next) return;
+    actions: (ids, clear, fail) => <>
+      <Allowed action="leads.assign">
+        <SelectionMenu icon={UserRoundPlus} label={<T id="leads.selection.salespeople">Salespeople</T>} name="Salespeople">
+          {() => <SelectedSalespeople leads={data.filter((lead) => ids.includes(lead.id))} people={owners.data ?? []} fail={fail}
+            onOpen={() => setPanel({ view: view.join(), ids: data.map((lead) => lead.id) })}
+            onClose={(changed) => { setPanel(null); if (changed) leads.reload(); }} />}
+        </SelectionMenu>
+      </Allowed>
+      <SelectionDropdown icon={CircleDot} label={<T id="leads.selection.status">Status</T>} options={bulkStatuses} onChoose={async (value) => {
+        const next = value as Lead["status"];
         const picked = data.filter((lead) => ids.includes(lead.id));
-        const saved = await statusChange.changeMany(picked, next, { override: (lead) => overridesLeadStatus(actor, lead) });
+        const saved = await statusChange.changeMany(picked, next, { fail, override: (lead) => overridesLeadStatus(actor, lead) });
         if (!saved) return;
-        // Leads that couldn't move stay selected, under the reason.
+        // Leads that couldn't move stay selected, with the reason under the bar.
         if (saved.length === picked.length) clear();
         leads.reload();
-      }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed")
-        .map((value) => <option key={value} value={value}>{leadStatusLabels[value]}</option>)}</Dropdown>
+      }} />
     </>,
   }, shown.map((lead) => lead.id));
   // A click anywhere on a row opens the lead (its event, once it has one), except on the Status cell and the

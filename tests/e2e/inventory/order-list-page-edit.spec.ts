@@ -141,6 +141,25 @@ test("Add items adds rows to the unsaved page; Cancel leaves the list as it was,
   await expect(vendors(page).getByRole("row", { name: /Synthetic limes/ })).toBeVisible();
 });
 
+test("Add items puts several selected items on the unsaved page from the bar in its dialog", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedList();
+  await seedInventory({ items: ["Synthetic limes", "Synthetic mint"].map((name) => consumable(name, { subtype: "supply", onHand: 1, details: { parLevel: 6 } })) });
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await vendors(page).getByRole("button", { name: "Add items", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Add items" });
+  for (const name of [/Synthetic limes/, /Synthetic mint/])
+    await drawer.getByRole("row", { name }).getByRole("cell").nth(1).click({ modifiers: ["ControlOrMeta"] });
+  const bar = drawer.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("2 Selected");
+  await bar.getByRole("button", { name: "Add to Order List" }).click();
+  await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  for (const name of ["Synthetic limes", "Synthetic mint"]) await expect(quantity(page, name)).toBeVisible();
+  expect((await listRow()).lines).toHaveLength(2);
+});
+
 test("Submit for approval with unsaved quantity changes asks to save first, and never submits the old quantities", async ({ page }) => {
   const { herb } = await seedList();
   await page.goto(`/#/inventory/orders/${listId}`);

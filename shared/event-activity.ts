@@ -39,7 +39,7 @@ export type EventActivity = z.infer<typeof eventActivitySchema>;
 export const eventActivityFields: Record<Exclude<EventActivityKind, "details">, readonly string[]> = {
   menu: ["foodTab", "drinksTab", "foodRowsDeleted", "drinksRowsDeleted", "deletedDishIds"],
   staffing: ["productionLeadId", "assistantLeadIds", "staffingPhases", "staffingNotes"],
-  payments: ["paymentMethod", "revenueCents", "costLine", "invoice", "invoiceSent"],
+  payments: ["paymentMethod", "revenueCents", "costLine", "costsComplete", "invoice", "invoiceSent"],
 };
 
 // What the app keeps for itself on an event: never shown as a change.

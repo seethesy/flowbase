@@ -121,8 +121,9 @@ test("moving two selected leads to Closing makes both events and says so once", 
   await page.goto("/#/sales/pipeline");
   for (const title of [first.title, second.title])
     await rowOf(page, title).getByRole("cell").nth(3).click({ modifiers: ["ControlOrMeta"] });
-  await expect(page.getByText("2 selected")).toBeVisible();
-  await choose(page.getByRole("combobox", { name: "Change selected status" }), "closing");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("2 Selected");
+  await choose(bar.getByRole("combobox", { name: "Status" }), "closing");
   await expect(page.locator(".app-toast")).toContainText("2 events created");
   for (const title of [first.title, second.title])
     await expect(rowOf(page, title).locator(".lead-event .status-pill")).toHaveText("Pending");

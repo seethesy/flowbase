@@ -24,17 +24,14 @@ import { useEditorFits } from "./editor-width";
 
 const roleActor = (role: Role) => actorFor("00000000-0000-4000-8000-000000000000", role);
 
-// A heading's Overview tab opens when another tab under it does.
-const isOverview = (group: NavGroup, tab: NavTab) =>
-  tab.copyId === "overview" && typeof tab.visible === "function" && group.tabs[0] === tab;
-
 // Why a role can't open a tab whatever the setting says, or null if it can. The
 // setting only narrows, so such a cell has no effect.
 export function tabBlocked(group: NavGroup, tab: NavTab, role: Role): string | null {
   if (role === "admin") return null;
   const actor = roleActor(role);
-  if (isOverview(group, tab))
-    return group.tabs.slice(1).some((other) => canSee(other, actor)) ? null : `Nothing else under ${group.name} for this role`;
+  // A heading's Overview (withOverview) opens when another tab under it does.
+  if (tab.opener)
+    return group.tabs.some((other) => other !== tab && canSee(other, actor)) ? null : `Nothing else under ${group.name} for this role`;
   if (canSee(tab, actor)) return null;
   if (typeof tab.visible === "string") {
     const area = areas.find((each) => [...each.read, ...each.write].includes(tab.visible as never));

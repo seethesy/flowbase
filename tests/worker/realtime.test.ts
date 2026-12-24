@@ -223,6 +223,7 @@ it("covers role, status and permission changes with the areas sessions re-check"
 // Every router mounted in worker/app.ts: a write either names the areas it
 // changes or pings nobody. A mount with no rule is one of these.
 const MOUNTS_WITHOUT_AREAS: Record<string, "reads only" | "pings nobody"> = {
+  "/api/analytics": "reads only",
   "/api/health": "reads only",
   "/api/search": "reads only",
   "/api/operational-reports": "reads only",

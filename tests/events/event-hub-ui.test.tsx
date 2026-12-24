@@ -176,7 +176,7 @@ it("changes the status from the dropdown under the title", async () => {
       return Response.json(hub.event);
     }
     if (String(input) === `/api/events/${eventId}/financials`)
-      return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], canEdit: true });
+      return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], costsComplete: false, canEdit: true });
     return base(input, init);
   });
   const status = await screen.findByRole("combobox", { name: "Event status" });
