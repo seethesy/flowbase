@@ -1,9 +1,10 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
   describeCostLine,
   type costLineInputSchema,
+  type CostsCompleteInput,
   type EventFinancials,
   type EventRevenueInput,
   type newCostLineInputSchema,
@@ -12,12 +13,12 @@ import { formatCents } from "../../../shared/payments";
 import { canSeePayments } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { eventCostLines, eventFinancials, invoices, proposalMappings, proposals, proposalVersions } from "../../db/schema";
+import { eventCostLines, eventFinancials } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { assertListLabels, ensureListLabel, invalidateSettings } from "../settings/settings";
-import { decidingFirst, leadNotLost, proposalsOfEvents } from "./proposal-lead";
+import { revenuePrefill } from "./event-revenue";
 
 // The Financials card of a Finished event: its revenue, its cost lines and the
 // profit worked out from them (shared/event-financials.ts). Whoever sees the
@@ -26,28 +27,9 @@ import { decidingFirst, leadNotLost, proposalsOfEvents } from "./proposal-lead";
 
 type CostLineSave = z.output<typeof costLineInputSchema>;
 
-// The total the revenue starts from: the invoice's once it has lines, else the
-// lead's deciding proposal's (signed, else Active, else newest).
-async function revenuePrefill(db: DbLike, eventId: string): Promise<EventFinancials["prefill"]> {
-  const [invoice] = await db.select({ cents: invoices.amountTotal }).from(invoices)
-    .where(and(eq(invoices.eventId, eventId), isNull(invoices.archivedAt), eq(invoices.needsLines, false)));
-  if (invoice) return { source: "invoice", cents: invoice.cents };
-  const [proposal] = await db.select({
-    priced: sql<number | null>`(${proposalVersions.pricing} ->> 'totalCents')::float8`,
-    read: sql<number | null>`(${proposalMappings.data} ->> 'totalCents')::float8`,
-  }).from(proposals)
-    .innerJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-    .leftJoin(proposalMappings, and(eq(proposalMappings.proposalId, proposals.id), eq(proposalMappings.versionId, proposals.currentVersionId), isNull(proposalMappings.archivedAt)))
-    .where(and(proposalsOfEvents([eventId]), isNull(proposals.archivedAt), leadNotLost))
-    .orderBy(...decidingFirst)
-    .limit(1);
-  const cents = proposal?.priced ?? proposal?.read ?? null;
-  return cents === null ? null : { source: "proposal", cents: Number(cents) };
-}
-
 async function financialsOf(db: DbLike, actor: Actor, event: { id: string; status: string; internal: boolean }): Promise<EventFinancials> {
   const [[saved], costs, prefill] = await Promise.all([
-    db.select({ revenueCents: eventFinancials.revenueCents }).from(eventFinancials).where(eq(eventFinancials.eventId, event.id)),
+    db.select({ revenueCents: eventFinancials.revenueCents, costsComplete: eventFinancials.costsComplete }).from(eventFinancials).where(eq(eventFinancials.eventId, event.id)),
     db.select({ id: eventCostLines.id, category: eventCostLines.category, note: eventCostLines.note, amountCents: eventCostLines.amountCents })
       .from(eventCostLines).where(and(eq(eventCostLines.eventId, event.id), isNull(eventCostLines.archivedAt)))
       .orderBy(asc(eventCostLines.createdAt), asc(eventCostLines.id)),
@@ -58,6 +40,7 @@ async function financialsOf(db: DbLike, actor: Actor, event: { id: string; statu
     revenueCents: saved?.revenueCents ?? null,
     prefill,
     costs,
+    costsComplete: saved?.costsComplete ?? false,
     canEdit: can(actor, "payments.record") && event.status === "finished" && !event.internal,
   };
 }
@@ -93,6 +76,18 @@ export const saveEventRevenue = (db: Db, actor: Actor, eventId: string, input: E
       .values({ eventId, revenueCents: input.revenueCents, createdBy: actor.userId, updatedBy: actor.userId })
       .onConflictDoUpdate({ target: eventFinancials.eventId, set: { revenueCents: input.revenueCents, updatedBy: actor.userId, updatedAt: new Date() } });
     await record(tx, actor, eventId, { revenueCents: before?.revenueCents ?? null }, { revenueCents: input.revenueCents });
+  });
+
+// Marked by hand: the profit of an event whose costs aren't all in yet would
+// read too high, so reports leave it out until someone says they are.
+export const saveCostsComplete = (db: Db, actor: Actor, eventId: string, input: CostsCompleteInput) =>
+  change(db, actor, eventId, async (tx) => {
+    const [before] = await tx.select({ costsComplete: eventFinancials.costsComplete }).from(eventFinancials).where(eq(eventFinancials.eventId, eventId));
+    if ((before?.costsComplete ?? false) === input.costsComplete) return;
+    await tx.insert(eventFinancials)
+      .values({ eventId, ...input, createdBy: actor.userId, updatedBy: actor.userId })
+      .onConflictDoUpdate({ target: eventFinancials.eventId, set: { ...input, updatedBy: actor.userId, updatedAt: new Date() } });
+    await record(tx, actor, eventId, { costsComplete: before?.costsComplete ?? false }, input);
   });
 
 const shown = (line: { category: string; note: string; amountCents: number }) => describeCostLine(line, formatCents(line.amountCents));

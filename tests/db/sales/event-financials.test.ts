@@ -104,7 +104,7 @@ describe("revenue, cost and profit", () => {
     await invoiceFor(eventId, 1_248_000);
     expect((await sam.send<EventHub>("GET", `/api/events/${eventId}/hub`)).sections).toContain("financials");
     expect(await sam.send<EventFinancials>("GET", pathOf(eventId))).toEqual({
-      eventId, revenueCents: null, prefill: { source: "invoice", cents: 1_248_000 }, costs: [], canEdit: true,
+      eventId, revenueCents: null, prefill: { source: "invoice", cents: 1_248_000 }, costs: [], costsComplete: false, canEdit: true,
     });
   });
 
@@ -180,6 +180,23 @@ describe("revenue, cost and profit", () => {
     expect((await sam.call("POST", `${pathOf(eventId)}/costs`, cost("Valet", 100))).status).toBe(400);
   });
 
+  it("keeps whether the event's costs are complete, beside its revenue", async () => {
+    const eventId = await newEvent();
+    expect((await sam.send<EventFinancials>("PUT", `${pathOf(eventId)}/costs-complete`, { costsComplete: true })).costsComplete).toBe(true);
+    // Saved again as it is, it writes nothing.
+    await sam.send("PUT", `${pathOf(eventId)}/costs-complete`, { costsComplete: true });
+    expect(await sam.send<EventFinancials>("PUT", pathOf(eventId), { revenueCents: 500_000 })).toMatchObject({ costsComplete: true, revenueCents: 500_000 });
+    expect(await manager.send<EventFinancials>("PUT", `${pathOf(eventId)}/costs-complete`, { costsComplete: false })).toMatchObject({ costsComplete: false, revenueCents: 500_000 });
+    const history = (await sam.send<HistoryEntry[]>("GET", `/api/events/${eventId}/history`)).map((entry) => entry.changes);
+    expect(history).toEqual([
+      { costsComplete: { before: true, after: false } },
+      { revenueCents: { before: null, after: 500_000 } },
+      { costsComplete: { before: false, after: true } },
+    ]);
+    expect(await kit.send<HistoryEntry[]>("GET", `/api/events/${eventId}/history`)).toEqual([]);
+    expect((await sam.call("PUT", `${pathOf(eventId)}/costs-complete`, { costsComplete: "yes" })).status).toBe(400);
+  });
+
   it("is refused to everyone who can't see the event's payments", async () => {
     const eventId = await newEvent();
     expect((await kit.send<EventHub>("GET", `/api/events/${eventId}/hub`)).sections).not.toContain("financials");
@@ -188,6 +205,7 @@ describe("revenue, cost and profit", () => {
       expect((await who.call("GET", pathOf(eventId))).status).toBe(status);
       expect((await who.call("PUT", pathOf(eventId), { revenueCents: 100 })).status).toBe(status);
       expect((await who.call("POST", `${pathOf(eventId)}/costs`, cost("Food", 100))).status).toBe(status);
+      expect((await who.call("PUT", `${pathOf(eventId)}/costs-complete`, { costsComplete: true })).status).toBe(status);
     }
     expect(await db.select().from(schema.eventFinancials)).toEqual([]);
     expect(await db.select().from(schema.eventCostLines)).toEqual([]);
@@ -196,6 +214,7 @@ describe("revenue, cost and profit", () => {
   it("refuses changes to an event that isn't Finished, and to an internal one", async () => {
     const booked = await newEvent({ status: "preparation" });
     expect((await sam.call("PUT", pathOf(booked), { revenueCents: 100 })).status).toBe(409);
+    expect((await sam.call("PUT", `${pathOf(booked)}/costs-complete`, { costsComplete: true })).status).toBe(409);
     expect((await sam.call("POST", `${pathOf(booked)}/costs`, cost("Food", 100))).status).toBe(409);
     const internal = await newEvent({ internal: true, assignedSalespersonId: null });
     expect((await admin.send<EventHub>("GET", `/api/events/${internal}/hub`)).sections).not.toContain("financials");

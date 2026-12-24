@@ -1,19 +1,58 @@
 {
   "version": 1,
   "copy": {
-    "app-shell.app-shell.back-to-dashboard": [],
-    "app-shell.app-shell.flowbase-workspace": [
-      "crmName"
+    "analytics.clients-venues.coming": [],
+    "analytics.clients-venues.title": [],
+    "analytics.coming.title": [],
+    "analytics.filters.all-event-types": [],
+    "analytics.filters.archived-type": [
+      "type"
     ],
+    "analytics.filters.clear": [],
+    "analytics.filters.event-type": [],
+    "analytics.filters.event-types.one": [
+      "count"
+    ],
+    "analytics.filters.event-types.other": [
+      "count"
+    ],
+    "analytics.filters.label": [],
+    "analytics.filters.not-used": [
+      "filter",
+      "report"
+    ],
+    "analytics.filters.period": [],
+    "analytics.no-access": [],
+    "analytics.no-access-tab": [],
+    "analytics.operations.coming": [],
+    "analytics.operations.title": [],
+    "analytics.overview.coming": [],
+    "analytics.overview.title": [],
+    "analytics.own-leads": [],
+    "analytics.period.backwards": [],
+    "analytics.period.custom": [],
+    "analytics.period.from": [],
+    "analytics.period.incomplete": [],
+    "analytics.period.last-12-months": [],
+    "analytics.period.last-month": [],
+    "analytics.period.this-month": [],
+    "analytics.period.this-quarter": [],
+    "analytics.period.this-year": [],
+    "analytics.period.to": [],
+    "analytics.period.too-long": [],
+    "analytics.profitability.coming": [],
+    "analytics.profitability.title": [],
+    "analytics.sales.coming": [],
+    "analytics.sales.title": [],
+    "app-shell.app-shell.back-to-dashboard": [],
+    "app-shell.app-shell.flowbase-workspace": [],
     "app-shell.app-shell.skip-to-content": [],
     "app-shell.hidden-page.go-to-first-page": [],
     "app-shell.hidden-page.show-in-live-edit": [],
     "app-shell.hidden-page.title": [],
     "app-shell.page-jump.back-to-top": [],
     "app-shell.page-jump.jump-to-bottom": [],
-    "app-shell.sidebar.flowbase": [
-      "crmName"
-    ],
+    "app-shell.sidebar.flowbase": [],
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],
     "app-shell.top-header.back": [],
@@ -25,14 +64,10 @@
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
     "app-shell.top-header.sound-effects": [],
-    "app-update.notice.new-version": [
-      "crmName"
-    ],
+    "app-update.notice.new-version": [],
     "app-update.notice.reload": [],
     "app-update.notice.save-first": [],
-    "app-update.route-error.loading-new-version": [
-      "crmName"
-    ],
+    "app-update.route-error.loading-new-version": [],
     "app-update.route-error.unable-to-display": [],
     "app.dev-site-banner": [],
     "approval-queue.approval-queue.approvals": [],
@@ -234,9 +269,7 @@
     "beo.import.confirm": [],
     "beo.import.contacts": [],
     "beo.import.contacts-go-to-notes": [],
-    "beo.import.create-event": [
-      "crmName"
-    ],
+    "beo.import.create-event": [],
     "beo.import.deleted-records": [],
     "beo.import.description": [],
     "beo.import.drinks": [],
@@ -340,9 +373,7 @@
     "canva-designs.form.tab": [],
     "canva-designs.form.title": [],
     "canva-designs.form.title.placeholder": [],
-    "canva-designs.remove.body": [
-      "crmName"
-    ],
+    "canva-designs.remove.body": [],
     "canva-designs.remove.confirm": [],
     "canva-designs.remove.title": [],
     "canva-designs.title": [],
@@ -777,9 +808,7 @@
     "documents.library.made-beos": [
       "count"
     ],
-    "documents.library.made-note": [
-      "crmName"
-    ],
+    "documents.library.made-note": [],
     "documents.library.made-proposals": [
       "count"
     ],
@@ -1028,6 +1057,9 @@
     "event-financials.event-financials-section.add-cost": [],
     "event-financials.event-financials-section.calculated": [],
     "event-financials.event-financials-section.cost": [],
+    "event-financials.event-financials-section.costs-complete": [],
+    "event-financials.event-financials-section.costs-complete-hint": [],
+    "event-financials.event-financials-section.costs-incomplete": [],
     "event-financials.event-financials-section.financials": [],
     "event-financials.event-financials-section.lines.one": [
       "count"
@@ -1101,9 +1133,7 @@
     "event-history.filter-menu": [],
     "event-history.filter-payments": [],
     "event-history.filter-staffing": [],
-    "event-history.flowbase": [
-      "crmName"
-    ],
+    "event-history.flowbase": [],
     "event-history.no": [],
     "event-history.on": [
       "change",
@@ -1960,7 +1990,6 @@
     "help.page.manage-guides": [],
     "help.page.title": [],
     "help.page.version": [
-      "crmName",
       "version"
     ],
     "help.pick.cancel": [],
@@ -3049,9 +3078,7 @@
     "lead-detail.history.automatic": [],
     "lead-detail.history.changed": [],
     "lead-detail.history.changes": [],
-    "lead-detail.history.flowbase": [
-      "crmName"
-    ],
+    "lead-detail.history.flowbase": [],
     "lead-detail.history.no": [],
     "lead-detail.history.none": [],
     "lead-detail.history.older-changes": [],
@@ -3385,6 +3412,7 @@
     "nav.beos": [],
     "nav.client": [],
     "nav.client-recipe-book": [],
+    "nav.clients-venues": [],
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
@@ -3446,6 +3474,7 @@
     "nav.pipeline": [],
     "nav.pricing": [],
     "nav.production": [],
+    "nav.profitability": [],
     "nav.proposal": [],
     "nav.proposals": [],
     "nav.recipe": [],
@@ -3508,9 +3537,7 @@
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
-    "notes.history.flowbase": [
-      "crmName"
-    ],
+    "notes.history.flowbase": [],
     "notes.history.kind.create": [],
     "notes.history.kind.restore": [
       "at"
@@ -4371,6 +4398,7 @@
     "sales.overview.booked-value": [
       "value"
     ],
+    "sales.overview.booked-value-unknown": [],
     "sales.overview.contract-not-signed": [],
     "sales.overview.conversion": [],
     "sales.overview.conversion-detail": [
@@ -4556,9 +4584,7 @@
     "settings.analytics.collection.switch": [],
     "settings.analytics.collection.title": [],
     "settings.analytics.collection.waiting": [],
-    "settings.analytics.confirm-off.body": [
-      "crmName"
-    ],
+    "settings.analytics.confirm-off.body": [],
     "settings.analytics.confirm-off.confirm": [],
     "settings.analytics.confirm-off.title": [],
     "settings.analytics.detail-only": [
@@ -4609,9 +4635,7 @@
     "settings.animations.switch": [],
     "settings.animations.title": [],
     "settings.appearance.dark": [],
-    "settings.appearance.hint": [
-      "crmName"
-    ],
+    "settings.appearance.hint": [],
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
@@ -4672,14 +4696,10 @@
     "settings.calendar-feed.copy-failed": [],
     "settings.calendar-feed.get-address": [],
     "settings.calendar-feed.how-to": [],
-    "settings.calendar-feed.intro": [
-      "crmName"
-    ],
+    "settings.calendar-feed.intro": [],
     "settings.calendar-feed.made": [],
     "settings.calendar-feed.new-address": [],
-    "settings.calendar-feed.refresh": [
-      "crmName"
-    ],
+    "settings.calendar-feed.refresh": [],
     "settings.calendar-feed.replace-body": [],
     "settings.calendar-feed.replace-confirm": [],
     "settings.calendar-feed.replace-title": [],
@@ -4694,7 +4714,6 @@
     "settings.company-settings.company-name": [],
     "settings.company-settings.company-phone": [],
     "settings.company-settings.company-profile": [],
-    "settings.company-settings.crm-name": [],
     "settings.company-settings.e-g-sales-sales-phone": [],
     "settings.company-settings.invoice-due-days": [],
     "settings.company-settings.invoice-due-days-hint": [],
@@ -4724,9 +4743,7 @@
     "settings.connections.docusign.step-2": [],
     "settings.connections.docusign.step-3": [],
     "settings.connections.docusign.step-4": [],
-    "settings.connections.eventbrite.about": [
-      "crmName"
-    ],
+    "settings.connections.eventbrite.about": [],
     "settings.connections.eventbrite.name": [],
     "settings.connections.eventbrite.step-1": [],
     "settings.connections.eventbrite.step-2": [],
@@ -4766,9 +4783,7 @@
     "settings.connections.show-setup-steps": [],
     "settings.connections.square.about": [],
     "settings.connections.square.name": [],
-    "settings.connections.square.step-1": [
-      "crmName"
-    ],
+    "settings.connections.square.step-1": [],
     "settings.connections.square.step-2": [],
     "settings.connections.square.step-3": [],
     "settings.connections.square.step-4": [],
@@ -4879,56 +4894,24 @@
     "settings.events.title": [],
     "settings.fields-grid.reset": [],
     "settings.google-calendar.connect": [],
-    "settings.google-calendar.connected": [
-      "crmName"
-    ],
+    "settings.google-calendar.connected": [],
     "settings.google-calendar.disconnect": [],
     "settings.google-calendar.last-synced": [],
-    "settings.google-calendar.needs-reconnect": [
-      "crmName"
-    ],
-    "settings.google-calendar.not-connected": [
-      "crmName"
-    ],
+    "settings.google-calendar.needs-reconnect": [],
+    "settings.google-calendar.not-connected": [],
     "settings.google-calendar.reconnect": [],
     "settings.google-calendar.result-cancelled": [],
-    "settings.google-calendar.result-connected": [
-      "crmName"
-    ],
+    "settings.google-calendar.result-connected": [],
     "settings.google-calendar.result-failed": [],
     "settings.google-calendar.title": [],
     "settings.history.title": [],
     "settings.imports.title": [],
     "settings.inventory.title": [],
-    "settings.list-picker.none": [],
-    "settings.list-picker.search": [],
-    "settings.list-rows.archive": [
-      "name"
-    ],
-    "settings.list-rows.archived": [],
-    "settings.list-rows.archived-count": [
-      "count"
-    ],
-    "settings.list-rows.delete": [
-      "name"
-    ],
-    "settings.list-rows.delete-all": [],
-    "settings.list-rows.delete-all-title.one": [],
-    "settings.list-rows.delete-all-title.other": [
-      "count"
-    ],
-    "settings.list-rows.delete-all-yes": [],
-    "settings.list-rows.delete-title": [
-      "name"
-    ],
-    "settings.list-rows.delete-yes": [],
-    "settings.list-rows.rename": [
-      "name"
-    ],
-    "settings.list-rows.restore": [
-      "name"
-    ],
     "settings.list-settings.add": [],
+    "settings.list-settings.archive": [],
+    "settings.list-settings.archived": [
+      "archivedCount"
+    ],
     "settings.list-settings.bar-categories-are-built-in": [],
     "settings.list-settings.built-in-hint": [],
     "settings.list-settings.cancel": [],
@@ -4937,12 +4920,11 @@
     "settings.list-settings.lists": [],
     "settings.list-settings.new-value.placeholder": [],
     "settings.list-settings.no-values-yet": [],
+    "settings.list-settings.rename": [],
+    "settings.list-settings.restore": [],
     "settings.list-settings.save": [],
+    "settings.list-settings.skills": [],
     "settings.list-settings.the-choices-offered-in-forms": [],
-    "settings.list-used-in.none": [],
-    "settings.list-used-in.title": [],
-    "settings.list-values.delete-all-body": [],
-    "settings.list-values.delete-body": [],
     "settings.lists.title": [],
     "settings.my-settings.title": [],
     "settings.navigation.title": [],
@@ -4956,12 +4938,8 @@
     "settings.settings-history.recent-changes": [],
     "settings.settings-history.search.placeholder": [],
     "settings.settings-page.email-settings": [],
-    "settings.settings-page.how-flowbase-works-for-the": [
-      "crmName"
-    ],
-    "settings.settings-page.how-flowbase-works-for-you": [
-      "crmName"
-    ],
+    "settings.settings-page.how-flowbase-works-for-the": [],
+    "settings.settings-page.how-flowbase-works-for-you": [],
     "settings.settings-page.settings": [],
     "settings.shortcuts.browser": [
       "keys"
@@ -4978,41 +4956,30 @@
       "keys",
       "names"
     ],
-    "settings.skills.add": [],
     "settings.skills.add-category": [],
-    "settings.skills.category-count.one": [
-      "count"
+    "settings.skills.add-skill": [],
+    "settings.skills.archive": [],
+    "settings.skills.archived": [
+      "archivedCount"
     ],
-    "settings.skills.category-count.other": [
-      "count"
+    "settings.skills.archived-category": [
+      "name"
     ],
-    "settings.skills.category-tag": [],
-    "settings.skills.collapse-all": [],
-    "settings.skills.delete-all-body": [],
-    "settings.skills.delete-body": [],
-    "settings.skills.delete-category-body": [],
-    "settings.skills.expand-all": [],
+    "settings.skills.cancel": [],
     "settings.skills.hint": [],
-    "settings.skills.kept": [
-      "names"
-    ],
     "settings.skills.new-category.placeholder": [],
-    "settings.skills.new-skill-in.placeholder": [
-      "category"
-    ],
+    "settings.skills.new-skill.placeholder": [],
     "settings.skills.no-skills": [],
-    "settings.skills.total-categories.one": [
+    "settings.skills.people": [
       "count"
     ],
-    "settings.skills.total-categories.other": [
+    "settings.skills.rename": [],
+    "settings.skills.restore": [],
+    "settings.skills.save": [],
+    "settings.skills.suggested-count": [
       "count"
     ],
-    "settings.skills.total-skills.one": [
-      "count"
-    ],
-    "settings.skills.total-skills.other": [
-      "count"
-    ],
+    "settings.skills.suggested-none": [],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
     "settings.sounds.effects": [],
@@ -5108,9 +5075,6 @@
     ],
     "shared.add-form.required": [],
     "shared.add-form.required-heading": [],
-    "shared.all-cards-hidden.ask": [],
-    "shared.all-cards-hidden.show": [],
-    "shared.all-cards-hidden.title": [],
     "shared.confirmation-dialog.cancel": [],
     "shared.confirmation-dialog.confirm": [],
     "shared.data-table.cancel": [],
@@ -5169,6 +5133,13 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.label": [
+      "report"
+    ],
+    "shared.funnel.no-share": [],
+    "shared.funnel.share": [
+      "share"
+    ],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -5193,14 +5164,70 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
-    "shared.reorder.handle": [
-      "name"
+    "shared.report-card.by-booking-date": [],
+    "shared.report-card.by-event-date": [],
+    "shared.report-card.chart": [],
+    "shared.report-card.chart-label": [
+      "report"
     ],
-    "shared.reorder.moved": [
-      "count",
-      "name",
-      "position"
+    "shared.report-card.counted": [
+      "records"
     ],
+    "shared.report-card.how": [],
+    "shared.report-card.more-filters": [],
+    "shared.report-card.no-internal": [],
+    "shared.report-card.show-as": [],
+    "shared.report-card.table": [],
+    "shared.report-card.total": [],
+    "shared.report-state.based-on": [
+      "records"
+    ],
+    "shared.report-state.costs-incomplete.one": [
+      "count"
+    ],
+    "shared.report-state.costs-incomplete.other": [
+      "count"
+    ],
+    "shared.report-state.left-out.one": [
+      "count"
+    ],
+    "shared.report-state.left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-base": [],
+    "shared.report-state.no-booking-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-booking-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-complete-costs": [],
+    "shared.report-state.no-costs": [],
+    "shared.report-state.no-costs-left-out.one": [
+      "count"
+    ],
+    "shared.report-state.no-costs-left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-total.one": [
+      "count"
+    ],
+    "shared.report-state.no-total.other": [
+      "count"
+    ],
+    "shared.report-state.no-totals": [],
+    "shared.report-state.not-allowed": [],
+    "shared.report-state.not-collected": [],
+    "shared.report-state.not-enough-data": [],
+    "shared.report-state.retry": [],
+    "shared.report-state.zero-base": [],
+    "shared.report-table.from-step-before": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -5219,6 +5246,20 @@
     ],
     "shared.section.unfold": [
       "title"
+    ],
+    "shared.stat-tile.change": [
+      "change",
+      "since"
+    ],
+    "shared.stat-tile.no-change": [
+      "since"
+    ],
+    "shared.stat-tile.of-target": [
+      "share",
+      "target"
+    ],
+    "shared.stat-tile.same": [
+      "since"
     ],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
@@ -5372,9 +5413,7 @@
     "staff.staff-form.sms-consent": [],
     "staff.staff-form.status": [],
     "staff.staff-notes.notes": [],
-    "staff.staff-profile.no-account": [
-      "crmName"
-    ],
+    "staff.staff-profile.no-account": [],
     "staff.staff-profile.positions": [],
     "staff.staff-profile.staff-profile": [],
     "staff.staff-profile.texts-off": [],
@@ -6285,9 +6324,7 @@
     "templates.versions.used": [
       "count"
     ],
-    "time-tracking.time-reports.active-time-in-flowbase-per": [
-      "crmName"
-    ],
+    "time-tracking.time-reports.active-time-in-flowbase-per": [],
     "time-tracking.time-reports.all-users": [],
     "time-tracking.time-reports.and": [],
     "time-tracking.time-reports.by-date": [],
@@ -6348,9 +6385,7 @@
     "time-tracking.time-reports.time-by-person": [],
     "time-tracking.time-reports.time-tracking": [],
     "time-tracking.time-reports.to": [],
-    "time-tracking.time-reports.your-own-active-time-in": [
-      "crmName"
-    ],
+    "time-tracking.time-reports.your-own-active-time-in": [],
     "time-tracking.time-tracking-settings.everyone-else-sees-only-their": [],
     "time-tracking.time-tracking-settings.reports": [],
     "time-tracking.time-tracking-settings.time-is-credited-to-the": [],
@@ -6366,7 +6401,6 @@
     ],
     "update-note.update-note.see": [],
     "update-note.update-note.title": [
-      "crmName",
       "version"
     ],
     "usage.usage-page.current-usage": [],
@@ -6631,8 +6665,6 @@
     "settings.deleted-records.",
     "settings.events.",
     "settings.import-log.",
-    "settings.list-places.",
-    "settings.list-sections.",
     "settings.locations.",
     "settings.settings-history.",
     "settings.staff-access.",
@@ -6653,6 +6685,36 @@
     "venues.venue-list."
   ],
   "layout": {
+    "analytics.clients-venues": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.operations": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.overview": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.profitability": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.sales": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
     "approvals.queue": {
       "blocks": [
         "queue"
@@ -7588,6 +7650,12 @@
     "venues.venue-list"
   ],
   "nav": [
+    "analytics",
+    "analytics.clients-venues",
+    "analytics.operations",
+    "analytics.overview",
+    "analytics.profitability",
+    "analytics.sales",
     "company-settings",
     "company-settings.app-analytics",
     "company-settings.company",

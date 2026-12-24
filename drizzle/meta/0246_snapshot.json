@@ -1,6 +1,6 @@
 {
-  "id": "39c49671-3a94-4791-822f-c1c45cf496fa",
-  "prevId": "11c4416f-72d2-48eb-a085-c1c4e6e8dbb0",
+  "id": "db5d4cf4-80e2-450e-9139-c044d42507a2",
+  "prevId": "39c49671-3a94-4791-822f-c1c45cf496fa",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -380,7 +380,7 @@
       "checkConstraints": {
         "role_permissions_area_check": {
           "name": "role_permissions_area_check",
-          "value": "\"role_permissions\".\"area\" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs', 'completed_tasks')"
+          "value": "\"role_permissions\".\"area\" in ('leads', 'clients', 'proposals', 'events', 'beos', 'production', 'tasks', 'staff_directory', 'staff_pay', 'inventory_bar', 'purchasing', 'vendors', 'recipes_menus', 'documents', 'marketing_photos', 'reports', 'settings_users', 'live_editing', 'contacts', 'costs', 'completed_tasks', 'analytics')"
         },
         "role_permissions_level_check": {
           "name": "role_permissions_level_check",
@@ -9769,6 +9769,13 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "costs_complete": {
+          "name": "costs_complete",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},

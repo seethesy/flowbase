@@ -105,6 +105,13 @@
   --time-group-planning: #2f6f54;
   --time-group-operations: #c07a1c;
   --time-group-other: #9aa6a0;
+  /* A chart's series, in the order a report names them, and the neutral one
+     for "Other". Three hues that stay apart for colour-blind readers, each at
+     least 3:1 on a card; Dark has its own steps. */
+  --chart-1: #2a8f62;
+  --chart-2: #3f6fb5;
+  --chart-3: #c07a1c;
+  --chart-other: #7f8c85;
   /* app-wide visual defaults. Saved Admin styles (live edit) still
      win: they sit on the card's wrapper and switch these off (globals.css). */
   --hairline: 1px solid var(--border);
@@ -474,7 +481,7 @@
    data-theme="dark" on <html> (public/theme.js before the first paint,
    src/app/appearance.ts after). Every colour token has its Dark value here;
    tokens not listed (paper, the colour picker's spectrum, the sidebar and
-   other chrome that is already dark, chart colours) keep their value. Text
+   other chrome that is already dark, time tracking's groups) keep their value. Text
    and status colours are at least 4.5:1 on the page, on cards and on their
    own fills (tests/core/dark-contrast.test.ts). Screen only, so anything
    printed stays light. */
@@ -484,6 +491,10 @@
     --primary: #327459;
     --primary-hover: #20543f;
     --background: #111814;
+    --chart-1: #3aa776;
+    --chart-2: #6491dd;
+    --chart-3: #cf8e33;
+    --chart-other: #8b9a91;
     --surface: #18211c;
     --text: #e2eae5;
     --muted: #a3b3a9;

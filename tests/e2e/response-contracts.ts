@@ -166,6 +166,7 @@ import {
 } from "../../shared/google-calendar";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
+import { figuresReportSchema } from "../../shared/analytics";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -271,6 +272,8 @@ export function responseSchema(
         : productionListSchema;
     }
   }
+  // The business figures behind the Analytics reports.
+  if (resource === "analytics") return figuresReportSchema;
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
