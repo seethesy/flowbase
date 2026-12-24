@@ -1,6 +1,6 @@
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, insertNote } from "../database";
-import { startEditing } from "../live-edit";
+import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { newNote, notesCard, noteText, openAs, personOf, space, typeNote } from "../notes-card";
 
@@ -68,10 +68,14 @@ test("the profile's Notes card at 1280×800 with the page editor open is uncrowd
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
-  await page.goto(`/#/staff/${helper.id}`);
-  await expect(notesCard(page).getByRole("toolbar")).toBeVisible();
-  await expectNoCrowding(notesCard(page));
-  await startEditing(page);
-  await expect(notesCard(page).getByRole("toolbar")).toBeVisible();
-  await expectNoCrowding(notesCard(page));
+  await browserDb((db) => insertNote(db, { title: "Staff notes", text: "Opens the kitchen on Mondays", staffId: signedInUser.id }));
+  for (const address of ["/#/settings?tab=profile", `/#/staff/${helper.id}`]) {
+    await page.goto(address);
+    await expect(notesCard(page).getByRole("toolbar")).toBeVisible();
+    await expectNoCrowding(notesCard(page));
+    await startEditing(page);
+    await expect(notesCard(page).getByRole("toolbar")).toBeVisible();
+    await expectNoCrowding(notesCard(page));
+    await cancelEditing(page);
+  }
 });

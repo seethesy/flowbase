@@ -212,7 +212,7 @@ test("a profile doesn't crowd at 1280×800, in Edit and with the page editor ope
 test("on a phone the cards stack in order: Contact, Work, Availability, then the others", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/settings?tab=profile");
-  const order = [contact, work, "staff-availability", "completed-tasks", proposals].map((id) => block(page, id));
+  const order = [contact, work, "staff-availability", "completed-tasks", "staff-notes", proposals].map((id) => block(page, id));
   for (const card of order) await expect(card).toBeVisible();
   const tops = await topsOf(order);
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
