@@ -1881,6 +1881,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-proposals.proposal-drawer.why-was-it-lost",
       "event-proposals.proposal-form.the-proposal-itself-is-written",
       "events.confirm-lost.reason",
+      "events.confirm-lost.why",
       "events.unsent-alert.proposal",
       "imports.files.column-stage",
       "proposal-page.glance.since",
@@ -1889,6 +1890,8 @@ export const liveEditRenames: LiveEditRenames = {
       "sales.sales-reports.stage",
       // A PDF proposal opens in the proposal editor.
       "proposal-editor.page.pdf-only",
+      // Analytics › Sales has its reports.
+      "analytics.sales.coming",
     ],
     blocks: [
       // Each Analytics › Operations report is a block of its own.
@@ -2171,6 +2174,8 @@ export const liveEditRenames: LiveEditRenames = {
       "staffing.schedule/time-off",
       // Clients & Venues shows a block to each report.
       "analytics.clients-venues/reports",
+      // Analytics › Sales has a card to a report.
+      "analytics.sales/reports",
     ],
   },
 };

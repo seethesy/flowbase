@@ -10,7 +10,8 @@ import { NoAccess } from "../../components/shared/no-access";
 import { analyticsLink, analyticsTabs, type AnalyticsTab } from "../../../shared/analytics-tabs";
 import { analyticsScope } from "../../../shared/policy";
 import { ReportFilterBar } from "./filters";
-import { ClientsVenuesTab, OperationsTab, OverviewTab, ProfitabilityTab, SalesTab } from "./tabs";
+import { SalesTab } from "./sales/sales-tab";
+import { ClientsVenuesTab, OperationsTab, OverviewTab, ProfitabilityTab } from "./tabs";
 import "./analytics.css";
 
 // Analytics, the reports about the business: one page per tab of its sidebar

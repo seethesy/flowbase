@@ -27,6 +27,12 @@ export type RecordColumn<Row> = {
   basis?: ReactNode;
   // The same words in every row, for what the app doesn't record.
   says?: ReactNode;
+  // How a row's number is written, where its unit's own way doesn't say it:
+  // "3.2 working hours".
+  write?: (value: number, row: Row) => string;
+  // What a row says for a number it doesn't know, where it has a reason: "Too
+  // few to compare".
+  unknown?: (row: Row) => ReactNode;
 };
 type Sort = { by: string; down: boolean };
 
@@ -81,12 +87,17 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
       </th>
     );
   };
-  const cell = (column: RecordColumn<Row>, value: number | string | null | undefined, note?: ReactNode) => (
-    <td key={column.key} data-numeric="true">
-      <span className="report-table__name" aria-hidden="true">{column.name}</span>
-      {note ? <span>{write(value, column.unit)}<small className="report-table__note">{note}</small></span> : write(value, column.unit)}
-    </td>
-  );
+  // `row`: left out for the total row, which is written its unit's own way.
+  const cell = (column: RecordColumn<Row>, value: number | string | null | undefined, note?: ReactNode, row?: Row) => {
+    const text = value === null || value === undefined ? (row && column.unknown?.(row)) || "—"
+      : typeof value === "number" && row && column.write ? column.write(value, row) : write(value, column.unit);
+    return (
+      <td key={column.key} data-numeric="true">
+        <span className="report-table__name" aria-hidden="true">{column.name}</span>
+        {note ? <span>{text}<small className="report-table__note">{note}</small></span> : text}
+      </td>
+    );
+  };
   const says = (column: RecordColumn<Row>) =>
     <td key={column.key} data-numeric="true"><span className="report-table__name" aria-hidden="true">{column.name}</span><span className="report-table__says">{column.says}</span></td>;
   const opens = (row: Row) => {
@@ -98,9 +109,9 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
   return (
     <>
       {link && routed && <RowNavigator target={navigator} />}
-      {/* More than two numbers to a row don't fit a phone side by side: there each
-          number goes on its own line, by its name. */}
-      <TableScroll className={columns.length > 2 ? "report-table report-table--wide" : "report-table"}>
+      {/* More than two numbers to a row don't fit a phone side by side, nor more
+          than six a small card: there each number goes on its own line, by its name. */}
+      <TableScroll className={columns.length > 6 ? "report-table report-table--many" : columns.length > 2 ? "report-table report-table--wide" : "report-table"}>
         <table aria-label={label}>
           <thead><tr>{head("", category)}{columns.map((column) => head(column.key, column.name, column))}</tr></thead>
           <tbody>
@@ -110,7 +121,7 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
               return (
                 <tr key={row.key} {...open.row} className={"onClick" in open.row ? "table-row-openable" : undefined}>
                   <th scope="row">{open.name}</th>
-                  {columns.map((column) => (column.says ? says(column) : cell(column, column.read(row), column.note?.(row))))}
+                  {columns.map((column) => (column.says ? says(column) : cell(column, column.read(row), column.note?.(row), row)))}
                 </tr>
               );
             })}

@@ -1,41 +1,66 @@
 import { Hono } from "hono";
-import type { Context } from "hono";
 import type { z } from "zod";
 import { figuresQuerySchema, reportQuerySchema } from "../../../shared/analytics";
+import { journeyQuerySchema, leadTimesQuerySchema, lostQuerySchema, replyTimesQuerySchema } from "../../../shared/sales-reports";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { ApiError, queryParam, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
+import { ApiError, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { clientsReport } from "../../records/analytics/clients";
 import { figuresReport } from "../../records/analytics/figures";
 import { partnersReport } from "../../records/analytics/partners";
+import { journeyReport, leadTimesReport, lostReport, replyTimesReport } from "../../records/analytics/sales-reports";
 import { pricingSimulatorRoutes } from "./pricing-simulator";
 import { vendorPriceRoutes } from "./vendor-prices";
 
-// The page's Period and Event Type, as every report is asked: ?from=&to=&type=&type=
-function reportQuery<S extends z.ZodType>(c: Context<AppEnv>, schema: S, more: Record<string, unknown> = {}): z.output<S> {
-  const query = schema.safeParse({ from: c.req.query("from"), to: c.req.query("to"), types: c.req.queries("type"), ...more });
-  if (!query.success) throw new ApiError(400, "INVALID_REQUEST", query.error.issues[0]?.message ?? "Invalid request.");
-  return query.data;
+// A report's query, or a 400 that says what is wrong with it.
+function readQuery<S extends z.ZodType>(schema: S, query: unknown): z.output<S> {
+  const parsed = schema.safeParse(query);
+  if (!parsed.success) throw new ApiError(400, "INVALID_REQUEST", parsed.error.issues[0]?.message ?? "Invalid request.");
+  return parsed.data;
 }
+// ?from=&to=&type=&type=: the page's Period and Event Type.
+const period = (c: AppContext) => ({ from: c.req.query("from"), to: c.req.query("to"), types: c.req.queries("type") });
 
-// The business figures, mounted at /api/analytics. Reports ask for the figures
-// they show; the record layer refuses the ones the person may not read.
+// The business reports, mounted at /api/analytics: the shared figures, and the
+// reports of a tab's own. The record layer refuses what the person may not read.
 export function analyticsRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   routes.use("*", requireActor(options.resolveActor));
-  // And &figure=&figure=&by=
+  // The period, and &figure=&figure=&by=
   routes.get("/figures", requirePermission("analytics.read"), async (c) => {
-    const query = reportQuery(c, figuresQuerySchema, { figures: c.req.queries("figure"), by: queryParam(c, "by") });
+    const query = readQuery(figuresQuerySchema, { ...period(c), figures: c.req.queries("figure"), by: queryParam(c, "by") });
     return c.json(await record(c, (db, actor) => figuresReport(db, actor, query)));
   });
+  // Sales. The period, and &source=&source=&salesperson=<user id>
+  routes.get("/journey", requirePermission("analytics.read"), async (c) => {
+    const query = readQuery(journeyQuerySchema, { ...period(c), sources: c.req.queries("source"), salespeople: c.req.queries("salesperson") });
+    return c.json(await record(c, (db, actor) => journeyReport(db, actor, query)));
+  });
+  // The period, and &source=&source=
+  routes.get("/reply-times", requirePermission("analytics.read"), async (c) => {
+    const query = readQuery(replyTimesQuerySchema, { ...period(c), sources: c.req.queries("source") });
+    return c.json(await record(c, (db, actor) => replyTimesReport(db, actor, query)));
+  });
+  // The period, and &by=
+  routes.get("/lost", requirePermission("analytics.read"), async (c) => {
+    const query = readQuery(lostQuerySchema, { ...period(c), by: queryParam(c, "by") });
+    return c.json(await record(c, (db, actor) => lostReport(db, actor, query)));
+  });
+  // The period, and &by=
+  routes.get("/lead-times", requirePermission("analytics.read"), async (c) => {
+    const query = readQuery(leadTimesQuerySchema, { ...period(c), by: queryParam(c, "by") });
+    return c.json(await record(c, (db, actor) => leadTimesReport(db, actor, query)));
+  });
+  // Clients & Venues.
   routes.get("/clients", requirePermission("analytics.read"), async (c) => {
-    const query = reportQuery(c, reportQuerySchema);
+    const query = readQuery(reportQuerySchema, period(c));
     return c.json(await record(c, (db, actor) => clientsReport(db, actor, query)));
   });
   routes.get("/partners", requirePermission("analytics.read"), async (c) => {
-    const query = reportQuery(c, reportQuerySchema);
+    const query = readQuery(reportQuerySchema, period(c));
     return c.json(await record(c, (db, actor) => partnersReport(db, actor, query)));
   });
+  // Operations.
   routes.route("/vendor-prices", vendorPriceRoutes(record));
   routes.route("/pricing-simulator", pricingSimulatorRoutes(record));
   return routes;

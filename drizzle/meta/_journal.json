@@ -1744,6 +1744,20 @@
       "when": 1798098653444,
       "tag": "0248_flow_1115_price_vendor_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1798099879483,
+      "tag": "0249_flow_1110_lost_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1798099885654,
+      "tag": "0250_flow_1110_lost_reasons",
+      "breakpoints": true
     }
   ]
 }

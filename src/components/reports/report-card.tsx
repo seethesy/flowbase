@@ -10,7 +10,7 @@ import { SegmentedControl } from "../ui/segmented-control";
 import type { ChartForm } from "./charts";
 import { useIgnoredFilters, type ReportFilter } from "./filter-notes";
 import { formatFigure } from "./format";
-import { Funnel } from "./funnel";
+import { Funnel, type FunnelForm } from "./funnel";
 import { hasNumber, isCounted, LeftOutLine, RecordCount, ReportState, useSettled, type ReportStatus, type ReportWords } from "./report-state";
 import { ReportTable } from "./report-table";
 import { isFlat, type ReportData } from "./series";
@@ -25,6 +25,8 @@ type Basis = DateBasis | "price_date";
 const bases: Record<Basis, ReactNode> = {
   event_date: <T id="shared.report-card.by-event-date">By event date</T>,
   booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
+  received_date: <T id="shared.report-card.by-received-date">By date received</T>,
+  lost_date: <T id="shared.report-card.by-lost-date">By date lost</T>,
   price_date: <T id="shared.report-card.by-price-date">By the day a price was recorded</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
@@ -43,16 +45,18 @@ export function ReportCard({
   status: given,
   data = null,
   chart,
+  second,
   table,
   action,
   figure,
   summary,
   words,
   calculation,
+  controls,
   more,
   ignores = noFilters,
-  controls,
   children,
+  below,
 }: {
   // A <T>: its words also name the chart and the table to a screen reader.
   title: ReactNode;
@@ -64,7 +68,11 @@ export function ReportCard({
   status: ReportStatus;
   // Null until the report has loaded.
   data?: ReportData | null;
-  chart?: ChartForm | { form: "funnel" };
+  chart?: ChartForm | FunnelForm;
+  // Another chart of the same records, in a unit of its own, beside the first
+  // where the card has room: its numbers are columns of the table. Each then
+  // takes a heading, the first one's in `first`.
+  second?: { first: ReactNode; heading: ReactNode; data: ReportData; chart: ChartForm };
   // A table of its own, for records with more to them than a chart's numbers.
   // Beside a chart it is the Table view, and is offered even when the chart can
   // draw none of them.
@@ -79,17 +87,23 @@ export function ReportCard({
   words: ReportWords;
   // The definition, in plain words.
   calculation: ReactNode;
+  // What the person chooses for the report, always in view: what it is about
+  // (an item), or what its rows are (a GroupBy).
+  controls?: ReactNode;
   // Filters only this report has, behind More Filters, and how many are set.
   more?: { controls: ReactNode; set: number };
   // The page's filters this report can't use.
   ignores?: readonly ReportFilter[];
-  // What the report is about, where the person picks it (an item): always in view.
-  controls?: ReactNode;
-  // What follows from the numbers, under the chart or table.
+  // What the report says besides its numbers, under them in both views.
   children?: ReactNode;
+  // What follows from its numbers, under the count of its records. It stays
+  // while the report loads, so it says for itself what it has to show.
+  below?: ReactNode;
 }) {
   const status = useSettled(given);
   const [view, setView] = useState<"chart" | "table">("chart");
+  // Kept here, so it stays chosen while other numbers load.
+  const [step, setStep] = useState<number | null>(null);
   const name = shownText(useLiveEdit(), title);
   const showAs = useCopy("shared.report-card.show-as", "Show as");
   const views = [
@@ -118,12 +132,22 @@ export function ReportCard({
         {hasNumber(status) && <p className="report-summary">{summary}</p>}
         {listed && (!chart || view === "table") ? listed : drawn && chart ? (
           view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
-            : chart.form === "funnel" ? <Funnel data={drawn} label={name} />
-              : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} {...chart} /></Suspense>
+            : chart.form === "funnel" ? <Funnel data={drawn} label={name} detail={chart.detail} picked={step} onPick={setStep} />
+              : (
+                <Suspense fallback={<CardPlaceholder variant="chart" />}>
+                  {second ? (
+                    <div className="report-pair">
+                      <PairedChart heading={second.first} data={drawn} chart={chart} />
+                      <PairedChart heading={second.heading} data={second.data} chart={second.chart} />
+                    </div>
+                  ) : <ReportChart data={drawn} label={name} {...chart} />}
+                </Suspense>
+              )
         ) : hasNumber(status) && data ? <p className="report-number">{formatFigure(status.value, data.unit)}</p>
           : <ReportState status={status} words={words} />}
+        {isCounted(status) && children}
         <RecordCount status={status} words={words} />
-        {children}
+        {below}
         {status.state !== "not_allowed" && (
           <Disclosure icon={<CircleHelp size={14} aria-hidden="true" />} name={<T id="shared.report-card.how">How Is This Calculated</T>}>
             <div className="report-how">
@@ -143,9 +167,23 @@ export function ReportCard({
   );
 }
 
-// A quiet button that opens what is under it, in place.
-function Disclosure({ icon, name, count = 0, children }: { icon: ReactNode; name: ReactNode; count?: number; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+// One of a card's two charts, which its heading names.
+function PairedChart({ heading, data, chart }: { heading: ReactNode; data: ReportData; chart: ChartForm }) {
+  return (
+    <div>
+      <h3>{heading}</h3>
+      <ReportChart data={data} label={shownText(useLiveEdit(), heading)} {...chart} />
+    </div>
+  );
+}
+
+// A quiet button that opens what is under it, in place. `kept`: whether it is
+// open, for one that goes away while its card's numbers load.
+export function Disclosure({ icon, name, count = 0, kept, children }: {
+  icon: ReactNode; name: ReactNode; count?: number; kept?: readonly [open: boolean, setOpen: (open: boolean) => void]; children: ReactNode;
+}) {
+  const own = useState(false);
+  const [open, setOpen] = kept ?? own;
   const id = useId();
   return (
     <div className="report-disclosure">

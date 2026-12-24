@@ -8,7 +8,8 @@ import { expectNoCrowding } from "../no-crowding";
 // The selection bar on a table (Sales › Leads). The same bar on tiles, and at
 // phone width, is in tests/e2e/home/content-library.spec.ts.
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected rows" });
-const rows = (page: Page) => page.locator(".lead-pipeline-table tbody tr");
+// The leads' own rows: the grey ones shown while they load are as many.
+const rows = (page: Page) => page.locator(".lead-pipeline-table tbody tr.lead-row");
 const selectedRows = (page: Page) => page.locator(".lead-pipeline-table tbody tr[aria-selected='true']");
 // Ctrl/Cmd+click on the Created cell selects a row.
 const ctrlSelect = async (page: Page, count: number) => {

@@ -11,8 +11,11 @@ Analytics, the last sidebar heading before Company settings, holds the reports a
 | Client Lifetime Value and Repeat Clients | `shared/analytics-clients.ts`, `worker/records/analytics/clients.ts`, `src/features/analytics/client-value.tsx` |
 | Venues and Referral Partners | `shared/analytics-partners.ts`, `worker/records/analytics/partners.ts`, `src/features/analytics/partners.tsx` |
 | What an event is worth | `worker/records/sales/event-revenue.ts` |
+| The Sales tab's reports: arithmetic and API schemas | `shared/sales-reports.ts` |
+| The leads those reports count (SQL), and who reads them | `worker/records/analytics/sales-reports.ts` |
+| The lead journey and working hours, shared with App analytics | `shared/lead-journey.ts`, `worker/records/leads/lead-journey.ts` |
 | The tabs and their addresses | `shared/analytics-tabs.ts`, `src/app/navigation.ts` |
-| The page, its filters and its tabs' reports | `src/features/analytics/` |
+| The page, its filters and its tabs' reports | `src/features/analytics/`, the Sales tab's in `src/features/analytics/sales/` |
 | Filters in the address | `shared/report-filters.ts` |
 | Vendor Price History: schemas, the common unit, suppliers, changes | `shared/vendor-prices.ts` |
 | Its records, routes and card | `worker/records/analytics/vendor-prices.ts`, `worker/routes/analytics/vendor-prices.ts`, `src/features/analytics/vendor-price-history.tsx`, `vendor-price-tables.tsx` |
@@ -37,9 +40,9 @@ Money is whole cents. Dates are New York dates: an event that finishes at 11:30 
 | `average_event_value` | That divided by how many of them have a total | Booking date |
 
 - **What an event is worth** (`eventRevenueCents`) is what its Financials card shows: the revenue typed there, else its invoice's total once the invoice has lines, else its lead's deciding proposal's total (signed, else Active, else newest). With none of them it is unknown: the event is left out and counted as left out, never a zero. A booked lead is worth what its event is, or its deciding proposal's total when it has no event.
-- **An imported lead** that came in already Closed was not booked on the day it was imported. It takes the day its event's contract was signed (`events.booked_at`); with none, its booking day isn't known, and it is left out and counted as left out.
+- **An imported lead** that came in already Closed was not booked on the day it was imported, whether the import made it Closed or moved it there in the change that added it (`movedSince` in `facts.ts`). It takes the day its event's contract was signed (`events.booked_at`); with none, its booking day isn't known, and it is left out and counted as left out.
 - **Costs complete** is a check in the Financials card's Cost box ([Core records](core-records.md), Financials). Profit and margin count an event only once it is on, because costs that aren't all in would make the profit read too high.
-- **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`costs_incomplete`, `no_costs`, `no_total`, `no_date`, `no_booking_date`, `no_client`).
+- **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`leftOutReasons`).
 - **A change** (`changeBetween`) is an amount and a percent of the earlier number. A percent of zero, or of nothing, is not enough data; a percentage moves in points only.
 - **Groups**: by month, quarter, season (Winter is December to February, named by its January) or year, each in the range whether or not anything happened in it, or by event type. Event types match whatever their capitals, and the groups add up to the whole.
 
@@ -67,6 +70,39 @@ Two cards, for people who read every tab. Profit and margin columns are there on
 `GET /api/analytics/figures?from=2026-04-01&to=2026-04-30&figure=revenue&figure=profit&type=Wedding&by=month` answers `figuresReportSchema`. `figure` and `type` repeat; no `type` is every type and an empty one is the records with none; `by` is optional. A range is at most ten years, from 2000 to 2099.
 
 `GET /api/analytics/clients` and `GET /api/analytics/partners` take the same `from`, `to` and `type`, and answer `clientsReportSchema` and `partnersReportSchema`. Someone who reads only their own leads is refused (403).
+
+### The Sales reports
+
+Each is a card of Analytics › Sales with a request of its own under `/api/analytics`, taking `from`, `to` and `type` as the figures do. A salesperson's cover their own leads (any lead they are a salesperson of) and the card says "Your leads only". Leads that are archived or merged away, and an internal event's, are in none of them. A lead's event type is its event's once it has one. The records these reports are about are leads, so each counts a lead once, however often it was reopened.
+
+**From Inquiry to Booked** (`GET /journey`, also `source` and `salesperson`, both repeatable) follows the leads *received* in the period through five stages: Inquiry, First Response, Proposal Sent, Closing and Closed.
+
+- **Reaching a stage** follows the lead journey (`shared/lead-journey.ts`), the one App analytics uses: First Response is the first move out of Inquiry other than to Lost, and each later stage the first move to it or past it. A lead whose status is past a stage has passed it even with no history of the move.
+- **Time between two stages** is the median over the leads that moved to one and then, by a move of its own, to the other. A stage that one move went past counts as passed and gets no time, neither to it nor from it. The time to First Response is in working hours; the others are by the clock.
+- **Still Open and Lost** are the leads that went no further than a stage: Lost if that is their status now, else open. With the ones that moved on they add up to the leads at the stage. A booked lead lost later still counts at Closed.
+- **Past records** that an import made at a later status have no arrival day of their own, so they are left out and counted as left out (`past_record`).
+- The two rates are Inquiry to Closed and Proposal Sent to Closed.
+
+**Booked Rate by First Reply Time** (`GET /reply-times`, also `source`) groups the leads *received* in the period by the working time from their arrival to their first response: Under 1 Hour, 1 to 4 Hours, 4 to 8 Hours, 1 to 2 Working Days (8 to 16 hours), Over 2 Working Days, and Not Answered.
+
+- **The rate** is the booked leads (Closed now) out of the *decided* ones, booked or lost. Open leads are counted beside it and are in no rate. A group with fewer than five decided leads (`MIN_DECIDED`) shows its counts and "too few to compare".
+- **Not Answered** is a lead still at Inquiry or lost from it. One that has been past Inquiry with no first response on record (taken up again after it was lost) is left out and counted as left out (`no_reply_time`), as past records are.
+- **Its words describe what went together, never a cause.** The summary compares the leads answered within an hour with all the others; "How Is This Calculated" says the groups can differ in other ways.
+
+**Lost Business** (`GET /lost`, also `by`) is about the leads *lost* in the period: Lost now, by the day of their latest move to Lost. A reopened lead is out of it until it is lost again. `by` groups them by `reason` (the default), `competitor`, `budget` or `event_type`.
+
+- **Quoted value lost** is the total of the lead's last proposal version finished before the loss, across its proposals, once per lead: the version's own price, else the total read from its file. A lead with none, or whose last version has no total, is **unquoted**: it counts, and adds nothing to the value.
+- **The budget** is what was entered with the loss ([Leads](leads.md)). It decides the budget range and has a column of its own, and is never part of the quoted value. It follows the rule for who sees an event's payments (`seesLostBudgets`): without it the answer has no budgets (`budgets: false`) and grouping by them is a 403.
+- **Unknown** holds the leads with nothing entered, last in every grouping; a lead with only a note is Unknown by reason. The card says how many have no reason, no competitor and no budget. Names match whatever their capitals, the group that lost the most comes first, and the budget ranges keep their order and are always listed.
+- **A lead imported as Lost** never moved there, so its day isn't known: it is left out and counted as left out (`no_lost_date`).
+
+**Lead Time: Booking to Event** (`GET /lead-times`, also `by`) is about the bookings *made* in the period, the ones the `bookings` figure counts: leads Closed now, by the day they were first Closed (`stillBooked` and `bookedAt` in `facts.ts`), without a canceled, deleted or internal event's.
+
+- **The lead time** is the calendar days in New York from that day to the event's date; the same day is 0. The card shows the median, the bookings in six bands (0 to 30, 31 to 60, 61 to 90, 91 to 180, 181 to 365 and Over 365 days) and, `by` `event_type` (the default) or `season`, each group's median, count and bands. A season is the event's own, named by its year ("Winter 2027" is December 2026 to February 2027).
+- **Fewer than three bookings** (`MIN_BOOKINGS`), in a group or in all, have a count and no median.
+- **Left Out** holds the bookings with no lead time: no event date (`no_event_date`), booked after the event (`after_event`), or a booking day that isn't known (`no_booking_date`). They are in no number, and the card lists them by reason, each opening its record: the first 100 (`MAX_LEFT_OUT`) of the ones this person may open, with how many more there are.
+
+**Working hours** are Monday to Friday, 9 AM to 5 PM New York time (`WORKING_DAY`, `workingHours`): a lead received on a Friday at 4 PM and answered on Monday at 10 AM took two.
 
 ### Who sees what
 
@@ -122,7 +158,7 @@ It is for whoever reads all of Analytics and may see both costs and payments (`m
 
 ### Adding a report
 
-1. If it needs a new figure, add the key and its arithmetic to `shared/analytics.ts`, and to `salesFigures` or `costFigures` if a rule there covers it; extend the facts only when they lack a field. Test the arithmetic in `tests/analytics/figures.test.ts` and the SQL and access in `tests/db/analytics/figures.test.ts`.
+1. Give a report about something other than the figures its own answer, as the Sales reports have: arithmetic and schema in `shared/`, the records in `worker/records/analytics/`, a route in `worker/routes/analytics/analytics.ts` and its schema in `tests/e2e/response-contracts.ts`. If it needs a new figure, add the key and its arithmetic to `shared/analytics.ts`, and to `salesFigures` or `costFigures` if a rule there covers it; extend the facts only when they lack a field. Test the arithmetic in `tests/analytics/figures.test.ts` and the SQL and access in `tests/db/analytics/figures.test.ts`.
    A report with a row to a record (a client, a venue) adds its grouping in a `shared/analytics-*.ts` file over `figuresOf`, never its own sums.
-2. In the tab (`src/features/analytics/tabs.tsx`), add a `Block` holding a `ReportCard` that reads `useReportFilters()` and `/api/analytics/figures`, passing the answer through `reportStatus` so every state has its words. The tab's first report takes the place of its "will appear here" block.
+2. In the tab (`src/features/analytics/tabs.tsx`), add a `Block` holding a `ReportCard` that reads `useReportFilters()` and its request, passing the answer through `reportStatus` so every state has its words. The tab's first report takes the place of its "will appear here" block, which goes in `shared/live-edit-renames.ts`; every block is named in `shared/layout-editability.ts` and `shared/dashboard-library.ts`.
 3. A new chart form goes in `src/components/reports/` and on the gallery page (`tests/e2e/gallery/main.tsx`), which the browser checks open in light, dark and at phone width.

@@ -17,7 +17,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { Lead, LeadIntake } from "../../../shared/leads";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -384,24 +384,53 @@ describe("triage and status", () => {
     expect(names(await sam.get<Lead[]>("/api/leads")).sort()).toEqual(["One", "Two"]);
   });
 
-  it("marks a lead lost only with a reason and treats lost as final", async () => {
+  it("marks a lead lost with nothing said about it, and treats lost as final", async () => {
     const id = await seed();
-    const quiet = await admin.call("POST", `/api/leads/${id}/status`, { status: "lost", reason: " " });
-    expect(quiet.status).toBe(400);
-    expect((await quiet.json()).error.message).toBe("Enter why it was lost.");
-    const lost = await admin.post<Lead>(`/api/leads/${id}/status`, {
-      status: "lost",
-      reason: "Booked another caterer",
-    });
-    expect(lost).toMatchObject({
-      status: "lost",
-      lostReason: "Booked another caterer",
-    });
+    const lost = await admin.post<Lead>(`/api/leads/${id}/status`, { status: "lost" });
+    expect(lost).toMatchObject({ status: "lost", lostCategory: "", lostCompetitor: "", lostBudgetCents: null, lostReason: "" });
     const again = await admin.call("POST", `/api/leads/${id}/status`, {
       status: "pitching",
     });
     expect(again.status).toBe(409);
     expect((await again.json()).error.code).toBe("INVALID_TRANSITION");
+  });
+
+  it("keeps what was entered about a loss while the lead is open again", async () => {
+    const id = await seed();
+    const details = { lostCategory: "Price", lostCompetitor: "Example Catering", lostBudgetCents: 500_000 };
+    const status = (body: object) => admin.post<Lead>(`/api/leads/${id}/status`, { override: true, ...body });
+    expect(await status({ status: "lost", reason: "Too far", lost: details })).toMatchObject({ status: "lost", lostReason: "Too far", ...details });
+    // The note is the move's reason in the lead's status history.
+    expect(await db.select({ reason: leadStatusHistory.reason }).from(leadStatusHistory).where(and(eq(leadStatusHistory.leadId, id), eq(leadStatusHistory.toStatus, "lost"))))
+      .toEqual([{ reason: "Too far" }]);
+    expect(await status({ status: "pitching" })).toMatchObject({ status: "pitching", ...details });
+    // Lost again: a field left out stays, one sent empty is cleared.
+    expect(await status({ status: "lost", lost: { lostCompetitor: "" } }))
+      .toMatchObject({ status: "lost", lostReason: "Too far", ...details, lostCompetitor: "" });
+  });
+
+  it("takes only a reason its list offers, and keeps an archived one on the leads that have it", async () => {
+    const [value] = await db.insert(schema.listValues).values({ listKey: "lost_reason", label: "Synthetic reason", sortOrder: 99 }).returning();
+    try {
+      const [used, other] = [await seed(), await seed()];
+      const lose = (id: string, lostCategory: string) => admin.call("POST", `/api/leads/${id}/status`, { status: "lost", lost: { lostCategory } });
+      expect((await lose(used, "Synthetic reason")).status).toBe(200);
+      expect((await lose(other, "Not on the list")).status).toBe(400);
+      expect((await admin.call("POST", `/api/settings/values/${value.id}/archive`)).status).toBe(200);
+      expect((await lose(other, "Synthetic reason")).status).toBe(400);
+      expect((await admin.get<Lead>(`/api/leads/${other}`)).status).toBe("inquiry");
+      expect((await admin.call("PUT", `/api/leads/${used}`, { lostCategory: "Synthetic reason", lostCompetitor: "Example Catering" })).status).toBe(200);
+      expect(await admin.get<Lead>(`/api/leads/${used}`)).toMatchObject({ lostCategory: "Synthetic reason", lostCompetitor: "Example Catering" });
+    } finally {
+      await db.delete(schema.listValues).where(eq(schema.listValues.id, value.id));
+    }
+  });
+
+  it("offers the competitors entered so far, each once, to whoever may edit leads", async () => {
+    for (const lostCompetitor of ["Example Catering", "example catering", "Example Catering", "Another Table", ""])
+      await admin.post(`/api/leads/${await seed()}/status`, { status: "lost", lost: { lostCompetitor } });
+    expect(await sam.get("/api/leads/competitors")).toEqual(["Another Table", "Example Catering"]);
+    expect((await kitchen.call("GET", "/api/leads/competitors")).status).toBe(403);
   });
 
   it("allows pipeline moves, Closing included: there is no Convert step", async () => {
@@ -720,15 +749,21 @@ describe("lead page edits", () => {
     expect((await admin.get<Lead>(`/api/leads/${id}`)).status).toBe("inquiry");
   });
 
-  // No reason is required, so a lost lead's reason may be cleared.
-  it("edits or clears a lost lead's reason, and refuses a reason on an open lead", async () => {
+  // Nothing about a loss is required, so any of it may be cleared.
+  it("edits or clears what is known of a lost lead, and refuses it on an open lead", async () => {
     const id = await seed();
-    expect((await put(admin, id, { lostReason: "Budget" })).status).toBe(400);
+    for (const body of [{ lostReason: "Budget" }, { lostCategory: "Price" }, { lostCompetitor: "Example Catering" }, { lostBudgetCents: 100 }])
+      expect((await put(admin, id, body)).status).toBe(400);
     await admin.post<Lead>(`/api/leads/${id}/status`, { status: "lost", reason: "Went elsewhere" });
     expect((await put(admin, id, { lostReason: "" })).status).toBe(200);
     expect((await admin.get<Lead>(`/api/leads/${id}`)).lostReason || "").toBe("");
     expect((await put(admin, id, { lostReason: "Budget" })).status).toBe(200);
     expect((await admin.get<Lead>(`/api/leads/${id}`)).lostReason).toBe("Budget");
+    const details = { lostCategory: "Price", lostCompetitor: "Example Catering", lostBudgetCents: 500_000 };
+    expect((await put(admin, id, details)).status).toBe(200);
+    expect(await admin.get<Lead>(`/api/leads/${id}`)).toMatchObject(details);
+    expect((await put(admin, id, { lostCategory: "", lostBudgetCents: null })).status).toBe(200);
+    expect(await admin.get<Lead>(`/api/leads/${id}`)).toMatchObject({ lostCategory: "", lostCompetitor: "Example Catering", lostBudgetCents: null });
   });
 
   it("refuses a user without leads.update in the API", async () => {

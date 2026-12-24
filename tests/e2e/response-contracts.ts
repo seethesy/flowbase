@@ -172,6 +172,7 @@ import { clientsReportSchema } from "../../shared/analytics-clients";
 import { partnersReportSchema } from "../../shared/analytics-partners";
 import { vendorPriceItemSchema, vendorPricesSchema } from "../../shared/vendor-prices";
 import { pricingBaselineSchema, simulatorProposalSchema } from "../../shared/pricing-simulator";
+import { journeyReportSchema, leadTimesReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -277,15 +278,22 @@ export function responseSchema(
         : productionListSchema;
     }
   }
-  // Analytics. Vendor Price History: the items to pick from, otherwise one item's prices.
-  if (resource === "analytics" && id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
-  // What the Pricing Simulator starts from.
-  if (resource === "analytics" && id === "pricing-simulator")
-    return action === "proposals" ? simulatorProposalSchema.array() : pricingBaselineSchema;
-  // Client Lifetime Value, Venues and Referral Partners, and the business
-  // figures behind the other reports.
-  if (resource === "analytics")
-    return id === "clients" ? clientsReportSchema : id === "partners" ? partnersReportSchema : figuresReportSchema;
+  if (resource === "analytics") {
+    // Vendor Price History: the items to pick from, otherwise one item's prices.
+    if (id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
+    // What the Pricing Simulator starts from.
+    if (id === "pricing-simulator") return action === "proposals" ? simulatorProposalSchema.array() : pricingBaselineSchema;
+    // Client Lifetime Value, and Venues and Referral Partners.
+    if (id === "clients") return clientsReportSchema;
+    if (id === "partners") return partnersReportSchema;
+    // The Sales tab's reports.
+    if (id === "journey") return journeyReportSchema;
+    if (id === "reply-times") return replyTimesReportSchema;
+    if (id === "lost") return lostReportSchema;
+    if (id === "lead-times") return leadTimesReportSchema;
+    // The business figures behind the other reports.
+    return figuresReportSchema;
+  }
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
@@ -334,6 +342,7 @@ export function responseSchema(
     // Lead owners.
     if (id === "owners")
       return leadOwnerSchema.array();
+    if (id === "competitors") return z.string().array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
     // The lead's proposals and its status changes.

@@ -28,7 +28,7 @@ async function openGallery(page: Page, { dark = false } = {}) {
   // The charts come in after the page, with their library.
   for (const name of charts) await expect(plot(page, name)).toBeVisible();
 }
-const charts = ["line", "line-target", "line-single", "line-joined", "grouped", "bar", "stacked", "rows", "rows-grouped"];
+const charts = ["line", "line-target", "line-single", "line-joined", "grouped", "bar", "stacked", "rows", "rows-grouped", "rows-noted"];
 const example = (page: Page, name: string) => page.locator(`[data-example="${name}"]`);
 const plot = (page: Page, name: string) => example(page, name).locator("svg.recharts-surface");
 const fitsAcross = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -113,6 +113,15 @@ test("a line's first and last labels are whole", async ({ page }) => {
   }
 });
 
+test("the name of a bar across stays on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openGallery(page);
+  for (const name of ["rows", "rows-noted", "pair"]) {
+    const names = example(page, name).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+    expect(await names.evaluateAll((all) => all.map((each) => each.querySelectorAll("tspan").length)), name).toEqual((await names.all()).map(() => 1));
+  }
+});
+
 test("on a phone nothing scrolls sideways, charts or tables, and the legend is under its chart", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openGallery(page);
@@ -123,8 +132,8 @@ test("on a phone nothing scrolls sideways, charts or tables, and the legend is u
     expect(legend.y, name).toBeGreaterThanOrEqual(chart.y + chart.height);
     expect(chart.x + chart.width, name).toBeLessThanOrEqual(390);
   }
-  for (const name of [...charts, "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
-  await expect(page.getByRole("table")).toHaveCount(charts.length + 1);
+  for (const name of [...charts, "pair", "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
+  await expect(page.getByRole("table")).toHaveCount(charts.length + 2);
   expect(await fitsAcross(page)).toBe(true);
   // The table scrolls in no box of its own either.
   expect(await page.getByRole("table").evaluateAll((tables) => tables.filter((table) => table.parentElement!.scrollWidth > table.parentElement!.clientWidth + 1).length)).toBe(0);
@@ -147,9 +156,10 @@ test("reports don't crowd in the room a page has at 1280×800 with the editor op
   await gallery.evaluate((main, { width, zoom }) => {
     Object.assign(main.style, { boxSizing: "border-box", width: `${width}px`, padding: "0", transform: `scale(${zoom})`, transformOrigin: "0 0" });
   }, room);
-  for (const name of [...charts, "funnel"]) await expect(example(page, name)).toBeVisible();
+  for (const name of [...charts, "pair", "funnel"]) await expect(example(page, name)).toBeVisible();
+  await expect(plot(page, "pair")).toHaveCount(2);
   for (const card of await page.locator("[data-example]").all()) await expectNoCrowding(card);
-  for (const name of [...charts, "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
+  for (const name of [...charts, "pair", "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
   for (const open of await page.getByRole("button", { name: /^How Is This Calculated|^More Filters/ }).all()) await open.click();
   for (const card of await page.locator("[data-example]").all()) await expectNoCrowding(card);
 });

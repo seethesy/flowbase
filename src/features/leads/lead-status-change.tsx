@@ -6,14 +6,13 @@ import { Plural, T } from "../../app/copy";
 import { showToast } from "../../components/shared/toast";
 import { leadsApi } from "../../services/leads";
 import { usageStep } from "../../app/usage";
-import { confirmLost } from "../events/record-confirm";
 import { useLeadMove, type LeadMoveAnswers } from "./lead-move";
 
 // A person changing a lead's status, the same way wherever it is picked, with
 // the questions lead-move.tsx asks. A change that makes the lead's event (the
 // first move to Closing or Closed) says "Event created", with Open going to
 // the event.
-// Several leads moved at once (a list's selection) ask only Lost's question,
+// Several leads moved at once (a list's selection) ask only Lost's questions,
 // once for them all, and say how many events were made.
 
 // Admin and the lead's salespeople may set any status from any status; anyone
@@ -61,7 +60,7 @@ export function useLeadStatusChange({ onSaved, onError }: {
   // Several leads to one status. `override`: who of them the viewer may move
   // from any status. The leads as the change left them (those that failed are
   // left out, and the first reason goes to `fail`), or null when the person
-  // backed out of Lost's question. onSaved isn't called: reload once.
+  // backed out of Lost's questions. onSaved isn't called: reload once.
   changeMany: (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => Promise<Lead[] | null>;
   // The question a change is waiting on; render it once on the screen.
   dialog: ReactNode;
@@ -78,10 +77,10 @@ export function useLeadStatusChange({ onSaved, onError }: {
   };
   const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => {
     options.fail("");
-    const reason = status === "lost" ? await confirmLost({ count: leads.length }) : "";
-    if (reason === null) return null;
+    const answers = status === "lost" ? await moves.askLost(leads) : {};
+    if (!answers) return null;
     const results = await Promise.allSettled(leads.map((lead) =>
-      leadsApi.setStatus(lead.id, { status, reason, ...(options.override?.(lead) && { override: true }) })));
+      leadsApi.setStatus(lead.id, { status, ...answers, ...(options.override?.(lead) && { override: true }) })));
     results.forEach((result, index) => { if (result.status === "fulfilled") noteFirstResponse(leads[index], result.value); });
     const saved = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
     const made = saved.flatMap((lead) => (lead.eventCreated ? [lead.eventCreated] : []));

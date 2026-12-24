@@ -16,21 +16,27 @@ import { eventRevenueCents, leadRevenueCents } from "../sales/event-revenue";
 // shared/analytics.ts, so a report that needs event money asks for a figure and
 // never adds up its own.
 
-const start = (date: string) => businessTimeToUtc(date, "00:00").toISOString();
+const dayStart = (date: string) => businessTimeToUtc(date, "00:00").toISOString();
 // A New York day starts and ends at New York midnight.
-const during = (instant: SQL | typeof events.startsAt, { from, to }: DateRange) =>
-  sql`(${instant} >= ${start(from)}::timestamptz and ${instant} < ${start(addLocalDays(to, 1))}::timestamptz)`;
+export const during = (instant: SQL | typeof events.startsAt | typeof leads.receivedAt, { from, to }: DateRange) =>
+  sql`(${instant} >= ${dayStart(from)}::timestamptz and ${instant} < ${dayStart(addLocalDays(to, 1))}::timestamptz)`;
 
 // Null with nothing entered.
 const costCents = sql<number | null>`(select sum(c.amount_cents)::float8 from ${eventCostLines} c
   where c.event_id = ${events.id} and c.archived_at is null)`.mapWith(Number);
 
-// When a lead was first booked: the first time it moved to Closed. One that
-// started out Closed (an imported past record) never moved there, and the day it
-// was imported is not the day it was booked: it takes the day its event's
-// contract was signed, else its booking day isn't known.
-const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
-  where h.lead_id = ${leads.id} and h.to_status = 'closed' and h.from_status is not null), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
+// Whether a row `h` of a lead's status history is a move made since it arrived.
+// An import adds a past record and sets its status in one change: as the lead's
+// first status, or as a move at the very instant it arrived. Neither is a day
+// anything happened on.
+export const movedSince = sql`(h.from_status is not null and not exists (select 1 from ${leadStatusHistory} a
+  where a.lead_id = h.lead_id and a.from_status is null and a.created_at = h.created_at))`;
+
+// When a lead was first booked: the first time it moved to Closed. The day an
+// import added one already Closed is not the day it was booked: that one takes
+// the day its event's contract was signed, else its booking day isn't known.
+export const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
+  where h.lead_id = ${leads.id} and h.to_status = 'closed' and ${movedSince}), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
 
 // Confirmed and Finished events with what a report groups them by: the ones whose
 // date falls in the range, and the ones with no date yet, which fall in none.
@@ -84,6 +90,9 @@ export const eventFacts = async (db: DbLike, range: DateRange, where?: SQL): Pro
 // In a query on `events`: one a booking still stands on.
 const stillOn = and(isNull(events.archivedAt), eq(events.internal, false), ne(events.status, "canceled"))!;
 
+// Booked now: Closed, with an event that is neither canceled, deleted nor internal.
+export const stillBooked = and(eq(leads.status, "closed"), isNull(leads.archivedAt), or(isNull(events.id), stillOn));
+
 // The leads booked in the range and still booked: Closed now, each counted once,
 // on the day it was first booked. A lead that reopened and was lost is no
 // booking; one that closed again keeps its first day. The ones whose booking day
@@ -104,13 +113,7 @@ export async function bookedLeads(db: DbLike, range: DateRange, where?: SQL): Pr
     .leftJoin(events, eq(events.leadId, leads.id))
     .leftJoin(eventFinancials, eq(eventFinancials.eventId, events.id))
     .leftJoin(venues, eq(venues.id, events.venueId))
-    .where(and(
-      eq(leads.status, "closed"),
-      isNull(leads.archivedAt),
-      or(isNull(events.id), stillOn),
-      or(sql`${bookedAt} is null`, during(bookedAt, range)),
-      where,
-    ));
+    .where(and(stillBooked, or(sql`${bookedAt} is null`, during(bookedAt, range)), where));
   return rows.map((row) => ({
     id: row.id,
     name: leadTitle(row.eventName, row.name),
@@ -147,7 +150,7 @@ export async function receivedLeads(db: DbLike, range: DateRange, where?: SQL): 
     .where(and(
       isNull(leads.archivedAt),
       or(isNull(events.id), eq(events.internal, false)),
-      during(sql`${leads.receivedAt}`, range),
+      during(leads.receivedAt, range),
       where,
     ));
   return rows.map((row) => ({

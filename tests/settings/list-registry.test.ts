@@ -57,7 +57,7 @@ describe("the picker's search", () => {
   it("lists the five sections in order without a search", () => {
     expect(found("")).toEqual([
       ["Staffing", ["Staff Positions", "Skills", "Dress Code Presets"]],
-      ["Sales and Events", ["Event Types", "Service Types", "Food Service Styles", "Lead Sources", "Cost Categories"]],
+      ["Sales and Events", ["Event Types", "Service Types", "Food Service Styles", "Lead Sources", "Lost Reasons", "Cost Categories"]],
       ["Kitchen", ["Recipe Categories", "Allergens", "Dietary Tags", "Ingredient Categories", "Kitchen Equipment Categories"]],
       ["Inventory", ["Rental Categories", "Decor Categories", "Supply Categories", "Vehicles"]],
       ["Marketing", ["Photo Tags"]],

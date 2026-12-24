@@ -7,6 +7,7 @@ import "@fontsource/inter/latin-700.css";
 import "../../../src/styles/globals.css";
 import type { Answer } from "../../../shared/analytics";
 import { ReportCard } from "../../../src/components/reports/report-card";
+import { StepDetail } from "../../../src/components/reports/funnel";
 import type { ReportStatus, ReportWords } from "../../../src/components/reports/report-state";
 import { colorSeries, foldSeries, type ReportData } from "../../../src/components/reports/series";
 import { StatTile } from "../../../src/components/reports/stat-tile";
@@ -66,6 +67,28 @@ const compared: ReportData = {
   category: "Event type", unit: "count", totals: "sum", series: colorSeries([{ key: "won", name: "Booked" }, { key: "lost", name: "Lost" }]),
   rows: ([["Wedding", 18, 9], ["Corporate holiday party", 12, 14], ["Bar and bat mitzvah", 7, 3]] as const).map(([label, won, lost]) => ({ key: label, label, values: { won, lost } })),
 };
+// Bars with a line under each, one of them for a value that isn't known, and a table with columns of its own.
+const noted: ReportData = {
+  category: "First reply", unit: "percent", series: colorSeries([{ key: "rate", name: "Booked rate" }]),
+  columns: [{ key: "booked", name: "Booked", unit: "count" }, { key: "lost", name: "Lost", unit: "count" }, { key: "open", name: "Still open", unit: "count" }],
+  rows: ([["Under 1 hour", 60, 6, 4, 2], ["1 to 2 working days", 25, 2, 6, 0], ["Over 2 working days", null, 1, 2, 9]] as const).map(([label, rate, booked, lost, open]) => ({
+    key: label, label, values: { rate, booked, lost, open }, unknown: "Too few to compare",
+    note: rate === null ? `${booked + lost} decided, ${open} open: too few to compare` : `of ${booked + lost} decided, ${open} open`,
+  })),
+};
+// How far ahead of their events the bookings are made, beside the median of each type.
+const ahead: ReportData = {
+  category: "Days before the event", unit: "count", series: colorSeries([{ key: "bookings", name: "Bookings" }]),
+  rows: ([["0 to 30", 4], ["31 to 60", 7], ["61 to 90", 12], ["91 to 180", 21], ["181 to 365", 9], ["Over 365", 2]] as const).map(([label, bookings]) => ({ key: label, label, values: { bookings } })),
+};
+const medians: ReportData = {
+  category: "Event type", unit: "days", series: colorSeries([{ key: "median", name: "Median lead time" }]),
+  columns: ahead.rows.map(({ key }) => ({ key, name: key, unit: "count" as const })),
+  rows: ([["Wedding", 184, 41], ["Corporate holiday party", 45.5, 12], ["Drop-off", null, 2]] as const).map(([label, median, count]) => ({
+    key: label, label, values: { median, ...Object.fromEntries(ahead.rows.map(({ key }, index) => [key, index])) },
+    note: median === null ? `${count} bookings: too few for a median` : `${count} bookings`, unknown: "Too few for a median",
+  })),
+};
 const steps: ReportData = {
   category: "Step", unit: "count", series: colorSeries([{ key: "leads", name: "Leads" }]),
   rows: ([["Received", 120], ["Contacted", 110], ["Proposal sent", 64], ["Negotiating", 31], ["Booked", 24]] as const).map(([label, leads]) => ({ key: label, label, values: { leads } })),
@@ -105,8 +128,14 @@ function Gallery() {
       <Named name="stacked"><ReportCard {...shared} title="Revenue by event type" status={value(98295000)} data={mix} chart={{ form: "stacked" }} summary="Weddings are 40% of revenue." /></Named>
       <Named name="rows"><ReportCard {...shared} title="Average event value" basis="booking_date" status={value(990000)} data={byType} chart={{ form: "bar", rows: true }} summary="A wedding is worth the most, at $18,450." /></Named>
       <Named name="rows-grouped"><ReportCard {...shared} title="Booked and lost" basis="booking_date" status={value(63)} data={compared} chart={{ form: "bar", rows: true }} summary="37 leads were booked and 26 were lost." /></Named>
+      <Named name="rows-noted"><ReportCard {...shared} title="Booked rate" basis="received_date" status={value(21)} data={noted} chart={{ form: "bar", rows: true }} summary="60% of leads answered within an hour were booked." /></Named>
+      <Named name="pair"><ReportCard {...shared} title="Lead time" basis="booking_date" status={value(55)} data={medians} chart={{ form: "bar", rows: true }} summary="The median booking was made 120 days before its event."
+        second={{ first: "Median lead time by event type", heading: "All bookings by days before the event", data: ahead, chart: { form: "bar", rows: true } }} /></Named>
       <Named name="funnel"><ReportCard {...shared} title="From lead to booking" basis="booking_date" status={value(24)} data={steps} chart={{ form: "funnel" }} summary="24 of 120 leads were booked (20%)."
         more={{ set: 1, controls: <button type="button" className="btn btn-outline">Salesperson</button> }} /></Named>
+      <Named name="funnel-detail"><ReportCard {...shared} title="Where leads stop" basis="received_date" status={value(24)} data={steps} summary="24 of 120 leads were booked (20%)."
+        chart={{ form: "funnel", detail: (row) => <StepDetail title={`${steps.rows[row - 1].label} to ${steps.rows[row].label}`}
+          facts={[{ key: "moved", name: "Moved On", value: steps.rows[row].values.leads, note: `of ${steps.rows[row - 1].values.leads}` }, { key: "time", name: "Median Time", value: "2.1 days" }]} /> }} /></Named>
       <Named name="stat"><StatTile label="Revenue" unit="money" words={words} status={value(98295000)} change={change(8200000, 9.1)} target={120000000} /></Named>
       <Named name="stat-points"><StatTile label="Margin" unit="percent" words={words} status={value(25)} change={{ by: { amount: value(5), percent: { state: "not_enough_data", reason: "no_base", ...none } }, since: "2025" }} /></Named>
       {states.map(([name, status]) => (

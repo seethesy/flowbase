@@ -26,14 +26,6 @@ export const OverviewTab = () => (
   </PageGrid>
 );
 
-export const SalesTab = () => (
-  <PageGrid pageKey="analytics.sales">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.sales.coming">Booking rates, reply times and lead times will appear here.</T></ComingReports>
-    </Block>
-  </PageGrid>
-);
-
 export const ProfitabilityTab = () => (
   <PageGrid pageKey="analytics.profitability">
     <Block id="reports" name="Reports" h={10}>

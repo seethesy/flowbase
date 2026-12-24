@@ -275,7 +275,7 @@ it("moving several selected leads to Closing says how many events were made, and
   await choose(user, within(screen.getByRole("toolbar", { name: "Selected rows" })).getByRole("combobox", { name: "Status" }), "Closing");
   // A selection's move asks nothing for Closing.
   await waitFor(() => expect(sent).toHaveLength(2));
-  expect(sent).toEqual([{ status: "closing", reason: "", override: true }, { status: "closing", reason: "", override: true }]);
+  expect(sent).toEqual([{ status: "closing", override: true }, { status: "closing", override: true }]);
   await waitFor(() => expect(currentToast()).not.toBeNull());
   mount(<ToastHost />);
   expect(await screen.findByText("2 events created")).toBeInTheDocument();

@@ -109,10 +109,11 @@ function PriceCard({ status, item, source = "all", history, report, controls }: 
       }}
       summary={loaded && <Summary item={history.item} report={report} source={source} />}
       table={loaded && <PriceTable item={history.item} prices={report.prices} />}
-      calculation={<Calculation />}>
-      {loaded && <OffTheChart report={report} />}
-      {(loaded || status.state === "loading") && <RecipesChanged history={loaded ? history : undefined} report={report} />}
-    </ReportCard>
+      calculation={<Calculation />}
+      below={<>
+        {loaded && <OffTheChart report={report} />}
+        {(loaded || status.state === "loading") && <RecipesChanged history={loaded ? history : undefined} report={report} />}
+      </>} />
   );
 }
 

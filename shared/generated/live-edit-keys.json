@@ -70,6 +70,156 @@
       "report"
     ],
     "analytics.filters.period": [],
+    "analytics.journey.after-proposal": [
+      "closed",
+      "rate",
+      "sent"
+    ],
+    "analytics.journey.between": [
+      "from",
+      "to"
+    ],
+    "analytics.journey.between-stages": [],
+    "analytics.journey.calculation": [],
+    "analytics.journey.closed": [],
+    "analytics.journey.closing": [],
+    "analytics.journey.first-response": [],
+    "analytics.journey.inquiry": [],
+    "analytics.journey.leads-column": [],
+    "analytics.journey.leads.one": [
+      "count"
+    ],
+    "analytics.journey.leads.other": [
+      "count"
+    ],
+    "analytics.journey.lost": [],
+    "analytics.journey.moved-on": [],
+    "analytics.journey.no-proposal": [],
+    "analytics.journey.no-time": [],
+    "analytics.journey.none": [],
+    "analytics.journey.not-lost": [],
+    "analytics.journey.open": [],
+    "analytics.journey.overall": [
+      "closed",
+      "leads",
+      "rate"
+    ],
+    "analytics.journey.proposal-sent": [],
+    "analytics.journey.share": [
+      "leads",
+      "share"
+    ],
+    "analytics.journey.stage": [],
+    "analytics.journey.time": [],
+    "analytics.journey.time-column": [],
+    "analytics.journey.title": [],
+    "analytics.lead-time.0-to-30": [],
+    "analytics.lead-time.181-to-365": [],
+    "analytics.lead-time.31-to-60": [],
+    "analytics.lead-time.61-to-90": [],
+    "analytics.lead-time.91-to-180": [],
+    "analytics.lead-time.after-event": [],
+    "analytics.lead-time.all": [],
+    "analytics.lead-time.bookings": [],
+    "analytics.lead-time.by-season": [],
+    "analytics.lead-time.by-type": [],
+    "analytics.lead-time.calculation": [
+      "few"
+    ],
+    "analytics.lead-time.counted.one": [
+      "count"
+    ],
+    "analytics.lead-time.counted.other": [
+      "count"
+    ],
+    "analytics.lead-time.days-before": [],
+    "analytics.lead-time.event-type": [],
+    "analytics.lead-time.few-bookings": [
+      "bookings"
+    ],
+    "analytics.lead-time.left-out": [],
+    "analytics.lead-time.many-bookings": [
+      "count"
+    ],
+    "analytics.lead-time.median": [],
+    "analytics.lead-time.more": [
+      "count"
+    ],
+    "analytics.lead-time.no-booking-date": [],
+    "analytics.lead-time.no-event-date": [],
+    "analytics.lead-time.none": [],
+    "analytics.lead-time.one-booking": [
+      "count"
+    ],
+    "analytics.lead-time.over-365": [],
+    "analytics.lead-time.season": [],
+    "analytics.lead-time.summary": [
+      "days"
+    ],
+    "analytics.lead-time.summary-few.one": [
+      "count"
+    ],
+    "analytics.lead-time.summary-few.other": [
+      "count"
+    ],
+    "analytics.lead-time.title": [],
+    "analytics.lead-time.too-few": [],
+    "analytics.lead-time.unknown": [],
+    "analytics.lost.10000-and-over": [],
+    "analytics.lost.2500-to-4999": [],
+    "analytics.lost.5000-to-9999": [],
+    "analytics.lost.all-quoted": [
+      "value"
+    ],
+    "analytics.lost.budget": [],
+    "analytics.lost.budget-range": [],
+    "analytics.lost.calculation": [],
+    "analytics.lost.competitor": [],
+    "analytics.lost.event-type": [],
+    "analytics.lost.leads-column": [],
+    "analytics.lost.leads.one": [
+      "count"
+    ],
+    "analytics.lost.leads.other": [
+      "count"
+    ],
+    "analytics.lost.many-leads": [
+      "count"
+    ],
+    "analytics.lost.missing": [
+      "competitor",
+      "reason"
+    ],
+    "analytics.lost.missing-with-budget": [
+      "budget",
+      "competitor",
+      "reason"
+    ],
+    "analytics.lost.none": [],
+    "analytics.lost.none-quoted": [],
+    "analytics.lost.one-lead": [
+      "count"
+    ],
+    "analytics.lost.quoted": [],
+    "analytics.lost.quoted-and-not": [
+      "unquoted",
+      "value"
+    ],
+    "analytics.lost.reason": [],
+    "analytics.lost.some-unquoted": [
+      "leads",
+      "unquoted"
+    ],
+    "analytics.lost.summary.one": [
+      "count"
+    ],
+    "analytics.lost.summary.other": [
+      "count"
+    ],
+    "analytics.lost.title": [],
+    "analytics.lost.under-2500": [],
+    "analytics.lost.unknown": [],
+    "analytics.lost.unquoted": [],
     "analytics.no-access": [],
     "analytics.no-access-tab": [],
     "analytics.operations.title": [],
@@ -236,11 +386,61 @@
     "analytics.repeat-clients.unknown-day.other": [
       "count"
     ],
+    "analytics.reply-times.1-to-2-days": [],
+    "analytics.reply-times.1-to-4-hours": [],
+    "analytics.reply-times.4-to-8-hours": [],
+    "analytics.reply-times.booked": [],
+    "analytics.reply-times.calculation": [
+      "few"
+    ],
+    "analytics.reply-times.few": [
+      "decided",
+      "open"
+    ],
+    "analytics.reply-times.first-reply": [],
+    "analytics.reply-times.leads.one": [
+      "count"
+    ],
+    "analytics.reply-times.leads.other": [
+      "count"
+    ],
+    "analytics.reply-times.less": [
+      "quick",
+      "rest"
+    ],
+    "analytics.reply-times.lost": [],
+    "analytics.reply-times.more": [
+      "quick",
+      "rest"
+    ],
+    "analytics.reply-times.none": [],
+    "analytics.reply-times.none-to-compare": [],
+    "analytics.reply-times.not-answered": [],
+    "analytics.reply-times.of-decided": [
+      "decided",
+      "open"
+    ],
+    "analytics.reply-times.open": [],
+    "analytics.reply-times.over-2-days": [],
+    "analytics.reply-times.overall": [
+      "booked",
+      "decided",
+      "rate"
+    ],
+    "analytics.reply-times.rate": [],
+    "analytics.reply-times.same": [
+      "quick"
+    ],
+    "analytics.reply-times.title": [],
+    "analytics.reply-times.too-few": [],
+    "analytics.reply-times.under-1-hour": [],
     "analytics.reports.of-events": [
       "all",
       "counted"
     ],
-    "analytics.sales.coming": [],
+    "analytics.sales.lead-source": [],
+    "analytics.sales.own-leads": [],
+    "analytics.sales.salesperson": [],
     "analytics.sales.title": [],
     "analytics.vendor-prices.all-prices": [],
     "analytics.vendor-prices.an-unknown-vendor": [],
@@ -1992,7 +2192,6 @@
     "events.confirm-lost.title-many": [
       "count"
     ],
-    "events.confirm-lost.why": [],
     "events.content.added-by": [
       "date",
       "name"
@@ -3433,9 +3632,13 @@
     "lead-dashboard.lead-dashboard-page.your-leads-by-source-channel": [],
     "lead-detail.details.budget": [],
     "lead-detail.details.client-notes": [],
+    "lead-detail.details.competitor": [],
     "lead-detail.details.event-type": [],
     "lead-detail.details.event-type-none": [],
     "lead-detail.details.guests": [],
+    "lead-detail.details.lost-budget": [],
+    "lead-detail.details.lost-note": [],
+    "lead-detail.details.lost-reason": [],
     "lead-detail.details.service-style": [],
     "lead-detail.details.title": [],
     "lead-detail.glance.active-proposal": [],
@@ -3511,6 +3714,12 @@
     "lead-move.contract.proposal": [
       "title"
     ],
+    "lead-move.lost.budget": [],
+    "lead-move.lost.competitor": [],
+    "lead-move.lost.note": [],
+    "lead-move.lost.optional": [],
+    "lead-move.lost.optional-many": [],
+    "lead-move.lost.reason": [],
     "lead-move.no-version.body": [],
     "lead-move.no-version.move": [],
     "lead-move.no-version.title": [],
@@ -5586,6 +5795,10 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.between": [
+      "from",
+      "to"
+    ],
     "shared.funnel.label": [
       "report"
     ],
@@ -5593,6 +5806,7 @@
     "shared.funnel.share": [
       "share"
     ],
+    "shared.group-by.label": [],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -5627,7 +5841,9 @@
     ],
     "shared.report-card.by-booking-date": [],
     "shared.report-card.by-event-date": [],
+    "shared.report-card.by-lost-date": [],
     "shared.report-card.by-price-date": [],
+    "shared.report-card.by-received-date": [],
     "shared.report-card.chart": [],
     "shared.report-card.chart-label": [
       "report"
@@ -5641,6 +5857,12 @@
     "shared.report-card.show-as": [],
     "shared.report-card.table": [],
     "shared.report-card.total": [],
+    "shared.report-state.after-event.one": [
+      "count"
+    ],
+    "shared.report-state.after-event.other": [
+      "count"
+    ],
     "shared.report-state.based-on": [
       "records"
     ],
@@ -5684,6 +5906,25 @@
     "shared.report-state.no-date.other": [
       "count"
     ],
+    "shared.report-state.no-event-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-event-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-lead-times": [],
+    "shared.report-state.no-lost-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-lost-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-reply-time.one": [
+      "count"
+    ],
+    "shared.report-state.no-reply-time.other": [
+      "count"
+    ],
     "shared.report-state.no-total.one": [
       "count"
     ],
@@ -5694,6 +5935,12 @@
     "shared.report-state.not-allowed": [],
     "shared.report-state.not-collected": [],
     "shared.report-state.not-enough-data": [],
+    "shared.report-state.past-record.one": [
+      "count"
+    ],
+    "shared.report-state.past-record.other": [
+      "count"
+    ],
     "shared.report-state.retry": [],
     "shared.report-state.unit-not-comparable.one": [
       "count"
@@ -7200,7 +7447,10 @@
     },
     "analytics.sales": {
       "blocks": [
-        "reports"
+        "journey",
+        "lead-time",
+        "lost",
+        "reply-times"
       ],
       "fieldCards": []
     },

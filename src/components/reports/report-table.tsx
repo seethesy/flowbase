@@ -4,13 +4,15 @@ import { RecordTable, type RecordColumn } from "./record-table";
 import { addUp, totalOf, valueOf, type ReportData, type ReportRow } from "./series";
 
 // A report's numbers as a table: exactly what its chart draws, a column to a
-// series, sortable, with the total row (and the target) kept at the foot.
+// series and then the report's own columns, sortable, with the total row (and the
+// target) kept at the foot.
 export type TableForm = "line" | "bar" | "stacked" | "funnel";
 
 function columnsOf(data: ReportData, form: TableForm): RecordColumn<ReportRow>[] {
   const totals = data.series.map((series) => totalOf(data, series));
   const columns: RecordColumn<ReportRow>[] = data.series.map((series, index) => ({
     key: `series.${series.key}`, name: series.name, unit: data.unit, read: (row) => valueOf(row, series), total: totals[index],
+    unknown: (row) => row.unknown,
   }));
   // A stack's height is its total; a funnel's pills are each step's share of the one before.
   if (form === "stacked" && data.series.length > 1)
@@ -20,6 +22,8 @@ function columnsOf(data: ReportData, form: TableForm): RecordColumn<ReportRow>[]
     });
   if (form === "funnel")
     columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the step before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
+  for (const column of data.columns ?? [])
+    columns.push({ ...column, key: `column.${column.key}`, read: (row) => valueOf(row, column), total: totalOf(data, column) });
   return columns;
 }
 
