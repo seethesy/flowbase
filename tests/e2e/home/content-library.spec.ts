@@ -6,7 +6,7 @@ import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
-import { cancelEditing, startEditing } from "../live-edit";
+import { cancelEditing, editorBar, editPage, startEditing } from "../live-edit";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { albumIdOf, eventAlbumId, MAX_MEDIA_BYTES, type ContentAlbum, type ContentItem } from "../../../shared/content";
@@ -186,6 +186,7 @@ const sample = () => [
 
 const albums = (page: Page) => page.getByRole("list", { name: "Albums" }).getByRole("listitem");
 const tiles = (page: Page) => page.getByRole("list", { name: "Photos and videos" }).getByRole("listitem");
+const selectionBar = (page: Page) => page.getByRole("toolbar", { name: "Selected items" });
 const statusFilter = (page: Page) => page.getByRole("group", { name: "Status", exact: true });
 // A tile's title is its image's alt text and its buttons' names, not text.
 const count = (page: Page) => page.locator(".content-count");
@@ -225,7 +226,7 @@ test("General first, then event albums newest first, all of them under every fil
   await expect(page.getByText("Not tied to an event")).toHaveCount(0);
 });
 
-test("select four items (shift-click for a range), Mark ready to post, then the filter lists them", async ({ page }) => {
+test("select four items (shift-click for a range), Mark Ready to Post, then the filter lists them", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
   await expect(page.getByRole("heading", { name: "Synthetic gala", level: 1 })).toBeVisible();
@@ -233,17 +234,17 @@ test("select four items (shift-click for a range), Mark ready to post, then the 
   await expect(tileOf(page, "Dance floor").getByText("0:24")).toBeVisible();
   await page.getByRole("checkbox", { name: "Select Dessert table" }).click();
   await page.getByRole("checkbox", { name: "Select Entrance" }).click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("region", { name: "Selected items" });
-  await expect(bar).toContainText("4 selected");
-  await bar.getByRole("button", { name: "Mark ready to post" }).click();
+  const bar = selectionBar(page);
+  await expect(bar).toContainText("4 Selected");
+  await bar.getByRole("button", { name: "Mark Ready to Post" }).click();
   for (const title of ["Dessert table", "Toast", "Dance floor", "Entrance"])
     await expect(tileOf(page, title).locator(".content-status")).toHaveText("Ready to post");
   await expect(tileOf(page, "Team photo").locator(".content-status")).toHaveText("Posted");
   await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
   await expect(tiles(page)).toHaveCount(4);
   await expect(page).toHaveURL(/status=ready_to_post/);
-  // Back to new takes them off the list; the album's back link returns to Content.
-  await bar.getByRole("button", { name: "Back to new" }).click();
+  // Back to New takes them off the list; the album's back link returns to Content.
+  await bar.getByRole("button", { name: "Back to New" }).click();
   await expect(tiles(page)).toHaveCount(0);
   await expect(page.locator(".content-card .empty-state")).toHaveText("Nothing ready to post yet");
   await page.getByRole("link", { name: "← Content" }).click();
@@ -283,9 +284,9 @@ databaseTest("a staff user opens Marketing › Content, uploads to General and d
 
   // Select one: Download, but no status, move or delete buttons.
   await page.getByRole("checkbox", { name: "Select walk-in" }).click();
-  const bar = page.getByRole("region", { name: "Selected items" });
+  const bar = selectionBar(page);
   await expect(bar.getByRole("button", { name: "Download" })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Mark ready to post" })).toHaveCount(0);
+  await expect(bar.getByRole("button", { name: "Mark Ready to Post" })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Delete" })).toHaveCount(0);
   const download = page.waitForEvent("download");
   await bar.getByRole("button", { name: "Download" }).click();
@@ -324,7 +325,7 @@ test("delete with Undo", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
   await page.getByRole("checkbox", { name: "Select Toast" }).click();
-  await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "Delete" }).click();
+  await selectionBar(page).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 item deleted." })).toBeVisible();
   await expect(tiles(page)).toHaveCount(4);
   await page.getByRole("button", { name: "Undo" }).click();
@@ -352,6 +353,26 @@ test("an album opened from Content, or from its own address, goes back to Conten
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
 });
 
+test("on a phone the selection bar shows icons with their names kept, and the count and Clear Selection stay in view", async ({ page }) => {
+  await mockContent(page, sample());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
+  await page.getByRole("checkbox", { name: "Select Toast" }).click();
+  await page.getByRole("checkbox", { name: "Select Entrance" }).click();
+  const bar = selectionBar(page);
+  await expect(bar).toHaveAttribute("data-compact", "");
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  const box = (await bar.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await expect(bar.getByText("2", { exact: true })).toBeInViewport({ ratio: 1 });
+  for (const name of ["Mark Ready to Post", "Mark Posted", "Back to New", "Move to Album", "Download", "Delete", "Clear Selection"])
+    await expect(bar.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  await bar.getByRole("button", { name: "Clear Selection" }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Select Toast" })).not.toBeChecked();
+});
+
 test("Content at 1280×800 with the editor open", async ({ page }) => {
   await mockContent(page, sample());
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -365,8 +386,10 @@ test("Content at 1280×800 with the editor open", async ({ page }) => {
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
   await expect(tiles(page)).toHaveCount(5);
   await page.getByRole("checkbox", { name: "Select Toast" }).click();
-  await startEditing(page);
-  await expectNoCrowding(page.getByRole("region", { name: "Selected items" }));
+  // The bar covers the top bar's buttons; Edit page is still there for the keyboard.
+  await editPage(page).press("Enter");
+  await expect(editorBar(page)).toBeVisible();
+  await expectNoCrowding(selectionBar(page));
   await expectNoCrowding(statusFilter(page));
   await cancelEditing(page);
 });

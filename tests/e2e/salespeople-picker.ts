@@ -1,13 +1,13 @@
 import { expect, type Locator } from "@playwright/test";
 
 // The Salespeople picker (event page Edit, New event, New lead, the
-// Operations lead section, the lead tables' Assign). `within` is any box that
+// Operations lead section). `within` is any box that
 // holds one picker. openSalespeople focuses its search and returns the open
 // list; pickSalespeople types each name and presses Enter on the first match,
 // then closes the list.
 export async function openSalespeople(within: Locator) {
   const page = within.page();
-  const search = within.getByRole("combobox", { name: /Salespeople|Assign selected to/ }).first();
+  const search = within.getByRole("combobox", { name: /Salespeople/ }).first();
   await search.click();
   const list = page.locator(".salespeople-popover").getByRole("listbox");
   await expect(list).toBeVisible();
@@ -16,7 +16,7 @@ export async function openSalespeople(within: Locator) {
 
 export async function pickSalespeople(within: Locator, names: string[]) {
   const page = within.page();
-  const search = within.getByRole("combobox", { name: /Salespeople|Assign selected to/ }).first();
+  const search = within.getByRole("combobox", { name: /Salespeople/ }).first();
   for (const name of names) {
     await search.click();
     await search.fill(name);

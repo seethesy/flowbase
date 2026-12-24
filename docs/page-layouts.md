@@ -641,6 +641,24 @@ Applies to page blocks and to boxes in cards.
   settings, for every viewer; a renamed header shows as written and Export
   CSV uses it. A sourceless table's columns take these settings too, without
   moves or Hide. Number and date formats stay app-wide.
+- **Selection bar** (`src/components/shared/selection-bar.tsx`): while rows are
+  selected, a dark pill (the action bar's look) floats at the top centre of the
+  page area, over the top bar. It is fixed, so it stays in view while the page
+  scrolls, and it takes no room, so the table doesn't move. Left to right: the
+  count in a badge and "Selected", the table's own actions, Delete (in
+  `--on-dark-error`) where the table deletes rows, and **Clear Selection**
+  (Esc in the bar does the same). Every `DataTable` with row selection has it
+  (`useTableSelection`); Documents' photos and Marketing › Content render it
+  for their check boxes. A table's actions come from `selection.actions(ids,
+  clear, fail)` as `SelectionAction` (a button), `SelectionDropdown` (one choice
+  from a list) or `SelectionMenu` (a panel of its own under the bar), each with
+  an icon and a Start Case label; `fail(reason)` shows a reason under the bar.
+  When the labels don't fit, the actions show as icons; the names stay for
+  screen readers and show on hover, keyboard focus and a long press. It is a
+  `toolbar` with arrow keys, and a live region says "2 selected" when the count
+  changes. One selection at a time: selecting in another table clears the first.
+  A table in a dialog has its bar at the top of the dialog instead (an order
+  list's Add items).
 - **Delete column**: a table whose rows can be deleted names its
   record type in `layoutTables` (`deletable`); its Columns list offers
   **Delete** (`DELETE_COLUMN`), a trash button per row (`RowDeleteButton`) that

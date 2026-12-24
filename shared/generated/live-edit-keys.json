@@ -535,7 +535,6 @@
       "count"
     ],
     "content.album.rename": [],
-    "content.bulk.delete": [],
     "content.bulk.download": [],
     "content.bulk.move": [],
     "content.bulk.new": [],
@@ -634,12 +633,6 @@
     "content.rename-album.title": [],
     "content.select.all": [],
     "content.select.none": [],
-    "content.selected.one": [
-      "count"
-    ],
-    "content.selected.other": [
-      "count"
-    ],
     "content.status.new": [],
     "content.status.posted": [],
     "content.status.ready": [],
@@ -2541,6 +2534,7 @@
     "inventory-histories.cost-history.was": [],
     "inventory-histories.cost-history.when": [],
     "inventory-histories.movement-history.actions": [],
+    "inventory-histories.movement-history.by": [],
     "inventory-histories.movement-history.change": [],
     "inventory-histories.movement-history.correct": [],
     "inventory-histories.movement-history.corrected": [],
@@ -2684,8 +2678,38 @@
     ],
     "inventory-lists.bar-list.search-name-or-brand.placeholder": [],
     "inventory-lists.bar-list.set-tier": [],
+    "inventory-lists.bulk-vendor.set": [],
     "inventory-lists.bulk-vendor.set-vendor": [],
     "inventory-lists.bulk-vendor.vendor-name.placeholder": [],
+    "inventory-lists.change-location.already": [
+      "location"
+    ],
+    "inventory-lists.change-location.change-location": [],
+    "inventory-lists.change-location.items.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.items.other": [
+      "count"
+    ],
+    "inventory-lists.change-location.move": [],
+    "inventory-lists.change-location.moved": [
+      "location"
+    ],
+    "inventory-lists.change-location.question.one": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.question.other": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.scattered-item": [],
+    "inventory-lists.change-location.scattered.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.scattered.other": [
+      "count"
+    ],
     "inventory-lists.ingredient-list.below-par": [],
     "inventory-lists.ingredient-list.below-par-only": [],
     "inventory-lists.ingredient-list.empty": [],
@@ -2701,7 +2725,6 @@
     "inventory-lists.inventory-list.click-a-cell-to-edit": [],
     "inventory-lists.inventory-list.empty": [],
     "inventory-lists.inventory-list.items-3": [],
-    "inventory-lists.inventory-list.move-to-storage": [],
     "inventory-lists.inventory-list.new-item": [],
     "inventory-lists.inventory-list.rental": [],
     "inventory-lists.inventory-list.show-archived": [],
@@ -2709,6 +2732,7 @@
       "names"
     ],
     "inventory-order.order-tab.approvals": [],
+    "inventory-order.reorder.add-selected": [],
     "inventory-order.reorder.add-to-order-list": [],
     "inventory-order.reorder.added": [],
     "inventory-order.reorder.added-unsaved": [],
@@ -2999,8 +3023,6 @@
     "kitchen-overview.table.events": [],
     "kitchen-overview.table.no-events": [],
     "kitchen-overview.table.today": [],
-    "kitchen-screen.bulk.move-to-storage": [],
-    "kitchen-screen.bulk.set-vendor": [],
     "kitchen-screen.event-menus.empty.title": [],
     "kitchen-screen.event-menus.table": [],
     "kitchen-screen.event-menus.title": [],
@@ -3201,8 +3223,6 @@
     "leads.financials.empty-link": [],
     "leads.inbox.all-owners": [],
     "leads.inbox.all-sources": [],
-    "leads.inbox.assign-selected": [],
-    "leads.inbox.assign-selected-to": [],
     "leads.inbox.beo": [],
     "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
@@ -3238,10 +3258,31 @@
     "leads.payment.paid": [],
     "leads.payment.received": [],
     "leads.payment.title": [],
+    "leads.selection.lead-salesperson": [],
+    "leads.selection.not-saved": [
+      "reason"
+    ],
+    "leads.selection.salespeople": [],
+    "leads.selection.saved.one": [
+      "count"
+    ],
+    "leads.selection.saved.other": [
+      "count"
+    ],
+    "leads.selection.saves-as-you-pick": [],
+    "leads.selection.search-salespeople": [],
+    "leads.selection.status": [],
     "leads.status-change.event-created": [],
     "leads.status-change.events-created": [
       "count"
     ],
+    "leads.status-change.leads.one": [
+      "count"
+    ],
+    "leads.status-change.leads.other": [
+      "count"
+    ],
+    "leads.status-change.status-changed": [],
     "list-fields.list-checkboxes.archived": [
       "label"
     ],
@@ -3873,16 +3914,8 @@
     "photos.details.date": [],
     "photos.details.label": [],
     "photos.details.save": [],
-    "photos.gallery.clear": [],
-    "photos.gallery.delete": [],
     "photos.gallery.download-zip": [],
     "photos.gallery.no-photos": [],
-    "photos.gallery.selected.one": [
-      "count"
-    ],
-    "photos.gallery.selected.other": [
-      "count"
-    ],
     "photos.gallery.upload-photos": [],
     "photos.inventory.subtitle": [],
     "photos.inventory.title": [],
@@ -5369,6 +5402,8 @@
     "shared.section.unfold": [
       "title"
     ],
+    "shared.selection-bar.clear": [],
+    "shared.selection-bar.selected": [],
     "shared.stat-tile.change": [
       "change",
       "since"
@@ -5396,7 +5431,6 @@
       "label"
     ],
     "shared.table-filter.yes": [],
-    "shared.table-selection.clear": [],
     "shared.table-selection.delete": [],
     "shared.table-selection.deleted.one": [
       "count"

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
 import { useShortcutTitle } from "../../app/shortcuts";
+import { useRovingFocus } from "../../components/shared/roving-focus";
 import { BarButton, keepFocus } from "./action-bar-button";
 import { PinnedRecordSlot, type EventPopup } from "./pinned-record";
 import { useVoiceCapture } from "./voice-capture";
@@ -94,39 +95,6 @@ export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
     };
   }, [bar]);
   return lift;
-}
-
-// The arrow keys move between the toolbar's buttons; Tab enters at the one
-// last used.
-export function useRovingFocus(toolbar: React.RefObject<HTMLElement | null>) {
-  const buttons = () => [...(toolbar.current?.querySelectorAll<HTMLButtonElement>("[data-bar-button]") ?? [])];
-  const settle = (current: HTMLButtonElement | undefined) => {
-    for (const button of buttons()) button.tabIndex = button === current ? 0 : -1;
-  };
-  useLayoutEffect(() => {
-    const all = buttons();
-    if (!all.some((button) => button.tabIndex === 0)) settle(all[0]);
-  });
-  return {
-    onFocus: (event: React.FocusEvent<HTMLElement>) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-bar-button]");
-      if (button && toolbar.current?.contains(button)) settle(button);
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      const all = buttons();
-      const index = all.indexOf(document.activeElement as HTMLButtonElement);
-      if (index < 0) return;
-      const next = event.key === "ArrowRight" ? all[(index + 1) % all.length]
-        : event.key === "ArrowLeft" ? all[(index - 1 + all.length) % all.length]
-          : event.key === "Home" ? all[0]
-            : event.key === "End" ? all.at(-1)
-              : undefined;
-      if (!next) return;
-      event.preventDefault();
-      settle(next);
-      next.focus();
-    },
-  };
 }
 
 export function ActionBar() {
