@@ -13,6 +13,27 @@ Only `GET /api/health`, public Auth configuration, and machine ingestion are
 outside staff authentication. Ingestion retains its service-token/webhook
 authentication. The dev database-check route requires staff authentication too. Health and configuration contain no staff data.
 
+## Public home page
+
+Signed out, the root address shows a home page that says what Ace CRM is for,
+with Sign In, Privacy Policy and Terms of Service. Google's branding check reads
+it without signing in or running the app, so its text is in the HTML the server
+sends (`#home` in `index.html`) and works with JavaScript off. `AuthGate`
+(`src/app/auth.tsx`, with `src/app/home-page.ts`) takes it off the page for everyone else:
+
+- Sign In opens the sign-in page at its own address, `#/sign-in`, which links
+  back. Signed in, that address opens the first page.
+- A link into the app (`#/events/…`) goes to the sign-in page, then to its page.
+- An ended session, a refused account, signing out and an invitation email's
+  link go to the sign-in page, which says why; they never land on the home page.
+
+The home page, `public/privacy.html` and `public/terms.html` are static and say
+"Ace CRM", exactly the app name on Google's consent screen, whatever the
+[CRM Name](features/business-settings.md) is; the sign-in page says the CRM Name.
+Change them together.
+The repository is public: no business name, logo, client name or photo on the
+home page.
+
 ## Developer setup
 
 Perform these steps separately for each enabled environment. Never add real
@@ -56,7 +77,13 @@ disabled.
    The production Supabase project is `lfsznrmrzxiohzydetbd`; dev is
    `qlnjdckcrawrcgcoecpl`. Keep the URL, keys and Hyperdrive database from the same
    project. For local development, use ignored `.dev.vars`.
-6. Configure invitation email delivery in Supabase Authentication. Its default
+6. Invitations go through the notification email provider
+   (`EMAIL_API_KEY`/`EMAIL_FROM`) when it is set up: the Worker asks Supabase for
+   the invitation link (`generateLink`) and sends its own email, which names the
+   CRM (CRM Name in Company settings) as the sender and in its text. Without that
+   provider Supabase sends its own invitation, whose sender and words are the
+   dashboard's; its template can name the CRM with `{{ .Data.crm_name }}`. For
+   that case configure email delivery in Supabase Authentication. Its default
    mail service restricts recipients to project team members and is unsuitable
    for staff invitations; use the free SMTP provider selected under ADR-12 and
    verify a sender. Configure the invitation template to explain that staff must
@@ -68,7 +95,8 @@ disabled.
    with the request id and Supabase's status, code and message (no address). A
    mail-server refusal (Supabase 5xx or an SMTP error, such as `535 Invalid
    username` from a wrong SMTP username) answers `INVITE_MAIL_SETTINGS`: the
-   invitation is saved and an Admin must fix the SMTP settings here. When the
+   invitation is saved and an Admin must fix the SMTP settings here (or
+   `EMAIL_API_KEY`/`EMAIL_FROM`, when the app's own provider refused). When the
    person already has a sign-in (`email_exists`), invite and Resend invite send
    a sign-in link to the app instead (through the notification email provider,
    `EMAIL_API_KEY`/`EMAIL_FROM`, when set; otherwise a Supabase magic link) and

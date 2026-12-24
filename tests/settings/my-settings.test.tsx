@@ -75,7 +75,7 @@ describe("Settings", () => {
   ] as const)("is a person's own page for %s, with Settings open and their other tabs beside it", (as, others) => {
     open("/settings", as);
     expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
-    expect(screen.getByText("How Flowbase works for you.")).toBeTruthy();
+    expect(screen.getByText("How Ace CRM works for you.")).toBeTruthy();
     expect(screen.getByText("My settings page")).toBeTruthy();
     expect(tabs()).toEqual(others);
     expect(openTab()).toBe("Settings");

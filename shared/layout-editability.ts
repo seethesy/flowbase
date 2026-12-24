@@ -155,7 +155,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
   ...parts("events.detail", "record", ["at-a-glance", "event-notes"]),
   ...parts("events.detail", "planning", ["pull-list", "staff"]),
-  ...parts("events.detail", "no-source", ["kitchen-menu", "financials", "canva-designs", "poster", "influencers"]),
+  ...parts("events.detail", "no-source", ["kitchen-menu", "financials", "canva-designs", "poster", "influencers", "guest-restrictions"]),
   ...parts("events.operations", "record", ["at-a-glance", "event-notes"]),
   ...parts("events.operations", "history", ["communication-log"]),
   ...parts("events.operations", "files", ["files"]),
@@ -186,8 +186,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("inventory.photos", "controls", ["filters"]),
   ...parts("inventory.photos", "photos", ["gallery"]),
   // An event's kitchen menu page.
-  ...parts("kitchen.event-menu", "record", ["allergies", "at-a-glance"]),
-  ...parts("kitchen.event-menu", "no-source", ["menu", "drinks"]),
+  ...parts("kitchen.event-menu", "record", ["event-notes"]),
+  ...parts("kitchen.event-menu", "no-source", ["guest-restrictions", "menu", "drinks"]),
   ...parts("kitchen.menus", "no-source", ["menus"]),
   ...parts("kitchen.photos", "controls", ["filters"]),
   ...parts("kitchen.photos", "photos", ["gallery"]),
@@ -225,7 +225,6 @@ export const partBlocks: Record<string, PartKind> = {
   // Marketing › Notes' Tab notes, each Marketing tab's shared note.
   ...parts("notes.list", "notes", ["tab-notes"]),
   // Company settings › Fields: one Available toggle per field.
-  ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
   ...parts("notifications.settings", "form", ["preferences"]),
   // Help & resources and Page not found.
@@ -284,7 +283,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
-  ...parts("settings.notifications", "controls", ["general", "email-settings"]),
+  ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),

@@ -21,19 +21,21 @@ export const skillSchema = z.object({
   name: z.string(),
   sortOrder: z.number().int(),
   archived: z.boolean(),
-  // How many listed staff have it.
-  people: z.number().int(),
 });
 export type Skill = z.infer<typeof skillSchema>;
 
 // GET /api/skills: every category and skill (archived ones too, for the
-// greyed chips), and each position's suggested skills by its label.
+// greyed chips).
 export const skillCatalogSchema = z.object({
   categories: z.array(skillCategorySchema),
   skills: z.array(skillSchema),
-  positionSkills: z.record(z.string(), z.array(id)),
 });
 export type SkillCatalog = z.infer<typeof skillCatalogSchema>;
+
+// DELETE /api/skills/archived: how many skills and categories went, and the
+// names of the skills kept because people still have them.
+export const deletedSkillsSchema = z.object({ deleted: z.number().int(), kept: z.array(z.string()) });
+export type DeletedSkills = z.infer<typeof deletedSkillsSchema>;
 
 // One of a person's skills, as the staff directory and the staff page show it.
 export const staffSkillSchema = z.object({
@@ -70,10 +72,6 @@ export const bulkSkillSchema = z.object({
   userIds: z.array(id).min(1, "Select people first.").max(500),
 }).strict();
 export type BulkSkillInput = z.infer<typeof bulkSkillSchema>;
-// PUT /api/skills/positions/<list value id>: a position's suggested skills.
-export const positionSkillsInputSchema = z.object({
-  skillIds: z.array(id).max(50).refine((ids) => new Set(ids).size === ids.length, "List each skill once."),
-}).strict();
 
 // A skill filter's values: "category:<id>" picks every skill in the category,
 // "skill:<id>" one skill. A person matches when they have any of them.

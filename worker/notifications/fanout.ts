@@ -34,6 +34,7 @@ import {
   type EmailProvider,
 } from "./email";
 import { liveType } from "../records/home/notifications";
+import { loadCrmName } from "../records/settings/crm-name";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -429,9 +430,11 @@ export async function sendNotificationEmail(
     return;
   }
   try {
+    const crmName = await loadCrmName(db);
     await provider.send({
+      senderName: crmName,
       to: row.email,
-      ...notificationEmail(row.notification, env?.APP_URL),
+      ...notificationEmail(row.notification, env?.APP_URL, crmName),
       idempotencyKey: job.idempotencyKey,
     });
   } catch (error) {

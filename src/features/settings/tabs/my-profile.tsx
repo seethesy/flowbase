@@ -5,7 +5,7 @@ import { NotificationSettings } from "../../home/notifications";
 import { StaffProfile } from "../../staff/staff";
 
 // Settings › Profile: the signed-in person's own staff details, with the cards
-// of their staff page (layout staff.detail), and how Flowbase reaches them
+// of their staff page (layout staff.detail), and how the app reaches them
 // (layout notifications.settings). Anyone else's profile is /staff/<id>.
 export function MyProfile() {
   const auth = useAuth();

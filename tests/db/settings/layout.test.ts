@@ -86,14 +86,14 @@ it("an event layout saved with cards the page doesn't have opens at the default,
   await db.insert(schema.uiLayout).values({ pageKey: "events.detail", layout: stored });
   const read = layoutAsRead("events.detail", (await getLayout(db, "events.detail"))!.layout);
   expect(read.blocks.map((each) => each.kind === "builtin" && each.id)).toEqual([
-    "at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials",
+    "at-a-glance", "event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials",
   ]);
   // Every row has a card in it.
   expect(read.grid.rows.map((_, y) => read.blocks.some((each) => each.y === y))).toEqual([true, true, true, true]);
   expect(layoutProblems("events.detail", read)).toEqual([]);
   // The saved row stays as it was until the page is saved.
   expect((await getLayout(db, "events.detail"))!.layout.blocks).toHaveLength(ids.length);
-  expect((await saveLayout(db, admin, "events.detail", read))?.layout.blocks).toHaveLength(9);
+  expect((await saveLayout(db, admin, "events.detail", read))?.layout.blocks).toHaveLength(10);
 });
 
 it("saves over a stored layout without tables or field boxes, and logs what was deleted and restored", async () => {
@@ -120,4 +120,17 @@ it("saves over a stored layout without tables or field boxes, and logs what was 
   expect((await getLayout(db, "settings.notifications"))?.layout).toEqual(edited);
   const [audit] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "ui_layout"));
   expect(audit.changes.lifecycle.after).toEqual([{ key: "block/email-settings", action: "delete" }, { key: "block/general", action: "restore" }]);
+});
+
+it("a stored layout no version can be read from counts as none, and the next save replaces it", async () => {
+  const malformed = [null, [], {}, { version: 8, blocks: [], tables: {}, fieldBoxes: {} }, { ...emptyLayout(), blocks: [null] }];
+  for (const stored of malformed) {
+    // A JSON null, not an SQL one.
+    await db.execute(sql`insert into ui_layout (page_key, layout) values ('leads.detail', ${JSON.stringify(stored)}::text::jsonb)`);
+    expect(await getLayout(db, "leads.detail")).toBeNull();
+    expect(await listLayouts(db)).toEqual([]);
+    expect((await saveLayout(db, admin, "leads.detail", layout))?.layout).toEqual(layout);
+    expect((await getLayout(db, "leads.detail"))?.layout).toEqual(layout);
+    await resetLayout(db, admin, "leads.detail");
+  }
 });

@@ -27,7 +27,7 @@ export function GeneralCard() {
       <LayoutItem id="general.sound-effects" name="Sound Effects"><SoundEffectsRow /></LayoutItem>
       <LayoutItem id="general.message-sounds" name="Message Sounds"><MessageSoundsRow /></LayoutItem>
       <LayoutItem id="general.animations" name="Animations"><AnimationsRow /></LayoutItem>
-      {/* Once Google sign-in is set up for Flowbase. */}
+      {/* Once Google sign-in is set up. */}
       {google.data?.configured && <LayoutItem id="general.google-calendar" name="Google Calendar"><GoogleCalendarRow /></LayoutItem>}
     </Section>
   );
@@ -59,7 +59,7 @@ function AppearanceRow() {
   ];
   return (
     <SettingRow name={<T id="settings.appearance.title">Appearance</T>}
-      hint={<T id="settings.general.appearance-hint">How Flowbase looks for you on every device you sign in on; printouts, PDFs and client previews always stay light.</T>}
+      hint={<T id="settings.general.appearance-hint">{"How {crmName} looks for you on every device you sign in on; printouts, PDFs and client previews always stay light."}</T>}
       control={(ids) => <SegmentedControl label={label} describedBy={ids["aria-describedby"]} value={appearance} options={options}
         onChange={(next) => void save(() => choose(next))} />}>
       <ErrorText message={error} />
@@ -120,7 +120,7 @@ function useGoogleCalendarStatus() {
 
 // What Google's OAuth callback reports when it sends the browser back here.
 const connectResults: Record<GoogleConnectResult, ReactNode> = {
-  connected: <T id="settings.google-calendar.result-connected">Google Calendar connected. Your Flowbase events are being copied to the "Flowbase events" calendar in Google.</T>,
+  connected: <T id="settings.google-calendar.result-connected">{'Google Calendar connected. Your {crmName} events are being copied to the "{crmName} events" calendar in Google.'}</T>,
   cancelled: <T id="settings.google-calendar.result-cancelled">Google Calendar wasn't connected.</T>,
   failed: <T id="settings.google-calendar.result-failed">Google Calendar couldn't be connected. Try again.</T>,
 };
@@ -167,7 +167,7 @@ function GoogleCalendarRow() {
   });
   return (
     <SettingRow name={<T id="settings.google-calendar.title">Google Calendar</T>}
-      hint={<T id="settings.general.google-calendar-hint">See your own Google events on the Flowbase calendar and copy your Flowbase events to Google.</T>}
+      hint={<T id="settings.general.google-calendar-hint">{"See your own Google events on the {crmName} calendar and copy your {crmName} events to Google."}</T>}
       control={(ids) => <LayoutRow rowKey="my-settings.google-calendar.actions">
         {!data.connected && <Button variant="outline" disabled={busy} aria-describedby={ids["aria-describedby"]} onClick={() => void connect()}>
           <T id="settings.google-calendar.connect">Connect</T>
@@ -181,8 +181,8 @@ function GoogleCalendarRow() {
       </LayoutRow>}>
       <p data-google-calendar-state={!data.connected ? "not-connected" : data.needsReconnect ? "needs-reconnect" : "connected"}>
         {!data.connected && <T id="settings.google-calendar.not-connected">Not connected.</T>}
-        {data.connected && data.needsReconnect && <T id="settings.google-calendar.needs-reconnect">Google stopped accepting Flowbase's access. Reconnect to keep your calendars in step.</T>}
-        {data.connected && !data.needsReconnect && <T id="settings.google-calendar.connected">Connected. Your Flowbase events are copied to the "Flowbase events" calendar in Google.</T>}
+        {data.connected && data.needsReconnect && <T id="settings.google-calendar.needs-reconnect">{"Google stopped accepting {crmName}'s access. Reconnect to keep your calendars in step."}</T>}
+        {data.connected && !data.needsReconnect && <T id="settings.google-calendar.connected">{'Connected. Your {crmName} events are copied to the "{crmName} events" calendar in Google.'}</T>}
         {data.connected && data.lastSyncedAt && <> <T id="settings.google-calendar.last-synced">Last copied</T> {dateTimeLabel(data.lastSyncedAt)}.</>}
       </p>
       {result && connectResults[result] && <p role={result === "connected" ? "status" : "alert"} className={result === "connected" ? undefined : "error-message"}>{connectResults[result]}</p>}

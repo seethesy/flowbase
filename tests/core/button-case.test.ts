@@ -18,9 +18,12 @@ const all = sources("src/features").flatMap((file) => defaults(readFileSync(file
 // Named like titles: New task's two tabs, Add One and Add Many, the lead page's
 // own buttons and dialog (Create Proposal, a proposal row's trash can), the
 // event page's Financials card, the way back to it from Operations and that page's
-// Add Task, the Task dialog's Open Task, and My Templates' New Template and New
-// Email Template.
-const titled = new Set(["events.operations.open-event", "events.event-detail.save-changes", "lead-detail.lead-detail.save-changes", "task-lists.event-tasks-section.add-task", "tasks.dialog.open", "task-lists.new-task-drawer.add-one", "task-lists.new-task-drawer.add-many", "lead-detail.proposal.create", "proposals.delete.icon", "create-proposal.title", "create-proposal.save", "event-financials.invoice.create", "event-staffing.add-day", "event-staffing.edit-day", "event-staffing.remove-day", "event-staffing.remove-day.confirm", "event-staffing.shift-form.edit-day", "event-staffing.shift-form.add-day", "my-templates.proposals.new", "my-templates.emails.new"]);
+// Add Task, the Task dialog's Open Task, Company settings › Lists, and My
+// Templates' New Template and New Email Template.
+const titled = new Set(["events.operations.open-event", "events.event-detail.save-changes", "lead-detail.lead-detail.save-changes", "task-lists.event-tasks-section.add-task", "tasks.dialog.open", "task-lists.new-task-drawer.add-one", "task-lists.new-task-drawer.add-many", "lead-detail.proposal.create", "proposals.delete.icon", "create-proposal.title", "create-proposal.save", "event-financials.invoice.create", "event-staffing.add-day", "event-staffing.edit-day", "event-staffing.remove-day", "event-staffing.remove-day.confirm", "event-staffing.shift-form.edit-day", "event-staffing.shift-form.add-day",
+  "settings.list-rows.delete-all", "settings.list-rows.delete-all-yes", "settings.list-settings.new-value.placeholder",
+  "settings.skills.new-category.placeholder", "settings.skills.add-category",
+  "my-templates.proposals.new", "my-templates.emails.new"]);
 
 it("no action label has a capitalised second word", () => {
   const verbs = /^(New|Add|Upload|Open|Save|Create|Edit|Delete|Remove|Export|Import|Send|Mark|Already) [A-Z][a-z]/;

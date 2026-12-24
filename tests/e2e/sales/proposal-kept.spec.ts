@@ -79,10 +79,11 @@ async function open(page: Page, letter: Letter, count = { A: 1, B: 2, C: 3 }[let
   await expect(pages(page)).toHaveCount(count, { timeout: 60_000 });
   await expect(card(page).getByLabel("Proposal PDF")).toHaveAttribute("aria-busy", "false");
 }
-// Somewhere else in the app.
+// Somewhere else in the app, until nothing there is loading.
 async function leave(page: Page) {
   await page.goto("/#/profile");
   await expect(page.getByRole("main").getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await expect(page.locator("#main-content [data-loading]")).toHaveCount(0);
 }
 // Notes every loading state of a proposal page or its document from now on.
 async function watchLoading(page: Page) {
@@ -99,7 +100,8 @@ async function watchLoading(page: Page) {
 test("a proposal opened again shows at once, its Word file not drawn a second time", async ({ page }) => {
   test.setTimeout(120_000);
   const word = Buffer.from(syntheticProposalTemplate());
-  // Connected, or the app would load everything again every 30 seconds.
+  // Connected, or the app would load everything again every 30 seconds, and the
+  // page would wait for the new copy of the proposal on the way back.
   const live = await fakeRealtime(page);
   const { loads, workers } = await seed(page, { bytes: word, type: DOCX_TYPE });
   await open(page, "A", 2);

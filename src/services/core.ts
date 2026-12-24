@@ -27,6 +27,7 @@ import {
   type VenueInput,
 } from "../../shared/core-records";
 import type { PaymentMethod } from "../../shared/payments";
+import type { GuestRestrictionsInput } from "../../shared/guest-restrictions";
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
 import { eventActivitySchema, type EventActivityFilter } from "../../shared/event-activity";
 import { calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
@@ -290,6 +291,8 @@ export const eventsApi = {
   // How the client prefers to pay (null: not set).
   setPaymentMethod: (id: string, paymentMethod: PaymentMethod | null) =>
     request(eventSchema, at("events", id, "payment-method"), "PUT", { paymentMethod }),
+  setGuestRestrictions: (id: string, input: GuestRestrictionsInput) =>
+    request(eventSchema, at("events", id, "guest-restrictions"), "PUT", input),
   // The event page's History, newest first.
   activity: (id: string, filter: EventActivityFilter, cursor?: string) =>
     requestPage(

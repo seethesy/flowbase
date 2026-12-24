@@ -143,7 +143,7 @@ describe("The \"#\" prints in the document's weight and colour", () => {
 
   it("the PDF embeds the fallback face and the Word file gives \"#\" the fallback font", async () => {
     const model = buildProposalModel(house());
-    const { bytes } = await renderPdf(model, nodeFonts);
+    const { bytes } = await renderPdf(model, nodeFonts, "Example CRM");
     const loaded = await PDFDocument.load(bytes);
     const fonts = loaded.getPage(0).node.Resources()!.lookup(PDFName.of("Font"), PDFDict);
     const names = fonts.values().map((ref) => String(loaded.context.lookup(ref, PDFDict).get(PDFName.of("BaseFont"))));

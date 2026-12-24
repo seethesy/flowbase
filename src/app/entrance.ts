@@ -15,7 +15,7 @@ import "./entrance.css";
 // never plays it. With motion off (the
 // device's reduce motion, or the Animations switch), and on print and offline pages, the
 // dark screen only covers the loading and goes at once. Signed out, it
-// crossfades into the sign-in page.
+// crossfades into the public home page or the sign-in page.
 
 // When the dark screen starts to fade and the sidebar starts to draw, in ms
 // from the page starting to load.

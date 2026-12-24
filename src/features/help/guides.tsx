@@ -48,7 +48,7 @@ export function GuidePage() {
           {!data.published && <span className="badge guide-draft"><T id="help.guide.draft">Draft</T></span>}
         </span>}>
         {data && can("help.manage") && (
-          <Button variant="outline" asChild>
+          <Button shortcut="edit-record" variant="outline" asChild>
             <Link to={`/help/guides/${data.id}/edit`}><Pencil size={14} aria-hidden="true" /><T id="help.guide.edit">Edit</T></Link>
           </Button>
         )}
@@ -369,7 +369,7 @@ function GuideEditor({ id }: { id: string }) {
                 <Button type="button" variant="ghost" onClick={() => navigate(creating ? "/help/guides" : `/help/guides/${id}`)}>
                   <T id="help.editor.cancel">Cancel</T>
                 </Button>
-                <Button type="submit" disabled={busy || (!creating && !guide.data)}>{busy ? <T id="help.editor.saving">Saving…</T> : <T id="help.editor.save">Save guide</T>}</Button>
+                <Button shortcut="save" type="submit" disabled={busy || (!creating && !guide.data)}>{busy ? <T id="help.editor.saving">Saving…</T> : <T id="help.editor.save">Save guide</T>}</Button>
               </div>
             </form>
           </Section>

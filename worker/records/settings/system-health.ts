@@ -9,6 +9,8 @@ import { enqueueJob } from "../../jobs/queue";
 import { deliver } from "../../notifications/fanout";
 import { storageBytes } from "./usage";
 import { developerLink } from "../../../shared/settings-tabs";
+import { senderAddress } from "../../../shared/crm-name";
+import { loadCrmName } from "./crm-name";
 import { APP_VERSION } from "../../../shared/version";
 import { backupMissed, jobsHealth, type SystemStatus } from "../../../shared/system-health";
 
@@ -77,6 +79,7 @@ export async function readSystemStatus(db: Db, env: Bindings, now = new Date()):
     .orderBy(desc(jobs.updatedAt));
   const [email] = await db.select({ at: sql<Date | null>`max(${notifications.emailedAt})` }).from(notifications);
   const storage = await storageBytes(db, env.STORAGE_BUCKET).catch(() => null);
+  const crmName = await loadCrmName(db);
   return {
     connections: connectionStatuses(env, await readConnectionActivity(db)),
     checkedAt: now.toISOString(), appUrl: env.APP_URL ?? null, database: "reachable",
@@ -91,7 +94,7 @@ export async function readSystemStatus(db: Db, env: Bindings, now = new Date()):
       successful: facts.successful ? { at: facts.successful.finishedAt.toISOString(), dumpBytes: facts.successful.dumpBytes, filesCopied: facts.successful.filesCopied } : null,
       restore: facts.latest ? { result: facts.latest.restore, tables: facts.latest.tables, expectedTables: facts.latest.expectedTables,
         migrations: facts.latest.migrations, expectedMigrations: facts.latest.expectedMigrations } : null },
-    email: { configured: Boolean(env.EMAIL_API_KEY?.trim() && env.EMAIL_FROM?.trim()), sender: env.EMAIL_FROM ?? null,
+    email: { configured: Boolean(env.EMAIL_API_KEY?.trim() && env.EMAIL_FROM?.trim()), sender: env.EMAIL_FROM ? senderAddress(env.EMAIL_FROM, crmName) : null,
       lastSentAt: email?.at ? new Date(email.at).toISOString() : null },
   };
 }

@@ -4,8 +4,9 @@ import { imageSrc } from "../../../../shared/tiptap-doc";
 import { T } from "../../../app/copy";
 import { ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { browserFonts, PREVIEW_FAMILY, previewFontFaces } from "./fonts";
-import { LETTER, type Layout, type LayoutItem } from "../../../../shared/doc-layout";
+import { BOX_DASH, ICON_STROKE, LETTER, boxPath, type Layout, type LayoutItem } from "../../../../shared/doc-layout";
 import { prepare } from "../../../../shared/doc-pdf";
+import { TAG_ICON_SIZE, tagIconPaths } from "../../../../shared/restriction-icons";
 import "./document-preview.css";
 
 // The client preview: the document's pages exactly as the PDF draws
@@ -40,6 +41,14 @@ function Item({ item, fonts, sources }: { item: LayoutItem; fonts: Layout["fonts
     case "rect": return <rect x={item.x} y={item.y} width={item.w} height={item.h} fill={`#${item.fill}`} />;
     case "line": return <line x1={item.x1} y1={item.y1} x2={item.x2} y2={item.y2} stroke={`#${item.color}`} strokeWidth={item.width} />;
     case "dot": return <circle cx={item.x} cy={item.y} r={item.r} fill={`#${item.color}`} />;
+    case "box": return (
+      <path d={boxPath(item)} fill={`#${item.fill}`} stroke={`#${item.color}`} strokeWidth={item.width} strokeDasharray={item.dashed ? BOX_DASH.join(" ") : undefined} />
+    );
+    case "icon": return (
+      <g transform={`translate(${item.x} ${item.y}) scale(${item.size / TAG_ICON_SIZE})`} fill="none" stroke={`#${item.color}`} strokeWidth={ICON_STROKE} strokeLinecap="round" data-icon={item.icon}>
+        {tagIconPaths[item.icon].map((path) => <path key={path} d={path} />)}
+      </g>
+    );
     case "arrow": {
       const s = item.size;
       return <path d={`M ${item.x} ${item.y - s / 2} L ${item.x + s} ${item.y} L ${item.x} ${item.y + s / 2} L ${item.x + s * 0.3} ${item.y} Z`} fill={`#${item.color}`} />;

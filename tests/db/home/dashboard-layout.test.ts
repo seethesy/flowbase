@@ -8,6 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { DashboardLayout } from "../../../shared/dashboard-layout";
+import { dashboardCardsSchema } from "../../../shared/dashboard-cards";
 import type { StoredLayoutDoc } from "../../../shared/layout";
 
 // Each person's own home Dashboard arrangement: saved, read back
@@ -33,6 +34,11 @@ const signedInAs = (person: { id: string; role: Role }) => {
       ...(body !== undefined && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
     }, env);
   return {
+    cards: async () => {
+      const response = await app.request("/api/home/dashboard-cards", {}, env);
+      expect(response.status).toBe(200);
+      return dashboardCardsSchema.parse(await response.json());
+    },
     get: async () => {
       const response = await call("GET");
       expect(response.status).toBe(200);
@@ -81,7 +87,7 @@ const twoColumns: DashboardLayout = {
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
-  await db.execute(sql`truncate table marketing_orders, dashboard_layouts, ui_layout, audit_log, users cascade`);
+  await db.execute(sql`truncate table marketing_orders, dashboard_layouts, ui_layout, role_nav_hidden, audit_log, users cascade`);
   await db.insert(schema.users).values(Object.entries(people).map(([name, person], index) => ({
     id: person.id, role: person.role, email: `${name}@dashboard.example.test`, name, mobile: `202555140${index}`, status: "active" as const,
   })));
@@ -141,6 +147,58 @@ it("drops a card the Admin removed", async () => {
   // The custom card taken off, and Working Staff deleted.
   await saveAdminLayout(adminLayout([], ["working-staff"]));
   expect(await sam.get()).toEqual({ columns: [["my-tasks"], ["all-tasks", "approvals", "upcoming-events", "my-leads"]], hidden: [] });
+});
+
+// Sam (staff) may open Vendors but not Invoices; Sue (salesperson) both.
+const withCards: DashboardLayout = {
+  columns: [["my-tasks", "approvals", "upcoming-events", "my-leads"], ["vendors.list/list", "all-tasks", "marketing.overview/open-orders"]],
+  hidden: ["working-staff"],
+};
+
+it("lists the cards of the pages each person may open", async () => {
+  const sams = (await sam.cards()).map((card) => card.id);
+  const sues = (await sue.cards()).map((card) => card.id);
+  expect(sams).toEqual(expect.arrayContaining(["my-tasks", "vendors.list/list", "marketing.overview/open-orders"]));
+  expect(sams).not.toContain("sales.invoices/invoices");
+  expect(sues).toContain("sales.invoices/invoices");
+});
+
+it("saves cards from other pages and reads them back in their columns", async () => {
+  const saved = await sam.put(withCards);
+  expect(saved.status).toBe(200);
+  expect(await saved.json()).toEqual(withCards);
+  expect(await sam.get()).toEqual(withCards);
+});
+
+it("refuses a card of a page the person can't open, and saves nothing", async () => {
+  await sam.put(withCards);
+  const invoices = { columns: [["my-tasks", "sales.invoices/invoices"]], hidden: [] };
+  const refused = await sam.put(invoices);
+  expect(refused.status).toBe(403);
+  expect(((await refused.json()) as { error: { message: string } }).error.message).toBeTruthy();
+  expect(await sam.get()).toEqual(withCards);
+  expect((await sam.put({ columns: [["my-tasks"]], hidden: ["sales.invoices/invoices"] })).status).toBe(403);
+  expect((await sam.put({ columns: [["events.detail/tasks"]], hidden: [] })).status).toBe(403);
+  // The same card is fine for a role that may see it.
+  expect((await sue.put(invoices)).status).toBe(200);
+});
+
+it("leaves out a page's cards once the person can't open it", async () => {
+  await sam.put(withCards);
+  await db.insert(schema.roleNavHidden).values({ role: "staff", hidden: ["inventory.vendors"] })
+    .onConflictDoUpdate({ target: schema.roleNavHidden.role, set: { hidden: ["inventory.vendors"] } });
+  expect(await sam.get()).toEqual({ ...withCards, columns: [withCards.columns[0], ["all-tasks", "marketing.overview/open-orders"]] });
+  expect((await sam.cards()).map((card) => card.id)).not.toContain("vendors.list/list");
+});
+
+it("a card the Admin adds to another page joins nobody's Dashboard, but can be added", async () => {
+  await sam.put(withCards);
+  await db.insert(schema.uiLayout).values({ pageKey: "marketing.partners", layout: { ...adminLayout(), blocks: [customCard] } as unknown as StoredLayoutDoc });
+  expect(await sam.get()).toEqual(withCards);
+  expect((await sam.cards()).find((card) => card.id === "marketing.partners/card-1")).toMatchObject({ title: "Synthetic card", path: "/marketing/partners" });
+  const added = { ...withCards, columns: [[...withCards.columns[0], "marketing.partners/card-1"], withCards.columns[1]] };
+  expect((await sam.put(added)).status).toBe(200);
+  expect(await sam.get()).toEqual(added);
 });
 
 it("Reset to default removes the saved layout", async () => {

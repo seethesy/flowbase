@@ -198,7 +198,7 @@ export function TaskDashboardPage() {
             options={[{ value: "", label: <T id="task-lists.task-dashboard-page.any-manager">Any manager</T>, text: "Any manager" }, ...managerOptions]} />
           <span role="tooltip" id={managerHint} className="task-manager-filter__tip"><T id="task-lists.task-dashboard-page.manager-hint">Shows the tasks this person manages.</T></span>
         </span>
-        <Button onClick={() => setAdding(true)} data-usage="task.new"><T id="task-lists.task-dashboard-page.new-task">New task</T></Button>
+        <Button shortcut="new-task" onClick={() => setAdding(true)} data-usage="task.new"><T id="task-lists.task-dashboard-page.new-task">New task</T></Button>
       </PageHeader>
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.dashboard">

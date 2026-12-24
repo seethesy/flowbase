@@ -114,7 +114,7 @@ describe("the General card", () => {
     open("/settings?google=connected");
     expect(await screen.findByRole("status")).toHaveTextContent("Google Calendar connected.");
     const row = screen.getByRole("button", { name: "Disconnect" }).closest<HTMLElement>(".setting-row")!;
-    expect(row).toHaveTextContent("Connected. Your Flowbase events are copied");
+    expect(row).toHaveTextContent("Connected. Your Ace CRM events are copied");
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await waitFor(() => expect(app.replace).toHaveBeenCalledWith(google));

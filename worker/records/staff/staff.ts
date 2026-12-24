@@ -320,7 +320,7 @@ export async function updateStaffMember(
     if (input.role && input.role !== row.role) {
       // Staff without accounts keep a blank role.
       if (!row.hasAccount)
-        throw new ApiError(409, "NO_ACCOUNT", "Staff without a Flowbase account have no role.");
+        throw new ApiError(409, "NO_ACCOUNT", "Staff without an account have no role.");
       // Only an Admin grants or removes Admin.
       if (!manages && (isAdminRole(input.role) || isAdminRole(row.role)))
         throw new ApiError(403, "FORBIDDEN", "Only an Admin can grant or remove the Admin role.");

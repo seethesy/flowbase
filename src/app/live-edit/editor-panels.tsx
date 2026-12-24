@@ -38,7 +38,7 @@ const tiles: Tile[] = [
   { what: { kind: "table" }, group: "Organizers", hint: "A list's rows, columns set in its Content tab" },
   { what: { kind: "text", variant: "heading" }, group: "Content", hint: "A heading line" },
   { what: { kind: "text", variant: "text" }, group: "Content", hint: "A paragraph of words" },
-  { what: { kind: "text", variant: "button" }, group: "Content", hint: "A label that opens a Flowbase page or a web link" },
+  { what: { kind: "text", variant: "button" }, group: "Content", hint: "A label that opens a page or a web link" },
   { what: { kind: "text", variant: "list" }, group: "Content", hint: "Bulleted or numbered lines" },
   { what: { kind: "text", variant: "divider" }, group: "Content", hint: "A line between rows, or across its cell" },
 ];

@@ -1,10 +1,11 @@
 import { builtinCard, type CardConfig, type LayoutBlock } from "../../../shared/layout";
 import { roleKeyOf } from "../../../shared/access";
+import { blockVisible } from "../../../shared/block-visibility";
 import { blockShown } from "../../../shared/page-grid";
 import { usePermissions } from "../permissions";
 import { queryClient } from "../queryClient";
 import { layoutQueryKey } from "../copy";
-import { blockVisible, recordMeets } from "./page-grid";
+import { recordMeets } from "./page-grid";
 import { usePageLayout, type PageLayout } from "./layout-state";
 
 const nothingHidden: ReadonlySet<string> = new Set();
