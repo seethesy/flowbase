@@ -11,6 +11,7 @@ import { ReportCard } from "../../components/reports/report-card";
 import { hasNumber, reportStatus, type ReportWords } from "../../components/reports/report-state";
 import type { RowPick } from "../../components/reports/series";
 import { StatTile } from "../../components/reports/stat-tile";
+import { BlockFoldConfigContext, BlockFoldContext } from "../../components/shared/card-fold";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -151,6 +152,8 @@ export function ScorecardReport() {
             );
           })}
         </div>}
+        {/* The block folds as a whole, never this card alone. */}
+        <BlockFoldContext.Provider value={null}><BlockFoldConfigContext.Provider value={null}>
         <ReportCard
           title={view.both
             ? <><T id="analytics.scorecard.revenue-and-profit">Revenue and Profit</T> {byRows[view.byType ? "type" : unit]}</>
@@ -211,6 +214,7 @@ export function ScorecardReport() {
         >
           {report && <Notes report={report} view={view} covers={covers} />}
         </ReportCard>
+        </BlockFoldConfigContext.Provider></BlockFoldContext.Provider>
       </div>
       {targets && <TargetsForm year={Number(range.to.slice(0, 4))} onClose={() => setTargets(false)} onSaved={() => { setTargets(false); load.reload(); }} />}
     </div>

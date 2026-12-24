@@ -23,7 +23,7 @@ export function OverviewTab() {
   const { actor } = usePermissions();
   return (
     <PageGrid pageKey="analytics.overview" columns={{ above: ["scorecard"], columns: [["forecast"], ["cash-flow"]] }}>
-      <Block id="scorecard" name="Scorecard" h={24} fold={false} fit><ScorecardReport /></Block>
+      <Block id="scorecard" name="Scorecard" h={24} fit><ScorecardReport /></Block>
       <Block id="forecast" name="Revenue Forecast" h={16}><RevenueForecastCard /></Block>
       {/* What clients owe follows the rule for who sees an event's payments. */}
       {actor && canSeePayments(actor) && <Block id="cash-flow" name="Cash Flow" h={16}><CashFlowCard /></Block>}

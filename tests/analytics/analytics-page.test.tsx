@@ -96,6 +96,19 @@ describe("who sees Analytics", () => {
   });
 });
 
+describe("Overview's reports", () => {
+  it("fold one by one, the scorecard as a whole", async () => {
+    open("/analytics/overview");
+    const targets = screen.getByRole("button", { name: "Set Targets" });
+    expect(screen.getAllByRole("button", { name: /^Fold / }).map((arrow) => arrow.getAttribute("aria-label"))).toEqual(["Fold Scorecard", "Fold Revenue Forecast", "Fold Cash Flow"]);
+    await user.click(screen.getByRole("button", { name: "Fold Scorecard" }));
+    expect(targets).not.toBeVisible();
+    expect(screen.getByText("Scorecard")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Unfold Scorecard" }));
+    expect(targets).toBeVisible();
+  });
+});
+
 describe("the period and event type", () => {
   it("starts on this month in New York and every event type", () => {
     open("/analytics/overview");
