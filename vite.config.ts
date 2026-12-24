@@ -105,5 +105,8 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/**/*.test.ts?(x)"],
     exclude: ["tests/worker/**", "tests/db/**"],
+    // The files of one worker process share its page and its modules
+    // (docs/development.md, "Frontend tests share an environment").
+    isolate: false,
   },
 });

@@ -30,8 +30,8 @@ describe("printPdf", () => {
   });
 
   it("fetches a signed link and prints it from a blob: URL in a hidden frame, never a new tab", async () => {
-    const pdf = new Blob(["%PDF-1.4 synthetic"], { type: "application/pdf" });
-    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(pdf, { status: 200 }));
+    const pdf = new Response("%PDF-1.4 synthetic", { headers: { "content-type": "application/pdf" } });
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(pdf);
     const print = vi.fn();
     const done = printPdf("https://storage.example.test/signed/beo.pdf?token=synthetic");
     const made = await loadFrame(print);
