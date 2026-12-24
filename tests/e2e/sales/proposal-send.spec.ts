@@ -89,23 +89,23 @@ test("Send proposal emails the current version once: the dialog, a refused addre
   const form = dialog(page);
   await expect(form).toContainText(new RegExp(`Version 1 · saved ${shortDate.source}`));
   await expect(form).toContainText("PDF attached");
-  await expect(form.getByLabel("To")).toHaveValue("dana.alder@example.com");
-  await expect(form.getByLabel("Subject")).toHaveValue("Your proposal for Fall gala");
+  await expect(form.getByLabel("To", { exact: true })).toHaveValue("dana.alder@example.com");
+  await expect(form.getByLabel("Subject", { exact: true })).toHaveValue("Your proposal for Fall gala");
   await expect(form.getByLabel("Message")).toHaveValue(/^Hi Dana,\n\nYour proposal for Fall gala on Nov 14, 2026 is attached\./);
   await expect(form).toContainText("Filled in from the company template Proposal sent.");
   await expect(form).toContainText("Sends once. The proposal is marked Sent.");
 
   // An address that can't be one blocks Send, with the reason under the field.
-  await form.getByLabel("To").fill("dana.alder");
+  await form.getByLabel("To", { exact: true }).fill("dana.alder");
   await form.getByRole("button", { name: "Send", exact: true }).click();
   await expect(form.getByRole("alert")).toHaveText("Enter a valid email address.");
   await expect(form).toBeVisible();
   expect((await sent()).emails).toHaveLength(0);
 
   // The subject as edited is what is sent.
-  await form.getByLabel("To").fill("dana.alder@example.com");
+  await form.getByLabel("To", { exact: true }).fill("dana.alder@example.com");
   await expect(form.getByRole("alert")).toHaveCount(0);
-  await form.getByLabel("Subject").fill("Fall gala: your proposal");
+  await form.getByLabel("Subject", { exact: true }).fill("Fall gala: your proposal");
   await form.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator(".app-toast")).toContainText("Proposal sent to dana.alder@example.com");
   await expect(form).toHaveCount(0);
@@ -137,7 +137,7 @@ test("a version with a Word file only is sent as the PDF the browser makes and u
   const { uploads } = await seed(page, "docx");
   await open(page);
   await sendProposal(page).click();
-  await expect(dialog(page).getByLabel("To")).toHaveValue("dana.alder@example.com");
+  await expect(dialog(page).getByLabel("To", { exact: true })).toHaveValue("dana.alder@example.com");
   await dialog(page).getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator(".app-toast")).toContainText("Proposal sent to dana.alder@example.com", { timeout: 90_000 });
   expect(uploads).toHaveLength(1);
