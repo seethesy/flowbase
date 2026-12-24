@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import type { Role } from "../../../shared/access";
@@ -13,6 +13,7 @@ import { createApp } from "../../../worker/app";
 import type { Bindings } from "../../../worker/bindings";
 import * as schema from "../../../worker/db/schema";
 import type { RunWithDb } from "../../../worker/hono";
+import { INGEST_JOB_TYPE } from "../../../worker/ingest/receipts";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import type { EmailMessage } from "../../../worker/notifications/email";
@@ -150,9 +151,11 @@ describe("a client's answer to a proposal", () => {
     await docusign(envelope, "envelope-delivered");
     expect(await told("proposal_answered")).toEqual([]);
     await docusign(envelope, "envelope-completed", 2);
-    // A second message of the same news, and one that comes late.
-    await docusign(envelope.toUpperCase(), "envelope-completed");
+    // A message that comes late, and the jobs run again from the start.
     await docusign(envelope, "envelope-declined");
+    await db.update(schema.ingestReceipts).set({ processedAt: null });
+    await db.update(schema.jobs).set({ status: "pending" }).where(inArray(schema.jobs.type, [INGEST_JOB_TYPE, "event:proposal.answered"]));
+    await drain();
     const answers = await told("proposal_answered");
     expect(answers.map((one) => one.who).sort()).toEqual(["rae", "sam"]);
     expect(answers[0]).toMatchObject({
