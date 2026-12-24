@@ -40,9 +40,10 @@ type Save = (answers: LeadMoveAnswers) => Promise<void>;
 type Asked = { leadId: string; save: Save };
 // The leads marked Lost: one, as it was when asked (null when it couldn't be
 // loaded), or several at once.
-export type LostTarget = { name: string; lead: Lead | null } | { count: number };
+export type LostLead = Pick<Lead, "assignedSalespersonId" | "salespeople">;
+export type LostTarget = { name: string; lead: Lead | null } | { leads: readonly LostLead[] };
 type Step =
-  | { kind: "lost"; target: LostTarget; answer: (answers: LeadMoveAnswers | null) => void }
+  | { kind: "lost"; target: LostTarget; save: Save; cancel: () => void }
   | (Asked & { kind: "closing" })
   | (Asked & { kind: "payment"; page: string; next: Step | null })
   | (Asked & { kind: "no-version"; proposalId: string })
@@ -74,7 +75,7 @@ export function useLeadMove(onError: (message: string) => void): {
   moveEvent: (event: { leadId?: string | null; internal?: boolean; title: string }, to: EventStatus, save: Save) => Promise<void>;
   // What several leads marked Lost at once share, asked once; null when the
   // person backs out.
-  askLost: (target: LostTarget) => Promise<LeadMoveAnswers | null>;
+  askLost: (leads: readonly LostLead[]) => Promise<LeadMoveAnswers | null>;
   // The question a move is waiting on; render it once on the screen.
   dialog: ReactNode;
 } {
@@ -83,15 +84,16 @@ export function useLeadMove(onError: (message: string) => void): {
   const [step, setStep] = useState<Step | null>(null);
   const close = () => setStep(null);
   const report = (work: Promise<void>) => work.catch((cause: unknown) => onError((cause as Error).message));
-  const askLost = (target: LostTarget) => new Promise<LeadMoveAnswers | null>((resolve) =>
-    setStep({ kind: "lost", target, answer: (answers) => { close(); resolve(answers); } }));
+  const askLost = (leads: readonly LostLead[]) => new Promise<LeadMoveAnswers | null>((resolve) => {
+    const settle = (answers: LeadMoveAnswers | null) => { close(); resolve(answers); };
+    setStep({ kind: "lost", target: { leads }, save: async (answers) => settle(answers), cancel: () => settle(null) });
+  });
 
   const move = async (lead: { id: string; name: string }, to: LeadStatus, save: Save) => {
     const asked: Asked = { leadId: lead.id, save };
     if (to === "lost") {
-      const answers = await askLost({ name: lead.name || "Unnamed lead", lead: await quietly(() => leadsApi.get(lead.id)) });
-      if (answers) await report(save(answers));
-      return;
+      const target = { name: lead.name || "Unnamed lead", lead: await quietly(() => leadsApi.get(lead.id)) };
+      return setStep({ kind: "lost", target, save: async (answers) => { await save(answers); close(); }, cancel: close });
     }
     if (to === "closing") return setStep({ ...asked, kind: "closing" });
     if (to !== "p_sent" && to !== "closed") return report(save({}));
@@ -129,7 +131,7 @@ export function useLeadMove(onError: (message: string) => void): {
   const goOn = (asked: Asked, answers: LeadMoveAnswers = {}) => { close(); void report(asked.save(answers)); };
 
   const dialog = !step ? null
-    : step.kind === "lost" ? <LostForm target={step.target} onCancel={() => step.answer(null)} onSave={step.answer} />
+    : step.kind === "lost" ? <LostForm target={step.target} onCancel={step.cancel} onSave={step.save} />
     : step.kind === "closing" ? <ClosingConfirm onCancel={close} onConfirm={(paymentMethod) => goOn(step, { paymentMethod })} />
     : step.kind === "payment" ? (
       <Dialog open onClose={close} role="alertdialog" size="sm"

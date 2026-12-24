@@ -77,7 +77,7 @@ export function useLeadStatusChange({ onSaved, onError }: {
   };
   const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => {
     options.fail("");
-    const answers = status === "lost" ? await moves.askLost({ count: leads.length }) : {};
+    const answers = status === "lost" ? await moves.askLost(leads) : {};
     if (!answers) return null;
     const results = await Promise.allSettled(leads.map((lead) =>
       leadsApi.setStatus(lead.id, { status, ...answers, ...(options.override?.(lead) && { override: true }) })));

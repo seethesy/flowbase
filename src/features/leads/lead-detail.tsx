@@ -24,7 +24,7 @@ import { CommunicationLog, followUpPerson } from "../common/communications";
 import { EmailButton, emailPermission } from "../common/email-draft";
 import { NotesCard } from "../notes/notes-card";
 import { useLeadCards } from "./lead-cards";
-import { BAD_LOST_BUDGET, badLostBudget, leadDraft, leadSave } from "./lead-edit";
+import { BAD_LOST_BUDGET, badLostBudget, leadDraft, leadSave, lostDraft } from "./lead-edit";
 import { LeadHistorySection } from "./lead-history";
 import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
 import { LeadGlance } from "./lead-glance";
@@ -84,9 +84,11 @@ export function LeadDetail() {
     record: l,
     canEdit,
     draftOf: leadDraft,
-    checks: [(draft) => badLostBudget(draft) && { field: "lostBudget", message: BAD_LOST_BUDGET }],
+    checks: [(draft) => l?.status === "lost" && badLostBudget(draft) && { field: "lostBudget", message: BAD_LOST_BUDGET }],
     save: async (base, draft) => {
-      const input = leadSave(leadDraft(base), draft);
+      const before = leadDraft(base);
+      // Only a lost lead shows what is known of the loss, so only its is saved.
+      const input = leadSave(before, l?.status === "lost" ? draft : { ...draft, ...lostDraft(base) });
       const next = input ? await leadsApi.update(base.id, input) : l ?? base;
       if (input) refreshRecords({ clientId: next.clientId, eventId: next.event?.id });
       return next;
@@ -100,7 +102,14 @@ export function LeadDetail() {
   const eventLocked = Boolean(l?.event?.opens && !l.event.canceled && !can("events.write"));
   const cards = useLeadCards(l, { onSaved: saved, reload: lead.reload, edit, eventLocked });
   const ownSaving = useOwnSavingCards(visibleIds);
-  const status = useLeadStatusChange({ onSaved: saved, onError: setStatusError });
+  const status = useLeadStatusChange({
+    onSaved: (next) => {
+      saved(next);
+      const { lostCategory, lostCompetitor, lostBudgetCents, lostReason } = next;
+      edit.adopt({ lostCategory, lostCompetitor, lostBudgetCents, lostReason });
+    },
+    onError: setStatusError,
+  });
   // An Inquiry lead on show: the qualify workflow starts (App usage analytics).
   const inquiryId = l?.status === "inquiry" ? l.id : null;
   useEffect(() => {

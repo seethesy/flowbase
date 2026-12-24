@@ -10,6 +10,7 @@ import { paymentsApi } from "../../src/services/payments";
 import { proposalsApi } from "../../src/services/proposals";
 import { leadsApi } from "../../src/services/leads";
 import { useLeadMove, type LeadMoveAnswers } from "../../src/features/leads/lead-move";
+import { LostForm } from "../../src/features/leads/lost-details";
 
 // What a move of one lead asks: P Sent when and how the proposal was sent,
 // Closing the payment method, Closed the signed contract, Lost what is known of
@@ -22,8 +23,9 @@ const ACTIVE = "33333333-3333-4333-8333-333333333333";
 const VERSION = "55555555-5555-4555-8555-555555555555";
 
 const refused = vi.hoisted(() => new Set<string>());
+const who = vi.hoisted(() => ({ userId: "a", role: "admin" }));
 vi.mock("../../src/app/permissions", () => ({
-  usePermissions: () => ({ actor: { userId: "a", role: "admin" }, can: (action: string) => !refused.has(action) }),
+  usePermissions: () => ({ actor: who, can: (action: string) => !refused.has(action) }),
 }));
 
 type Save = (answers: LeadMoveAnswers) => Promise<void>;
@@ -54,6 +56,7 @@ const proposal = (patch: object = {}) => ({
 beforeEach(() => {
   vi.restoreAllMocks();
   refused.clear();
+  who.role = "admin";
   vi.spyOn(proposalsApi, "listForLead").mockResolvedValue([
     { id: OLDER, active: false, createdAt: "2026-11-20T10:00:00.000Z" },
     { id: ACTIVE, active: true, createdAt: "2026-11-01T10:00:00.000Z" },
@@ -242,6 +245,39 @@ it("a lead lost again starts from what it has, and an emptied field is cleared",
   await press("Cancel");
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(onSave).toHaveBeenCalledTimes(1);
+});
+
+it("a refused Lost stays open with everything typed, and says why", async () => {
+  vi.spyOn(leadsApi, "competitors").mockResolvedValue([]);
+  const { onSave, onError } = start({ to: "lost" });
+  onSave.mockRejectedValueOnce(new Error("That amount is too large."));
+  await press("Move");
+  await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
+  type("Note", "Too far.");
+  await press("Mark lost");
+  expect(await screen.findByText("That amount is too large.")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("Too far.");
+  await press("Mark lost");
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(onSave).toHaveBeenCalledTimes(2);
+  expect(onError).not.toHaveBeenCalled();
+});
+
+it("asks a salesperson for a budget only when every lead marked Lost is theirs", async () => {
+  vi.spyOn(leadsApi, "competitors").mockResolvedValue([]);
+  who.role = "salesperson";
+  const lead = (person: string) => ({ assignedSalespersonId: person, salespeople: [] });
+  for (const [target, asked] of [
+    [{ leads: [lead("a"), lead("a")] }, true],
+    [{ leads: [lead("a"), lead("b")] }, false],
+    // It couldn't be loaded, so whose it is isn't known.
+    [{ name: "Fall gala", lead: null }, false],
+  ] as const) {
+    const { unmount } = render(<LostForm target={target} onCancel={() => {}} onSave={async () => {}} />);
+    expect(await screen.findByRole("textbox", { name: "Note" })).toBeInTheDocument();
+    expect(screen.queryAllByRole("textbox", { name: "Budget" })).toHaveLength(asked ? 1 : 0);
+    unmount();
+  }
 });
 
 it("other statuses ask nothing", async () => {

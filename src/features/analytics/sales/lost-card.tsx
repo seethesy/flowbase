@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { countOf } from "../../../../shared/analytics";
 import { UNKNOWN_GROUP, type BudgetRange, type LostGrouping, type LostReport, type LostTotals } from "../../../../shared/sales-reports";
+import { seesLostBudgets } from "../../../../shared/visibility";
 import { fillCopy, Plural, T, useCopy } from "../../../app/copy";
+import { usePermissions } from "../../../app/permissions";
 import { useResource } from "../../../app/useResource";
 import { formatFigure } from "../../../components/reports/format";
 import { GroupBy } from "../../../components/reports/group-by";
@@ -38,6 +40,7 @@ function useRanges(): Record<BudgetRange, string> {
 // to whom or at what budget they went.
 export function LostCard() {
   const { asked, period, covers } = useCardScope();
+  const { actor } = usePermissions();
   const [by, setBy] = useState<LostGrouping>("reason");
   const query = { ...asked, by };
   const report = useResource(["analytics", "lost", query], () => analyticsApi.lost(query));
@@ -53,8 +56,8 @@ export function LostCard() {
     return unquoted ? fillCopy(someUnquoted, { leads: lost, unquoted: count(unquoted) }) : lost;
   };
   const valuesOf = ({ leads, quotedCents, unquoted, budgetCents }: LostTotals) => ({ quoted: quotedCents, leads, unquoted, budget: budgetCents });
-  // Someone who may not see budgets isn't offered them.
-  const budgets = report.data?.budgets ?? true;
+  // Someone who may not see budgets isn't offered them, while the report loads either.
+  const budgets = report.data?.budgets ?? (actor !== null && seesLostBudgets(actor));
   const data: ReportData = {
     category: groupings[by], unit: "money",
     series: colorSeries([{ key: "quoted", name: useCopy("analytics.lost.quoted", "Quoted Value Lost") }]),
