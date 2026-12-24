@@ -5,11 +5,13 @@ import type { DbLike } from "../../db/client";
 import { leads } from "../../db/schema";
 import { selectLeads } from "./lead-columns";
 import { notFound } from "../../hono";
+import { leadSalespeopleOf } from "../sales/salespeople";
 
 // Lead audit snapshots, shared by leads.ts and lead-duplicates.ts. The
 // snapshot uses the lead's API field names and leaves out the raw source payload
 // (it never changes after intake and stays FT+ only) and derived values. It adds
-// the leads merged into this one, so a merge shows on the kept lead.
+// the leads merged into this one, so a merge shows on the kept lead, and the
+// salespeople's names in order, so the history says who was put on or taken off.
 const audited = [
   "receivedAt",
   "channel",
@@ -57,6 +59,7 @@ export async function leadSnapshot(db: DbLike, id: string) {
     }),
   );
   snapshot.mergedLeadIds = merged.map((lead) => lead.id);
+  snapshot.salespeople = (await leadSalespeopleOf(db, [id])).get(id)?.map((person) => person.name) ?? [];
   return snapshot;
 }
 

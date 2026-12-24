@@ -251,7 +251,7 @@ describe("the files and copies of a BEO", () => {
     const page = drawn(structured.context.document);
     const copy = buildProposalModel(await beoRenderInputWith(structured, new Map()));
     expect(headings(copy)).toEqual(headings(page));
-    const { bytes } = await renderPdf(page, nodeFonts);
+    const { bytes } = await renderPdf(page, nodeFonts, "Example CRM");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     let printed = "";
     for (let number = 1; number <= pdf.numPages; number++)

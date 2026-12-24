@@ -34,7 +34,7 @@ describe("vendor schema", () => {
       const parsed = vendorInputSchema.safeParse(body);
       expect(parsed.success).toBe(false);
       expect(parsed.error?.issues[0].message).toContain(
-        "Flowbase never stores portal passwords",
+        "Portal passwords are never stored",
       );
     }
   });

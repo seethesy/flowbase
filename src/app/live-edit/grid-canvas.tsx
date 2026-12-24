@@ -450,29 +450,35 @@ export function GridCanvas<I extends GridItem>({
     window.setTimeout(() => (swept.current = false), 0);
     if (start.to) sayCells(start.from, start.to);
   };
-  useEffect(() => {
-    const move = (event: PointerEvent) => {
-      if (sweep.current) return sweepTo(sweep.current, event.clientX, event.clientY);
-      const start = pending.current;
-      if (start && !carry && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
-        pending.current = null;
-        begin(start.id, true);
-        return;
-      }
-      if (!carry?.pointer) return;
-      const slot = slotUnder(event.clientX, event.clientY);
-      if (slot) {
-        if (!(carry.to && sameSlot(carry.to, slot))) setCarry({ ...carry, to: slot, between: undefined });
-        return;
-      }
-      const between = betweenUnder(event.clientY);
-      if (between !== undefined && (carry.to || carry.between !== between)) setCarry({ ...carry, to: null, between });
-    };
-    const up = () => {
+  const onMove = (event: PointerEvent) => {
+    if (sweep.current) return sweepTo(sweep.current, event.clientX, event.clientY);
+    const start = pending.current;
+    if (start && !carry && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
       pending.current = null;
-      endSweep();
-      if (carry?.pointer) drop();
-    };
+      begin(start.id, true);
+      return;
+    }
+    if (!carry?.pointer) return;
+    const slot = slotUnder(event.clientX, event.clientY);
+    if (slot) {
+      if (!(carry.to && sameSlot(carry.to, slot))) setCarry({ ...carry, to: slot, between: undefined });
+      return;
+    }
+    const between = betweenUnder(event.clientY);
+    if (between !== undefined && (carry.to || carry.between !== between)) setCarry({ ...carry, to: null, between });
+  };
+  const onUp = () => {
+    pending.current = null;
+    endSweep();
+    if (carry?.pointer) drop();
+  };
+  // Listened for once, whatever is drawn meanwhile: a listener put back while a
+  // release is being handed out misses it, and the press would go on as a drag.
+  const latest = useRef({ onMove, onUp });
+  latest.current = { onMove, onUp };
+  useEffect(() => {
+    const move = (event: PointerEvent) => latest.current.onMove(event);
+    const up = () => latest.current.onUp();
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
@@ -481,7 +487,7 @@ export function GridCanvas<I extends GridItem>({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  });
+  }, []);
   // Esc cancels a move or a drag with no change, before Esc selects the parent.
   useEffect(() => {
     if (!carry && !columnDrag && !edgeDrag && !sweeping) return;

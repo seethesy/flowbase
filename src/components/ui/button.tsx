@@ -4,6 +4,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { OWN_SOUND } from "../../app/sounds";
+import { useShortcutTitle } from "../../app/shortcuts";
+import type { ShortcutId } from "../../../shared/shortcuts";
 const buttonVariants = cva("btn", {
   variants: {
     variant: {
@@ -29,14 +31,20 @@ export interface ButtonProps
   // The press makes a sound of its own (a Delete, a Save), so it plays no
   // Pop (src/app/sounds.ts).
   ownSound?: boolean;
+  // The keyboard shortcut that presses this button; its tooltip shows the keys
+  // (src/app/shortcut-press.ts).
+  shortcut?: ShortcutId;
 }
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ownSound = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, ownSound = false, shortcut, title, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
+    const tooltip = useShortcutTitle(shortcut, title);
     return (
       <Comp
         className={twMerge(clsx(buttonVariants({ variant, size, className })))}
         ref={ref}
+        title={tooltip}
+        data-shortcut={shortcut}
         {...(ownSound ? { [OWN_SOUND]: "" } : {})}
         {...props}
       />

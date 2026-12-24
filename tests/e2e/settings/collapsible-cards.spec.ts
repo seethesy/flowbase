@@ -50,15 +50,15 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
 });
 
 test("a folded card keeps its live-edit chrome", async ({ page }) => {
-  await page.goto("/#/company-settings/company");
-  await card(page, "Company profile").getByRole("button", { name: "Fold Company profile" }).click();
+  await page.goto("/#/company-settings/staff");
+  await card(page, "Invite a user").getByRole("button", { name: "Fold Invite a user" }).click();
   await startEditing(page);
-  await expect(await phoneToggle(page, "Company")).toBeVisible();
-  await page.getByRole("toolbar", { name: "Company tools" }).getByRole("button", { name: "Delete Company", exact: true }).click();
-  await page.getByRole("dialog", { name: "Delete Company?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(card(page, "Company profile")).toHaveCount(0);
+  await expect(await phoneToggle(page, "Invite a user")).toBeVisible();
+  await page.getByRole("toolbar", { name: "Invite a user tools" }).getByRole("button", { name: "Delete Invite a user", exact: true }).click();
+  await page.getByRole("dialog", { name: "Delete Invite a user?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(card(page, "Invite a user")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(card(page, "Company profile")).toHaveCount(1);
+  await expect(card(page, "Invite a user")).toHaveCount(1);
 });
 
 test("Collapse persists on Company settings and a manual fold updates the toggle", async ({ page }) => {

@@ -350,6 +350,7 @@ describe("leads", () => {
     ]);
     expect(rows[0].changes).toEqual({
       assignedSalespersonId: { before: null, after: people.sam },
+      salespeople: { before: [], after: ["Sam"] },
     });
     expect(rows[1].changes.status).toEqual({ before: "inquiry", after: "pitching" });
     expect(Object.keys(rows[1].changes).sort()).toEqual([

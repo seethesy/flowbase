@@ -241,7 +241,7 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
           {!fixed && (
             <label className="add-form__check">
               <RoundCheck checked={createEvent} onChange={(e) => setCreateEvent(e.target.checked)} />
-              <T id="beo.import.create-event">{"The event isn't in Flowbase yet: create it from the file"}</T>
+              <T id="beo.import.create-event">{"The event isn't in {crmName} yet: create it from the file"}</T>
             </label>
           )}
           {!fixed && !createEvent && <EventPicker value={event} onChange={setEvent} />}

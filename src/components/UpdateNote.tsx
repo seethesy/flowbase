@@ -6,6 +6,8 @@ import { Button } from "./shared";
 import { request } from "../services/core";
 import { queryClient } from "../app/queryClient";
 import { T, useCopy } from "../app/copy";
+import { useCrmName } from "../app/crm-name";
+import { withCrmName } from "../../shared/crm-name";
 import { compareVersions, shouldShowUpdateNote, versionNoticeSchema, versionSchema } from "../../shared/changelog";
 import { APP_VERSION as appVersion } from "../../shared/version";
 import "../features/home/help.css";
@@ -32,6 +34,7 @@ function recordVersion() {
 // quietly, and the next release is the first they hear about.
 export function UpdateNote() {
   const notice = useQuery({ queryKey: noticeKey, queryFn: versionNoticeApi.get, staleTime: Infinity, retry: false }, queryClient);
+  const crmName = useCrmName();
   const closeLabel = useCopy("update-note.update-note.close", "Close");
   const seenVersion = notice.data?.seenVersion;
   useEffect(() => {
@@ -57,14 +60,14 @@ export function UpdateNote() {
     <aside className="update-note" aria-labelledby="update-note-title">
       <div className="update-note-head">
         <h2 id="update-note-title">
-          <T id="update-note.update-note.title" values={{ version: appVersion }}>{"Flowbase was updated to v{version}"}</T>
+          <T id="update-note.update-note.title" values={{ version: appVersion }}>{"{crmName} was updated to v{version}"}</T>
         </h2>
         <Button variant="ghost" size="icon" aria-label={closeLabel} data-copy-id="update-note.update-note.close" onClick={recordVersion}>
           <X size={14} aria-hidden="true" />
         </Button>
       </div>
       <ul className="update-note-list">
-        {top.map((entry, index) => <li key={index}>{entry.text}</li>)}
+        {top.map((entry, index) => <li key={index}>{withCrmName(entry.text, crmName)}</li>)}
       </ul>
       {more > 0 && (
         <p className="muted update-note-more">

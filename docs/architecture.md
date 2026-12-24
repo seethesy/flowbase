@@ -20,16 +20,16 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 **A request.** A screen loads with `useResource(key, service)`; the service calls `/api/...` through `send`; `worker/app.ts` resolves the signed-in user; the route checks the action and parses the body with a `shared/` schema; the record function checks the row, writes in one transaction (audit row and jobs included) and answers. The answer's `X-Changed-Areas` header and the Realtime ping refresh the screens that show those areas (ADR-11 freshness below).
 
-**Dependency directions.** `src/` and `worker/` import `shared/`; `shared/` imports only `shared/`, Zod, `@tiptap/core` (types), `pdf-lib`, `@pdf-lib/fontkit` and `package.json`; `src/` never imports `worker/`, and `worker/` never imports `src/`: what both need (the document model and PDF renderer the invoice PDFs use, the seed's sample records) lives in `shared/`. What tests do enforce: the Worker imports nothing from `src/` (`tests/worker/import-boundaries.test.ts`), every API endpoint has policy middleware (`tests/worker/policy.test.ts`), every routed page has a `PageGrid` (`tests/settings/page-layout-coverage.test.ts`), and the lint rules in `eslint.config.js` (screen text, `confirm()`, raw `z-index`, colour literals outside `tokens.css`).
+**Dependency directions.** `src/` and `worker/` import `shared/`; `shared/` imports only `shared/`, Zod, `@tiptap/core` (types), `pdf-lib`, `@pdf-lib/fontkit`, `uqr` (QR codes) and `package.json`; `src/` never imports `worker/`, and `worker/` never imports `src/`: what both need (the document model and PDF renderer the invoice PDFs use, the seed's sample records) lives in `shared/`. What tests do enforce: the Worker imports nothing from `src/` (`tests/worker/import-boundaries.test.ts`), every API endpoint has policy middleware (`tests/worker/policy.test.ts`), every routed page has a `PageGrid` (`tests/settings/page-layout-coverage.test.ts`), and the lint rules in `eslint.config.js` (screen text, `confirm()`, raw `z-index`, colour literals outside `tokens.css`).
 
 ## Architecture decisions (ADRs) — binding for every FLOW issue
 
 | ADR | Decision |
 | --- | --- |
 | ADR-01 | Frontend: the existing Vite + React 19 + strict TypeScript SPA. Keep current libs (Tailwind 4, Radix/shadcn-style, React Router, TanStack Table, Recharts, dnd-kit); add TanStack Query and Zod. Server data goes through TanStack Query: one client (`src/app/queryClient.ts`), used by screens through `useResource(key, load)` and `usePagedList(key, load)`; data with the same key is fetched once and shared, reference lists (pickers, sections) are reused for 5 minutes, every save marks cached data stale, and the cache is cleared when the signed-in user changes. Forms stay on React state; React Hook Form is not adopted. |
-| ADR-02 | Hosting: one Cloudflare Worker (Workers Free) serves the SPA as static assets and the API on the same origin. Production is the Worker `flowbase`, deployed by **Cloudflare Workers Builds** from the `production` branch (Free: 3,000 build minutes/month), which only the Release workflow (`.github/workflows/release.yml`) fast-forwards. `main` deploys the dev site, the separate Worker `flowbase-dev`, from CI after every green full run ([Deploy](development.md#deploy)). |
+| ADR-02 | Hosting: one Cloudflare Worker (Workers Free) serves the SPA as static assets and the API on the same origin. Production is the Worker `flowbase`, deployed by **Cloudflare Workers Builds** from the `production` branch (Free: 3,000 build minutes/month), which only the Release workflow (`.github/workflows/release.yml`) fast-forwards. A Release is started by hand and refuses without a database backup under 24 hours old; a merge to `main` runs the full suite and deploys nowhere ([Deploy](development.md#deploy)). |
 | ADR-03 | API: Hono on the Worker; Zod schemas/types shared between app and API. |
-| ADR-04 | Database: Supabase Postgres (prod + dev projects; the plan is Pro, ADR-28). Drizzle ORM + drizzle-kit is the only migration path. RLS on for every table with no browser-facing policies; the browser never queries the database directly. |
+| ADR-04 | Database: Supabase Postgres (one production project; the plan is Pro, ADR-28); local runs and CI use their own Postgres. Drizzle ORM + drizzle-kit is the only migration path. RLS on for every table with no browser-facing policies; the browser never queries the database directly. |
 | ADR-05 | DB connection: Worker → Hyperdrive (Free, 100k queries/day) with caching disabled. Use Supabase's direct connection if reachable (IPv6), else the session pooler (IPv4). Never buy the IPv4 add-on. |
 | ADR-06 | Sign-in: Supabase Auth, Google only, invite-only allowlist; the Worker verifies the Supabase JWT on every API request. |
 | ADR-07 | Authorization: one TypeScript policy module (role, employment type, record assignment, field visibility), enforced in the API and tested per role. Admin can do everything. |
@@ -40,7 +40,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 | ADR-12 | Outbound email: Resend's free transactional tier, behind the provider interface in `worker/notifications/email.ts`; the jobs outbox sends it ([Notifications](features/notifications.md)). |
 | ADR-13 | Lead intake: official channels where they exist (Thumbtack lead webhooks, Shopify webhooks, the website form). For Bark, Perfect Venue, WeddingPro and Eventective the collector reads the sites' new-lead notification emails from the lead mailbox through the Gmail API, read-only; the Playwright scrapers stay in the code but are off unless `COLLECTOR_BROWSER_SITES=on`. Clients' own email conversations are not read. No AI. Proposals are signed with DocuSign: the Worker sends them through its eSignature REST API (JWT grant, `worker/signing/docusign.ts`) and hears back through its Connect webhook, verified by HMAC. |
 | ADR-14 | Lead collector: Node + Playwright code in `collector/` (Flowbase repo). It runs on a schedule in the **ops repo** (every 2 h, 8am–8pm ET, ≤5 min per run): the ops workflow checks out Flowbase `main` read-only and posts to the Worker ingestion endpoint with a service token. Read-only; stops and alerts on 2FA/CAPTCHA/blocks and never tries to bypass them. |
-| ADR-15 | SMS: provider interface with a stub provider (dev outbox) now; Twilio adapter is deferred (it costs money). |
+| ADR-15 | SMS: provider interface with a stub provider (an outbox) now; Twilio adapter is deferred (it costs money). |
 | ADR-16 | Proposal intake: the Google Docs proposal exported as .docx, parsed in the browser + template rules + manual review/mapping. Optional PDF stored for reference. No AI. |
 | ADR-17 | Printable documents (BEO, client recipe book, order list) are generated in the browser: printing, previews and the PDFs and Word files people download. The Worker keeps a PDF of three of them in Documents (ADR-09): the invoice, the BEO and the client recipe book. The invoice's and the BEO's use the browser's own model and renderer (`shared/invoice-model.ts`, `shared/proposal-model.ts`, `shared/doc-pdf.ts`). |
 | ADR-18 | Offline: vite-plugin-pwa (Workbox) keeps the app; a BEO is kept on a device only when someone presses Make available offline on it, as a read-only copy (the BEO, its PDF and its photos) in IndexedDB (Dexie). Copies are brought up to date each time the app opens online, and go when the BEO is deleted or closed to the person, the day after its event ends, or on sign-out. Works in a normal Safari tab. |
@@ -91,10 +91,8 @@ functions check the parent record's visibility and write permission. Time report
 retain their own-user scope except for Admin and Sales Manager. The route audit in
 `tests/worker/policy.test.ts` inspects actual Hono handlers and fails for an endpoint
 without policy middleware, even beneath a resource that already requires sign-in.
-The audit exempts health, public Auth configuration, environment-gated
-dev routes and service-authenticated ingestion. Dev routes retain their
-existing sign-in requirement. Wildcard middleware and the API 404 fallback are not
-record endpoints.
+The audit exempts health, public Auth configuration and service-authenticated
+ingestion. Wildcard middleware and the API 404 fallback are not record endpoints.
 
 Admin has every action. Technical sees all records and can record bookings,
 addendums and payments, but has no approval or user-management permissions. Admin
@@ -141,7 +139,7 @@ An open screen shows another user's committed change without navigating.
   Realtime channel `flowbase-changes` (`shared/realtime.ts`). Only active staff
   sessions may join it and only the Worker's secret key sends (policy on
   `realtime.messages` in `drizzle/0142`, browsers join with their access token). A failed or rolled-back write
-  answers with an error and sends nothing. Dev, sign-in and a person's own
+  answers with an error and sends nothing. Sign-in and a person's own
   notification writes are skipped, and so are writes that change nothing shared
  : the activity tracker's `POST /api/time/sessions`, the read-only
   regeneration previews, and saves whose handler calls `unchanged(c)` (resetting

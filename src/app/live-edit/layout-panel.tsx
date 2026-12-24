@@ -23,6 +23,7 @@ export function LayoutPanel<D extends GridDoc>({
   onLock,
   phone,
   onPhone,
+  phoneHint,
   spacing,
   rowContent,
 }: {
@@ -43,6 +44,7 @@ export function LayoutPanel<D extends GridDoc>({
   // Page blocks only: shown on phones.
   phone?: boolean;
   onPhone?: (shown: boolean) => void;
+  phoneHint?: string;
 }) {
   const line = getLine(doc.grid, slot);
   const width = line ? line.cols.slice(slot.x, slot.x + slot.w).reduce((a, b) => a + b, 0) : 0;
@@ -62,7 +64,7 @@ export function LayoutPanel<D extends GridDoc>({
         hint={fill ? "Fills its cell, as tall as the tallest card in its row." : "Keeps its own height: its row's set height at least."}
       />
       {spacing && <SpacingWithOverlay {...spacing} />}
-      {onPhone && <InspectorCheck label="Show on phones" checked={Boolean(phone)} onChange={onPhone} />}
+      {onPhone && <InspectorCheck label="Show on phones" checked={Boolean(phone)} onChange={onPhone} hint={phoneHint} />}
       <InspectorCheck label="Locked" checked={locked} onChange={onLock} hint={locked ? "Can't be moved, resized or deleted until unlocked." : undefined} />
     </>
   );

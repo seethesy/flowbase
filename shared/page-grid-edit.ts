@@ -52,8 +52,11 @@ import {
   spanWithEdges,
   type Down,
   coveredSpans,
+  isPageCard,
+  withCodeBlocks,
+  type CodeBlock,
 } from "./page-grid";
-import type { BoxGrid, LayoutBlock, LayoutBox } from "./layout";
+import type { BoxGrid, LayoutBlock, LayoutBox, LayoutDoc } from "./layout";
 import { dragDivider, insertShare, removeShare, setShare } from "./grid-tracks-edit";
 
 export * from "./grid-tracks-edit";
@@ -1112,6 +1115,37 @@ export function restoreBlock<D extends GridDoc>(doc: D, id: string, target?: Tar
   const hint = slotOf(block);
   if (isSlot(doc.grid, hint) && !occupant(doc, hint)) return putBlock(doc, restored, hint, names, "returns to");
   return refuse(`${names(id)}'s last place is taken or gone. Pick an empty cell, or a new row at the bottom.`, { needsPlace: true });
+}
+
+// ---- The page's last card --------------------------------------------------------------
+
+// Why these blocks can't be hidden or deleted: together they are every card
+// showing on the page (`rendered`, the built-ins drawn here), which always keeps one.
+export const LAST_CARD = "A page always shows at least one card, so its last one can't be hidden or deleted.";
+export function lastCardProblem(blocks: readonly LayoutBlock[], rendered: { has: (id: string) => boolean }, ids: readonly string[]): string | undefined {
+  const shown = blocks.filter((block) => isPageCard(block) && blockShown(block) && (block.kind !== "builtin" || rendered.has(block.id)));
+  return shown.length && shown.every((block) => ids.includes(block.id)) ? LAST_CARD : undefined;
+}
+
+// Back to its last place, else the first empty cell, else a new row at the bottom.
+function showBlock(doc: LayoutDoc, id: string): LayoutDoc {
+  const back = restoreBlock(doc, id);
+  if (back.ok) return back.doc;
+  const placed = restoreBlock(doc, id, emptySlots(doc)[0] ?? "bottom");
+  return placed.ok ? placed.doc : doc;
+}
+// Show All Cards, on a page whose cards are all hidden: every hidden card shows
+// again. Deleted cards stay deleted, unless the page would still show none:
+// then the page's own cards drawn here come back too, whether they wait in
+// Deleted or were deleted for good.
+export function showAllCards(doc: LayoutDoc, builtins: CodeBlock[]): LayoutDoc {
+  const rendered = new Set(builtins.map((block) => block.id));
+  let next = doc;
+  for (const block of doc.blocks) if (block.kind === "builtin" && block.hidden && !block.deleted && !block.removed) next = showBlock(next, block.id);
+  if (next.blocks.some((block) => isPageCard(block) && blockShown(block) && (block.kind !== "builtin" || rendered.has(block.id)))) return next;
+  for (const { id } of builtins) next = showBlock(next, id);
+  const removed = (block: LayoutBlock) => block.kind === "builtin" && block.removed && rendered.has(block.id);
+  return next.blocks.some(removed) ? withCodeBlocks({ ...next, blocks: next.blocks.filter((block) => !removed(block)) }, builtins) : next;
 }
 
 // A restored box: back to its last cell when that is still one free

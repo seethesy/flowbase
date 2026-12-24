@@ -6,6 +6,7 @@ import { eventMarketingInputSchema, posterInputSchema } from "../../../shared/ma
 import { eventPaymentMethodInputSchema } from "../../../shared/payments";
 import { eventActivityFilterSchema } from "../../../shared/event-activity";
 import { eventActivity } from "../../records/events/event-activity";
+import { guestRestrictionsInputSchema } from "../../../shared/guest-restrictions";
 import { getEventCards, setEventCards } from "../../records/events/event-cards";
 import { setEventTab } from "../../records/events/event-tab-changes";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
@@ -59,6 +60,7 @@ import {
   setEventMarketing,
   setEventPaymentMethod,
   setEventPoster,
+  setGuestRestrictions,
   updateEvent,
 } from "../../records/events/events";
 import { touches } from "../../realtime";
@@ -245,6 +247,12 @@ export function recordRoutes(options: {
     const id = idParam(c, "Event");
     const { paymentMethod } = await parseBody(c, eventPaymentMethodInputSchema);
     return c.json(await record(c, (db, actor) => setEventPaymentMethod(db, actor, id, paymentMethod)));
+  });
+  // The guests' allergies and dietary needs (the Guest restrictions card).
+  routes.put("/events/:id/guest-restrictions", requirePermission("events.write"), async (c) => {
+    const id = idParam(c, "Event");
+    const input = await parseBody(c, guestRestrictionsInputSchema);
+    return c.json(await record(c, (db, actor) => setGuestRestrictions(db, actor, id, input)));
   });
   // The event's documents and what the viewer may do with each.
   routes.get("/events/:id/docs", requirePermission("events.read"), async (c) => {

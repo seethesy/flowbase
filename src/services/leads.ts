@@ -54,10 +54,11 @@ export const leadsApi = {
     request(leadSchema, at("leads", id, "assign"), "POST", {
       salespeopleIds,
     }),
-  bulkAssign: (leadIds: string[], salespeopleIds: string[]) =>
+  // One person added to several leads, or taken off them; the others stay.
+  changeSalesperson: (leadIds: string[], userId: string, add: boolean) =>
     request(leadSchema.array(), "/api/leads/assign", "POST", {
       leadIds,
-      salespeopleIds,
+      [add ? "addSalespersonId" : "removeSalespersonId"]: userId,
     }),
   setStatus: (id: string, change: LeadStatusChange) =>
     request(leadSchema, at("leads", id, "status"), "POST", change).then((lead) => {

@@ -73,11 +73,7 @@ describe("production deploy", () => {
   it("is never deployed by GitHub Actions", () => {
     for (const file of [".github/workflows/ci.yml", ".github/workflows/release.yml"]) {
       const text = read(file);
-      // `deploy:migrate` runs on the dev database; `npm run deploy` is production's.
-      expect(text).not.toMatch(/--env production|npm run deploy(?![:\w])|wrangler versions/);
-      expect([...text.matchAll(/wrangler deploy[^\n]*/g)].map((match) => match[0])).toEqual(
-        file.endsWith("ci.yml") ? ["wrangler deploy --env dev"] : [],
-      );
+      expect(text).not.toMatch(/--env production|npm run deploy|wrangler (deploy|versions)/);
     }
   });
 
@@ -100,31 +96,43 @@ describe("production deploy", () => {
   });
 });
 
-// The dev site is its own Worker on the dev database, deployed by CI
-// after a green full run on main with the dev environment's secrets only.
-describe("dev site", () => {
-  it("is the flowbase-dev Worker at dev.acecrm.cloud with the dev database and the dev bar", () => {
-    expect(wrangler.env.dev.name).toBe("flowbase-dev");
-    expect(wrangler.env.dev.routes).toEqual([{ pattern: "dev.acecrm.cloud", custom_domain: true }]);
-    expect(wrangler.env.dev.hyperdrive).toEqual([{ binding: "HYPERDRIVE", id: "925a83ae72554fdd8e25e630cc7060d8" }]);
-    expect(wrangler.env.dev.vars.DEV_SITE).toBe("true");
-    expect(wrangler.env.production.vars.DEV_SITE).toBeUndefined();
+// A merge to main runs the full suite and deploys nowhere: CI holds no secret, no
+// environment, and nothing after the suite but the report of a red main.
+describe("a merge to main", () => {
+  const ci = read(".github/workflows/ci.yml");
+
+  it("has no deploy job, environment or secret in CI", () => {
+    expect(ci).not.toMatch(/secrets\./);
+    expect(ci).not.toMatch(/^ {4}environment:/m);
+    expect(ci).not.toMatch(/^ {2}[\w-]*deploy[\w-]*:/m);
+    expect(ci).not.toMatch(/deploy:migrate|check-health/);
   });
 
-  it("deploys only after a green full run on main, with only the three dev secrets", () => {
-    const ci = read(".github/workflows/ci.yml");
-    const job = ci.slice(ci.indexOf("  deploy-dev:"), ci.indexOf("  main-red:"));
-    expect(job).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-ok.result == 'success'");
-    expect(job).toContain("name: dev");
-    expect(job.indexOf("npm run deploy:migrate")).toBeLessThan(job.indexOf("wrangler deploy --env dev"));
-    expect(job.indexOf("wrangler deploy --env dev")).toBeLessThan(job.indexOf("node scripts/check-health.mjs"));
-    expect(job).toContain("HEALTH_URL: https://dev.acecrm.cloud");
-    expect(new Set([...ci.matchAll(/secrets\.(\w+)/g)].map((match) => match[1]))).toEqual(
-      new Set(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "DEV_DATABASE_URL"]),
-    );
-    // A failed dev deploy opens or comments on the main-red issue.
-    expect(ci).toMatch(/needs: \[ci-ok, deploy-dev\]/);
-    expect(ci).toContain("needs.deploy-dev.result == 'failure'");
+  it("still opens an issue when the full suite fails", () => {
+    const job = ci.slice(ci.indexOf("  main-red:"));
+    expect(job).toContain("needs: ci-ok");
+    expect(job).toContain("github.ref == 'refs/heads/main' && needs.ci-ok.result == 'failure'");
+  });
+});
+
+describe("the Release's backup check", () => {
+  const release = read(".github/workflows/release.yml");
+  const step = "node scripts/check-backup-age.mjs";
+
+  it("runs before anything is stamped, committed or moved", () => {
+    expect(release).toContain(step);
+    const steps = release.slice(release.indexOf("    steps:"));
+    for (const later of ["node scripts/release.mjs", "git commit", "git push", "-X POST", "-X PATCH"])
+      expect(steps.indexOf(later), later).toBeGreaterThan(steps.indexOf(step));
+  });
+
+  it("can't be skipped: no condition, no ignored failure and no input for it", () => {
+    const from = release.indexOf("- name: Check the database backup");
+    const block = release.slice(from, release.indexOf(step) + step.length);
+    expect(block).not.toMatch(/\bif:|continue-on-error|inputs\./);
+    const inputs = release.slice(release.indexOf("    inputs:"), release.indexOf("permissions:"));
+    expect(inputs.match(/^ {6}\w+:/gm)).toEqual(["      bump:"]);
+    expect([...release.matchAll(/secrets\.(\w+)/g)].map((match) => match[1])).toEqual(["OPS_ACTIONS_READ_TOKEN"]);
   });
 });
 
@@ -134,9 +142,8 @@ describe("non-production branches", () => {
     expect(Object.values(scripts).join("\n")).not.toContain("wrangler versions upload");
   });
 
-  it("have no preview environment that could upload versions of the flowbase Worker", () => {
-    expect(wrangler.env.preview).toBeUndefined();
-    expect(Object.keys(wrangler.env).sort()).toEqual(["dev", "production"]);
+  it("have no environment of their own: production is the only one", () => {
+    expect(Object.keys(wrangler.env).sort()).toEqual(["production"]);
   });
 });
 

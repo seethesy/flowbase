@@ -52,7 +52,7 @@ describe("a BEO with something in every section", () => {
     expect(imagesIn(model.body)).toBe(2);
     expect(text).not.toMatch(/\$\d/);
 
-    const { bytes } = await renderPdf(model, nodeFonts);
+    const { bytes } = await renderPdf(model, nodeFonts, "Example CRM");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     let printed = "";
     for (let number = 1; number <= pdf.numPages; number++)
@@ -149,7 +149,7 @@ describe("a printed copy", () => {
   it("says when it was made, at the foot of every page", async () => {
     const beo = olderBeo(beoView());
     const input = { template: BEO_TEMPLATE, document: beo.context.document, values: beo.context.values, title: "", guestCount: 64, images: { photos } };
-    const { bytes } = await renderPdf(buildProposalModel({ ...input, printedAt: "May 1, 2027, 9:00 AM" }), nodeFonts);
+    const { bytes } = await renderPdf(buildProposalModel({ ...input, printedAt: "May 1, 2027, 9:00 AM" }), nodeFonts, "Example CRM");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     expect(pdf.numPages).toBeGreaterThan(1);
     for (let number = 1; number <= pdf.numPages; number++) {

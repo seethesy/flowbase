@@ -1,0 +1,22 @@
+/* The event page's Guest restrictions card. */
+.guest-restrictions { display: grid; gap: var(--space-3); }
+.guest-restrictions p { margin: 0; }
+.guest-restrictions__row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+.guest-restrictions--editing .guest-restrictions__row { align-items: center; }
+.guest-restrictions__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.guest-restrictions__confirmed { display: block; color: var(--muted); }
+.guest-restrictions__detail { overflow-wrap: anywhere; }
+.guest-restrictions__none { display: flex; align-items: center; gap: var(--gap-control); }
+.guest-restrictions__none:has(:disabled) { color: var(--muted); }
+.guest-restrictions__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.guest-restrictions__sheet { display: grid; gap: var(--space-2); }
+.guest-restrictions__sheet > .btn { min-height: 44px; justify-content: flex-start; }
+@media (max-width: 640px) {
+  .guest-restrictions__row { grid-template-columns: minmax(0, 1fr); }
+  .guest-restrictions__tags > .btn, .guest-restrictions__actions > .btn { min-height: 44px; }
+}

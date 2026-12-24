@@ -38,7 +38,7 @@ import {
   updateLead,
 } from "../../records/leads/leads";
 import { leadDashboard } from "../../records/leads/lead-dashboard";
-import { assignedIds } from "../../../shared/leads";
+import { assignedIds, leadAssignChange } from "../../../shared/leads";
 import { touches } from "../../realtime";
 import {
   dismissLeadDuplicate,
@@ -87,12 +87,12 @@ export function leadRoutes(options: {
       201,
     );
   });
-  // Bulk assign from the triage queue. Admin only.
+  // The selected leads' salespeople. Admin only.
   routes.post("/assign", requirePermission("leads.assign"), async (c) => {
     const input = await parseBody(c, leadBulkAssignSchema);
     return c.json(
       await record(c, (db, actor) =>
-        bulkAssignLeads(db, actor, input.leadIds, assignedIds(input)),
+        bulkAssignLeads(db, actor, input.leadIds, leadAssignChange(input)),
       ),
     );
   });

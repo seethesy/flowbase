@@ -30,8 +30,8 @@ describe("finding a page by its name", () => {
   it("finds tabs, views of Network and the pages at the foot of the sidebar", () => {
     expect(find("pricing")).toEqual(["Pricing · Sales"]);
     expect(find("past events")).toEqual(["Past Events · Sales"]);
-    expect(find("clients")).toEqual(["Clients · Sales"]);
-    expect(find("venues")).toEqual(["Venues · Sales"]);
+    expect(find("clients")).toEqual(["Clients · Sales", "Clients & Venues · Analytics"]);
+    expect(find("venues")).toEqual(["Venues · Sales", "Clients & Venues · Analytics"]);
     expect(find("connections")).toEqual(["Connections · Company settings"]);
     expect(find("help")).toEqual(["Help & resources · Workspace"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);

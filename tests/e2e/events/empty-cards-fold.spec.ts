@@ -17,7 +17,7 @@ const all = (page: Page, name: "Collapse" | "Expand") => page.getByRole("button"
 // The default page with Menu above Notes in the left column.
 function menuFirst() {
   const doc = eventColumnsDoc();
-  const sub: Record<string, number> = { "kitchen-menu": 0, "event-notes": 1 };
+  const sub: Record<string, number> = { "kitchen-menu": 0, "event-notes": 1, "guest-restrictions": 2 };
   return { ...doc, blocks: doc.blocks.map((block) => (block.id in sub ? { ...block, sub: sub[block.id] } : block)) };
 }
 

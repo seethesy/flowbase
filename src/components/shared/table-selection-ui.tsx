@@ -11,18 +11,18 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Trash2, Undo2, X } from "lucide-react";
-import { Button } from "../ui/button";
+import { Undo2, X } from "lucide-react";
 import { Plural, T } from "../../app/copy";
 import { emptySelection, selectionReducer } from "./table-selection";
 import { fromRowControl } from "./row-open";
 import { ErrorText } from "./error-text";
+import { SelectionBar } from "./selection-bar";
 import { playSound, useErrorSound } from "../../app/sounds";
 
-// The selection, bulk bar, Delete key and Undo toast every data table shares.
-// DataTable uses it; a custom table (Leads) can too: spread
+// The selection, selection bar, Delete key and Undo toast every data table
+// shares. DataTable uses it; a custom table (Leads) can too: spread
 // bodyProps on <tbody>, rowProps(index) on each <tr>, onKeyDown on the table's
-// focusable wrapper, and render bar and toast.
+// focusable wrapper (.table-card), and render bar and toast.
 
 export type DeleteResult = {
   deleted: string[];
@@ -30,8 +30,10 @@ export type DeleteResult = {
   skipped: { id: string; name: string; reason: string }[];
 };
 export type SelectionOptions = {
-  // The table's own bulk actions (e.g. Assign owner, Change status).
-  actions?: (ids: string[], clear: () => void) => ReactNode;
+  // The table's own actions in the bar (e.g. Salespeople, Status): SelectionAction,
+  // SelectionDropdown and SelectionMenu, from selection-bar.tsx. `fail` shows why
+  // an action didn't work under the bar, for one that keeps the rows selected.
+  actions?: (ids: string[], clear: () => void, fail: (reason: string) => void) => ReactNode;
   // Given only to users who can edit the records (anyone who can edit can delete).
   onDelete?: (ids: string[]) => Promise<DeleteResult>;
   onRestore?: (ids: string[]) => Promise<void>;
@@ -57,13 +59,18 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
   const [toast, setToast] = useState<Toast | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The table's focusable wrapper, for the focus to return to.
+  const card = useRef<HTMLElement | null>(null);
   const idsRef = useRef(ids);
   idsRef.current = ids;
   useErrorSound(error);
 
   // Only rows still on screen stay selected (after a page change or a delete).
   const selected = state.selected.filter((id) => ids.includes(id));
-  const clear = useCallback(() => dispatch({ type: "clear" }), []);
+  const clear = useCallback(() => {
+    setError("");
+    dispatch({ type: "clear" });
+  }, []);
 
   useEffect(() => {
     if (!options) return;
@@ -88,15 +95,14 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
       }
       setError("");
       setBusy(true);
-      // The bulk bar (and its Delete button) goes away: focus returns to the
-      // table, so Delete and Ctrl/Cmd+Z keep working from the keyboard.
-      const table = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".table-card");
       try {
         const result = await options.onDelete(targets);
         if (result.deleted.length) playSound("delete");
         dispatch({ type: "clear" });
         setToast({ ids: result.deleted, skipped: result.skipped });
-        table?.focus();
+        // The bar (and its Delete button) goes away: focus returns to the
+        // table, so Delete and Ctrl/Cmd+Z keep working from the keyboard.
+        card.current?.focus({ preventScroll: true });
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
       } finally {
@@ -138,7 +144,9 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
   }, [toast, undo]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!options || typing(event.target)) return;
+    // A key pressed in the bar or a menu (drawn elsewhere on the page) is theirs.
+    if (!options || typing(event.target) || !event.currentTarget.contains(event.target as Node)) return;
+    card.current = event.currentTarget;
     if ((event.key === "Delete" || event.key === "Backspace") && selected.length && options.onDelete) {
       event.preventDefault();
       void remove(selected);
@@ -174,6 +182,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
         // A control's own pointer-down, including one in a dropdown menu that
         // renders in a portal, never starts a selection.
         if (event.button !== 0 || fromRowControl(event)) return;
+        card.current = event.currentTarget.closest<HTMLElement>(".table-card");
         const ctrl = event.ctrlKey || event.metaKey;
         if (ctrl && options.ctrlOpens) return;
         // Modifier clicks select; stop the browser selecting text or following links.
@@ -186,30 +195,15 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
     };
   };
 
-  const bar =
-    options && selected.length > 0 ? (
-      <div className="bulk-bar" role="region" aria-label="Selected rows">
-        <strong>
-          <Plural id="shared.table-selection.selected" count={selected.length} one="{count} selected" other="{count} selected" />
-        </strong>
-        {options.actions?.(selected, clear)}
-        {options.onDelete && (
-          <Button variant="destructive" ownSound disabled={busy} onClick={() => void remove(selected)}>
-            <Trash2 size={14} />
-            <T id="shared.table-selection.delete">Delete</T>
-          </Button>
-        )}
-        <Button variant="ghost" onClick={clear}>
-          <X size={14} />
-          <T id="shared.table-selection.clear">Clear</T>
-        </Button>
-        {error && (
-          <p role="alert" className="bulk-bar__error">
-            {error}
-          </p>
-        )}
-      </div>
-    ) : <ErrorText message={error} />;
+  const bar = options && (
+    <>
+      <SelectionBar count={selected.length} label="Selected rows" onClear={clear} home={card} busy={busy} error={error}
+        onDelete={options.onDelete && (() => void remove(selected))}>
+        {options.actions?.(selected, clear, setError)}
+      </SelectionBar>
+      {selected.length === 0 && <ErrorText message={error} />}
+    </>
+  );
 
   const toastNode = toast
     ? createPortal(

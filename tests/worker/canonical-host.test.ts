@@ -65,8 +65,8 @@ describe("page requests on the old hosts", () => {
     }
   });
 
-  it("leaves other hosts alone (dev, local, tests)", async () => {
-    for (const url of ["http://localhost:8787/", "https://flowbase-dev.sybertechlabs.workers.dev/settings", "/"]) {
+  it("leaves other hosts alone (local, tests)", async () => {
+    for (const url of ["http://localhost:8787/", "https://other.example.workers.dev/settings", "/"]) {
       expect((await get(url, NEW)).status).toBe(200);
     }
   });

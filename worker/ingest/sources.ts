@@ -16,6 +16,8 @@ export const INGEST_MAX_BYTES = 256 * 1024;
 export type IngestRequest = {
   body: string;
   rawBody: Uint8Array;
+  // The address it was posted to, which some senders sign along with the body.
+  url: string;
   headers: Headers;
   pathToken?: string;
 };
@@ -88,11 +90,11 @@ export const tokenAnywhere =
 // (HMAC-SHA256, base64), one X-DocuSign-Signature-<n> header per key; any
 // signature by a key set here is enough. The comparison is of digests, by the
 // Worker's own secret check.
-export const connectSignature = async (rawBody: Uint8Array, secret: string) => {
+const hmacSignature = async (signed: Uint8Array, secret: string) => {
   const key = await crypto.subtle.importKey("raw", encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signed = new Uint8Array(await crypto.subtle.sign("HMAC", key, Uint8Array.from(rawBody)));
-  return btoa(String.fromCharCode(...signed));
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, Uint8Array.from(signed)))));
 };
+export const connectSignature = hmacSignature;
 async function signedByConnect({ rawBody, headers, pathToken }: IngestRequest, env: Partial<Bindings>) {
   if (pathToken) return false;
   const expected = await Promise.all(secretsOf(env.DOCUSIGN_CONNECT_HMAC_KEY).map((secret) => connectSignature(rawBody, secret)));
@@ -180,4 +182,25 @@ export const ingestSources = new Map<string, IngestSource>([
       rateLimit: { windowSeconds: 600, perClient: 5, total: 100 },
     },
   ],
+]);
+
+// Square signs the webhook's address as it is set up there, followed by the raw
+// body (HMAC-SHA256, base64). The address is this request's own, or the same
+// path on APP_URL when a proxy changed the host on the way.
+async function signedBySquare({ rawBody, headers, url, pathToken }: IngestRequest, env: Partial<Bindings>) {
+  const given = headers.get("x-square-hmacsha256-signature");
+  if (!given || pathToken) return false;
+  const addresses = new Set([url]);
+  if (env.APP_URL) addresses.add(`${env.APP_URL.replace(/\/$/, "")}${new URL(url).pathname}`);
+  let accepted = false;
+  for (const address of addresses)
+    for (const secret of secretsOf(env.SQUARE_WEBHOOK_SIGNATURE_KEY))
+      accepted = (await sameSecret(given, await hmacSignature(Uint8Array.from([...encode(address), ...rawBody]), secret))) || accepted;
+  return accepted;
+}
+
+// Webhooks of services Flowbase calls itself, at POST /api/webhooks/<source>.
+export const webhookSources = new Map<string, IngestSource>([
+  // Square: one receipt per event, which it may send more than once.
+  ["square", { authenticate: signedBySquare, recordId: (_request, json) => stringField(json, "event_id") }],
 ]);

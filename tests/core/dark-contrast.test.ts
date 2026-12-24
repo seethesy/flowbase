@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, MIN_CONTRAST } from "../../shared/contrast";
 import { DARK_SURFACE, DARK_TEXT } from "../../shared/dark-colors";
+import { listSections } from "../../src/features/settings/lists/list-registry";
 
 // Text and status colours in Dark meet WCAG AA (4.5:1) on the
 // page, on cards and on their own fills. Read from tokens.css, so a new or
@@ -66,10 +67,28 @@ describe("Dark palette", () => {
     expect(low).toEqual([]);
   });
 
+  it("keeps the Lists picker's section chips readable, in Light and Dark", () => {
+    const low = [light, dark].flatMap((mode) => listSections
+      .map(({ name, text, fill }) => ({ name, ratio: contrastRatio(hex(text, mode)!, hex(fill, mode)!) }))
+      .filter(({ ratio }) => ratio < MIN_CONTRAST));
+    expect(low).toEqual([]);
+    // Each section has a colour of its own.
+    for (const mode of [light, dark]) expect(new Set(listSections.map(({ fill }) => hex(fill, mode))).size).toBe(listSections.length);
+  });
+
   it("keeps white words readable on the solid fills (buttons, Closed, banners)", () => {
     const fills = ["--primary", "--primary-hover", "--danger-fill", "--warning-fill", "--editor", "--status-closed-bg", "--status-lost-bg"];
     const low = fills.filter((fill) => ratio("--on-fill", fill) < MIN_CONTRAST).map((fill) => `--on-fill on ${fill}: ${ratio("--on-fill", fill).toFixed(2)}`);
     expect(low).toEqual([]);
+  });
+
+  it("gives each chart colour its own Light and Dark value, at least 3:1 on a card", () => {
+    const series = ["--chart-1", "--chart-2", "--chart-3", "--chart-other"];
+    const darkOnly = values(darkCss);
+    expect(series.slice(0, 3).map((name) => light.get(name))).toEqual(["#2a8f62", "#3f6fb5", "#c07a1c"]);
+    expect(series.slice(0, 3).map((name) => darkOnly.get(name))).toEqual(["#3aa776", "#6491dd", "#cf8e33"]);
+    for (const [mode, map] of [["Light", light], ["Dark", dark]] as const)
+      for (const name of series) expect(contrastRatio(hex(name, map)!, hex("--surface", map)!), `${name} in ${mode}`).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the brand green the same fill in both modes", () => {

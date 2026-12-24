@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { TestAuth } from "../auth-provider";
@@ -66,15 +66,14 @@ it("keeps lead assignment out of the salesperson's inbox", async () => {
     </TestAuth>,
   );
   expect(await screen.findByText("My Lead")).toBeInTheDocument();
-  // Selecting a row offers bulk status changes but never bulk assignment.
+  // Selecting a row offers Status but never Salespeople.
   const user = userEvent.setup();
   await user.keyboard("{Control>}");
   await user.click(screen.getByText("My Lead").closest("tr")!.querySelectorAll("td")[1]);
   await user.keyboard("{/Control}");
-  expect(screen.getByLabelText("Change selected status")).toBeInTheDocument();
-  expect(
-    screen.queryByRole("button", { name: "Assign selected" }),
-  ).not.toBeInTheDocument();
+  const bar = within(screen.getByRole("toolbar", { name: "Selected rows" }));
+  expect(bar.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
+  expect(bar.queryByRole("button", { name: "Salespeople" })).not.toBeInTheDocument();
 });
 it("applies item-specific permissions to stock controls", () => {
   const controls = (role: "kitchen_staff" | "part_time_staff") =>

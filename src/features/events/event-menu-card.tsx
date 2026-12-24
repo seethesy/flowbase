@@ -24,7 +24,7 @@ export function EventMenuCard({ event, tabs, onTabs, first }: {
       <LayoutItem id="events.menu-card.tabs" name="Menu tabs"><EventTabsRow card={card} label="Menu" /></LayoutItem>
       <LayoutItem id="events.menu-card.body" name="Menu body">
         {card.active ? (
-          <EventTabPanel tab={card.active} actions={actions.element}>
+          <EventTabPanel card={card} actions={actions.element}>
             {card.active === "food" ? <EventFoodTab event={event} /> : <EventDrinksTab event={event} />}
           </EventTabPanel>
         ) : (
