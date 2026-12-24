@@ -78,6 +78,14 @@
 .report-table tbody tr:last-child th { border-bottom: 0; }
 .report-table tfoot :is(th, td) { border-top: 1px solid var(--border); border-bottom: 0; font-weight: 600; }
 .report-table__name { display: none; }
+.report-table__basis, .report-table__note { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+.report-table__says { color: var(--muted); }
+/* A row's name opens its record or its list; the whole row does too. */
+.report-table tbody th :is(a, .report-table__open) { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.report-table tbody tr:hover th :is(a, .report-table__open) { text-decoration: underline; }
+.report-records { display: grid; gap: 12px; }
+.report-records .search-input { justify-self: start; }
+.report-records > * { min-width: 0; margin: 0; }
 @container report (max-width: 479px) {
   .report-table thead :is(th, button) { white-space: normal; text-align: inherit; }
   .report-table--wide :is(table, thead, tbody, tfoot) { display: block; }
@@ -86,6 +94,7 @@
   .report-table--wide :is(tbody, tfoot) tr { display: grid; gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--table-divider); }
   .report-table--wide :is(tbody, tfoot) :is(th, td) { display: flex; justify-content: space-between; padding: 0; border: 0; }
   .report-table--wide tfoot tr { border-top: 1px solid var(--border); }
+  .report-table--wide :is(tbody, tfoot) td > span:last-child { text-align: end; }
   .report-table--wide .report-table__name { display: inline; color: var(--muted); font-weight: 400; }
 }
 
@@ -115,6 +124,10 @@
 .report-stat__target { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
 .report-meter { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--soft); }
 .report-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--chart-1); }
+
+/* A second figure on a report's card, over its table. */
+.report-figure { display: grid; gap: 4px; padding: 12px 14px; border-radius: 8px; background: var(--soft); font-size: 12.5px; line-height: 1.45; }
+.report-figure small { color: var(--muted); font-size: 12px; }
 
 /* ---- Touch: every control is easy to tap on a phone ---- */
 @media (max-width: 640px) {

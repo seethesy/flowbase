@@ -35,6 +35,13 @@ export function figureAccess(actor: Actor, asked: readonly FigureKey[]): { scope
   return { scope, leads: ownLeads(actor.userId), hidden: [] };
 }
 
+// The reports about the company's clients, venues and sources: for people who
+// read all of Analytics. `costs`: whether this one may see profit.
+export function companyReportAccess(actor: Actor): { costs: boolean } {
+  if (analyticsScope(actor) !== "all") throw forbidden();
+  return { costs: canSeePayments(actor) };
+}
+
 export async function figuresReport(db: DbLike, actor: Actor, { from, to, figures: asked, types, by }: z.output<typeof figuresQuerySchema>): Promise<FiguresReport> {
   const access = figureAccess(actor, asked);
   const range = { from, to };

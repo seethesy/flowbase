@@ -79,6 +79,17 @@ export function samePeriodLastYear({ from, to }: DateRange): DateRange {
   return { from: back(from), to: isMonthEnd(to) ? monthEnd(to, -12) : back(to) };
 }
 
+// The period of the same length just before: whole months go back by as many
+// months, so April compares with all of March; any other range by its days.
+export function periodBefore({ from, to }: DateRange): DateRange {
+  if (isMonthStart(from) && isMonthEnd(to)) {
+    const months = (yearNumber(to) - yearNumber(from)) * 12 + monthNumber(to) - monthNumber(from) + 1;
+    return { from: monthStart(from, -months), to: monthEnd(from, -1) };
+  }
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+  return { from: addLocalDays(from, -days), to: addLocalDays(from, -1) };
+}
+
 // The Period control's choices. A custom choice is its own two dates.
 export const periodPresets = ["this-month", "last-month", "this-quarter", "this-year", "last-12-months"] as const;
 export type PeriodPreset = (typeof periodPresets)[number];

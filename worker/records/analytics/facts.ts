@@ -1,10 +1,11 @@
 import { and, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Facts } from "../../../shared/analytics";
+import { datedFacts, type BookedEvent } from "../../../shared/analytics-clients";
 import { bookedEventStatuses } from "../../../shared/core-records";
 import type { DateRange } from "../../../shared/report-periods";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
-import { eventCostLines, eventFinancials, events, leads, leadStatusHistory } from "../../db/schema";
+import { clients, eventCostLines, eventFinancials, events, leads, leadStatusHistory, venues } from "../../db/schema";
 import { eventRevenueCents, leadRevenueCents } from "../sales/event-revenue";
 
 // The records behind every business figure, one row per event or booking with
@@ -21,10 +22,20 @@ const during = (instant: SQL | typeof events.startsAt, { from, to }: DateRange) 
 const costCents = sql<number | null>`(select sum(c.amount_cents)::float8 from ${eventCostLines} c
   where c.event_id = ${events.id} and c.archived_at is null)`.mapWith(Number);
 
-// Confirmed and Finished events whose date falls in the range, and the ones
-// with no date yet, which fall in none.
-export async function eventFacts(db: DbLike, range: DateRange, where?: SQL): Promise<Pick<Facts, "events" | "undated">> {
+// When a lead was first booked: the first time it moved to Closed. One that
+// started out Closed (an imported past record) never moved there, and the day it
+// was imported is not the day it was booked: it takes the day its event's
+// contract was signed, else its booking day isn't known.
+const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
+  where h.lead_id = ${leads.id} and h.to_status = 'closed' and h.from_status is not null), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
+
+// Confirmed and Finished events with what a report groups them by: the ones whose
+// date falls in the range, and the ones with no date yet, which fall in none.
+// With no range, every one of them.
+export async function bookedEvents(db: DbLike, range: DateRange | null, where?: SQL): Promise<BookedEvent[]> {
   const rows = await db.select({
+    id: events.id,
+    title: events.title,
     startsAt: events.startsAt,
     dateTbd: events.dateTbd,
     eventType: events.eventType,
@@ -32,34 +43,40 @@ export async function eventFacts(db: DbLike, range: DateRange, where?: SQL): Pro
     revenueCents: eventRevenueCents,
     costCents,
     costsComplete: eventFinancials.costsComplete,
+    client: { id: clients.id, name: clients.name },
+    venue: { id: venues.id, name: venues.name },
+    source: leads.source,
+    bookedAt,
   }).from(events)
     .leftJoin(eventFinancials, eq(eventFinancials.eventId, events.id))
+    .leftJoin(clients, eq(clients.id, events.clientId))
+    .leftJoin(venues, eq(venues.id, events.venueId))
+    .leftJoin(leads, eq(leads.id, events.leadId))
     .where(and(
       isNull(events.archivedAt),
       eq(events.internal, false),
       inArray(events.status, [...bookedEventStatuses]),
-      or(events.dateTbd, during(events.startsAt, range)),
+      range ? or(events.dateTbd, during(events.startsAt, range)) : undefined,
       where,
     ));
-  return {
-    events: rows.filter((row) => !row.dateTbd).map((row) => ({
-      date: utcToBusinessTime(row.startsAt).date,
-      eventType: row.eventType,
-      finished: row.status === "finished",
-      revenueCents: row.revenueCents,
-      costCents: row.costCents ?? (row.costsComplete ? 0 : null),
-      costsComplete: row.costsComplete ?? false,
-    })),
-    undated: rows.filter((row) => row.dateTbd).map((row) => ({ eventType: row.eventType, finished: row.status === "finished" })),
-  };
+  return rows.map((row) => ({
+    id: row.id,
+    title: row.title,
+    date: row.dateTbd ? null : utcToBusinessTime(row.startsAt).date,
+    eventType: row.eventType,
+    finished: row.status === "finished",
+    revenueCents: row.revenueCents,
+    costCents: row.costCents ?? (row.costsComplete ? 0 : null),
+    costsComplete: row.costsComplete ?? false,
+    client: row.client,
+    venue: row.venue,
+    source: row.source ?? "",
+    bookedOn: row.bookedAt ? utcToBusinessTime(row.bookedAt).date : null,
+  }));
 }
 
-// When a lead was first booked: the first time it moved to Closed. One that
-// started out Closed (an imported past record) never moved there, and the day it
-// was imported is not the day it was booked: it takes the day its event's
-// contract was signed, else its booking day isn't known.
-const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
-  where h.lead_id = ${leads.id} and h.to_status = 'closed' and h.from_status is not null), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
+export const eventFacts = async (db: DbLike, range: DateRange, where?: SQL): Promise<Pick<Facts, "events" | "undated">> =>
+  datedFacts(await bookedEvents(db, range, where));
 
 // The leads booked in the range and still booked: Closed now, each counted once,
 // on the day it was first booked. A lead that reopened and was lost is no
