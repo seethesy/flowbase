@@ -44,7 +44,7 @@ export const collectorRunSchema = z.object({
 });
 export type CollectorRun = z.input<typeof collectorRunSchema>;
 
-// The email run's counts (Company settings › Connections shows them).
+// The email run's counts (Developer › Connections shows them).
 export type EmailRunCounts = { read: number; imported: number; unrecognized: number };
 // The lead collector's Gmail run (collector/src/email/run.ts) reports its
 // counts in its message: "12 emails read, 3 leads, 2 not recognized (bark: 2)."

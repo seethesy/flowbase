@@ -1,6 +1,6 @@
 import { readableFields } from "../../../shared/fields";
 import { fieldAvailable } from "../../../shared/field-availability";
-import { layoutItemGone, type BoxGrid } from "../../../shared/layout";
+import { layoutItemGone, listOnlyFields, type BoxGrid } from "../../../shared/layout";
 import { boxGridOf } from "../../../shared/page-grid";
 import { Button } from "../../components/ui/button";
 import { usePermissions } from "../permissions";
@@ -31,8 +31,9 @@ export default function FieldCardContent({ cardKey, info }: { cardKey: string; i
       delete fieldBoxes[cardKey];
       return { ...doc, fieldBoxes };
     });
-  // The fields this viewer may read and the record type uses.
-  const fields = actor ? readableFields(actor, info.source).filter((field) => fieldAvailable(info.source, field.key)) : [];
+  // The fields this viewer may read and the record type uses on its own page.
+  const fields = actor ? readableFields(actor, info.source).filter((field) =>
+    fieldAvailable(info.source, field.key) && !listOnlyFields[info.source]?.includes(field.key)) : [];
   const shownBox = (key: string) => container.boxes.find((box) => box.kind === "field" && box.field === key && !layoutItemGone(box));
   const picked = container.boxes.filter((box) => box.kind === "field" && !layoutItemGone(box)).map((box) => box.field!);
   const addable = fields.filter((field) => !picked.includes(field.key));

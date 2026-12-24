@@ -8,7 +8,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Bindings } from "../../../worker/bindings";
-import { roles, setRoles, type Actor, type Role } from "../../../shared/access";
+import { isAdminRole, roles, setRoles, type Actor, type Role } from "../../../shared/access";
 import { actions, builtInCan, can, clientScope, eventScope, leadScope, recordScopes, taskScope } from "../../../shared/policy";
 import { defaultMatrix, setPolicyMatrix, type AreaKey, type Level, type Matrix } from "../../../shared/role-permissions";
 import type { Calendar } from "../../../shared/calendar";
@@ -145,7 +145,7 @@ describe("Part Time Staff is an ordinary role", () => {
     expect(await storedLevel("part_time_staff", "tasks")).toBe("own");
     expect(await storedLevel("staff", "tasks")).toBe("write");
     for (const role of roles) {
-      const expected: Level = role === "admin" ? "write" : role === "part_time_staff" ? "none" : "read";
+      const expected: Level = isAdminRole(role) ? "write" : role === "part_time_staff" ? "none" : "read";
       expect(await storedLevel(role, "contacts"), role).toBe(expected);
       expect(await storedLevel(role, "costs"), role).toBe(expected);
     }

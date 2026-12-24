@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } 
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { z } from "zod";
-import { activeRoleKeys } from "../../shared/access";
+import { activeRoleKeys, isAdminRole } from "../../shared/access";
 import { adminAlwaysSees, navHidden, navHiddenWithKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../shared/nav-visibility";
 import { navHiddenSchema } from "../../shared/nav-visibility-schema";
 import type { NavIconName } from "../../shared/nav-icon-names";
@@ -33,7 +33,7 @@ import { COPY_QUERY_KEY, copyApi, useLiveEdit } from "./copy";
 import { saveNavLayout } from "./live-edit/nav-editor";
 import { headingBlocked, keyOf, saveNavHidden, tabBlocked, withCell } from "./live-edit/nav-visibility-editor";
 import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
-import { navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
+import { developerGroup, navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
 
 // Company settings › Navigation, where an Admin arranges the sidebar (it
@@ -115,7 +115,7 @@ export function seenByRoles(nav: NavGroup, navTab: NavTab | undefined, hidden: N
   const roles: string[] = [];
   let some = false;
   for (const role of activeRoleKeys()) {
-    if (role === "admin" && adminAlways) {
+    if (isAdminRole(role) && adminAlways) {
       roles.push(role);
       continue;
     }
@@ -321,7 +321,7 @@ export function NavigationSettings() {
     const { key } = seenBy(group, tab, draft.hidden);
     update((current) => {
       let hidden = current.hidden;
-      for (const role of activeRoleKeys()) if (!(role === "admin" && adminSees(group, tab))) hidden = withCell(hidden, role, key, shown);
+      for (const role of activeRoleKeys()) if (!(isAdminRole(role) && adminSees(group, tab))) hidden = withCell(hidden, role, key, shown);
       const groups = !shown
         ? current.groups
         : current.groups.map((each) =>
@@ -579,9 +579,9 @@ export function NavigationSettings() {
                 const key = keyOf(nav, navTab);
                 const list = draft.hidden[role] ?? [];
                 const headingOff = Boolean(tab) && list.includes(group.id);
-                const adminLocked = role === "admin" && adminSees(group, tab);
+                const adminLocked = isAdminRole(role) && adminSees(group, tab);
                 const blocked = adminLocked
-                  ? "Always shown to Admin"
+                  ? `Always shown to ${roleLabel(role)}`
                   : headingOff
                     ? `${groupName(group)} is hidden`
                     : navTab
@@ -597,7 +597,7 @@ export function NavigationSettings() {
                         onChange={(event) => update((current) => ({ ...current, hidden: withCell(current.hidden, role, key, event.target.checked) }))}
                       />
                       {roleLabel(role)}
-                      {role === "admin" && !adminLocked ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
+                      {isAdminRole(role) && !adminLocked ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
                     </label>
                   </li>
                 );
@@ -696,7 +696,7 @@ export function NavigationSettings() {
             label="New heading"
             onAdd={(name) => {
               setAdding(null);
-              const id = navSlug(name, [...groups.map((group) => group.id), ...navigationGroups.map((group) => group.copyId)]);
+              const id = navSlug(name, [...groups.map((group) => group.id), ...[...navigationGroups, developerGroup].map((group) => group.copyId)]);
               setGroups([...groups, { id, name, custom: true, removed: null, tabs: [{ id: "overview", name: "Overview", custom: true, removed: null }] }]);
               setMessage(`${name} is added with one blank tab.`);
             }}

@@ -15,7 +15,7 @@ const call = async (role: Role, path: string, body: unknown = {}) => {
   const response = await app.request(path, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }, env);
   return { status: response.status, reached: run.mock.calls.length > 0 };
 };
-const editors: Role[] = ["admin", "sales_manager", "salesperson", "technical"];
+const editors: Role[] = ["admin", "software_engineer", "sales_manager", "salesperson", "technical"];
 
 describe("BEO routes", () => {
   it.each(["request-approval", "approve", "structured/save/complete"])("answers 404 at /beo/%s", async (path) => {

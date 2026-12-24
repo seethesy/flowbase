@@ -1,4 +1,4 @@
-import { activeRoleKeys, roleLabelOf } from "../../../shared/access";
+import { activeRoleKeys, isAdminRole, roleLabelOf } from "../../../shared/access";
 import { RoundCheck } from "../../components/ui/round-check";
 import { mayChangeNoteAccess } from "../../../shared/notes";
 import { usePermissions } from "../permissions";
@@ -24,7 +24,7 @@ export function NoteSettings({
   const roles = activeRoleKeys();
   const chosen = editRoles === null ? roles : (editRoles ?? ["admin"]);
   const toggle = (role: string, on: boolean) => {
-    const next = roles.filter((each) => each === "admin" || (each === role ? on : chosen.includes(each)));
+    const next = roles.filter((each) => isAdminRole(each) || (each === role ? on : chosen.includes(each)));
     onChange({ editRoles: next.length === roles.length ? null : next });
   };
   return (
@@ -39,8 +39,8 @@ export function NoteSettings({
         {roles.map((role) => (
           <label key={role} className="task-check">
             <RoundCheck
-              checked={role === "admin" || chosen.includes(role)}
-              disabled={locked || role === "admin"}
+              checked={isAdminRole(role) || chosen.includes(role)}
+              disabled={locked || isAdminRole(role)}
               onChange={(event) => toggle(role, event.target.checked)}
             />
             {roleLabelOf(role)}

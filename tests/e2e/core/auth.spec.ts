@@ -20,7 +20,7 @@ test("an invited Google account reaches its current route and can sign out", asy
   await expect(
     page.getByRole("heading", { name: "Sign in to Flowbase" }),
   ).toBeVisible();
-  await expect(page).toHaveURL(/#\/profile$/);
+  await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Sign in to Flowbase" }),
@@ -86,7 +86,7 @@ test("a PKCE callback returns an invited user to the saved route", async ({
   });
   await page.goto("/?code=mock-oauth-code");
   await expect(page.getByRole("heading", { name: "Test Admin" })).toBeVisible();
-  await expect(page).toHaveURL(/#\/profile$/);
+  await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
 });
 
 test("Admin can invite staff, resend/revoke pending invites, and deactivate/reactivate active users", async ({

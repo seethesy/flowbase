@@ -10,7 +10,7 @@ import { playSound } from "../../app/sounds";
 import { T, useCopy } from "../../app/copy";
 import { Button, ErrorText, LoadingSkeleton, markCreated, showToast, useJustCreated } from "../../components/shared";
 import { TimeInput } from "../../components/shared/time-input";
-import { initials } from "../../components/record-display";
+import { PersonAvatar } from "../../components/shared/person-avatar";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { peopleOptions } from "../../components/ui/people-picker";
 import { tasksApi } from "../../services/tasks";
@@ -120,7 +120,7 @@ function DueChips({ name, due, overdue = false, adding = false, onSet }: {
 // The first person by avatar and first name, "+N" for the rest.
 function PersonLabel({ people }: { people: readonly Person[] }) {
   return <>
-    <span className="avatar" aria-hidden="true">{initials(people[0].name)}</span>
+    <PersonAvatar id={people[0].id} name={people[0].name} quiet />
     <span className="task-check-chip__name">{firstName(people[0].name)}</span>
     {people.length > 1 && <span className="task-check-chip__more">+{people.length - 1}</span>}
   </>;

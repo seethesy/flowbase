@@ -34,7 +34,7 @@ import { findVisibleLead, setLeadArchived } from "../leads/leads";
 import { orderListDeleteBlocked, orderListDeleteName, setOrderListArchived } from "../inventory/order-lists";
 import { getRecipe, recipeDeleteBlocked, setRecipeArchived } from "../kitchen/recipes";
 import { findSop, setSopArchived } from "../tasks/sops";
-import { setStaffArchived, staffDeleteBlocked, staffDeleteName } from "../staff/staff";
+import { setStaffArchived, staffDeleteBlocked, staffDeleteName, staffPurgeBlocked } from "../staff/staff";
 import { getVendor, setVendorArchived } from "../inventory/vendors";
 import { getVenue, setVenueArchived } from "../sales/venues";
 
@@ -50,6 +50,8 @@ type Entity = {
   name: (db: Db, actor: Actor, id: string) => Promise<string>;
   // Why the record can't be deleted, or null.
   blocked?: (db: DbLike, actor: Actor, id: string) => Promise<string | null>;
+  // Why this person can't delete it permanently, or null.
+  purgeBlocked?: (db: DbLike, actor: Actor, id: string) => Promise<string | null>;
   archive: (db: Db, actor: Actor, id: string, archived: boolean) => Promise<unknown>;
   // Restores the record in place of the live one that holds its place.
   swap?: (db: Db, actor: Actor, id: string) => Promise<unknown>;
@@ -148,6 +150,7 @@ const entities: Record<DeletableEntity, Entity> = {
     name: staffDeleteName,
     blocked: staffDeleteBlocked,
     archive: setStaffArchived,
+    purgeBlocked: staffPurgeBlocked,
     table: "users",
     audit: "user",
   },
@@ -313,6 +316,8 @@ async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenD
       const [root] = (await tx.execute(sql`select archived_at from ${sql.identifier(table)} where id = ${row.entityId}`)) as unknown as
         { archived_at: Date | null }[];
       if (root && !root.archived_at) throw new PurgeBlocked("isn't deleted");
+      const refused = root && await entity.purgeBlocked?.(tx, actor, row.entityId);
+      if (refused) throw new PurgeBlocked(refused);
       const found = root ? await purgeRows(tx, table, row.entityId) : [];
       if (found.length && !env.FILES) throw storageUnavailable();
       await tx.update(deletions)

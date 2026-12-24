@@ -27,6 +27,20 @@ export async function expectEditing(page: Page, pageKey: string) {
     .toHaveText(["Cancel", "Save changes"]);
 }
 
+// A person's profile has no page-wide Edit: each card the viewer may change has
+// its own pencil ("Edit contact"), which turns that card alone into a form with
+// Cancel and Save.
+export const profileCards = { contact: "staff-facts", work: "staff-positions", proposals: "staff-proposal" };
+export const cardPencil = (page: Page, id: string) => block(page, id).getByRole("button", { name: /^Edit / });
+export async function editCard(page: Page, id: string) {
+  await cardPencil(page, id).click();
+  await expect(block(page, id).getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+}
+export async function saveCard(page: Page, id: string, name = "Save") {
+  await block(page, id).getByRole("button", { name, exact: true }).click();
+  await expect(cardPencil(page, id)).toBeVisible();
+}
+
 // No card shows its own Edit, Save or Cancel.
 export async function expectNoCardEdit(page: Page, blocks: string[]) {
   for (const id of blocks)

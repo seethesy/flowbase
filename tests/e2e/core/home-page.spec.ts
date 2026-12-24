@@ -62,7 +62,7 @@ test("a link into the app asks a signed-out person to sign in, then opens its pa
   await expect(page.locator("#home")).toBeHidden();
   await signInHere(page, signedInUser.id);
   await expect(page.getByRole("heading", { name: signedInUser.name })).toBeVisible();
-  await expect(page).toHaveURL(/#\/profile$/);
+  await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
 });
 
 for (const theme of ["light", "dark"])

@@ -147,7 +147,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("vendors.detail", "record", ["at-a-glance", "ordering-instructions", "vendor-marketing"]),
   ...parts("inventory.detail", "record", ["at-a-glance"]),
   ...parts("recipes.detail", "record", ["at-a-glance"]),
-  ...parts("staff.detail", "record", ["at-a-glance"]),
   ...parts("tasks.detail", "record", ["at-a-glance"]),
   ...parts("inventory.order-detail", "record", ["at-a-glance", "approval"]),
   ...parts("inventory.order-detail", "history", ["history"]),
@@ -232,7 +231,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("notes.list", "notes", ["tab-notes"]),
   // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "photos", ["gallery"]),
-  ...parts("notifications.settings", "form", ["preferences"]),
+  ...parts("notifications.settings", "controls", ["preferences"]),
   // Help & resources and Page not found.
   ...parts("help.page", "no-source", ["how-to", "contact", "whats-new", "tracking"]),
   // Every released version, from the changelog file.
@@ -255,7 +254,9 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("proposals.editor", "form", ["document"]),
   // Company settings › Templates, the template list and the builder.
   // And the email templates.
-  ...parts("settings.templates", "form", ["templates", "builder", "my-proposal-templates", "my-template-builder", "email-templates"]),
+  ...parts("settings.templates", "form", ["templates", "builder", "email-templates"]),
+  ...parts("settings.my-templates", "form", ["my-proposal-templates", "my-email-templates"]),
+  ...parts("settings.my-template", "form", ["my-template-builder"]),
   // One document's page: its file and its earlier versions.
   ...parts("documents.detail", "files", ["preview"]),
   ...parts("documents.detail", "history", ["history"]),
@@ -282,12 +283,12 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.tracker", "controls", ["filters"]),
   ...parts("sales.tracker", "report", ["table"]),
   ...parts("settings.collector", "form", ["monitoring", "sites"]),
-  // Company settings › Connections' System status (with failed receipts) and SMS outbox.
+  // Developer › Connections' System status (with failed receipts) and SMS outbox.
   ...parts("settings.operations", "history", ["receipts"]),
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
-  ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "calendar-feed", "appearance", "sounds", "animations", "keyboard-shortcuts"]),
+  ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
@@ -303,24 +304,22 @@ export const partBlocks: Record<string, PartKind> = {
   // Company settings › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
-  // Company settings › App analytics: the range and role filters, the collection switch and the report.
+  // Developer › App analytics: the range and role filters, the collection switch and the report.
   ...parts("settings.analytics", "controls", ["filters", "collection"]),
   ...parts("settings.analytics", "report", ["headline", "journey"]),
   ...parts("sops.detail", "files", ["attachments"]),
   ...parts("sops.detail", "history", ["edit-history"]),
   ...parts("sops.detail", "notes", ["procedure"]),
   ...parts("sops.detail", "record", ["at-a-glance"]),
-  ...parts("staff.detail", "record", ["staff-details"]),
   ...parts("staff.detail", "notes", ["staff-notes"]),
-  ...parts("staff.detail", "no-source", ["staff-positions"]),
-  // The proposal title and bio card, edited in Edit mode or sent for approval.
+  // Work: positions, skills, drives and has a car, edited with the card's own Edit.
+  ...parts("staff.detail", "form", ["staff-positions"]),
+  // The proposal title and bio card, edited with its own Edit or sent for approval.
   ...parts("staff.detail", "form", ["staff-proposal"]),
   // The tasks the person finished, from the task records.
   ...parts("staff.detail", "report", ["completed-tasks"]),
   // The person's usual week and Unavailable entries.
   ...parts("staff.detail", "form", ["staff-availability"]),
-  // The person's skills, edited with the card's own Edit.
-  ...parts("staff.detail", "form", ["staff-skills"]),
   ...parts("tasks.detail", "record", ["assignments", "details"]),
   ...parts("tasks.detail", "files", ["attachments"]),
   ...parts("tasks.detail", "notes", ["comments", "notes"]),

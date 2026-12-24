@@ -104,7 +104,7 @@ it("saves over a stored layout without tables or field boxes, and logs what was 
   const stored = {
     version: 8,
     grid: { rows: [line(40), line(300), line(120)] },
-    blocks: [block("email-settings", 1), { ...block("sounds", 2), deleted }],
+    blocks: [block("email-settings", 1), { ...block("general", 2), deleted }],
   } as unknown as LayoutDoc;
   await db.insert(schema.uiLayout).values({ pageKey: "settings.notifications", layout: stored });
   const read = (await getLayout(db, "settings.notifications"))!.layout;
@@ -114,12 +114,12 @@ it("saves over a stored layout without tables or field boxes, and logs what was 
   const edited: LayoutDoc = {
     ...read,
     grid: { rows: read.grid.rows.slice(1) },
-    blocks: [{ ...block("email-settings", 0), deleted }, block("sounds", 1)],
+    blocks: [{ ...block("email-settings", 0), deleted }, block("general", 1)],
   };
   await saveLayout(db, admin, "settings.notifications", edited);
   expect((await getLayout(db, "settings.notifications"))?.layout).toEqual(edited);
   const [audit] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "ui_layout"));
-  expect(audit.changes.lifecycle.after).toEqual([{ key: "block/email-settings", action: "delete" }, { key: "block/sounds", action: "restore" }]);
+  expect(audit.changes.lifecycle.after).toEqual([{ key: "block/email-settings", action: "delete" }, { key: "block/general", action: "restore" }]);
 });
 
 it("a stored layout no version can be read from counts as none, and the next save replaces it", async () => {

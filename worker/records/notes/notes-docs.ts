@@ -20,6 +20,7 @@ import {
   mayChangeNoteAccess,
 } from "../../../shared/notes";
 import type { VersionContent, VersionEntry, VersionRestore } from "../../../shared/version-history";
+import { seesContacts } from "../../../shared/visibility";
 import { auditVersionRows, pageVersions, readAuditVersion } from "../../audit/versions";
 import type { Db, DbLike } from "../../db/client";
 import { notesDocs, uiLayout, users } from "../../db/schema";
@@ -29,6 +30,7 @@ import type { Page } from "../core/paging";
 import { findVisibleEvent } from "../events/events";
 import { findVisibleLead } from "../leads/leads";
 import { findVisibleProposal } from "../sales/proposals";
+import { findListedStaff } from "../staff/staff";
 import { recordNoteChange, type NoteRow } from "./note-store";
 import { personalVersionRows, readPersonalVersion } from "./personal-versions";
 
@@ -41,18 +43,26 @@ import { personalVersionRows, readPersonalVersion } from "./personal-versions";
 //   change it (403 otherwise), Admin always.
 // - A Company note on an event, a lead or a proposal: whoever may open the record (404
 //   otherwise). Whoever may edit the record may change it.
+// - A Company note about a person, on their profile: whoever reads Contact
+//   details (404 otherwise, for the person themselves too). Whoever manages
+//   users may change it.
 //
 // Nothing here changes a note's space or place.
 
 // A record's own rules, which its Company notes follow.
 const records: Record<NoteRecordKind, {
-  name: string; read: Action; write: Action; column: "eventId" | "leadId" | "proposalId";
+  name: string; read: Action; write: Action; column: "eventId" | "leadId" | "proposalId" | "staffId";
+  // Who reads its Company notes, when not everyone who opens it does.
+  readCompany?: (actor: Actor) => boolean;
   find: (db: DbLike, actor: Actor, id: string) => Promise<unknown>;
 }> = {
   event: { name: "Event", read: "events.read", write: "events.write", column: "eventId", find: findVisibleEvent },
   lead: { name: "Lead", read: "leads.read", write: "leads.update", column: "leadId", find: findVisibleLead },
   proposal: { name: "Proposal", read: "proposals.read", write: "proposals.write", column: "proposalId", find: findVisibleProposal },
+  staff: { name: "Staff member", read: "staff.read", write: "users.manage", column: "staffId", readCompany: seesContacts, find: (db, _actor, id) => findListedStaff(db, id) },
 };
+const readsCompany = (actor: Actor, kind: NoteRecordKind) => records[kind].readCompany?.(actor) ?? true;
+const writesCompany = (actor: Actor, kind: NoteRecordKind) => readsCompany(actor, kind) && can(actor, records[kind].write);
 async function openRecord(db: DbLike, actor: Actor, kind: NoteRecordKind, id: string) {
   if (!can(actor, records[kind].read)) throw notFound(records[kind].name);
   await records[kind].find(db, actor, id);
@@ -67,13 +77,14 @@ const placeOf = (row: ListedNote): NoteDocSummary["place"] =>
   row.eventId ? { kind: "event", key: row.eventId }
     : row.leadId ? { kind: "lead", key: row.leadId }
       : row.proposalId ? { kind: "proposal", key: row.proposalId }
-        : { kind: "page", key: row.page };
+        : row.staffId ? { kind: "staff", key: row.staffId }
+          : { kind: "page", key: row.page };
 
 // Whether the actor may change a note they may read.
 function mayChange(actor: Actor, row: ListedNote): boolean {
   if (row.space === "personal") return true;
   const { kind } = placeOf(row);
-  return kind === "page" ? mayEditNote(actor, row.editRoles) : can(actor, records[kind].write);
+  return kind === "page" ? mayEditNote(actor, row.editRoles) : writesCompany(actor, kind);
 }
 
 async function requireReadable(db: DbLike, actor: Actor, row: ListedNote | undefined) {
@@ -84,6 +95,7 @@ async function requireReadable(db: DbLike, actor: Actor, row: ListedNote | undef
   }
   const { kind, key } = placeOf(row);
   if (kind === "page") return;
+  if (!readsCompany(actor, kind)) throw notFound("Note");
   try {
     await openRecord(db, actor, kind, key!);
   } catch (error) {
@@ -130,8 +142,8 @@ async function toDoc(db: DbLike, actor: Actor, row: NoteRow): Promise<NoteDoc> {
   return { ...summary(actor, row, await namesOf(db, [row])), content: row.content };
 }
 
-// A place's notes, each space on its own: the Company notes everyone who sees
-// the place reads, and the reader's own. A record's newest change comes first;
+// A place's notes, each space on its own: the Company notes of whoever may read
+// them there, and the reader's own. A record's newest change comes first;
 // the pages' Company notes, which every Notes tab lists alike, are by title,
 // the pinned one first.
 export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace): Promise<PlaceNotes> {
@@ -140,8 +152,9 @@ export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace)
   const newest = [desc(notesDocs.updatedAt), desc(notesDocs.id)];
   const list = (where: ReturnType<typeof and>, order: typeof newest) =>
     db.select(listedColumns).from(notesDocs).where(and(isNull(notesDocs.archivedAt), where)).orderBy(...order).limit(500);
-  const company = await list(
-    and(eq(notesDocs.space, "company"), at ?? and(isNull(notesDocs.eventId), isNull(notesDocs.leadId), isNull(notesDocs.proposalId))),
+  const mayRead = place.kind === "page" || readsCompany(actor, place.kind);
+  const company = !mayRead ? [] : await list(
+    and(eq(notesDocs.space, "company"), at ?? and(...Object.values(records).map(({ column }) => isNull(notesDocs[column])))),
     at ? newest : [desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)],
   );
   const personal = await list(
@@ -151,7 +164,8 @@ export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace)
   const names = await namesOf(db, [...company, ...personal]);
   const listed = (rows: ListedNote[]) => ({ count: rows.length, notes: rows.map((row) => summary(actor, row, names)) });
   return {
-    canAdd: place.kind === "page" || can(actor, records[place.kind].write),
+    canAdd: place.kind === "page" || writesCompany(actor, place.kind),
+    readsCompany: mayRead,
     company: listed(company),
     personal: listed(personal),
   };
@@ -175,7 +189,7 @@ export async function createNote(db: Db, actor: Actor, { title, space, place }: 
   const row = await db.transaction(async (tx) => {
     if (place.kind !== "page") {
       await openRecord(tx, actor, place.kind, place.key);
-      if (space === "company" && !can(actor, records[place.kind].write)) throw forbidden();
+      if (space === "company" && !writesCompany(actor, place.kind)) throw forbidden();
     }
     const [created] = await tx.insert(notesDocs)
       .values({

@@ -89,9 +89,8 @@ it("builds the email with a hash-route link into the app and escaped HTML", () =
   );
   expect(email.subject).toBe("Task <b>due</b>");
   expect(email.text).toContain("Open in Harbor & Co: https://flowbase.example/#/tasks/t-1");
-  expect(email.text).toContain("turn off emails");
+  expect(email.text).toContain("You can turn off emails for this kind of notification in Settings in Harbor & Co.");
   expect(email.html).toContain("Task &lt;b&gt;due&lt;/b&gt;");
-  expect(email.text).toContain("on your profile in Harbor & Co.");
   expect(email.html).toContain(">Open in Harbor &amp; Co</a>");
   expect(`${email.text}${email.html}`).not.toMatch(/\bFlowbase\b/);
   expect(email.html).toContain("Bring &quot;extra&quot; ice &amp; lemons");
@@ -100,6 +99,14 @@ it("builds the email with a hash-route link into the app and escaped HTML", () =
   expect(notificationEmail({ title: "T", body: "", link: null }, undefined, "Harbor CRM").text).not.toContain(
     "Open in",
   );
+});
+
+it("doesn't offer to turn off an email that is always sent", () => {
+  const email = notificationEmail({ title: "Account email changed", body: "", link: null }, undefined, "Harbor CRM", { optional: false });
+  for (const body of [email.text, email.html]) {
+    expect(body).toContain("This email is always sent, to protect your account.");
+    expect(body).not.toContain("turn off");
+  }
 });
 
 it("accepts only in-app paths as notification links", () => {

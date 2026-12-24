@@ -20,7 +20,7 @@ const manager = "c1530000-0000-4000-8000-000000000002";
 const eventId = "e1530000-0000-4000-8000-000000000001";
 const taskId = "a1530000-0000-4000-8000-000000000001";
 const now = new Date("2026-11-12T16:00:00.000Z");
-const clear = sql`truncate table marketing_orders, readiness_questions, readiness_responses, sms_outbox, notifications, notification_preferences, task_assignees, task_managers, tasks, event_staff_slots, event_shifts, truck_assignments, pull_list_lines, pull_lists, kitchen_menu_lines, kitchen_menus, reservation_conflicts, consumable_allocations, beos, payment_schedule_items, payments, event_salespeople, events, clients, jobs, users cascade`;
+const clear = sql`truncate table settings, marketing_orders, readiness_questions, readiness_responses, sms_outbox, notifications, notification_preferences, task_assignees, task_managers, tasks, event_staff_slots, event_shifts, truck_assignments, pull_list_lines, pull_lists, kitchen_menu_lines, kitchen_menus, reservation_conflicts, consumable_allocations, beos, payment_schedule_items, payments, event_salespeople, events, clients, jobs, users cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
@@ -36,33 +36,51 @@ beforeEach(async () => {
   await db.insert(s.tasks).values({ id: taskId, eventId, type: "production", title: "Build arch",
     status: "todo", dueAt: businessTimeToUtc("2026-11-10", "09:00") });
   await db.insert(s.taskAssignees).values({ taskId, userId: lead });
-  // SMS is opt-in per type.
+  // Text is ticked, email isn't.
   await db.insert(s.notificationPreferences).values([lead, manager].map((userId) =>
-    ({ userId, type: "production_urgent" as const, email: false, sms: true })));
+    ({ userId, type: "production_alert" as const, email: false, sms: true })));
 });
 afterAll(async () => { await db.execute(clear); await client.end(); });
 
-it("alerts the lead, escalates after the delay, deduplicates, and records urgent SMS", async () => {
+const drain = async () => {
+  const registry = createJobRegistry({ emailProvider: () => undefined });
+  for (let i = 0; i < 20; i++)
+    if (!(await runDueJobs(db, registry, { now: () => new Date(Date.now() + 60_000) })).claimed) return;
+};
+const noticesOf = async (title: string) =>
+  (await db.select().from(s.notifications).where(eq(s.notifications.title, title))).map(({ userId, type }) => ({ userId, type }));
+
+it("raises one Production Alert for an overdue task to the event's lead, escalates it once to the Sales Manager, and stops when it is done", async () => {
+  // The company texts production alerts.
+  await db.insert(s.settings).values({ key: "defaults", value: { urgentNotificationTypes: ["production_alert"], monthlySmsCap: 100 } });
   expect(await scanProductionAlerts(db, now)).toBeGreaterThanOrEqual(1);
   expect(await scanProductionAlerts(db, now)).toBe(0);
-  const registry = createJobRegistry({ emailProvider: () => undefined });
-  for (let i = 0; i < 20; i++) {
-    const result = await runDueJobs(db, registry, { now: () => new Date(Date.now() + 60_000) });
-    if (!result.claimed) break;
-  }
-  expect((await db.select().from(s.notifications).where(eq(s.notifications.type, "production_urgent"))).map((row) => row.userId)).toEqual([lead]);
+  await drain();
+  expect(await noticesOf("Build arch")).toEqual([{ userId: lead, type: "production_alert" }]);
   const afterDelay = new Date(now.getTime() + 25 * 60 * 60_000);
   expect(await scanProductionAlerts(db, afterDelay)).toBeGreaterThan(0);
-  for (let i = 0; i < 20; i++) {
-    const result = await runDueJobs(db, registry, { now: () => new Date(Date.now() + 60_000) });
-    if (!result.claimed) break;
-  }
-  const notifications = await db.select().from(s.notifications).where(eq(s.notifications.type, "production_urgent"));
-  expect(notifications.map((row) => row.userId).sort()).toEqual([lead, manager].sort());
-  const sms = await db.select().from(s.smsOutbox);
-  expect(sms.map((row) => row.userId).sort()).toEqual([lead, manager].sort());
+  await drain();
+  expect(await noticesOf("Build arch")).toHaveLength(1);
+  expect(await noticesOf("Escalated: Build arch")).toEqual([{ userId: manager, type: "production_alert" }]);
+  // By the channels each may choose: the manager's texts; the lead's staff role
+  // isn't offered this one, so theirs stays in the app. Nobody ticked email.
+  const texts = await db.select().from(s.smsOutbox);
+  expect(texts.filter((row) => row.body.startsWith("Escalated: Build arch")).map((row) => row.userId)).toEqual([manager]);
+  expect(texts.some((row) => row.userId === lead)).toBe(false);
+  expect(await db.select().from(s.jobs).where(eq(s.jobs.type, "notification.email"))).toEqual([]);
   await db.update(s.tasks).set({ status: "done" }).where(eq(s.tasks.id, taskId));
   expect(await scanProductionAlerts(db, afterDelay)).toBe(0);
+});
+
+it("forces no text: an overdue task and an unpaid balance reach only the app when production alerts aren't texted", async () => {
+  await db.insert(s.paymentScheduleItems).values({ eventId, kind: "deposit", label: "Balance", amountCents: 50_000, dueDate: "2026-11-01" });
+  await scanProductionAlerts(db, now);
+  await scanProductionAlerts(db, now);
+  await drain();
+  expect(await noticesOf("Build arch")).toEqual([{ userId: lead, type: "production_alert" }]);
+  expect(await noticesOf("Unpaid balance: Autumn event")).toEqual([{ userId: lead, type: "production_alert" }]);
+  expect(await db.select().from(s.smsOutbox)).toEqual([]);
+  expect(await db.select().from(s.jobs).where(eq(s.jobs.type, "notification.email"))).toEqual([]);
 });
 
 it("opens the event's production list on Production from the daily notice, or Operations for an assistant and once the event is past", async () => {
@@ -101,13 +119,12 @@ it("keeps alerting about a Finished event the day after it, until it is closed o
   expect(await scanProductionAlerts(db, dayAfter)).toBe(0);
 });
 
-it("reminds each assigned person to open the BEO offline once the day before", async () => {
-  const dayBefore = new Date("2026-11-13T16:00:00.000Z");
-  await scanProductionAlerts(db, dayBefore);
-  await scanProductionAlerts(db, dayBefore);
-  const jobs = await db.select().from(s.jobs).where(eq(s.jobs.type, "event:event.offline_reminder"));
-  expect(jobs).toHaveLength(1);
-  expect(jobs[0].idempotencyKey).toContain(`${eventId}:2026-11-14:${lead}`);
+it("reminds nobody to open the BEO offline the day before", async () => {
+  await scanProductionAlerts(db, new Date("2026-11-13T16:00:00.000Z"));
+  const jobs = await db.select().from(s.jobs);
+  expect(jobs.length).toBeGreaterThan(0);
+  expect(new Set(jobs.map((job) => job.type))).toEqual(new Set(["event:production.alert_raised"]));
+  expect(JSON.stringify(jobs.map((job) => job.payload))).not.toMatch(/offline|in Flowbase today/i);
 });
 
 it("raises BEO missing for an event close to its date that has none, and nothing about a BEO it has", async () => {

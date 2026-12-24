@@ -11,7 +11,9 @@ import {
   updateStaffMember,
 } from "../../../worker/records/staff/staff";
 import { changeUser, inviteUser, resolveUser } from "../../../worker/records/settings/users";
+import { createNote, saveNote } from "../../../worker/records/notes/notes-docs";
 import type { Actor } from "../../../shared/access";
+import { noteFromText } from "../../../shared/notes";
 
 if (!process.env.DATABASE_URL)
   throw new Error("DATABASE_URL must point to disposable CI Postgres.");
@@ -43,6 +45,7 @@ let partTime: Actor;
 let fullTime: Actor;
 const cleanUp = async () => {
   await db.delete(schema.auditLog).where(eq(schema.auditLog.entityType, "user"));
+  await db.delete(schema.notesDocs);
   await db.delete(schema.users);
 };
 beforeAll(async () => {
@@ -59,8 +62,9 @@ afterAll(async () => {
   await connection.end();
 });
 
-it("lists staff for everyone, showing phone numbers to FT+ and to the person only", async () => {
-  await updateStaffMember(db, admin, fullTime.userId, { notes: "Drives the box truck" });
+it("lists staff for everyone, showing phone numbers to FT+ and to the person only, and notes as their Company notes say", async () => {
+  await createNote(db, admin, { title: "Trucks", space: "company", place: { kind: "staff", key: fullTime.userId } })
+    .then((note) => saveNote(db, admin, note.id, { content: noteFromText("Drives the box truck"), updatedAt: note.updatedAt }));
   const pending = await inviteUser(db, system, {
     email: "new@gmail.com",
     role: "part_time_staff",
@@ -110,10 +114,16 @@ it("lets a user change only their own phone number and SMS consent", async () =>
   expect(
     await updateStaffMember(db, partTime, partTime.userId, { smsConsent: false }),
   ).toMatchObject({ smsConsent: false, smsConsentAt: null });
-  for (const input of [{ positions: ["Server"] }, { name: "New name" }, { role: "admin" as const }])
+  // Every field an Admin changes is refused on their own profile, and stays as it was.
+  const before = await getStaffMember(db, admin, partTime.userId);
+  for (const input of [{ positions: ["Server"] }, { name: "New name" }, { role: "admin" as const }, { address: "12 Example Lane" },
+    { drives: true }, { hasCar: true }, { status: "deactivated" as const }, { proposalTitle: "Captain" }, { proposalBio: "Bio" },
+    { mobile: "2025550199", positions: ["Server"] }])
     await expect(
       updateStaffMember(db, partTime, partTime.userId, input),
+      JSON.stringify(input),
     ).rejects.toMatchObject({ status: 403 });
+  expect(await getStaffMember(db, admin, partTime.userId)).toEqual(before);
   await expect(
     updateStaffMember(db, partTime, fullTime.userId, { mobile: "2025550111" }),
   ).rejects.toMatchObject({ status: 403 });
@@ -129,13 +139,11 @@ it("lets Admin edit everything, with positions from the configurable list, and a
     name: "Sam Server",
     role: "kitchen_staff",
     positions: ["Server", "Bartender"],
-    notes: "Prefers weekends",
   });
   expect(saved).toMatchObject({
     name: "Sam Server",
     role: "kitchen_staff",
     positions: ["Server", "Bartender"],
-    notes: "Prefers weekends",
   });
   // The sign-in actor picks up the new role on the next request.
   const [row] = await db
@@ -145,7 +153,7 @@ it("lets Admin edit everything, with positions from the configurable list, and a
   expect(row.role).toBe("kitchen_staff");
   await expect(
     updateStaffMember(db, admin, partTime.userId, { positions: ["Juggler"] }),
-  ).rejects.toMatchObject({ status: 400, code: "INVALID_VALUE" });
+  ).rejects.toMatchObject({ status: 400, code: "INVALID_VALUE", extra: { field: "positions" } });
   // A position archived after it was given stays on the profile.
   const [bartender] = await db
     .select()
@@ -215,7 +223,6 @@ it("keeps address, staff ID, drives and has a car for staff without accounts, hi
   const noAccount = await createStaffMember(db, admin, { name: "Robin Runner", mobile: "2025550177" });
   const saved = await updateStaffMember(db, admin, noAccount.id, {
     address: "12 Example Lane\nSpringfield",
-    notes: "Prefers weekend shifts",
     drives: true,
     hasCar: false,
   });
@@ -223,7 +230,7 @@ it("keeps address, staff ID, drives and has a car for staff without accounts, hi
     address: "12 Example Lane\nSpringfield",
     // Staff ID: the phone number's last 4 digits.
     employeeId: "0177",
-    notes: "Prefers weekend shifts",
+    notes: "",
     drives: true,
     hasCar: false,
   });

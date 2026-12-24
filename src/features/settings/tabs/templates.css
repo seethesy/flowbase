@@ -3,10 +3,9 @@
 .template-list h2 { margin: 0; font-size: 1rem; }
 .template-list h3 { margin: 6px 0 2px; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .template-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-/* The title with New template (or Make my copy) at its top right. */
+/* The title with New template at its top right. */
 .template-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .template-list-add { flex: none; margin-left: auto; }
-.template-list-hint { font-size: 0.8125rem; }
 /* One compact line per template: the name, then Default (with its star) and
    Live vN or Draft. A long name is cut short; the row's title has it whole. */
 .template-list-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; font-size: 0.8125rem; }

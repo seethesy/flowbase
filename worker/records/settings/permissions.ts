@@ -2,6 +2,8 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import {
   allRoleKeys,
   builtinRoleInfos,
+  builtinRoleLabels,
+  isAdminRole,
   isBuiltinRole,
   roles,
   setRoles,
@@ -17,6 +19,7 @@ import {
   type Matrix,
 } from "../../../shared/role-permissions";
 import { writeAudit } from "../../audit/log";
+import { assertMayGiveRole } from "./engineer-role";
 import type { Db, DbLike } from "../../db/client";
 import { rolePermissions, roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
@@ -202,11 +205,17 @@ async function lockedRole(tx: DbLike, key: string) {
   return row;
 }
 
+// Admin's and Software Engineer's behavior is theirs alone: no other role is
+// based on them, and neither can be removed.
+function assertNotAdminRole(key: string, message: (label: string) => string) {
+  if (isAdminRole(key) && isBuiltinRole(key)) throw new ApiError(400, "INVALID_ROLE", message(builtinRoleLabels[key]));
+}
+
 // Adds a role based on a built-in one. Its permission cells start as a
 // copy of the based-on role's current ones, and its sidebar setting as a
-// copy of that role's. Admin can't be a base: Admin's behavior is Admin's alone.
+// copy of that role's.
 export async function createRole(db: Db, actor: Actor, input: RoleInput): Promise<RoleInfo> {
-  if (input.basedOn === "admin") throw new ApiError(400, "INVALID_ROLE", "A new role can't be based on Admin.");
+  assertNotAdminRole(input.basedOn, (label) => `A new role can't be based on ${label}.`);
   const created = await changePolicy(db, async (tx) => {
     const [existing] = await tx.select({ id: roleRecords.id }).from(roleRecords).where(eq(roleRecords.key, input.key));
     if (existing || isBuiltinRole(input.key))
@@ -243,13 +252,15 @@ export async function createRole(db: Db, actor: Actor, input: RoleInput): Promis
 }
 
 // Renames, rebases or reorders a role. A built-in role can be renamed but
-// keeps its own behavior; Admin keeps Admin behavior.
+// keeps its own behavior; Admin and Software Engineer keep their names too.
 export async function updateRole(db: Db, actor: Actor, key: string, patch: RolePatch): Promise<RoleInfo> {
   const updated = await changePolicy(db, async (tx) => {
     const row = await lockedRole(tx, key);
+    if (patch.label !== undefined && patch.label.trim().toLowerCase() !== row.label.toLowerCase())
+      assertNotAdminRole(key, (label) => `${label} can't be renamed.`);
     if (patch.basedOn !== undefined && patch.basedOn !== row.basedOn) {
       if (row.builtIn) throw new ApiError(400, "INVALID_ROLE", "A built-in role's behavior can't be changed.");
-      if (patch.basedOn === "admin") throw new ApiError(400, "INVALID_ROLE", "A role can't be based on Admin.");
+      assertNotAdminRole(patch.basedOn, (label) => `A role can't be based on ${label}.`);
     }
     const before = toRoleInfo(row);
     const [saved] = await tx
@@ -270,13 +281,13 @@ export async function updateRole(db: Db, actor: Actor, key: string, patch: RoleP
 }
 
 // Archives or restores a role. Built-in roles can be removed too,
-// except Admin; a removed built-in role keeps its
+// except Admin and Software Engineer; a removed built-in role keeps its
 // behavior for any custom role based on it. A role users still hold can't be
 // archived until they are reassigned.
 export async function setRoleArchived(db: Db, actor: Actor, key: string, archived: boolean): Promise<RoleInfo> {
   const result = await changePolicy(db, async (tx) => {
     const row = await lockedRole(tx, key);
-    if (row.key === "admin") throw new ApiError(400, "INVALID_ROLE", "Admin can't be removed.");
+    assertNotAdminRole(row.key, (label) => `${label} can't be removed.`);
     if (archived) {
       const [{ count }] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -312,7 +323,8 @@ export async function setRoleArchived(db: Db, actor: Actor, key: string, archive
 // One transaction moves every holder, including staff without accounts, and
 // archives the source only after the updates succeed.
 export async function reassignAndArchiveRole(db: Db, actor: Actor, key: string, targetRole: string): Promise<RoleInfo> {
-  if (key === "admin" || key === targetRole) throw new ApiError(400, "INVALID_ROLE", "Choose a different role.");
+  if (isAdminRole(key) || key === targetRole) throw new ApiError(400, "INVALID_ROLE", "Choose a different role.");
+  assertMayGiveRole(actor, targetRole);
   const result = await changePolicy(db, async (tx) => {
     const source = await lockedRole(tx, key);
     if (source.archivedAt) throw new ApiError(409, "ROLE_ARCHIVED", "This role is already removed.");

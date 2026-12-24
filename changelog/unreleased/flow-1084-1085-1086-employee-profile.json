@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "An employee's page starts with their picture, name and role, with Contact and Work under it. Each card has its own pencil, so you edit one part at a time.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-1084"] },
+  { "kind": "Improved", "text": "Change your own phone number right on your profile. Details only an Admin can change say so.", "area": "Settings", "link": "/settings?tab=profile", "keys": ["FLOW-1084"] },
+  { "kind": "New", "text": "Add a profile picture on your Profile tab. Everyone sees it beside your name, in messages and the staff directory for example, until you remove it.", "area": "Settings", "link": "/settings?tab=profile", "keys": ["FLOW-1085"] },
+  { "kind": "New", "text": "Prefer initials? Turn off Show Profile Pictures in Settings. It changes only what you see, on every device you sign in on.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1085"] },
+  { "kind": "Improved", "text": "Notes on an employee's page are the same Notes card as on events: My notes, which only you see, and Company notes. The staff notes already written are there as a company note.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-1086"] }
+]

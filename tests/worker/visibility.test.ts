@@ -13,7 +13,7 @@ const userId = "39000000-0000-4000-8000-000000000001";
 for (const role of roles)
   for (const employmentType of employmentTypes) {
     const who: Actor = { userId, role, employmentType };
-    const privileged = ["admin", "technical", "sales_manager"].includes(role);
+    const privileged = ["admin", "software_engineer", "technical", "sales_manager"].includes(role);
     // Role decides, not employment type.
     const ft = role !== "part_time_staff";
     const cost = ft; // Every role but Part-time Staff, kitchen included.

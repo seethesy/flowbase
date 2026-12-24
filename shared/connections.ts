@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Company settings › Connections: which outside services are set up, from
+// Developer › Connections: which outside services are set up, from
 // the Worker secrets each one needs. Only secret names leave the Worker, never
 // their values. Setup stays in Cloudflare (Worker secrets) and the ops
 // repository's GitHub secrets: there is no connect or disconnect here.

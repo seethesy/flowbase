@@ -40,11 +40,12 @@
 .skill-chip-with-note { display: inline-flex; flex-direction: column; gap: 1px; max-width: 100%; }
 .skill-note { color: var(--muted); font-size: 11px; padding-left: 9px; }
 
-/* The staff page's Skills card: one row per category. */
+/* A profile's skills: one row per category. */
 .skill-groups { display: grid; gap: 8px; margin: 0; }
 .skill-group { display: grid; grid-template-columns: minmax(80px, 9rem) minmax(0, 1fr); gap: 8px; align-items: start; }
 .skill-group dt { color: var(--muted); font-size: 13px; padding-top: 2px; }
 .skill-group dd { margin: 0; }
+.skill-none { margin: 0; }
 .skill-find { width: 100%; margin-bottom: 8px; }
 .skill-notes { display: grid; gap: 6px; margin-top: 12px; }
 .skill-note-row { display: grid; grid-template-columns: minmax(80px, 9rem) minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13px; }
@@ -58,4 +59,3 @@
 .person-picker-skills .skill-chip { cursor: default; }
 .person-picker-skills .fb-select { min-width: 0; }
 .person-picker-bubble .skill-chip { padding: 0 6px; font-size: 10px; line-height: 14px; margin-left: 4px; }
-.glance-skill-names { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -23,7 +23,7 @@ if (!url)
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
-let actor: Actor = { userId: "6c1d2f3e-4b5a-4978-8a1b-2c3d4e5f6a7b", role: "admin" };
+let actor: Actor = { userId: "6c1d2f3e-4b5a-4978-8a1b-2c3d4e5f6a7b", role: "software_engineer" };
 const app = createApp({ withDb, resolveActor: async () => actor });
 const env = { ASSETS: { fetch }, INGEST_TOKEN_BACKUP: "backup-token", INGEST_TOKEN_LEADS: "lead-token" };
 const registry = registerIngestProcessing(new JobRegistry());
@@ -60,7 +60,7 @@ beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
 beforeEach(async () => {
-  actor = { userId: "6c1d2f3e-4b5a-4978-8a1b-2c3d4e5f6a7b", role: "admin" };
+  actor = { userId: "6c1d2f3e-4b5a-4978-8a1b-2c3d4e5f6a7b", role: "software_engineer" };
   await db.execute(sql`truncate table backup_runs, ingest_receipts, jobs`);
 });
 afterAll(async () => {
@@ -121,7 +121,7 @@ describe("backup-runs intake", () => {
 });
 
 describe("reading backup runs", () => {
-  it("lists runs newest first for an Admin, and refuses other roles", async () => {
+  it("lists runs newest first for a Software Engineer, and refuses other roles", async () => {
     await post(run());
     await post(run({ runId: "1c7a2d0f-3e4b-4d6c-8f9a-8b7c6d5e4f3a", finishedAt: "2026-12-09T07:20:00Z" }));
     await runDueJobs(db, registry);
@@ -131,7 +131,7 @@ describe("reading backup runs", () => {
       "1c7a2d0f-3e4b-4d6c-8f9a-8b7c6d5e4f3a",
       "0b6f1c9e-2d3a-4c5b-9e8f-7a6b5c4d3e2f",
     ]);
-    for (const role of ["technical", "sales_manager", "salesperson"] as const) {
+    for (const role of ["admin", "technical", "sales_manager", "salesperson"] as const) {
       actor = { userId: "6c1d2f3e-4b5a-4978-8a1b-2c3d4e5f6a7b", role };
       expect((await app.request("/api/admin/backup-runs", {}, env)).status).toBe(403);
     }

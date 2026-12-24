@@ -122,6 +122,10 @@ type BlockProps = {
   // False: the block never folds, so it has no fold arrow (a page's
   // only table, a row of buttons).
   fold?: false;
+  // The card starts with no title; the editor's Show header turns it on. Only
+  // on a grid with `columns`, which draws its cards in their blocks before
+  // anything is saved.
+  titleHidden?: boolean;
   // The block ends right after its content, whatever height its row was given
   // (a list that grows and shrinks with its filter).
   fit?: true;
@@ -270,6 +274,7 @@ export function PageGrid({
     name: element.props.name,
     w: element.props.w ?? GRID_COLUMNS,
     h: element.props.h ?? 8,
+    ...(element.props.titleHidden && { titleHidden: true }),
     fit: element.props.fit,
   }));
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));

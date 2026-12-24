@@ -187,6 +187,7 @@ it("lets managers and the kitchen lead manage inventory, and only Admin sections
     ),
   ).toEqual({
     admin: [true, true],
+    software_engineer: [true, true],
     technical: [true, false],
     sales_manager: [true, false],
     salesperson: [false, false],
@@ -212,6 +213,7 @@ it("lets the kitchen count ingredients and FT+ count bar stock and supplies", ()
     );
   expect(who({ kind: "consumable", subtype: "ingredient" })).toEqual({
     admin: [true, true],
+    software_engineer: [true, true],
     technical: [false, false],
     sales_manager: [false, false],
     salesperson: [false, false],
@@ -224,6 +226,7 @@ it("lets the kitchen count ingredients and FT+ count bar stock and supplies", ()
   for (const subtype of ["bar", "supply"])
     expect(who({ kind: "consumable", subtype })).toEqual({
       admin: [true, true],
+      software_engineer: [true, true],
       technical: [true, true],
       sales_manager: [true, true],
       salesperson: [true, true],
@@ -242,6 +245,7 @@ it("lets the kitchen count ingredients and FT+ count bar stock and supplies", ()
     ),
   ).toEqual({
     admin: true,
+    software_engineer: true,
     technical: true,
     sales_manager: true,
     salesperson: true,
@@ -269,6 +273,7 @@ it("lets Admin, sales, the kitchen and FT+ update rental stock", () => {
     );
   const rentalStock = {
     admin: [true, true],
+    software_engineer: [true, true],
     technical: [true, true],
     sales_manager: [true, true],
     salesperson: [true, true],
@@ -284,6 +289,7 @@ it("lets Admin, sales, the kitchen and FT+ update rental stock", () => {
   // Consumable movements stay with inventory managers.
   expect(who(canMoveItem, { kind: "consumable", subtype: "bar" })).toEqual({
     admin: [true, true],
+    software_engineer: [true, true],
     technical: [true, true],
     sales_manager: [true, true],
     salesperson: [false, false],

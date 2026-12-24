@@ -6,6 +6,7 @@ import {
   type FieldAvailability,
   type FieldRecordType,
 } from "../../../shared/field-availability";
+import { isAdminRole } from "../../../shared/access";
 import { fieldRegistry } from "../../../shared/fields";
 import { T } from "../../app/copy";
 import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
@@ -35,7 +36,7 @@ export function FieldsCard() {
   useEffect(() => {
     if (stored.data && draft === null) setDraft(stored.data);
   }, [stored.data, draft]);
-  if (actor?.role !== "admin")
+  if (!isAdminRole(actor?.role))
     return <p role="alert"><T id="settings-fields.page.no-access">Only an Admin can choose which fields are available.</T></p>;
   const toggle = (type: FieldRecordType, key: string, available: boolean) => {
     setSaved(false);
