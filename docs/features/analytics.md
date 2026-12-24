@@ -57,6 +57,12 @@ Each is a card of Analytics › Sales with a request of its own under `/api/anal
 - **Past records** that an import made at a later status have no arrival day of their own, so they are left out and counted as left out (`past_record`).
 - The two rates are Inquiry to Closed and Proposal Sent to Closed.
 
+**Booked Rate by First Reply Time** (`GET /reply-times`, also `source`) groups the leads *received* in the period by the working time from their arrival to their first response: Under 1 Hour, 1 to 4 Hours, 4 to 8 Hours, 1 to 2 Working Days (8 to 16 hours), Over 2 Working Days, and Not Answered.
+
+- **The rate** is the booked leads (Closed now) out of the *decided* ones, booked or lost. Open leads are counted beside it and are in no rate. A group with fewer than five decided leads (`MIN_DECIDED`) shows its counts and "too few to compare".
+- **Not Answered** is a lead still at Inquiry or lost from it. One that is past Inquiry with no first response on record (taken up again after it was lost) is left out and counted as left out (`no_reply_time`), as past records are.
+- **Its words describe what went together, never a cause.** The summary compares the leads answered within an hour with all the others; "How Is This Calculated" says the groups can differ in other ways.
+
 **Working hours** are Monday to Friday, 9 AM to 5 PM New York time (`WORKING_DAY`, `workingHours`): a lead received on a Friday at 4 PM and answered on Monday at 10 AM took two.
 
 ### Who sees what

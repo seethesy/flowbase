@@ -60,6 +60,15 @@ const compared: ReportData = {
   category: "Event type", unit: "count", totals: "sum", series: colorSeries([{ key: "won", name: "Booked" }, { key: "lost", name: "Lost" }]),
   rows: ([["Wedding", 18, 9], ["Corporate holiday party", 12, 14], ["Bar and bat mitzvah", 7, 3]] as const).map(([label, won, lost]) => ({ key: label, label, values: { won, lost } })),
 };
+// Bars with a line under each, one of them for a value that isn't known, and a table with columns of its own.
+const noted: ReportData = {
+  category: "First reply", unit: "percent", series: colorSeries([{ key: "rate", name: "Booked rate" }]),
+  columns: [{ key: "booked", name: "Booked", unit: "count" }, { key: "lost", name: "Lost", unit: "count" }, { key: "open", name: "Still open", unit: "count" }],
+  rows: ([["Under 1 hour", 60, 6, 4, 2], ["1 to 2 working days", 25, 2, 6, 0], ["Over 2 working days", null, 1, 2, 9]] as const).map(([label, rate, booked, lost, open]) => ({
+    key: label, label, values: { rate, booked, lost, open }, unknown: "Too few to compare",
+    note: rate === null ? `${booked + lost} decided, ${open} open: too few to compare` : `of ${booked + lost} decided, ${open} open`,
+  })),
+};
 const steps: ReportData = {
   category: "Step", unit: "count", series: colorSeries([{ key: "leads", name: "Leads" }]),
   rows: ([["Received", 120], ["Contacted", 110], ["Proposal sent", 64], ["Negotiating", 31], ["Booked", 24]] as const).map(([label, leads]) => ({ key: label, label, values: { leads } })),
@@ -97,6 +106,7 @@ function Gallery() {
       <Named name="stacked"><ReportCard {...shared} title="Revenue by event type" status={value(98295000)} data={mix} chart={{ form: "stacked" }} summary="Weddings are 40% of revenue." /></Named>
       <Named name="rows"><ReportCard {...shared} title="Average event value" basis="booking_date" status={value(990000)} data={byType} chart={{ form: "bar", rows: true }} summary="A wedding is worth the most, at $18,450." /></Named>
       <Named name="rows-grouped"><ReportCard {...shared} title="Booked and lost" basis="booking_date" status={value(63)} data={compared} chart={{ form: "bar", rows: true }} summary="37 leads were booked and 26 were lost." /></Named>
+      <Named name="rows-noted"><ReportCard {...shared} title="Booked rate" basis="received_date" status={value(21)} data={noted} chart={{ form: "bar", rows: true }} summary="60% of leads answered within an hour were booked." /></Named>
       <Named name="funnel"><ReportCard {...shared} title="From lead to booking" basis="booking_date" status={value(24)} data={steps} chart={{ form: "funnel" }} summary="24 of 120 leads were booked (20%)."
         more={{ set: 1, controls: <button type="button" className="btn btn-outline">Salesperson</button> }} /></Named>
       <Named name="funnel-detail"><ReportCard {...shared} title="Where leads stop" basis="received_date" status={value(24)} data={steps} summary="24 of 120 leads were booked (20%)."

@@ -58,7 +58,7 @@ export const answerStates = ["value", "zero", "no_records", "not_enough_data", "
 export type AnswerState = (typeof answerStates)[number];
 
 // Records in the period the figure leaves out, and why.
-export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record"] as const;
+export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record", "no_reply_time"] as const;
 export type LeftOutReason = (typeof leftOutReasons)[number];
 export const leftOutSchema = z.object({ reason: z.enum(leftOutReasons), count: z.number().int().positive() });
 export type LeftOut = z.infer<typeof leftOutSchema>;

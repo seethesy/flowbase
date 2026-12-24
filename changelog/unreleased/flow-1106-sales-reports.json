@@ -1,3 +1,4 @@
 [
-  { "kind": "New", "text": "Analytics › Sales shows From Inquiry to Booked: how many leads reached each stage, how many are still open or were lost there, and how long each stage took.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1106"] }
+  { "kind": "New", "text": "Analytics › Sales shows From Inquiry to Booked: how many leads reached each stage, how many are still open or were lost there, and how long each stage took.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1106"] },
+  { "kind": "New", "text": "Booked Rate by First Reply Time shows how many of the leads you answered within an hour, a day or longer were booked, counting working hours only.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1107"] }
 ]

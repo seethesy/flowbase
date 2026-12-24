@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { checkRange, leftOutSchema, reportAnswer, reportQuery } from "./analytics";
-import { journeySteps, type JourneyStep } from "./lead-journey";
+import { journeySteps, WORKING_DAY_HOURS, type JourneyStep } from "./lead-journey";
 
 // The reports of Analytics › Sales: what each one counts and how, from the leads
 // worker/records/analytics/sales-reports.ts loads. A lead is one record however
@@ -92,3 +92,52 @@ export const journeyReportSchema = z.object({
   stages: journeyStageSchema.array(),
 });
 export type JourneyReport = z.infer<typeof journeyReportSchema>;
+
+// ---- Booked Rate by First Reply Time --------------------------------------------
+
+// The working time from a lead arriving to its first response. A working day is
+// eight hours, so two are sixteen.
+export const replyGroups = ["under_1_hour", "1_to_4_hours", "4_to_8_hours", "1_to_2_days", "over_2_days", "not_answered"] as const;
+export type ReplyGroup = (typeof replyGroups)[number];
+export function replyGroupOf(hours: number | null): ReplyGroup {
+  if (hours === null) return "not_answered";
+  if (hours < 1) return "under_1_hour";
+  if (hours < 4) return "1_to_4_hours";
+  if (hours < WORKING_DAY_HOURS) return "4_to_8_hours";
+  return hours <= 2 * WORKING_DAY_HOURS ? "1_to_2_days" : "over_2_days";
+}
+
+// A lead is decided once it is booked or lost; the rest are open, and in no rate.
+export type Outcome = "booked" | "lost" | "open";
+export type Outcomes = Record<Outcome, number>;
+export const outcomesOf = (leads: readonly { outcome: Outcome }[]): Outcomes => {
+  const of = (outcome: Outcome) => leads.filter((lead) => lead.outcome === outcome).length;
+  return { booked: of("booked"), lost: of("lost"), open: of("open") };
+};
+// The share of the decided leads that were booked; null for too few to compare.
+export const MIN_DECIDED = 5;
+export const bookedRate = ({ booked, lost }: Outcomes): number | null => (booked + lost < MIN_DECIDED ? null : shareOf(booked, booked + lost));
+
+// Every group, whether or not a lead is in it.
+export const replyTimes = (leads: readonly { outcome: Outcome; replyHours: number | null }[]): ReplyTime[] =>
+  replyGroups.map((group) => ({ group, ...outcomesOf(leads.filter(({ replyHours }) => replyGroupOf(replyHours) === group)) }));
+export const addOutcomes = (groups: readonly Outcomes[]): Outcomes =>
+  groups.reduce<Outcomes>((all, group) => ({ booked: all.booked + group.booked, lost: all.lost + group.lost, open: all.open + group.open }), { booked: 0, lost: 0, open: 0 });
+// The booked rate of the leads answered within an hour, and of all the others.
+export const quickAndRest = (groups: readonly ReplyTime[]) => ({
+  quick: bookedRate(addOutcomes(groups.filter(({ group }) => group === "under_1_hour"))),
+  rest: bookedRate(addOutcomes(groups.filter(({ group }) => group !== "under_1_hour"))),
+});
+
+export const replyTimesQuerySchema = z.object({ ...reportQuery, sources }).superRefine(checkRange);
+export type ReplyTimesQuery = z.input<typeof replyTimesQuerySchema>;
+const replyTimeSchema = z.object({ group: z.enum(replyGroups), booked: count, lost: count, open: count });
+export type ReplyTime = z.infer<typeof replyTimeSchema>;
+export const replyTimesReportSchema = z.object({
+  ...reportAnswer,
+  leads: count,
+  leftOut: leftOutSchema.array(),
+  sources: z.string().array(),
+  groups: replyTimeSchema.array(),
+});
+export type ReplyTimesReport = z.infer<typeof replyTimesReportSchema>;

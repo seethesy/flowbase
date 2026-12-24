@@ -1,4 +1,4 @@
-import { journeyReportSchema, type JourneyQuery } from "../../shared/sales-reports";
+import { journeyReportSchema, replyTimesReportSchema, type JourneyQuery, type ReplyTimesQuery } from "../../shared/sales-reports";
 import { query, request } from "./core";
 
 // The reports of Analytics, each a request of its own.
@@ -8,4 +8,6 @@ const base = ({ from, to, types }: Asked) => ({ from, to, type: types });
 export const analyticsApi = {
   journey: ({ sources, salespeople, ...asked }: JourneyQuery) =>
     request(journeyReportSchema, `/api/analytics/journey${query({ ...base(asked), source: sources, salesperson: salespeople })}`),
+  replyTimes: ({ sources, ...asked }: ReplyTimesQuery) =>
+    request(replyTimesReportSchema, `/api/analytics/reply-times${query({ ...base(asked), source: sources })}`),
 };

@@ -125,7 +125,7 @@ const parts = (page: string, kind: PartKind, blocks: string[]) =>
 export const partBlocks: Record<string, PartKind> = {
   // Analytics: each tab's reports.
   ...parts("analytics.overview", "report", ["reports"]),
-  ...parts("analytics.sales", "report", ["journey"]),
+  ...parts("analytics.sales", "report", ["journey", "reply-times"]),
   ...parts("analytics.profitability", "report", ["reports"]),
   ...parts("analytics.clients-venues", "report", ["reports"]),
   ...parts("analytics.operations", "report", ["reports"]),

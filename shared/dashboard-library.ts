@@ -263,6 +263,7 @@ export const notOffered: readonly string[] = [
   "analytics.overview/reports",
   "analytics.profitability/reports",
   "analytics.sales/journey",
+  "analytics.sales/reply-times",
   "inventory.photos/filters",
   "kitchen.photos/filters",
   "reports.operations/dates",

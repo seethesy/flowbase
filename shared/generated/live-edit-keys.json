@@ -85,6 +85,54 @@
     "analytics.period.too-long": [],
     "analytics.profitability.coming": [],
     "analytics.profitability.title": [],
+    "analytics.reply-times.1-to-2-days": [],
+    "analytics.reply-times.1-to-4-hours": [],
+    "analytics.reply-times.4-to-8-hours": [],
+    "analytics.reply-times.booked": [],
+    "analytics.reply-times.calculation": [
+      "few"
+    ],
+    "analytics.reply-times.few": [
+      "decided",
+      "open"
+    ],
+    "analytics.reply-times.first-reply": [],
+    "analytics.reply-times.leads.one": [
+      "count"
+    ],
+    "analytics.reply-times.leads.other": [
+      "count"
+    ],
+    "analytics.reply-times.less": [
+      "quick",
+      "rest"
+    ],
+    "analytics.reply-times.lost": [],
+    "analytics.reply-times.more": [
+      "quick",
+      "rest"
+    ],
+    "analytics.reply-times.none": [],
+    "analytics.reply-times.none-to-compare": [],
+    "analytics.reply-times.not-answered": [],
+    "analytics.reply-times.of-decided": [
+      "decided",
+      "open"
+    ],
+    "analytics.reply-times.open": [],
+    "analytics.reply-times.over-2-days": [],
+    "analytics.reply-times.overall": [
+      "booked",
+      "decided",
+      "rate"
+    ],
+    "analytics.reply-times.rate": [],
+    "analytics.reply-times.same": [
+      "quick"
+    ],
+    "analytics.reply-times.title": [],
+    "analytics.reply-times.too-few": [],
+    "analytics.reply-times.under-1-hour": [],
     "analytics.sales.lead-source": [],
     "analytics.sales.own-leads": [],
     "analytics.sales.salesperson": [],
@@ -5419,6 +5467,12 @@
     "shared.report-state.no-date.other": [
       "count"
     ],
+    "shared.report-state.no-reply-time.one": [
+      "count"
+    ],
+    "shared.report-state.no-reply-time.other": [
+      "count"
+    ],
     "shared.report-state.no-total.one": [
       "count"
     ],
@@ -6932,7 +6986,8 @@
     },
     "analytics.sales": {
       "blocks": [
-        "journey"
+        "journey",
+        "reply-times"
       ],
       "fieldCards": []
     },

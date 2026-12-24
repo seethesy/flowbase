@@ -15,6 +15,8 @@ export type ReportRow = {
   values: Readonly<Record<string, number | null>>;
   // What stands under the row's bar, on bars across: "of 10 decided, 2 open".
   note?: string;
+  // Why its number isn't known, for the table to say: "Too few to compare".
+  unknown?: string;
 };
 
 // A number the table adds beside the series, in its own unit: a row's wins and

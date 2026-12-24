@@ -59,6 +59,36 @@ test("a stage's detail adds up to its leads, and the table has the chart's numbe
   await expect(funnel).toContainText("Bark");
 });
 
+test("reply times show each group's booked rate and what it is out of, the same in the table", async ({ page }) => {
+  const name = "Booked Rate by First Reply Time";
+  await browserDb(async (db) => {
+    const add = async (count: number, moves: LeadMoves) => { for (let index = 0; index < count; index += 1) await leadWithJourney(db, "2026-04-02T14:00:00Z", moves); };
+    const soon = ["pitching", "2026-04-02T14:30:00Z"] as const;
+    const later = ["pitching", "2026-04-02T17:00:00Z"] as const;
+    await add(4, [soon, ["closed", at(9)]]);
+    await add(1, [soon, ["lost", at(9)]]);
+    await add(1, [later, ["closed", at(9)]]);
+    await add(4, [later, ["lost", at(9)]]);
+    await add(1, [later]);
+    await add(2, [["lost", at(9)]]);
+  });
+  await page.goto(APRIL);
+  const replies = card(page, name);
+  await expect(replies).toContainText("Leads answered within an hour were booked more often: 80% of those decided, and 14.3% of the others.");
+  await expect(replies.locator("[data-bar]")).toHaveCount(2);
+  for (const words of ["80%", "of 5 decided, 0 open", "20%", "of 5 decided, 1 open", "2 decided, 0 open: too few to compare"])
+    await expect(replies.locator(".report-chart__names > span", { hasText: words }).first()).toBeVisible();
+  await showTable(page, name);
+  expect(await cells(page, name)).toEqual([
+    ["Under 1 Hour", "80%", "4", "1", "0"],
+    ["1 to 4 Hours", "20%", "1", "4", "1"],
+    ["4 to 8 Hours", "Too few to compare", "0", "0", "0"],
+    ["1 to 2 Working Days", "Too few to compare", "0", "0", "0"],
+    ["Over 2 Working Days", "Too few to compare", "0", "0", "0"],
+    ["Not Answered", "Too few to compare", "0", "2", "0"],
+  ]);
+});
+
 test("a period with no leads says so", async ({ page }) => {
   await seedJourneys();
   await page.goto("/#/analytics/sales?from=2026-03-01&to=2026-03-31");
@@ -91,7 +121,7 @@ test("the cards don't crowd at 1280×800, with the page editor open too", async 
   await seedJourneys();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(APRIL);
-  const names = ["From Inquiry to Booked"];
+  const names = ["From Inquiry to Booked", "Booked Rate by First Reply Time"];
   const check = async () => { for (const name of names) await expectNoCrowding(card(page, name)); };
   for (const name of names) {
     await expect(card(page, name)).toContainText(/Based on \d+/);

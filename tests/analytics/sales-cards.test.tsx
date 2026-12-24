@@ -4,16 +4,17 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
-import type { JourneyReport } from "../../shared/sales-reports";
+import type { JourneyReport, ReplyTimesReport } from "../../shared/sales-reports";
 import { queryClient } from "../../src/app/queryClient";
 import { JourneyCard } from "../../src/features/analytics/sales/journey-card";
+import { ReplyTimesCard } from "../../src/features/analytics/sales/reply-times-card";
 import { analyticsApi } from "../../src/services/analytics";
 import { leadsApi } from "../../src/services/leads";
 import { TestAuth } from "../auth-provider";
 
 // The cards of Analytics › Sales, each from its report's answer: what they say,
 // and that the chart and the table hold the same numbers.
-vi.mock("../../src/services/analytics", () => ({ analyticsApi: { journey: vi.fn() } }));
+vi.mock("../../src/services/analytics", () => ({ analyticsApi: { journey: vi.fn(), replyTimes: vi.fn() } }));
 const api = vi.mocked(analyticsApi);
 const user = userEvent.setup();
 const range = { from: "2026-04-01", to: "2026-04-30" };
@@ -115,5 +116,65 @@ describe("From Inquiry to Booked", () => {
     open(<JourneyCard />);
     expect(await screen.findByText("No leads received in this period.")).toBeVisible();
     expect(screen.queryByRole("radio", { name: "Table" })).toBeNull();
+  });
+});
+
+const replies: ReplyTimesReport = {
+  ...range, scope: "all", leads: 25, leftOut: [], sources: ["Bark"],
+  groups: [
+    { group: "under_1_hour", booked: 6, lost: 4, open: 2 },
+    { group: "1_to_4_hours", booked: 2, lost: 4, open: 0 },
+    { group: "4_to_8_hours", booked: 1, lost: 2, open: 1 },
+    { group: "1_to_2_days", booked: 0, lost: 0, open: 0 },
+    { group: "over_2_days", booked: 0, lost: 0, open: 0 },
+    { group: "not_answered", booked: 0, lost: 2, open: 1 },
+  ],
+};
+
+describe("Booked Rate by First Reply Time", () => {
+  beforeEach(() => { api.replyTimes.mockResolvedValue(replies); });
+  // The chart's own words, beside and under its bars.
+  const chartWords = async () => {
+    await screen.findByRole("application", { name: /^Booked Rate by First Reply Time: chart/ });
+    return [...document.querySelectorAll(".report-chart__names > span")].map((span) => span.textContent);
+  };
+
+  it("gives a bar its rate and what it is out of, and says when there are too few to compare", async () => {
+    open(<ReplyTimesCard />);
+    const said = await chartWords();
+    expect(said.filter((text) => text!.endsWith("%"))).toEqual(["60%", "33.3%"]);
+    expect(said).toEqual(expect.arrayContaining(["of 10 decided, 2 open", "of 6 decided, 0 open", "3 decided, 1 open: too few to compare", "2 decided, 1 open: too few to compare"]));
+  });
+
+  it("has the same numbers in its table", async () => {
+    open(<ReplyTimesCard />);
+    await chartWords();
+    await showTable();
+    expect(rows("Booked Rate by First Reply Time")).toEqual([
+      ["Under 1 Hour", "60%", "6", "4", "2"],
+      ["1 to 4 Hours", "33.3%", "2", "4", "0"],
+      ["4 to 8 Hours", "Too few to compare", "1", "2", "1"],
+      ["1 to 2 Working Days", "Too few to compare", "0", "0", "0"],
+      ["Over 2 Working Days", "Too few to compare", "0", "0", "0"],
+      ["Not Answered", "Too few to compare", "0", "2", "1"],
+      ["Total", "42.9%", "9", "12", "4"],
+    ]);
+  });
+
+  it("says what went together, and never that one made the other", async () => {
+    const group = (at: number, change: Partial<ReplyTimesReport["groups"][number]>) => replies.groups.map((each, index) => (index === at ? { ...each, ...change } : each));
+    for (const [groups, words] of [
+      [replies.groups, "Leads answered within an hour were booked more often: 60% of those decided, and 27.3% of the others."],
+      [group(0, { booked: 1, lost: 9 }), "Leads answered within an hour were booked less often: 10% of those decided, and 27.3% of the others."],
+      [group(0, { booked: 1, lost: 0 }), "33.3% of decided leads were booked (4 of 12). Too few are decided to compare replies within an hour with the rest."],
+      [replies.groups.map((each) => ({ ...each, booked: 0, lost: 0 })), "Too few of these leads are booked or lost yet to compare reply times."],
+    ] as const) {
+      queryClient.clear();
+      api.replyTimes.mockResolvedValue({ ...replies, groups: [...groups] });
+      const { unmount } = open(<ReplyTimesCard />);
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(cardText()).not.toMatch(/because|due to|leads to|causes?|improves?|raises?/i);
+      unmount();
+    }
   });
 });

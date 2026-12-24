@@ -28,7 +28,7 @@ async function openGallery(page: Page, { dark = false } = {}) {
   // The charts come in after the page, with their library.
   for (const name of charts) await expect(plot(page, name)).toBeVisible();
 }
-const charts = ["line", "line-target", "line-single", "grouped", "bar", "stacked", "rows", "rows-grouped"];
+const charts = ["line", "line-target", "line-single", "grouped", "bar", "stacked", "rows", "rows-grouped", "rows-noted"];
 const example = (page: Page, name: string) => page.locator(`[data-example="${name}"]`);
 const plot = (page: Page, name: string) => example(page, name).locator("svg.recharts-surface");
 const fitsAcross = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

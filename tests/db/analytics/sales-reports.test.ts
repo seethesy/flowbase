@@ -7,7 +7,7 @@ import type { z } from "zod";
 import * as s from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { Actor, Role } from "../../../shared/access";
-import { journeyReportSchema } from "../../../shared/sales-reports";
+import { journeyReportSchema, replyTimesReportSchema } from "../../../shared/sales-reports";
 import type { RunWithDb } from "../../../worker/hono";
 import { leadWithJourney, type LeadMoves } from "../../lead-with-journey";
 
@@ -117,5 +117,52 @@ describe("From Inquiry to Booked", () => {
     const internal = await lead(arrived, booked);
     await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date("2026-08-01T18:00:00Z"), status: "preparation", leadId: internal, internal: true });
     expect(await journey("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "past_record", count: 1 }] });
+  });
+});
+
+describe("Booked Rate by First Reply Time", () => {
+  const replies = (who: Who, query?: string) => read(replyTimesReportSchema, who, "reply-times", query);
+  // The groups with a lead in them.
+  const groups = (report: z.output<typeof replyTimesReportSchema>) =>
+    report.groups.filter(({ booked: won, lost, open }) => won + lost + open).map(({ group, booked: won, lost, open }) => [group, won, lost, open]);
+  const answeredAt = (at: string, end?: LeadMoves[number]): LeadMoves => [["pitching", at], ...(end ? [end] : [])];
+
+  it("groups leads by the working time to their first response", async () => {
+    // Friday 4 PM to Monday 10 AM: two working hours.
+    await lead(arrived, answeredAt("2026-04-06T14:00:00Z", ["closed", "2026-04-20T14:00:00Z"]));
+    await lead(arrived, answeredAt("2026-04-03T20:59:00Z", ["lost", "2026-04-20T14:00:00Z"]));
+    // Answered on Saturday: only Friday's hour counts.
+    await lead(arrived, answeredAt("2026-04-04T15:00:00Z"));
+    await lead(arrived, answeredAt("2026-04-07T20:00:00Z"));
+    await lead(arrived, answeredAt("2026-04-10T20:00:00Z"));
+    // Never answered: lost from Inquiry, and still waiting.
+    await lead(arrived, [["lost", "2026-04-20T14:00:00Z"]]);
+    await lead(arrived);
+    const report = await replies("admin");
+    expect(report.leads).toBe(7);
+    expect(groups(report)).toEqual([
+      ["under_1_hour", 0, 1, 0], ["1_to_4_hours", 1, 0, 1], ["1_to_2_days", 0, 0, 1], ["over_2_days", 0, 0, 1], ["not_answered", 0, 1, 1],
+    ]);
+  });
+
+  it("changes each group's leads with the lead source and the event type", async () => {
+    await lead(arrived, answeredAt("2026-04-06T14:00:00Z", ["closed", "2026-04-20T14:00:00Z"]), { source: "Bark" });
+    await lead(arrived, answeredAt("2026-04-06T14:00:00Z", ["lost", "2026-04-20T14:00:00Z"]), { source: "Referral" });
+    await lead(arrived, [], { source: "Bark", eventType: "Corporate" });
+    expect(groups(await replies("admin"))).toEqual([["1_to_4_hours", 1, 1, 0], ["not_answered", 0, 0, 1]]);
+    expect(groups(await replies("admin", "&source=Bark"))).toEqual([["1_to_4_hours", 1, 0, 0], ["not_answered", 0, 0, 1]]);
+    expect(groups(await replies("admin", "&source=Bark&type=Wedding"))).toEqual([["1_to_4_hours", 1, 0, 0]]);
+  });
+
+  it("counts a salesperson's own leads only", async () => {
+    await lead(arrived, answeredAt("2026-04-06T14:00:00Z"), { assignedSalespersonId: people.sam });
+    await lead(arrived, answeredAt("2026-04-06T14:00:00Z"), { assignedSalespersonId: people.rae });
+    expect(await replies("sam")).toMatchObject({ scope: "own", leads: 1 });
+  });
+
+  it("leaves out a lead answered at a time the app doesn't have", async () => {
+    // Lost from Inquiry, then taken up again: its first response was never recorded.
+    await lead(arrived, [["lost", "2026-04-06T14:00:00Z"], ["pitching", "2026-04-08T14:00:00Z"]]);
+    expect(await replies("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "no_reply_time", count: 1 }] });
   });
 });

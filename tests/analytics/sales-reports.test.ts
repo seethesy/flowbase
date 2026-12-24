@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { JourneyStep } from "../../shared/lead-journey";
-import { journeyRate, journeyStages, median, type JourneyFact } from "../../shared/sales-reports";
+import {
+  addOutcomes, bookedRate, journeyRate, journeyStages, median, quickAndRest, replyGroupOf, replyTimes,
+  type JourneyFact, type Outcome, type ReplyGroup,
+} from "../../shared/sales-reports";
 
 const HOUR = 3_600_000;
 let n = 0;
@@ -86,5 +89,44 @@ describe("from inquiry to booked", () => {
 
   it("has no rate of nothing", () => {
     expect(journeyRate(journeyStages([lead([])]), "proposal_sent", "closed")).toBeNull();
+  });
+});
+
+describe("booked rate by first reply time", () => {
+  const leads = (replyHours: number | null, outcomes: Partial<Record<Outcome, number>>) =>
+    Object.entries(outcomes).flatMap(([outcome, count]) => Array.from({ length: count }, () => ({ replyHours, outcome: outcome as Outcome })));
+  const groupOf = (all: ReturnType<typeof leads>, group: ReplyGroup) => replyTimes(all).find((each) => each.group === group)!;
+
+  it.each([
+    [0, "under_1_hour"], [0.9, "under_1_hour"], [1, "1_to_4_hours"],
+    // Friday 4 PM to Monday 10 AM.
+    [2, "1_to_4_hours"],
+    [4, "4_to_8_hours"], [7.9, "4_to_8_hours"], [8, "1_to_2_days"], [16, "1_to_2_days"], [16.1, "over_2_days"], [null, "not_answered"],
+  ] as const)("puts %s working hours in %s", (hours, group) => {
+    expect(replyGroupOf(hours)).toBe(group);
+  });
+
+  it("rates the decided leads, and counts the open ones beside them", () => {
+    const group = groupOf(leads(0.5, { booked: 6, lost: 4, open: 2 }), "under_1_hour");
+    expect(group).toEqual({ group: "under_1_hour", booked: 6, lost: 4, open: 2 });
+    expect(bookedRate(group)).toBe(60);
+  });
+
+  it("keeps a lead never answered in its own group only", () => {
+    const groups = replyTimes(leads(null, { lost: 1, open: 1 }));
+    expect(groups).toHaveLength(6);
+    expect(groups.filter(({ booked, lost, open }) => booked + lost + open > 0)).toEqual([{ group: "not_answered", booked: 0, lost: 1, open: 1 }]);
+  });
+
+  it("has no rate for fewer than five decided leads, however many are open", () => {
+    expect(bookedRate(groupOf(leads(2, { booked: 2, lost: 1, open: 9 }), "1_to_4_hours"))).toBeNull();
+    expect(bookedRate(groupOf(leads(2, { booked: 5 }), "1_to_4_hours"))).toBe(100);
+  });
+
+  it("compares the leads answered within an hour with all the others", () => {
+    const groups = replyTimes([...leads(0.5, { booked: 4, lost: 1 }), ...leads(3, { booked: 2, lost: 1 }), ...leads(null, { lost: 2 })]);
+    expect(quickAndRest(groups)).toEqual({ quick: 80, rest: 40 });
+    expect(addOutcomes(groups)).toEqual({ booked: 6, lost: 4, open: 0 });
+    expect(quickAndRest(replyTimes(leads(0.5, { booked: 9 })))).toEqual({ quick: 100, rest: null });
   });
 });

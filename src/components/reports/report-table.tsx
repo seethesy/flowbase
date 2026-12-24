@@ -10,11 +10,11 @@ import { addUp, totalOf, valueOf, type ReportData, type ReportRow } from "./seri
 // series and then the report's own columns, sortable, with the total row (and the
 // target) kept at the foot.
 export type TableForm = "line" | "bar" | "stacked" | "funnel";
-type Column = { key: string; name: ReactNode; unit: Unit; read: (row: ReportRow) => number | null; total?: number | null; write?: (value: number, row: ReportRow) => string };
+type Column = { key: string; name: ReactNode; unit: Unit; read: (row: ReportRow) => number | null; total?: number | null; main?: boolean; write?: (value: number, row: ReportRow) => string };
 
 function columnsOf(data: ReportData, form: TableForm): Column[] {
   const columns: Column[] = data.series.map((series) => ({
-    key: `series.${series.key}`, name: series.name, unit: data.unit, read: (row) => valueOf(row, series), total: totalOf(data, series),
+    key: `series.${series.key}`, name: series.name, unit: data.unit, read: (row) => valueOf(row, series), total: totalOf(data, series), main: true,
   }));
   const each = columns.map((column) => column.total ?? null);
   // A stack's height is its total; a funnel's pills are each step's share of the one before.
@@ -38,7 +38,7 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
     data.unit === "money" ? data.target?.value ?? null : null,
     ...columns.filter((column) => column.unit === "money").flatMap((column) => [...data.rows.map(column.read), column.total ?? null]),
   ]);
-  const write = (value: number | null | undefined, unit: Unit) => (typeof value === "number" ? formatCell(value, unit, cents) : "—");
+  const write = (value: number, unit: Unit) => formatCell(value, unit, cents);
   const sorted = columns.find((column) => column.key === sort.by);
   const rows = [...data.rows];
   // Unknown values stay last either way.
@@ -62,7 +62,7 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
   const cell = (column: Column, value: number | null | undefined, row?: ReportRow) => (
     <td key={column.key} data-numeric="true">
       <span className="report-table__name" aria-hidden="true">{column.name}</span>
-      {row && column.write && typeof value === "number" ? column.write(value, row) : write(value, column.unit)}
+      {typeof value !== "number" ? (column.main && row?.unknown) || "—" : row && column.write ? column.write(value, row) : write(value, column.unit)}
     </td>
   );
   return (

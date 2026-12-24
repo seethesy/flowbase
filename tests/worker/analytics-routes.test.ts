@@ -15,7 +15,7 @@ async function ask(role: Role, path: string) {
   return response.status;
 }
 
-describe.each(["figures", "journey"])("/api/analytics/%s", (report) => {
+describe.each(["figures", "journey", "reply-times"])("/api/analytics/%s", (report) => {
   it.each(["technical", "kitchen_lead", "kitchen_staff", "staff", "part_time_staff", "marketing"] as Role[])("refuses %s", async (role) => {
     expect(await ask(role, `${report}?${range}&figure=bookings`)).toBe(403);
   });

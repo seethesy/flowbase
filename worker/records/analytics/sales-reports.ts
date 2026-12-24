@@ -5,7 +5,16 @@ import { eventTypeKey, leaves } from "../../../shared/analytics";
 import { statusStep, type JourneyStep } from "../../../shared/lead-journey";
 import type { LeadStatus } from "../../../shared/leads";
 import type { DateRange } from "../../../shared/report-periods";
-import { journeyStages, type journeyQuerySchema, type JourneyFact, type JourneyReport } from "../../../shared/sales-reports";
+import {
+  journeyStages,
+  replyTimes,
+  type journeyQuerySchema,
+  type JourneyFact,
+  type JourneyReport,
+  type Outcome,
+  type replyTimesQuerySchema,
+  type ReplyTimesReport,
+} from "../../../shared/sales-reports";
 import type { DbLike } from "../../db/client";
 import { events, leads, leadStatusHistory } from "../../db/schema";
 import { journeyCtes, workingHours } from "../leads/lead-journey";
@@ -79,5 +88,25 @@ export async function journeyReport(db: DbLike, actor: Actor, query: z.output<ty
     leftOut: leaves("past_record", bySource(found.pastRecords, sources).length),
     sources: sourcesOf(found.leads),
     stages: journeyStages(counted),
+  };
+}
+
+const outcomeOf = (status: LeadStatus): Outcome => (status === "closed" ? "booked" : status === "lost" ? "lost" : "open");
+// Never answered: still at Inquiry, or lost from it. Any other lead with no first
+// response on record was answered at a time the app doesn't have.
+const unanswered = (status: LeadStatus) => status === "inquiry" || status === "lost";
+
+export async function replyTimesReport(db: DbLike, actor: Actor, query: z.output<typeof replyTimesQuerySchema>): Promise<ReplyTimesReport> {
+  const { scope, leads: own } = leadAccess(actor);
+  const { from, to, types, sources } = query;
+  const found = await receivedLeads(db, { from, to }, and(own, ofTypes(types)));
+  const received = bySource(found.leads, sources);
+  const counted = received.filter((lead) => lead.replyHours !== null || unanswered(lead.status));
+  return {
+    from, to, scope,
+    leads: counted.length,
+    leftOut: [...leaves("past_record", bySource(found.pastRecords, sources).length), ...leaves("no_reply_time", received.length - counted.length)],
+    sources: sourcesOf(found.leads),
+    groups: replyTimes(counted.map(({ status, replyHours }) => ({ outcome: outcomeOf(status), replyHours }))),
   };
 }
