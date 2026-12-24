@@ -11,7 +11,7 @@ import { baseInvoiceContent } from "../../../shared/document-template";
 import { cancelEditing, editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Sidebar headings, tabs and collapse edge, and the breadcrumb, header and
+// Sidebar headings, tabs and collapse button, and the breadcrumb, header and
 // profile menu. seedUsers: each role full-time then part-time.
 const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
@@ -155,7 +155,7 @@ test("the button at the sidebar's foot collapses and expands it, by mouse and ke
   await page.goto("/");
   const sidebar = page.locator("aside.sidebar");
   await expect(sidebar).not.toHaveClass(/collapsed/);
-  // No strip along the sidebar's edge: the button is the one way.
+  // No strip along the sidebar's edge: the button is the one control (its keyboard shortcut presses it).
   await expect(page.locator(".sidebar-edge")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(1);
   await page.getByRole("button", { name: "Collapse sidebar" }).click();

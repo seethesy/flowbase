@@ -54,7 +54,7 @@ it("shows the headings, then Collapse, Settings and Help as named icon buttons, 
   expect(within(foot).getByRole("link", { name: "Help" })).toHaveAttribute("href", "/help");
   expect(screen.queryByText(/A LITTLE LOOK AROUND/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/DEMO · v0\.1/)).not.toBeInTheDocument();
-  // The one way to collapse it: no strip along the sidebar's edge.
+  // The one control that collapses it: no strip along the sidebar's edge.
   expect(screen.getAllByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveLength(1);
   expect(document.querySelector(".sidebar-edge")).toBeNull();
 });
