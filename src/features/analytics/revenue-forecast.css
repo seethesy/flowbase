@@ -1,0 +1,11 @@
+/* Under the Revenue Forecast's chart: its weights, and what is in no bar. */
+.forecast-notes { display: grid; gap: 8px; font-size: 12px; line-height: 1.5; }
+.forecast-notes:empty { display: none; }
+.forecast-notes p { margin: 0; }
+.forecast-weights { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 2px 0 0; padding: 0; color: var(--muted); list-style: none; }
+.forecast-notes .forecast-line { min-height: 30px; margin-left: -8px; padding: 4px 8px; color: var(--text); text-align: left; white-space: normal; }
+.forecast-leads { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.forecast-leads li { min-width: 0; }
+@media (max-width: 640px) {
+  .forecast-notes .forecast-line { min-height: 44px; }
+}
