@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "Dark mode has a near-black page with a deep green sidebar that stands apart from it, and record links and skill chips are grey instead of green.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1010"] },
+  { "kind": "Improved", "text": "{crmName} now matches your device's light or dark setting until you pick Light or Dark in Settings. If you were on Light and want to keep it, pick Light once more.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1011"] },
+  { "kind": "Improved", "text": "The bottom of the sidebar has three icon buttons: Collapse sidebar, Settings and Help. The strip along the sidebar's edge is gone, so the first button is how you collapse and expand it.", "area": "Other", "keys": ["FLOW-1012"] }
+]

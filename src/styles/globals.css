@@ -462,39 +462,38 @@ strong {
 .sidebar-bottom {
   margin-top: auto;
 }
-/* Collapse edge: the right eighth of the sidebar, full height. A thin
-   bar with a chevron shows on hover or keyboard focus. */
-.sidebar-edge {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--sidebar-width) * 7 / 8);
-  width: calc(var(--sidebar-width) / 8);
-  z-index: var(--z-sticky-edge);
-  padding: 0;
+/* The sidebar's foot on a computer: Collapse, Settings and Help as bordered
+   icon buttons, side by side while the sidebar is wide and stacked in the same
+   order on the icon rail. They are laid out as the row; the stack moves each
+   one with a transform, so the three slide from one arrangement to the other
+   while the sidebar changes width. */
+.sidebar-tools {
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 10px;
+  height: 36px;
+  /* Room above too, for a window so short that the links end right over them. */
+  margin: 12px 0 16px;
+  padding-left: 2px;
 }
-.sidebar-edge-bar {
+.sidebar-tool {
   display: grid;
   place-items: center;
-  width: 4px;
-  height: 100%;
-  background: var(--sidebar-accent);
-  color: transparent;
-  opacity: 0;
-  transition:
-    opacity 0.16s,
-    width 0.16s;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--sidebar-divider);
+  border-radius: 8px;
 }
-.sidebar-edge:hover .sidebar-edge-bar,
-.sidebar-edge:focus-visible .sidebar-edge-bar {
-  opacity: 1;
-  width: min(14px, 100%);
-  color: var(--sidebar);
+.sidebar-tool:hover {
+  background: var(--sidebar-hover);
+  color: var(--on-fill);
 }
-.sidebar-edge:focus-visible {
-  outline-offset: -3px;
+.sidebar-tool.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-fill);
 }
 /* A heading's sub-pages. */
 .section-tabs {
@@ -585,6 +584,20 @@ strong {
   gap: 0;
   justify-content: center;
 }
+/* Stacked and centred on the rail, 8px apart: each button moves from its
+   place in the row (2, 48 and 94px along) to 6px along, one under the other. */
+.collapsed .sidebar-tools {
+  height: 124px;
+}
+.collapsed .sidebar-tool {
+  transform: translate(4px, 0);
+}
+.collapsed .sidebar-tool:nth-child(2) {
+  transform: translate(-42px, 44px);
+}
+.collapsed .sidebar-tool:nth-child(3) {
+  transform: translate(-88px, 88px);
+}
 .collapsed .profile {
   margin: 0 -10px;
   justify-content: center;
@@ -596,17 +609,22 @@ strong {
 }
 /* Once the person collapses or expands it (.sidebar-motion, set by the app
    shell), the sidebar slides between its widths in about 220 ms and the page
-   area's left edge moves with it. Collapsing, the labels fade out in the
-   first half; expanding, they fade in over the second half, once there is
-   room. Reduce motion turns every transition off. */
+   area's left edge moves with it, and the foot's three buttons slide between
+   their row and their stack. Collapsing, the labels fade out in the first
+   half; expanding, they fade in over the second half, once there is room.
+   Reduce motion and the Animations switch turn every transition off, so it
+   all changes places at once. */
 .sidebar-motion .sidebar {
   transition: width 220ms ease-in-out, padding 220ms ease-in-out;
 }
 .sidebar-motion:not(.shell-editing) .app-main {
   transition: margin-left 220ms ease-in-out;
 }
-.sidebar-motion .sidebar-edge {
-  transition: left 220ms ease-in-out, width 220ms ease-in-out;
+.sidebar-motion .sidebar-tools {
+  transition: height 220ms ease-in-out;
+}
+.sidebar-motion .sidebar-tool {
+  transition: transform 220ms ease-in-out, background-color 0.16s, color 0.16s, border-color 0.16s;
 }
 .sidebar-motion .action-bar-host:not([data-placed]) {
   transition: left 220ms ease-in-out;
@@ -2639,9 +2657,6 @@ dl > div > dd,
     text-overflow: ellipsis;
     font-weight: 600;
     color: var(--text);
-  }
-  .sidebar-edge {
-    display: none;
   }
   .header-right {
     gap: 6px;
