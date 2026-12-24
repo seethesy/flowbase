@@ -461,7 +461,7 @@ describe("email preferences", () => {
   const savedOf = async (who: keyof typeof people) => new Map((await db.select().from(schema.notificationPreferences)
     .where(eq(schema.notificationPreferences.userId, people[who]))).map((row) => [row.type as string, row]));
 
-  it("lists the notifications of the person's role, off by default, with the urgent flag from business settings", async () => {
+  it("lists the notifications of the person's role, off by default but for three, with the urgent flag from business settings", async () => {
     await db.delete(schema.notificationPreferences);
     await admin.send("PUT", "/api/settings/defaults", {
       urgentNotificationTypes: ["collector_failure", "staff_assigned"],
@@ -475,7 +475,8 @@ describe("email preferences", () => {
     expect(sections(await preferencesOf(admin)).sort()).toEqual(["messages", "operations", "sales", "schedule", "tasks"]);
     const engineers = await preferencesOf(eve);
     expect(sections(engineers).sort()).toEqual(["developer", "messages", "operations", "sales", "schedule", "tasks"]);
-    expect(engineers.preferences.filter((p) => p.email).map((p) => p.type)).toEqual(["system_health"]);
+    // On by email until someone unticks them.
+    expect(engineers.preferences.filter((p) => p.email).map((p) => p.type)).toEqual(["inquiry_received", "proposal_answered", "system_health"]);
     const invalid = await drew.call("PUT", "/api/notifications/preferences", {
       email: { not_a_type: false },
     });
@@ -484,7 +485,7 @@ describe("email preferences", () => {
 
   it("refuses a choice for a notification the person's role isn't told about, and saves nothing of that request", async () => {
     await db.delete(schema.notificationPreferences);
-    for (const [person, type] of [[casey, "payment_due"], [sam, "inventory_conflict"], [admin, "collector_failure"], [admin, "system_health"], [eve, "account_email_changed"]] as const) {
+    for (const [person, type] of [[casey, "payment_due"], [casey, "payment_received"], [sam, "inquiry_received"], [sam, "inventory_conflict"], [admin, "collector_failure"], [admin, "system_health"], [eve, "account_email_changed"]] as const) {
       const refused = await person.call("PUT", "/api/notifications/preferences", { email: { task_due: true, [type]: true }, sms: { [type]: true } });
       expect(refused.status, type).toBe(403);
     }

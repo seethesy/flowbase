@@ -64,6 +64,18 @@ test("each role reads only its own sections, and Developer only the Software Eng
   await expect(box(partTime, "Order Ready for Pickup Email")).toBeVisible();
   await partTime.context().close();
 
+  const seller = await openAs(browser, "salesperson");
+  await seller.goto("/#/settings");
+  await expect(box(seller, "Proposal Signed or Declined Email")).toBeVisible();
+  await expect(box(seller, "Payment Received Text")).toBeVisible();
+  await expect(box(seller, "New Inquiry Received Email")).toHaveCount(0);
+  await seller.context().close();
+
+  const manager = await openAs(browser, "sales_manager");
+  await manager.goto("/#/settings");
+  await expect(box(manager, "New Inquiry Received Email")).toBeVisible();
+  await manager.context().close();
+
   const engineer = await openAs(browser, "software_engineer");
   await engineer.goto("/#/settings");
   await expect(headings(engineer).last()).toHaveText("Developer");

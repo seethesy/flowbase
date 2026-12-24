@@ -1,4 +1,4 @@
-import { asc, inArray, isNotNull } from "drizzle-orm";
+import { asc, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Db, DbLike } from "../../db/client";
 import { leads } from "../../db/schema";
 import { audienceOf } from "../../notifications/audience";
@@ -49,7 +49,9 @@ export async function sendInquiryNotices(db: Db, now = new Date()): Promise<numb
     // A run at the same time waits here, then finds none waiting.
     const rows = await waitingLeads(tx).for("update");
     if (!isDue(rows, now)) return 0;
-    await tx.update(leads).set({ noticeWaitingSince: null }).where(inArray(leads.id, rows.map((row) => row.id)));
+    // Telling people is no change to the lead: its last update stays.
+    await tx.update(leads).set({ noticeWaitingSince: null, updatedAt: sql`${leads.updatedAt}` })
+      .where(inArray(leads.id, rows.map((row) => row.id)));
     // One deleted or merged since is no news.
     const open = rows.filter((row) => !row.archivedAt);
     if (!open.length) return 0;
