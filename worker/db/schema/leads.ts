@@ -1,10 +1,10 @@
 // Leads, the lead collector and lead duplicates.
 import { sql } from "drizzle-orm";
-import { boolean, date, index, integer, jsonb, pgTable, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgTable, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { pipelineStatuses } from "../../../shared/pipeline";
 import { leadChannels, leadWarningKinds } from "../../../shared/leads";
 import { type JSONContent } from "@tiptap/core";
-import { baseColumns, oneOf, timestamptz } from "../conventions";
+import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 import { trigram } from "./common";
 import { jobs } from "./platform";
 import { clients } from "./sales";
@@ -79,6 +79,12 @@ export const leads = pgTable(
     notes: jsonb("notes").$type<JSONContent>(),
     rawPayload: jsonb("raw_payload"),
     status: text("status", { enum: leadStatuses }).notNull().default("inquiry"),
+    // What was entered when it was lost, kept when it is reopened: a value of the
+    // Lost reasons list, who it went to, what they had to spend, and a note.
+    // Each may be empty.
+    lostCategory: text("lost_category").notNull().default(""),
+    lostCompetitor: text("lost_competitor").notNull().default(""),
+    lostBudgetCents: moneyCents("lost_budget_cents"),
     lostReason: text("lost_reason").notNull().default(""),
     firstRespondedAt: timestamptz("first_responded_at"),
     // The lead salesperson: the first of lead_salespeople, which the
@@ -107,6 +113,7 @@ export const leads = pgTable(
     trigram("leads_event_name_trgm_idx", table.eventName),
     oneOf("leads_channel_check", table.channel, leadChannels),
     oneOf("leads_status_check", table.status, leadStatuses),
+    check("leads_lost_budget_not_negative", sql`${table.lostBudgetCents} >= 0`),
   ],
 ).enableRLS();
 // A lead's salespeople, in order. The first is the lead salesperson,

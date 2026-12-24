@@ -128,6 +128,30 @@ describe("a report card", () => {
     expect(own).toBeVisible();
   });
 
+  it("keeps its picker in view, and offers its own table where there is nothing to draw", async () => {
+    const user = userEvent.setup();
+    const own = { controls: <button type="button">Item</button>, table: <table aria-label="Every price"><tbody /></table>, children: <p>What follows</p> };
+    const { rerender } = render(card(value, own));
+    expect(screen.getByRole("button", { name: "Item" })).toBeVisible();
+    expect(screen.getByText("What follows")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(screen.getByRole("table")).toHaveAccessibleName("Every price");
+    await user.click(screen.getByRole("radio", { name: "Chart" }));
+    rerender(card({ state: "not_enough_data", reason: "no_comparable_units", records: 0, leftOut: [{ reason: "unit_not_comparable", count: 2 }] }, { ...own, data: null }));
+    expect(screen.getByText(/None of these prices is in a unit that can be compared\./)).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(screen.getByRole("table")).toHaveAccessibleName("Every price");
+    rerender(card({ state: "no_records", records: 0, leftOut: [] }, own));
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("says a price goes by its own day, with no word of events", async () => {
+    render(card(value, { basis: "price_date" }));
+    expect(screen.getByText(/By the day a price was recorded/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "How Is This Calculated" }));
+    expect(screen.queryByText("Internal events are never counted.")).toBeNull();
+  });
+
   it("draws a funnel's steps with each one's share of the step before, and the same in its table", async () => {
     const steps: ReportData = {
       category: "Step", unit: "count", series: colorSeries([{ key: "leads", name: "Leads" }]),
@@ -241,6 +265,36 @@ describe("a chart", () => {
     expect(document.querySelector(".recharts-tooltip-cursor")).not.toBeNull();
   });
 
+  describe("whose series have days of their own", () => {
+    const prices: ReportData = {
+      category: "Date", unit: "unit_price", series: series.slice(0, 2),
+      rows: [["a", { weddings: 200 }], ["b", { corporate: 210 }], ["c", { weddings: 250 }], ["d", { corporate: 220 }]].map(([key, values]) => ({ key, label: `Day ${key}`, values }) as ReportData["rows"][number]),
+    };
+    const kinds = { solid: "Received", hollow: "Edited by Hand", hollowRows: new Set(["c"]) };
+
+    it("joins each one's points, and draws a point's kind solid or hollow", () => {
+      render(<ReportChart form="line" joined kinds={kinds} label="Prices" data={prices} />);
+      // One unbroken line to a series: it moves once and only draws from there.
+      const lines = [...document.querySelectorAll(".recharts-line-curve")].map((line) => line.getAttribute("d") ?? "");
+      expect(lines).toHaveLength(2);
+      for (const line of lines) expect(line).toMatch(/^M[^M]*L[^ML]*$/);
+      expect(document.querySelectorAll("[data-point=solid]")).toHaveLength(3);
+      const [hollow, ...more] = document.querySelectorAll("[data-point=hollow]");
+      expect(more).toEqual([]);
+      expect([hollow.getAttribute("fill"), hollow.getAttribute("stroke")]).toEqual(["var(--surface)", "var(--chart-1)"]);
+      expect(within(screen.getByRole("list")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Weddings", "Corporate", "Received", "Edited by Hand"]);
+    });
+
+    it("reads out only the series a day has, and how it was recorded", async () => {
+      const user = userEvent.setup();
+      render(<ReportChart form="line" joined kinds={kinds} label="Prices" data={prices} />);
+      await user.tab();
+      expect(await screen.findByRole("status")).toHaveTextContent(/^Day aWeddings\$2\.00Received$/);
+      await user.keyboard("{ArrowRight}{ArrowRight}");
+      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/^Day cWeddings\$2\.50Edited by Hand$/));
+    });
+  });
+
   it("names two or more series in a legend, and a single one only in its title", () => {
     const { rerender } = render(<ReportChart form="line" label="Revenue" data={data} />);
     expect(within(screen.getByRole("list")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Weddings", "Corporate", "Social"]);
@@ -266,7 +320,51 @@ describe("a stat tile", () => {
     const missing: Answer = { state: "not_enough_data", reason: "no_base", records: 0, leftOut: [] };
     render(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 800_000 } as Answer} change={{ by: { amount: missing, percent: missing }, since: "March 2026" }} target={1_000_000} />);
     expect(screen.getByText("Not enough data to compare with March 2026.")).toBeVisible();
-    expect(screen.getByText("80% of the $10,000 target")).toBeVisible();
+    expect(screen.getByText("Target $10,000").parentElement?.parentElement).toHaveTextContent("Target $10,000 · $2,000 to go");
+  });
+  const none: Answer = { state: "no_records", records: 0, leftOut: [] };
+  const shows = (text: string) => expect(document.querySelector(".report-stat")).toHaveTextContent(text);
+  const tile = (props: Partial<Parameters<typeof StatTile>[0]>) => render(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1_200_000 } as Answer} {...props} />);
+  it("says what it was, with an arrow, a sign and a colour where a rise is good", () => {
+    const by = (amount: number, percent: number) => ({ amount: { ...value, value: amount } as Answer, percent: { ...value, value: percent } as Answer });
+    const { rerender } = tile({ change: { by: by(200_000, 20), since: "April 2025", was: { ...value, value: 1_000_000 } as Answer, upIsGood: true } });
+    shows("$12,000+$2,000 (+20%)April 2025: $10,000");
+    expect(document.querySelector(".report-stat__change")).toHaveAttribute("data-move", "up");
+    expect(document.querySelector(".lucide-arrow-up")).not.toBeNull();
+    rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 900_000 } as Answer} change={{ by: by(-100_000, -10), since: "April 2025", was: { ...value, value: 1_000_000 } as Answer }} />);
+    shows("$9,000-$1,000 (-10%)April 2025: $10,000");
+    expect(document.querySelector(".report-stat__change")).not.toHaveAttribute("data-move");
+    expect(document.querySelector(".lucide-arrow-down")).not.toBeNull();
+  });
+  it("keeps the amount where the percentage can't be worked out", () => {
+    tile({ change: { by: { amount: { ...value, value: 1_200_000 } as Answer, percent: { ...none, state: "not_enough_data", reason: "zero_base" } }, since: "April 2025", was: none } });
+    shows("+$12,000 (percentage: not enough data)April 2025: none");
+  });
+  it.each<[Partial<Parameters<typeof StatTile>[0]>, string]>([
+    [{ target: null }, "No target set."],
+    [{ target: null, noTarget: "None for weddings." }, "None for weddings."],
+    [{ target: 1_500_000 }, "Target $15,000 · $3,000 to go"],
+    [{ target: 1_000_000 }, "Target $10,000 · $2,000 over"],
+    [{ target: 1_200_000 }, "Target $12,000 · met"],
+    [{ unit: "percent", target: 30, status: { ...value, value: 25 } as Answer }, "Target 30% · 5 points to go"],
+    [{ unit: "count", target: 5, status: { ...value, value: 2 } as Answer }, "Target 5 · 3 to go"],
+    [{ target: 500_000, status: none }, "Target $5,000"],
+  ])("says its target and how far it is: %j", (props, text) => {
+    tile(props);
+    shows(text);
+  });
+  it("shows its figure in the report beside it when pressed, and says so in words", async () => {
+    const onPick = vi.fn();
+    const { rerender } = tile({ pick: { chosen: false, onPick }, basis: "event_date" });
+    const button = screen.getByRole("button", { name: "Revenue" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Shown")).toBeNull();
+    fireEvent.click(button);
+    expect(onPick).toHaveBeenCalledOnce();
+    rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1 } as Answer} pick={{ chosen: true, onPick }} basis="event_date" />);
+    expect(screen.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Shown")).toBeVisible();
+    shows("By event date · Based on 5 finished events.");
   });
   it("words its missing number like a card does", () => {
     render(<StatTile label="Revenue" unit="money" words={words} status={{ state: "no_records", records: 0, leftOut: [] }} />);

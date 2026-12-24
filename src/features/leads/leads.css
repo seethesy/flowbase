@@ -144,4 +144,9 @@ button.warning-triangle { cursor: pointer; }
   .panel[data-editing] .lead-details-grid { grid-template: none; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
   .panel[data-editing] .lead-details-grid > .info-item--wide { grid-row: auto; }
 }
+/* What was entered about the loss, under it on a lost lead. */
+.lead-lost-grid { padding-top: 18px; border-top: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .panel[data-editing] .lead-lost-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .lead-client-notes { font-weight: 400; white-space: pre-wrap; }

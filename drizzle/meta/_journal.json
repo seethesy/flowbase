@@ -1737,6 +1737,34 @@
       "when": 1798075435330,
       "tag": "0247_flow_1065_drop_connection_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1798098653444,
+      "tag": "0256_flow_1115_price_vendor_pack",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1798099879483,
+      "tag": "0257_flow_1110_lost_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1798099885654,
+      "tag": "0258_flow_1110_lost_reasons",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1798101045904,
+      "tag": "0259_flow_1103_analytics_targets",
+      "breakpoints": true
     }
   ]
 }

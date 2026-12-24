@@ -5,7 +5,7 @@ import { recipeUnitProblem, type Section as StockSection } from "../../../shared
 import { unitLabel, type Unit } from "../../../shared/units";
 import type { Vendor } from "../../../shared/vendors";
 import { T } from "../../app/copy";
-import { consumableDraft } from "./inventory-item-input";
+import { consumableDraft, isNewCost } from "./inventory-item-input";
 import { FieldInput, UnitSelect, type ItemFieldsProps } from "./inventory-item-form-parts";
 
 // A supply, ingredient or bar item's purchasing, units, cost, vendor, par level
@@ -14,12 +14,15 @@ export function ItemConsumableSection({
   form,
   subtype,
   costHidden,
+  savedCostCents,
   vendorOptions,
   storage,
 }: {
   form: ItemFieldsProps;
   subtype: string;
   costHidden: boolean;
+  // The cost saved on the item; null for a new item or one without a cost.
+  savedCostCents: number | null;
   vendorOptions: Vendor[];
   storage: StockSection[];
 }) {
@@ -75,6 +78,24 @@ export function ItemConsumableSection({
             label={<T id="inventory-item-form.item-form-fields.unit-cost-per" values={{ unitLabel: unitLabel(fields.purchaseUnit as Unit) }}>{"Unit cost ($ per {unitLabel})"}</T>}
           >
             <FieldInput form={form} name="unitCost" type="number" />
+          </FormField>
+        )}
+        {!costHidden && isNewCost(fields.unitCost, savedCostCents) && (
+          <FormField
+            label={<T id="inventory-item-form.item-form-fields.vendor-for-this-price">Vendor for this price</T>}
+            hint={<T id="inventory-item-form.item-form-fields.vendor-for-this-price-hint">Kept in the cost history with this price. Left blank, no vendor is recorded.</T>}
+          >
+            <Dropdown
+              value={fields.costVendorId}
+              onChange={(e) => set("costVendorId")(e.target.value)}
+            >
+              <option value="">Not recorded</option>
+              {vendorOptions.filter((vendor) => !vendor.archivedAt).map((vendor) => (
+                <option key={vendor.id} value={vendor.id}>
+                  {vendor.name}
+                </option>
+              ))}
+            </Dropdown>
           </FormField>
         )}
         <FormField label={<T id="inventory-item-form.item-form-fields.vendor-directory">Vendor directory</T>}>

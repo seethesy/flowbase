@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Vendor Price History in Analytics shows what each vendor charged for an item over time, per bottle, pound or each, and what the latest change does to every recipe that uses it.", "area": "Other", "link": "/analytics/operations", "keys": ["FLOW-1115"] },
+  { "kind": "New", "text": "The Pricing Simulator in Analytics tries another price, guest count or cost on an event or a proposal and shows the profit beside the original. Nothing is saved.", "area": "Other", "link": "/analytics/operations", "keys": ["FLOW-1116"] },
+  { "kind": "Improved", "text": "An item's Cost history shows which vendor each price came from and the pack it was for. A cost changed by hand can name its vendor.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1115"] }
+]

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { leadStatusLabels, type LeadStatus } from "../../../shared/leads";
+import { leadStatusLabels, type LeadStatus, type LostDetails } from "../../../shared/leads";
 import type { StatusRecordsInput } from "../../../shared/contracts";
 import type { PaymentMethod } from "../../../shared/payments";
 import { writeAudit } from "../../audit/log";
@@ -23,6 +23,8 @@ export type LeadStatusMove = {
   actor: Actor | null;
   // Picked with a move to Closing; kept for the lead's event.
   paymentMethod?: PaymentMethod | null;
+  // Entered with a move to Lost; what is left out stays as the lead has it.
+  lost?: LostDetails;
   // The lead's event made the change: the event isn't moved back.
   fromEvent?: boolean;
   // What the person's move records on the lead's Active proposal: when it was
@@ -59,8 +61,9 @@ export async function changeLeadStatusTx(tx: DbLike, id: string, change: LeadSta
     .update(leads)
     .set({
       status: to,
-      // Lost keeps its reason; the first move on from Inquiry is the first response.
-      ...(to === "lost" && reason && { lostReason: reason }),
+      // Lost keeps its reason as the lead's note, with what else was entered.
+      ...(to === "lost" && { ...(reason && { lostReason: reason }), ...change.lost }),
+      // The first move on from Inquiry is the first response.
       ...(from === "inquiry" && to !== "lost" && !current.firstRespondedAt && { firstRespondedAt: new Date() }),
       updatedBy: actor?.userId ?? null,
     })

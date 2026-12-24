@@ -1,15 +1,16 @@
 import { Allowed } from "../../app/permissions";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   costSourceLabels,
   movementTypeLabels,
+  packLabel,
+  type CostChange,
   type InventoryItem,
   type StockMovement,
 } from "../../../shared/inventory";
-import { unitLabel } from "../../../shared/units";
 import { inventoryApi } from "../../services/core";
 import { LoadMore, usePagedList } from "../../app/paging";
-import { Button, Section, LoadingSkeleton, ErrorText } from "../../components/shared";
+import { Button, Section, LoadingSkeleton, ErrorText, RecordBubble, TableScroll } from "../../components/shared";
 import { centsLabel, changeLabel, dateTimeLabel } from "./inventory-labels";
 import { CorrectionForm } from "./inventory-stock-forms";
 import { T, LabelT } from "../../app/copy";
@@ -117,7 +118,30 @@ export function MovementHistory({
   );
 }
 
-// Unit-cost history, for FT+ users.
+// Each price keeps the vendor and pack it was recorded with, so its cost is for
+// that pack, not the item's present one.
+const priceColumns: { key: string; name: ReactNode; value: (change: CostChange) => ReactNode }[] = [
+  { key: "when", name: <T id="inventory-histories.cost-history.when">When</T>, value: (change) => dateTimeLabel(change.changedAt) },
+  { key: "cost", name: <T id="inventory-histories.cost-history.unit-cost">Unit cost</T>, value: (change) => centsLabel(change.unitCostCents) },
+  { key: "was", name: <T id="inventory-histories.cost-history.was">Was</T>, value: (change) => centsLabel(change.previousCents) },
+  {
+    key: "vendor",
+    name: <T id="inventory-histories.cost-history.vendor">Vendor</T>,
+    value: ({ vendorId, vendorName }) =>
+      !vendorName ? <T id="inventory-histories.cost-history.unknown-vendor">Unknown vendor</T>
+        : vendorId ? <RecordBubble kind="vendor" id={vendorId}>{vendorName}</RecordBubble>
+          : vendorName,
+  },
+  { key: "pack", name: <T id="inventory-histories.cost-history.pack">Pack</T>, value: (change) => packLabel(change) ?? "—" },
+  {
+    key: "source",
+    name: <T id="inventory-histories.cost-history.source">Source</T>,
+    value: ({ source }) => <LabelT id="labels.cost-source" value={source}>{costSourceLabels[source]}</LabelT>,
+  },
+];
+
+// Unit-cost history, for FT+ users. In a narrow card each value goes on its own
+// line, by its column's name.
 export function CostHistory({
   item,
   version,
@@ -129,7 +153,6 @@ export function CostHistory({
     ["cost-history", item.id, version],
     (cursor) => inventoryApi.costHistory(item.id, cursor),
   );
-  const unit = item.consumable ? unitLabel(item.consumable.purchaseUnit) : "";
   return (
     <Section title={<T id="inventory-histories.cost-history.cost-history">Cost history</T>}>
       {history.error ? (
@@ -139,26 +162,22 @@ export function CostHistory({
       ) : !history.data.length ? (
         <p className="muted"><T id="inventory-histories.cost-history.no-cost-changes-yet">No cost changes yet.</T></p>
       ) : (
-        <table className="stock-table">
-          <thead>
-            <tr>
-              <th><T id="inventory-histories.cost-history.when">When</T></th>
-              <th><T id="inventory-histories.cost-history.cost-per" values={{ unit }}>{"Cost per {unit}"}</T></th>
-              <th><T id="inventory-histories.cost-history.was">Was</T></th>
-              <th><T id="inventory-histories.cost-history.source">Source</T></th>
-            </tr>
-          </thead>
-          <tbody>
-            {history.data.map((change) => (
-              <tr key={change.id}>
-                <td>{dateTimeLabel(change.changedAt)}</td>
-                <td>{centsLabel(change.unitCostCents)}</td>
-                <td>{centsLabel(change.previousCents)}</td>
-                <td><LabelT id="labels.cost-source" value={change.source}>{costSourceLabels[change.source]}</LabelT></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableScroll className="cost-history-table">
+          <table className="stock-table">
+            <thead>
+              <tr>{priceColumns.map(({ key, name }) => <th key={key}>{name}</th>)}</tr>
+            </thead>
+            <tbody>
+              {history.data.map((change) => (
+                <tr key={change.id}>
+                  {priceColumns.map(({ key, name, value }) => (
+                    <td key={key}><span className="cost-history-table__name">{name}</span>{value(change)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       <LoadMore list={history} label={<T id="inventory-histories.cost-history.show-older-changes">Show older changes</T>} />
     </Section>

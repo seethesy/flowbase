@@ -27,6 +27,7 @@ import {
   leadStatusTransitions,
   openLeadStatuses,
   leadsHeadingStatuses,
+  lostDetailKeys,
   salesHeadingStatuses,
   type Lead,
   type LeadAssignChange,
@@ -38,6 +39,7 @@ import {
   type LeadStatusChangeEntry,
   type LeadWarning,
   type LeadWarningKind,
+  type LostDetails,
 } from "../../../shared/leads";
 import { clientEventType, isInternalEventType } from "../../../shared/core-records";
 import { listHistoryPage, writeAudit } from "../../audit/log";
@@ -55,6 +57,7 @@ import { changeLeadStatusTx, lockLead, mayOverrideLeadStatus, type LeadEventCrea
 import { auditLead, leadSnapshot } from "./lead-audit";
 import { dismissWarning, leadWarnings, needsReviewFilter } from "./lead-warnings";
 import { setArchived } from "../settings/archive";
+import { assertListLabels } from "../settings/settings";
 import {
   leadMatchesFor,
   recordLeadDuplicates,
@@ -135,6 +138,9 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
     message: row.message,
     socialHandle: row.socialHandle,
     status: row.status,
+    lostCategory: row.lostCategory,
+    lostCompetitor: row.lostCompetitor,
+    lostBudgetCents: row.lostBudgetCents,
     lostReason: row.lostReason,
     firstRespondedAt: row.firstRespondedAt?.toISOString() ?? null,
     firstResponseSeconds: row.firstRespondedAt
@@ -161,8 +167,11 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-  });
+  }, financialsOf(row, salespeople));
 }
+// Whose financials a lead's are: every one of its salespeople sees them.
+const financialsOf = (row: Pick<LeadRow, "assignedSalespersonId">, salespeople: readonly SalespersonRef[] = []) =>
+  ({ assignedSalespersonId: row.assignedSalespersonId, salespersonIds: salespeople.map((person) => person.id) });
 
 // The list flags as the warnings not dismissed.
 const warningFlags = (warnings: LeadWarning[] = []) => ({
@@ -684,11 +693,12 @@ export async function leadHistory(
   page: PageRequest = {},
 ) {
   const row = await findVisibleLead(db, actor, id);
+  const financials = financialsOf(row, (await leadSalespeopleOf(db, [row.id])).get(row.id));
   return listHistoryPage(
     db,
     "lead",
     row.id,
-    (changes) => redactFieldHistory(actor, "lead", changes),
+    (changes) => redactFieldHistory(actor, "lead", changes, financials),
     page,
   );
 }
@@ -799,6 +809,29 @@ function requireUnchanged(row: LeadRow, was: NonNullable<LeadUpdateInput["was"]>
     throw new ApiError(409, STALE_CODE, "This lead changed since you opened it. Load the current version and make your changes again.");
 }
 
+// A budget is a financial: whoever can't see the lead's can't set it.
+async function requireFinancials(tx: DbLike, actor: Actor, row: LeadRow) {
+  if (!canSeeField(actor, "financials", financialsOf(row, (await leadSalespeopleOf(tx, [row.id])).get(row.id)))) throw forbidden();
+}
+// What is entered about a lost lead: a reason the Lost reasons list offers, or
+// the one the lead has, archived or not.
+async function checkLostDetails(tx: DbLike, actor: Actor, row: LeadRow, details: LostDetails) {
+  if (details.lostBudgetCents !== undefined) await requireFinancials(tx, actor, row);
+  if (details.lostCategory) await assertListLabels(tx, "lost_reason", [details.lostCategory], [row.lostCategory]);
+}
+
+// The competitors entered on lost leads, each once in the spelling used most:
+// for whoever may edit a lead to pick from, whoever's lead it was entered on.
+export async function lostCompetitors(db: DbLike): Promise<string[]> {
+  const name = sql`btrim(${leads.lostCompetitor})`;
+  const rows = await db.select({ name: sql<string>`mode() within group (order by ${name})` }).from(leads)
+    .where(and(isNull(leads.archivedAt), sql`${name} <> ''`))
+    .groupBy(sql`lower(${name})`)
+    .orderBy(sql`lower(${name})`)
+    .limit(500);
+  return rows.map((row) => row.name);
+}
+
 // `touched` hears of the areas the save changed beyond a lead's own.
 export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput, touched?: Touched) {
   const recordId = (await findVisibleLead(db, actor, id)).id;
@@ -806,13 +839,10 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
   await db.transaction(async (tx) => {
     const row = await lockVisibleLead(tx, actor, recordId);
     if (was) requireUnchanged(row, was);
-    // The budget is a financial; whoever can't see it can't set it.
-    if (input.budget !== undefined &&
-      !canSeeField(actor, "financials", { assignedSalespersonId: row.assignedSalespersonId,
-        salespersonIds: (await leadSalespeopleOf(tx, [recordId])).get(recordId)?.map((person) => person.id) })) throw forbidden();
-    if (input.lostReason !== undefined) {
-      if (row.status !== "lost") throw new ApiError(400, "INVALID_REQUEST", "Only a lost lead has a lost reason.");
-    }
+    if (input.budget !== undefined) await requireFinancials(tx, actor, row);
+    if (lostDetailKeys.some((key) => input[key] !== undefined) && row.status !== "lost")
+      throw new ApiError(400, "INVALID_REQUEST", "Only a lost lead has a lost reason.");
+    await checkLostDetails(tx, actor, row, input);
     // Internal is an internal event's type, made on the event page; a lead is a client event.
     if (input.eventType && isInternalEventType(input.eventType))
       throw new ApiError(400, "INVALID_REQUEST", "A lead can't be internal: choose another event type.");
@@ -924,11 +954,14 @@ export async function changeLeadStatus(
         "INVALID_TRANSITION",
         `A ${leadStatusLabels[current.status].toLowerCase()} lead can't be marked ${leadStatusLabels[change.status].toLowerCase()}.`,
       );
+    const lost = change.status === "lost" ? change.lost : undefined;
+    if (lost) await checkLostDetails(tx, actor, current, lost);
     const result = await changeLeadStatusTx(tx, recordId, {
       to: change.status,
       reason: change.reason,
       manual: true,
       actor,
+      lost,
       paymentMethod: change.paymentMethod,
       records: { sent: change.sent, contract: change.contract },
     });

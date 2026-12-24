@@ -1,0 +1,6 @@
+[
+  { "kind": "New", "text": "Analytics › Overview shows Admins and Sales Managers revenue, profit, margin, bookings and average event value, each beside a target. An Admin sets the targets for the year.", "area": "Other", "link": "/analytics/overview", "keys": ["FLOW-1103"] },
+  { "kind": "New", "text": "Each figure on Analytics › Overview shows how it moved since last year, and its chart can compare the two years by month, quarter or season.", "area": "Other", "link": "/analytics/overview", "keys": ["FLOW-1109"] },
+  { "kind": "New", "text": "Revenue Forecast on Analytics › Overview shows what is booked for each of the next twelve months and what open proposals are likely to add.", "area": "Other", "link": "/analytics/overview", "keys": ["FLOW-1104"] },
+  { "kind": "New", "text": "Cash Flow on Analytics › Overview shows the payments clients still owe, overdue ones first, then by week or month. Press a bar to see them.", "area": "Other", "link": "/analytics/overview", "keys": ["FLOW-1105"] }
+]

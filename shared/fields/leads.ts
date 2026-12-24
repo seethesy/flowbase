@@ -3,7 +3,13 @@ import { canSeeField } from "../visibility";
 import { proposalPath } from "../proposals";
 import { leadChannelLabels, leadOpens } from "../leads";
 import { pipelineLabels } from "../pipeline";
-import { nested, type SourceDef } from "./types";
+import { nested, type ReadRule, type SourceDef } from "./types";
+
+// Financials: managers, and a salesperson on their own leads.
+const seesFinancials: ReadRule = (actor, row) =>
+  canSeeField(actor, "financials", row
+    ? { assignedSalespersonId: row.assignedSalespersonId as string | null, salespersonIds: (row.salespeople as { id: string }[] | undefined)?.map((person) => person.id) }
+    : { assignedSalespersonId: actor.userId });
 
 const pipeline = { labels: pipelineLabels, copyId: "labels.pipeline-status", pill: true };
 
@@ -60,11 +66,7 @@ export const leadFields: SourceDef = {
       label: "Budget",
       type: "text",
       editable: true,
-      // Financials: managers, and a salesperson on their own leads.
-      read: (actor, row) =>
-        canSeeField(actor, "financials", {
-          assignedSalespersonId: row ? (row.assignedSalespersonId as string | null) : actor.userId,
-        }),
+      read: seesFinancials,
       sortable: true,
     },
     { key: "source", label: "Source", type: "text", editable: true, sortable: true, filterable: true },
@@ -112,7 +114,11 @@ export const leadFields: SourceDef = {
     { key: "needsReview", label: "Needs review", type: "boolean", filterable: true },
     { key: "receivedAt", label: "Received", type: "datetime", editable: true, sortable: true, filterable: true },
     { key: "firstRespondedAt", label: "First response", type: "datetime", sortable: true, filterable: true },
-    { key: "lostReason", label: "Lost reason", type: "text", editable: true },
+    // What was entered when the lead was lost; the reason is a value of the Lost reasons list.
+    { key: "lostCategory", label: "Lost reason", type: "text", editable: true },
+    { key: "lostCompetitor", label: "Competitor", type: "text", editable: true },
+    { key: "lostBudgetCents", label: "Budget when lost", type: "money", editable: true, read: seesFinancials },
+    { key: "lostReason", label: "Lost note", type: "text", editable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },
     { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
   ],

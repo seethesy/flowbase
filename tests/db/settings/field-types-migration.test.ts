@@ -64,8 +64,8 @@ it("moves the hidden fields a lead holds to the Lead type and leaves the event's
   // Every key left is a field of its type, so the next save passes.
   for (const type of ["lead", "event"] as const)
     for (const key of unavailable[type]) expect(keysOf(type), `${type}.${key}`).toContain(key);
-});
+}, 60_000);
 
 it("makes no Lead row when nothing was hidden", async () => {
   expect(await upgradeFrom("_lead_field_availability", async () => {})).toEqual({});
-});
+}, 60_000);

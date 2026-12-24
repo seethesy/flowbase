@@ -3,7 +3,8 @@
 .report-filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* Level at the controls, however many notes a filter has under it. */
+  align-items: flex-start;
   gap: var(--space-2) var(--space-4);
   margin: 0 0 var(--space-4);
 }
@@ -16,7 +17,7 @@
 }
 .report-filters__name { color: var(--muted); font-size: 12px; font-weight: 500; }
 .report-filters__dates { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
-.report-filters__shown { margin: 0; font-size: 13px; font-weight: 600; }
+.report-filters__shown { margin: 0; font-size: 13px; font-weight: 600; line-height: 38px; }
 /* Under its control: a report that can't use the filter, or a date to fix. */
 .report-filters__notes,
 .report-filters__error { flex-basis: 100%; font-size: 12px; }
@@ -39,9 +40,70 @@
 }
 .report-scope svg { flex: none; }
 
+/* ---- Pricing Simulator: what it starts from, the original, then the What If
+   sliders beside the results. It answers to its card's width (`report`). ---- */
+.simulator-start { align-items: flex-start; gap: 10px 16px; }
+.simulator-start__from { display: grid; gap: 4px; }
+.simulator-start__pick { flex: 1 1 260px; max-width: 460px; min-width: 0; }
+.simulator-start__pick .form-field { margin: 0; }
+.simulator-record { font-size: 14px; font-weight: 600; }
+.simulator-original, .simulator-what-if { min-width: 0; margin: 0; padding: 0; border: 0; }
+.simulator-original > legend, .simulator-what-if > legend { padding: 0 0 var(--space-2); font-size: 14px; font-weight: 600; }
+.simulator-original { padding: 12px 14px; border-radius: 8px; background: var(--soft); }
+/* A legend sits on its box's edge unless it floats. */
+.simulator-original > legend { float: left; width: 100%; }
+.simulator-original > legend + * { clear: both; }
+.simulator-original > .simulator-help { margin-bottom: var(--space-3); }
+.simulator-original__inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-3) var(--space-4); }
+.simulator-field { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.simulator-field__name { color: var(--field-label); font-size: 12px; font-weight: 500; }
+.simulator-field > strong { font-size: 16px; font-weight: 600; line-height: 38px; }
+.simulator-help { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.simulator-error { color: var(--error); font-size: 12px; }
+
+.simulator-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: var(--space-5) var(--space-6); }
+.simulator-what-if { display: grid; gap: var(--space-4); }
+.simulator-what-if > .btn { justify-self: start; }
+.simulator-slider { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 2px var(--space-3); }
+.simulator-slider > :is(.simulator-field__name, .simulator-error) { grid-column: 1 / -1; }
+/* Drawn from tokens: a browser's own track stays light in Dark. `--filled` is how
+   far along the number is. */
+.simulator-slider > input { height: 38px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; appearance: none; cursor: pointer; }
+.simulator-slider > input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--primary) var(--filled), var(--border-dark) var(--filled)); }
+.simulator-slider > input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--primary) var(--filled), var(--border-dark) var(--filled)); }
+.simulator-slider > input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); appearance: none; }
+.simulator-slider > input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); }
+/* A dollar box: its sign is inside it, before the number. */
+.simulator-box { position: relative; display: block; min-width: 0; }
+.simulator-box__unit { position: absolute; top: 0; bottom: 0; left: 11px; display: flex; align-items: center; color: var(--muted); font-size: 12px; pointer-events: none; }
+.simulator-box > input:not(:only-child) { padding-left: 23px; }
+.simulator-box > input[aria-invalid="true"] { border-color: var(--error); box-shadow: 0 0 0 3px var(--invalid-field-tint); }
+
+.simulator-results { display: grid; gap: var(--space-3); min-width: 0; }
+.simulator-profit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); }
+.simulator-profit > .report-stat__label { flex-basis: 100%; }
+.simulator-table { width: 100%; }
+.simulator-table :is(th, td) { padding: 9px 12px; }
+.simulator-table tbody :is(th, td) { border-bottom: 1px solid var(--table-divider); }
+.simulator-table tbody th { background: none; color: var(--text); font-size: 12px; font-weight: 500; white-space: normal; }
+.simulator-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.simulator-table [data-result="profit"] :is(th, td) { background: var(--soft); font-size: 14px; font-weight: 600; }
+.simulator-table strong { font-weight: 600; }
+.simulator-change { color: var(--muted); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.simulator-needs { color: var(--muted); font-size: 12px; font-weight: 500; }
+.simulator-profit .simulator-needs { font-size: 20px; }
+@container report (max-width: 719px) {
+  .simulator-work { grid-template-columns: minmax(0, 1fr); }
+}
+@container report (max-width: 479px) {
+  .simulator-table :is(th, td) { padding-inline: 8px; }
+  .simulator-table :is(td, .simulator-change) { white-space: normal; }
+}
+
 /* On a phone the controls stack, each the width of the page and big enough to tap. */
 @media (max-width: 640px) {
   .report-filters { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+  .report-filters__shown { line-height: 1.45; }
   .report-filters__field { flex-direction: column; align-items: stretch; gap: 4px; }
   .report-filters__field .fb-select,
   .report-filters .filter-date-pill { width: 100%; min-height: 44px; }
@@ -49,4 +111,15 @@
   .report-filters__dates { flex-direction: column; align-items: stretch; }
   .report-filters .filter-date-pill input { flex: 1; min-width: 0; }
   .report-filters > .btn { align-self: flex-start; min-height: 44px; padding-inline: 0; }
+  .simulator-slider > input, .simulator-box > input, .simulator-start .segmented-control button { min-height: 44px; }
+  /* The reports go one under another, whatever the saved layout. */
+  .page-grid[data-page-layout^="analytics."] > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: var(--space-3); }
+  .page-grid[data-page-layout^="analytics."] > .grid-row > :is(.grid-stack, .page-grid-block) { grid-column: 1 / -1 !important; }
 }
+
+/* What a row of Venues and Referral Partners opens: its leads and events. */
+.report-lists { display: grid; gap: var(--space-4); }
+.report-lists h3 { margin: 0 0 var(--space-2); font-size: 13px; font-weight: 600; }
+.report-lists ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.report-lists li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--table-divider); font-size: 12.5px; }
+.report-lists small { color: var(--muted); font-size: 12px; }

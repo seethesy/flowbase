@@ -68,6 +68,8 @@ export const leadsApi = {
   dashboard: (range: { from?: string; to?: string } = {}) =>
     request(leadDashboardSchema, `/api/leads/dashboard${query(range)}`),
   owners: () => request(leadOwnerSchema.array(), "/api/leads/owners"),
+  // The competitors entered on lost leads.
+  competitors: () => request(z.string().array(), "/api/leads/competitors"),
   duplicates: (cursor?: string) =>
     requestPage(leadDuplicateSchema, `/api/leads/duplicates${query({ cursor })}`),
   // Returns the kept lead.
