@@ -107,7 +107,7 @@ describe("the guest restrictions on a BEO", () => {
 
   it("are in the PDF's own text", async () => {
     for (const [value, expected] of [[tagged, ["ALLERGIES", "Peanuts", "Milk", "Vegan"]], [noGuestRestrictions, ["Guest restrictions not reviewed"]]] as const) {
-      const { bytes } = await renderPdf(drawn(documentWith(value)), nodeFonts);
+      const { bytes } = await renderPdf(drawn(documentWith(value)), nodeFonts, "Example CRM");
       const pdf = await pdfjs.getDocument({ data: Uint8Array.from(bytes) }).promise;
       const text = (await (await pdf.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ");
       for (const one of expected) expect(text).toContain(one);

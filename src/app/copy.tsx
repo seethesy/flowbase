@@ -34,6 +34,8 @@ import { setNavLayoutPreview, setNavShowingEverything } from "./navigation";
 import { endStep, record, redo as redoStep, resetHistory, startHistory, undo as undoStep, type History } from "./live-edit/edit-history";
 import { editorFitsWindow } from "./live-edit/editor-width";
 import { wordingLoaded } from "./entrance";
+import { currentCrmName, useCrmName } from "./crm-name";
+import { CRM_NAME_PLACEHOLDER, withCrmName } from "../../shared/crm-name";
 
 // Admin live text editing. Every built-in string on a screen is a
 // <T id="area.screen.element">Default text</T> (or useCopy for an input
@@ -87,6 +89,8 @@ export const appendOnOpen = new WeakMap<Event, string>();
 
 type LiveEdit = {
   overrides: CopyOverrides;
+  // What {crmName} shows in any wording, built in or saved.
+  crmName: string;
   canEdit: boolean;
   // Admin live layout editing shares the session: one pencil, one
   // Save and Cancel, one leave-page guard.
@@ -138,6 +142,9 @@ type LiveEdit = {
 
 const inert: LiveEdit = {
   overrides: {},
+  get crmName() {
+    return currentCrmName();
+  },
   canEdit: false,
   canEditLayout: false,
   layoutPending: {},
@@ -264,6 +271,7 @@ export function CopyProvider({
     refetchOnWindowFocus: true,
   });
   const overrides = useMemo(() => query.data ?? {}, [query.data]);
+  const crmName = useCrmName();
   // The first-load entrance waits for the saved wording (or its failure).
   useEffect(() => {
     if (!query.isPending) wordingLoaded();
@@ -378,6 +386,7 @@ export function CopyProvider({
   const value = useMemo<LiveEdit>(
     () => ({
       overrides,
+      crmName,
       canEdit,
       canEditLayout: canEditLayout && canEdit,
       layoutPending,
@@ -409,7 +418,7 @@ export function CopyProvider({
       staged: history.present,
       restore,
     }),
-    [overrides, canEdit, canEditLayout, layoutPending, stageLayout, navPending, stageNav, navLayoutPending, stageNavLayout, palettePending, stagePalette, appDefaultsPending, stageAppDefaults, editing, pending, target,
+    [overrides, crmName, canEdit, canEditLayout, layoutPending, stageLayout, navPending, stageNav, navLayoutPending, stageNavLayout, palettePending, stagePalette, appDefaultsPending, stageAppDefaults, editing, pending, target,
       setEditing, stage, save, cancel, undo, redo, asStep, history.past.length, history.future.length, previewRole, history.present, restore],
   );
   return <LiveEditContext.Provider value={value}>{children}</LiveEditContext.Provider>;
@@ -423,14 +432,19 @@ export function staleOverride(overrides: CopyOverrides, id: string, defaultText:
   return saved !== undefined && !placeholdersMatch(defaultText, saved);
 }
 
-// The text a key shows now: a pending edit, else the saved override (when it
-// still fits the default's placeholders), else the default.
+// The text a key has now: a pending edit, else the saved override (when it
+// still fits the default's placeholders), else the default. Its {placeholders}
+// are still in it; shownCopy fills in the CRM's name.
 export function copyText(live: LiveEdit, id: string, defaultText: string) {
   const edit = live.pending[id];
   if (edit) return edit.text ?? defaultText;
   if (staleOverride(live.overrides, id, defaultText)) return defaultText;
   return live.overrides[id] ?? defaultText;
 }
+
+// The same with the CRM's name filled in, for wording read as plain text.
+export const shownCopy = (live: LiveEdit, id: string, defaultText: string) =>
+  withCrmName(copyText(live, id, defaultText), live.crmName);
 
 // The words a heading shows now, for comparing two headings (a page
 // name and its title): a <T> as currently worded, other nodes as their text.
@@ -439,17 +453,18 @@ export function shownText(live: LiveEdit, node: ReactNode): string {
   if (Array.isArray(node)) return node.map((part) => shownText(live, part)).join("");
   if (!isValidElement<{ id?: string; children?: ReactNode }>(node)) return "";
   if (node.type === T && typeof node.props.id === "string" && typeof node.props.children === "string")
-    return copyText(live, node.props.id, node.props.children);
+    return shownCopy(live, node.props.id, node.props.children);
   return shownText(live, node.props.children);
 }
 
-function interpolate(text: string, values?: Record<string, ReactNode>): ReactNode {
-  if (!values) return text;
+function interpolate(text: string, crmName: string, values?: Record<string, ReactNode>): ReactNode {
+  if (!values) return withCrmName(text, crmName);
+  const all: Record<string, ReactNode> = { ...values, [CRM_NAME_PLACEHOLDER]: crmName };
   return splitPlaceholders(text).map((part, index) =>
     "text" in part ? (
       <Fragment key={index}>{part.text}</Fragment>
     ) : (
-      <Fragment key={index}>{part.name in values ? values[part.name] : `{${part.name}}`}</Fragment>
+      <Fragment key={index}>{part.name in all ? all[part.name] : `{${part.name}}`}</Fragment>
     ),
   );
 }
@@ -461,7 +476,8 @@ const NOT_DELETABLE =
   "button, a, input, select, textarea, label, th, summary, [role='button'], [role='tab'], [role='menuitem'], [role='option'], [role='switch'], .status-pill, .badge, .layout-header, .layout-subtitle, .layout-row-item, .fixed-page-header";
 
 // One built-in string. `children` is the default wording; `{name}` placeholders
-// are filled from `values` (text or elements). Overrides render as text only.
+// are filled from `values` (text or elements), and {crmName} always with what the
+// CRM calls itself. Overrides render as text only.
 export function T({
   id,
   values,
@@ -480,7 +496,7 @@ export function T({
   // Wording the Admin deleted from this page shows nothing here.
   const gone = layout?.doc?.texts?.[id];
   if (gone && (gone.deleted || gone.removed)) return null;
-  const content = interpolate(text, values);
+  const content = interpolate(text, live.crmName, values);
   // Previewing as a role: the words read as they will, not editable.
   if (!live.editing || live.previewRole) return <>{content}</>;
   // The Words panel shows each changed text's original.
@@ -562,10 +578,9 @@ export const copyDefaults = new Map<string, string>();
 export function useCopy(id: string, defaultText: string, values?: Record<string, string | number>) {
   const live = useLiveEdit();
   copyDefaults.set(id, defaultText);
-  const text = copyText(live, id, defaultText);
-  if (!values) return text;
-  return splitPlaceholders(text)
-    .map((part) => ("text" in part ? part.text : part.name in values ? String(values[part.name]) : `{${part.name}}`))
+  const all: Record<string, string | number> = { ...values, [CRM_NAME_PLACEHOLDER]: live.crmName };
+  return splitPlaceholders(copyText(live, id, defaultText))
+    .map((part) => ("text" in part ? part.text : part.name in all ? String(all[part.name]) : `{${part.name}}`))
     .join("");
 }
 

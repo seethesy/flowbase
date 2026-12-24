@@ -246,7 +246,7 @@ export async function changePhoto(db: Db, actor: Actor, env: Partial<Bindings>, 
 export async function archivePhoto(db: Db, actor: Actor, id: string, restore = false) {
   const row = await findPhoto(db, actor, id, restore);
   assertCan(actor, photoAreaActions[galleryOf(row)].write);
-  if (row.protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "Flowbase makes this file, so it can't be changed or deleted here.");
+  if (row.protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
   await db
     .update(attachments)
     .set({ archivedAt: restore ? null : new Date(), updatedBy: actor.userId })

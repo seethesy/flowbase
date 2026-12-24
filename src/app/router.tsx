@@ -158,6 +158,7 @@ const PackagesPage = lazy(() => import("../features/kitchen/packages").then((mod
 const KitchenRecipePrint = lazy(() => import("../features/kitchen/recipe-books").then((module) => ({ default: module.KitchenRecipePrint })));
 import { Button, PageHeader } from "../components/shared";
 import { useAuth } from "./auth";
+import { useCrmName } from "./crm-name";
 const NotificationSettings = lazy(() =>
   import("../features/home/notifications").then((module) => ({ default: module.NotificationSettings })),
 );
@@ -216,12 +217,13 @@ function CustomTabPage() {
 }
 function Profile() {
   const auth = useAuth();
+  const crmName = useCrmName();
   const user = auth?.user;
   return (
     <>
       <PageHeader pageKey="notifications.settings"
         title={user?.name ?? "Employee profile"}
-        subtitle="Your profile and how Flowbase reaches you"
+        subtitle={`Your profile and how ${crmName} reaches you`}
       />
       {user && <StaffProfile id={user.id} heading={false} />}
       {user && <NotificationSettings />}

@@ -8,6 +8,7 @@ import { useBusinessSettings } from "../../services/settings";
 import { helpGuidesApi } from "../../services/help-guides";
 import { trackingNoticeText } from "../../components/TrackingNotice";
 import { ShortcutTable } from "../../components/shortcut-table";
+import { useCrmName } from "../../app/crm-name";
 import { WhatsNewCard } from "./whats-new";
 import { appVersion } from "./changelog-data";
 import "./help.css";
@@ -19,6 +20,7 @@ import "./help.css";
 export function HelpPage() {
   const permissions = usePermissions();
   const { company, defaults } = useBusinessSettings();
+  const crmName = useCrmName();
   const idleMinutes = defaults.idleCutoffMinutes;
   const reach = [company.email, company.phone].filter(Boolean).join(" · ");
   const guides = useResource(["help-guides"], () => helpGuidesApi.list());
@@ -60,10 +62,10 @@ export function HelpPage() {
             </p>
           </Section>
         </Block>
-        {/* what Flowbase records about how it is used: the tracking notice's words. */}
+        {/* what the app records about how it is used: the tracking notice's words. */}
         <Block id="tracking" name="Time tracking and usage" h={5}>
           <Section title={<T id="help.tracking.title">Time tracking and usage</T>}>
-            <p className="muted">{trackingNoticeText(idleMinutes)}</p>
+            <p className="muted">{trackingNoticeText(idleMinutes, crmName)}</p>
           </Section>
         </Block>
         <Block id="shortcuts" name="Shortcuts" h={14}>
@@ -74,7 +76,7 @@ export function HelpPage() {
       </PageGrid>
       {/* the version this site runs. */}
       <p className="help-version muted">
-        <T id="help.page.version" values={{ version: appVersion }}>{"Flowbase version {version}"}</T>
+        <T id="help.page.version" values={{ version: appVersion }}>{"{crmName} version {version}"}</T>
       </p>
     </>
   );

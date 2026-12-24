@@ -308,6 +308,7 @@
         "shared/layout-deletion.ts",
         "shared/layout-editability.ts",
         "shared/settings-tabs.ts",
+        "shared/crm-name.ts",
         "shared/connections.ts",
         "shared/system-health.ts",
         "shared/backup-runs.ts",

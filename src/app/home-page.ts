@@ -1,3 +1,5 @@
+import { nameThePage } from "./crm-name";
+
 // The public home page: what the app is, for someone who isn't signed in at the
 // site's root address. Its words are in index.html, so they can be read without
 // running the app (Google's check of the sign-in's branding reads them there);
@@ -45,4 +47,5 @@ export function showHomePage(shown: boolean) {
     taken = page;
     page.remove();
   } else if (!page && shown && taken) document.body.prepend(taken);
+  nameThePage();
 }

@@ -279,7 +279,7 @@ function StaffAddRow({ date, day, positions, people, availability, onAdd }: {
       <Dropdown searchable variant="field" aria-label="Role" value={position} placeholder={rolePlaceholder}
         options={positions} onValueChange={setPosition} />
       <PersonPicker bubble className="event-staffing-add-person" label="Person (optional)" value={person} placeholder={personPlaceholder}
-        placeholderId="event-staffing.add-row.person" people={people} availability={availability} date={date} position={position}
+        placeholderId="event-staffing.add-row.person" people={people} availability={availability} date={date}
         onPick={(choice) => setPerson("assigneeId" in choice ? choice.name : choice.person)} />
       <input aria-label="Role notes" value={notes} maxLength={500} placeholder={notesPlaceholder}
         data-copy-id="event-staffing.add-row.notes" onChange={(event) => setNotes(event.target.value)} />
@@ -327,7 +327,7 @@ function StaffRow({ role, shift, positions, people, availability, onSave, onRemo
         options={[...(positions.some((option) => option.value === role.position) ? [] : [{ value: role.position, label: role.position, text: role.position }]), ...positions]} />
       <span className="event-staffing-person">
         <PersonPicker bubble value={role.name} placeholder={assign} placeholderId="event-staffing.assign"
-          people={people} availability={availability} date={shift.date} time={role.time || dayHours(shift)} position={role.position} currentId={role.assigneeId}
+          people={people} availability={availability} date={shift.date} time={role.time || dayHours(shift)} currentId={role.assigneeId}
           onPick={(choice) => onSave("assigneeId" in choice ? { assigneeId: choice.assigneeId } : { person: choice.person })} />
         {availability && <UnavailableBadge availability={availability} role={role} date={shift.date} />}
         <BookedBadge role={role} />

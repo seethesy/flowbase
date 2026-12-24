@@ -1,8 +1,14 @@
 import { databaseTest as test, expect, mockBrowserAuth, signInHere, signedInUser } from "../auth-fixture";
+import { browserDb } from "../database";
 import { expectNoCrowding } from "../no-crowding";
+import { settings } from "../../../worker/db/schema";
 
 // The public home page at the root address, for someone who isn't signed in.
 // It is outside the live editor, so there is no editor-open check.
+
+// The CRM Name of the business, which Google's sign-in screen shows too. A new
+// database has another one.
+test.beforeEach(() => browserDb((db) => db.insert(settings).values({ key: "company", value: { name: "Example Catering", crmName: "Ace CRM" } })));
 
 test("the home page reads and links with JavaScript off", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });

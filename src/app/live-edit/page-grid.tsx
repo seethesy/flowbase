@@ -22,7 +22,7 @@ import {
 } from "react";
 import { cardOrganizerKind, organizerTitleBase } from "../../../shared/organizers";
 import { builtinCard, cardTitle, GRID_COLUMNS, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
-import { blockShown, emptyRows, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
+import { allCardsHidden, blockShown, emptyRows, hideHere, isPageCard, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
 import { liftOffsets, lineKey, type LineBox, type PlacedBox } from "../../../shared/fold-placement";
 import { fillStyle, GridLayout } from "./grid-layout";
 import { blockFillDefault, useRecordColumns } from "./record-columns";
@@ -48,6 +48,7 @@ import { conditionsMet, type Condition } from "../../../shared/show-when";
 import { betweenPx, glanceStyle, organizerStyle, pageDefaultsCss, pageTitleCss, type PageDefaults } from "../../../shared/page-defaults";
 import { usePageDefaults } from "./app-defaults";
 import { EmptyState } from "../../components/shared/empty-state";
+import { AllCardsHidden } from "./all-cards-hidden";
 import { NothingForRole } from "./nothing-for-role";
 import { soleBlockId, SoleCardContext, useSoleCard, type SoleCard } from "./sole-card";
 
@@ -315,6 +316,10 @@ export function PageGrid({
     if (roleSeesNothing(pageKey, authored, content, role, withheld))
       return <PageLayoutProvider value={layout}><NothingForRole /></PageLayoutProvider>;
   }
+  // The layout hides every card this page has: say so rather than draw nothing
+  // (live edit lists them in its Deleted panel).
+  if (!layout.editing && allCardsHidden(doc.blocks, content))
+    return <PageLayoutProvider value={layout}><AllCardsHidden pageKey={pageKey} doc={doc} builtins={builtins} heading={!nested} /></PageLayoutProvider>;
   if (!layout.editing && arrange)
     return (
       <PageLayoutProvider value={layout}>
@@ -425,6 +430,9 @@ function GridView({
     hiddenHere,
   );
   const view = viewGrid(doc.grid, shown, present, emptyRows(doc.grid, doc.blocks));
+  // "Hide on phone" never leaves a phone with no card: it counts only while
+  // another card on the page shows there.
+  const phoneHides = view.items.some((block) => isPageCard(block) && !block.hidePhone);
   const frame = useGridFrame();
   // A record page's cards in columns keep their own height (its own
   // grid's; a grid inside a card keeps the usual fill).
@@ -517,7 +525,7 @@ function GridView({
         return (
         <div
           key={block.id}
-          className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
+          className={`page-grid-block ${blockClass(phoneHides ? block : { ...block, hidePhone: undefined }, blockOrganizerKind(pageKey, block), defaults)}`}
           // The card fills its cell; "Fill the whole space" off keeps
           // the older rule (its row's set height at least, then its own
           // content), the default for a record page's card in a column.

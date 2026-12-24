@@ -53,9 +53,10 @@ export function clientSignatureLine(pages: readonly PdfPageLayout[]): SignatureF
   return null;
 }
 
-// The document with a last page that has only the client's signature line.
+// The document with a last page that has only the client's signature line. What
+// made the document stays in its metadata.
 async function withSignaturePage(file: Blob): Promise<Blob> {
-  const pdf = await PDFDocument.load(await file.arrayBuffer());
+  const pdf = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
   const last = pdf.getPageCount() ? pdf.getPage(pdf.getPageCount() - 1).getSize() : { width: 612, height: 792 };
   const page = pdf.addPage([last.width, last.height]);
   page.drawText(`Client signature ${"_".repeat(32)}   Date ${"_".repeat(14)}`, {

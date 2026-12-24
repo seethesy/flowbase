@@ -264,7 +264,7 @@ it("opens History from More with the changes grouped by day, narrowed by part", 
   expect(rows[0]).toHaveTextContent("Ash changed Name from Gala to Fall gala, changed Production Lead");
   // Ids mean nothing on screen: the change is named without them.
   expect(dialog).not.toHaveTextContent("a0000000");
-  expect(rows[1]).toHaveTextContent("Flowbase created the event · Automatic");
+  expect(rows[1]).toHaveTextContent("Ace CRM created the event · Automatic");
   await user.click(within(dialog).getByRole("radio", { name: "Staffing" }));
   expect(await within(dialog).findByText("No changes recorded yet.")).toBeInTheDocument();
   await user.keyboard("{Escape}");

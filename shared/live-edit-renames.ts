@@ -201,6 +201,26 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Company settings › Lists' picker names each list on its chip.
+      "settings.list-settings.skills",
+      // A list's rows have icon buttons, one set for every list and the skills.
+      "settings.list-settings.rename",
+      "settings.list-settings.archive",
+      "settings.list-settings.archived",
+      "settings.list-settings.restore",
+      "settings.skills.rename",
+      "settings.skills.archive",
+      "settings.skills.archived",
+      "settings.skills.archived-category",
+      "settings.skills.restore",
+      "settings.skills.save",
+      "settings.skills.cancel",
+      // A skill is added inside its category, and a position suggests none.
+      "settings.skills.add-skill",
+      "settings.skills.new-skill.placeholder",
+      "settings.skills.people",
+      "settings.skills.suggested-count",
+      "settings.skills.suggested-none",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",

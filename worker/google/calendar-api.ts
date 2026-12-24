@@ -119,6 +119,14 @@ export async function createCalendar(accessToken: string, summary: string, timeZ
   return body.id;
 }
 
+// Renames a calendar the app made; its id and its events stay.
+export async function renameCalendar(accessToken: string, calendarId: string, summary: string) {
+  await call(
+    `${API}/calendars/${encodeURIComponent(calendarId)}`,
+    authed(accessToken, { method: "PATCH", body: JSON.stringify({ summary }) }),
+  );
+}
+
 export type GoogleTime = { dateTime?: string; date?: string; timeZone?: string };
 export type GoogleEventResource = {
   id: string;

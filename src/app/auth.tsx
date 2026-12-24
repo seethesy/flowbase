@@ -26,6 +26,7 @@ import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
 import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { entranceReady } from "./entrance";
+import { useCrmName } from "./crm-name";
 import { HOME_HASH, atHome, atSignIn, goToSignIn, onAddressChange, showHomePage, signedInBefore } from "./home-page";
 
 // Loads the roles and permissions matrix so `can` in the browser
@@ -320,6 +321,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (signOutError)
       setError("Sign-out could not be completed. Please retry.");
   };
+  const crmName = useCrmName();
   // Signed out at the root address: the public home page, which index.html holds.
   const home = useSyncExternalStore(onAddressChange, atHome) && !loading && !user;
   useLayoutEffect(() => {
@@ -341,7 +343,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return (
     <main className="auth-page">
       <section className="auth-card">
-        <h1>Sign in to Ace CRM</h1>
+        <h1>Sign in to {crmName}</h1>
         <p>Use the Google account invited by your Admin.</p>
         {error && <p role="alert">{error}</p>}
         <Button

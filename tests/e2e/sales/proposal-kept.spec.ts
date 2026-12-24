@@ -79,10 +79,11 @@ async function open(page: Page, letter: Letter, count = { A: 1, B: 2, C: 3 }[let
   await expect(pages(page)).toHaveCount(count, { timeout: 60_000 });
   await expect(card(page).getByLabel("Proposal PDF")).toHaveAttribute("aria-busy", "false");
 }
-// Somewhere else in the app.
+// Somewhere else in the app, until nothing there is loading.
 async function leave(page: Page) {
   await page.goto("/#/profile");
   await expect(page.getByRole("main").getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await expect(page.locator("#main-content [data-loading]")).toHaveCount(0);
 }
 // Notes every loading state of a proposal page or its document from now on.
 async function watchLoading(page: Page) {
@@ -192,7 +193,7 @@ test("after signing out, the next person's proposal loads from the start", async
   await leave(page);
   await page.evaluate(() => { (window as unknown as { sameTab: boolean }).sameTab = true; });
   await page.getByRole("main").getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
   const manager = personOf("sales_manager");
   await signInHere(page, manager.id);
   await expect(page.getByRole("heading", { name: manager.name })).toBeVisible();

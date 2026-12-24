@@ -80,9 +80,9 @@ export const libraryPages: readonly LibraryPage[] = [
     card("invoices", "Invoices", "table", "Every invoice with what is paid and due."),
   ]),
   page("reports.time", { ...timeTracking, path: "/sales/time-tracking", allowed: "time.read" }, [
-    card("people", "Time by person", "table", "Active time in Flowbase for each person."),
-    card("effort", "Time by event", "table", "Active time in Flowbase for each event.", { path: "/sales/time-tracking?view=by-event" }),
-    card("by-date", "Time by date", "table", "Active time in Flowbase for each day.", { path: "/sales/time-tracking?view=by-date" }),
+    card("people", "Time by person", "table", "Active time in the CRM for each person."),
+    card("effort", "Time by event", "table", "Active time in the CRM for each event.", { path: "/sales/time-tracking?view=by-event" }),
+    card("by-date", "Time by date", "table", "Active time in the CRM for each day.", { path: "/sales/time-tracking?view=by-date" }),
   ]),
   page("reports.operations", { ...timeTracking, path: "/sales/time-tracking?tab=operations", allowed: readsOperations }, [
     card("time", "Time per event and proposal", "table", "Time spent on each event and proposal in the last 30 days."),

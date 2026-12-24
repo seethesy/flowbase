@@ -7,12 +7,14 @@ import type { Actor } from "../../shared/access";
 import type { StaffMember } from "../../shared/staff";
 import {
   businessDefaultsSchema,
-  companyProfileSchema,
+  companyProfileInputSchema,
   defaultBusinessDefaults,
   fallbackSettings,
 } from "../../shared/settings";
 import {
   addListValue,
+  deleteArchivedListValues,
+  deleteListValue,
   getSettings,
   orderListValues,
   renameListValue,
@@ -34,6 +36,8 @@ vi.mock("../../worker/records/settings/settings", async (original) => ({
   renameListValue: vi.fn(),
   orderListValues: vi.fn(),
   setListValueArchived: vi.fn(),
+  deleteListValue: vi.fn(),
+  deleteArchivedListValues: vi.fn(),
   settingsHistory: vi.fn(),
 }));
 vi.mock("../../worker/records/staff/staff", async (original) => ({
@@ -76,7 +80,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   actor = admin;
   vi.mocked(getSettings).mockResolvedValue(fallbackSettings);
-  vi.mocked(updateSetting).mockImplementation(async (_db, _actor, _key, input) => input);
+  vi.mocked(updateSetting).mockImplementation(async (_db, _actor, _key, input) => input as never);
   vi.mocked(addListValue).mockResolvedValue(value);
   vi.mocked(renameListValue).mockResolvedValue(value);
   vi.mocked(orderListValues).mockResolvedValue([value]);
@@ -95,11 +99,15 @@ it("lets every signed-in role read the settings, but only Admin change them", as
     [`/api/settings/values/${valueId}`, "PATCH", { label: "Gala" }],
     [`/api/settings/values/${valueId}/archive`, "POST", {}],
     [`/api/settings/values/${valueId}/restore`, "POST", {}],
+    [`/api/settings/values/${valueId}`, "DELETE", undefined],
+    ["/api/settings/lists/event_type/archived", "DELETE", undefined],
     ["/api/settings/history", "GET", undefined],
   ] as const)
     expect((await send(path, method, body)).status, `${method} ${path}`).toBe(403);
   expect(updateSetting).not.toHaveBeenCalled();
   expect(addListValue).not.toHaveBeenCalled();
+  expect(deleteListValue).not.toHaveBeenCalled();
+  expect(deleteArchivedListValues).not.toHaveBeenCalled();
 });
 
 it("saves the company profile and defaults after validating them", async () => {
@@ -109,8 +117,12 @@ it("saves the company profile and defaults after validating them", async () => {
     expect.anything(),
     admin,
     "company",
-    companyProfileSchema.parse(company),
+    companyProfileInputSchema.parse(company),
   );
+  // The CRM's name is saved with the profile; a page without the field sends none.
+  expect(vi.mocked(updateSetting).mock.calls[0][3]).not.toHaveProperty("crmName");
+  expect((await send("/api/settings/company", "PUT", { ...company, crmName: " Harbor CRM " })).status).toBe(200);
+  expect(vi.mocked(updateSetting).mock.calls[1][3]).toMatchObject({ name: "Acme Catering", crmName: "Harbor CRM" });
   expect((await send("/api/settings/defaults", "PUT", { idleCutoffMinutes: 3 })).status).toBe(200);
   expect(updateSetting).toHaveBeenLastCalledWith(
     expect.anything(),
@@ -123,6 +135,9 @@ it("saves the company profile and defaults after validating them", async () => {
     { ...company, name: " " },
     { ...company, logo: "data:image/svg+xml;base64,PHN2Zz4=" },
     { ...company, logo: "https://example.com/logo.png" },
+    { ...company, crmName: " " },
+    { ...company, crmName: "x".repeat(41) },
+    { ...company, crmName: "Harbor\r\nBcc: x@example.com" },
   ])
     expect((await send("/api/settings/company", "PUT", body)).status).toBe(400);
   for (const body of [
@@ -137,7 +152,7 @@ it("saves the company profile and defaults after validating them", async () => {
     },
   ])
     expect((await send("/api/settings/defaults", "PUT", body)).status).toBe(400);
-  expect(updateSetting).toHaveBeenCalledTimes(2);
+  expect(updateSetting).toHaveBeenCalledTimes(3);
   expect(businessDefaultsSchema.parse({}).rentalBufferDaysBefore).toBe(1);
 });
 
@@ -153,6 +168,18 @@ it("adds, renames, orders, archives and restores list values", async () => {
   expect(setListValueArchived).toHaveBeenLastCalledWith(expect.anything(), admin, valueId, true);
   expect((await send(`/api/settings/values/${valueId}/restore`, "POST", {})).status).toBe(200);
   expect(setListValueArchived).toHaveBeenLastCalledWith(expect.anything(), admin, valueId, false);
+});
+
+it("deletes an archived value, or all of a list's, for good", async () => {
+  vi.mocked(deleteArchivedListValues).mockResolvedValue({ deleted: 3 });
+  const one = await send(`/api/settings/values/${valueId}`, "DELETE");
+  expect([one.status, await one.json()]).toEqual([200, null]);
+  expect(deleteListValue).toHaveBeenCalledWith(expect.anything(), admin, valueId);
+  const all = await send("/api/settings/lists/event_type/archived", "DELETE");
+  expect([all.status, await all.json()]).toEqual([200, { deleted: 3 }]);
+  expect(deleteArchivedListValues).toHaveBeenCalledWith(expect.anything(), admin, "event_type");
+  expect((await send("/api/settings/values/not-a-uuid", "DELETE")).status).toBe(404);
+  expect((await send("/api/settings/lists/tax_rate/archived", "DELETE")).status).toBe(404);
 });
 
 it("rejects unknown lists, bad ids and empty labels before writing", async () => {

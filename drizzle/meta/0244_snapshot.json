@@ -1,6 +1,6 @@
 {
-  "id": "11c4416f-72d2-48eb-a085-c1c4e6e8dbb0",
-  "prevId": "6bf072ea-44d8-4d7f-9860-1dd4bbfbbfe5",
+  "id": "39c49671-3a94-4791-822f-c1c45cf496fa",
+  "prevId": "11c4416f-72d2-48eb-a085-c1c4e6e8dbb0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11977,6 +11977,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "calendar_name": {
+          "name": "calendar_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "needs_reconnect_at": {
           "name": "needs_reconnect_at",
           "type": "timestamp with time zone",
@@ -21257,34 +21263,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "position_skills_position_id_list_values_id_fk": {
-          "name": "position_skills_position_id_list_values_id_fk",
-          "tableFrom": "position_skills",
-          "tableTo": "list_values",
-          "columnsFrom": [
-            "position_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "position_skills_skill_id_skills_id_fk": {
-          "name": "position_skills_skill_id_skills_id_fk",
-          "tableFrom": "position_skills",
-          "tableTo": "skills",
-          "columnsFrom": [
-            "skill_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

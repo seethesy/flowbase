@@ -31,9 +31,9 @@
       <p>Each staff member may choose to connect their own Google Calendar. Ace CRM then asks Google for two permissions:</p>
       <ul>
         <li><strong>See events on their calendars</strong> (read only). Ace CRM reads the person's primary calendar for the dates they are viewing and shows those entries only to that person, inside Ace CRM. It does not store those entries; it keeps them in memory for at most five minutes to avoid asking Google again.</li>
-        <li><strong>Manage calendars Ace CRM creates</strong>. Ace CRM creates one calendar named "Flowbase events" in the person's account and keeps it up to date with the catering events that person is allowed to see in Ace CRM (date, time, name and location). It never changes or deletes any other calendar or event.</li>
+        <li><strong>Manage calendars Ace CRM creates</strong>. Ace CRM creates one calendar of its own in the person's account, named after the app, and keeps it up to date with the catering events that person is allowed to see in Ace CRM (date, time, name and location). It never changes or deletes any other calendar or event.</li>
       </ul>
-      <p>To keep the sync running, Ace CRM stores a Google refresh token for that person, encrypted, plus the ID of each event it created so it can update or remove it. The person can disconnect at any time from the Ace CRM calendar; Ace CRM then revokes its access at Google and deletes the token. The "Flowbase events" calendar stays in their Google account for them to keep or delete.</p>
+      <p>To keep the sync running, Ace CRM stores a Google refresh token for that person, encrypted, plus the ID of each event it created so it can update or remove it. The person can disconnect at any time from the Ace CRM calendar; Ace CRM then revokes its access at Google and deletes the token. The calendar it created stays in their Google account for them to keep or delete.</p>
 
       <h2>Gmail</h2>
       <p>Ace CRM uses Gmail only with the business's own mailboxes, never with a staff member's personal mail:</p>

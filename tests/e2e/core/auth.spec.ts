@@ -18,12 +18,12 @@ test("an invited Google account reaches its current route and can sign out", asy
     .getByRole("button", { name: "Sign out", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Sign in to Ace CRM" }),
+    page.getByRole("heading", { name: "Sign in to Flowbase" }),
   ).toBeVisible();
   await expect(page).toHaveURL(/#\/profile$/);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Sign in to Ace CRM" }),
+    page.getByRole("heading", { name: "Sign in to Flowbase" }),
   ).toBeVisible();
 });
 test("an uninvited account sees a clear refusal without mounting the workspace", async ({
@@ -67,7 +67,7 @@ test("a 401 returns to Google sign-in and retains the route and its filters", as
   );
   await page.goto("/#/company-settings/staff");
   await expect(
-    page.getByRole("heading", { name: "Sign in to Ace CRM" }),
+    page.getByRole("heading", { name: "Sign in to Flowbase" }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => sessionStorage.getItem("flowbase.return-route")),

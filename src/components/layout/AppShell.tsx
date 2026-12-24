@@ -46,6 +46,7 @@ import { PageJump } from "./page-jump";
 import { ShortcutActions } from "./shortcut-actions";
 import { shortcutTo, useShortcutTitle } from "../../app/shortcuts";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
+import { useCrmName } from "../../app/crm-name";
 import { useAuth } from "../../app/auth";
 import {
   arrangedGroups,
@@ -252,6 +253,7 @@ function Sidebar({
   const edgeTitle = useShortcutTitle("sidebar", edgeName);
   useNavigationVersion();
   const groups = visibleGroups(actor);
+  const crmName = useCrmName();
   const logoAlt = useCopy("app-shell.sidebar.logo-alt", "Events by DMV Cater");
   return (
     <>
@@ -269,8 +271,8 @@ function Sidebar({
           {/* The business logo, kept square; collapsed, only it shows. */}
           <img className="brand-logo" src="/brand/logo-64.png"
             srcSet="/brand/logo-64.png 1x, /brand/logo-128.png 2x" width={32} height={32} alt={logoAlt} />
-          <span className="logo-text">
-            <T id="app-shell.sidebar.flowbase">flowbase</T><span className="logo-dot">.</span>
+          <span className="logo-text" title={crmName}>
+            <T id="app-shell.sidebar.flowbase">{"{crmName}"}</T><span className="logo-dot">.</span>
           </span>
         </Link>
         <div className="nav-label sidebar-text"><T id="app-shell.sidebar.workspace">WORKSPACE</T></div>
@@ -664,7 +666,7 @@ export function AppShell() {
         {!live.editing && <UpdateNote />}
         <footer className="app-footer">
           <span>
-            <span className="footer-dot" /><T id="app-shell.app-shell.flowbase-workspace">{" Flowbase workspace."}</T>
+            <span className="footer-dot" /><T id="app-shell.app-shell.flowbase-workspace">{" {crmName} workspace."}</T>
           </span>
         </footer>
       </div>

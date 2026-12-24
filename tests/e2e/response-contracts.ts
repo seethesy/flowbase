@@ -7,7 +7,7 @@ import { versionContentSchema, versionEntrySchema } from "../../shared/version-h
 import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSchema, structuredDrinksSchema, structuredRentalsSchema } from "../../shared/structured-document";
 import { z } from "zod";
-import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
+import { deletedSkillsSchema, skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { transcriptionSchema } from "../../shared/transcription";
 import { usageBatchResultSchema, usageStatusSchema } from "../../shared/app-usage";
@@ -125,6 +125,7 @@ import {
   businessDefaultsSchema,
   businessSettingsSchema,
   companyProfileSchema,
+  listDeleteResultSchema,
   listValueSchema,
   settingsHistoryEntrySchema,
 } from "../../shared/settings";
@@ -502,6 +503,9 @@ export function responseSchema(
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
+    if (id === "lists" && method === "DELETE") return listDeleteResultSchema;
+    // A list value deleted for good.
+    if (method === "DELETE") return z.null();
     return listValueSchema;
   }
   if (resource === "imports") {
@@ -518,13 +522,13 @@ export function responseSchema(
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;
-  // Skills and their categories, and position suggestions.
+  // Skills and their categories.
   if (resource === "skills") {
+    if (method === "DELETE") return id === "archived" ? deletedSkillsSchema : z.null();
     if (id === "categories") return action === "order" ? skillCatalogSchema : skillCategorySchema;
     if (id === "bulk") return z.object({ changed: z.number().int() });
-    if (!id && method === "POST") return skillSchema;
-    if (!id || id === "order" || id === "positions") return skillCatalogSchema;
-    return skillSchema.partial({ people: true });
+    if (id === "order" || (!id && method === "GET")) return skillCatalogSchema;
+    return skillSchema;
   }
   // Staff pay and the Payroll tab.
   if (resource === "staff-pay") {

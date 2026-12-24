@@ -1688,6 +1688,34 @@
       "when": 1798036023694,
       "tag": "0240_flow_544_invoice_sending",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1798059952981,
+      "tag": "0241_flow_1092_detach_position_skills",
+      "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1798059954593,
+      "tag": "0242_flow_1092_empty_position_skills",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1798059955593,
+      "tag": "0243_flow_1097_show_sub_tab_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1798059956593,
+      "tag": "0244_flow_1096_crm_name",
+      "breakpoints": true
     }
   ]
 }

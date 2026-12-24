@@ -28,7 +28,9 @@ sends (`#home` in `index.html`) and works with JavaScript off. `AuthGate`
   link go to the sign-in page, which says why; they never land on the home page.
 
 The home page, `public/privacy.html` and `public/terms.html` are static and say
-"Ace CRM", exactly the app name on Google's consent screen. Change them together.
+"Ace CRM", exactly the app name on Google's consent screen, whatever the
+[CRM Name](features/business-settings.md) is; the sign-in page says the CRM Name.
+Change them together.
 The repository is public: no business name, logo, client name or photo on the
 home page.
 
@@ -75,7 +77,13 @@ disabled.
    The production Supabase project is `lfsznrmrzxiohzydetbd`; dev is
    `qlnjdckcrawrcgcoecpl`. Keep the URL, keys and Hyperdrive database from the same
    project. For local development, use ignored `.dev.vars`.
-6. Configure invitation email delivery in Supabase Authentication. Its default
+6. Invitations go through the notification email provider
+   (`EMAIL_API_KEY`/`EMAIL_FROM`) when it is set up: the Worker asks Supabase for
+   the invitation link (`generateLink`) and sends its own email, which names the
+   CRM (CRM Name in Company settings) as the sender and in its text. Without that
+   provider Supabase sends its own invitation, whose sender and words are the
+   dashboard's; its template can name the CRM with `{{ .Data.crm_name }}`. For
+   that case configure email delivery in Supabase Authentication. Its default
    mail service restricts recipients to project team members and is unsuitable
    for staff invitations; use the free SMTP provider selected under ADR-12 and
    verify a sender. Configure the invitation template to explain that staff must
@@ -87,7 +95,8 @@ disabled.
    with the request id and Supabase's status, code and message (no address). A
    mail-server refusal (Supabase 5xx or an SMTP error, such as `535 Invalid
    username` from a wrong SMTP username) answers `INVITE_MAIL_SETTINGS`: the
-   invitation is saved and an Admin must fix the SMTP settings here. When the
+   invitation is saved and an Admin must fix the SMTP settings here (or
+   `EMAIL_API_KEY`/`EMAIL_FROM`, when the app's own provider refused). When the
    person already has a sign-in (`email_exists`), invite and Resend invite send
    a sign-in link to the app instead (through the notification email provider,
    `EMAIL_API_KEY`/`EMAIL_FROM`, when set; otherwise a Supabase magic link) and

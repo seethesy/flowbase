@@ -42,7 +42,7 @@ const services: Record<ConnectionService, Service> = {
     ticket: "FLOW-543",
     activity: "webhook",
     steps: [
-      <T key="1" id="settings.connections.square.step-1">Create the Flowbase application in the Square developer dashboard.</T>,
+      <T key="1" id="settings.connections.square.step-1">{"Create the {crmName} application in the Square developer dashboard."}</T>,
       <T key="2" id="settings.connections.square.step-2">Copy the access token and location id for each environment.</T>,
       <T key="3" id="settings.connections.square.step-3">Subscribe the invoice webhook and copy its signature key.</T>,
       <T key="4" id="settings.connections.square.step-4">Add the Worker secrets below.</T>,
@@ -51,7 +51,7 @@ const services: Record<ConnectionService, Service> = {
   eventbrite: {
     label: "Eventbrite",
     name: <T id="settings.connections.eventbrite.name">Eventbrite</T>,
-    about: <T id="settings.connections.eventbrite.about">Ticketed events: Eventbrite events come in as Flowbase events with tickets sold as the guest count.</T>,
+    about: <T id="settings.connections.eventbrite.about">{"Ticketed events: Eventbrite events come in as {crmName} events with tickets sold as the guest count."}</T>,
     ticket: "FLOW-629",
     activity: "webhook",
     steps: [

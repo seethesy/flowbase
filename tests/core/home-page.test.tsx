@@ -51,6 +51,7 @@ vi.mock("../../src/offline/db", () => ({
 }));
 
 const { AuthGate, useAuth } = await import("../../src/app/auth");
+const { setCrmName } = await import("../../src/app/crm-name");
 
 // The page as the server sends it, with nothing run.
 const served = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html");
@@ -78,11 +79,11 @@ describe("the served page", () => {
     expect(served.querySelector("head noscript")!.innerHTML).toContain("#splash{display:none}");
   });
 
-  it("calls the app Ace CRM on the privacy and terms pages, except the Google calendar's own name", () => {
+  it("calls the app Ace CRM on the privacy and terms pages", () => {
     for (const file of ["public/privacy.html", "public/terms.html"]) {
       const text = new DOMParser().parseFromString(readFileSync(file, "utf8"), "text/html").body.textContent!;
       expect(text).toContain("Ace CRM");
-      expect(text.replaceAll('"Flowbase events"', "")).not.toMatch(/flowbase/i);
+      expect(text).not.toMatch(/flowbase/i);
     }
   });
 });
@@ -135,6 +136,20 @@ describe("who sees the home page", () => {
     await goTo("#/");
     expect(home()).not.toBeNull();
     expect(signInPage()).toBeNull();
+  });
+
+  it("keeps its own name whatever the CRM is called, which the sign-in page and the tab then show", async () => {
+    open("");
+    await waitFor(() => expect(home()).not.toBeNull());
+    act(() => setCrmName("Harbor CRM"));
+    expect(document.title).toBe("Ace CRM");
+    expect(home()!.textContent).not.toContain("Harbor CRM");
+    await goTo("#/sign-in");
+    expect(screen.getByRole("heading", { name: "Sign in to Harbor CRM" })).toBeTruthy();
+    expect(document.title).toBe("Harbor CRM");
+    await goTo("#/");
+    expect(document.title).toBe("Ace CRM");
+    act(() => setCrmName("Ace CRM"));
   });
 
   it("asks a signed-out person with a link into the app to sign in, and keeps the link", async () => {

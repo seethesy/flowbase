@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CRM_NAME_PLACEHOLDER } from "./crm-name";
 
 // Admin live text editing. The app's built-in wording lives in code as
 // each <T>'s default; an admin's override is a row in ui_copy, keyed by the same
@@ -55,19 +56,20 @@ export function placeholderNames(text: string): string[] {
 // default would then show "{oldname}". The Admin may leave a
 // value out, so a text fits when every placeholder it uses is one the default
 // has (a subset); it is stale only when it uses one the default no longer has.
+// Every text can name the CRM, whether or not its default does.
 export function placeholdersMatch(defaultText: string, text: string): boolean {
-  const allowed = new Set(placeholderNames(defaultText));
+  const allowed = new Set([...placeholderNames(defaultText), CRM_NAME_PLACEHOLDER]);
   return placeholderNames(text).every((name) => allowed.has(name));
 }
 
 // Names the edit left out (allowed) and names it uses that the
-// default doesn't have (refused).
+// default doesn't have (refused, except the CRM's name).
 export function comparePlaceholders(expected: readonly string[], text: string) {
   const found = placeholderNames(text);
   const want = new Set(expected);
   return {
     missing: [...want].filter((name) => !found.includes(name)).sort(),
-    unknown: found.filter((name) => !want.has(name)),
+    unknown: found.filter((name) => !want.has(name) && name !== CRM_NAME_PLACEHOLDER),
   };
 }
 
@@ -83,6 +85,7 @@ export function placeholderError(expected: readonly string[], text: string): str
 // A placeholder's readable name for its chip: clientName -> "client
 // name", first_name -> "first name".
 export function placeholderLabel(name: string): string {
+  if (name === CRM_NAME_PLACEHOLDER) return "CRM name";
   return name
     .replace(/_/g, " ")
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")

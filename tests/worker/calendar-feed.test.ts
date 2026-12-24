@@ -13,7 +13,7 @@ const gala: CalendarFeedEntry = {
   start: new Date("2026-09-17T21:00:00.000Z"),
   end: new Date("2026-09-18T02:00:00.000Z"),
   location: "Riverside Hall",
-  description: "Status: Pending\nOpen in Flowbase: https://flowbase.example/#/events/e0000000-0000-4000-8000-000000000001",
+  description: "Status: Pending\nOpen in Harbor CRM: https://flowbase.example/#/events/e0000000-0000-4000-8000-000000000001",
   url: "https://flowbase.example/#/events/e0000000-0000-4000-8000-000000000001",
   tentative: true,
 };
@@ -38,7 +38,7 @@ const components = (ics: string, name: string) => {
 
 describe("calendar feed file", () => {
   it("is one VCALENDAR with its required properties, CRLF lines and balanced components", () => {
-    const ics = calendarIcs([gala], now);
+    const ics = calendarIcs([gala], "Harbor CRM", now);
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
     // No bare LF or CR.
@@ -46,6 +46,7 @@ describe("calendar feed file", () => {
     const calendar = props(components(ics, "VCALENDAR")[0]);
     expect(calendar.get("VERSION")).toBe("2.0");
     expect(calendar.get("PRODID")).toBe("-//Flowbase//Calendar feed//EN");
+    expect(calendar.get("X-WR-CALNAME")).toBe("Harbor CRM");
     expect(calendar.get("CALSCALE")).toBe("GREGORIAN");
     expect(calendar.get("METHOD")).toBe("PUBLISH");
     // Every content line is name[;params]:value, and BEGIN/END pair up.
@@ -59,14 +60,14 @@ describe("calendar feed file", () => {
   });
 
   it("gives each event a UID, DTSTAMP, UTC start and end, status and escaped text", () => {
-    const ics = calendarIcs([gala, { ...gala, uid: "shift-1@flowbase", summary: "Setup day: Fall gala", location: null, url: null, tentative: false }], now);
+    const ics = calendarIcs([gala, { ...gala, uid: "shift-1@flowbase", summary: "Setup day: Fall gala", location: null, url: null, tentative: false }], "Harbor CRM", now);
     const [event, shift] = components(ics, "VEVENT").map(props);
     expect(event.get("UID")).toBe(gala.uid);
     expect(event.get("DTSTAMP")).toBe("20260901T123456Z");
     expect(event.get("DTSTART")).toBe("20260917T210000Z");
     expect(event.get("DTEND")).toBe("20260918T020000Z");
     expect(event.get("SUMMARY")).toBe("Fall gala\\, with toasts\\; and a \\\\ band");
-    expect(event.get("DESCRIPTION")).toBe("Status: Pending\\nOpen in Flowbase: https://flowbase.example/#/events/e0000000-0000-4000-8000-000000000001");
+    expect(event.get("DESCRIPTION")).toBe("Status: Pending\\nOpen in Harbor CRM: https://flowbase.example/#/events/e0000000-0000-4000-8000-000000000001");
     expect(event.get("LOCATION")).toBe("Riverside Hall");
     expect(event.get("URL")).toBe(gala.url);
     expect(event.get("STATUS")).toBe("TENTATIVE");
@@ -82,7 +83,7 @@ describe("calendar feed file", () => {
 
   it("folds long lines at 75 octets without splitting a character", () => {
     const long = { ...gala, summary: `Crème brûlée tasting ${"é".repeat(60)} 🎉 for the Riverside team` };
-    const ics = calendarIcs([long], now);
+    const ics = calendarIcs([long], "Harbor CRM", now);
     const raw = ics.split("\r\n").slice(0, -1);
     expect(raw.some((line) => line.startsWith(" "))).toBe(true);
     for (const line of raw) {
@@ -94,14 +95,20 @@ describe("calendar feed file", () => {
   });
 
   it("drops control characters and keeps an event without a real end an hour long", () => {
-    const ics = calendarIcs([{ ...gala, summary: "Gala\u0007 night\r\nafter", end: gala.start }], now);
+    const ics = calendarIcs([{ ...gala, summary: "Gala\u0007 night\r\nafter", end: gala.start }], "Harbor CRM", now);
     const event = props(components(ics, "VEVENT")[0]);
     expect(event.get("SUMMARY")).toBe("Gala night\\nafter");
     expect(event.get("DTEND")).toBe("20260917T220000Z");
   });
 
+  it("escapes the CRM's name, so it can't add a line of its own", () => {
+    const ics = calendarIcs([], "Harbor; CRM, \\ Co\r\nX-WR-CALDESC:injected", now);
+    expect(lines(ics)).toContain("X-WR-CALNAME:Harbor\\; CRM\\, \\\\ Co\\nX-WR-CALDESC:injected");
+    expect(lines(ics).some((line) => line.startsWith("X-WR-CALDESC"))).toBe(false);
+  });
+
   it("is a valid calendar with no events", () => {
-    const ics = calendarIcs([], now);
+    const ics = calendarIcs([], "Harbor CRM", now);
     expect(components(ics, "VCALENDAR")).toHaveLength(1);
     expect(components(ics, "VEVENT")).toHaveLength(0);
   });

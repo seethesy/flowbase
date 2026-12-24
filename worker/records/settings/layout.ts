@@ -15,19 +15,30 @@ import { syncLayoutNotes } from "../notes/notes-docs";
 // means the page's code default. Save and reset are audit-logged. A row saved
 // as an older version, or without its tables or field boxes, reads as the
 // current shape (asLatest); its next Save stores that shape. Read a stored
-// layout through asLatest, never raw.
+// layout through asLatest, never raw. A malformed row no version can be read
+// from counts as no layout (`readable`): the page shows its code default, and
+// its next Save replaces the row.
 
 type Row = typeof uiLayout.$inferSelect;
-const saved = (row: Row): NonNullable<SavedLayout> => ({
+const saved = (row: Row, layout: LayoutDoc): NonNullable<SavedLayout> => ({
   pageKey: row.pageKey,
-  layout: asLatest(row.layout),
+  layout,
   updatedAt: row.updatedAt.toISOString(),
   updatedBy: row.updatedBy,
 });
+function readable(stored: Row["layout"]): LayoutDoc | null {
+  try {
+    const layout = asLatest(stored);
+    return Array.isArray(layout.grid?.rows) && layout.blocks.every((block) => typeof block?.id === "string") ? layout : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function getLayout(db: DbLike, pageKey: string): Promise<SavedLayout> {
   const [row] = await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey));
-  return row ? saved(row) : null;
+  const layout = row ? readable(row.layout) : null;
+  return layout ? saved(row, layout) : null;
 }
 
 // Every saved page layout (orphan report).
@@ -38,7 +49,10 @@ export async function listLayouts(db: DbLike): Promise<{ pageKey: string; layout
     .select({ pageKey: uiLayout.pageKey, layout: uiLayout.layout })
     .from(uiLayout)
     .where(notInArray(uiLayout.pageKey, [NAV_LAYOUT_KEY, PALETTE_KEY]));
-  return rows.map((row) => ({ pageKey: row.pageKey, layout: asLatest(row.layout) }));
+  return rows.flatMap((row) => {
+    const layout = readable(row.layout);
+    return layout ? [{ pageKey: row.pageKey, layout }] : [];
+  });
 }
 
 export async function saveLayout(db: Db, actor: Actor, pageKey: string, layout: LayoutDoc): Promise<SavedLayout> {
@@ -57,11 +71,11 @@ export async function saveLayout(db: Db, actor: Actor, pageKey: string, layout: 
       entityId: row.id,
       action: before ? "update" : "create",
       before: before ? { pageKey, layout: before.layout } : null,
-      after: { pageKey, layout, lifecycle: layoutLifecycleChanges(before ? asLatest(before.layout) : emptyLayout(), layout) },
+      after: { pageKey, layout, lifecycle: layoutLifecycleChanges((before && readable(before.layout)) ?? emptyLayout(), layout) },
     });
     // The page's Notes keep their notes docs in step.
     await syncLayoutNotes(tx, actor, pageKey, layout);
-    return saved(row);
+    return saved(row, asLatest(row.layout));
   });
 }
 

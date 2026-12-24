@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { crmNameSchema, DEFAULT_CRM_NAME } from "./crm-name";
 import { defaultHiddenEventCards } from "./event-cards";
 import { email, id, text } from "./schema-primitives";
 import { allergenLabels, ingredientCategories, ratioBasisSchema } from "./inventory";
@@ -33,27 +34,29 @@ export const listKeys = [
   "photo_tag",
   // What an event's costs are filed under (the Financials card).
   "cost_category",
+  // A list added here also needs its label and its first values below, and an
+  // entry in src/features/settings/lists/list-registry.ts.
 ] as const;
 export const listKeySchema = z.enum(listKeys);
 export type ListKey = z.infer<typeof listKeySchema>;
 export const listLabels: Record<ListKey, string> = {
-  staff_position: "Staff positions",
-  event_type: "Event types",
-  service_type: "Service types",
-  food_service_style: "Food service styles",
-  dress_code: "Dress code presets",
-  lead_source: "Lead sources",
+  staff_position: "Staff Positions",
+  event_type: "Event Types",
+  service_type: "Service Types",
+  food_service_style: "Food Service Styles",
+  dress_code: "Dress Code Presets",
+  lead_source: "Lead Sources",
   vehicle: "Vehicles",
-  recipe_category: "Recipe categories",
+  recipe_category: "Recipe Categories",
   allergen: "Allergens",
-  dietary_tag: "Dietary tags",
-  rental_category: "Rental categories",
-  decor_category: "Decor categories",
-  kitchen_equipment_category: "Kitchen equipment categories",
-  ingredient_category: "Ingredient categories",
-  supply_category: "Supply categories",
-  photo_tag: "Photo tags",
-  cost_category: "Cost categories",
+  dietary_tag: "Dietary Tags",
+  rental_category: "Rental Categories",
+  decor_category: "Decor Categories",
+  kitchen_equipment_category: "Kitchen Equipment Categories",
+  ingredient_category: "Ingredient Categories",
+  supply_category: "Supply Categories",
+  photo_tag: "Photo Tags",
+  cost_category: "Cost Categories",
 };
 
 // The values a fresh database starts with (the seed migration inserts the same
@@ -140,6 +143,8 @@ export const logoSchema = z
   );
 export const companyProfileSchema = z.object({
   name: text(200).min(1, "Company name is required."),
+  // What the CRM calls itself, apart from the company's name.
+  crmName: crmNameSchema.default(DEFAULT_CRM_NAME),
   website: text(200).default(""),
   salesContact: text(500).default(""),
   logo: logoSchema.nullable().default(null),
@@ -159,6 +164,10 @@ export const companyProfileSchema = z.object({
   invoiceDueDays: z.number("Enter how many days a client has to pay a card invoice.").int("Enter whole days.").min(0, "Enter 0 days or more.").max(365, "Enter 365 days or fewer.").default(7),
 });
 export type CompanyProfile = z.infer<typeof companyProfileSchema>;
+// PUT /api/settings/company. A page loaded before the CRM had a name of its own
+// sends none, which keeps the saved one.
+export const companyProfileInputSchema = companyProfileSchema.extend({ crmName: crmNameSchema.optional() });
+export type CompanyProfileInput = z.infer<typeof companyProfileInputSchema>;
 
 const keyList = z.array(text(100).min(1)).max(100);
 
@@ -270,6 +279,7 @@ export const settingSchemas = {
 } as const;
 export const defaultCompanyProfile: CompanyProfile = {
   name: "Flowbase Catering & Events",
+  crmName: DEFAULT_CRM_NAME,
   website: "www.example.com",
   salesContact: "Sales · sales@example.com · (555) 010-0100",
   logo: null,
@@ -283,11 +293,15 @@ export const defaultCompanyProfile: CompanyProfile = {
 export const defaultBusinessDefaults: BusinessDefaults =
   businessDefaultsSchema.parse({});
 
-// GET /api/settings/history: recent setting and list changes, newest first.
+// DELETE /api/settings/lists/<key>/archived: how many values went.
+export const listDeleteResultSchema = z.object({ deleted: z.number().int() });
+
+// GET /api/settings/history: recent setting and list changes, newest first, and
+// the skills and skill categories deleted for good.
 export const settingsHistoryEntrySchema = historyEntrySchema.extend({
-  entityType: z.enum(["setting", "list_value"]),
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category"]),
   entityId: id,
-  // What changed, e.g. "Company profile" or "Event types: Wedding".
+  // What changed, e.g. "Company profile" or "Event Types: Wedding".
   subject: z.string(),
 });
 export type SettingsHistoryEntry = z.infer<typeof settingsHistoryEntrySchema>;

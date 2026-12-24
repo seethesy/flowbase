@@ -161,7 +161,7 @@ describe("preview, PDF and Word agree", () => {
 
   it("has a PDF text layer with the preview's strings in the same order", async () => {
     const input = sampleInput();
-    const { bytes, layout } = await renderPdf(buildProposalModel(input), nodeFonts);
+    const { bytes, layout } = await renderPdf(buildProposalModel(input), nodeFonts, "Example CRM");
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     expect(pdf.numPages).toBe(layout.pages.length);
     const squash = (value: string) => value.replace(/\s+/g, "");
@@ -172,9 +172,17 @@ describe("preview, PDF and Word agree", () => {
     }
   });
 
+  it("names the CRM only in the PDF's properties, any letters it has, and never on a page", async () => {
+    const name = "Hårbor (CRM) \\ 港";
+    const { bytes, layout } = await renderPdf(buildProposalModel(sampleInput()), nodeFonts, name);
+    const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
+    expect((await pdf.getMetadata()).info).toMatchObject({ Title: "Proposal", Creator: name, Producer: name });
+    expect(layoutText(layout).flat().join(" ")).not.toMatch(/CRM|flowbase/i);
+  });
+
   it("gives the same PDF for the same input", async () => {
-    const one = await renderPdf(buildProposalModel(sampleInput()), nodeFonts);
-    const two = await renderPdf(buildProposalModel(sampleInput()), nodeFonts);
+    const one = await renderPdf(buildProposalModel(sampleInput()), nodeFonts, "Example CRM");
+    const two = await renderPdf(buildProposalModel(sampleInput()), nodeFonts, "Example CRM");
     expect(one.bytes.length).toBe(two.bytes.length);
   });
 

@@ -51,7 +51,8 @@ native `<option>` labels and server-generated text (notification messages).
   `src/app/live-edit/wording-editor.tsx`). An edit may leave any value out but
   may only use the default's values: `{foo}` is refused ("{foo} isn't a value
   this text can show") by the editor and by `PUT /api/copy` (400
-  `INVALID_PLACEHOLDERS`, `unknown: ["foo"]`).
+  `INVALID_PLACEHOLDERS`, `unknown: ["foo"]`). `{crmName}` is the exception:
+  any text may use it (below).
 - A `<Plural>`'s two forms are edited side by side in one editor.
 - Plurals are two keys, `<id>.one` and `<id>.other`, through `<Plural>`.
 - A prop that shows text takes `ReactNode`, so the caller passes
@@ -70,6 +71,29 @@ native `<option>` labels and server-generated text (notification messages).
   tabs and breadcrumb labels share `nav.<copyId>`, where `copyId` is a fixed id
   next to the name in `src/app/navigation.ts`: renaming a page there
   keeps the Admin's saved label. Never change a `copyId`.
+
+## The app's name
+
+The CRM is called what Company settings › Company says (CRM Name), so no visible
+text writes a name out. `shared/crm-name.ts` holds the default, the rules and the
+placeholder; use:
+
+- **Wording** (`<T>`, `<Plural>`, `useCopy`): `{"Open in {crmName}"}`. It is filled
+  in without `values`, in the default and in wording an Admin saved, and shows as a
+  "CRM name" chip in the editor. A saved text may name it even when its default
+  doesn't.
+- **Other text on a screen**: `useCrmName()` from `src/app/crm-name.ts`, or
+  `currentCrmName()` outside a component. The name comes with the public
+  `GET /api/auth/config` at each page load, so the sign-in page has it.
+- **The Worker** (emails, calendars, PDFs, notifications): `loadCrmName(db)` from
+  `worker/records/settings/crm-name.ts`, which never reads the isolate's cached
+  settings.
+- **What's new** (`changelog/unreleased/`): `{crmName}`.
+- **Short errors and hints**: usually clearer without a name ("Pick a page.").
+
+`tests/core/crm-name.test.ts` fails when a string in `src/`, `worker/` or `shared/`
+writes the name out; its short allowlist says why each entry is there. Code names,
+storage keys, headers and addresses keep "flowbase".
 
 ## Key convention
 
