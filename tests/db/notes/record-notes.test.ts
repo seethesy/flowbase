@@ -15,6 +15,7 @@ import { defaultMatrix, type Level } from "../../../shared/role-permissions";
 import { noteFromText, type NoteDoc, type NotePlace, type NoteSpace, type PlaceNotes, type TabNoteCount } from "../../../shared/notes";
 import type { Task } from "../../../shared/tasks";
 import type { VendorDetail } from "../../../shared/vendors";
+import { contains } from "../../../worker/records/core/text-search";
 import { recordNotesSql, recordNotesText } from "../../../worker/records/notes/record-notes";
 
 // The Company and personal notes of tasks, influencers, clients, vendors,
@@ -436,6 +437,17 @@ describe("a record's notes, a page's Notes and the text a search reads", () => {
     for (const words of ["prefers email after noon", "jordan"]) {
       expect(ids(await admin.send<VendorDetail[]>("GET", `/api/vendors?search=${encodeURIComponent(words)}`))).toEqual([vendor.id]);
       expect(ids(await admin.send<Task[]>("GET", `/api/tasks?search=${encodeURIComponent(words)}`))).toEqual([task.id]);
+    }
+  });
+
+  it("prices a list's search of its notes below the cost that starts the JIT compiler", async () => {
+    await newTask({ title: "Confirm the venue", notes: "Call the venue Friday" });
+    const [{ jit_above_cost: threshold }] = await db.execute<{ jit_above_cost: string }>(sql`show jit_above_cost`);
+    for (const [table, kind] of [[schema.tasks, "task"], [schema.vendors, "vendor"], [schema.clients, "client"]] as const) {
+      const [row] = await db.execute<{ "QUERY PLAN": { Plan: { "Total Cost": number } }[] }>(
+        sql`explain (format json) select ${table.id} from ${table} where ${contains(recordNotesSql(kind, table.id), "venue")}`);
+      // A server with the compiler off (-1) is held to the usual threshold.
+      expect(row["QUERY PLAN"][0].Plan["Total Cost"], kind).toBeLessThan(Number(threshold) > 0 ? Number(threshold) : 100_000);
     }
   });
 });
