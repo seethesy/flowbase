@@ -10,7 +10,7 @@ import {
   pictureMessages,
   pictureType,
   STORED_PICTURE_TYPE,
-} from "../../../shared/profile-pictures";
+} from "../../../shared/picture-file";
 import { assertMaySetPicture, pictureOwner, readPicture, removePicture, setPicture } from "../../records/staff/profile-pictures";
 import { requirePermission } from "../../auth";
 import {

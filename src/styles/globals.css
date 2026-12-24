@@ -561,6 +561,19 @@ strong {
   font-size: 11px;
   font-weight: 600;
 }
+/* A person's profile picture fills their circle, whatever its size. Paper shows
+   their initials. */
+.avatar-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+@media print {
+  .avatar-picture { display: none; }
+  [data-initials]:has(> .avatar-picture)::before { content: attr(data-initials); }
+}
 /* Collapsed to the icon rail: the labels, WORKSPACE and the logo text are
    hidden but keep their place, shrunk to nothing, so the sidebar can slide
    between its widths. */

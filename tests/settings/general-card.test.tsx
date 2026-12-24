@@ -7,7 +7,7 @@ import type { GoogleCalendarStatus } from "../../shared/google-calendar";
 // Settings' General card: one line per setting, its hint on its name and as its
 // control's description, and every choice saved at once.
 const app = vi.hoisted(() => ({
-  chooseAppearance: vi.fn(), chooseSound: vi.fn(), chooseAnimations: vi.fn(), deviceReduces: false,
+  chooseAppearance: vi.fn(), chooseSound: vi.fn(), chooseAnimations: vi.fn(), chooseShowPictures: vi.fn(), deviceReduces: false,
   google: null as unknown, connect: vi.fn(), disconnect: vi.fn(), replace: vi.fn(),
 }));
 vi.mock("../../src/app/permissions", () => ({ usePermissions: () => ({ actor: null, can: () => true }) }));
@@ -18,6 +18,7 @@ vi.mock("../../src/app/sound-setting", () => ({
 vi.mock("../../src/app/animation-setting", () => ({
   useAnimations: () => [true, app.chooseAnimations], useDeviceReducesMotion: () => app.deviceReduces,
 }));
+vi.mock("../../src/app/profile-pictures", () => ({ useShowPictures: () => [true, app.chooseShowPictures] }));
 vi.mock("../../src/app/useResource", async (original) => ({
   ...(await original<typeof import("../../src/app/useResource")>()),
   useResource: () => ({ data: app.google, reload: () => {}, replace: app.replace }),
@@ -35,6 +36,7 @@ beforeEach(() => {
   app.chooseAppearance.mockResolvedValue(undefined);
   app.chooseSound.mockResolvedValue(undefined);
   app.chooseAnimations.mockResolvedValue(undefined);
+  app.chooseShowPictures.mockResolvedValue(undefined);
   app.deviceReduces = false;
   app.google = google;
 });
@@ -43,18 +45,18 @@ describe("the General card", () => {
   it("holds its settings in order, Google Calendar only once it is set up", () => {
     const { unmount } = open();
     expect(screen.getByRole("heading", { name: "General" })).toBeTruthy();
-    expect(names()).toEqual(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Google Calendar"]);
+    expect(names()).toEqual(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
     unmount();
     app.google = { ...google, configured: false };
     open();
-    expect(names()).toEqual(["Appearance", "Sound Effects", "Message Sounds", "Animations"]);
+    expect(names()).toEqual(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"]);
   });
 
   it("describes each control with its setting's one-sentence hint", () => {
     open();
     const described = [
       screen.getByRole("radiogroup", { name: "Appearance" }),
-      ...["Sound Effects", "Message Sounds", "Animations"].map((name) => screen.getByRole("switch", { name })),
+      ...["Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"].map((name) => screen.getByRole("switch", { name })),
       screen.getByRole("button", { name: "Connect" }),
     ];
     for (const control of described) {
@@ -95,6 +97,10 @@ describe("the General card", () => {
     expect(app.chooseSound).toHaveBeenLastCalledWith("messageSounds", false);
     await user.click(screen.getByRole("switch", { name: "Animations" }));
     expect(app.chooseAnimations).toHaveBeenCalledWith(false);
+    const pictures = screen.getByRole("switch", { name: "Show Profile Pictures" });
+    expect(pictures).toHaveAccessibleDescription("Off shows everyone's initials instead of their picture.");
+    await user.click(pictures);
+    expect(app.chooseShowPictures).toHaveBeenCalledWith(false);
   });
 
   it("says on its own row why a choice wasn't saved, and when the device reduces motion", async () => {

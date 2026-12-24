@@ -86,7 +86,7 @@ export const users = pgTable(
     // on their user so it follows them to every device.
     animations: boolean("animations").notNull().default(true),
     // Their profile picture: a random id, new with every upload, that names the
-    // stored file (shared/profile-pictures.ts). Null: their initials show.
+    // stored file (worker/attachments/picture-key.ts). Null: their initials show.
     pictureId: uuid("picture_id"),
     // Whether this person sees people's pictures (on by default) or only
     // initials, on their user so it follows them to every device.

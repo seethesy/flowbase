@@ -10,8 +10,8 @@ import { addLocalDays, businessToday, formatBusinessDate, formatBusinessDateTime
 import { joined, LabelT, Plural, T, useCopy } from "../../app/copy";
 import { LoadMore, usePagedList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
-import { initials } from "../../components/record-display";
 import { Button, ErrorText, LoadingSkeleton } from "../../components/shared";
+import { PersonAvatar } from "../../components/shared/person-avatar";
 import { Dialog } from "../../components/shared/dialog";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { EventStatusName } from "../../components/ui/status-pill";
@@ -272,9 +272,9 @@ export function EventHistoryEntry({ entry }: { entry: EventActivity }) {
     : entry.actorName || <T id="event-history.someone">Someone</T>;
   return (
     <li className="event-history-entry">
-      <span className="avatar" aria-hidden="true">
-        {entry.automatic ? <Zap size={14} /> : entry.actorName ? initials(entry.actorName) : <UserRound size={14} />}
-      </span>
+      <PersonAvatar id={entry.automatic ? null : entry.actorId} name={entry.actorName ?? ""}>
+        {entry.automatic ? <Zap size={14} /> : entry.actorName ? undefined : <UserRound size={14} />}
+      </PersonAvatar>
       <div className="event-history-text">
         <span className="event-history-who">{who}</span>{" "}
         <EventChange entry={entry} />

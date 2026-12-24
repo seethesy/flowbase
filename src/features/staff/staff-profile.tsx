@@ -14,7 +14,7 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, EmailText, ErrorText, InfoItem, PageHeader, RecordPlaceholder, Section } from "../../components/shared";
+import { Button, EmailText, ErrorText, InfoItem, RecordPlaceholder, Section } from "../../components/shared";
 import { CardEditActions } from "../../components/shared/card-edit";
 import { PartlySaved, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
 import { RecordHeaderActions, type MoreItems } from "../../components/shared/record-header";
@@ -30,7 +30,7 @@ import { ListCheckboxes } from "../common/list-fields";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import { AvailabilityCard } from "./availability";
 import { CompletedTasksCard } from "./completed-tasks";
-import { ProfilePicture, ProfileRole, ProfileStatusPill, profileStatusOf, profileStatusText, profileStatusTone } from "./profile-header";
+import { ProfileHeader, ProfileRole, ProfileStatusPill, profileStatusOf, profileStatusText, profileStatusTone } from "./profile-header";
 import { heldSkillsOf, StaffSkills, type HeldSkill } from "./skills";
 import { assignableRoles, hiddenLabel, mobileLabel, yesNoLabel, yesNoOptions, yesNoParse, yesNoValue } from "./staff-labels";
 import "../settings/settings.css";
@@ -83,7 +83,7 @@ export function StaffProfile({ id, heading = true }: {
   return (
     <>
       {heading && (
-        <PageHeader pageKey="staff.detail" title={data.name} lead={<ProfilePicture name={data.name} />}
+        <ProfileHeader pageKey="staff.detail" id={data.id} name={data.name} own={own} manage={manage}
           titleAside={<>
             <ProfileRole role={data.role} />
             <StaffStatus member={data} manage={manage && !own} onChanged={reload} onError={setError} />
@@ -94,7 +94,7 @@ export function StaffProfile({ id, heading = true }: {
             onDone: async (message) => { setNotice(message); setError(""); await reload(); },
             onError: setError,
           })} />
-        </PageHeader>
+        </ProfileHeader>
       )}
       <ErrorText message={error} />
       {notice && <p role="status">{notice}</p>}

@@ -5,6 +5,7 @@ import { useAppearance } from "../../../app/appearance";
 import { T, useCopy } from "../../../app/copy";
 import { LayoutItem, LayoutRow } from "../../../app/live-edit/layout-row";
 import { usePermissions } from "../../../app/permissions";
+import { useShowPictures } from "../../../app/profile-pictures";
 import { chooseSound, useSounds } from "../../../app/sound-setting";
 import { useResource } from "../../../app/useResource";
 import { Button, ErrorText, Section } from "../../../components/shared";
@@ -27,6 +28,7 @@ export function GeneralCard() {
       <LayoutItem id="general.sound-effects" name="Sound Effects"><SoundEffectsRow /></LayoutItem>
       <LayoutItem id="general.message-sounds" name="Message Sounds"><MessageSoundsRow /></LayoutItem>
       <LayoutItem id="general.animations" name="Animations"><AnimationsRow /></LayoutItem>
+      <LayoutItem id="general.profile-pictures" name="Show Profile Pictures"><ProfilePicturesRow /></LayoutItem>
       {/* Once Google sign-in is set up. */}
       {google.data?.configured && <LayoutItem id="general.google-calendar" name="Google Calendar"><GoogleCalendarRow /></LayoutItem>}
     </Section>
@@ -107,6 +109,20 @@ function AnimationsRow() {
       control={(ids) => <RoundCheck role="switch" {...ids} checked={on}
         onChange={(event) => { const next = event.target.checked; void save(() => choose(next)); }} />}>
       {deviceReduces && <p role="note"><T id="settings.animations.device">Your device is set to reduce motion.</T></p>}
+      <ErrorText message={error} />
+    </SettingRow>
+  );
+}
+
+// Everyone's profile pictures, the person's own too; on to start.
+function ProfilePicturesRow() {
+  const [show, choose] = useShowPictures();
+  const { error, save } = useSaving();
+  return (
+    <SettingRow name={<T id="settings.general.profile-pictures">Show Profile Pictures</T>}
+      hint={<T id="settings.general.profile-pictures-hint">Off shows everyone's initials instead of their picture.</T>}
+      control={(ids) => <RoundCheck role="switch" {...ids} checked={show}
+        onChange={(event) => { const next = event.target.checked; void save(() => choose(next)); }} />}>
       <ErrorText message={error} />
     </SettingRow>
   );

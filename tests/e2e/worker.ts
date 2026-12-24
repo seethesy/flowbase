@@ -6,6 +6,18 @@ import { checkDatabase } from "../../worker/health";
 import { testIssuer, testSigningKey } from "./test-auth";
 import { rentalImporter } from "../fixtures/rental-importer";
 import { recipesImporter } from "../../worker/records/kitchen/import-recipes";
+import type { Bindings, FileStore } from "../../worker/bindings";
+
+// Profile pictures pass through the Worker, so their routes get a file store,
+// kept in memory. Every other route has none: specs mock the browser's own
+// uploads (mock-api.ts).
+const pictures = new Map<string, ArrayBuffer>();
+const files: FileStore = {
+  head: async (key) => { const file = pictures.get(key); return file ? { size: file.byteLength } : null; },
+  get: async (key) => { const file = pictures.get(key); return file ? { arrayBuffer: async () => file } : null; },
+  put: async (key, value) => { pictures.set(key, value); },
+  delete: async (keys) => { for (const key of [keys].flat()) pictures.delete(key); },
+};
 
 // Only this local, un-deployed entry point trusts the public fixture key. Keep the
 // normal allowlist lookup and every route/policy/serializer/database operation.
@@ -24,7 +36,7 @@ const resolveActor = createActorResolver(withDb, async (token) => {
 });
 // No module importer is registered yet (onwards); the browser tests run
 // the import framework through a test importer.
-export default createApp({
+const app = createApp({
   withDb,
   checkDatabase,
   resolveActor,
@@ -48,3 +60,7 @@ export default createApp({
   // isolate copy of the matrix or the settings.
   isolateCaches: false,
 });
+export default {
+  fetch: (request: Request, env: Bindings, ctx: Parameters<typeof app.fetch>[2]) =>
+    app.fetch(request, /^\/api\/staff\/.*picture/.test(new URL(request.url).pathname) ? { ...env, FILES: files } : env, ctx),
+};

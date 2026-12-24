@@ -126,7 +126,7 @@ test("on a phone the tabs fit their strip and the page doesn't scroll sideways",
 test("the Settings tab is one General card, its title not showing, above My notifications", async ({ page }) => {
   await stubGoogle(page, () => notConnected);
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Google Calendar"]);
+  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
   await expect(cards(page)).toHaveText(["General", "My notifications"]);
   await expect(cards(page).first()).toBeHidden();
   const top = async (card: Locator) => (await card.boundingBox())!.y;
@@ -136,7 +136,7 @@ test("the Settings tab is one General card, its title not showing, above My noti
 test("without Google sign-in set up, General has no Google Calendar row", async ({ page }) => {
   // The test Worker has no Google secrets.
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations"]);
+  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"]);
 });
 
 test("a setting's name shows its hint on hover and on keyboard focus, and by touch on a phone", async ({ page, browser }) => {
@@ -165,7 +165,7 @@ test("a setting's name shows its hint on hover and on keyboard focus, and by tou
     await mockBrowserAuth(small);
     await stubGoogle(small, () => ({ ...notConnected, connected: true, needsReconnect: true }));
     await small.goto("/#/settings");
-    await expect(settingNames(small)).toHaveCount(5);
+    await expect(settingNames(small)).toHaveCount(6);
     await expect(settingRow(small, "Google Calendar").getByRole("button", { name: "Reconnect" })).toBeVisible();
     await expectNoCrowding(generalCard(small));
     expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -266,7 +266,7 @@ test("Settings fits at 1280×800 with the editor open, and General's title can b
   await page.setViewportSize({ width: 1280, height: 800 });
   await stubGoogle(page, () => ({ ...notConnected, connected: true, needsReconnect: true }));
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveCount(5);
+  await expect(settingNames(page)).toHaveCount(6);
   await startEditing(page);
   await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Reconnect" })).toBeVisible();
   await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Disconnect" })).toBeVisible();

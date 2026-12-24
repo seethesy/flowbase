@@ -102,6 +102,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   photos: ["documents", "events"],
   "production-overview": production,
   "production-readiness": production,
+  // Who has a profile picture, for every circle that shows a person.
+  "profile-pictures": ["staff", "users"],
   proposal: proposals,
   "proposal-linked-lead": [...proposals, "leads"],
   "proposal-mapping": proposals,

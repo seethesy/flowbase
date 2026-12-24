@@ -1,12 +1,8 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { can } from "../../../shared/policy";
-import {
-  DEFAULT_SHOW_PICTURES,
-  STORED_PICTURE_TYPE,
-  type PictureSaved,
-  type ProfilePictures,
-} from "../../../shared/profile-pictures";
+import { STORED_PICTURE_TYPE } from "../../../shared/picture-file";
+import { DEFAULT_SHOW_PICTURES, type PictureSaved, type ProfilePictures } from "../../../shared/profile-pictures";
 import type { Bindings, FileStore } from "../../bindings";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
@@ -19,15 +15,14 @@ import { pictureKey } from "../../attachments/picture-key";
 // Everyone signed in may see them; a person sets and removes their own, and an
 // Admin (users.manage) may remove anyone's.
 
-// Who has a picture, for the signed-in person: nobody when they chose to see
-// initials. A deleted person's picture is left out until they are restored.
+// Who has a picture, and whether the signed-in person sees them. The list is
+// whole either way: a profile's menu offers Remove Picture with the switch off
+// too. A deleted person's picture is left out until they are restored.
 export async function profilePictures(db: DbLike, actor: Actor): Promise<ProfilePictures> {
   const [me] = await db.select({ show: users.showProfilePictures }).from(users).where(eq(users.id, actor.userId));
-  const show = me?.show ?? DEFAULT_SHOW_PICTURES;
-  if (!show) return { show, pictures: {} };
   const rows = await db.select({ id: users.id, pictureId: users.pictureId }).from(users)
     .where(and(isNotNull(users.pictureId), isNull(users.archivedAt)));
-  return { show, pictures: Object.fromEntries(rows.map((row) => [row.id, row.pictureId!])) };
+  return { show: me?.show ?? DEFAULT_SHOW_PICTURES, pictures: Object.fromEntries(rows.map((row) => [row.id, row.pictureId!])) };
 }
 
 export async function saveShowPictures(db: Db, actor: Actor, show: boolean): Promise<ProfilePictures> {

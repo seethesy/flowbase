@@ -37,6 +37,21 @@
   height: 12px;
   margin-top: 3px;
 }
+/* A person's profile picture: as tall as the line, in no more room than the
+   icon it stands for, so nothing beside it moves. Paper keeps the icon. */
+.record-bubble__picture {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 -1px 0 -5px;
+  border-radius: 50%;
+}
+@media screen {
+  .record-bubble__picture + .record-bubble__icon { display: none; }
+}
+@media print {
+  .record-bubble__picture { display: none; }
+}
 .record-bubble__name { min-width: 0; }
 /* One line, cut off with "…" (the full name is the bubble's title). */
 .record-bubble--one-line {
