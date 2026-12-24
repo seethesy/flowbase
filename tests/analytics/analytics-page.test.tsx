@@ -179,7 +179,6 @@ describe("the period and event type", () => {
 describe("a tab with no reports yet", () => {
   it.each([
     ["overview", /Revenue, profit, bookings and forecasts will appear here/],
-    ["sales", /Booking rates, reply times/],
     ["profitability", /Event profit, profit per guest/],
     ["clients-venues", /Client value, venues/],
     ["operations", /Time saved, admin time/],

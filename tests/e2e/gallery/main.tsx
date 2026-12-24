@@ -7,6 +7,7 @@ import "@fontsource/inter/latin-700.css";
 import "../../../src/styles/globals.css";
 import type { Answer } from "../../../shared/analytics";
 import { ReportCard } from "../../../src/components/reports/report-card";
+import { StepDetail } from "../../../src/components/reports/funnel";
 import type { ReportStatus, ReportWords } from "../../../src/components/reports/report-state";
 import { colorSeries, foldSeries, type ReportData } from "../../../src/components/reports/series";
 import { StatTile } from "../../../src/components/reports/stat-tile";
@@ -98,6 +99,9 @@ function Gallery() {
       <Named name="rows-grouped"><ReportCard {...shared} title="Booked and lost" basis="booking_date" status={value(63)} data={compared} chart={{ form: "bar", rows: true }} summary="37 leads were booked and 26 were lost." /></Named>
       <Named name="funnel"><ReportCard {...shared} title="From lead to booking" basis="booking_date" status={value(24)} data={steps} chart={{ form: "funnel" }} summary="24 of 120 leads were booked (20%)."
         more={{ set: 1, controls: <button type="button" className="btn btn-outline">Salesperson</button> }} /></Named>
+      <Named name="funnel-detail"><ReportCard {...shared} title="Where leads stop" basis="received_date" status={value(24)} data={steps} summary="24 of 120 leads were booked (20%)."
+        chart={{ form: "funnel", detail: (row) => <StepDetail title={`${steps.rows[row - 1].label} to ${steps.rows[row].label}`}
+          facts={[{ key: "moved", name: "Moved On", value: steps.rows[row].values.leads, note: `of ${steps.rows[row - 1].values.leads}` }, { key: "time", name: "Median Time", value: "2.1 days" }]} /> }} /></Named>
       <Named name="stat"><StatTile label="Revenue" unit="money" words={words} status={value(98295000)} change={change(8200000, 9.1)} target={120000000} /></Named>
       <Named name="stat-points"><StatTile label="Margin" unit="percent" words={words} status={value(25)} change={{ by: { amount: value(5), percent: { state: "not_enough_data", reason: "no_base", ...none } }, since: "2025" }} /></Named>
       {states.map(([name, status]) => (

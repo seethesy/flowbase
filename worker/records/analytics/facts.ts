@@ -12,10 +12,10 @@ import { eventRevenueCents, leadRevenueCents } from "../sales/event-revenue";
 // shared/analytics.ts, so a report that needs event money asks for a figure and
 // never adds up its own.
 
-const start = (date: string) => businessTimeToUtc(date, "00:00").toISOString();
+const dayStart = (date: string) => businessTimeToUtc(date, "00:00").toISOString();
 // A New York day starts and ends at New York midnight.
-const during = (instant: SQL | typeof events.startsAt, { from, to }: DateRange) =>
-  sql`(${instant} >= ${start(from)}::timestamptz and ${instant} < ${start(addLocalDays(to, 1))}::timestamptz)`;
+export const during = (instant: SQL | typeof events.startsAt | typeof leads.receivedAt, { from, to }: DateRange) =>
+  sql`(${instant} >= ${dayStart(from)}::timestamptz and ${instant} < ${dayStart(addLocalDays(to, 1))}::timestamptz)`;
 
 // Null with nothing entered.
 const costCents = sql<number | null>`(select sum(c.amount_cents)::float8 from ${eventCostLines} c

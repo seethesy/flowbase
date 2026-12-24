@@ -15,7 +15,8 @@ const wholeDollars = (cents: number) =>
   cents !== 0 && Math.abs(cents) < 100
     ? signed(cents / 100, (size) => `$${grouped(size, 2)}`)
     : signed(cents, (size) => `$${grouped(Math.round(size / 100))}`);
-const percent = (value: number) => `${rounded(value, 1).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+const toTenth = (value: number) => rounded(value, 1).toLocaleString("en-US", { maximumFractionDigits: 1 });
+const percent = (value: number) => `${toTenth(value)}%`;
 
 // A number on a chart, a tile, a tooltip or in a sentence: "$12,000", "14.5%", "3".
 export function formatFigure(value: number, unit: Unit): string {
@@ -27,6 +28,14 @@ export function formatFigure(value: number, unit: Unit): string {
 export const hasCents = (values: readonly (number | null)[]) => values.some((value) => value !== null && value % 100 !== 0);
 export const formatCell = (value: number, unit: Unit, cents: boolean): string =>
   unit === "money" && cents ? signed(value / 100, (size) => `$${grouped(size, 2)}`) : formatFigure(value, unit);
+
+// How long something took, from its hours: "3.2 hours", "2.1 days" from two days
+// on, or "3.2 working hours" where only working hours count.
+export function formatHours(hours: number, working = false): string {
+  const days = !working && hours >= 48;
+  const text = toTenth(days ? hours / 24 : hours);
+  return `${text} ${working ? "working " : ""}${days ? "days" : text === "1" ? "hour" : "hours"}`;
+}
 
 // A number on an axis, as short as it goes: "$80K", "$1.2M", "20%".
 export function formatTick(value: number, unit: Unit): string {

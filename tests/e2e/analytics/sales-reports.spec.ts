@@ -1,0 +1,107 @@
+import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
+import { browserDb } from "../database";
+import { choose } from "../dropdown";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { leadWithJourney, type LeadMoves } from "../../lead-with-journey";
+import { seedUsers } from "../../../worker/db/seed";
+
+// Analytics › Sales in a browser: each report's chart, its table and its own
+// filters, from synthetic leads received in April 2026.
+const salesperson = seedUsers.find((user) => user.role === "salesperson")!.id;
+const APRIL = "/#/analytics/sales?from=2026-04-01&to=2026-04-30";
+const card = (page: Page, name: string) => page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
+const showTable = (page: Page, name: string) => card(page, name).getByRole("radio", { name: "Table" }).click();
+const cells = async (page: Page, name: string) => {
+  const table = card(page, name).getByRole("table");
+  await expect(table).toBeVisible();
+  return table.locator("tbody tr").evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.lastChild?.textContent ?? "")));
+};
+const pageFitsAcross = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+const at = (day: number) => `2026-04-${String(day).padStart(2, "0")}T14:00:00Z`;
+const path: LeadMoves = [["pitching", at(2)], ["p_sent", at(6)], ["closing", at(9)], ["closed", at(14)]];
+const lost = (moves: LeadMoves): LeadMoves => [...moves, ["lost", at(20)]];
+
+// Twelve leads: four booked, two in Closing, three at Proposal Sent (one lost),
+// two pitched and one never answered.
+const seedJourneys = () => browserDb(async (db) => {
+  const journeys = [path, path, path, path, path.slice(0, 3), path.slice(0, 3), path.slice(0, 2), path.slice(0, 2), lost(path.slice(0, 2)), path.slice(0, 1), path.slice(0, 1), []];
+  for (const [index, moves] of journeys.entries())
+    await leadWithJourney(db, "2026-04-02T13:00:00Z", moves, { source: index % 2 ? "Bark" : "Referral", assignedSalespersonId: index < 3 ? salesperson : null });
+});
+
+test("a stage's detail adds up to its leads, and the table has the chart's numbers", async ({ page }) => {
+  await seedJourneys();
+  await page.goto(APRIL);
+  const funnel = card(page, "From Inquiry to Booked");
+  await expect(funnel).toContainText("Inquiry to Closed: 33.3% (4 of 12). Proposal Sent to Closed: 44.4% (4 of 9).");
+  const steps = funnel.getByRole("list", { name: "From Inquiry to Booked: steps" });
+  await expect(steps.locator("strong")).toHaveText(["12", "11", "9", "6", "4"]);
+  const detail = funnel.locator(".report-detail");
+  await steps.getByRole("button", { name: /Inquiry to First Response/ }).click();
+  await expect(detail).toContainText("Inquiry to First Response");
+  await steps.getByRole("button", { name: /Proposal Sent to Closing/ }).click();
+  // Six moved on, two are open and one was lost: the nine at Proposal Sent.
+  await expect(detail.locator("dd strong")).toHaveText(["6", "2", "1", "3 days"]);
+  await expect(detail).toContainText("66.7% of 9");
+  await showTable(page, "From Inquiry to Booked");
+  expect(await cells(page, "From Inquiry to Booked")).toEqual([
+    ["Inquiry", "12", "—", "1", "0", "—"],
+    ["First Response", "11", "91.7%", "2", "0", "1 working hour"],
+    ["Proposal Sent", "9", "81.8%", "2", "1", "4 days"],
+    ["Closing", "6", "66.7%", "2", "0", "3 days"],
+    ["Closed", "4", "66.7%", "—", "—", "5 days"],
+  ]);
+  await funnel.getByRole("button", { name: "More Filters" }).click();
+  await choose(funnel.getByRole("combobox", { name: "Lead Source" }), ["Bark"]);
+  await expect(funnel).toContainText("Based on 6 leads.");
+  await expect(funnel).toContainText("Bark");
+});
+
+test("a period with no leads says so", async ({ page }) => {
+  await seedJourneys();
+  await page.goto("/#/analytics/sales?from=2026-03-01&to=2026-03-31");
+  await expect(card(page, "From Inquiry to Booked")).toContainText("No leads received in this period.");
+});
+
+databaseTest("a salesperson's cards count their own leads and say so", async ({ page }) => {
+  await mockBrowserAuth(page, { userId: salesperson });
+  await seedJourneys();
+  await page.goto(APRIL);
+  await expect(card(page, "From Inquiry to Booked")).toContainText("April 2026 · Your leads only · By date received");
+  await expect(card(page, "From Inquiry to Booked")).toContainText("Based on 3 leads.");
+});
+
+test("the stages stack on a phone, and nothing scrolls sideways", async ({ page }) => {
+  await seedJourneys();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APRIL);
+  const boxes = card(page, "From Inquiry to Booked").locator(".report-funnel__step");
+  await expect(boxes).toHaveCount(5);
+  const places = await boxes.evaluateAll((all) => all.map((box) => box.getBoundingClientRect()).map(({ top, left }) => ({ top, left })));
+  places.slice(1).forEach((place, index) => {
+    expect(place.top).toBeGreaterThan(places[index].top);
+    expect(place.left).toBe(places[0].left);
+  });
+  expect(await pageFitsAcross(page)).toBe(true);
+});
+
+test("the cards don't crowd at 1280×800, with the page editor open too", async ({ page }) => {
+  await seedJourneys();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(APRIL);
+  const names = ["From Inquiry to Booked"];
+  const check = async () => { for (const name of names) await expectNoCrowding(card(page, name)); };
+  for (const name of names) {
+    await expect(card(page, name)).toContainText(/Based on \d+/);
+    const more = card(page, name).getByRole("button", { name: "More Filters" });
+    if (await more.count()) await more.click();
+  }
+  await check();
+  await startEditing(page);
+  await check();
+  await cancelEditing(page);
+  for (const name of names) await showTable(page, name);
+  await check();
+});

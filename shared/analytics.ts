@@ -41,7 +41,7 @@ export const figureKinds: Record<FigureKey, FigureKind> = {
   bookings: "count", booked_value: "money", average_event_value: "money",
 };
 // Which date puts a record in a period.
-export type DateBasis = "event_date" | "booking_date";
+export type DateBasis = "event_date" | "booking_date" | "received_date";
 export const figureDateBasis = (key: FigureKey): DateBasis => (salesFigures.includes(key) ? "booking_date" : "event_date");
 
 // ---- Answers ----------------------------------------------------------------
@@ -58,7 +58,7 @@ export const answerStates = ["value", "zero", "no_records", "not_enough_data", "
 export type AnswerState = (typeof answerStates)[number];
 
 // Records in the period the figure leaves out, and why.
-export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date"] as const;
+export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record"] as const;
 export type LeftOutReason = (typeof leftOutReasons)[number];
 export const leftOutSchema = z.object({ reason: z.enum(leftOutReasons), count: z.number().int().positive() });
 export type LeftOut = z.infer<typeof leftOutSchema>;
@@ -85,11 +85,13 @@ export const notAllowed: Answer = { state: "not_allowed", records: 0, leftOut: [
 // The number an answer carries, or null when it has none.
 export const answerValue = (answer: Answer): number | null => ("value" in answer ? answer.value : null);
 
-const leaves = (reason: LeftOutReason, count: number): LeftOut[] => (count ? [{ reason, count }] : []);
+export const leaves = (reason: LeftOutReason, count: number): LeftOut[] => (count ? [{ reason, count }] : []);
 function total(value: number, records: number, leftOut: LeftOut[] = []): Answer {
   if (!records) return { state: "no_records", records, leftOut };
   return value === 0 ? { state: "zero", value: 0, records, leftOut } : { state: "value", value, records, leftOut };
 }
+// The answer of a report that is about how many records there are.
+export const countOf = (records: number, leftOut: LeftOut[] = []): Answer => total(records, records, leftOut);
 // One number as a share of another, in percent, unrounded.
 function share(part: number, whole: number, records: number, leftOut: LeftOut[]): Answer {
   if (whole <= 0) return { state: "not_enough_data", reason: "zero_base", records, leftOut };
@@ -225,27 +227,26 @@ export function groupFigures(facts: Facts, keys: readonly FigureKey[], by: Group
 
 // ---- The API ----------------------------------------------------------------
 
+// What every report is asked for: its period and its event types (none is every
+// type, and "" is the records with no type).
+export const reportQuery = { from: localDate, to: localDate, types: z.string().trim().max(200).array().default([]) };
+export function checkRange(range: DateRange, context: z.RefinementCtx) {
+  const problem = rangeProblem(range);
+  if (problem) context.addIssue({ code: "custom", message: rangeProblemText[problem], path: ["to"] });
+}
 export const figuresQuerySchema = z.object({
-  from: localDate,
-  to: localDate,
+  ...reportQuery,
   // The figures wanted.
   figures: figureKeySchema.array().min(1),
-  // Event types; none is every type, and "" is the records with no type.
-  types: z.string().trim().max(200).array().default([]),
   by: z.enum(groupings).optional(),
-})
-  .superRefine((range, context) => {
-    const problem = rangeProblem(range);
-    if (problem) context.addIssue({ code: "custom", message: rangeProblemText[problem], path: ["to"] });
-  });
+}).superRefine(checkRange);
 export type FiguresQuery = z.input<typeof figuresQuerySchema>;
 
 const figuresSchema = z.partialRecord(figureKeySchema, answerSchema);
+// What every report answers with. `own`: a salesperson's own leads only.
+export const reportAnswer = { from: localDate, to: localDate, scope: z.enum(["all", "own"]) };
 export const figuresReportSchema = z.object({
-  from: localDate,
-  to: localDate,
-  // `own`: a salesperson's own leads only.
-  scope: z.enum(["all", "own"]),
+  ...reportAnswer,
   figures: figuresSchema,
   // By `by`; empty without one.
   groups: z.object({ key: z.string(), label: z.string(), figures: figuresSchema }).array(),

@@ -20,6 +20,14 @@ import { analyticsScope } from "../../policy";
 import { ownLeads } from "../leads/leads";
 import { bookingFacts, eventFacts } from "./facts";
 
+// Whose leads a report about leads covers: everyone's, or a salesperson's own.
+export function leadAccess(actor: Actor): { scope: FiguresReport["scope"]; leads?: SQL } {
+  const scope = analyticsScope(actor);
+  if (scope === "all") return { scope };
+  if (scope !== "own") throw forbidden();
+  return { scope, leads: ownLeads(actor.userId) };
+}
+
 // Which of the figures asked for this person may read, and over which leads. A
 // salesperson reads the sales figures of their own leads: asking for any other
 // is refused, never answered with an empty one. Someone who reads all of
@@ -31,8 +39,8 @@ export function figureAccess(actor: Actor, asked: readonly FigureKey[]): { scope
     if (asked.length && hidden.length === asked.length) throw forbidden();
     return { scope, hidden };
   }
-  if (scope !== "own" || asked.some((key) => !salesFigures.includes(key))) throw forbidden();
-  return { scope, leads: ownLeads(actor.userId), hidden: [] };
+  if (asked.some((key) => !salesFigures.includes(key))) throw forbidden();
+  return { ...leadAccess(actor), hidden: [] };
 }
 
 export async function figuresReport(db: DbLike, actor: Actor, { from, to, figures: asked, types, by }: z.output<typeof figuresQuerySchema>): Promise<FiguresReport> {

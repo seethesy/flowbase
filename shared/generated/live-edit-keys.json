@@ -22,6 +22,49 @@
       "report"
     ],
     "analytics.filters.period": [],
+    "analytics.journey.after-proposal": [
+      "closed",
+      "rate",
+      "sent"
+    ],
+    "analytics.journey.between": [
+      "from",
+      "to"
+    ],
+    "analytics.journey.between-stages": [],
+    "analytics.journey.calculation": [],
+    "analytics.journey.closed": [],
+    "analytics.journey.closing": [],
+    "analytics.journey.first-response": [],
+    "analytics.journey.inquiry": [],
+    "analytics.journey.leads-column": [],
+    "analytics.journey.leads.one": [
+      "count"
+    ],
+    "analytics.journey.leads.other": [
+      "count"
+    ],
+    "analytics.journey.lost": [],
+    "analytics.journey.moved-on": [],
+    "analytics.journey.no-proposal": [],
+    "analytics.journey.no-time": [],
+    "analytics.journey.none": [],
+    "analytics.journey.not-lost": [],
+    "analytics.journey.open": [],
+    "analytics.journey.overall": [
+      "closed",
+      "leads",
+      "rate"
+    ],
+    "analytics.journey.proposal-sent": [],
+    "analytics.journey.share": [
+      "leads",
+      "share"
+    ],
+    "analytics.journey.stage": [],
+    "analytics.journey.time": [],
+    "analytics.journey.time-column": [],
+    "analytics.journey.title": [],
     "analytics.no-access": [],
     "analytics.no-access-tab": [],
     "analytics.operations.coming": [],
@@ -42,7 +85,9 @@
     "analytics.period.too-long": [],
     "analytics.profitability.coming": [],
     "analytics.profitability.title": [],
-    "analytics.sales.coming": [],
+    "analytics.sales.lead-source": [],
+    "analytics.sales.own-leads": [],
+    "analytics.sales.salesperson": [],
     "analytics.sales.title": [],
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [
@@ -5279,6 +5324,10 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.between": [
+      "from",
+      "to"
+    ],
     "shared.funnel.label": [
       "report"
     ],
@@ -5320,6 +5369,7 @@
     ],
     "shared.report-card.by-booking-date": [],
     "shared.report-card.by-event-date": [],
+    "shared.report-card.by-received-date": [],
     "shared.report-card.chart": [],
     "shared.report-card.chart-label": [
       "report"
@@ -5379,6 +5429,12 @@
     "shared.report-state.not-allowed": [],
     "shared.report-state.not-collected": [],
     "shared.report-state.not-enough-data": [],
+    "shared.report-state.past-record.one": [
+      "count"
+    ],
+    "shared.report-state.past-record.other": [
+      "count"
+    ],
     "shared.report-state.retry": [],
     "shared.report-state.zero-base": [],
     "shared.report-table.from-step-before": [],
@@ -6876,7 +6932,7 @@
     },
     "analytics.sales": {
       "blocks": [
-        "reports"
+        "journey"
       ],
       "fieldCards": []
     },

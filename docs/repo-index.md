@@ -8,11 +8,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### analytics
 
-- `src/features/analytics/`: analytics, filters, tabs
+- `src/features/analytics/`: analytics, filters, tabs, sales/
 - `worker/routes/analytics/`: analytics
-- `worker/records/analytics/`: facts, figures
+- `worker/records/analytics/`: facts, figures, sales-reports
 - Also owns: `shared/analytics.ts`, `shared/analytics-tabs.ts`, `shared/report-filters.ts`, `shared/report-periods.ts`, `tests/e2e/gallery/**`
-- Tests: `tests/analytics/` (6), `tests/db/analytics/` (1), `tests/e2e/analytics/` (2)
+- Tests: `tests/analytics/` (8), `tests/db/analytics/` (2), `tests/e2e/analytics/` (3)
 
 ### beo
 
@@ -70,7 +70,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-selection, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
 - `worker/routes/leads/`: ingest, leads
-- `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads, shared-details
+- `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-journey, lead-status, lead-warnings, leads, shared-details
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
 - Tests: `tests/leads/` (16), `tests/db/leads/` (10), `tests/e2e/leads/` (20)
@@ -121,7 +121,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (108), `tests/worker/` (70), `tests/e2e/core/` (42)
+- Tests: `tests/core/` (108), `tests/worker/` (71), `tests/e2e/core/` (42)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -322,5 +322,5 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 
 Shared by several areas, or app-wide. Changing one runs the full Playwright suite in CI. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`.
 
-- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-document.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/beo-model.ts`, `shared/block-visibility.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/image-size.ts`, `shared/nav-icon-names.ts`, `shared/offline-beos.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/page-layout-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/proposal-model.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/schema-primitives.ts`, `shared/shortcut-rules.ts`, `shared/shortcuts.ts`, `shared/signatures.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
-- `src/services/`: `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts` (app-wide), `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/roles.ts`
+- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-document.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/beo-model.ts`, `shared/block-visibility.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/image-size.ts`, `shared/lead-journey.ts`, `shared/nav-icon-names.ts`, `shared/offline-beos.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/page-layout-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/proposal-model.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/sales-reports.ts`, `shared/schema-primitives.ts`, `shared/shortcut-rules.ts`, `shared/shortcuts.ts`, `shared/signatures.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
+- `src/services/`: `src/services/analytics.ts`, `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts` (app-wide), `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/roles.ts`

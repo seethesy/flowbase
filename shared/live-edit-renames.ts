@@ -1883,6 +1883,8 @@ export const liveEditRenames: LiveEditRenames = {
       "sales.sales-reports.stage",
       // A PDF proposal opens in the proposal editor.
       "proposal-editor.page.pdf-only",
+      // Analytics › Sales has its reports.
+      "analytics.sales.coming",
     ],
     blocks: [
       // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
@@ -2161,6 +2163,8 @@ export const liveEditRenames: LiveEditRenames = {
       // (staffing.my-schedule); the Schedule page is the crew planner's.
       "staffing.schedule/my-shifts",
       "staffing.schedule/time-off",
+      // Analytics › Sales has a card to a report.
+      "analytics.sales/reports",
     ],
   },
 };

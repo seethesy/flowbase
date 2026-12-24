@@ -97,6 +97,8 @@ export function LeftOutLine({ reason, count }: LeftOut) {
     return <Plural id="shared.report-state.no-costs-left-out" count={count} one="{count} event left out: it has no costs entered yet." other="{count} events left out: they have no costs entered yet." />;
   if (reason === "no_booking_date")
     return <Plural id="shared.report-state.no-booking-date" count={count} one="{count} lead left out: the day it was booked isn't known." other="{count} leads left out: the days they were booked aren't known." />;
+  if (reason === "past_record")
+    return <Plural id="shared.report-state.past-record" count={count} one="{count} lead left out: it was imported from past records, so the day it arrived isn't known." other="{count} leads left out: they were imported from past records, so the days they arrived aren't known." />;
   if (reason === "no_total")
     return <Plural id="shared.report-state.no-total" count={count} one="{count} record left out: it has no total yet." other="{count} records left out: they have no total yet." />;
   return <Plural id="shared.report-state.no-date" count={count} one="{count} event left out: it has no date yet." other="{count} events left out: they have no date yet." />;

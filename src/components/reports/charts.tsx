@@ -109,6 +109,7 @@ function Tip({ row, data, stacked, line }: { row: ReportRow | undefined; data: R
           <span>{series.name}</span><strong>{write(valueOf(row, series))}</strong>
         </span>
       ))}
+      {row.note && <span>{row.note}</span>}
       {total !== null && <span className="report-tip__row"><span><T id="shared.report-card.total">Total</T></span><strong>{write(total)}</strong></span>}
       {data.target && <span className="report-tip__row"><TargetSwatch /><span>{data.target.name}</span><strong>{write(data.target.value)}</strong></span>}
     </div>
@@ -196,7 +197,8 @@ function ColumnsPlot({ data, label, width, tip, form }: PlotProps & { form: Char
 }
 
 // Bars across: a category to a row, its name at the left and its number at the
-// bar's end (with several series, their names at the first row's ends).
+// bar's end (with several series, their names at the first row's ends), and its
+// note under the bar.
 function RowsPlot({ data, label, width, tip }: PlotProps) {
   const name = useChartLabel(label);
   const ticks = niceTicks(reach(data, false), data.unit);
@@ -210,7 +212,8 @@ function RowsPlot({ data, label, width, tip }: PlotProps) {
   const right = Math.min(Math.max(...ends.map((end) => textWidth(end.text)), 0) + 14, Math.round(width * 0.3));
   const count = data.series.length;
   const size = count > 1 ? 14 : 18;
-  const band = count * size + (count - 1) * MARK.gap + 14;
+  const apart = data.rows.some((row) => row.note) ? 17 : 7;
+  const band = count * size + (count - 1) * MARK.gap + 2 * apart;
   const top = data.target ? 20 : 4;
   const height = top + band * data.rows.length + AXIS;
   const plotWidth = Math.max(1, width - left - right);
@@ -222,7 +225,11 @@ function RowsPlot({ data, label, width, tip }: PlotProps) {
     <>
       <div className="report-chart__names" aria-hidden="true">
         {ends.map((end) => (
-          <span key={end.key} style={{ left: x(Math.max(0, end.value)) + 6, top: top + band * end.at + 7 + end.index * (size + MARK.gap) + size / 2, maxWidth: width - x(Math.max(0, end.value)) - 6 }}>{end.text}</span>
+          <span key={end.key} style={{ left: x(Math.max(0, end.value)) + 6, top: top + band * end.at + apart + end.index * (size + MARK.gap) + size / 2, maxWidth: width - x(Math.max(0, end.value)) - 6 }}>{end.text}</span>
+        ))}
+        {/* From where the bars start, or further left where it needs the room. */}
+        {data.rows.map((row, at) => row.note && (
+          <span key={row.key} className="is-note" style={{ left: Math.max(0, Math.min(left, width - textWidth(row.note))), top: top + band * (at + 1) - apart + 8, right: 0 }}>{row.note}</span>
         ))}
         {data.target && <span className="is-over" style={{ left: x(data.target.value), top: 8 }}>{data.target.name}</span>}
       </div>

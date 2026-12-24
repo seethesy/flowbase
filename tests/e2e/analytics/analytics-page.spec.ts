@@ -67,7 +67,6 @@ test("Clear Filters returns to this month and every event type", async ({ page }
 test("a tab with no reports yet says what will be there", async ({ page }) => {
   for (const [tab, words] of [
     ["overview", "Revenue, profit, bookings and forecasts will appear here."],
-    ["sales", "Booking rates, reply times and lead times will appear here."],
     ["profitability", "Event profit, profit per guest and pricing will appear here."],
     ["clients-venues", "Client value, venues, referral partners and vendor prices will appear here."],
     ["operations", "Time saved, admin time and automations will appear here."],

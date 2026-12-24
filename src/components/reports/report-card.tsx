@@ -10,7 +10,7 @@ import { SegmentedControl } from "../ui/segmented-control";
 import type { ChartForm } from "./charts";
 import { useIgnoredFilters, type ReportFilter } from "./filter-notes";
 import { formatFigure } from "./format";
-import { Funnel } from "./funnel";
+import { Funnel, type FunnelForm } from "./funnel";
 import { hasNumber, isCounted, LeftOutLine, RecordCount, ReportState, useSettled, type ReportStatus, type ReportWords } from "./report-state";
 import { ReportTable } from "./report-table";
 import { isFlat, type ReportData } from "./series";
@@ -22,6 +22,7 @@ const ReportChart = lazy(() => import("./charts"));
 const bases: Record<DateBasis, ReactNode> = {
   event_date: <T id="shared.report-card.by-event-date">By event date</T>,
   booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
+  received_date: <T id="shared.report-card.by-received-date">By date received</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
 
@@ -40,8 +41,10 @@ export function ReportCard({
   summary,
   words,
   calculation,
+  controls,
   more,
   ignores = noFilters,
+  children,
 }: {
   // A <T>: its words also name the chart and the table to a screen reader.
   title: ReactNode;
@@ -52,17 +55,21 @@ export function ReportCard({
   status: ReportStatus;
   // Null until the report has loaded.
   data: ReportData | null;
-  chart: ChartForm | { form: "funnel" };
+  chart: ChartForm | FunnelForm;
   // The main number in plain words, written from the data: "Revenue is $12,000,
   // up $2,000 (20%) on the same period last year."
   summary: ReactNode;
   words: ReportWords;
   // The definition, in plain words.
   calculation: ReactNode;
+  // Choices that change what the rows are, always in view: a GroupBy.
+  controls?: ReactNode;
   // Filters only this report has, behind More Filters, and how many are set.
   more?: { controls: ReactNode; set: number };
   // The page's filters this report can't use.
   ignores?: readonly ReportFilter[];
+  // What the report says besides its numbers, under them in both views.
+  children?: ReactNode;
 }) {
   const status = useSettled(given);
   const [view, setView] = useState<"chart" | "table">("chart");
@@ -83,6 +90,7 @@ export function ReportCard({
     )}>
       <div className="report">
         <p className="report-covers">{joined([period, ...filters, bases[basis]])}</p>
+        {controls && <div className="report-more">{controls}</div>}
         {more && (
           <Disclosure icon={<SlidersHorizontal size={14} aria-hidden="true" />} name={<T id="shared.report-card.more-filters">More Filters</T>} count={more.set}>
             <div className="report-more">{more.controls}</div>
@@ -91,10 +99,11 @@ export function ReportCard({
         {hasNumber(status) && <p className="report-summary">{summary}</p>}
         {drawn ? (
           view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
-            : chart.form === "funnel" ? <Funnel data={drawn} label={name} />
+            : chart.form === "funnel" ? <Funnel data={drawn} label={name} detail={chart.detail} />
               : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} {...chart} /></Suspense>
         ) : hasNumber(status) && data ? <p className="report-number">{formatFigure(status.value, data.unit)}</p>
           : <ReportState status={status} words={words} />}
+        {isCounted(status) && children}
         <RecordCount status={status} words={words} />
         {status.state !== "not_allowed" && (
           <Disclosure icon={<CircleHelp size={14} aria-hidden="true" />} name={<T id="shared.report-card.how">How Is This Calculated</T>}>

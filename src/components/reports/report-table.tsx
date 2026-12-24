@@ -7,9 +7,10 @@ import { shareOfBefore } from "./funnel";
 import { addUp, totalOf, valueOf, type ReportData, type ReportRow } from "./series";
 
 // A report's numbers as a table: exactly what its chart draws, a column to a
-// series, sortable, with the total row (and the target) kept at the foot.
+// series and then the report's own columns, sortable, with the total row (and the
+// target) kept at the foot.
 export type TableForm = "line" | "bar" | "stacked" | "funnel";
-type Column = { key: string; name: ReactNode; unit: Unit; read: (row: ReportRow) => number | null; total?: number | null };
+type Column = { key: string; name: ReactNode; unit: Unit; read: (row: ReportRow) => number | null; total?: number | null; write?: (value: number, row: ReportRow) => string };
 
 function columnsOf(data: ReportData, form: TableForm): Column[] {
   const columns: Column[] = data.series.map((series) => ({
@@ -24,6 +25,8 @@ function columnsOf(data: ReportData, form: TableForm): Column[] {
     });
   if (form === "funnel")
     columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the step before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
+  for (const column of data.columns ?? [])
+    columns.push({ ...column, key: `column.${column.key}`, read: (row) => valueOf(row, column), total: totalOf(data, column) });
   return columns;
 }
 
@@ -31,7 +34,10 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
   // By the rows' own order (time, or the report's), or by a column.
   const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: "", down: false });
   const columns = columnsOf(data, form);
-  const cents = data.unit === "money" && hasCents([data.target?.value ?? null, ...columns.flatMap((column) => [...data.rows.map(column.read), column.total ?? null])]);
+  const cents = hasCents([
+    data.unit === "money" ? data.target?.value ?? null : null,
+    ...columns.filter((column) => column.unit === "money").flatMap((column) => [...data.rows.map(column.read), column.total ?? null]),
+  ]);
   const write = (value: number | null | undefined, unit: Unit) => (typeof value === "number" ? formatCell(value, unit, cents) : "—");
   const sorted = columns.find((column) => column.key === sort.by);
   const rows = [...data.rows];
@@ -53,8 +59,12 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
       </th>
     );
   };
-  const cell = (column: Column, value: number | null | undefined) =>
-    <td key={column.key} data-numeric="true"><span className="report-table__name" aria-hidden="true">{column.name}</span>{write(value, column.unit)}</td>;
+  const cell = (column: Column, value: number | null | undefined, row?: ReportRow) => (
+    <td key={column.key} data-numeric="true">
+      <span className="report-table__name" aria-hidden="true">{column.name}</span>
+      {row && column.write && typeof value === "number" ? column.write(value, row) : write(value, column.unit)}
+    </td>
+  );
   return (
     // More than two numbers to a row don't fit a phone side by side: there each
     // number goes on its own line, by its name.
@@ -65,7 +75,7 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
           {rows.map((row) => (
             <tr key={row.key}>
               <th scope="row">{row.label}</th>
-              {columns.map((column) => cell(column, column.read(row)))}
+              {columns.map((column) => cell(column, column.read(row), row))}
             </tr>
           ))}
         </tbody>

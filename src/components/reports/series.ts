@@ -11,9 +11,15 @@ export const seriesColor = (color: SeriesColor) => `var(--chart-${color})`;
 export type ReportRow = {
   key: string;
   label: string;
-  // By series key; null is a value the app doesn't know, never a zero.
+  // By series (and column) key; null is a value the app doesn't know, never a zero.
   values: Readonly<Record<string, number | null>>;
+  // What stands under the row's bar, on bars across: "of 10 decided, 2 open".
+  note?: string;
 };
+
+// A number the table adds beside the series, in its own unit: a row's wins and
+// losses, its median time. `write`: how, where the unit's own way doesn't say it.
+export type ReportColumn = { key: string; name: string; unit: Unit; write?: (value: number, row: ReportRow) => string };
 
 // What a report draws, once: its chart and its table both read this, so they
 // can't show different numbers. There is one unit, so one scale.
@@ -22,6 +28,9 @@ export type ReportData = {
   category: string;
   unit: Unit;
   series: readonly Series[];
+  // The table's columns after the series; the chart says them in words (a row's
+  // `note`, a funnel's detail).
+  columns?: readonly ReportColumn[];
   rows: readonly ReportRow[];
   // The table's total row: the sums, or the report's own figures where rows
   // don't add up (a margin). Left out where a total means nothing.
@@ -71,4 +80,4 @@ export const totalOf = (data: ReportData, series: Pick<Series, "key">): number |
   data.totals === "sum" ? addUp(data.rows.map((row) => valueOf(row, series))) : data.totals?.[series.key] ?? null;
 
 // Nothing to draw: every value is missing or zero.
-export const isFlat = (data: ReportData) => data.rows.every((row) => data.series.every((series) => !valueOf(row, series)));
+export const isFlat = (data: ReportData) => data.rows.every((row) => [...data.series, ...(data.columns ?? [])].every((each) => !valueOf(row, each)));

@@ -9,8 +9,11 @@ Analytics, the last sidebar heading before Company settings, holds the reports a
 | The records the figures count (SQL) | `worker/records/analytics/facts.ts` |
 | Who may read which figure, and the answer to a request | `worker/records/analytics/figures.ts`, `worker/routes/analytics/analytics.ts` |
 | What an event is worth | `worker/records/sales/event-revenue.ts` |
+| The Sales tab's reports: arithmetic and API schemas | `shared/sales-reports.ts` |
+| The leads those reports count (SQL), and who reads them | `worker/records/analytics/sales-reports.ts` |
+| The lead journey and working hours, shared with App analytics | `shared/lead-journey.ts`, `worker/records/leads/lead-journey.ts` |
 | The tabs and their addresses | `shared/analytics-tabs.ts`, `src/app/navigation.ts` |
-| The page, its filters and its tabs' reports | `src/features/analytics/` |
+| The page, its filters and its tabs' reports | `src/features/analytics/`, the Sales tab's in `src/features/analytics/sales/` |
 | Filters in the address | `shared/report-filters.ts` |
 | Report cards, charts, tables, tiles | `src/components/reports/` ([Charts and Reports](../design-standards.md#charts-and-reports)) |
 
@@ -32,7 +35,7 @@ Money is whole cents. Dates are New York dates: an event that finishes at 11:30 
 - **What an event is worth** (`eventRevenueCents`) is what its Financials card shows: the revenue typed there, else its invoice's total once the invoice has lines, else its lead's deciding proposal's total (signed, else Active, else newest). With none of them it is unknown: the event is left out and counted as left out, never a zero. A booked lead is worth what its event is, or its deciding proposal's total when it has no event.
 - **An imported lead** that came in already Closed was not booked on the day it was imported. It takes the day its event's contract was signed (`events.booked_at`); with none, its booking day isn't known, and it is left out and counted as left out.
 - **Costs complete** is a check in the Financials card's Cost box ([Core records](core-records.md), Financials). Profit and margin count an event only once it is on, because costs that aren't all in would make the profit read too high.
-- **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`costs_incomplete`, `no_costs`, `no_total`, `no_date`, `no_booking_date`).
+- **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`leftOutReasons`).
 - **A change** (`changeBetween`) is an amount and a percent of the earlier number. A percent of zero, or of nothing, is not enough data; a percentage moves in points only.
 - **Groups**: by month, quarter, season (Winter is December to February, named by its January) or year, each in the range whether or not anything happened in it, or by event type. Event types match whatever their capitals, and the groups add up to the whole.
 
@@ -41,6 +44,20 @@ Sales › Overview's **Booked this month** is `bookings` and `booked_value`, and
 ### API
 
 `GET /api/analytics/figures?from=2026-04-01&to=2026-04-30&figure=revenue&figure=profit&type=Wedding&by=month` answers `figuresReportSchema`. `figure` and `type` repeat; no `type` is every type and an empty one is the records with none; `by` is optional. A range is at most ten years, from 2000 to 2099.
+
+### The Sales reports
+
+Each is a card of Analytics › Sales with a request of its own under `/api/analytics`, taking `from`, `to` and `type` as the figures do. A salesperson's cover their own leads (any lead they are a salesperson of) and the card says "Your leads only". Leads that are archived or merged away, and an internal event's, are in none of them. A lead's event type is its event's once it has one. The records these reports are about are leads, so each counts a lead once, however often it was reopened.
+
+**From Inquiry to Booked** (`GET /journey`, also `source` and `salesperson`, both repeatable) follows the leads *received* in the period through five stages: Inquiry, First Response, Proposal Sent, Closing and Closed.
+
+- **Reaching a stage** follows the lead journey (`shared/lead-journey.ts`), the one App analytics uses: First Response is the first move out of Inquiry other than to Lost, and each later stage the first move to it or past it. A lead whose status is past a stage has passed it even with no history of the move.
+- **Time between two stages** is the median over the leads that moved to one and then, by a move of its own, to the other. A stage that one move went past counts as passed and gets no time, neither to it nor from it. The time to First Response is in working hours; the others are by the clock.
+- **Still Open and Lost** are the leads that went no further than a stage: Lost if that is their status now, else open. With the ones that moved on they add up to the leads at the stage. A booked lead lost later still counts at Closed.
+- **Past records** that an import made at a later status have no arrival day of their own, so they are left out and counted as left out (`past_record`).
+- The two rates are Inquiry to Closed and Proposal Sent to Closed.
+
+**Working hours** are Monday to Friday, 9 AM to 5 PM New York time (`WORKING_DAY`, `workingHours`): a lead received on a Friday at 4 PM and answered on Monday at 10 AM took two.
 
 ### Who sees what
 
@@ -59,6 +76,6 @@ The **Analytics** area in Roles & permissions decides (`analytics.read`, `analyt
 
 ### Adding a report
 
-1. If it needs a new figure, add the key and its arithmetic to `shared/analytics.ts`, and to `salesFigures` or `costFigures` if a rule there covers it; extend the facts only when they lack a field. Test the arithmetic in `tests/analytics/figures.test.ts` and the SQL and access in `tests/db/analytics/figures.test.ts`.
-2. In the tab (`src/features/analytics/tabs.tsx`), add a `Block` holding a `ReportCard` that reads `useReportFilters()` and `/api/analytics/figures`, passing the answer through `reportStatus` so every state has its words. The tab's first report takes the place of its "will appear here" block.
+1. Give a report about something other than the figures its own answer, as the Sales reports have: arithmetic and schema in `shared/`, the records in `worker/records/analytics/`, a route in `worker/routes/analytics/analytics.ts` and its schema in `tests/e2e/response-contracts.ts`. If it needs a new figure, add the key and its arithmetic to `shared/analytics.ts`, and to `salesFigures` or `costFigures` if a rule there covers it; extend the facts only when they lack a field. Test the arithmetic in `tests/analytics/figures.test.ts` and the SQL and access in `tests/db/analytics/figures.test.ts`.
+2. In the tab (`src/features/analytics/tabs.tsx`), add a `Block` holding a `ReportCard` that reads `useReportFilters()` and its request, passing the answer through `reportStatus` so every state has its words. The tab's first report takes the place of its "will appear here" block, which goes in `shared/live-edit-renames.ts`; every block is named in `shared/layout-editability.ts` and `shared/dashboard-library.ts`.
 3. A new chart form goes in `src/components/reports/` and on the gallery page (`tests/e2e/gallery/main.tsx`), which the browser checks open in light, dark and at phone width.

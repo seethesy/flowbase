@@ -5,7 +5,8 @@ App analytics shows Admins where the app costs the team time and which repeated 
 | Part | Files |
 | --- | --- |
 | Event kinds, screens, control and step names, schemas, retention | `shared/app-usage.ts` |
-| Report query, workflows, journey steps, report schema | `shared/app-usage-reports.ts` |
+| Report query, workflows, report schema | `shared/app-usage-reports.ts` |
+| The lead journey's steps and working hours, shared with Analytics › Sales | `shared/lead-journey.ts`, `worker/records/leads/lead-journey.ts` |
 | Store, codes, collection switch, roll-up | `worker/records/settings/app-usage.ts` |
 | Reports (SQL) | `worker/records/settings/app-usage-reports.ts` |
 | Routes | `worker/routes/settings/app-usage.ts` |
