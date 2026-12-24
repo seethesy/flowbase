@@ -44,7 +44,7 @@ export function clientSignatureLine(pages: readonly PdfPageLayout[]): SignatureF
       if (!match) continue;
       const spot = (group: number, above: number) => ({
         page: index + 1,
-        x: Math.max(0, Math.round(xAt(match.indices![group][0]))),
+        x: Math.max(0, Math.round(xAt(match.indices?.[group]?.[0] ?? match.index))),
         y: Math.max(0, Math.round(height - line[0].y - above)),
       });
       return { signature: spot(1, SIGNATURE_ABOVE), date: spot(2, DATE_ABOVE) };

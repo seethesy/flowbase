@@ -7,6 +7,13 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # `typescript` is the library ESLint and the scripts use, and typescript-eslint
+    # accepts it below 6.1. Dependabot skips the compiler, `typescript7`, because it
+    # is an npm alias: docs/development.md, "Two TypeScript versions", updates it.
+    ignore:
+      - dependency-name: typescript
+        versions:
+          - ">=6.1"
     groups:
       # Minor and patch updates arrive as one PR; each major update gets its own.
       npm-minor-patch:
