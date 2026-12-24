@@ -26,7 +26,7 @@ it("accepts each kind of event with only its own fields", () => {
 
 it.each([
   ["an unknown field", { kind: "click", at, screen: "/leads/:id", name: "lead.save", label: "Save" }],
-  ["a control name outside the list", { kind: "click", at, screen: "/leads/:id", name: "Save changes" }],
+  ["a control name outside the list", { kind: "click", at, screen: "/leads/:id", name: "Save Changes" }],
   ["a step name outside the list", { kind: "step", at, screen: "/leads/:id", name: "lead.save" }],
   ["a filled-in address", { kind: "click", at, screen: "/leads/4c1d0000-0000-4000-8000-000000000001", name: "lead.save" }],
   ["a query string", { kind: "click", at, screen: "/leads?search=Harbor", name: "lead.save" }],

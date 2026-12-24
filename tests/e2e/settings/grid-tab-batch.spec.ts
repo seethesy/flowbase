@@ -24,20 +24,20 @@ async function seed(page: Page, first = row([5000, 5000], 3000), second = row([5
   await page.reload({ waitUntil: "networkidle" });
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
 }
-const layoutMap = async (page: Page) => (await openPanel(page, "Grid")).getByRole("region", { name: "Layout map" });
+const layoutMap = async (page: Page) => (await openPanel(page, "Grid")).getByRole("region", { name: "Layout Map" });
 
 test("the Grid tab has actions on top and a map below; a map click selects; Merge down spans two rows", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const panel = await openPanel(page, "Grid");
-  const actions = panel.getByRole("region", { name: "Grid actions" });
-  const map = panel.getByRole("region", { name: "Layout map" });
+  const actions = panel.getByRole("region", { name: "Grid Actions" });
+  const map = panel.getByRole("region", { name: "Layout Map" });
   await expect(actions).toBeVisible();
   await expect(map).toBeVisible();
   // Actions above the map.
   expect((await boxOf(actions)).y).toBeLessThan((await boxOf(map)).y);
-  await expect(map.getByRole("button", { name: "Row 1 in the map" })).toBeVisible();
-  await expect(map.getByRole("button", { name: "Row 2 in the map" })).toBeVisible();
+  await expect(map.getByRole("button", { name: "Row 1 in the Map" })).toBeVisible();
+  await expect(map.getByRole("button", { name: "Row 2 in the Map" })).toBeVisible();
 
   // A click in the map selects the element on the page.
   const filters = map.locator(".grid-map-cell.is-filled").first();
@@ -73,10 +73,10 @@ test("content dropped on an empty cell becomes a Card in that cell, not a new bo
 test("Equal columns evens every row and Fit content sizes rows to their content, from the top bar", async ({ page }) => {
   await seed(page, row([3000, 7000], 6000), row([2000, 8000], 3000));
   await startEditing(page);
-  const whole = page.getByRole("group", { name: "Whole page" });
+  const whole = page.getByRole("group", { name: "Whole Page" });
   await expectNoCrowding(whole);
-  await whole.getByRole("button", { name: "Equal columns" }).click();
-  await whole.getByRole("button", { name: "Fit content" }).click();
+  await whole.getByRole("button", { name: "Equal Columns" }).click();
+  await whole.getByRole("button", { name: "Fit Content" }).click();
   await saveAndExit(page);
   const doc = (await stored())!;
   expect(doc.grid.rows.map((each) => each.cols)).toEqual([[5000, 5000], [5000, 5000]]);
@@ -90,25 +90,25 @@ test("Page defaults sets the organizer look live, keeps the Page title size for 
   await addCard(page, "Card");
   await page.keyboard.press("Escape");
   const card = editGrid(page, KEY).locator("[data-block-id^=card-]").first();
-  await editorBar(page).getByRole("button", { name: "Page defaults ⌄" }).click();
-  const panel = page.getByRole("region", { name: "Page defaults" });
+  await editorBar(page).getByRole("button", { name: "Page Defaults ⌄" }).click();
+  const panel = page.getByRole("region", { name: "Page Defaults" });
   await expect(panel).toBeVisible();
   // The Page title's size is set for all pages, not here.
-  const title = panel.getByRole("group", { name: "Page title size" });
-  await expect(title.getByRole("button", { name: "Set for all pages" })).toBeVisible();
-  await expect(title.getByRole("button", { name: /^Page title [SML] / })).toHaveCount(0);
+  const title = panel.getByRole("group", { name: "Page Title Size" });
+  await expect(title.getByRole("button", { name: "Set for All Pages" })).toBeVisible();
+  await expect(title.getByRole("button", { name: /^Page Title [SML] / })).toHaveCount(0);
   // The new Card follows the page look, live.
-  await panel.getByRole("group", { name: "Organizer look" }).getByRole("button", { name: "Outline" }).click();
+  await panel.getByRole("group", { name: "Organizer Look" }).getByRole("button", { name: "Outline" }).click();
   await expect(card.locator(".layout-preset-outline").or(card.and(page.locator(".layout-preset-outline")))).toHaveCount(1);
   await panel.getByRole("button", { name: "Advanced ›" }).click();
-  await expect(panel.getByRole("group", { name: "Body text advanced" })).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Body Text Advanced" })).toBeVisible();
   // The panel scrolls, so each of its groups is checked on its own.
   const groups = panel.locator("fieldset, [role=group]");
   for (let index = 0; index < (await groups.count()); index += 1) {
     await groups.nth(index).scrollIntoViewIfNeeded();
     await expectNoCrowding(groups.nth(index));
   }
-  await panel.getByRole("checkbox", { name: "Body text bold" }).check();
+  await panel.getByRole("checkbox", { name: "Body Text Bold" }).check();
   await page.keyboard.press("Escape");
   await saveAndExit(page);
   const doc = (await stored())!;
@@ -121,8 +121,8 @@ test("an organizer's inspector has a Grid tab with its rows, columns and map", a
   await startEditing(page);
   await addCard(page, "Card");
   const grid = await inspectorTab(page, "Grid");
-  await expect(grid.getByRole("region", { name: "Inside this organizer" })).toBeVisible();
-  await expect(grid.getByRole("region", { name: "Layout map" })).toBeVisible();
-  await expectNoCrowding(inspector(page).getByRole("region", { name: "Grid actions" }));
+  await expect(grid.getByRole("region", { name: "Inside This Organizer" })).toBeVisible();
+  await expect(grid.getByRole("region", { name: "Layout Map" })).toBeVisible();
+  await expectNoCrowding(inspector(page).getByRole("region", { name: "Grid Actions" }));
   await expect(await layoutMap(page)).toBeVisible();
 });

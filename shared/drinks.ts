@@ -17,7 +17,7 @@ export const drinkAmountTypeSchema = z.enum(drinkAmountTypes);
 export type DrinkAmountType = z.infer<typeof drinkAmountTypeSchema>;
 export const drinkAmountLabels: Record<DrinkAmountType, string> = {
   fixed: "Fixed",
-  per_guest: "Per guest",
+  per_guest: "Per Guest",
   per_guests: "1 per N guests",
 };
 
@@ -62,7 +62,7 @@ export const MAX_PACKAGE_LINES = 60;
 export const drinkTypes = ["non_alcoholic", "alcoholic"] as const;
 export const drinkTypeSchema = z.enum(drinkTypes);
 export type DrinkType = z.infer<typeof drinkTypeSchema>;
-export const drinkTypeLabels: Record<DrinkType, string> = { non_alcoholic: "Non-alcoholic", alcoholic: "Alcoholic" };
+export const drinkTypeLabels: Record<DrinkType, string> = { non_alcoholic: "Non-Alcoholic", alcoholic: "Alcoholic" };
 // Bar Inventory categories that make a package alcoholic when it was migrated.
 export const alcoholCategories = ["Beer", "Wine", "Champagne", "Liquor", "Cordials"];
 
@@ -76,10 +76,10 @@ const servings = z.number().finite().positive("Enter more than 0.").max(100);
 export const drinkPricingModes = ["per_guest", "per_serving_hourly", "per_serving", "single"] as const;
 export type DrinkPricingMode = (typeof drinkPricingModes)[number];
 export const drinkPricingLabels: Record<DrinkPricingMode, string> = {
-  per_guest: "Per guest",
-  per_serving_hourly: "Per serving, hourly",
-  per_serving: "Per serving",
-  single: "Single package cost",
+  per_guest: "Per Guest",
+  per_serving_hourly: "Per Serving, Hourly",
+  per_serving: "Per Serving",
+  single: "Single Package Cost",
 };
 export const drinkPricingSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("per_guest"), priceCents }),

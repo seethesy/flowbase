@@ -65,7 +65,7 @@ function CategoryPicker({ line, onPick }: { line: CostLine; onPick: (category: s
       // Matches whatever is typed, so it is always offered last.
       text: query,
       label: <span className="financials-new-category"><Plus size={14} aria-hidden="true" />
-        <T id="event-financials.cost-line.new-category" values={{ category: typed }}>{"Add “{category}” as a new category"}</T></span>,
+        <T id="event-financials.cost-line.new-category" values={{ category: typed }}>{"Add “{category}” As a New Category"}</T></span>,
       divider: options.some((option) => option.value.toLowerCase().includes(typed.toLowerCase())),
     });
   return <Dropdown searchable aria-label={label} className="financials-category" placeholder={label}
@@ -187,7 +187,7 @@ export function EventProfit({ event }: { event: FlowEvent }) {
                 cents={line.amountCents || null} onInvalid={badAmount}
                 onSave={(cents) => { if ((cents ?? 0) !== line.amountCents) saveLine(line, { amountCents: cents ?? 0 }); }} /></td>
               <td className="financials-lines__remove"><Button variant="destructive-ghost" size="icon" ownSound
-                aria-label={line.category ? `Remove ${line.category}` : "Remove cost"} onClick={() => removeLine(line)}><X size={14} aria-hidden="true" /></Button></td>
+                aria-label={line.category ? `Remove ${line.category}` : "Remove Cost"} onClick={() => removeLine(line)}><X size={14} aria-hidden="true" /></Button></td>
             </tr> : <tr key={line.id}>
               <td>{line.category || "—"}</td>
               <td>{line.note || "—"}</td>
@@ -195,14 +195,14 @@ export function EventProfit({ event }: { event: FlowEvent }) {
             </tr>)}</tbody>
           </table>}
           {data.canEdit && <Button variant="ghost" className="financials-add" onClick={addLine}>
-            <Plus size={14} aria-hidden="true" /><T id="event-financials.event-financials-section.add-cost">Add cost</T>
+            <Plus size={14} aria-hidden="true" /><T id="event-financials.event-financials-section.add-cost">Add Cost</T>
           </Button>}
           <div className="financials-complete">
             {data.canEdit
               ? <label className="checkbox-filter"><RoundCheck checked={ticked ?? data.costsComplete} onChange={(change) => void saveCostsComplete(change.target.checked)} />
-                <T id="event-financials.event-financials-section.costs-complete">Costs complete</T></label>
+                <T id="event-financials.event-financials-section.costs-complete">Costs Complete</T></label>
               : data.costsComplete
-                ? <p><T id="event-financials.event-financials-section.costs-complete">Costs complete</T></p>
+                ? <p><T id="event-financials.event-financials-section.costs-complete">Costs Complete</T></p>
                 : <p><T id="event-financials.event-financials-section.costs-incomplete">Costs not complete yet</T></p>}
             <small><T id="event-financials.event-financials-section.costs-complete-hint">Reports count this event's profit once every cost is in.</T></small>
           </div>

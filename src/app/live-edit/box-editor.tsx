@@ -124,13 +124,13 @@ export function AddFieldMenu({
   return (
     <Dropdown
       className="layout-add-field"
-      aria-label="Add field"
+      aria-label="Add Field"
       value=""
       onChange={(event) => {
         if (event.target.value) onAdd(event.target.value);
       }}
     >
-      <option value="">Add field…</option>
+      <option value="">Add Field…</option>
       {options.map((field) => (
         <option key={field.key} value={field.key}>
           {field.label}
@@ -144,13 +144,13 @@ export function AddTextMenu({ onAdd }: { onAdd: (kind: (typeof contentBoxKinds)[
   return (
     <Dropdown
       className="layout-add-text"
-      aria-label="Add text"
+      aria-label="Add Text"
       value=""
       onChange={(event) => {
         if (event.target.value) onAdd(event.target.value as (typeof contentBoxKinds)[number]);
       }}
     >
-      <option value="">Add text…</option>
+      <option value="">Add Text…</option>
       {contentBoxKinds.map((kind) => (
         <option key={kind} value={kind}>
           {variantNames[kind]}
@@ -193,7 +193,7 @@ export function BoxEditorList({
             ) : (
               <>
                 <input
-                  aria-label={`${variantNames[box.kind]} text`}
+                  aria-label={`${variantNames[box.kind]} Text`}
                   value={box.text ?? ""}
                   maxLength={2000}
                   onChange={(event) =>

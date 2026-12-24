@@ -15,7 +15,7 @@ import "./settings.css";
 // tab's own rule in src/app/navigation.ts. A new tab is a view here, in
 // developerViews (shared/settings-tabs.ts) and in developerGroup.
 const titles: Record<DeveloperView, ReactNode> = {
-  analytics: <T id="settings.analytics.title">App analytics</T>,
+  analytics: <T id="settings.analytics.title">App Analytics</T>,
   connections: <T id="settings.connections.title">Connections</T>,
 };
 
@@ -38,7 +38,7 @@ export function DeveloperPage() {
       // App analytics always says, under its title, who sees it and what is collected.
       belowTitle={view === "analytics"
         ? <p className="analytics-intro">
-          <span className="pill pill--info"><T id="settings.analytics.engineers-only">Software Engineers only</T></span>
+          <span className="pill pill--info"><T id="settings.analytics.engineers-only">Software Engineers Only</T></span>
           <span><T id="settings.analytics.intro">Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.</T></span>
         </p>
         : undefined}

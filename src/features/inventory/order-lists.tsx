@@ -16,6 +16,7 @@ import { orderListsApi } from "../../services/order-lists";
 import { vendorsApi } from "../../services/vendors";
 import { allPages } from "../../services/core";
 import { isPartnerType } from "../../../shared/vendors";
+import { labelFromKey } from "../../../shared/start-case";
 import { isPlaced, mergeOrderLines, outstanding, unassignedVendor, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
 import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
@@ -38,17 +39,17 @@ export function OrderLists() {
     catch (cause) { setError((cause as Error).message); }
   };
   return <>
-    <PageHeader pageKey="inventory.order-lists" title={<T id="order-lists.order-lists.order-lists">Order lists</T>} subtitle={<T id="order-lists.order-lists.build-a-shopping-list-from">Build a shopping list from event shortages and low stock.</T>} />
+    <PageHeader pageKey="inventory.order-lists" title={<T id="order-lists.order-lists.order-lists">Order Lists</T>} subtitle={<T id="order-lists.order-lists.build-a-shopping-list-from">Build a shopping list from event shortages and low stock.</T>} />
     <ErrorText message={error} />
     <PageGrid pageKey="inventory.order-lists">
-    <Block id="builder" name="Build a list" h={3}>
+    <Block id="builder" name="Build a List" h={3}>
     <div className="order-list-builder">
       <label><T id="order-lists.order-lists.from">{"From "}</T><input aria-label="From" type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
       <label><T id="order-lists.order-lists.to">{"To "}</T><input aria-label="To" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
-      <Button onClick={() => void create()}><T id="order-lists.order-lists.build-list">Build list</T></Button>
+      <Button onClick={() => void create()}><T id="order-lists.order-lists.build-list">Build List</T></Button>
     </div>
     </Block>
-    <Block id="lists" name="Order lists" h={16}>
+    <Block id="lists" name="Order Lists" h={16}>
     {lists.error ? <ErrorText message={lists.error} /> : lists.loading && !lists.data ? <LoadingSkeleton /> :
       <ul>{lists.data?.map((list) => <li key={list.id}><Link to={`/inventory/orders/${list.id}`}>
         <T id="order-lists.order-lists.lines" values={{ from: shortDate(list.from), to: shortDate(list.to), statusLabel: statusLabel(list.status), count: list.lines.length }}>{"{from} – {to} · {statusLabel} · {count} lines"}</T>
@@ -58,11 +59,8 @@ export function OrderLists() {
   </>;
 }
 
-// Statuses in sentence case ("Partially received").
-const statusLabel = (status: string) => {
-  const words = status.replaceAll("_", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+// Statuses as labels ("Partially Received").
+const statusLabel = labelFromKey;
 const dollars = (cents: number | null) => cents === null ? "—" : `$${(cents / 100).toFixed(2)}`;
 const toCents = (value: string) => value.trim() === "" ? null : Math.round(Number(value) * 100);
 
@@ -148,9 +146,9 @@ export function OrderListDetail() {
     if (edit.editing && edit.dirty) {
       const save = await confirmDialog({
         title: <T id="order-lists.submit-unsaved.title">Save your changes first?</T>,
-        body: <T id="order-lists.submit-unsaved.body">Submit for approval sends the saved list. Save your changes, then submit it.</T>,
-        confirmLabel: <T id="order-lists.submit-unsaved.save-and-submit">Save and submit</T>,
-        cancelLabel: <T id="order-lists.submit-unsaved.keep-editing">Keep editing</T>,
+        body: <T id="order-lists.submit-unsaved.body">Submit for Approval sends the saved list. Save your changes, then submit it.</T>,
+        confirmLabel: <T id="order-lists.submit-unsaved.save-and-submit">Save and Submit</T>,
+        cancelLabel: <T id="order-lists.submit-unsaved.keep-editing">Keep Editing</T>,
       });
       if (!save || !(await edit.submit())) return;
     } else if (edit.editing) await edit.cancel();
@@ -189,21 +187,21 @@ export function OrderListDetail() {
     ]),
   ].sort((a, b) => a.at.localeCompare(b.at));
   const addItems = (variant: "default" | "outline") => canAdd && (
-    <p><Button variant={variant} onClick={openAdding}><Plus size={16} aria-hidden="true" /><T id="order-lists.items.add-items">Add items</T></Button></p>
+    <p><Button variant={variant} onClick={openAdding}><Plus size={16} aria-hidden="true" /><T id="order-lists.items.add-items">Add Items</T></Button></p>
   );
   return <div className="order-list-page">
-    <TrailBackLink to="/inventory/order"><T id="order-lists.order-list-detail.order-lists">← Order lists</T></TrailBackLink>
+    <TrailBackLink to="/inventory/order"><T id="order-lists.order-list-detail.order-lists">← Order Lists</T></TrailBackLink>
     <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
-    <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />} title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order list {from} – {to}"}</T>} subtitle={<T id="order-lists.order-list-detail.lines" values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }}>{"{statusLabel} · {linesCount} lines"}</T>}>
+    <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />} title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order List {from} – {to}"}</T>} subtitle={<T id="order-lists.order-list-detail.lines" values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }}>{"{statusLabel} · {linesCount} lines"}</T>}>
       {/* The record header rule: Submit for approval as the main action, Edit
           (Cancel and Save changes while editing), and More (Print list, then
           Cancel list last). */}
       <RecordHeaderActions
-        main={edit.canEdit && data.status !== "approved" && <Button disabled={edit.saving} onClick={() => void submit()}><T id="order-lists.order-list-detail.submit-for-approval">Submit for approval</T></Button>}
+        main={edit.canEdit && data.status !== "approved" && <Button disabled={edit.saving} onClick={() => void submit()}><T id="order-lists.order-list-detail.submit-for-approval">Submit for Approval</T></Button>}
         edit={edit.canEdit && <LayoutItem id="inventory.order-detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
         more={[
-          { id: "print", text: "Print list", label: <T id="order-lists.order-list-detail.print-list">Print list</T>, onSelect: () => window.print() },
-          cancellable && { id: "cancel", kind: "destructive", text: "Cancel list", label: <T id="order-lists.order-list-detail.cancel-list">Cancel list</T>,
+          { id: "print", text: "Print List", label: <T id="order-lists.order-list-detail.print-list">Print List</T>, onSelect: () => window.print() },
+          cancellable && { id: "cancel", kind: "destructive", text: "Cancel List", label: <T id="order-lists.order-list-detail.cancel-list">Cancel List</T>,
             onSelect: () => void cancelList() },
         ]}
       />
@@ -216,16 +214,16 @@ export function OrderListDetail() {
     <RecordPageLayout pageKey="inventory.order-detail">
     <PageGrid pageKey="inventory.order-detail"
       columns={{ above: ["at-a-glance"], columns: [["vendors"], ["approval", "history"]], weights: [2, 1] }}>
-    <Block id="at-a-glance" name="At a glance" h={4}>
+    <Block id="at-a-glance" name="At a Glance" h={4}>
       <GlanceTiles tiles={[
         { key: "status", label: <T id="order-lists.glance.status">Status</T>, value: <span className="status-pill">{statusLabel(data.status)}</span> },
         { key: "dates", label: <T id="order-lists.glance.dates">Dates</T>, value: <T id="order-lists.glance.date-range" values={{ from: formatBusinessDate(data.from), to: formatBusinessDate(data.to) }}>{"{from} – {to}"}</T> },
         { key: "lines", label: <T id="order-lists.glance.lines">Lines</T>, value: lines.length },
         { key: "vendors", label: <T id="order-lists.glance.vendors">Vendors</T>, value: groups.length },
-        ...(data.estTotalCents === null ? [] : [{ key: "estimate", label: <T id="order-lists.glance.estimate">Estimated total</T>, value: dollars(data.estTotalCents) }]),
+        ...(data.estTotalCents === null ? [] : [{ key: "estimate", label: <T id="order-lists.glance.estimate">Estimated Total</T>, value: dollars(data.estTotalCents) }]),
       ]} />
     </Block>
-    <Block id="vendors" name="Vendor orders" h={24}>
+    <Block id="vendors" name="Vendor Orders" h={24}>
     {!lines.length ? (
       <Section title={<T id="order-lists.items.title">Items</T>}>
         <EmptyState icon={ShoppingCart} title={<T id="order-lists.items.empty">No items on this list yet</T>} />
@@ -240,14 +238,14 @@ export function OrderListDetail() {
         // under the item, and the vendor moves the row to that vendor's card.
         <table className="order-lines-edit"><thead><tr>
           <th><T id="order-lists.order-list-detail.item">Item</T></th>
-          <th className="order-line-quantity-head"><T id="order-lists.order-list-detail.purchase-qty">Purchase qty</T></th>
+          <th className="order-line-quantity-head"><T id="order-lists.order-list-detail.purchase-qty">Purchase Qty</T></th>
           <th><T id="order-lists.order-list-detail.vendor">Vendor</T></th>
           <th><T id="order-lists.order-list-detail.note">Note</T></th>
           <th className="order-line-remove-head"><span className="sr-only"><T id="order-lists.order-list-detail.remove">Remove</T></span></th>
         </tr></thead>
         <tbody>{draft.lines.map((line) => line.vendorName !== vendor ? null : <tr key={line.itemId}>
           <td>{line.itemName}
-            <small className="order-line-meta">{line.orderBy ?? "—"} · {line.eventTitles.join(", ") || <T id="order-lists.order-list-detail.par-level">Par level</T>}</small></td>
+            <small className="order-line-meta">{line.orderBy ?? "—"} · {line.eventTitles.join(", ") || <T id="order-lists.order-list-detail.par-level">Par Level</T>}</small></td>
           <td><span className="order-line-quantity"><input aria-label={`Quantity for ${line.itemName}`} type="number" min="0" step="1" value={line.quantity}
             onChange={(event) => setLine(line.itemId, { quantity: event.target.value })} {...edit.field(`lines.${line.itemId}.quantity`)} /> {line.purchaseUnit}</span></td>
           <td><Dropdown aria-label={`Vendor for ${line.itemName}`} variant="field" searchable value={line.vendorId ?? ""}
@@ -259,10 +257,10 @@ export function OrderListDetail() {
             <T id="order-lists.order-list-detail.remove">Remove</T></Button></td>
         </tr>)}</tbody></table>
       ) : (
-        <div className="table-scroll"><table><thead><tr><th><T id="order-lists.order-list-detail.item">Item</T></th><th><T id="order-lists.order-list-detail.purchase-qty">Purchase qty</T></th><th><T id="order-lists.order-list-detail.order-by">Order by</T></th><th><T id="order-lists.order-list-detail.events">Events</T></th><th><T id="order-lists.order-list-detail.note">Note</T></th></tr></thead>
+        <div className="table-scroll"><table><thead><tr><th><T id="order-lists.order-list-detail.item">Item</T></th><th><T id="order-lists.order-list-detail.purchase-qty">Purchase Qty</T></th><th><T id="order-lists.order-list-detail.order-by">Order By</T></th><th><T id="order-lists.order-list-detail.events">Events</T></th><th><T id="order-lists.order-list-detail.note">Note</T></th></tr></thead>
           <tbody>{data.lines.map((line) => line.vendorName !== vendor ? null : <tr key={line.itemId}>
             <td>{line.itemName}</td><td>{line.quantity} {line.purchaseUnit}</td>
-            <td>{line.orderBy ?? "—"}</td><td>{line.eventTitles.join(", ") || <T id="order-lists.order-list-detail.par-level">Par level</T>}</td>
+            <td>{line.orderBy ?? "—"}</td><td>{line.eventTitles.join(", ") || <T id="order-lists.order-list-detail.par-level">Par Level</T>}</td>
             <td>{line.note}</td>
           </tr>)}</tbody></table></div>
       )}
@@ -278,7 +276,7 @@ export function OrderListDetail() {
         {data.status === "draft" && <p className="muted"><T id="order-lists.approval.draft">Not submitted yet. Submit for approval when the list is ready.</T></p>}
         {data.status === "submitted" && <p role="status"><T id="order-lists.order-list-detail.edits-are-locked-until-admin">Edits are locked until Admin approves or rejects this list.</T></p>}
         {data.status === "approved" && !data.orders.length && <p role="status"><T id="order-lists.order-list-detail.approved-place-each-vendor-s">{"Approved. Place each vendor's order on its portal, then record it below."}</T></p>}
-        {data.approvalId && can("order_lists.approve") && <p><Link to="/inventory/order/approvals"><T id="order-lists.approval.open-approvals">Open approvals</T></Link></p>}
+        {data.approvalId && can("order_lists.approve") && <p><Link to="/inventory/order/approvals"><T id="order-lists.approval.open-approvals">Open Approvals</T></Link></p>}
       </Section>
     </Block>
     <Block id="history" name="History" h={8}>
@@ -290,8 +288,8 @@ export function OrderListDetail() {
     </Block>
     </PageGrid>
     </RecordPageLayout>
-    {adding && draft && <DetailDrawer card="lg" open onClose={() => setAdding(false)} title={<T id="order-lists.add-items.title">Add items</T>}
-      description={<T id="order-lists.add-items.description-unsaved">{"Items at or below par. Add to order list puts each on this list with what it needs; Save changes keeps them."}</T>}>
+    {adding && draft && <DetailDrawer card="lg" open onClose={() => setAdding(false)} title={<T id="order-lists.add-items.title">Add Items</T>}
+      description={<T id="order-lists.add-items.description-unsaved">{"Items at or below par. Add to Order List puts each on this list with what it needs; Save Changes keeps them."}</T>}>
       {can("inventory.read") && <ReorderTable list="master" onPick={pick} />}
       {can("inventory.read") && <ReorderTable list="bar" onPick={pick} />}
       {can("recipes.read") && <ReorderTable list="kitchen" onPick={pick} />}
@@ -325,7 +323,7 @@ function VendorOrderPanel({ list, vendor, showCosts, canRecord, canReceive, onCh
           <td>{line.received} {line.purchaseUnit}</td><td className="vendor-order-note">{line.note || "—"}</td>
         </tr>)}</tbody></table></div>
       {canRecord && active.status === "ordered" && <Button variant="outline"
-        onClick={() => void run(() => orderListsApi.cancelOrder(list.id, active.id), "Order cancelled.")}><T id="order-lists.vendor-order-panel.cancel-order">Cancel order</T></Button>}
+        onClick={() => void run(() => orderListsApi.cancelOrder(list.id, active.id), "Order cancelled.")}><T id="order-lists.vendor-order-panel.cancel-order">Cancel Order</T></Button>}
       {canReceive && (active.status === "ordered" || active.status === "partially_received") &&
         <ReceiveForm key={`${active.id}-${active.receipts.length}`} order={active} showCosts={showCosts}
           onSubmit={(input) => run(() => orderListsApi.receive(list.id, active.id, input), "Delivery recorded.")} />}
@@ -355,24 +353,24 @@ function RecordOrderForm({ vendor, lines, showCosts, onSubmit }: {
       totalCents: showCosts ? toCents(total) : null, notes,
       lines: lines.map((line) => ({ itemId: line.itemId, ordered: Number(quantities[line.itemId] || 0) })) });
   };
-  return <form className="vendor-order-form" aria-label={`Record ${vendor} order`}
+  return <form className="vendor-order-form" aria-label={`Record ${vendor} Order`}
     onSubmit={(event) => { event.preventDefault(); void save(); }}>
-    <h3><T id="order-lists.record-order-form.record-the-portal-order">Record the portal order</T></h3>
+    <h3><T id="order-lists.record-order-form.record-the-portal-order">Record the Portal Order</T></h3>
     <ErrorText message={problem} />
-    <label><T id="order-lists.record-order-form.portal-order-number">{"Portal order number "}</T><input aria-label={`Portal order number for ${vendor}`} value={portal}
+    <label><T id="order-lists.record-order-form.portal-order-number">{"Portal Order Number "}</T><input aria-label={`Portal Order Number for ${vendor}`} value={portal}
       onChange={(event) => setPortal(event.target.value)} /></label>
-    <label><T id="order-lists.record-order-form.order-date">{"Order date "}</T><input type="date" aria-label={`Order date for ${vendor}`} value={orderedOn}
+    <label><T id="order-lists.record-order-form.order-date">{"Order Date "}</T><input type="date" aria-label={`Order Date for ${vendor}`} value={orderedOn}
       onChange={(event) => setOrderedOn(event.target.value)} /></label>
-    <label><T id="order-lists.record-order-form.expected-delivery">{"Expected delivery "}</T><input type="date" aria-label={`Expected delivery for ${vendor}`} value={expected}
+    <label><T id="order-lists.record-order-form.expected-delivery">{"Expected Delivery "}</T><input type="date" aria-label={`Expected Delivery for ${vendor}`} value={expected}
       onChange={(event) => setExpected(event.target.value)} /></label>
-    {showCosts && <label><T id="order-lists.record-order-form.order-total">{"Order total ($) "}</T><input type="number" min="0" step="0.01" inputMode="decimal"
-      aria-label={`Order total for ${vendor}`} value={total} onChange={(event) => setTotal(event.target.value)} /></label>}
+    {showCosts && <label><T id="order-lists.record-order-form.order-total">{"Order Total ($) "}</T><input type="number" min="0" step="0.01" inputMode="decimal"
+      aria-label={`Order Total for ${vendor}`} value={total} onChange={(event) => setTotal(event.target.value)} /></label>}
     {lines.map((line) => <label key={line.itemId}>{line.itemName} ({line.purchaseUnit})
-      <input type="number" min="0" step="1" inputMode="decimal" aria-label={`Ordered quantity for ${line.itemName}`}
+      <input type="number" min="0" step="1" inputMode="decimal" aria-label={`Ordered Quantity for ${line.itemName}`}
         value={quantities[line.itemId]} onChange={(event) => setQuantities({ ...quantities, [line.itemId]: event.target.value })} /></label>)}
-    <label><T id="order-lists.record-order-form.changes-or-notes">{"Changes or notes "}</T><input aria-label={`Order notes for ${vendor}`} value={notes}
+    <label><T id="order-lists.record-order-form.changes-or-notes">{"Changes or Notes "}</T><input aria-label={`Order Notes for ${vendor}`} value={notes}
       onChange={(event) => setNotes(event.target.value)} /></label>
-    <Button type="submit"><T id="order-lists.record-order-form.mark-as-ordered">Mark as ordered</T></Button>
+    <Button type="submit"><T id="order-lists.record-order-form.mark-as-ordered">Mark As Ordered</T></Button>
   </form>;
 }
 
@@ -394,23 +392,23 @@ function ReceiveForm({ order, showCosts, onSubmit }: {
       note: notes[line.itemId] ?? "" })) });
     setCosts({}); setNotes({}); setComplete(false);
   };
-  return <form className="vendor-order-form" aria-label={`Receive order ${order.portalOrderNumber}`}
+  return <form className="vendor-order-form" aria-label={`Receive Order ${order.portalOrderNumber}`}
     onSubmit={(event) => { event.preventDefault(); void save(); }}>
-    <h3><T id="order-lists.receive-form.receive-a-delivery">Receive a delivery</T></h3>
+    <h3><T id="order-lists.receive-form.receive-a-delivery">Receive a Delivery</T></h3>
     {open.map((line) => <fieldset key={line.itemId}>
       <legend><T id="order-lists.receive-form.to-come" values={{ itemName: line.itemName, outstanding: outstanding(line), purchaseUnit: line.purchaseUnit }}>{"{itemName} · {outstanding} {purchaseUnit} to come"}</T></legend>
       <label><T id="order-lists.receive-form.received" values={{ purchaseUnit: line.purchaseUnit }}>{"Received ({purchaseUnit}) "}</T><input type="number" min="0" step="any" inputMode="decimal"
-        aria-label={`Received quantity for ${line.itemName}`} value={received[line.itemId] ?? ""}
+        aria-label={`Received Quantity for ${line.itemName}`} value={received[line.itemId] ?? ""}
         onChange={(event) => setReceived({ ...received, [line.itemId]: event.target.value })} /></label>
-      {showCosts && <label><T id="order-lists.receive-form.actual-cost-per" values={{ purchaseUnit: line.purchaseUnit }}>{"Actual cost per {purchaseUnit} ($) "}</T><input type="number" min="0" step="0.01" inputMode="decimal"
-        aria-label={`Actual unit cost for ${line.itemName}`} value={costs[line.itemId] ?? ""}
+      {showCosts && <label><T id="order-lists.receive-form.actual-cost-per" values={{ purchaseUnit: line.purchaseUnit }}>{"Actual Cost Per {purchaseUnit} ($) "}</T><input type="number" min="0" step="0.01" inputMode="decimal"
+        aria-label={`Actual Unit Cost for ${line.itemName}`} value={costs[line.itemId] ?? ""}
         onChange={(event) => setCosts({ ...costs, [line.itemId]: event.target.value })} /></label>}
-      <label><T id="order-lists.receive-form.short-or-damaged">{"Short or damaged "}</T><input aria-label={`Delivery note for ${line.itemName}`} value={notes[line.itemId] ?? ""}
+      <label><T id="order-lists.receive-form.short-or-damaged">{"Short or Damaged "}</T><input aria-label={`Delivery Note for ${line.itemName}`} value={notes[line.itemId] ?? ""}
         placeholder={eG1CaseShortPlaceholder} data-copy-id="order-lists.receive-form.e-g-1-case-short.placeholder"
         onChange={(event) => setNotes({ ...notes, [line.itemId]: event.target.value })} /></label>
     </fieldset>)}
     <label className="vendor-order-complete"><RoundCheck checked={complete}
       onChange={(event) => setComplete(event.target.checked)} /><T id="order-lists.receive-form.nothing-more-is-coming-on">{" Nothing more is coming on this order"}</T></label>
-    <Button type="submit"><T id="order-lists.receive-form.record-delivery">Record delivery</T></Button>
+    <Button type="submit"><T id="order-lists.receive-form.record-delivery">Record Delivery</T></Button>
   </form>;
 }

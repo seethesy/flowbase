@@ -22,7 +22,7 @@ export function shareOfBefore(data: ReportData, index: number): number | null {
 export function Funnel({ data, label, detail, picked: chosen, onPick }: {
   data: ReportData; label: string; picked: number | null; onPick: (row: number) => void;
 } & Pick<FunnelForm, "detail">) {
-  const name = useCopy("shared.funnel.label", "{report}: steps", { report: label });
+  const name = useCopy("shared.funnel.label", "{report}: Steps", { report: label });
   const picked = chosen ?? Math.max(1, data.rows.length - 2);
   const id = useId();
   return (

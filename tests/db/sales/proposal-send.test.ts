@@ -13,7 +13,7 @@ import * as schema from "../../../worker/db/schema";
 import type { RunWithDb } from "../../../worker/hono";
 import { invalidateSettings } from "../../../worker/records/settings/settings";
 
-// Send proposal through the real API and database, with the email service and
+// Send Proposal through the real API and database, with the email service and
 // the file store stood in for: one email per version with its PDF, the
 // proposal marked Sent and its lead moved, together or not at all.
 
@@ -210,8 +210,8 @@ it("the edited address, subject and message are what is sent and what the record
   await db.update(schema.leads).set({ eventDate: null }).where(eq(schema.leads.id, next.lead.id));
   await upload(next.proposal);
   const unfilled = await dialog(next.proposal.id);
-  expect(unfilled.message).toContain("[Event date]");
-  expect(await refusal(press(next.proposal.id, unfilled))).toMatchObject({ status: 400, message: "Fill in or remove [Event date] before sending." });
+  expect(unfilled.message).toContain("[Event Date]");
+  expect(await refusal(press(next.proposal.id, unfilled))).toMatchObject({ status: 400, message: "Fill in or remove [Event Date] before sending." });
   expect(service).toHaveBeenCalledTimes(1);
 });
 
@@ -234,7 +234,7 @@ it("with proposal emails switched off, or client email not set up, nothing is se
   expect(await refusal(press(proposal.id, opened, {}, sam, unset as Bindings))).toMatchObject({ status: 409, code: "EMAIL_NOT_SET_UP" });
   await admin.send("PUT", "/api/automated-emails", { proposalDelivery: { enabled: false } });
   expect(await dialog(proposal.id)).toMatchObject({ enabled: false });
-  expect(await refusal(press(proposal.id, opened))).toMatchObject({ status: 409, code: "EMAIL_OFF", message: "Proposal emails are switched off in Company settings." });
+  expect(await refusal(press(proposal.id, opened))).toMatchObject({ status: 409, code: "EMAIL_OFF", message: "Proposal emails are switched off in Company Settings." });
   expect(await emails()).toEqual([]);
   expect(service).not.toHaveBeenCalled();
   expect(await proposalNow(proposal.id)).toMatchObject({ sentAt: null, sentMethod: null });

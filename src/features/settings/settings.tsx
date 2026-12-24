@@ -56,7 +56,7 @@ export function SettingsPage() {
   const current = tabs.find((entry) => entry.tab === params.get("tab")) ?? tabs[0];
   return <>
     {current.header}
-    <Tabs label="Your settings" copyKey="settings.my-settings" tabs={tabs.map((entry) => entry.name)} value={current.name}
+    <Tabs label="Your Settings" copyKey="settings.my-settings" tabs={tabs.map((entry) => entry.name)} value={current.name}
       onChange={(name) => {
         const next = tabs.find((entry) => entry.name === name) ?? tabs[0];
         setParams(next === tabs[0] ? {} : { tab: next.tab });

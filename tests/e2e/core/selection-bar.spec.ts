@@ -7,7 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 
 // The selection bar on a table (Sales › Leads). The same bar on tiles, and at
 // phone width, is in tests/e2e/home/content-library.spec.ts.
-const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected rows" });
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected Rows" });
 // The leads' own rows: the grey ones shown while they load are as many.
 const rows = (page: Page) => page.locator(".lead-pipeline-table tbody tr.lead-row");
 const selectedRows = (page: Page) => page.locator(".lead-pipeline-table tbody tr[aria-selected='true']");
@@ -60,7 +60,7 @@ test("the bar's controls have room at 1280×800 with the editor open", async ({ 
   await expectNoCrowding(bar(page));
   // Clear of the editor's own bar.
   await settled(page);
-  const editor = (await page.getByRole("toolbar", { name: "Page editor" }).boundingBox())!;
+  const editor = (await page.getByRole("toolbar", { name: "Page Editor" }).boundingBox())!;
   expect((await bar(page).boundingBox())!.y).toBeGreaterThanOrEqual(editor.y + editor.height);
   await cancelEditing(page);
 });

@@ -9,8 +9,8 @@ import { queryClient } from "../../src/app/queryClient";
 import { dismissToast, ToastHost } from "../../src/components/shared/toast";
 import { TestAuth } from "../auth-provider";
 
-// Company settings › Templates › Automated emails: how sending is set up, a
-// card per email the app sends by itself with its switches, and Send me a test.
+// Company Settings › Templates › Automated Emails: how sending is set up, a
+// card per email the app sends by itself with its switches, and Send Me a Test.
 // The preview's font files aren't needed to draw the Templates sub-tab.
 vi.mock("../../src/features/documents/render/fonts", () => ({ browserFonts: async () => new Uint8Array(), PREVIEW_FAMILY: "Preview", previewFontFaces: "" }));
 const { AutomatedEmailsPage } = await import("../../src/features/settings/tabs/automated-emails");
@@ -25,7 +25,7 @@ const emails = (setup: ClientEmailSetup = testMode): AutomatedEmails => ({
     enabled: true,
     template: { id: inquiryTemplate, name: "We got your inquiry" },
     sources: [
-      { key: "website", label: "Website form", enabled: true },
+      { key: "website", label: "Website Form", enabled: true },
       { key: "thumbtack", label: "Thumbtack", enabled: false },
       { key: "bark", label: "Bark", enabled: false },
     ],
@@ -88,11 +88,11 @@ describe("the status line", () => {
   it("while not set up, says nothing is sent, links the setup steps and keeps the switches", async () => {
     mount({ setup: { state: "not_set_up", from: "", copyTo: "" } });
     expect(await screen.findByText("Nothing is sent until client email is set up. You can still change the switches.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Client email setup" })).toHaveAttribute("href", expect.stringMatching(/docs\/features\/notifications\.md#client-email-setup$/));
-    for (const name of ["Send inquiry received emails", "Website form", "Send proposal delivery emails"])
+    expect(screen.getByRole("link", { name: "Client Email Setup" })).toHaveAttribute("href", expect.stringMatching(/docs\/features\/notifications\.md#client-email-setup$/));
+    for (const name of ["Send Inquiry Received Emails", "Website Form", "Send Proposal Delivery Emails"])
       expect(screen.getByRole("switch", { name })).toBeEnabled();
     // A test can't be sent, and the button says why.
-    for (const button of screen.getAllByRole("button", { name: "Send me a test" })) {
+    for (const button of screen.getAllByRole("button", { name: "Send Me a Test" })) {
       expect(button).toBeDisabled();
       expect(button).toHaveAccessibleDescription("Set up client email to send a test.");
     }
@@ -101,7 +101,7 @@ describe("the status line", () => {
   it("links no setup steps once sending is set up", async () => {
     mount();
     await screen.findByText(setupStatusLine(testMode));
-    expect(screen.queryByRole("link", { name: "Client email setup" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Client Email Setup" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Nothing is sent/)).not.toBeInTheDocument();
   });
 });
@@ -109,21 +109,21 @@ describe("the status line", () => {
 describe("the cards", () => {
   it("show each email's switch, when it is sent, its template and its sources", async () => {
     mount();
-    const inquiry = await card("Inquiry received");
-    expect(inquiry.getByRole("switch", { name: "Send inquiry received emails" })).toBeChecked();
+    const inquiry = await card("Inquiry Received");
+    expect(inquiry.getByRole("switch", { name: "Send Inquiry Received Emails" })).toBeChecked();
     expect(inquiry.getByText("Sent once when a new inquiry arrives from an allowed source with an email address.")).toBeInTheDocument();
     expect(inquiry.getByRole("link", { name: "We got your inquiry" })).toHaveAttribute("href", `/company-settings/templates?email-template=${inquiryTemplate}`);
     const sources = within(inquiry.getByRole("group", { name: "Sources" }));
     expect(sources.getAllByRole("switch").map((one) => [one.closest("label")!.textContent, (one as HTMLInputElement).checked]))
-      .toEqual([["Website form", true], ["Thumbtack", false], ["Bark", false]]);
-    expect(inquiry.getByRole("button", { name: "Send me a test" })).toBeEnabled();
+      .toEqual([["Website Form", true], ["Thumbtack", false], ["Bark", false]]);
+    expect(inquiry.getByRole("button", { name: "Send Me a Test" })).toBeEnabled();
 
-    const proposal = await card("Proposal delivery");
-    expect(proposal.getByRole("switch", { name: "Send proposal delivery emails" })).toBeChecked();
-    expect(proposal.getByText("Sent only when a salesperson presses Send proposal.")).toBeInTheDocument();
+    const proposal = await card("Proposal Delivery");
+    expect(proposal.getByRole("switch", { name: "Send Proposal Delivery Emails" })).toBeChecked();
+    expect(proposal.getByText("Sent only when a salesperson presses Send Proposal.")).toBeInTheDocument();
     expect(proposal.getByRole("link", { name: "Proposal sent" })).toHaveAttribute("href", `/company-settings/templates?email-template=${proposalTemplate}`);
     expect(proposal.queryByRole("group", { name: "Sources" })).not.toBeInTheDocument();
-    expect(proposal.getByRole("button", { name: "Send me a test" })).toBeEnabled();
+    expect(proposal.getByRole("button", { name: "Send Me a Test" })).toBeEnabled();
   });
 });
 
@@ -144,7 +144,7 @@ describe("a switch", () => {
     answer(Response.json(saved));
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Thumbtack" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "Website form" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Website Form" })).toBeChecked();
   });
 
   it("sends each email's own switch", async () => {
@@ -157,10 +157,10 @@ describe("a switch", () => {
         return Response.json(next);
       },
     });
-    await user.click(await screen.findByRole("switch", { name: "Send proposal delivery emails" }));
-    await waitFor(() => expect(screen.getByRole("switch", { name: "Send proposal delivery emails" })).not.toBeChecked());
+    await user.click(await screen.findByRole("switch", { name: "Send Proposal Delivery Emails" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Send Proposal Delivery Emails" })).not.toBeChecked());
     await screen.findByText("Saved");
-    await user.click(screen.getByRole("switch", { name: "Send inquiry received emails" }));
+    await user.click(screen.getByRole("switch", { name: "Send Inquiry Received Emails" }));
     await waitFor(() => expect(saves().map((one) => one.body)).toEqual([{ proposalDelivery: { enabled: false } }, { inquiryReceived: { enabled: false } }]));
   });
 
@@ -174,18 +174,18 @@ describe("a switch", () => {
   });
 });
 
-describe("Send me a test", () => {
+describe("Send Me a Test", () => {
   it("says where the test went", async () => {
     const user = userEvent.setup();
     mount({ test: () => Response.json({ to: "test@example.com" }) });
-    const inquiry = await card("Inquiry received");
-    await user.click(inquiry.getByRole("button", { name: "Send me a test" }));
+    const inquiry = await card("Inquiry Received");
+    await user.click(inquiry.getByRole("button", { name: "Send Me a Test" }));
     expect(await inquiry.findByText("Test sent to test@example.com")).toBeInTheDocument();
     expect(asked.filter((one) => one.method === "POST").map((one) => one.path)).toEqual(["/api/automated-emails/inquiry_received/test"]);
     // The other card's test is its own.
-    const proposal = await card("Proposal delivery");
+    const proposal = await card("Proposal Delivery");
     expect(proposal.queryByText(/Test sent to/)).not.toBeInTheDocument();
-    await user.click(proposal.getByRole("button", { name: "Send me a test" }));
+    await user.click(proposal.getByRole("button", { name: "Send Me a Test" }));
     expect(await proposal.findByText("Test sent to test@example.com")).toBeInTheDocument();
     expect(asked.filter((one) => one.method === "POST").map((one) => one.path)).toEqual([
       "/api/automated-emails/inquiry_received/test", "/api/automated-emails/proposal_sent/test",
@@ -195,11 +195,11 @@ describe("Send me a test", () => {
   it("shows the server's message when the test can't be sent", async () => {
     const user = userEvent.setup();
     mount({ test: () => refusal("Client email isn't set up yet.") });
-    const inquiry = await card("Inquiry received");
-    await user.click(inquiry.getByRole("button", { name: "Send me a test" }));
+    const inquiry = await card("Inquiry Received");
+    await user.click(inquiry.getByRole("button", { name: "Send Me a Test" }));
     expect(await inquiry.findByRole("alert")).toHaveTextContent("Client email isn't set up yet.");
     expect(inquiry.queryByText(/Test sent to/)).not.toBeInTheDocument();
-    expect(inquiry.getByRole("button", { name: "Send me a test" })).toBeEnabled();
+    expect(inquiry.getByRole("button", { name: "Send Me a Test" })).toBeEnabled();
   });
 });
 
@@ -214,31 +214,31 @@ describe("the Templates sub-tabs", () => {
   };
   const sections = () => screen.queryByRole("tablist", { name: "Sections" });
 
-  it.each<Role>(["admin", "sales_manager"])("offer Automated emails to %s", async (role) => {
+  it.each<Role>(["admin", "sales_manager"])("offer Automated Emails to %s", async (role) => {
     const user = userEvent.setup();
     open(role);
     const tabs = within(sections()!).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Templates", "Automated emails"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Templates", "Automated Emails"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     // The page's own content is the first sub-tab.
-    expect(await screen.findByRole("heading", { name: "Email templates" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Email Templates" })).toBeInTheDocument();
     await user.click(tabs[1]);
-    expect(await screen.findByRole("heading", { name: "Inquiry received" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Email templates" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Inquiry Received" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Email Templates" })).not.toBeInTheDocument();
   });
 
-  it("open on Automated emails from its address", async () => {
+  it("open on Automated Emails from its address", async () => {
     open("admin", "/company-settings/templates?tab=automated-emails");
-    expect(await screen.findByRole("heading", { name: "Proposal delivery" })).toBeInTheDocument();
-    expect(within(sections()!).getByRole("tab", { name: "Automated emails" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("heading", { name: "Proposal Delivery" })).toBeInTheDocument();
+    expect(within(sections()!).getByRole("tab", { name: "Automated Emails" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it.each<Role>(["salesperson", "marketing"])("show %s no Automated emails, by its address either", async (role) => {
+  it.each<Role>(["salesperson", "marketing"])("show %s no Automated Emails, by its address either", async (role) => {
     open(role, "/company-settings/templates?tab=automated-emails");
-    expect(await screen.findByRole("heading", { name: "Email templates" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Email Templates" })).toBeInTheDocument();
     expect(sections()).not.toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Automated emails" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Inquiry received" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Automated Emails" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Inquiry Received" })).not.toBeInTheDocument();
     expect(asked).toEqual([]);
   });
 });

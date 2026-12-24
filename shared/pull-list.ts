@@ -30,7 +30,7 @@ export const pullStatuses = ["to_pull", "pulled", "loaded", "returned"] as const
 export const pullStatusSchema = z.enum(pullStatuses);
 export type PullStatus = z.infer<typeof pullStatusSchema>;
 export const pullStatusLabels: Record<PullStatus, string> = {
-  to_pull: "To pull",
+  to_pull: "To Pull",
   pulled: "Pulled",
   loaded: "Loaded",
   returned: "Returned",
@@ -109,9 +109,9 @@ export type PullPullersInput = z.infer<typeof pullPullersInputSchema>;
 
 export const pullSuggestions = ["order", "sub_rent", "substitute"] as const;
 export const pullSuggestionLabels: Record<(typeof pullSuggestions)[number], string> = {
-  order: "Order more",
-  sub_rent: "Sub-rent from a vendor",
-  substitute: "Substitute another item",
+  order: "Order More",
+  sub_rent: "Sub-Rent From a Vendor",
+  substitute: "Substitute Another Item",
 };
 
 export const pullLineSchema = z.object({

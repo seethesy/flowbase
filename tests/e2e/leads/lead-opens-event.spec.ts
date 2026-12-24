@@ -26,14 +26,14 @@ const places: Record<string, (page: Page, name: string, status?: string) => Prom
   },
   Search: async (page, name) => {
     await page.goto("/#/");
-    await page.getByRole("button", { name: "Search anything" }).click();
+    await page.getByRole("button", { name: "Search Anything" }).click();
     await page.getByPlaceholder(/^Search pages, clients, leads/).fill(name);
     await page.getByRole("button", { name: new RegExp(name) }).filter({ hasText: "Lead" }).first().click();
   },
   "a completed task's record link": async (page, name) => {
     await page.goto(`/#/staff/${personOf("staff").id}`);
     const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Completed Tasks", exact: true }) });
-    await card.getByRole("list", { name: "Completed tasks", exact: true }).getByRole("link", { name }).click();
+    await card.getByRole("list", { name: "Completed Tasks", exact: true }).getByRole("link", { name }).click();
   },
   "its own address": async (page) => {
     await page.goto(`/#/leads/${leadId}`);
@@ -93,7 +93,7 @@ for (const operations of [false, true])
   test(`the Lead chip on ${operations ? "Operations" : "the event page"} opens the lead page, which a reload, a back arrow and Back keep, and its back link returns to the event`, async ({ page }) => {
     await seedRecords({ clients: [juniper()], events: [gala] });
     await openLeadPage(page, gala.id, operations);
-    const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
+    const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" });
     await expect(status).toBeVisible();
     await page.reload();
     await expect(page).toHaveURL(leadUrl);

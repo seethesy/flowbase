@@ -131,7 +131,7 @@ export default function LayoutEditor({
       <div className="page-actions">
         <strong><T id="beo-layout-editor.layout-editor.annotate" values={{ name: area.name }}>{"Annotate {name}"}</T></strong>
         <Button shortcut="save" onClick={() => void save()} disabled={!loaded || saving}>
-          {saving ? <T id="beo-layout-editor.layout-editor.saving">Saving…</T> : <T id="beo-layout-editor.layout-editor.save-annotation">Save annotation</T>}
+          {saving ? <T id="beo-layout-editor.layout-editor.saving">Saving…</T> : <T id="beo-layout-editor.layout-editor.save-annotation">Save Annotation</T>}
         </Button>
         <Button variant="ghost" onClick={onClose} disabled={saving}>
           <T id="beo-layout-editor.layout-editor.cancel">Cancel</T>

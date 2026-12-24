@@ -12,9 +12,9 @@ export const shiftKinds = ["pull_load", "setup", "event_day"] as const;
 export const shiftKindSchema = z.enum(shiftKinds);
 export type ShiftKind = z.infer<typeof shiftKindSchema>;
 export const shiftKindLabels: Record<ShiftKind, string> = {
-  pull_load: "Pull/load day",
-  setup: "Setup day",
-  event_day: "Event day",
+  pull_load: "Pull/Load Day",
+  setup: "Setup Day",
+  event_day: "Event Day",
 };
 
 // Departments the staffing breakdown counts by ("3 kitchen, 6 decor/setup").

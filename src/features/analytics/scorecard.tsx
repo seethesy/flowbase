@@ -45,10 +45,10 @@ const calculations: Record<ScorecardFigure, ReactNode> = {
   average_event_value: <T id="analytics.scorecard.average-event-value-how">What the leads booked are worth, divided by how many there are, by the day they were first booked.</T>,
 };
 const byRows: Record<"month" | "quarter" | "season" | "type", ReactNode> = {
-  month: <T id="analytics.scorecard.by-month">by Month</T>,
-  quarter: <T id="analytics.scorecard.by-quarter">by Quarter</T>,
-  season: <T id="analytics.scorecard.by-season">by Season</T>,
-  type: <T id="analytics.scorecard.by-event-type">by Event Type</T>,
+  month: <T id="analytics.scorecard.by-month">By Month</T>,
+  quarter: <T id="analytics.scorecard.by-quarter">By Quarter</T>,
+  season: <T id="analytics.scorecard.by-season">By Season</T>,
+  type: <T id="analytics.scorecard.by-event-type">By Event Type</T>,
 };
 
 // The records behind a figure, and what it says without any.
@@ -86,9 +86,9 @@ export function ScorecardReport() {
     target: useCopy("analytics.scorecard.target", "Target"),
     change: useCopy("analytics.scorecard.change", "Change"),
     percentage: useCopy("analytics.scorecard.percent-change", "% Change"),
-    noType: useCopy("analytics.scorecard.no-type", "No event type"),
-    now: useCopy("analytics.scorecard.this-period", "This period"),
-    before: useCopy("analytics.scorecard.year-before", "The year before"),
+    noType: useCopy("analytics.scorecard.no-type", "No Event Type"),
+    now: useCopy("analytics.scorecard.this-period", "This Period"),
+    before: useCopy("analytics.scorecard.year-before", "The Year Before"),
   };
   const units = {
     month: useCopy("analytics.scorecard.month", "Month"),

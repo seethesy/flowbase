@@ -12,9 +12,9 @@ import type { DashboardLayout } from "../../../shared/dashboard-layout";
 const staff = seedUsers.find((user) => user.role === "staff")!;
 const VENDOR = "Synthetic linen company";
 
-const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Customize dashboard" });
-const dialog = (page: Page) => page.getByRole("dialog", { name: "Add cards" });
-const search = (page: Page) => dialog(page).getByPlaceholder("Find cards by name or page");
+const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Customize Dashboard" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Add Cards" });
+const search = (page: Page) => dialog(page).getByPlaceholder("Find Cards By Name or Page");
 const chips = (page: Page) => dialog(page).getByRole("group", { name: "Pages" });
 const tile = (page: Page, id: string) => dialog(page).locator(`[data-card="${id}"]`);
 const onDashboard = (page: Page, id: string) => page.locator(`.dashboard-columns [data-block-id="${id}"]`);
@@ -26,17 +26,17 @@ const addVendor = () => browserDb((db) => db.insert(vendors).values({ name: VEND
 async function openAddCards(page: Page) {
   await page.goto("/#/");
   await page.getByRole("button", { name: "Customize", exact: true }).click();
-  await toolbar(page).getByRole("button", { name: "Add cards" }).click();
+  await toolbar(page).getByRole("button", { name: "Add Cards" }).click();
   await expect(dialog(page)).toBeVisible();
   await expect(chips(page)).toBeVisible();
 }
 
 test("lists the cards of several pages with a chip for each, narrows by page or title, and offers none that needs a record", async ({ page }) => {
   await openAddCards(page);
-  for (const name of ["All pages", "Marketing", "Inventory", "Documents", "Staffing", "Sales"])
+  for (const name of ["All Pages", "Marketing", "Inventory", "Documents", "Staffing", "Sales"])
     await expect(chips(page).getByRole("button", { name, exact: true })).toBeVisible();
   const orders = tile(page, "marketing.overview/open-orders");
-  await expect(orders).toContainText("Open orders");
+  await expect(orders).toContainText("Open Orders");
   await expect(orders).toContainText("Marketing › Overview");
   await expect(orders.locator(".add-cards__sketch")).toBeVisible();
   await expect(tile(page, "vendors.list/list")).toContainText("Inventory › Vendors");
@@ -47,7 +47,7 @@ test("lists the cards of several pages with a chip for each, narrows by page or 
   await expect(chips(page).getByRole("button", { name: "Inventory", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(orders).toHaveCount(0);
   await expect(tile(page, "vendors.list/list")).toBeVisible();
-  await chips(page).getByRole("button", { name: "All pages" }).click();
+  await chips(page).getByRole("button", { name: "All Pages" }).click();
   await search(page).fill("marketing");
   await expect(orders).toBeVisible();
   await expect(tile(page, "vendors.list/list")).toHaveCount(0);
@@ -56,7 +56,7 @@ test("lists the cards of several pages with a chip for each, narrows by page or 
   await expect(orders).toHaveCount(0);
   await search(page).fill("no such card anywhere");
   await expect(dialog(page)).toContainText("No cards match");
-  await dialog(page).getByRole("button", { name: "Clear search" }).click();
+  await dialog(page).getByRole("button", { name: "Clear Search" }).click();
   await expect(orders).toBeVisible();
 });
 
@@ -104,7 +104,7 @@ test("Cancel in Customize drops the added card, and Added takes a card off", asy
   await page.reload();
   await expect(onDashboard(page, "marketing.overview/open-orders")).toBeVisible();
   await page.getByRole("button", { name: "Customize", exact: true }).click();
-  await toolbar(page).getByRole("button", { name: "Add cards" }).click();
+  await toolbar(page).getByRole("button", { name: "Add Cards" }).click();
   const added = tile(page, "marketing.overview/open-orders").getByRole("button");
   await expect(added).toContainText("Added");
   await added.click();
@@ -123,7 +123,7 @@ databaseTest("a person without Inventory sees no Inventory chip or cards, and on
   await expect(onDashboard(page, "my-tasks")).toBeVisible();
   await expect(onDashboard(page, "vendors.list/list")).toHaveCount(0);
   await page.getByRole("button", { name: "Customize", exact: true }).click();
-  await toolbar(page).getByRole("button", { name: "Add cards" }).click();
+  await toolbar(page).getByRole("button", { name: "Add Cards" }).click();
   await expect(chips(page).getByRole("button", { name: "Marketing", exact: true })).toBeVisible();
   await expect(chips(page).getByRole("button", { name: "Inventory", exact: true })).toHaveCount(0);
   await expect(tile(page, "vendors.list/list")).toHaveCount(0);
@@ -162,7 +162,7 @@ test("the dialog and an added card are uncrowded at 1280×800, and so is the hea
   await dialog(page).getByRole("button", { name: "Done", exact: true }).click();
   await expectNoCrowding(toolbar(page));
   await toolbar(page).getByRole("button", { name: "Cancel" }).click();
-  await expect(onDashboard(page, "marketing.overview/open-orders")).toContainText("Open orders");
+  await expect(onDashboard(page, "marketing.overview/open-orders")).toContainText("Open Orders");
   await expectNoCrowding(onDashboard(page, "marketing.overview/open-orders"));
   // Live edit shows the shared layout, which holds no card of another page.
   await startEditing(page);

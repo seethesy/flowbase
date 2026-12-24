@@ -60,11 +60,11 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
     <Section title={<T id="events.poster.title">Poster</T>}
       action={canEdit && (
         <Button className="poster-card__upload" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
-          <Upload aria-hidden size={14} /> <T id="events.poster.upload">Upload poster</T>
+          <Upload aria-hidden size={14} /> <T id="events.poster.upload">Upload Poster</T>
         </Button>
       )}>
       {canEdit && (
-        <input ref={input} type="file" accept={ACCEPT} aria-label="Poster file" className="poster-card__input"
+        <input ref={input} type="file" accept={ACCEPT} aria-label="Poster File" className="poster-card__input"
           onChange={(change) => {
             const file = change.target.files?.[0];
             change.target.value = "";
@@ -78,13 +78,13 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
       {canEdit && files.data && (others.length > 0 || poster) && (
         <div className="poster-card__actions">
           {others.length > 0 && (
-            <Dropdown aria-label="Use a file" variant="field" value="" placeholder={pickPlaceholder} disabled={busy}
+            <Dropdown aria-label="Use a File" variant="field" value="" placeholder={pickPlaceholder} disabled={busy}
               options={others.map((file) => ({ value: file.id, label: file.fileName, text: file.fileName }))}
               onValueChange={(value) => { if (value) void choose(value); }} />
           )}
           {poster && (
             <Button variant="ghost" disabled={busy} onClick={() => void choose(null)}>
-              <T id="events.poster.remove">Remove poster</T>
+              <T id="events.poster.remove">Remove Poster</T>
             </Button>
           )}
         </div>

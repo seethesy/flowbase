@@ -298,7 +298,7 @@ export function useEditFocus(editing: boolean) {
 // guard. A page puts it in RecordHeaderActions' `edit`, inside its own
 // <LayoutItem id="<page key>.edit" name="Edit">, only when `edit.canEdit`.
 // `save` is the page's own wording of its Save button.
-export function PageEditActions({ edit, save = <T id="shared.record-edit.save-changes">Save changes</T> }: {
+export function PageEditActions({ edit, save = <T id="shared.record-edit.save-changes">Save Changes</T> }: {
   edit: Pick<PageEdit<unknown>, "editing" | "dirty" | "saving" | "start" | "cancel" | "submit"> & { ready?: boolean };
   save?: ReactNode;
 }) {

@@ -120,7 +120,7 @@ export function LeadDetail() {
     <TrailBackLink fixed usage="lead.open-event" to={`/events/${l.event.id}`}>← {l.event.name}</TrailBackLink>
   ) : (
     <TrailBackLink to="/leads">
-      <T id="lead-detail.lead-detail.all-leads">← All leads</T>
+      <T id="lead-detail.lead-detail.all-leads">← All Leads</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; a lead the viewer can't see is not found.
@@ -148,7 +148,7 @@ export function LeadDetail() {
     <div className="record-summary"><div>
       <div className="record-heading-meta">
         {picksStatus ? (
-          <StatusSelect label="Lead status" value={l.status} options={pipelineStatuses}
+          <StatusSelect label="Lead Status" value={l.status} options={pipelineStatuses}
             onChange={(value) => void status.change(l, leadStatusSchema.parse(value), { override: true })} />
         ) : (
           <StatusPill status={l.status} />
@@ -191,7 +191,7 @@ export function LeadDetail() {
           record={{ source: "leads", id: l.id, row: l as unknown as Record<string, unknown> }}
           onVisibleIds={setVisibleIds}
         >
-          <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}>
+          <Block id="at-a-glance" name="At a Glance" h={heights["at-a-glance"]}>
             <LeadGlance lead={l} edit={edit} eventLocked={eventLocked} createProposal={createProposal("outline")} onAssign={cards.assign} assigning={cards.assigning} />
           </Block>
           {/* The lead's own notes, which stay with it once it has an event. */}
@@ -214,11 +214,11 @@ export function LeadDetail() {
               <FoldableSections defaultOpen><LeadProposalsSection lead={l} createProposal={createProposal()} onLeadChanged={lead.reload} /></FoldableSections>
             </Block>
           )}
-          {cards.duplicates && <Block id="duplicates" name="Possible duplicates" h={heights.duplicates}><FoldableSections defaultOpen>{cards.duplicates}</FoldableSections></Block>}
+          {cards.duplicates && <Block id="duplicates" name="Possible Duplicates" h={heights.duplicates}><FoldableSections defaultOpen>{cards.duplicates}</FoldableSections></Block>}
           <Block id="history" name="History" h={heights.history}>
             <FoldableSections defaultOpen={false}><LeadHistorySection leadId={l.id} version={`${l.updatedAt}:${l.status}`} /></FoldableSections>
           </Block>
-          {cards.payload && <Block id="payload" name="Source payload" h={heights.payload}><FoldableSections defaultOpen={false}>{cards.payload}</FoldableSections></Block>}
+          {cards.payload && <Block id="payload" name="Source Payload" h={heights.payload}><FoldableSections defaultOpen={false}>{cards.payload}</FoldableSections></Block>}
         </PageGrid>
       </RecordPageLayout>
       {creating && <CreateProposalDialog leadId={l.id} title={l.eventName?.trim() || l.name} onClose={() => setCreating(false)} />}

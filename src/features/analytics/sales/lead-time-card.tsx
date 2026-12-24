@@ -80,8 +80,8 @@ export function LeadTimeCard() {
     <ReportCard title={<T id="analytics.lead-time.title">Lead Time: Booking to Event</T>} period={period} basis="booking_date" filters={covers}
       status={reportStatus(report, answerOf)} data={report.data ? data : null} chart={{ form: "bar", rows: true }} words={words}
       second={{
-        first: by === "season" ? <T id="analytics.lead-time.by-season">Median Lead Time by Season of the Event</T> : <T id="analytics.lead-time.by-type">Median Lead Time by Event Type</T>,
-        heading: <T id="analytics.lead-time.all">All Bookings by Days Before the Event</T>, data: ahead, chart: { form: "bar", rows: true },
+        first: by === "season" ? <T id="analytics.lead-time.by-season">Median Lead Time By Season of the Event</T> : <T id="analytics.lead-time.by-type">Median Lead Time By Event Type</T>,
+        heading: <T id="analytics.lead-time.all">All Bookings By Days Before the Event</T>, data: ahead, chart: { form: "bar", rows: true },
       }}
       controls={<GroupBy value={by} onChange={setBy} options={(Object.keys(groupings) as LeadTimeGrouping[]).map((each) => ({ value: each, label: groupings[each] }))} />}
       summary={all && <Summary all={all} />}

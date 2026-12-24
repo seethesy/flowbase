@@ -10,10 +10,10 @@ export const marketingOrderStatuses = ["not_placed", "placed", "ready", "picked_
 export const marketingOrderStatusSchema = z.enum(marketingOrderStatuses);
 export type MarketingOrderStatus = z.infer<typeof marketingOrderStatusSchema>;
 export const marketingOrderStatusLabels: Record<MarketingOrderStatus, string> = {
-  not_placed: "Not placed",
+  not_placed: "Not Placed",
   placed: "Placed",
-  ready: "Ready for pickup",
-  picked_up: "Picked up",
+  ready: "Ready for Pickup",
+  picked_up: "Picked Up",
   canceled: "Canceled",
 };
 // Open orders list first; these two sink below them.

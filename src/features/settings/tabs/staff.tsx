@@ -24,18 +24,18 @@ export function StaffTab() {
   return <PermissionsEditor>
     <SubTabs copyKey="settings.staff" tabs={[
       ...(canManageUsers ? [{ tab: "people", name: "People", page: <PageGrid pageKey="settings.staff">
-        <Block id="invite" name="Invite a user" h={8}><InviteUserCard /></Block>
-        <Block id="staff-access" name="Staff access" h={24}><StaffAccessCard /></Block>
-        <Block id="time-tracking" name="Time tracking" h={8}><TimeTrackingSettings /></Block>
+        <Block id="invite" name="Invite a User" h={8}><InviteUserCard /></Block>
+        <Block id="staff-access" name="Staff Access" h={24}><StaffAccessCard /></Block>
+        <Block id="time-tracking" name="Time Tracking" h={8}><TimeTrackingSettings /></Block>
       </PageGrid> }] : []),
       ...(canEditPermissions ? [
-        { tab: "roles", name: "Roles & access", page: <PageGrid pageKey="settings.roles">
+        { tab: "roles", name: "Roles & Access", page: <PageGrid pageKey="settings.roles">
           <Block id="roles" name="Roles" h={12}><RolesCard /></Block>
-          <Block id="areas" name="Area permissions" h={24}><AreaPermissionsCard /></Block>
-          <Block id="cards" name="Card visibility" h={16}><CardVisibilityCard /></Block>
+          <Block id="areas" name="Area Permissions" h={24}><AreaPermissionsCard /></Block>
+          <Block id="cards" name="Card Visibility" h={16}><CardVisibilityCard /></Block>
         </PageGrid> },
         { tab: "navigation", name: "Navigation", page: <PageGrid pageKey="settings.staff-navigation">
-          <Block id="navigation" name="Navigation visibility" h={24}><NavigationVisibilityCard /></Block>
+          <Block id="navigation" name="Navigation Visibility" h={24}><NavigationVisibilityCard /></Block>
         </PageGrid> },
       ] : []),
     ]} />

@@ -21,7 +21,7 @@ const make = (input: Partial<RecipeInput> & { name: string }) =>
 // A supply with 96 on hand at $0.62 each.
 const kettleChips = () => consumable("Synthetic kettle chips", { onHand: 96, details: { unitCostCents: 62 } });
 const newMenu = (page: Page) => page.getByRole("combobox", { name: "New", exact: true });
-const jumpLinks = (page: Page) => page.getByRole("navigation", { name: "Jump to a section" });
+const jumpLinks = (page: Page) => page.getByRole("navigation", { name: "Jump to a Section" });
 
 test("the list shows a Type column, type chips with live counts and each menu item's stock and cost", async ({ page, isMobile }) => {
   test.skip(isMobile, "The phone list has its own test.");
@@ -32,7 +32,7 @@ test("the list shows a Type column, type chips with live counts and each menu it
   await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides", stockItemId: chips.id });
   await make({ kind: "menu_item", name: "Synthetic soda cans", category: "Sides" });
   await page.goto("/#/recipes");
-  await expect(page.getByRole("heading", { name: "Recipes and menu items", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recipes and Menu Items", level: 1 })).toBeVisible();
 
   // Type sits right after the name.
   const left = async (name: string) => (await page.getByRole("columnheader", { name, exact: true }).boundingBox())!.x;
@@ -42,7 +42,7 @@ test("the list shows a Type column, type chips with live counts and each menu it
   const bags = page.getByRole("row", { name: /Synthetic chip bags/ });
   const cans = page.getByRole("row", { name: /Synthetic soda cans/ });
   await expect(pasta.locator(".recipe-kind-pill")).toHaveText("Recipe");
-  await expect(bags.locator(".recipe-kind-pill")).toHaveText("Menu item");
+  await expect(bags.locator(".recipe-kind-pill")).toHaveText("Menu Item");
   // Stock: the linked item with what is on hand, Not linked, or — for a recipe.
   await expect(bags).toContainText("Synthetic kettle chips · 96 on hand");
   await expect(cans).toContainText("Not linked");
@@ -51,14 +51,14 @@ test("the list shows a Type column, type chips with live counts and each menu it
   await expect(cans).toContainText("Not costed");
 
   const types = page.getByRole("radiogroup", { name: "Type" });
-  await expect(types.getByRole("radio")).toHaveText(["All", "Recipes · 1", "Menu items · 2"]);
-  await types.getByRole("radio", { name: "Menu items · 2" }).click();
+  await expect(types.getByRole("radio")).toHaveText(["All", "Recipes · 1", "Menu Items · 2"]);
+  await types.getByRole("radio", { name: "Menu Items · 2" }).click();
   await expect(pasta).toHaveCount(0);
   await expect(bags).toBeVisible();
   await expect(cans).toBeVisible();
   // The counts follow the search.
   await page.getByPlaceholder("Search recipes and menu items…").fill("chip");
-  await expect(types.getByRole("radio")).toHaveText(["All", "Recipes · 0", "Menu items · 1"]);
+  await expect(types.getByRole("radio")).toHaveText(["All", "Recipes · 0", "Menu Items · 1"]);
   await expect(cans).toHaveCount(0);
   await expect(bags).toBeVisible();
 });
@@ -71,22 +71,22 @@ test("New offers Recipe and Menu item; a menu item made from a name and category
   await newMenu(page).click();
   const entries = page.getByRole("listbox").last().getByRole("option");
   // Exactly the two types, with no hint under them.
-  await expect(entries).toHaveText(["Recipe", "Menu item"]);
-  await entries.filter({ hasText: "Menu item" }).click();
+  await expect(entries).toHaveText(["Recipe", "Menu Item"]);
+  await entries.filter({ hasText: "Menu Item" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "New menu item" });
-  await expect(dialog.getByRole("button", { name: "Add ingredient" })).toHaveCount(0);
+  const dialog = page.getByRole("dialog", { name: "New Menu Item" });
+  await expect(dialog.getByRole("button", { name: "Add Ingredient" })).toHaveCount(0);
   await expect(dialog.getByLabel(/^Yield/)).toHaveCount(0);
   await expect(dialog.getByLabel(/^Steps/)).toHaveCount(0);
   await expect(dialog.getByRole("heading", { name: "Directions" })).toHaveCount(0);
   await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic chip bags");
   await choose(dialog.getByRole("combobox", { name: "Category", exact: true }), { label: "Sides" });
-  await dialog.getByRole("button", { name: "Create menu item" }).click();
+  await dialog.getByRole("button", { name: "Create Menu Item" }).click();
   await expect(dialog).toHaveCount(0);
 
   // The menu item page: its name, the Menu item pill and the facts row.
   await expect(page.getByRole("heading", { name: "Synthetic chip bags", level: 1 })).toBeVisible();
-  await expect(page.locator(".record-page-heading .recipe-kind-pill")).toHaveText("Menu item");
+  await expect(page.locator(".record-page-heading .recipe-kind-pill")).toHaveText("Menu Item");
   const facts = block(page, "facts");
   await expect(facts.locator('[data-glance="category"]')).toContainText("Sides");
   await expect(facts.locator('[data-glance="stock"]')).toContainText("Not linked");
@@ -94,7 +94,7 @@ test("New offers Recipe and Menu item; a menu item made from a name and category
   await expect(facts.locator('[data-glance="allergens"]')).toContainText("None set");
 
   // Link stock item starts the page's Edit; the stock item fills Cost each.
-  await facts.getByRole("button", { name: "Link stock item" }).click();
+  await facts.getByRole("button", { name: "Link Stock Item" }).click();
   await choose(facts.getByRole("combobox", { name: "Stock", exact: true }), { label: "Synthetic kettle chips · 96 on hand" });
   await expect(facts.locator(".menu-item-cost")).toContainText("$0.62");
   await expect(facts.locator(".menu-item-cost")).toContainText("From the stock item");
@@ -115,13 +115,13 @@ test("a menu item page has the jump links Notes, Photos and Associated items and
   await page.goto(`/#/recipes/${item.id}`);
   await expect(page.getByRole("heading", { name: "Synthetic soda cans", level: 1 })).toBeVisible();
   const links = jumpLinks(page).getByRole("link");
-  await expect(links).toHaveText(["Notes", "Photos", "Associated items"]);
-  for (const [name, id] of [["Associated items", "recipe-associated-items"], ["Notes", "recipe-notes"], ["Photos", "recipe-photos"]]) {
+  await expect(links).toHaveText(["Notes", "Photos", "Associated Items"]);
+  for (const [name, id] of [["Associated Items", "recipe-associated-items"], ["Notes", "recipe-notes"], ["Photos", "recipe-photos"]]) {
     await jumpLinks(page).getByRole("link", { name, exact: true }).click();
     await expect(page.locator(`#${id}`)).toBeInViewport();
     await expect(jumpLinks(page).getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "location");
   }
-  await expect(block(page, "notes").getByRole("listitem")).toHaveText(["Finishing note: Serve chilled"]);
+  await expect(block(page, "notes").getByRole("listitem")).toHaveText(["Finishing Note: Serve chilled"]);
   await expect(page.locator("#recipe-photos")).toContainText("No photos yet.");
   await expect(page.getByRole("heading", { name: "Links", exact: true })).toHaveCount(0);
   await expect(page.locator("main").getByRole("tablist")).toHaveCount(0);
@@ -140,12 +140,12 @@ test("a menu's dish picker finds a recipe and a menu item in one list, and the m
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   const menu = page.locator('[data-block-id="kitchen-menu"]');
   await menu.scrollIntoViewIfNeeded();
-  await menu.getByRole("combobox", { name: "Add a dish from the recipe book" }).click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("synthetic");
+  await menu.getByRole("combobox", { name: "Add a Dish From the Recipe Book" }).click();
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("synthetic");
   const options = page.getByRole("listbox").last().getByRole("option");
   // Both types in one list (in the recipe book's order), each with its pill.
   await expect(options).toHaveCount(2);
-  await expect(options.filter({ hasText: "Synthetic chip bags" })).toHaveText("Synthetic chip bags Menu item");
+  await expect(options.filter({ hasText: "Synthetic chip bags" })).toHaveText("Synthetic chip bags Menu Item");
   await expect(options.filter({ hasText: "Synthetic garden salad" })).toHaveText("Synthetic garden salad Recipe");
   await options.filter({ hasText: "Synthetic chip bags" }).click();
   const row = menu.getByRole("row").filter({ hasText: "Synthetic chip bags" });
@@ -164,8 +164,8 @@ test("on a phone the list leaves out Stock and Yield and the menu item form is o
   const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await pageWidth()).toBeLessThanOrEqual(0);
 
-  await choose(newMenu(page), { label: "Menu item" });
-  const dialog = page.getByRole("dialog", { name: "New menu item" });
+  await choose(newMenu(page), { label: "Menu Item" });
+  const dialog = page.getByRole("dialog", { name: "New Menu Item" });
   const top = async (name: string) => (await dialog.getByRole("combobox", { name, exact: true }).boundingBox())!.y;
   // Stock sits under Category, not beside it.
   expect(await top("Stock")).toBeGreaterThan(await top("Category"));

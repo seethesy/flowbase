@@ -29,14 +29,14 @@ test("a Company note is added, read by someone else, changed and deleted; a pers
   await expect(noteText(card, "Proposal notes")).toHaveText("Swap the soup");
   await newNote(page, card, "After the tasting");
   await typeNote(page, card, "After the tasting", "They liked the plated menu");
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await newNote(page, card, "Price ceiling");
 
   const manager = await openAs(browser, "sales_manager");
   await manager.goto(`/#/proposals/${proposalId}`);
   const theirs = notesCard(manager);
   await expect(space(theirs, "Company", 2)).toBeChecked();
-  await expect(space(theirs, "My notes", 0)).toBeVisible();
+  await expect(space(theirs, "My Notes", 0)).toBeVisible();
   await expect(noteText(theirs, "After the tasting")).toHaveText("They liked the plated menu");
   await expect(manager.getByText("Price ceiling")).toHaveCount(0);
   await typeNote(manager, theirs, "After the tasting", ", with fish");
@@ -44,7 +44,7 @@ test("a Company note is added, read by someone else, changed and deleted; a pers
 
   await page.reload();
   await expect(noteText(card, "After the tasting")).toHaveText("They liked the plated menu, with fish");
-  await choose(card.getByRole("combobox", { name: "Note menu" }), { label: "Delete" });
+  await choose(card.getByRole("combobox", { name: "Note Menu" }), { label: "Delete" });
   await answerDialog(page, "Delete");
   await expect(space(card, "Company", 1)).toBeVisible();
   await expect(noteText(card, "Proposal notes")).toHaveText("Swap the soup");
@@ -54,8 +54,8 @@ test("the New proposal form has no notes field", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed();
   await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await page.getByRole("button", { name: "New Proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   await expect(drawer.getByLabel("Title")).toBeVisible();
   await expect(drawer.getByLabel("Notes")).toHaveCount(0);
 });

@@ -15,7 +15,7 @@ test("an invited Google account reaches its current route and can sign out", asy
   await expect(page.getByRole("heading", { name: "Test Admin" })).toBeVisible();
   await page
     .getByRole("main")
-    .getByRole("button", { name: "Sign out", exact: true })
+    .getByRole("button", { name: "Sign Out", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Sign in to Flowbase" }),
@@ -132,12 +132,12 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
   await page.goto("/#/company-settings/staff");
   await page.getByLabel("Email", { exact: true }).fill(staff.email);
   await choose(page.getByRole("combobox", { name: "Role" }), "part_time_staff");
-  await page.getByLabel("Mobile number").fill("2025550102");
-  await page.getByRole("button", { name: "Send invite", exact: true }).click();
+  await page.getByLabel("Mobile Number").fill("2025550102");
+  await page.getByRole("button", { name: "Send Invite", exact: true }).click();
   await expect(staffRow(page)).toBeVisible();
-  await page.getByRole("button", { name: "Resend invite" }).click();
+  await page.getByRole("button", { name: "Resend Invite" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Invitation email sent\.$/ })).toBeVisible();
-  await page.getByRole("button", { name: "Revoke invite" }).click();
+  await page.getByRole("button", { name: "Revoke Invite" }).click();
   await expect(staffRow(page)).toContainText(/\(202\) 555-0102.*Revoked/);
   staff = { ...staff, name: "Staff Person", status: "active" };
   await page.reload();

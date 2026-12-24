@@ -24,7 +24,7 @@ function Row({ table, twoRows = false }: { table: string; twoRows?: boolean }) {
     <div className="filter-row" data-testid={table}>
       <input aria-label={`Search ${table}`} value={search} onChange={(event) => setSearch(event.target.value)} />
       <MultiFilter label="Status" options={statuses} value={status} onChange={setStatus} />
-      <FilterRowEnd table={table} state={filters} twoRows={twoRows} actions={twoRows ? <button type="button">New event</button> : undefined} />
+      <FilterRowEnd table={table} state={filters} twoRows={twoRows} actions={twoRows ? <button type="button">New Event</button> : undefined} />
       <output aria-label={`Shown on ${table}`}>{status.join(",") || "all"}</output>
     </div>
   );
@@ -52,7 +52,7 @@ describe("Clear", () => {
   it("is greyed with nothing set, and resets search and every filter in one click", async () => {
     const user = userEvent.setup();
     render(<TestAuth><Row table="events.table" /></TestAuth>);
-    const clear = screen.getByRole("button", { name: "Clear all filters" });
+    const clear = screen.getByRole("button", { name: "Clear All Filters" });
     expect(clear).toBeDisabled();
     await user.type(screen.getByRole("textbox", { name: "Search events.table" }), "gala");
     await user.click(screen.getByRole("combobox", { name: "Status" }));
@@ -68,17 +68,17 @@ describe("Clear", () => {
   it("on a two-row bar shows only while a filter is set, and the page's button comes after Saved views", async () => {
     const user = userEvent.setup();
     render(<TestAuth><Row table="marketing.events-table" twoRows /></TestAuth>);
-    expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear All Filters" })).toBeNull();
     const actions = screen.getByTestId("marketing.events-table").querySelector(".filter-row-actions")!;
-    const order = [...actions.querySelectorAll("[aria-label='Saved views'], button")].map((element) => element.getAttribute("aria-label") ?? element.textContent);
-    expect(order.indexOf("Saved views")).toBeGreaterThanOrEqual(0);
-    expect(order.indexOf("New event")).toBeGreaterThan(order.indexOf("Saved views"));
+    const order = [...actions.querySelectorAll("[aria-label='Saved Views'], button")].map((element) => element.getAttribute("aria-label") ?? element.textContent);
+    expect(order.indexOf("Saved Views")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("New Event")).toBeGreaterThan(order.indexOf("Saved Views"));
     await user.click(screen.getByRole("combobox", { name: "Status" }));
     await user.click(screen.getByRole("option", { name: "Lost" }));
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+    await user.click(screen.getByRole("button", { name: "Clear All Filters" }));
     expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(/^Status$/);
-    expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear All Filters" })).toBeNull();
   });
 
   it("counts a filter as set only when it differs from its empty value", () => {
@@ -105,19 +105,19 @@ describe("saved views", () => {
     await user.click(within(first).getByRole("combobox", { name: "Status" }));
     await user.click(screen.getByRole("option", { name: "Lost" }));
     await user.keyboard("{Escape}");
-    await user.click(within(first).getByRole("combobox", { name: "Saved views" }));
+    await user.click(within(first).getByRole("combobox", { name: "Saved Views" }));
     await user.type(screen.getByRole("textbox", { name: "Name this view" }), "Lost only{Enter}");
-    expect(within(first).getByRole("combobox", { name: "Saved views" })).toHaveTextContent("Lost only");
+    expect(within(first).getByRole("combobox", { name: "Saved Views" })).toHaveTextContent("Lost only");
     const user1 = "38000000-0000-4000-8000-000000000001";
     expect(JSON.parse(localStorage.getItem(savedViewsKey(user1, "time-tracking.by-date")) ?? "[]")).toMatchObject([{ name: "Lost only", value: { status: ["lost"] } }]);
     expect(localStorage.getItem(savedViewsKey(user1, "time-tracking.by-event"))).toBeNull();
-    await user.click(within(second).getByRole("combobox", { name: "Saved views" }));
+    await user.click(within(second).getByRole("combobox", { name: "Saved Views" }));
     expect(screen.queryByRole("option", { name: "Lost only" })).toBeNull();
     await user.keyboard("{Escape}");
 
     // Picking the view again brings its filters back.
-    await user.click(within(first).getByRole("button", { name: "Clear all filters" }));
-    await user.click(within(first).getByRole("combobox", { name: "Saved views" }));
+    await user.click(within(first).getByRole("button", { name: "Clear All Filters" }));
+    await user.click(within(first).getByRole("combobox", { name: "Saved Views" }));
     await user.click(screen.getByRole("option", { name: "Lost only" }));
     expect(within(first).getByRole("status", { name: "Shown on time-tracking.by-date" })).toHaveTextContent("lost");
   });
@@ -128,7 +128,7 @@ describe("saved views", () => {
       { id: "view-1", name: "Lost by owner", value: { search: "", owner: ["someone"], status: ["lost"] }, picks: [] },
     ]));
     render(<TestAuth><Row table="events.table" /></TestAuth>);
-    const views = screen.getByRole("combobox", { name: "Saved views" });
+    const views = screen.getByRole("combobox", { name: "Saved Views" });
     await user.click(views);
     await user.click(screen.getByRole("option", { name: "Lost by owner" }));
     expect(screen.getByRole("status", { name: "Shown on events.table" })).toHaveTextContent("lost");

@@ -93,12 +93,12 @@ export function ColumnPicker({
               </label>
               {!fixed && (
                 <span className="layout-column-moves">
-                  <button type="button" aria-label={`Move ${row.label} left`} disabled={index === 0} onClick={() => move(row.key, index - 1)}>
+                  <button type="button" aria-label={`Move ${row.label} Left`} disabled={index === 0} onClick={() => move(row.key, index - 1)}>
                     <ArrowUp size={12} />
                   </button>
                   <button
                     type="button"
-                    aria-label={`Move ${row.label} right`}
+                    aria-label={`Move ${row.label} Right`}
                     disabled={index === columns.length - 1}
                     onClick={() => move(row.key, index + 1)}
                   >
@@ -112,7 +112,7 @@ export function ColumnPicker({
       </ul>
       {notShown.length > 0 && (
         <>
-          <h5 className="layout-column-group" id={groupId}>Not shown</h5>
+          <h5 className="layout-column-group" id={groupId}>Not Shown</h5>
           <ul className="layout-column-picker layout-column-picker--hidden" aria-labelledby={groupId}>
             {notShown.map((row) => (
               <li key={row.key}>

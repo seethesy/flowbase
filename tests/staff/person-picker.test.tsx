@@ -53,11 +53,11 @@ describe("the person picker", () => {
     const onPick = renderPicker();
     expect(screen.getByRole("combobox", { name: "Person" })).toHaveTextContent("No one yet");
     const dialog = openPicker();
-    const search = within(dialog).getByRole("combobox", { name: "Search people" });
+    const search = within(dialog).getByRole("combobox", { name: "Search People" });
     expect(search).toHaveFocus();
     expect(within(dialog).getAllByRole("option")).toHaveLength(4);
     fireEvent.change(search, { target: { value: "da" } });
-    expect(within(dialog).getAllByRole("option").map((option) => option.textContent)).toEqual(["Adam Hale", "Dana Fox", "Use “da” as typed"]);
+    expect(within(dialog).getAllByRole("option").map((option) => option.textContent)).toEqual(["Adam Hale", "Dana Fox", "Use “da” As Typed"]);
     expect(within(dialog).getByRole("option", { name: "Adam Hale" })).toHaveAttribute("aria-selected", "true");
     fireEvent.keyDown(search, { key: "ArrowDown" });
     expect(within(dialog).getByRole("option", { name: "Dana Fox" })).toHaveAttribute("aria-selected", "true");
@@ -78,11 +78,11 @@ describe("the person picker", () => {
   it("keeps a name nobody has as typed, by click or by Enter", () => {
     const onPick = renderPicker();
     let dialog = openPicker();
-    fireEvent.change(within(dialog).getByRole("combobox", { name: "Search people" }), { target: { value: "Ian from the farm" } });
-    fireEvent.click(within(dialog).getByRole("option", { name: "Use “Ian from the farm” as typed" }));
+    fireEvent.change(within(dialog).getByRole("combobox", { name: "Search People" }), { target: { value: "Ian from the farm" } });
+    fireEvent.click(within(dialog).getByRole("option", { name: "Use “Ian from the farm” As Typed" }));
     expect(onPick).toHaveBeenLastCalledWith({ person: "Ian from the farm" });
     dialog = openPicker();
-    const search = within(dialog).getByRole("combobox", { name: "Search people" });
+    const search = within(dialog).getByRole("combobox", { name: "Search People" });
     fireEvent.change(search, { target: { value: "Seb?" } });
     fireEvent.keyDown(search, { key: "Enter" });
     expect(onPick).toHaveBeenLastCalledWith({ person: "Seb?" });
@@ -100,7 +100,7 @@ describe("the person picker", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     // Enter with nothing typed closes with no change.
     dialog = openPicker();
-    fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Search people" }), { key: "Enter" });
+    fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Search People" }), { key: "Enter" });
     expect(onPick).toHaveBeenCalledTimes(2);
   });
 });

@@ -23,17 +23,16 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // open tasks, pull list and kitchen menu, and whether it was archived.
   "action-bar-pin": ["leads", "events", "proposals", "tasks", "pull-lists", "kitchen", "production"],
   "admin-users": ["users", "staff"],
-  "area-notes": ["marketing"],
   "approval-queue": ["approvals", "proposals", "events"],
   attachments: ["documents"],
-  // Company settings › Templates › Automated emails: the switches and how
+  // Company Settings › Templates › Automated Emails: the switches and how
   // sending is set up.
   "automated-emails": ["settings"],
   beo: eventPaperwork,
   beos: eventPaperwork,
   "beo-page-event": eventPaperwork,
   calendar: ["events", "leads", "tasks", "staff", "clients"],
-  clients: ["clients"],
+  clients: ["clients", "record-notes"],
   // Finished tasks on a staff page, with the record each belongs to.
   "completed-tasks": ["tasks", "staff", "events", "leads", "clients"],
   "collector-health": ["leads", "communications", "settings"],
@@ -77,12 +76,12 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   events: ["events", "leads", "clients", "record-notes"],
   "free-tier-usage": ["settings"],
   "google-calendar": ["events", "settings"],
-  inventory: ["inventory"],
+  inventory: ["inventory", "record-notes"],
   "inventory-allocations": eventPlanning,
   "inventory-availability": eventPlanning,
   "inventory-categories": ["inventory"],
   "inventory-conflicts": eventPlanning,
-  "inventory-items": ["inventory", "vendors"],
+  "inventory-items": ["inventory", "vendors", "record-notes"],
   "inventory-pending": ["inventory"],
   "inventory-sections": ["inventory"],
   "kitchen-event-menu": ["kitchen", "events", "inventory", "record-notes"],
@@ -114,7 +113,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "profile-pictures": ["staff", "users"],
   proposal: proposals,
   "proposal-linked-lead": [...proposals, "leads"],
-  // The Send proposal dialog: the version, the client's address and the template.
+  // The Send Proposal dialog: the version, the client's address and the template.
   "proposal-send": [...proposals, "leads", "clients", "settings"],
   "proposal-mapping": proposals,
   proposals,
@@ -128,14 +127,14 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   sops: ["documents"],
   staff: ["staff", "users", "time", "record-notes"],
   "staff-pay": ["staff", "time"],
-  tasks: ["tasks", "events"],
+  tasks: ["tasks", "events", "record-notes"],
   "time-report": ["time", "staff"],
   "ui-copy": ["copy"],
   "ui-copy-orphans": ["copy", "layout"],
   "ui-layout": ["layout"],
   // Vendor Price History: an item's prices, and the recipes that use it.
   "vendor-prices": ["inventory", "vendors", "kitchen"],
-  vendors: ["vendors", "inventory"],
+  vendors: ["vendors", "inventory", "record-notes"],
   "venue-events": ["clients", "events"],
   venues: ["clients"],
 };
@@ -148,13 +147,13 @@ export const SOURCE_AREAS: Record<SourceKey, readonly ChangeArea[]> = {
   recipes: ["kitchen", "inventory"],
   leads: ["leads", "events", "record-notes"],
   events: ["events", "leads", "clients", "record-notes"],
-  clients: ["clients"],
+  clients: ["clients", "record-notes"],
   proposals,
-  tasks: ["tasks", "events"],
+  tasks: ["tasks", "events", "record-notes"],
   inventory: ["inventory", "vendors"],
   staff: ["staff", "users", "record-notes"],
   venues: ["clients"],
-  vendors: ["vendors", "inventory"],
+  vendors: ["vendors", "inventory", "record-notes"],
   "settings-fields": ["settings"],
   // Deleting or restoring any record pings that record's own areas
   // (/api/deletions in worker/realtime.ts), not "settings".

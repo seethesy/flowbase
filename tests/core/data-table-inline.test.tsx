@@ -13,7 +13,7 @@ it("edits a declared field, saves on Enter, cancels on Escape, and rolls back a 
   const save = vi.fn<(_row: Row, _value: string) => Promise<void>>().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Save refused"));
   const columns: ColumnDef<Row, unknown>[] = [
     { accessorKey: "name", header: "Name", meta: { edit: "text", onEdit: save } },
-    { accessorKey: "stock", header: "On hand", meta: { edit: "none" } },
+    { accessorKey: "stock", header: "On Hand", meta: { edit: "none" } },
   ];
   render(<TestAuth><DataTable data={[row]} columns={columns} /></TestAuth>);
   await user.click(screen.getByRole("button", { name: "Old" }));
@@ -52,7 +52,7 @@ it("has no Open column; the first cell and plain cells open the row", async () =
   const save = vi.fn<(_row: Row, _value: string) => Promise<void>>().mockResolvedValue(undefined);
   const columns: ColumnDef<Row, unknown>[] = [
     { accessorKey: "name", header: "Name" },
-    { accessorKey: "stock", header: "On hand", meta: { edit: "text", onEdit: save } },
+    { accessorKey: "stock", header: "On Hand", meta: { edit: "text", onEdit: save } },
     { id: "note", header: "Note", cell: () => "Plain" },
   ];
   render(<TestAuth><DataTable data={[row]} columns={columns} onRow={open} /></TestAuth>);

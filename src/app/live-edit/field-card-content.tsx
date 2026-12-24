@@ -47,10 +47,10 @@ export default function FieldCardContent({ cardKey, info }: { cardKey: string; i
       <legend>Fields</legend>
       <FieldPicker fields={fields} picked={picked} noun="fields" more={false} labels={labels} onChange={(keys) => set(pickFieldBoxes(container, keys))} />
       <div className="layout-field-card-adds">
-        <AddMenu label="+ Add a field" menuLabel="Fields to add" fields={addable} texts={false} onField={(key) => set(addFieldBox(container, key))} onText={() => undefined} />
-        <AddMenu label="+ Add text" menuLabel="Text to add" fields={[]} texts onField={() => undefined} onText={(variant) => set(addTextBox(container, variant))} />
+        <AddMenu label="+ Add a Field" menuLabel="Fields to Add" fields={addable} texts={false} onField={(key) => set(addFieldBox(container, key))} onText={() => undefined} />
+        <AddMenu label="+ Add Text" menuLabel="Text to Add" fields={[]} texts onField={() => undefined} onText={(variant) => set(addTextBox(container, variant))} />
         <Button variant="ghost" disabled={!saved || container.boxes.some(layoutItemGone)} onClick={reset}>
-          Reset fields
+          Reset Fields
         </Button>
       </div>
     </fieldset>

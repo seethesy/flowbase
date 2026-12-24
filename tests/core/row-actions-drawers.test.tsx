@@ -15,7 +15,7 @@ describe("row Delete buttons", () => {
     const rows: [string, RegExp][] = [
       ["src/features/sales/delete-proposal.tsx", /<Button variant="destructive-outline" aria-label=\{`Delete \$\{proposal\.title\}`\}/],
       ["src/features/notes/notes-pages.tsx", /<Button variant="destructive-outline" ownSound onClick=\{\(\) => void act\(onDelete\)\}/],
-      ["src/features/settings/archived.tsx", /<Button variant="destructive-outline"[^>]*permanently`\}/],
+      ["src/features/settings/archived.tsx", /<Button variant="destructive-outline"[^>]*Permanently`\}/],
     ];
     // A task row's Delete moved into the row's menu.
     for (const [file, pattern] of rows) expect(source(file), file).toMatch(pattern);
@@ -29,7 +29,7 @@ describe("row Delete buttons", () => {
   it("puts Delete task in More only, and Clear history under the Deleted records table", () => {
     const task = source("src/features/tasks/tasks.tsx");
     expect(task).not.toMatch(/task-delete-footer/);
-    expect(task).toMatch(/id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete task<\/T>/);
+    expect(task).toMatch(/id: "delete", kind: "destructive", text: "Delete Task", label: <T id="tasks.task-detail.delete">Delete Task<\/T>/);
     const history = source("src/features/settings/archived.tsx");
     expect(history.indexOf('copyKey="settings.deleted-records"')).toBeLessThan(history.indexOf('id="settings.deleted-records.clear"'));
   });
@@ -57,10 +57,10 @@ describe("the create-drawer footer", () => {
   it("lets a DetailDrawer use the same footer for its own form", () => {
     const submit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(<DetailDrawer open onClose={() => {}} title="Invite"
-      footer={<DrawerFooter form="invite-form" onCancel={() => {}} cancelLabel="Close" saveLabel="Send invite" />}>
+      footer={<DrawerFooter form="invite-form" onCancel={() => {}} cancelLabel="Close" saveLabel="Send Invite" />}>
       <form id="invite-form" onSubmit={submit}><input aria-label="Email" /></form>
     </DetailDrawer>);
-    fireEvent.click(screen.getByRole("button", { name: "Send invite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send Invite" }));
     expect(submit).toHaveBeenCalledTimes(1);
   });
 
@@ -103,12 +103,12 @@ describe("the shared upload drop zone", () => {
     const onFiles = vi.fn();
     const one = new File(["a"], "a.docx");
     const two = new File(["b"], "b.docx");
-    const { rerender } = render(<UploadDropZone label="BEO file" onFiles={onFiles} />);
-    fireEvent.drop(screen.getByLabelText("BEO file").closest("label")!, { dataTransfer: { files: [one, two] } });
+    const { rerender } = render(<UploadDropZone label="BEO File" onFiles={onFiles} />);
+    fireEvent.drop(screen.getByLabelText("BEO File").closest("label")!, { dataTransfer: { files: [one, two] } });
     expect(onFiles).toHaveBeenLastCalledWith([one]);
-    rerender(<UploadDropZone label="BEO file" onFiles={onFiles} disabled />);
+    rerender(<UploadDropZone label="BEO File" onFiles={onFiles} disabled />);
     onFiles.mockClear();
-    fireEvent.drop(screen.getByLabelText("BEO file").closest("label")!, { dataTransfer: { files: [one] } });
+    fireEvent.drop(screen.getByLabelText("BEO File").closest("label")!, { dataTransfer: { files: [one] } });
     expect(onFiles).not.toHaveBeenCalled();
   });
 
@@ -123,7 +123,7 @@ describe("the shared upload drop zone", () => {
 
   it("gives the import pages a crumb back to Company settings › Imports", () => {
     const labels = (path: string) => breadcrumbTrail(path, null).map((crumb) => crumb.label);
-    expect(labels("/settings/imports/files/beos")).toEqual(["Workspace", "Company settings", "Imports", "Import BEOs"]);
+    expect(labels("/settings/imports/files/beos")).toEqual(["Workspace", "Company Settings", "Imports", "Import BEOs"]);
     expect(breadcrumbTrail("/settings/imports/files/proposals", null)[2].to).toBe("/company-settings/imports");
   });
 });

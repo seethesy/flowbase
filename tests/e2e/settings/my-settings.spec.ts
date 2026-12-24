@@ -34,12 +34,12 @@ const settingRow = (page: Page, name: string) =>
   generalCard(page).locator(".setting-row").filter({ has: page.getByRole("button", { name, exact: true }) });
 
 // The gear at the bottom of the sidebar.
-const gear = (page: Page) => page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true });
+const gear = (page: Page) => page.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings", exact: true });
 
-const strip = (page: Page) => page.getByRole("tablist", { name: "Your settings" });
+const strip = (page: Page) => page.getByRole("tablist", { name: "Your Settings" });
 const openTab = (page: Page) => strip(page).getByRole("tab", { selected: true });
 const profileMenu = async (page: Page) => {
-  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("button", { name: "Open Profile Menu" }).click();
   return page.locator(".profile-dropdown");
 };
 
@@ -62,7 +62,7 @@ test("the gear opens Settings on its first tab, and the old addresses open it to
 test("the profile menu is the name and role, Profile and Sign out, and Profile opens the person's own details", async ({ page }) => {
   await page.goto("/#/tasks");
   const menu = await profileMenu(page);
-  await expect(menu.locator("> *")).toHaveText(["Test Admin", "Admin", "Profile", "Sign out"]);
+  await expect(menu.locator("> *")).toHaveText(["Test Admin", "Admin", "Profile", "Sign Out"]);
   await expect(menu.getByRole("switch")).toHaveCount(0);
   await menu.getByRole("link", { name: "Profile" }).click();
   await expect(page).toHaveURL(/#\/settings\?tab=profile$/);
@@ -127,7 +127,7 @@ test("the Settings tab is one General card, its title not showing, above the oth
   await stubGoogle(page, () => notConnected);
   await page.goto("/#/settings");
   await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
-  await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
+  await expect(cards(page)).toHaveText(["General", "My Notifications", "Keyboard Shortcuts"]);
   await expect(cards(page).first()).toBeHidden();
   const top = async (card: Locator) => (await card.boundingBox())!.y;
   expect(await top(generalCard(page))).toBeLessThan(await top(page.locator("#record-panel section.panel").last()));
@@ -250,9 +250,9 @@ test("part-time staff open the same Settings from the gear, with no Company sett
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     await expect(strip(page).getByRole("tab")).toHaveText(["Settings", "Profile"]);
     await expect(page.locator(".section-tabs")).toHaveCount(0);
-    await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
+    await expect(cards(page)).toHaveText(["General", "My Notifications", "Keyboard Shortcuts"]);
     await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Connect", exact: true })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings" })).toHaveCount(0);
   } finally {
     await context.close();
   }
@@ -276,7 +276,7 @@ test("Settings fits at 1280×800 with the editor open, and General's title can b
   await expectNoCrowding(page.locator(".fixed-page-header"));
   await expectNoCrowding(strip(page));
   // The title is off until the editor's switch turns it on.
-  const show = (await blockTab(page, "General", "Content")).getByRole("checkbox", { name: "Show header" });
+  const show = (await blockTab(page, "General", "Content")).getByRole("checkbox", { name: "Show Header" });
   await expect(show).not.toBeChecked();
   await expect(cards(page).first()).toBeHidden();
   await show.check();
@@ -288,8 +288,8 @@ test("Settings fits at 1280×800 with the editor open, and General's title can b
 });
 
 // Keyboard shortcuts: a person's own keys, saved on their account.
-const shortcutsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Keyboard shortcuts", exact: true }) });
-const newTask = (page: Page) => page.getByRole("dialog", { name: "New task" });
+const shortcutsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Keyboard Shortcuts", exact: true }) });
+const newTask = (page: Page) => page.getByRole("dialog", { name: "New Task" });
 
 test("a changed shortcut works at once, shows everywhere and follows the person to another browser", async ({ page, browser, isMobile }) => {
   test.skip(isMobile, "Shortcuts need a keyboard.");
@@ -301,10 +301,10 @@ test("a changed shortcut works at once, shows everywhere and follows the person 
   await expect(card.locator("[data-shortcut-row]")).toHaveCount(shortcutIds.length);
 
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.request().method() === "PUT" && response.ok());
-  await card.getByRole("button", { name: "Change New task (Windows), now N" }).click();
+  await card.getByRole("button", { name: "Change New Task (Windows), Now N" }).click();
   await page.keyboard.press("t");
   await saved;
-  await expect(card.getByRole("button", { name: "Change New task (Mac), now T" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Change New task (Mac), Now T" })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -314,11 +314,11 @@ test("a changed shortcut works at once, shows everywhere and follows the person 
       const loaded = each === other ? other.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.ok()) : null;
       await each.goto("/#/tasks");
       await loaded;
-      await expect(each.getByRole("button", { name: "New task" }).first()).toHaveAttribute("title", "New task (T)");
+      await expect(each.getByRole("button", { name: "New Task" }).first()).toHaveAttribute("title", "New Task (T)");
       await each.keyboard.press("n");
       await each.keyboard.press("?");
-      const list = each.getByRole("dialog", { name: "Keyboard shortcuts" });
-      await expect(list.locator('[data-shortcut-row="new-task"] td')).toHaveText(["New task", "T", "T"]);
+      const list = each.getByRole("dialog", { name: "Keyboard Shortcuts" });
+      await expect(list.locator('[data-shortcut-row="new-task"] td')).toHaveText(["New Task", "T", "T"]);
       await expect(newTask(each)).toHaveCount(0);
       await each.keyboard.press("Escape");
       await expect(list).toHaveCount(0);
@@ -336,12 +336,12 @@ test("Keyboard shortcuts fits at 1280×800 with the editor open", async ({ page,
   await page.goto("/#/settings");
   const card = shortcutsCard(page);
   // A question between the rows: Shift+N is New lead's.
-  await card.getByRole("button", { name: /^Change New task \(Windows\)/ }).click();
+  await card.getByRole("button", { name: /^Change New Task \(Windows\)/ }).click();
   await page.keyboard.press("Shift+N");
-  await expect(card.getByRole("alert")).toContainText("Shift+N is already used by New lead.");
+  await expect(card.getByRole("alert")).toContainText("Shift+N is already used by New Lead.");
   await expectNoCrowding(card);
   await startEditing(page);
-  await expect(card.getByRole("button", { name: "Reset all" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Reset All" })).toBeVisible();
   await expectNoCrowding(card);
 });
 
@@ -415,10 +415,10 @@ test.describe("Animations", () => {
     await expect(page.locator(".app-toast")).toContainText("Saved · Task Assigned");
 
     await page.goto("/#/tasks");
-    await page.getByRole("button", { name: "New task" }).first().click();
-    const form = page.getByRole("dialog", { name: "New task" });
+    await page.getByRole("button", { name: "New Task" }).first().click();
+    const form = page.getByRole("dialog", { name: "New Task" });
     await form.getByRole("textbox", { name: "Title" }).fill("Order the candles");
-    await form.getByRole("button", { name: "Create task" }).click();
+    await form.getByRole("button", { name: "Create Task" }).click();
     await expect(form.getByRole("button", { name: "Added" })).toBeVisible();
     await expect(form).toBeHidden();
     const row = page.getByRole("region", { name: "All Tasks" }).locator("tbody tr").filter({ hasText: "Order the candles" });
@@ -500,7 +500,7 @@ test("Settings with an older stored layout opens with General on top and no empt
   };
   expect(await gap()).toBeGreaterThanOrEqual(0);
   expect(await gap()).toBeLessThanOrEqual(24);
-  await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
+  await expect(cards(page)).toHaveText(["General", "My Notifications", "Keyboard Shortcuts"]);
 
   // The editor shows General's row, the empty one, Notifications' and the shortcuts'.
   await startEditing(page);
@@ -508,7 +508,7 @@ test("Settings with an older stored layout opens with General on top and no empt
   await expectNoCrowding(page.locator(".editor-top-bar"));
   await expectNoCrowding(panel);
   // The panel's actions are for the row picked in its map.
-  await (await gridRow(page, 2)).getByRole("button", { name: "Remove row 2", exact: true }).click();
+  await (await gridRow(page, 2)).getByRole("button", { name: "Remove Row 2", exact: true }).click();
   await saveAndExit(page);
   await page.reload();
   await expect(viewBlock(page, KEY, "email-settings")).toBeVisible();
@@ -519,7 +519,7 @@ test("Settings with an older stored layout opens with General on top and no empt
   // A row added and left empty is kept for the editor and never drawn outside it.
   const before = (await measure(viewGrid(page, KEY))).rows.length;
   await startEditing(page);
-  await (await openGridPanel(page)).getByRole("button", { name: "+ Add row" }).click();
+  await (await openGridPanel(page)).getByRole("button", { name: "+ Add Row" }).click();
   await saveAndExit(page);
   expect(await rows()).toBe(kept + 1);
   expect((await measure(viewGrid(page, KEY))).rows).toHaveLength(before);

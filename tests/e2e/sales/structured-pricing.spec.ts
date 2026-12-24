@@ -48,15 +48,15 @@ test("prices are locked and skipped by Tab until a section is unlocked", async (
   await seed();
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
-  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toContainText("Prices locked");
+  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toContainText("Prices Locked");
   await expect(catering.getByRole("textbox", { name: "Price per guest" })).toHaveCount(0);
 
   const staffing = page.getByRole("region", { name: "STAFFING" });
-  await staffing.getByRole("button", { name: "Add staffing line" }).click();
+  await staffing.getByRole("button", { name: "Add Staffing Line" }).click();
   await staffing.getByLabel("Position 1").fill("Servers");
 
   // From the Catering quote's first input on, Tab never lands on a price.
-  await catering.getByRole("combobox", { name: "Add item" }).focus();
+  await catering.getByRole("combobox", { name: "Add Item" }).focus();
   for (let step = 0; step < 30; step += 1) {
     await page.keyboard.press("Tab");
     expect((await focusedLabel(page)).price).toBe(false);
@@ -65,23 +65,23 @@ test("prices are locked and skipped by Tab until a section is unlocked", async (
   // Locked: Position → Staff hours. Unlocked: Position → Hourly rate.
   await staffing.getByLabel("Position 1").focus();
   await page.keyboard.press("Tab");
-  expect((await focusedLabel(page)).label).toBe("Staff hours for Servers");
-  await staffing.getByRole("button", { name: "Unlock prices in Staffing" }).click();
-  await expect(staffing.getByRole("button", { name: "Lock prices in Staffing" })).toContainText("Price unlocked");
+  expect((await focusedLabel(page)).label).toBe("Staff Hours for Servers");
+  await staffing.getByRole("button", { name: "Unlock Prices in Staffing" }).click();
+  await expect(staffing.getByRole("button", { name: "Lock Prices in Staffing" })).toContainText("Price Unlocked");
   await staffing.getByLabel("Position 1").focus();
   await page.keyboard.press("Tab");
-  expect(await focusedLabel(page)).toEqual({ label: "Hourly rate for Servers", price: true });
+  expect(await focusedLabel(page)).toEqual({ label: "Hourly Rate for Servers", price: true });
 });
 
 test("searches menu items, adds a custom item and the menu item's associated rental", async ({ page }) => {
   await seed();
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
-  const search = catering.getByRole("combobox", { name: "Add item" });
+  const search = catering.getByRole("combobox", { name: "Add Item" });
   await search.fill("cocoa");
   // The catalog loads with the editor: Enter only once the match is offered,
   // else it adds "cocoa" as a custom item.
-  await expect(page.getByRole("listbox", { name: "Add item" }).getByRole("option", { name: /Synthetic cocoa cake/ })).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+  await expect(page.getByRole("listbox", { name: "Add Item" }).getByRole("option", { name: /Synthetic cocoa cake/ })).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
   await page.keyboard.press("Enter");
   await expect(catering.getByRole("listitem").filter({ hasText: "Synthetic cocoa cake" })).toBeVisible();
   // Its associated rental goes to Rentals (120 guests ÷ 20), not to the quote.
@@ -92,25 +92,25 @@ test("searches menu items, adds a custom item and the menu item's associated ren
 
   // Matches, the one already added marked, and the custom item offer.
   await search.fill("coc");
-  const list = page.getByRole("listbox", { name: "Add item" });
+  const list = page.getByRole("listbox", { name: "Add Item" });
   await expect(list.getByRole("option", { name: /Synthetic cocoa cake/ })).toContainText("already added");
   await expect(list.getByRole("option", { name: /Synthetic coconut shrimp/ })).toBeVisible();
-  await expect(list.getByRole("option").last()).toHaveText('Create a custom item "coc"');
+  await expect(list.getByRole("option").last()).toHaveText('Create a Custom Item "coc"');
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
 
   // A custom item, priced on top of price per guest × guests.
   await search.fill("Hot Cocoa Bar");
   await page.keyboard.press("ArrowDown");
-  await list.getByRole("option", { name: /Create a custom item/ }).click();
-  const form = page.getByRole("form", { name: "Custom item" });
-  await form.getByLabel("Custom item price").fill("250");
-  await form.getByLabel("Custom item notes").fill("marshmallows, whipped cream, crushed peppermint");
-  await form.getByRole("button", { name: "Add custom item" }).click();
-  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await list.getByRole("option", { name: /Create a Custom Item/ }).click();
+  const form = page.getByRole("form", { name: "Custom Item" });
+  await form.getByLabel("Custom Item Price").fill("250");
+  await form.getByLabel("Custom Item Notes").fill("marshmallows, whipped cream, crushed peppermint");
+  await form.getByRole("button", { name: "Add Custom Item" }).click();
+  await catering.getByRole("button", { name: "Unlock Prices in Catering quote" }).click();
   await catering.getByLabel("Price per guest").fill("45");
   // 120 × $45 + $250.
-  await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
+  await expect(catering.getByLabel("Food Total")).toHaveText("$5,650.00");
 });
 
 test("removing a line updates its total and the breakdown, and saving writes the linked inventory", async ({ page }) => {
@@ -119,19 +119,19 @@ test("removing a line updates its total and the breakdown, and saving writes the
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const rentals = page.getByRole("region", { name: "RENTALS" });
   for (const name of ["Synthetic chafing dish", "Synthetic heat lamp"]) {
-    await rentals.getByRole("combobox", { name: "Add rental" }).fill(name.split(" ").at(-1)!);
-    await page.getByRole("listbox", { name: "Add rental" }).getByRole("option", { name: new RegExp(name) }).click();
+    await rentals.getByRole("combobox", { name: "Add Rental" }).fill(name.split(" ").at(-1)!);
+    await page.getByRole("listbox", { name: "Add Rental" }).getByRole("option", { name: new RegExp(name) }).click();
   }
   await rentals.getByLabel("Quantity of Synthetic heat lamp").fill("2");
   await expect(rentals.getByLabel("Rentals total")).toHaveText("$90.00");
   const breakdown = page.getByRole("table", { name: "Estimated breakdown" });
-  await expect(breakdown.getByLabel("Total before fees")).toHaveText("$90.00");
+  await expect(breakdown.getByLabel("Total Before Fees")).toHaveText("$90.00");
 
   await rentals.getByRole("button", { name: "Remove Synthetic chafing dish" }).click();
   await expect(rentals.getByLabel("Rentals total")).toHaveText("$70.00");
-  await expect(breakdown.getByLabel("Total before fees")).toHaveText("$70.00");
+  await expect(breakdown.getByLabel("Total Before Fees")).toHaveText("$70.00");
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   const linked = await browserDb((db) => db.select({ quantity: s.eventInventoryLinks.quantity, name: s.masterInventoryItems.name })
     .from(s.eventInventoryLinks)
@@ -146,32 +146,32 @@ test("a custom item needs no price: it adds nothing to the Food total, and its N
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
-  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await catering.getByRole("button", { name: "Unlock Prices in Catering quote" }).click();
   await catering.getByLabel("Price per guest").fill("45");
-  await expect(catering.getByLabel("Food total")).toHaveText("$5,400.00");
+  await expect(catering.getByLabel("Food Total")).toHaveText("$5,400.00");
 
-  const search = catering.getByRole("combobox", { name: "Add item" });
-  const list = page.getByRole("listbox", { name: "Add item" });
+  const search = catering.getByRole("combobox", { name: "Add Item" });
+  const list = page.getByRole("listbox", { name: "Add Item" });
   await search.fill("Late-night sliders");
   await page.keyboard.press("ArrowDown");
-  await list.getByRole("option", { name: /Create a custom item/ }).click();
-  const form = page.getByRole("form", { name: "Custom item" });
-  await expect(form.getByText("Price (optional)")).toBeVisible();
+  await list.getByRole("option", { name: /Create a Custom Item/ }).click();
+  const form = page.getByRole("form", { name: "Custom Item" });
+  await expect(form.getByText("Price (Optional)")).toBeVisible();
   await expect(form.getByText("Notes", { exact: true })).toBeVisible();
   await expectNoCrowding(form);
-  await form.getByLabel("Custom item notes").fill("Served at 10 PM");
-  await form.getByRole("button", { name: "Add custom item" }).click();
+  await form.getByLabel("Custom Item Notes").fill("Served at 10 PM");
+  await form.getByRole("button", { name: "Add Custom Item" }).click();
   await expect(form).toBeHidden();
-  await expect(catering.getByLabel("Custom item 1 notes")).toHaveValue("Served at 10 PM");
+  await expect(catering.getByLabel("Custom Item 1 Notes")).toHaveValue("Served at 10 PM");
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveValue("");
   // No price adds nothing; a priced one still adds its price.
-  await expect(catering.getByLabel("Food total")).toHaveText("$5,400.00");
+  await expect(catering.getByLabel("Food Total")).toHaveText("$5,400.00");
   await search.fill("Hot Cocoa Bar");
   await page.keyboard.press("ArrowDown");
-  await list.getByRole("option", { name: /Create a custom item/ }).click();
-  await form.getByLabel("Custom item price").fill("250");
-  await form.getByRole("button", { name: "Add custom item" }).click();
-  await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
+  await list.getByRole("option", { name: /Create a Custom Item/ }).click();
+  await form.getByLabel("Custom Item Price").fill("250");
+  await form.getByRole("button", { name: "Add Custom Item" }).click();
+  await expect(catering.getByLabel("Food Total")).toHaveText("$5,650.00");
 });
 
 // A custom section line saves with a name alone; Add priced
@@ -187,36 +187,36 @@ test("a custom section line needs no amount, and custom rows have column heading
 
   // A custom item with no price, under the Item, Details and Price headings.
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
-  await catering.getByRole("combobox", { name: "Add item" }).fill("Late-night sliders");
+  await catering.getByRole("combobox", { name: "Add Item" }).fill("Late-night sliders");
   await page.keyboard.press("ArrowDown");
-  await page.getByRole("listbox", { name: "Add item" }).getByRole("option", { name: /Create a custom item/ }).click();
-  const form = page.getByRole("form", { name: "Custom item" });
-  await form.getByLabel("Custom item notes").fill("Served at 10 PM");
-  await form.getByRole("button", { name: "Add custom item" }).click();
+  await page.getByRole("listbox", { name: "Add Item" }).getByRole("option", { name: /Create a Custom Item/ }).click();
+  const form = page.getByRole("form", { name: "Custom Item" });
+  await form.getByLabel("Custom Item Notes").fill("Served at 10 PM");
+  await form.getByRole("button", { name: "Add Custom Item" }).click();
   await expect(form).toBeHidden();
   const headings = catering.locator(".priced-custom-columns > span");
   await expect(headings).toHaveText(["Item", "Details", "Price"]);
   // Locked: the words "No price", the label still naming the item.
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveText("No price");
-  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await catering.getByRole("button", { name: "Unlock Prices in Catering quote" }).click();
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveValue("");
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveAttribute("placeholder", "No price");
 
   // Add priced line adds an empty row under the Item and Amount headings.
-  await page.getByRole("button", { name: "Add custom section" }).click();
-  await page.getByRole("textbox", { name: "Title of custom section 1" }).fill("Extras");
+  await page.getByRole("button", { name: "Add Custom Section" }).click();
+  await page.getByRole("textbox", { name: "Title of Custom Section 1" }).fill("Extras");
   const section = page.locator("article.structured-custom");
-  await section.getByRole("button", { name: "Add priced line" }).click();
-  const name = section.getByRole("textbox", { name: "Priced line 1 name in Extras" });
-  const amount = section.getByRole("textbox", { name: "Priced line 1 amount in Extras" });
+  await section.getByRole("button", { name: "Add Priced Line" }).click();
+  const name = section.getByRole("textbox", { name: "Priced Line 1 Name in Extras" });
+  const amount = section.getByRole("textbox", { name: "Priced Line 1 Amount in Extras" });
   await expect(name).toHaveValue("");
   await expect(amount).toHaveValue("");
   await expect(amount).toHaveAttribute("placeholder", "No price");
   await expect(section.locator(".structured-custom-columns > span")).toHaveText(["Item", "Amount"]);
   // A name alone; a second line left empty is dropped on save.
   await name.fill("Valet attendants");
-  await section.getByRole("button", { name: "Add priced line" }).click();
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await section.getByRole("button", { name: "Add Priced Line" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   const [saved] = await browserDb((db) => db.select({ document: s.proposalVersions.document }).from(s.proposalVersions).where(eq(s.proposalVersions.proposalId, gala.proposal)));
   const document = saved.document as { customSections: { lines: { name: string; amountCents: number | null }[] }[]; catering: { customItems: { name: string; priceCents: number | null }[] } };
@@ -235,11 +235,11 @@ test("a custom section line needs no amount, and custom rows have column heading
   // The headings themselves: with the editor open, a heading's words sit in a
   // span of their own inside it.
   const columns = reopened.locator(".priced-custom-columns > span");
-  expect(Math.abs(await left(columns.nth(0)) - await left(row.getByLabel("Custom item 1 name")))).toBeLessThanOrEqual(2);
-  expect(Math.abs(await left(columns.nth(1)) - await left(row.getByLabel("Custom item 1 notes")))).toBeLessThanOrEqual(2);
+  expect(Math.abs(await left(columns.nth(0)) - await left(row.getByLabel("Custom Item 1 Name")))).toBeLessThanOrEqual(2);
+  expect(Math.abs(await left(columns.nth(1)) - await left(row.getByLabel("Custom Item 1 Notes")))).toBeLessThanOrEqual(2);
   expect(Math.abs(await left(columns.nth(2)) - await left(row.getByLabel("Price of Late-night sliders")))).toBeLessThanOrEqual(2);
   await expectNoCrowding(row);
-  const line = page.locator("article.structured-custom .structured-custom-line").filter({ has: page.getByRole("textbox", { name: "Priced line 1 name in Extras" }) });
-  await expect(line.getByRole("textbox", { name: "Priced line 1 name in Extras" })).toHaveValue("Valet attendants");
+  const line = page.locator("article.structured-custom .structured-custom-line").filter({ has: page.getByRole("textbox", { name: "Priced Line 1 Name in Extras" }) });
+  await expect(line.getByRole("textbox", { name: "Priced Line 1 Name in Extras" })).toHaveValue("Valet attendants");
   await expectNoCrowding(line);
 });

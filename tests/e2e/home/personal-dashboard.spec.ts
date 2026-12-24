@@ -16,7 +16,7 @@ import type { DashboardLayout } from "../../../shared/dashboard-layout";
 const staff = seedUsers.find((user) => user.role === "staff")!;
 
 const customize = (page: Page) => page.getByRole("button", { name: "Customize", exact: true });
-const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Customize dashboard" });
+const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Customize Dashboard" });
 const columnChoice = (page: Page, count: string) =>
   toolbar(page).getByRole("radiogroup", { name: "Columns" }).getByRole("radio", { name: count, exact: true });
 const column = (page: Page, n: number) => page.getByRole("group", { name: `Column ${n}`, exact: true });
@@ -58,7 +58,7 @@ test("a person picks 3 columns, drags My Tasks to column 3 and hides Working Sta
   await expect(announcement(page)).toContainText("My Tasks, column 3, position 1 of 1");
   await page.getByRole("button", { name: "Hide Working Staff" }).click();
   await expect(card(page, "Working Staff")).toHaveCount(0);
-  const hiddenList = page.getByRole("region", { name: "Hidden cards" });
+  const hiddenList = page.getByRole("region", { name: "Hidden Cards" });
   await expect(hiddenList).toContainText("Working Staff");
   // The card's content is dimmed and can't be clicked.
   await expect(card(page, "My Leads").locator(".dashboard-customize-card__content")).toHaveAttribute("inert", "");
@@ -142,7 +142,7 @@ test("Cancel and Escape leave Customize without saving; Reset to default asks, t
   await expect(page.locator(".dashboard-columns")).toBeVisible();
   await expect(page.locator(".dashboard-card--leads")).toHaveCount(0);
   await customize(page).click();
-  await toolbar(page).getByRole("button", { name: "Reset to default" }).click();
+  await toolbar(page).getByRole("button", { name: "Reset to Default" }).click();
   await answerDialog(page, "Reset");
   await expect(toolbar(page)).toHaveCount(0);
   await expect(page.locator(".dashboard-columns")).toHaveCount(0);
@@ -170,9 +170,9 @@ databaseTest("a card the person's role can't see is neither shown nor offered, a
   await customize(page).click();
   await expect(card(page, "My Tasks")).toBeVisible();
   await expect(card(page, "Working Staff")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Hidden cards" })).not.toContainText("Working Staff");
+  await expect(page.getByRole("region", { name: "Hidden Cards" })).not.toContainText("Working Staff");
   await page.getByRole("button", { name: "Hide My Tasks" }).click();
-  await expect(page.getByRole("region", { name: "Hidden cards" })).toContainText("My Tasks");
+  await expect(page.getByRole("region", { name: "Hidden Cards" })).toContainText("My Tasks");
   await toolbar(page).getByRole("button", { name: "Done" }).click();
   // Working Staff stays where it was for when the role can see it.
   await expect.poll(async () => (await savedFor(staff.id))?.columns).toEqual([["working-staff"], ["upcoming-events"]]);
@@ -197,7 +197,7 @@ test("at phone width a 3-column layout shows as one column in column order, and 
 
   await customize(page).click();
   await expect(columnChoice(page, "3")).toBeHidden();
-  await page.getByRole("button", { name: "Move My Tasks up" }).click();
+  await page.getByRole("button", { name: "Move My Tasks Up" }).click();
   await expect(announcement(page)).toHaveText("My Tasks, column 1, position 2 of 2");
   await page.getByRole("button", { name: "Hide Working Staff" }).click();
   await toolbar(page).getByRole("button", { name: "Done" }).click();
@@ -212,7 +212,7 @@ test("Customize with 3 columns is uncrowded at 1280×800, and the header's Custo
   await columnChoice(page, "3").click();
   await expectNoCrowding(toolbar(page));
   for (const tools of await page.locator(".dashboard-card-tools").all()) await expectNoCrowding(tools);
-  await expectNoCrowding(page.getByRole("region", { name: "Hidden cards" }));
+  await expectNoCrowding(page.getByRole("region", { name: "Hidden Cards" }));
   await toolbar(page).getByRole("button", { name: "Cancel" }).click();
 
   // The Admin's live edit shows and edits the shared layout, not their own.

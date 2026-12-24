@@ -23,8 +23,8 @@ const recordPages: { kind: RecordPageKind; label: string; read: Action }[] = [
   { kind: "clients", label: "Client", read: "clients.read" },
   { kind: "venues", label: "Venue", read: "venues.read" },
   { kind: "vendors", label: "Vendor", read: "vendors.read" },
-  { kind: "staff", label: "Staff member", read: "staff.read" },
-  { kind: "inventory", label: "Inventory item", read: "inventory.read" },
+  { kind: "staff", label: "Staff Member", read: "staff.read" },
+  { kind: "inventory", label: "Inventory Item", read: "inventory.read" },
   { kind: "proposals", label: "Proposal", read: "proposals.read" },
 ];
 
@@ -100,7 +100,7 @@ export function PageMenu({ fallback, onRefused }: { fallback: string; onRefused:
     ...arrangedGroups().flatMap((group) =>
       visiblePlaces(group, actor).map((tab) => ({ key: `${group.copyId}.${tab.copyId}`, label: tab.name, heading: group.name, to: tab.to, navGroup: group.name })),
     ),
-    ...secondaryPages.map((page) => ({ key: page.copyId, label: page.name, heading: "Other pages", to: page.to })),
+    ...secondaryPages.map((page) => ({ key: page.copyId, label: page.name, heading: "Other Pages", to: page.to })),
     ...recordPages.filter((page) => can(page.read)).map((page) => ({ key: `record.${page.kind}`, label: page.label, heading: "Records", to: "", record: page.kind })),
   ];
   const isCurrent = (entry: Entry) =>
@@ -144,10 +144,10 @@ export function PageMenu({ fallback, onRefused }: { fallback: string; onRefused:
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {open && (
-        <div className="editor-page-popover" role="dialog" aria-label="Page menu">
+        <div className="editor-page-popover" role="dialog" aria-label="Page Menu">
           <label className="editor-search">
             <Search size={14} aria-hidden="true" />
-            <input type="search" aria-label="Search pages" placeholder="Search pages" value={query} autoFocus onChange={(event) => setQuery(event.target.value)} />
+            <input type="search" aria-label="Search Pages" placeholder="Search pages" value={query} autoFocus onChange={(event) => setQuery(event.target.value)} />
           </label>
           <div role="menu" aria-label="Pages" className="editor-page-list">
             {headings.length === 0 && <p className="muted">No page matches.</p>}

@@ -42,9 +42,9 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await card.getByRole("button", { name: "Add Bartending", exact: true }).click();
   await card.getByLabel("Note for Bartending").fill("Certified until 2027-06");
   // A new skill, typed with its category, joins the list and the person.
-  await card.getByLabel("New skill", { exact: true }).fill("Ice carving");
+  await card.getByLabel("New Skill", { exact: true }).fill("Ice carving");
   await choose(card.getByRole("combobox", { name: "Category", exact: true }), "Kitchen");
-  await card.getByRole("button", { name: "Add skill", exact: true }).click();
+  await card.getByRole("button", { name: "Add Skill", exact: true }).click();
   await expect(card.getByRole("button", { name: "Remove Ice carving" })).toBeVisible();
   const saved = page.waitForResponse((response) => response.url().endsWith(`/api/staff/${staffUser.id}/skills`) && response.request().method() === "PUT");
   await saveCard(page, work);
@@ -75,7 +75,7 @@ test("Add Skill puts Stocking on three selected people at once", async ({ page }
   const rows = page.locator("tbody tr");
   await rows.nth(0).getByRole("cell").last().click({ modifiers: ["Shift"] });
   await rows.nth(2).getByRole("cell").last().click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  const bar = page.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("3 Selected");
   await expectNoCrowding(bar);
   await choose(bar.getByRole("combobox", { name: "Add Skill", exact: true }), "Stocking");
@@ -95,7 +95,7 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
   await editCard(page, contact);
   await expect(card.getByText("Serving")).toBeVisible();
   await expect(card.getByRole("button", { name: /^(Add|Remove) / })).toHaveCount(0);
-  await expect(card.getByLabel("New skill", { exact: true })).toHaveCount(0);
+  await expect(card.getByLabel("New Skill", { exact: true })).toHaveCount(0);
   await block(page, contact).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto("/#/staff");
   await expect(rowOf(page, staffUser.name)).toContainText("Serving");
@@ -137,20 +137,20 @@ test("the staffing sheet's picker opens on everyone for a Bartender; its Skill f
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
-  await page.getByRole("button", { name: "Edit the schedule" }).click();
+  await page.getByRole("button", { name: "Edit the Schedule" }).click();
   const row = page.locator(`tr[data-event-id="${gala}"]`);
   await row.getByRole("combobox", { name: "Person", exact: true }).click();
   const popover = page.locator(".person-picker-popover");
-  const filter = popover.getByRole("group", { name: "Skill filter" });
+  const filter = popover.getByRole("group", { name: "Skill Filter" });
   // The position picks no skill: everyone is offered.
   await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toBeVisible();
-  await expect(filter.getByRole("button", { name: "Clear skill filter" })).toHaveCount(0);
-  await choose(popover.getByRole("combobox", { name: "Filter by skill" }), "Bartending");
+  await expect(filter.getByRole("button", { name: "Clear Skill Filter" })).toHaveCount(0);
+  await choose(popover.getByRole("combobox", { name: "Filter By Skill" }), "Bartending");
   await expect(filter).toContainText("Bartending");
   await expect(popover.getByRole("option", { name: escaped(kitchenStaff.name) })).toContainText("Bartending");
   await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toHaveCount(0);
   await expectNoCrowding(filter);
-  await popover.getByRole("button", { name: "Clear skill filter" }).click();
+  await popover.getByRole("button", { name: "Clear Skill Filter" }).click();
   await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toBeVisible();
   await page.keyboard.press("Escape");
   // 1280×800 with the editor open: the role line holding the picker isn't

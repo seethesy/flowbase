@@ -20,7 +20,7 @@ test("each card is its own block: Menu moves above Notes and stays after reload"
   await expect(card(page, "Notes")).toBeVisible();
   await settled(page);
   await edit(page);
-  for (const name of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(namedBlock(page, KEY, name)).toHaveCount(1);
+  for (const name of ["Notes", "Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(namedBlock(page, KEY, name)).toHaveCount(1);
   // Menu dropped onto Notes' cell takes it, and Notes moves down into a new
   // row directly below.
   const menuFrame = namedBlock(page, KEY, "Menu");

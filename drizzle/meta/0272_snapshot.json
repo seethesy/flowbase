@@ -1,6 +1,6 @@
 {
-  "id": "f7dbb537-a5c1-4daa-854f-effaec5615e1",
-  "prevId": "84a437c9-a8c0-4e55-838e-bcf0b84ce201",
+  "id": "7f4f324d-c1b9-4287-84e8-b0b9edd07b66",
+  "prevId": "bc520d29-d905-47e4-b719-c606743091bf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -663,7 +663,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'light'"
+          "default": "'system'"
         },
         "sound_effects": {
           "name": "sound_effects",
@@ -23658,6 +23658,42 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "influencer_id": {
+          "name": "influencer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "client_id": {
+          "name": "client_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vendor_id": {
+          "name": "vendor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tab": {
+          "name": "tab",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -23751,6 +23787,96 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "notes_docs_task_idx": {
+          "name": "notes_docs_task_idx",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notes_docs_influencer_idx": {
+          "name": "notes_docs_influencer_idx",
+          "columns": [
+            {
+              "expression": "influencer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notes_docs_client_idx": {
+          "name": "notes_docs_client_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notes_docs_vendor_idx": {
+          "name": "notes_docs_vendor_idx",
+          "columns": [
+            {
+              "expression": "vendor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notes_docs_item_idx": {
+          "name": "notes_docs_item_idx",
+          "columns": [
+            {
+              "expression": "item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notes_docs_tab_idx": {
+          "name": "notes_docs_tab_idx",
+          "columns": [
+            {
+              "expression": "tab",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -23774,9 +23900,13 @@
           "name": "notes_docs_page_check",
           "value": "\"notes_docs\".\"page\" in ('staffing', 'marketing', 'documents')"
         },
+        "notes_docs_tab_check": {
+          "name": "notes_docs_tab_check",
+          "value": "\"notes_docs\".\"tab\" in ('marketing.overview', 'marketing.socials', 'marketing.influencers', 'marketing.content', 'marketing.partners', 'marketing.events', 'marketing.orders', 'marketing.seo', 'marketing.website', 'marketing.analytics')"
+        },
         "notes_docs_place_check": {
           "name": "notes_docs_place_check",
-          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") <= 1 end"
+          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") <= 1 end"
         },
         "notes_docs_personal_check": {
           "name": "notes_docs_personal_check",
@@ -23784,7 +23914,7 @@
         },
         "notes_docs_pinned_check": {
           "name": "notes_docs_pinned_check",
-          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") = 0"
+          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 0"
         }
       },
       "isRLSEnabled": true

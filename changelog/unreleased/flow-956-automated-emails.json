@@ -1,7 +1,7 @@
 [
   { "kind": "New", "text": "The app can now email clients for you: each email goes out once from the company address, and replies go to the lead's salesperson.", "area": "Leads", "link": "/leads", "keys": ["FLOW-956"] },
-  { "kind": "New", "text": "A new inquiry from the website form gets a \"We got your inquiry\" email by itself. Other inquiry sources can be switched on in Company settings.", "area": "Leads", "link": "/leads", "keys": ["FLOW-957"] },
-  { "kind": "New", "text": "Send proposal on a proposal's page emails the current version to the client with its PDF attached and marks the proposal Sent.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-958"] },
-  { "kind": "New", "text": "Company settings, Templates has an Automated emails tab to switch each automatic email on or off, pick its inquiry sources and send yourself a test.", "area": "Settings", "link": "/company-settings/templates?tab=automated-emails", "keys": ["FLOW-959"] },
-  { "kind": "New", "text": "A lead's page has an Emails card with every email the app sent the client, whether it was delivered or bounced, and Fix and resend for a bounced one.", "area": "Leads", "link": "/leads", "keys": ["FLOW-959"] }
+  { "kind": "New", "text": "A new inquiry from the website form gets a \"We got your inquiry\" email by itself. Other inquiry sources can be switched on in Company Settings.", "area": "Leads", "link": "/leads", "keys": ["FLOW-957"] },
+  { "kind": "New", "text": "Send Proposal on a proposal's page emails the current version to the client with its PDF attached and marks the proposal Sent.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-958"] },
+  { "kind": "New", "text": "Company Settings, Templates has an Automated Emails tab to switch each automatic email on or off, pick its inquiry sources and send yourself a test.", "area": "Settings", "link": "/company-settings/templates?tab=automated-emails", "keys": ["FLOW-959"] },
+  { "kind": "New", "text": "A lead's page has an Emails card with every email the app sent the client, whether it was delivered or bounced, and Fix and Resend for a bounced one.", "area": "Leads", "link": "/leads", "keys": ["FLOW-959"] }
 ]

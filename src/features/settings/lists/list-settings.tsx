@@ -36,7 +36,7 @@ export function ListSettings() {
             <ListPicker value={list} onChange={choose} labelId={`${id}-list`} />
           </div>
           <div className="list-head__field">
-            <span id={`${id}-used-in`} className="field-label"><T id="settings.list-used-in.title">Used In</T></span>
+            <span id={`${id}-used-in`} className="field-label"><T id="settings.list-used-in.title">Used in</T></span>
             <UsedIn list={list} labelId={`${id}-used-in`} />
           </div>
         </LayoutRow>

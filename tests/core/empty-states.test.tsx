@@ -20,26 +20,26 @@ describe("EmptyState", () => {
   it("shows its icon in a circle, one line and the main action as an outline button", () => {
     const add = vi.fn();
     const { container } = render(<TestAuth>
-      <EmptyState icon={Users} title="No clients yet." action={{ label: "New client", onClick: add }} />
+      <EmptyState icon={Users} title="No clients yet." action={{ label: "New Client", onClick: add }} />
     </TestAuth>);
     const empty = container.querySelector(".empty-state")!;
     expect(empty.querySelector(".empty-state__icon svg")).not.toBeNull();
     expect(empty.querySelectorAll("p")).toHaveLength(1);
     expect(screen.getByText("No clients yet.")).toBeVisible();
-    const button = screen.getByRole("button", { name: "New client" });
+    const button = screen.getByRole("button", { name: "New Client" });
     expect(button).toHaveClass("btn-outline");
     fireEvent.click(button);
     expect(add).toHaveBeenCalledOnce();
   });
 
   it("hides the action from someone without the permission", () => {
-    const action = { label: "New client", onClick: () => {}, allowed: "clients.write" as const };
+    const action = { label: "New Client", onClick: () => {}, allowed: "clients.write" as const };
     const { unmount } = render(<TestAuth role="kitchen_staff"><EmptyState title="No clients yet." action={action} /></TestAuth>);
     expect(screen.getByText("No clients yet.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "New client" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "New Client" })).toBeNull();
     unmount();
     render(<TestAuth role="salesperson"><EmptyState title="No clients yet." action={action} /></TestAuth>);
-    expect(screen.getByRole("button", { name: "New client" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "New Client" })).toBeVisible();
   });
 
   it("an action to another page is an outline link", () => {
@@ -74,7 +74,7 @@ describe("a filtered empty table", () => {
     expect(screen.getByText("No clients match these filters.")).toBeVisible();
     expect(container.querySelector(".empty-state__icon svg")).not.toBeNull();
     expect(screen.queryByText("No clients yet.")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
     expect(screen.getByText("Orchard Events")).toBeVisible();
     expect(screen.queryByText("No clients match these filters.")).toBeNull();
   });
@@ -87,7 +87,7 @@ describe("a filtered empty table", () => {
     }
     render(<TestAuth><Searched /></TestAuth>);
     expect(screen.getByText("No events match these filters.")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
     expect(screen.getByText("Gala")).toBeVisible();
   });
 });

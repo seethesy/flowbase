@@ -40,7 +40,7 @@ export function MovementHistory({
       .filter((other) => other.correctsId === movement.id)
       .reduce((sum, other) => sum + other.quantity, 0);
   return (
-    <Section title={<T id="inventory-histories.movement-history.movement-history">Movement history</T>}>
+    <Section title={<T id="inventory-histories.movement-history.movement-history">Movement History</T>}>
       {movements.error ? (
         <ErrorText message={movements.error} />
       ) : !movements.data ? (
@@ -113,7 +113,7 @@ export function MovementHistory({
           onSaved={onCorrected}
         />
       )}
-      <LoadMore list={movements} label={<T id="inventory-histories.movement-history.show-older-movements">Show older movements</T>} />
+      <LoadMore list={movements} label={<T id="inventory-histories.movement-history.show-older-movements">Show Older Movements</T>} />
     </Section>
   );
 }
@@ -122,13 +122,13 @@ export function MovementHistory({
 // that pack, not the item's present one.
 const priceColumns: { key: string; name: ReactNode; value: (change: CostChange) => ReactNode }[] = [
   { key: "when", name: <T id="inventory-histories.cost-history.when">When</T>, value: (change) => dateTimeLabel(change.changedAt) },
-  { key: "cost", name: <T id="inventory-histories.cost-history.unit-cost">Unit cost</T>, value: (change) => centsLabel(change.unitCostCents) },
+  { key: "cost", name: <T id="inventory-histories.cost-history.unit-cost">Unit Cost</T>, value: (change) => centsLabel(change.unitCostCents) },
   { key: "was", name: <T id="inventory-histories.cost-history.was">Was</T>, value: (change) => centsLabel(change.previousCents) },
   {
     key: "vendor",
     name: <T id="inventory-histories.cost-history.vendor">Vendor</T>,
     value: ({ vendorId, vendorName }) =>
-      !vendorName ? <T id="inventory-histories.cost-history.unknown-vendor">Unknown vendor</T>
+      !vendorName ? <T id="inventory-histories.cost-history.unknown-vendor">Unknown Vendor</T>
         : vendorId ? <RecordBubble kind="vendor" id={vendorId}>{vendorName}</RecordBubble>
           : vendorName,
   },
@@ -154,7 +154,7 @@ export function CostHistory({
     (cursor) => inventoryApi.costHistory(item.id, cursor),
   );
   return (
-    <Section title={<T id="inventory-histories.cost-history.cost-history">Cost history</T>}>
+    <Section title={<T id="inventory-histories.cost-history.cost-history">Cost History</T>}>
       {history.error ? (
         <ErrorText message={history.error} />
       ) : !history.data ? (
@@ -179,7 +179,7 @@ export function CostHistory({
           </table>
         </TableScroll>
       )}
-      <LoadMore list={history} label={<T id="inventory-histories.cost-history.show-older-changes">Show older changes</T>} />
+      <LoadMore list={history} label={<T id="inventory-histories.cost-history.show-older-changes">Show Older Changes</T>} />
     </Section>
   );
 }

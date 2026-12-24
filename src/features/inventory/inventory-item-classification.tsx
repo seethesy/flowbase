@@ -84,7 +84,7 @@ export function ItemClassificationSection({
         </FormField>
       )}
       {master && can("inventory.sections") && (
-        <FormField label={<T id="inventory-item-form.item-form-fields.stock-tracking">Stock tracking</T>}>
+        <FormField label={<T id="inventory-item-form.item-form-fields.stock-tracking">Stock Tracking</T>}>
           <Dropdown
             value={stockTrackingOf(kind)}
             disabled={editing}
@@ -124,7 +124,7 @@ export function ItemClassificationSection({
       <FormField label={<T id="inventory-item-form.item-form-fields.classification-category">Category</T>}>
         <Dropdown value={categoryId} onValueChange={(next) => { setCategoryId(next); setTypeId(""); }}
           creatable={can("inventory.sections") ? {
-            label: <T id="inventory-item-form.item-form-fields.new-category">New category</T>,
+            label: <T id="inventory-item-form.item-form-fields.new-category">New Category</T>,
             onCreate: async (name) => {
               const created = await inventoryCategoriesApi.createCategory(catalogKind, name);
               await classification.refresh();
@@ -140,7 +140,7 @@ export function ItemClassificationSection({
       <FormField label={<T id="inventory-item-form.item-form-fields.classification-type">Type</T>}>
         <Dropdown value={typeId} disabled={!categoryId} onValueChange={setTypeId}
           creatable={categoryId && can("inventory.sections") ? {
-            label: <T id="inventory-item-form.item-form-fields.new-type">New type</T>,
+            label: <T id="inventory-item-form.item-form-fields.new-type">New Type</T>,
             onCreate: async (name) => {
               const created = await inventoryCategoriesApi.createType(categoryId, name);
               await classification.refresh();
@@ -168,7 +168,7 @@ export function ItemClassificationSection({
       {/* only Bar items show their free-text category (Bar category). */}
       {isBar && (
         <>
-          {!inPage && <FormField label={<T id="inventory-item-form.item-form-fields.bar-category">Bar category</T>}>
+          {!inPage && <FormField label={<T id="inventory-item-form.item-form-fields.bar-category">Bar Category</T>}>
             <Dropdown
               value={fields.category}
               onChange={(e) => pickCategory(e.target.value)}
@@ -192,14 +192,14 @@ export function ItemClassificationSection({
               </Dropdown>
             </FormField>
           )}
-          <FormField label={<T id="inventory-item-form.item-form-fields.brand-varietal">Brand / varietal</T>} hint={<T id="inventory-item-form.item-form-fields.e-g-pinot-grigio">e.g. Pinot Grigio</T>}>
+          <FormField label={<T id="inventory-item-form.item-form-fields.brand-varietal">Brand / Varietal</T>} hint={<T id="inventory-item-form.item-form-fields.e-g-pinot-grigio">e.g. Pinot Grigio</T>}>
             <FieldInput form={form} name="brand" />
           </FormField>
         </>
       )}
       {!inPage && kind !== "service" && (
         <UnitSelect
-          label={<T id="inventory-item-form.item-form-fields.stock-unit">Stock unit</T>}
+          label={<T id="inventory-item-form.item-form-fields.stock-unit">Stock Unit</T>}
           value={fields.unit}
           onChange={set("unit")}
         />
@@ -236,11 +236,11 @@ export function ItemClassificationSection({
             </Dropdown>
           </FormField>
           <FormField
-            label={<T id="inventory-item-form.item-form-fields.house-pick">House pick</T>}
+            label={<T id="inventory-item-form.item-form-fields.house-pick">House Pick</T>}
             hint={<T id="inventory-item-form.item-form-fields.reordered-when-an-event-s">{"Reordered when an event's tier runs short"}</T>}
           >
             <RoundCheck
-              aria-label="House pick for its tier"
+              aria-label="House Pick for Its Tier"
               checked={housePick}
               onChange={(e) => setHousePick(e.target.checked)}
             />
@@ -251,7 +251,7 @@ export function ItemClassificationSection({
           <FieldInput form={form} name="tier" />
         </FormField>
       )}
-      <FormField label={<T id="inventory-item-form.item-form-fields.color-finish">Color / finish</T>}><FieldInput form={form} name="color" /></FormField>
+      <FormField label={<T id="inventory-item-form.item-form-fields.color-finish">Color / Finish</T>}><FieldInput form={form} name="color" /></FormField>
     </div>
   );
 }

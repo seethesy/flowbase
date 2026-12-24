@@ -28,7 +28,7 @@ export function CatalogIncludes({
     );
   return (
     <fieldset>
-      <legend>{service ? <T id="inventory-includes.catalog-includes.includes">Includes</T> : <T id="inventory-includes.catalog-includes.kit-components">Kit components</T>}</legend>
+      <legend>{service ? <T id="inventory-includes.catalog-includes.includes">Includes</T> : <T id="inventory-includes.catalog-includes.kit-components">Kit Components</T>}</legend>
       {items.error && <p role="alert">{items.error}</p>}
       {value.map((line, index) => (
         <div className="form-grid" key={index}>
@@ -41,7 +41,7 @@ export function CatalogIncludes({
               {!options.some((item) => item.id === line.itemId) &&
                 line.itemId && (
                   <option value={line.itemId}>
-                    Unavailable item ({line.itemId})
+                    Unavailable Item ({line.itemId})
                   </option>
                 )}
               {options.map((item) => (
@@ -51,7 +51,7 @@ export function CatalogIncludes({
               ))}
             </Dropdown>
           </FormField>
-          <FormField label={<T id="inventory-includes.catalog-includes.component-quantity" values={{ value: index + 1 }}>{"Component {value} quantity"}</T>}>
+          <FormField label={<T id="inventory-includes.catalog-includes.component-quantity" values={{ value: index + 1 }}>{"Component {value} Quantity"}</T>}>
             <input
               type="number"
               min="0"
@@ -63,7 +63,7 @@ export function CatalogIncludes({
             />
           </FormField>
           {service && (
-            <FormField label={<T id="inventory-includes.catalog-includes.component-basis" values={{ value: index + 1 }}>{"Component {value} basis"}</T>}>
+            <FormField label={<T id="inventory-includes.catalog-includes.component-basis" values={{ value: index + 1 }}>{"Component {value} Basis"}</T>}>
               <Dropdown
                 value={line.basis}
                 onChange={(e) =>
@@ -80,7 +80,7 @@ export function CatalogIncludes({
             type="button"
             onClick={() => onChange(value.filter((_, i) => i !== index))}
           >
-            <T id="inventory-includes.catalog-includes.remove-component" values={{ value: index + 1 }}>{"Remove component {value}"}</T>
+            <T id="inventory-includes.catalog-includes.remove-component" values={{ value: index + 1 }}>{"Remove Component {value}"}</T>
           </Button>
         </div>
       ))}
@@ -98,7 +98,7 @@ export function CatalogIncludes({
           ])
         }
       >
-        <T id="inventory-includes.catalog-includes.add-component">Add component</T>
+        <T id="inventory-includes.catalog-includes.add-component">Add Component</T>
       </Button>
     </fieldset>
   );

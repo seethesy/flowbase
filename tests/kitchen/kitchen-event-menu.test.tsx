@@ -14,7 +14,7 @@ const recipeId = "62100000-0000-4000-8000-000000000012";
 const notes = {
   type: "doc",
   content: [
-    { type: "paragraph", content: [{ type: "text", text: "Guest allergies & dietary restrictions", marks: [{ type: "bold" }] }] },
+    { type: "paragraph", content: [{ type: "text", text: "Guest Allergies & Dietary Restrictions", marks: [{ type: "bold" }] }] },
     { type: "paragraph", content: [{ type: "text", text: "Severe nut allergy: pack items separately" }] },
   ],
 };
@@ -65,7 +65,7 @@ describe("the kitchen menu page", () => {
     expect(document.querySelector(".kitchen-event-line")?.textContent)
       .toBe("Fri, Dec 11, 2026 · Synthetic hall · Food ready by 4:30 PM · 75 servings · Sales manager Sam Sales");
     // The guests' tags, larger than a dish's, with the kitchen's line; nothing of the notes or the dishes.
-    const block = screen.getByRole("region", { name: "Guest restrictions" });
+    const block = screen.getByRole("region", { name: "Guest Restrictions" });
     const column = (tone: string) => within(block.querySelector(`[data-restrictions-column="${tone}"]`) as HTMLElement);
     expect(column("allergy").getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Peanuts", "Shellfish"]);
     expect(column("dietary").getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Vegan"]);
@@ -73,7 +73,7 @@ describe("the kitchen menu page", () => {
     expect(block.textContent).toContain("Fry oil shared with shellfish");
     for (const other of ["Severe nut allergy", "Milk", "Sauce on the side"]) expect(block.textContent).not.toContain(other);
     const table = screen.getByRole("table", { name: "Menu" });
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Display", "Contains / suits", "Servings"]);
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Display", "Contains / Suits", "Servings"]);
     const row = within(table).getByRole("row", { name: /Synthetic short rib/ });
     for (const text of ["Mains", "Plated", "Sauce on the side", "75"]) expect(row.textContent).toContain(text);
     // The dish's own tags: what it contains, then whom it suits.
@@ -81,14 +81,14 @@ describe("the kitchen menu page", () => {
       .toEqual([["allergy", "Milk"], ["dietary", "Gluten-free"]]);
     expect(row.querySelector(".guest-tag--large")).toBeNull();
     expect(within(row).getByRole("link", { name: "Synthetic short rib" }).getAttribute("href")).toBe(`/recipes/${recipeId}`);
-    expect(screen.getByRole("table", { name: "Drinks (non-alcoholic)" }).textContent).toContain("24 each");
+    expect(screen.getByRole("table", { name: "Drinks (Non-Alcoholic)" }).textContent).toContain("24 each");
     // Print is the main action; Print preview is under More and
     // opens the print page.
     expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Print preview" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Print Preview" })).toBeNull();
     fireEvent.click(screen.getByRole("combobox", { name: "More" }));
     const options = screen.getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual(["Print preview"]);
+    expect(options.map((option) => option.textContent)).toEqual(["Print Preview"]);
     fireEvent.click(options[0]);
     await waitFor(() => expect(screen.queryByRole("combobox", { name: "More" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
@@ -96,9 +96,9 @@ describe("the kitchen menu page", () => {
 
   it("keeps the event's notes read-only under the dishes, with how many and when they changed", async () => {
     mount(menu(notes));
-    const box = await screen.findByRole("region", { name: "Event notes" });
+    const box = await screen.findByRole("region", { name: "Event Notes" });
     expect(box.textContent).toContain("2 notes · updated Dec 14");
-    expect(box.querySelector(".rich-text strong")?.textContent).toBe("Guest allergies & dietary restrictions");
+    expect(box.querySelector(".rich-text strong")?.textContent).toBe("Guest Allergies & Dietary Restrictions");
     expect(within(box).queryByRole("textbox")).toBeNull();
     expect(screen.getByRole("table", { name: "Menu" }).compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -107,12 +107,12 @@ describe("the kitchen menu page", () => {
     const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(400);
     try {
       mount(menu(notes));
-      const box = await screen.findByRole("region", { name: "Event notes" });
+      const box = await screen.findByRole("region", { name: "Event Notes" });
       const text = () => box.querySelector("#kitchen-notes-text")!.className;
       expect(text()).toContain("--folded");
-      fireEvent.click(within(box).getByRole("button", { name: "Show all" }));
+      fireEvent.click(within(box).getByRole("button", { name: "Show All" }));
       expect(text()).not.toContain("--folded");
-      expect(within(box).getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+      expect(within(box).getByRole("button", { name: "Show Less" })).toHaveAttribute("aria-expanded", "true");
     } finally {
       height.mockRestore();
     }
@@ -121,7 +121,7 @@ describe("the kitchen menu page", () => {
   it("leaves the Event notes out when none are written, and says when nobody reviewed the restrictions", async () => {
     mount({ ...menu(null), restrictions: { allergies: [], dietary: [], detail: "", noneReported: null, updatedAt: null } });
     expect(await screen.findByRole("heading", { name: "Guest restrictions not reviewed" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Event notes" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Event Notes" })).toBeNull();
   });
 
   it("hides columns no dish fills, on the page and in print", async () => {
@@ -135,7 +135,7 @@ describe("the kitchen menu page", () => {
     mount({ ...menu(notes), dishes: [{ ...menu(notes).dishes[0], display: "" as const, allergens: ["Milk"], dietaryTags: [], servings: null, notes: "" }] },
       `/print/kitchen/events/${eventId}`);
     const printed = await screen.findByRole("table", { name: "Menu" });
-    expect(within(printed).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Contains / suits"]);
+    expect(within(printed).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Contains / Suits"]);
   });
 
   // The BEO's notes on the kitchen sheet, on the page and in print.
@@ -171,24 +171,24 @@ describe("the kitchen menu page", () => {
       expect(rows[2].querySelector("em")?.textContent).toBe("Plate the jus last\nWarm plates");
       expect(rows[3].querySelector("em")).toBeNull();
       // A group with no dish on the sheet keeps its note under the table.
-      expect(screen.getByRole("list", { name: "Kitchen notes" }).textContent).toBe("Kitchen note for Late night: Ask the captain");
-      expect(screen.getByRole("table", { name: "Drinks (non-alcoholic)" }).querySelector("em")?.textContent).toBe("Mint sprig");
+      expect(screen.getByRole("list", { name: "Kitchen Notes" }).textContent).toBe("Kitchen note for Late night: Ask the captain");
+      expect(screen.getByRole("table", { name: "Drinks (Non-Alcoholic)" }).querySelector("em")?.textContent).toBe("Mint sprig");
     });
   }
 
   for (const path of [`/kitchen/events/${eventId}`, `/print/kitchen/events/${eventId}`]) {
     it(`leaves out a Menu and drinks with nothing in them, heading and all (${path.split("/")[1]})`, async () => {
       mount({ ...menu(notes), dishes: [], drinks: [] }, path);
-      await screen.findByRole("region", { name: "Event notes" });
+      await screen.findByRole("region", { name: "Event Notes" });
       expect(screen.queryByRole("heading", { name: "Menu" })).toBeNull();
-      expect(screen.queryByRole("heading", { name: "Drinks (non-alcoholic)" })).toBeNull();
-      for (const name of ["Menu", "Drinks (non-alcoholic)"]) expect(screen.queryByRole("table", { name })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Drinks (Non-Alcoholic)" })).toBeNull();
+      for (const name of ["Menu", "Drinks (Non-Alcoholic)"]) expect(screen.queryByRole("table", { name })).toBeNull();
     });
 
     it(`keeps the Menu for a kitchen note with no dish (${path.split("/")[1]})`, async () => {
       mount({ ...menu(notes), dishes: [], drinks: [], kitchenNotes: [{ group: "", note: "Nut-free kitchen", recipeIds: [] }] }, path);
       expect(await screen.findByRole("heading", { name: "Menu" })).toBeTruthy();
-      expect(screen.getByRole("list", { name: "Kitchen notes" }).textContent).toContain("Nut-free kitchen");
+      expect(screen.getByRole("list", { name: "Kitchen Notes" }).textContent).toContain("Nut-free kitchen");
     });
   }
 
@@ -196,12 +196,12 @@ describe("the kitchen menu page", () => {
     mount(menu(notes));
     const table = await screen.findByRole("table", { name: "Menu" });
     expect(table.querySelector("em")).toBeNull();
-    expect(screen.queryByRole("list", { name: "Kitchen notes" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Kitchen Notes" })).toBeNull();
   });
 
   it("the printout opens with the restrictions, repeats them on one line and ends with the whole notes, with no links", async () => {
     mount(menu(notes), `/print/kitchen/events/${eventId}`);
-    const block = await screen.findByRole("region", { name: "Guest restrictions" });
+    const block = await screen.findByRole("region", { name: "Guest Restrictions" });
     const printed = block.closest(".kitchen-event-document") as HTMLElement;
     expect(printed.firstElementChild).toBe(block);
     expect(printed.querySelectorAll("a, button")).toHaveLength(0);
@@ -209,7 +209,7 @@ describe("the kitchen menu page", () => {
     for (const tag of printed.querySelectorAll(".guest-tag")) expect([tag.querySelector("svg") !== null, Boolean(tag.textContent)]).toEqual([true, true]);
     // The line sits in the header group, which repeats on each page.
     expect(document.querySelector("thead [data-running-line]")?.textContent).toBe("Allergies: Peanuts, Shellfish · Dietary: Vegan");
-    expect(printed.lastElementChild).toBe(screen.getByRole("region", { name: "Event notes" }));
+    expect(printed.lastElementChild).toBe(screen.getByRole("region", { name: "Event Notes" }));
     expect(printed.querySelector(".kitchen-event-notes__text--folded")).toBeNull();
   });
 });

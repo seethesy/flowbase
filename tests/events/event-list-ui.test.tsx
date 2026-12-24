@@ -58,8 +58,8 @@ it("marks a Finished event with money still owed, and no other", async () => {
       </MemoryRouter>
     </TestAuth>,
   );
-  expect((await screen.findByText("Fall gala")).closest("tr")).toHaveTextContent("Balance due $3,500.00");
-  expect(screen.getAllByText(/Balance due/)).toHaveLength(1);
+  expect((await screen.findByText("Fall gala")).closest("tr")).toHaveTextContent("Balance Due $3,500.00");
+  expect(screen.getAllByText(/Balance Due/)).toHaveLength(1);
 });
 
 const table = (props: Partial<Parameters<typeof EventTable>[0]> & { events: FlowEvent[] }) => (
@@ -129,7 +129,7 @@ it("keeps the old status and says why when a save is refused", async () => {
   const ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
   expect(ask).toHaveTextContent("Its lead moves to Lost.");
   await user.type(within(ask).getByRole("textbox", { name: "Reason" }), "Date fell through");
-  await user.click(within(ask).getByRole("button", { name: "Mark canceled" }));
+  await user.click(within(ask).getByRole("button", { name: "Mark Canceled" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("You can't change that lead.");
   expect(screen.getByLabelText("Status for Fall gala")).toHaveAttribute("data-value", "preparation");
   expect(onSaved).not.toHaveBeenCalled();

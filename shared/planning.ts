@@ -15,12 +15,12 @@ export const planningSteps = [
 export const planningStepSchema = z.enum(planningSteps);
 export type PlanningStep = z.infer<typeof planningStepSchema>;
 export const planningStepLabels: Record<PlanningStep, string> = {
-  holds: "Confirm rental holds",
-  pull_list: "Generate the pull list",
-  requirements: "Work out ingredient, bar and supply needs",
-  kitchen_menu: "Generate the kitchen menu",
-  beo_draft: "Create the BEO draft",
-  calendar: "Refresh the calendar",
+  holds: "Confirm Rental Holds",
+  pull_list: "Generate the Pull List",
+  requirements: "Work Out Ingredient, Bar and Supply Needs",
+  kitchen_menu: "Generate the Kitchen Menu",
+  beo_draft: "Create the BEO Draft",
+  calendar: "Refresh the Calendar",
 };
 
 export const planningStepStatuses = [
@@ -36,8 +36,8 @@ export const planningStepStatusLabels: Record<PlanningStepStatus, string> = {
   pending: "Waiting",
   running: "Running",
   done: "Done",
-  skipped: "Not available yet",
-  failed: "Failed, will retry",
+  skipped: "Not Available Yet",
+  failed: "Failed, Will Retry",
 };
 
 export const planningStepProgressSchema = z.object({

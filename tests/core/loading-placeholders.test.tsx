@@ -57,7 +57,7 @@ describe("the placeholders", () => {
     const region = document.querySelector("[data-placeholder='table']")!;
     expect(region).toHaveAttribute("aria-busy", "true");
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("status", { name: "Loading records" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading Records" })).toBeInTheDocument();
     expect([...region.querySelectorAll("th")].map((cell) => cell.textContent)).toEqual(["Name", "Status", "Owner"]);
     expect(region.querySelectorAll("tbody tr")).toHaveLength(5);
     expect(region.querySelectorAll("tbody tr:first-child td .placeholder-bar")).toHaveLength(3);

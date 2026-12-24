@@ -60,7 +60,7 @@ async function editAndSave(page: Page, path: string) {
     const block = frame.locator("> .grid-line > [data-block-id]").first();
     if (await block.count()) {
       await pressFrame(block);
-      const toggle = (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on phones" });
+      const toggle = (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on Phones" });
       if (await toggle.count()) await toggle.click();
     }
   }

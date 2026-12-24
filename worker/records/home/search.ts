@@ -225,10 +225,10 @@ async function searchVendors(db: DbLike, actor: Actor, q: Query) {
       id: vendors.id,
       title: vendors.name,
       subtitle: sql<string>`case ${vendors.type}
-        when 'food_distributor' then 'Food distributor'
-        when 'beverage_distributor' then 'Beverage distributor'
-        when 'rental_vendor' then 'Rental vendor'
-        else 'Event partner' end`,
+        when 'food_distributor' then 'Food Distributor'
+        when 'beverage_distributor' then 'Beverage Distributor'
+        when 'rental_vendor' then 'Rental Vendor'
+        else 'Event Partner' end`,
       score: toNumber(score),
     })
     .from(vendors)

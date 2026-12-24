@@ -39,7 +39,7 @@ test("Sign In opens the sign-in page, which links back", async ({ page }) => {
   await expect(page.locator("#root")).not.toContainText(/flowbase/i);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toBeVisible();
-  await page.getByRole("link", { name: "Back to the home page" }).click();
+  await page.getByRole("link", { name: "Back to the Home Page" }).click();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toHaveCount(0);
 });
@@ -68,7 +68,7 @@ test("a link into the app asks a signed-out person to sign in, then opens its pa
 for (const theme of ["light", "dark"])
   test(`the home page fits a phone in ${theme}, with every link in reach`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.addInitScript((value) => localStorage.setItem("flowbase.appearance", value), theme);
+    await page.addInitScript((value) => localStorage.setItem("flowbase.appearance.choice", value), theme);
     await mockBrowserAuth(page, { signedIn: false });
     await page.goto("/");
     const home = page.locator("#home");

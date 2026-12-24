@@ -213,7 +213,7 @@ export type InvoiceProblem = { field: string; message: string };
 export const invoiceChecks: readonly ((draft: InvoiceDraft) => InvoiceProblem | null)[] = [
   (draft) => {
     for (const [index, line] of draft.lines.entries()) {
-      const where = `Line items › Line ${index + 1}`;
+      const where = `Line Items › Line ${index + 1}`;
       if (!line.description.trim()) return { field: `lines.${line.id}.description`, message: `${where}: enter a description.` };
       if (!isAmount(line.amount) || Number(line.amount) < 0) return { field: `lines.${line.id}.amount`, message: `${where}: enter an amount of $0 or more.` };
     }

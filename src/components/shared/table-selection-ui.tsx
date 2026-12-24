@@ -197,7 +197,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
 
   const bar = options && (
     <>
-      <SelectionBar count={selected.length} label="Selected rows" onClear={clear} home={card} busy={busy} error={error}
+      <SelectionBar count={selected.length} label="Selected Rows" onClear={clear} home={card} busy={busy} error={error}
         onDelete={options.onDelete && (() => void remove(selected))}>
         {options.actions?.(selected, clear, setError)}
       </SelectionBar>

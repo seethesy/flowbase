@@ -100,7 +100,7 @@ export function NewTaskDrawer({
   useEffect(() => {
     if (picking) dateInput.current?.focus();
   }, [picking]);
-  const tabsLabel = useCopy("task-lists.new-task-drawer.tabs", "How many tasks to add");
+  const tabsLabel = useCopy("task-lists.new-task-drawer.tabs", "How Many Tasks to Add");
   const addOne = useCopy("task-lists.new-task-drawer.add-one", "Add One");
   const addMany = useCopy("task-lists.new-task-drawer.add-many", "Add Many");
   const searchEvents = useCopy("task-lists.new-task-drawer.event.placeholder", "Search events");
@@ -200,7 +200,7 @@ export function NewTaskDrawer({
       className="task-quick"
       usage="task.save"
       size={many ? "xl" : "md"}
-      title={<T id="task-lists.new-task-drawer.new-task">New task</T>}
+      title={<T id="task-lists.new-task-drawer.new-task">New Task</T>}
       onSubmit={many ? createMany : save}
       error={many ? review.error : error}
       saving={many ? review.saving : saving}
@@ -210,7 +210,7 @@ export function NewTaskDrawer({
       footerNote={many ? <ReviewCount review={review} /> : managedByYou && !(required.tried && missing.length)
         ? <span className="task-quick__you"><T id="task-lists.new-task-drawer.manager-is-you">Manager is set to you</T></span>
         : <RequiredStatus missing={missing.length} tried={required.tried} />}
-      saveLabel={many ? <ReviewCreateLabel review={review} /> : <T id="task-lists.new-task-drawer.create-task">Create task</T>}
+      saveLabel={many ? <ReviewCreateLabel review={review} /> : <T id="task-lists.new-task-drawer.create-task">Create Task</T>}
       cancelLabel={<T id="task-lists.new-task-drawer.cancel">Cancel</T>}
     >
       <div className="task-quick__tabs">
@@ -230,7 +230,7 @@ export function NewTaskDrawer({
             aria-invalid={shows("title") || undefined} aria-describedby={shows("title") ? "new-task-title-error" : undefined}
             onChange={(e) => setTitle(e.target.value)} />
         </AddField>
-        <div className="task-quick__chips" role="group" aria-label="Task details">
+        <div className="task-quick__chips" role="group" aria-label="Task Details">
           <span className={`task-chip${managers === null && managedByYou ? " task-chip--set" : ""}${shows("managers") ? " is-invalid" : ""}`}>
             <Dropdown id="new-task-managers" variant="pill" multiple checkboxes searchable aria-label="Manager"
               aria-invalid={shows("managers") || undefined} aria-describedby={shows("managers") ? "new-task-managers-error" : undefined}
@@ -249,7 +249,7 @@ export function NewTaskDrawer({
                 { value: "tomorrow", label: <span className="task-chip-option"><T id="task-lists.new-task-drawer.due-tomorrow">Tomorrow</T><small>{formatBusinessDate(tomorrow)}</small></span>, text: "Tomorrow" },
                 { value: "date", label: <T id="task-lists.new-task-drawer.pick-a-date">Pick a date…</T>, text: "Pick a date…" },
                 { value: "none", label: <span className="task-chip-option"><T id="task-lists.new-task-drawer.due-none">None</T><small><T id="task-lists.new-task-drawer.no-due-date">No due date</T></small></span>, text: "None" },
-                { value: "time", label: <span className="task-chip-option"><Clock size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-a-time">Add a time</T></span>, text: "Add a time", disabled: due.kind === "none" },
+                { value: "time", label: <span className="task-chip-option"><Clock size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-a-time">Add a Time</T></span>, text: "Add a Time", disabled: due.kind === "none" },
               ]}
               onValueChange={(value) => {
                 if (value === "time") return setTimeShown(true);
@@ -266,9 +266,9 @@ export function NewTaskDrawer({
               }}
               summary={chipSummary(<CalendarDays size={14} aria-hidden="true" />, <T id="task-lists.new-task-drawer.due">Due</T>, dueValue)} />
           </span>
-          {picking && due.kind === "date" && <input ref={dateInput} type="date" className="task-quick__date" aria-label="Due date" value={due.date}
+          {picking && due.kind === "date" && <input ref={dateInput} type="date" className="task-quick__date" aria-label="Due Date" value={due.date}
             onChange={(e) => e.target.value && setDue({ kind: "date", date: e.target.value })} />}
-          {(timeShown || time) && due.kind !== "none" && <TimeInput compact aria-label="Due time" value={time} onChange={(e) => setTime(e.target.value)} />}
+          {(timeShown || time) && due.kind !== "none" && <TimeInput compact aria-label="Due Time" value={time} onChange={(e) => setTime(e.target.value)} />}
           <span className="task-chip">
             <Dropdown variant="pill" searchable aria-label="Event" value={event?.id ?? ""} onQueryChange={setEventSearch} placeholder={searchEvents}
               options={listedEvents.map((each) => {
@@ -301,14 +301,14 @@ export function NewTaskDrawer({
               <textarea id="new-task-notes" rows={3} maxLength={5000} value={notes} autoFocus onChange={(e) => setNotes(e.target.value)} />
             </AddField>
             : <button type="button" className="task-quick__add-notes" onClick={() => setNotesOpen(true)}>
-              <Plus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-notes">Add notes</T>
+              <Plus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-notes">Add Notes</T>
             </button>}
           <span className="task-quick__approval">
             <label className="task-check">
               <RoundCheck checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
-              <T id="task-lists.new-task-drawer.mark-needs-approval">Needs approval</T>
+              <T id="task-lists.new-task-drawer.mark-needs-approval">Needs Approval</T>
             </label>
-            <HintTip field="Needs approval"><T id="task-lists.new-task-drawer.needs-approval-hint">When the assignee finishes it, a manager approves it before it counts as done.</T></HintTip>
+            <HintTip field="Needs Approval"><T id="task-lists.new-task-drawer.needs-approval-hint">When the assignee finishes it, a manager approves it before it counts as done.</T></HintTip>
           </span>
         </div>
       </div>}

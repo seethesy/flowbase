@@ -20,15 +20,15 @@ const seedTask = (title: string) =>
 
 async function openTasks(page: Page) {
   await page.goto("/#/tasks/all");
-  await expect(page.getByRole("heading", { name: "Team tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team Tasks" })).toBeVisible();
   return page.getByRole("region", { name: "Tasks" });
 }
 
 async function newTask(page: Page, title: string) {
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title").fill(title);
-  await choose(form.getByLabel("Type"), { label: "Core team" });
+  await choose(form.getByLabel("Type"), { label: "Core Team" });
   return form;
 }
 
@@ -59,9 +59,9 @@ test("Export CSV, New lead, Invite staff, Add design and the button that closes 
   await browserDb((db) => db.insert(clients).values({ name: "Synthetic Gala", kind: "organization" }));
   for (const { path, name, close } of [
     { path: "/sales/network", name: "Export CSV", close: null },
-    { path: "/leads", name: "New lead", close: "Cancel" },
-    { path: "/staff", name: "Invite staff", close: "Close" },
-    { path: "/marketing/overview", name: "Add design", close: "Cancel" },
+    { path: "/leads", name: "New Lead", close: "Cancel" },
+    { path: "/staff", name: "Invite Staff", close: "Close" },
+    { path: "/marketing/overview", name: "Add Design", close: "Cancel" },
   ]) {
     await page.goto(`/#${path}`);
     const button = page.getByRole("button", { name, exact: true }).first();
@@ -81,7 +81,7 @@ test("Export CSV, New lead, Invite staff, Add design and the button that closes 
 
 test("a link drawn as a button plays Pop, then the page change", async ({ page }) => {
   await page.goto("/#/documents/templates");
-  const link = page.getByRole("link", { name: "Template builder in Company settings" });
+  const link = page.getByRole("link", { name: "Template Builder in Company Settings" });
   await expect(link).toBeVisible();
   await forget(page);
   await link.click();
@@ -93,7 +93,7 @@ test("creating a task plays only the save sound; a failed save plays only Low th
   const tasks = await openTasks(page);
   let form = await newTask(page, "Call the florist");
   await forget(page);
-  await form.getByRole("button", { name: "Create task" }).click();
+  await form.getByRole("button", { name: "Create Task" }).click();
   await expect(page.locator(".app-toast")).toContainText("Call the florist");
   await expect(tasks.getByRole("link", { name: "Call the florist" })).toBeVisible();
   await expectHeard(page, ["save"]);
@@ -104,7 +104,7 @@ test("creating a task plays only the save sound; a failed save plays only Low th
       : route.fallback());
   form = await newTask(page, "Book the band");
   await forget(page);
-  await form.getByRole("button", { name: "Create task" }).click();
+  await form.getByRole("button", { name: "Create Task" }).click();
   await expect(form.getByRole("alert").first()).toBeVisible();
   await expectHeard(page, ["error"]);
 });
@@ -144,18 +144,18 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
     await theirs.goto("/#/tasks");
     await expect(theirs.getByRole("navigation", { name: "Main" })).toBeVisible();
     // Presses and page changes are silent; the first press lets the browser play.
-    await theirs.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings" }).click();
+    await theirs.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings" }).click();
     await expect(theirs).not.toHaveURL(/#\/tasks$/);
-    await expect(soundSwitch(theirs, "Sound effects")).not.toBeChecked();
-    await expect(soundSwitch(theirs, "Message sounds")).toBeChecked();
+    await expect(soundSwitch(theirs, "Sound Effects")).not.toBeChecked();
+    await expect(soundSwitch(theirs, "Message Sounds")).toBeChecked();
     await expectHeard(theirs, []);
 
     // Admin writes to them from the Messages page.
     await page.goto("/#/messages");
-    await page.getByRole("button", { name: "New message" }).click();
-    const dialog = page.getByRole("dialog", { name: "New message" });
+    await page.getByRole("button", { name: "New Message" }).click();
+    const dialog = page.getByRole("dialog", { name: "New Message" });
     await dialog.getByRole("group", { name: "People" }).getByRole("checkbox", { name: staff.name }).check();
-    await dialog.getByRole("button", { name: "Open chat" }).click();
+    await dialog.getByRole("button", { name: "Open Chat" }).click();
     const composer = page.getByRole("textbox", { name: "Message", exact: true });
     const send = async (text: string) => {
       await composer.fill(text);
@@ -169,7 +169,7 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
     expect((await heard(theirs)).filter((sound) => sound !== "message")).toEqual([]);
 
     // The other way round: presses sound, the next message doesn't.
-    for (const name of ["Message sounds", "Sound effects"]) {
+    for (const name of ["Message Sounds", "Sound Effects"]) {
       const saved = savedSounds(theirs);
       await soundSwitch(theirs, name).click();
       await saved;
@@ -178,7 +178,7 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
     await send("Doors open at ten.");
     await expect(badge(theirs)).toHaveText("2", { timeout: 20_000 });
     await expectHeard(theirs, []);
-    await theirs.getByRole("button", { name: "Open profile menu" }).click();
+    await theirs.getByRole("button", { name: "Open Profile Menu" }).click();
     await expectHeard(theirs, ["pop"]);
   } finally {
     await reader.context.close();
@@ -188,30 +188,30 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
 test("each switch on Settings plays its own sound when turned on, and keeps its choice", async ({ page }) => {
   await setSounds(admin, { soundEffects: false, messageSounds: false });
   await page.goto("/#/settings");
-  await expect(soundSwitch(page, "Sound effects")).not.toBeChecked();
-  await expect(soundSwitch(page, "Message sounds")).not.toBeChecked();
+  await expect(soundSwitch(page, "Sound Effects")).not.toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).not.toBeChecked();
   // The first press lets the browser play.
   await page.getByRole("heading", { name: "Settings", level: 1 }).click();
   await forget(page);
   let saved = savedSounds(page);
-  await soundSwitch(page, "Sound effects").click();
+  await soundSwitch(page, "Sound Effects").click();
   await saved;
-  await expect(soundSwitch(page, "Sound effects")).toBeChecked();
-  await expect(soundSwitch(page, "Message sounds")).not.toBeChecked();
+  await expect(soundSwitch(page, "Sound Effects")).toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).not.toBeChecked();
   await expectHeard(page, ["pop"]);
   await forget(page);
   saved = savedSounds(page);
-  await soundSwitch(page, "Message sounds").click();
+  await soundSwitch(page, "Message Sounds").click();
   await saved;
-  await expect(soundSwitch(page, "Message sounds")).toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
   await expectHeard(page, ["message"]);
 
   saved = savedSounds(page);
-  await soundSwitch(page, "Sound effects").click();
+  await soundSwitch(page, "Sound Effects").click();
   await saved;
   await page.reload();
-  await expect(soundSwitch(page, "Message sounds")).toBeChecked();
-  await expect(soundSwitch(page, "Sound effects")).not.toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
+  await expect(soundSwitch(page, "Sound Effects")).not.toBeChecked();
 });
 
 test("a failed save switches it back and says so", async ({ page }) => {
@@ -220,10 +220,10 @@ test("a failed save switches it back and says so", async ({ page }) => {
     route.request().method() === "PUT"
       ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The server could not save it." }) })
       : route.fallback());
-  await expect(soundSwitch(page, "Message sounds")).toBeChecked();
-  await soundSwitch(page, "Message sounds").click();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
+  await soundSwitch(page, "Message Sounds").click();
   await expect(page.locator("#record-panel").getByRole("alert")).toBeVisible();
-  await expect(soundSwitch(page, "Message sounds")).toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
 });
 
 test.describe("the first-load sound", () => {

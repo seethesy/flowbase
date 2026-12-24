@@ -108,7 +108,7 @@ describe("every organizer has a title", () => {
     const fields = { ...rowsCard, id: "card-2", card: { ...rowsCard.card, title: "Heading", limit: 1, display: { type: "boxes", boxes: [] } } };
     const doc = asLatest(v6([rowsCard, fields], { headers: { "card-3.title": { deleted: { at: "2026-12-01T00:00:00.000Z", by: "admin", name: "x" } } } }));
     const titles = doc.blocks.map((b) => b.kind === "card" && [b.card.title, b.style?.titleHidden]);
-    expect(titles).toEqual([["Events", true], ["Event details", true]]);
+    expect(titles).toEqual([["Events", true], ["Event Details", true]]);
     expect(legacyTitleBase({ ...rowsCard.card, source: { type: "related", relation: "tasks" } } as never)).toBe("Tasks");
   });
 

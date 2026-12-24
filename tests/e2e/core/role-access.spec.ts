@@ -21,7 +21,7 @@ test("as Staff, Sales › Overview says Nothing here for your role, with a link 
   const empty = page.getByTestId("nothing-for-role");
   await expect(empty.getByRole("heading", { name: "Nothing here for your role" })).toBeVisible();
   await expectNoCrowding(empty);
-  await empty.getByRole("link", { name: "Go to my dashboard" }).click();
+  await empty.getByRole("link", { name: "Go to My Dashboard" }).click();
   await expect(page).toHaveURL(/#\/$/);
 });
 

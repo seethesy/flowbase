@@ -37,8 +37,8 @@ test("the start time shows 6 : 00 PM, a missing part blocks Save, and 7 : 00 PM 
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   const details = eventBasics(page);
-  expect(await shownTime(details, "Start time")).toBe("6:00 PM");
-  const minute = timeGroup(details, "Start time").getByRole("combobox", { name: "Start time minute", exact: true });
+  expect(await shownTime(details, "Start Time")).toBe("6:00 PM");
+  const minute = timeGroup(details, "Start Time").getByRole("combobox", { name: "Start Time Minute", exact: true });
 
   // Minute 75 is refused with the field's message, and Save is blocked.
   await minute.fill("75");
@@ -52,7 +52,7 @@ test("the start time shows 6 : 00 PM, a missing part blocks Save, and 7 : 00 PM 
   await minute.fill("5");
   await minute.blur();
   await expect(minute).toHaveValue("05");
-  await setTime(details, "Start time", "19:00");
+  await setTime(details, "Start Time", "19:00");
   await saveEvent(page);
 
   await page.reload();
@@ -71,7 +71,7 @@ test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the 
   const minuteBox = async () => {
     await page.goto(`/#/events/${fallGala().id}`);
     await editEvent(page);
-    return timeGroup(eventBasics(page), "Start time").getByRole("combobox", { name: "Start time minute", exact: true });
+    return timeGroup(eventBasics(page), "Start Time").getByRole("combobox", { name: "Start Time Minute", exact: true });
   };
 
   let minute = await minuteBox();
@@ -82,8 +82,8 @@ test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the 
   await expect(minute).toHaveValue("10");
 
   await page.goto("/#/company-settings/company?tab=defaults");
-  await choose(page.getByLabel("Time suggestions every"), { label: "30 min" });
-  await page.getByRole("button", { name: "Save defaults" }).click();
+  await choose(page.getByLabel("Time Suggestions Every"), { label: "30 min" });
+  await page.getByRole("button", { name: "Save Defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
   minute = await minuteBox();
   await expect.poll(() => suggestions(minute)).toEqual(["00", "30"]);

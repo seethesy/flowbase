@@ -115,8 +115,8 @@ async function record() {
   return screen.findByRole("textbox", { name: "Transcript" });
 }
 
-const slots = () => [...screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll("[data-bar-slot]")].map((button) => button.getAttribute("data-bar-slot"));
-const dividers = () => screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll(".action-bar__divider").length;
+const slots = () => [...screen.getByRole("toolbar", { name: "Quick Actions" }).querySelectorAll("[data-bar-slot]")].map((button) => button.getAttribute("data-bar-slot"));
+const dividers = () => screen.getByRole("toolbar", { name: "Quick Actions" }).querySelectorAll(".action-bar__divider").length;
 
 describe("the Dictate switch", () => {
   it("is off in the app", async () => {
@@ -278,14 +278,14 @@ describe("the target field", () => {
   it("names the field by its label, aria-label or placeholder, and skips fields text can't go into", () => {
     document.body.innerHTML = `
       <label for="a">Planning notes <span>*</span></label><input id="a" />
-      <input id="b" aria-label="Venue name" />
-      <input id="c" placeholder="Add a note" />
+      <input id="b" aria-label="Venue Name" />
+      <input id="c" placeholder="Add a Note" />
       <input id="d" type="date" />
       <textarea id="e" readonly></textarea>`;
     const byId = (id: string) => document.getElementById(id) as HTMLElement;
     expect(fieldName(byId("a"))).toBe("Planning notes");
-    expect(fieldName(byId("b"))).toBe("Venue name");
-    expect(fieldName(byId("c"))).toBe("Add a note");
+    expect(fieldName(byId("b"))).toBe("Venue Name");
+    expect(fieldName(byId("c"))).toBe("Add a Note");
     expect(textTarget(byId("d"))).toBeNull();
     expect(textTarget(byId("e"))).toBeNull();
     document.body.innerHTML = "";

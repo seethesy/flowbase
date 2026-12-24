@@ -46,7 +46,7 @@ describe("a list's rows", () => {
 
   it("rename in place", async () => {
     fireEvent.click(button("Rename Corporate"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New name for Corporate" }), { target: { value: "Company" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "New Name for Corporate" }), { target: { value: "Company" } });
     await act(async () => { fireEvent.click(button("Save")); });
     expect(api.renameValue).toHaveBeenCalledWith("2", "Company");
   });

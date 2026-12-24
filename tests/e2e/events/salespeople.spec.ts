@@ -54,7 +54,7 @@ test("Edit picks Jamie and Jenna; both show as bubbles and Jamie is the Lead", a
   await expect(bubbles.nth(1)).toHaveAttribute("href", new RegExp(`/staff/${jenna.id}$`));
   // Making Jenna the lead reorders the list.
   await editEvent(page);
-  await people.getByRole("button", { name: "Make Jenna Cho lead" }).click();
+  await people.getByRole("button", { name: "Make Jenna Cho Lead" }).click();
   expect(await chosenSalespeople(people)).toEqual(["Jenna Cho", "Jamie Lee"]);
   await saveEvent(page);
   await expect.poll(() => salespeopleOf(fallGala().id)).toEqual([jenna.id, jamie.id]);
@@ -86,8 +86,8 @@ test("the Leads table shows both salespeople and Owner = Jenna lists the shared 
 test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staff", async ({ page }) => {
   await nameSalespeople();
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead" }).click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead" }).click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
   await form.getByLabel("Name", { exact: true }).fill("Priya Shah");
   // The list has salespeople, never Kitchen Staff or Staff.
   const search = form.getByRole("combobox", { name: "Salespeople" });
@@ -98,7 +98,7 @@ test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staf
   await expect(list.getByRole("option", { name: new RegExp(staffer.name.replace(/[()]/g, "\\$&")) })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await pickSalespeople(form, ["Jenna Cho", "Jamie Lee"]);
-  await form.getByRole("button", { name: "Create lead" }).click();
+  await form.getByRole("button", { name: "Create Lead" }).click();
   await expect(form).toHaveCount(0);
   const [row] = await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.name, "Priya Shah")));
   expect(row.assignedSalespersonId).toBe(jenna.id);
@@ -122,8 +122,8 @@ test("New event and New client list the salespeople above the dialog; typing nar
   await seedRecords();
   await nameSalespeople();
   for (const { path, open } of [
-    { path: "/events/overview", open: "New event" },
-    { path: "/sales/network", open: "New client" },
+    { path: "/events/overview", open: "New Event" },
+    { path: "/sales/network", open: "New Client" },
   ]) {
     await page.goto(`/#${path}`);
     await page.getByRole("button", { name: open, exact: true }).first().click();
@@ -143,8 +143,8 @@ test("New lead and the event page's Edit list the salespeople under the box", as
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await nameSalespeople();
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead" }).click();
-  await expectListUnderBox(page.getByRole("dialog", { name: "New lead" }));
+  await page.getByRole("button", { name: "New Lead" }).click();
+  await expectListUnderBox(page.getByRole("dialog", { name: "New Lead" }));
   await page.keyboard.press("Escape");
 
   const people = await openEventWithRecordCard(page, fallGala().id, "People", ["salespeople"]);

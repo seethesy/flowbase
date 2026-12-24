@@ -24,11 +24,11 @@ test("records a payment against the schedule and refuses a card number", async (
   await expect(page.getByRole("heading", { name: "Payments", exact: true })).toHaveCount(0);
 
   const schedule = async (type: string, amount: string, due: string) => {
-    await page.getByRole("button", { name: "Add scheduled payment" }).click();
+    await page.getByRole("button", { name: "Add Scheduled Payment" }).click();
     const dialog = page.getByRole("dialog");
     await choose(dialog.getByLabel("Type"), { label: type });
     await dialog.getByLabel("Amount ($)").fill(amount);
-    await dialog.getByLabel("Due date").fill(due);
+    await dialog.getByLabel("Due Date").fill(due);
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();
   };
@@ -56,11 +56,11 @@ test("a scheduled payment is added and edited in the Financials card", async ({ 
   await page.goto(`/#/events/${fallGala().id}`);
   const card = financials(page);
   await expect(card.getByText("No payments yet.")).toBeVisible();
-  await card.getByRole("button", { name: "Add scheduled payment", exact: true }).click();
+  await card.getByRole("button", { name: "Add Scheduled Payment", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel("Type"), { label: "Deposit" });
   await dialog.getByLabel("Amount ($)").fill("1500");
-  await dialog.getByLabel("Due date").fill("2027-01-10");
+  await dialog.getByLabel("Due Date").fill("2027-01-10");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   const line = card.locator("tr[data-scheduled]");
@@ -127,9 +127,9 @@ test("Record Payment marks Amount and Date received as required and keeps the ca
   // No line under the title.
   await expect(dialog).not.toHaveAttribute("aria-describedby");
   await expect(dialog.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Record Payment"]);
-  await expect(dialog.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Amount \(\$\)\s*Required$/, /^Date received\s*Required$/]);
+  await expect(dialog.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Amount \(\$\)\s*Required$/, /^Date Received\s*Required$/]);
   await expect(dialog.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Method", "Reference", "Note"]);
-  await expect(dialog.getByLabel("Date received", { exact: true })).toHaveValue(businessToday());
+  await expect(dialog.getByLabel("Date Received", { exact: true })).toHaveValue(businessToday());
   await expect(dialog.getByRole("combobox", { name: "Method", exact: true })).toHaveAttribute("data-value", "check");
 
   // The warning shows on hover and on focus of Reference's ⓘ.

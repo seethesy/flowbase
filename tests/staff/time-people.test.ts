@@ -97,9 +97,9 @@ describe("peopleRows", () => {
 
   it("exports one CSV row per person and kind of work, with its group", () => {
     expect(peopleCsvRows(rows)).toEqual([
-      ["Cy", "Event planning", "Event prep", 9 * H],
-      ["Ana", "Sales", "Proposal work", 3 * H],
-      ["Ana", "Sales", "Lead follow-up", 2 * H],
+      ["Cy", "Event Planning", "Event Prep", 9 * H],
+      ["Ana", "Sales", "Proposal Work", 3 * H],
+      ["Ana", "Sales", "Lead Follow-Up", 2 * H],
       ["Ana", "Other", "General", H],
       ["Ben", "Operations", "Kitchen", 30 * 60],
     ]);

@@ -2,7 +2,7 @@ import { deletableLabels } from "../deletions";
 import type { SourceDef } from "./types";
 
 export const deletedRecordFields: SourceDef = {
-  key: "settings-deleted", label: "Deleted records", readAction: "settings.manage",
+  key: "settings-deleted", label: "Deleted Records", readAction: "settings.manage",
   listPath: "/api/deletions", detailPath: () => "/api/deletions",
   recordRoute: () => null, titleField: "name",
   fields: [
@@ -10,12 +10,12 @@ export const deletedRecordFields: SourceDef = {
     { key: "entityType", label: "Type", type: "status", sortable: true, filterable: true,
       options: { labels: deletableLabels, copyId: "labels.deletable-entity" } },
     { key: "deletedAt", label: "Deleted", type: "datetime", sortable: true, filterable: true },
-    { key: "deletedBy", label: "Deleted by", type: "text", sortable: true },
+    { key: "deletedBy", label: "Deleted By", type: "text", sortable: true },
   ],
 };
 
 export const settingsHistoryFields: SourceDef = {
-  key: "settings-history", label: "Recent changes", readAction: "settings.read",
+  key: "settings-history", label: "Recent Changes", readAction: "settings.read",
   listPath: "/api/settings/history", detailPath: () => "/api/settings/history",
   recordRoute: () => null, titleField: "subject",
   fields: [
@@ -34,13 +34,13 @@ export const locationFields: SourceDef = {
   fields: [
     { key: "name", label: "Location", type: "text", required: true, sortable: true, filterable: true },
     { key: "kind", label: "List", type: "text", sortable: true, filterable: true },
-    { key: "totalQuantity", label: "In stock", type: "number", sortable: true, filterable: true },
+    { key: "totalQuantity", label: "In Stock", type: "number", sortable: true, filterable: true },
     { key: "archived", label: "Archived", type: "boolean", filterable: true },
   ],
 };
 
 export const categoryFields: SourceDef = {
-  key: "settings-categories", label: "Categories and types", readAction: "settings.read",
+  key: "settings-categories", label: "Categories and Types", readAction: "settings.read",
   listPath: "/api/inventory/categories", detailPath: () => "/api/inventory/categories",
   recordRoute: () => null, titleField: "name",
   fields: [
@@ -51,7 +51,7 @@ export const categoryFields: SourceDef = {
 };
 
 export const importLogFields: SourceDef = {
-  key: "settings-imports", label: "Import log", readAction: "imports.run",
+  key: "settings-imports", label: "Import Log", readAction: "imports.run",
   listPath: "/api/imports", detailPath: () => "/api/imports",
   recordRoute: () => null, titleField: "fileName",
   fields: [

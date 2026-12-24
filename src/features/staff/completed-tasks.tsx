@@ -27,21 +27,21 @@ export function CompletedTasksCard({ id }: { id: string }) {
   return (
     <Section title={<T id="staff.completed-tasks.title">Completed Tasks</T>} action={
       <LayoutItem id="staff.completed-tasks.period" name="Period">
-        <SegmentedControl quiet label="Completed tasks shown" value={period} onChange={setPeriod}
+        <SegmentedControl quiet label="Completed Tasks Shown" value={period} onChange={setPeriod}
           options={completedPeriods.map((value) => ({ value, label: names[value] }))} />
       </LayoutItem>
     }>
-      <LayoutItem id="staff.completed-tasks.body" name="Completed Tasks body"><div className="completed-tasks">
+      <LayoutItem id="staff.completed-tasks.body" name="Completed Tasks Body"><div className="completed-tasks">
         <ErrorText message={completed.error} />
         {!data && !completed.error && <LoadingSkeleton compact />}
         {data && <>
-          <ul className="completed-tasks__counts" aria-label="Completed tasks counted">
+          <ul className="completed-tasks__counts" aria-label="Completed Tasks Counted">
             {completedPeriods.map((each) => <li key={each}><span className="field-label">{names[each]}</span><strong>{data.counts[each].toLocaleString("en-US")}</strong></li>)}
           </ul>
           {shown.length === 0
             ? <p className="muted"><T id="staff.completed-tasks.none">No completed tasks in this period.</T></p>
             : (
-              <ul className="completed-tasks__list" aria-label="Completed tasks">
+              <ul className="completed-tasks__list" aria-label="Completed Tasks">
                 {shown.map((task) => (
                   <li key={task.id}>
                     <CircleCheck size={16} aria-hidden="true" />

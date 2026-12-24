@@ -37,7 +37,7 @@ const { StaffingSheet, personShifts, roleAfter } = await import("../../src/featu
 describe("View", () => {
   it("shows the sheet with no inputs, notes in full, and records as bubbles", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
-    const table = await screen.findByRole("table", { name: "Staffing sheet" });
+    const table = await screen.findByRole("table", { name: "Staffing Sheet" });
     expect(within(table).queryAllByRole("textbox")).toEqual([]);
     expect(table.querySelectorAll("input, textarea")).toHaveLength(0);
     // Notes in full, phases as plain lines.
@@ -52,7 +52,7 @@ describe("View", () => {
   });
   it("keeps each role's text on one line with the whole text on hover", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
-    const table = await screen.findByRole("table", { name: "Staffing sheet" });
+    const table = await screen.findByRole("table", { name: "Staffing Sheet" });
     const line = table.querySelector<HTMLElement>('[data-role-id="r1000000-0000-4000-8000-000000000005"]')!;
     expect(line.querySelector(".sheet-view-time")).toHaveAttribute("title", "3:30PM–10:30PM, may leave early for the next venue");
     expect(line.querySelector(".sheet-view-position")).toHaveAttribute("title", "Event Production Coordinator");
@@ -63,7 +63,7 @@ describe("View", () => {
   });
   it("shows a position's note as a line under its role, and nothing for a role without one", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
-    const table = await screen.findByRole("table", { name: "Staffing sheet" });
+    const table = await screen.findByRole("table", { name: "Staffing Sheet" });
     const notes = [...table.querySelectorAll(".sheet-view-note")];
     expect(notes.map((note) => note.textContent)).toEqual(["↳ float between both bars"]);
     expect(notes[0].closest("[data-role-id]")).toHaveAttribute("data-role-id", "r1000000-0000-4000-8000-000000000003");
@@ -74,7 +74,7 @@ describe("collapsed rows", () => {
   it("collapse to one line with the fill count and phases, open again, and stay collapsed for that person", async () => {
     window.localStorage.clear();
     const { unmount } = render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
-    const table = await screen.findByRole("table", { name: "Staffing sheet" });
+    const table = await screen.findByRole("table", { name: "Staffing Sheet" });
     const row = () => table.querySelector<HTMLElement>(`tr[data-event-id="${gala.id}"]`)!;
     expect(row()).not.toHaveAttribute("data-collapsed");
     fireEvent.click(within(row()).getByRole("button", { name: `Collapse ${gala.title}` }));
@@ -90,7 +90,7 @@ describe("collapsed rows", () => {
     expect(table.querySelector(`tr[data-event-id="${lunch.id}"]`)).not.toHaveAttribute("data-collapsed");
     unmount();
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
-    const again = await screen.findByRole("table", { name: "Staffing sheet" });
+    const again = await screen.findByRole("table", { name: "Staffing Sheet" });
     const kept = again.querySelector<HTMLElement>(`tr[data-event-id="${gala.id}"]`)!;
     expect(kept).toHaveAttribute("data-collapsed");
     fireEvent.click(within(kept).getByRole("button", { name: `Expand ${gala.title}` }));
@@ -103,7 +103,7 @@ describe("collapsed rows", () => {
     sheet.events = [gala, internal];
     try {
       render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
-      const table = await screen.findByRole("table", { name: "Staffing sheet" });
+      const table = await screen.findByRole("table", { name: "Staffing Sheet" });
       const row = table.querySelector<HTMLElement>(`tr[data-event-id="${lunch.id}"]`)!;
       fireEvent.click(within(row).getByRole("button", { name: `Collapse ${lunch.title}` }));
       const collapsed = table.querySelector<HTMLElement>(`tr[data-event-id="${lunch.id}"]`)!;

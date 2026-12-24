@@ -14,12 +14,12 @@ test("My Leads marks a record with a warning with a triangle and a yellow row", 
   const card = page.locator(".dashboard-card--leads");
   const noah = card.getByRole("row").filter({ has: page.getByRole("link", { name: "Noah Kim", exact: true }) });
   await expect(noah).toHaveClass(/lead-needs-review/);
-  const triangle = noah.getByRole("img", { name: "Needs review" });
+  const triangle = noah.getByRole("img", { name: "Needs Review" });
   await expect(triangle).toBeVisible();
   await triangle.hover();
-  await expect(page.getByRole("tooltip")).toContainText("No event date");
+  await expect(page.getByRole("tooltip")).toContainText("No Event Date");
   const maya = card.getByRole("row").filter({ has: page.getByRole("link", { name: "Maya Ortiz", exact: true }) });
   await expect(maya).not.toHaveClass(/lead-needs-review/);
-  await expect(maya.getByRole("img", { name: "Needs review" })).toHaveCount(0);
+  await expect(maya.getByRole("img", { name: "Needs Review" })).toHaveCount(0);
   await expect(card).not.toContainText("Unnamed lead");
 });

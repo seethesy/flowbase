@@ -17,6 +17,8 @@ import { reportBlocks, reportElements, reportTables, saveCodeLayout, sweepScreen
 // database: one default look across every page grid.
 
 const desktop = { width: 1280, height: 800 };
+// The swept pages whose cards sit in a single row: their cards don't fold.
+const singleRowScreens = ["/leads", "/proposals", "/sales/time-tracking", "/staff", "/staffing/my-schedule", "/staffing/schedule"];
 
 async function blockAndCard(_page: Page, block: ReturnType<Page["locator"]>, card: ReturnType<Page["locator"]>) {
   const [outer, inner] = [await block.boundingBox(), await card.boundingBox()];
@@ -30,7 +32,7 @@ test.describe("every routed page (sweep)", () => {
   // Developer's tabs too.
   test.use({ signInAs: "software_engineer" });
 
-  test("organizers fill their cells, every organizer folds, every table has one look, every element kind one look and no card's content is wider than the card", async ({ page }) => {
+  test("organizers fill their cells, every organizer folds except on a single-row page, every table has one look, every element kind one look and no card's content is wider than the card", async ({ page }) => {
     test.setTimeout(15 * 60_000);
     // One page that never settles fails its own step within a minute, naming
     // the page, instead of using up the whole sweep's (and the shard's) time.
@@ -51,9 +53,10 @@ test.describe("every routed page (sweep)", () => {
       }
       for (const block of await reportBlocks(page)) {
         expect.soft(block.shortBy, `${path} ${block.id}: its card stops short of the cell`).toBeLessThanOrEqual(1);
-        // At a glance is the page's facts, not a card, and never folds; nor does
+        // At a glance is the page's facts, not a card, and never folds; nor
+        // does a card on a single-row page, until an Admin lets it, nor
         // Settings' General card, whose title (what folds a card) doesn't show.
-        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance" && !(path === "/settings" && block.id === "general"));
+        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance" && !singleRowScreens.includes(path) && !(path === "/settings" && block.id === "general"));
         expect.soft(block.overflow, `${path} ${block.id}: content past the card's right edge`).toEqual([]);
       }
       for (const table of await reportTables(page)) {
@@ -132,8 +135,8 @@ test.describe("every organizer folds", () => {
     await expect(block.locator(".organizer-fold__title")).toHaveText("List");
     await expect(block.locator(".organizer-fold__summary")).toBeVisible();
     await saveCodeLayout(page, "/tasks");
-    await page.getByRole("button", { name: "Fold My tasks" }).click();
-    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My tasks"]] as const) {
+    await page.getByRole("button", { name: "Fold My Tasks" }).click();
+    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My Tasks"]] as const) {
       await page.goto(`/#${path}`);
       await expect(page.getByRole("button", { name: `Unfold ${name}` })).toHaveAttribute("aria-expanded", "false");
     }
@@ -142,7 +145,7 @@ test.describe("every organizer folds", () => {
     const context = await browser.newContext();
     const second = await context.newPage();
     await mockBrowserAuth(second, { userId: other.id });
-    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My tasks"]] as const) {
+    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My Tasks"]] as const) {
       await second.goto(`/#${path}`);
       await expect(second.getByRole("button", { name: `Fold ${name}` })).toHaveAttribute("aria-expanded", "true");
     }
@@ -182,7 +185,7 @@ test.describe("one table look", () => {
       await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     });
     await page.goto("/#/sales/analytics");
-    const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / record" }) });
+    const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / Record" }) });
     await expect(card.getByText("Gala proposal")).toBeVisible();
     await expect(card.locator(".pagination")).toBeVisible();
     // Sorting: Type, ascending then descending.
@@ -230,7 +233,7 @@ test.describe("one table look", () => {
   test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/#/company-settings/staff?tab=roles");
-    const grid = page.getByRole("table", { name: "Area permissions by role" });
+    const grid = page.getByRole("table", { name: "Area Permissions By Role" });
     await expect(grid).toBeVisible();
     expect(await grid.locator("tbody tr").first().locator(":is(th, td)").first().evaluate((cell) => getComputedStyle(cell).position)).toBe("sticky");
     await expect(grid.locator("thead th").first()).toHaveCSS("background-color", tableLook.headerFill);
@@ -329,7 +332,7 @@ test.describe("field labels and values", () => {
     // Line items read until the header's Edit; At a
     // glance labels show from the start.
     const lines = page.locator('[data-block-id="document"]');
-    await expect(lines.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
+    await expect(lines.getByRole("table", { name: "Line Items" })).toContainText("Garden salad");
     await expect(page.locator('.at-a-glance [data-glance="total"]')).toBeVisible();
     await expectLabelsAndValues(page, "invoice", false);
     // The Line items card while the page is in Edit.
@@ -346,8 +349,8 @@ test.describe("field labels and values", () => {
     await startEditing(page);
     await expectNoCrowding(page.locator('[data-grid-key="page:events.detail"] .glance-tiles').first());
     await page.keyboard.press("Escape");
-    await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Page defaults ⌄" }).click();
-    const panel = page.getByRole("region", { name: "Page defaults" });
+    await page.getByRole("toolbar", { name: "Page Editor" }).getByRole("button", { name: "Page Defaults ⌄" }).click();
+    const panel = page.getByRole("region", { name: "Page Defaults" });
     await panel.getByRole("button", { name: "Plain", exact: true }).click();
     await page.keyboard.press("Escape");
     await saveAndExit(page);

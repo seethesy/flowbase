@@ -60,8 +60,8 @@ it("hides the style controls for a personal copy and says whose style it follows
   allowed = new Set(["proposals.write"]);
   mount(template({ id: copyId, name: "Sam's proposal", isDefault: false, owner: { id: "81900000-0000-4000-8000-000000000001", name: "Sam Seller" }, styleFrom: { id: companyId, name: "Base default proposal" } }));
   expect(await screen.findByText("Style follows Base default proposal")).toBeTruthy();
-  expect(screen.queryByText("Body font")).toBeNull();
-  expect(screen.queryByRole("button", { name: /Make default/ })).toBeNull();
+  expect(screen.queryByText("Body Font")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Make Default/ })).toBeNull();
   // The owner still saves, publishes and deletes it.
   expect(screen.getByRole("button", { name: "Publish" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /Delete/ })).toBeTruthy();
@@ -72,8 +72,8 @@ it("keeps the style controls on a company template", async () => {
   mount(template({}));
   await screen.findByRole("button", { name: "Publish" });
   expect(screen.queryByText(/Style follows/)).toBeNull();
-  expect(screen.getByText("Body font")).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Make default/ })).toBeTruthy();
+  expect(screen.getByText("Body Font")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Make Default/ })).toBeTruthy();
 });
 
 // A block's kind is named for the template's document: a BEO's
@@ -104,9 +104,9 @@ it("shows Blocks and Style as tabs, Blocks first", async () => {
   const [blocks, style] = screen.getAllByRole("tab");
   expect([blocks.textContent, style.textContent]).toEqual(["Blocks", "Style"]);
   expect(blocks.getAttribute("aria-selected")).toBe("true");
-  expect(screen.getByText("Body font").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+  expect(screen.getByText("Body Font").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
   fireEvent.click(style);
-  expect(screen.getByText("Body font").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(false);
+  expect(screen.getByText("Body Font").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(false);
   expect(screen.queryByRole("region", { name: "Blocks" })).toBeNull();
   expect(screen.getByRole("region", { name: "Blocks", hidden: true }).closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
 });

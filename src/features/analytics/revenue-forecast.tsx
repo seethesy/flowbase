@@ -37,8 +37,8 @@ export function RevenueForecastCard() {
   const names = {
     month: useCopy("analytics.forecast.month", "Month"),
     confirmed: useCopy("analytics.forecast.confirmed", "Confirmed"),
-    open: useCopy("analytics.forecast.open", "Open proposals"),
-    weighted: useCopy("analytics.forecast.weighted", "Open proposals, weighted"),
+    open: useCopy("analytics.forecast.open", "Open Proposals"),
+    weighted: useCopy("analytics.forecast.weighted", "Open Proposals, Weighted"),
     forecast: useCopy("analytics.forecast.forecast", "Forecast"),
   };
   const data: ReportData | null = report ? {
@@ -100,13 +100,13 @@ function Notes({ report, today }: { report: RevenueForecast; today: string }) {
             other="{stage}: {amount} from {count} open leads, not weighted, too little history" />
         </p>
       ))}
-      <LeadLine list={report.noPrice} title={<T id="analytics.forecast.no-price.title">Open leads with no price</T>}>
+      <LeadLine list={report.noPrice} title={<T id="analytics.forecast.no-price.title">Open Leads With No Price</T>}>
         <Plural id="analytics.forecast.no-price" count={report.noPrice.count} one="{count} open lead has no price" other="{count} open leads have no price" />
       </LeadLine>
-      <LeadLine list={report.noDate} title={<T id="analytics.forecast.no-date.title">Open leads with no event date</T>}>
+      <LeadLine list={report.noDate} title={<T id="analytics.forecast.no-date.title">Open Leads With No Event Date</T>}>
         <Plural id="analytics.forecast.no-date" count={report.noDate.count} one="{count} open lead has no event date" other="{count} open leads have no event date" />
       </LeadLine>
-      <LeadLine list={report.passed} title={<T id="analytics.forecast.passed.title">Open leads whose event date has passed</T>}>
+      <LeadLine list={report.passed} title={<T id="analytics.forecast.passed.title">Open Leads Whose Event Date Has Passed</T>}>
         <Plural id="analytics.forecast.passed" count={report.passed.count} one="{count} open lead has an event date that has passed" other="{count} open leads have an event date that has passed" />
       </LeadLine>
     </div>

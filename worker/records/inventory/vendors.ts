@@ -44,6 +44,7 @@ import { conflict } from "./inventory-common";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 import { syncChildren } from "../core/sync";
 import { notDeleted } from "../settings/deleted";
+import { recordNotesSql, recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 
 // Vendor and distributor directory. Every signed-in user reads it;
 // inventory.write edits it. Contacts and the account number are FT+ only: hidden
@@ -69,6 +70,8 @@ async function toVendors(db: DbLike, actor: Actor, rows: VendorRow[]) {
         )
         .orderBy(asc(vendorContacts.sortOrder))
     : [];
+  // Notes are the Company notes of each vendor's Notes card, as one text.
+  const notes = await recordNotesText(db, "vendor", rows.map((row) => row.id));
   return rows.map((row): Vendor =>
     serializeFields<Vendor>(actor, "vendor", {
       id: row.id,
@@ -90,7 +93,7 @@ async function toVendors(db: DbLike, actor: Actor, rows: VendorRow[]) {
       minimumOrderCents: row.minimumOrderCents,
       leadTimeDays: row.leadTimeDays,
       orderingInstructions: row.orderingInstructions,
-      notes: row.notes,
+      notes: notes.get(row.id) ?? "",
       handles: row.handles as VendorHandle[],
       marketingStatus: row.marketingStatus,
       archivedAt: row.archivedAt?.toISOString() ?? null,
@@ -126,7 +129,8 @@ export async function listVendors(
         // Marketing › Partners' Status filter.
         filter.marketingStatuses?.length ? inArray(vendors.marketingStatus, filter.marketingStatuses) : undefined,
         term
-          ? or(ilike(vendors.name, term), ilike(vendors.notes, term))
+          // The name, or the vendor's Company notes; personal notes are never searched.
+          ? or(ilike(vendors.name, term), sql`${recordNotesSql("vendor", vendors.id)} ilike ${term}`)
           : undefined,
         paging.where,
       ),
@@ -251,7 +255,6 @@ const vendorValues = (input: VendorInput, actor: Actor) => ({
   minimumOrderCents: input.minimumOrderCents,
   leadTimeDays: input.leadTimeDays,
   orderingInstructions: input.orderingInstructions,
-  notes: input.notes,
   marketingStatus: input.marketingStatus,
   // Omitted keeps the stored handles.
   ...(input.handles !== undefined && { handles: input.handles.map(({ platform, handle }) => ({ platform, handle: handle.trim() })) }),
@@ -268,6 +271,13 @@ export function requireVendorWrite(actor: Actor, ...types: VendorType[]) {
   if (can(actor, "vendors.write")) return;
   if (can(actor, "marketing.write") && types.every(isPartnerType)) return;
   throw forbidden();
+}
+
+// The vendor's Notes card: its Company notes are written by whoever may edit
+// the vendor.
+export async function mayWriteVendorNotes(db: DbLike, actor: Actor, id: string): Promise<boolean> {
+  const { type } = await findVendor(db, id);
+  return can(actor, "vendors.write") || (can(actor, "marketing.write") && isPartnerType(type));
 }
 
 // Contacts and the account number are FT+ to see and so to change; omitted keeps
@@ -323,6 +333,8 @@ async function insertVendor(tx: DbLike, actor: Actor, input: VendorInput) {
     .values({ ...vendorValues(input, actor), createdBy: actor.userId })
     .returning({ id: vendors.id });
   await syncContacts(tx, row.id, input);
+  // Notes a vendor is made with are its first Company note.
+  await writeFirstNoteText(tx, actor, "vendor", row.id, input.notes);
   await writeAudit(tx, actor, {
     entityType: "vendor",
     entityId: row.id,

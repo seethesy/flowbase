@@ -36,11 +36,11 @@ async function open(page: Page, status: EventStatus, guestCount: number, showWhe
 test("Financials set to Status is at or after Confirmed: hidden at Pending, shown at Confirmed without a reload, and at Finished", async ({ page }) => {
   await open(page, "pending", 120, [{ field: "status", op: "at_or_after", value: "preparation" }]);
   await expect(viewBlock(page, KEY, "financials")).toHaveCount(0);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event Status" });
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   // Its lead moves to Closed, which asks about the missing payment first.
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already Sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(viewBlock(page, KEY, "financials")).toBeVisible();
   // Still shown once the event is Finished.
@@ -74,10 +74,10 @@ test("the rule saves and reloads; an invalid field or operator is refused with i
   await startEditing(page);
   await select(page, namedBlock(page, KEY, "Financials"), "Financials");
   const visibility = await inspectorTab(page, "Visibility");
-  await visibility.getByRole("button", { name: "+ Add condition" }).click();
+  await visibility.getByRole("button", { name: "+ Add Condition" }).click();
   const condition = visibility.getByRole("group", { name: "Condition 1" });
-  await choose(condition.getByRole("combobox", { name: "Condition 1 operator" }), { label: "is at or after" });
-  await choose(condition.getByRole("combobox", { name: "Condition 1 value" }), { label: "Confirmed" });
+  await choose(condition.getByRole("combobox", { name: "Condition 1 Operator" }), { label: "is at or after" });
+  await choose(condition.getByRole("combobox", { name: "Condition 1 Value" }), { label: "Confirmed" });
   // In edit mode the card shows, tagged Conditional.
   await expect(namedBlock(page, KEY, "Financials").locator(".layout-conditional-tag")).toHaveText("Conditional");
   await expect(namedBlock(page, KEY, "Financials").locator(".layout-conditional-tag")).toHaveAttribute("title", "Shows only when Status is at or after Confirmed.");

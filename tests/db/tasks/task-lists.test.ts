@@ -441,7 +441,7 @@ describe("task delegation", () => {
       { title: "Confirm florist", assigneeIds: [people.casey], overseerId: people.lead, dueAt: at(0, "23:59") },
       lead,
     );
-    await newTask({ title: "Next week", assigneeIds: [people.casey], dueAt: at(7) }, lead);
+    await newTask({ title: "Next Week", assigneeIds: [people.casey], dueAt: at(7) }, lead);
     await newTask({ title: "Nobody on it", dueAt: at(0, "23:59") }, lead);
     await drain();
     const emitted = await emitDueSoonTaskEvents(db);

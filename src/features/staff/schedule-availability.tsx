@@ -41,7 +41,7 @@ export function ScheduleAvailability() {
   const week = useResource(["schedule", "week", from], () => scheduleApi.week(from), { keepPrevious: true });
   const [position, setPosition] = useState(ALL);
   const [adding, setAdding] = useState<{ userId: string; date: string } | null>(null);
-  const allRoles = useCopy("schedule-availability.position-filter.all", "All roles");
+  const allRoles = useCopy("schedule-availability.position-filter.all", "All Roles");
   if (week.error) return <ErrorText message={week.error} />;
   if (!week.data) return <LoadingSkeleton />;
   const data: ScheduleWeek = week.data;
@@ -50,17 +50,17 @@ export function ScheduleAvailability() {
   return (
     <div className="schedule-availability">
       <div className="sheet-toolbar">
-        <Button variant="outline" aria-label="Previous week" onClick={() => setFrom(addLocalDays(data.from, -7))}>‹</Button>
-        <Button variant="outline" onClick={() => setFrom(today())}><T id="schedule-availability.this-week">This week</T></Button>
-        <Button variant="outline" aria-label="Next week" onClick={() => setFrom(addLocalDays(data.from, 7))}>›</Button>
+        <Button variant="outline" aria-label="Previous Week" onClick={() => setFrom(addLocalDays(data.from, -7))}>‹</Button>
+        <Button variant="outline" onClick={() => setFrom(today())}><T id="schedule-availability.this-week">This Week</T></Button>
+        <Button variant="outline" aria-label="Next Week" onClick={() => setFrom(addLocalDays(data.from, 7))}>›</Button>
         <span className="grid-week" data-testid="availability-week">
           <T id="schedule-availability.week-of" values={{ date: formatBusinessWeekdayDate(data.from) }}>{"Week of {date}"}</T>
         </span>
-        <Dropdown searchable variant="filter" aria-label="Role filter" value={position} onValueChange={(value) => setPosition(value || ALL)}
+        <Dropdown searchable variant="filter" aria-label="Role Filter" value={position} onValueChange={(value) => setPosition(value || ALL)}
           options={[{ value: ALL, label: allRoles, text: allRoles }, ...positions.map((value) => ({ value, label: value, text: value }))]} />
         <span className="availability-legend">
           <span className="availability-swatch is-available" /><T id="schedule-availability.legend.available">Available</T>
-          <span className="availability-swatch is-part" /><T id="schedule-availability.legend.part">Part of the day</T>
+          <span className="availability-swatch is-part" /><T id="schedule-availability.legend.part">Part of the Day</T>
           <span className="availability-swatch is-off" /><T id="schedule-availability.legend.unavailable">Unavailable</T>
         </span>
       </div>
@@ -81,7 +81,7 @@ export function ScheduleAvailability() {
                   return (
                     <td key={day} data-day={day} data-state={state.state}>
                       <button type="button" className={`availability-cell is-${state.state}`}
-                        aria-label={`${person.name}, ${formatBusinessWeekdayDate(day)}: add unavailable`}
+                        aria-label={`${person.name}, ${formatBusinessWeekdayDate(day)}: Add Unavailable`}
                         onClick={() => setAdding({ userId: person.id, date: day })}>
                         <Cell state={state} />
                       </button>

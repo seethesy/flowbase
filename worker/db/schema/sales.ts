@@ -38,6 +38,8 @@ export const clients = pgTable(
     name: text("name").notNull(),
     kind: text("kind", { enum: clientKinds }).notNull(),
     assignedSalespersonId: uuid("assigned_salesperson_id"),
+    // Not read or written: the client's notes are rows of notes_docs. Holds
+    // the text they were made from.
     notes: text("notes").notNull().default(""),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     // Set when a salesperson created a client matching one they can't see.

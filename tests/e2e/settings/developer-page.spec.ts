@@ -10,18 +10,18 @@ import { builtin, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 // Software Engineer alone. What its tabs show is in app-analytics.spec.ts,
 // connections.spec.ts, system-health.spec.ts and usage-storage.spec.ts.
 const sidebar = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link");
-const tabRow = (page: Page) => page.getByRole("navigation", { name: "Developer pages" });
+const tabRow = (page: Page) => page.getByRole("navigation", { name: "Developer Pages" });
 const tab = (page: Page, name: string) => tabRow(page).getByRole("link", { name, exact: true });
 const sections = (page: Page) => page.getByRole("tablist", { name: "Sections" });
-const subTabs = ["Integrations", "System status", "Collector", "SMS outbox", "Usage"];
+const subTabs = ["Integrations", "System Status", "Collector", "SMS Outbox", "Usage"];
 // The former addresses, and where each opens.
 const oldAddresses = [
   ["/company-settings/connections", "/developer/connections", "DocuSign"],
-  ["/company-settings/connections?tab=status", "/developer/connections?tab=status", "System status"],
-  ["/settings?view=connections&tab=sms", "/developer/connections?tab=sms", "SMS outbox"],
-  ["/settings/collector", "/developer/connections?tab=collector", "Collector sites"],
-  ["/settings/usage", "/developer/connections?tab=usage", "Current usage"],
-  ["/settings/operations", "/developer/connections?tab=status", "Failed ingest receipts"],
+  ["/company-settings/connections?tab=status", "/developer/connections?tab=status", "System Status"],
+  ["/settings?view=connections&tab=sms", "/developer/connections?tab=sms", "SMS Outbox"],
+  ["/settings/collector", "/developer/connections?tab=collector", "Collector Sites"],
+  ["/settings/usage", "/developer/connections?tab=usage", "Current Usage"],
+  ["/settings/operations", "/developer/connections?tab=status", "Failed Ingest Receipts"],
   ["/company-settings/analytics", "/developer/analytics", "Workflows"],
   ["/settings?view=analytics", "/developer/analytics", "Workflows"],
 ] as const;
@@ -32,14 +32,14 @@ test.describe("for a Software Engineer", () => {
 
   test("Developer is the last heading, with App analytics and Connections, and Company settings has neither", async ({ page }) => {
     await page.goto("/#/company-settings/company");
-    await expect(page.getByRole("heading", { name: "Business settings", level: 1 })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Company settings pages" }).getByRole("link"))
+    await expect(page.getByRole("heading", { name: "Business Settings", level: 1 })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Company Settings Pages" }).getByRole("link"))
       .toHaveText(["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"]);
     await expect(sidebar(page).last()).toHaveText("Developer");
     await sidebar(page).last().click();
     await expect(page).toHaveURL(/#\/developer\/analytics$/);
-    await expect(page.getByRole("heading", { name: "App analytics", level: 1 })).toBeVisible();
-    await expect(tabRow(page).getByRole("link")).toHaveText(["App analytics", "Connections"]);
+    await expect(page.getByRole("heading", { name: "App Analytics", level: 1 })).toBeVisible();
+    await expect(tabRow(page).getByRole("link")).toHaveText(["App Analytics", "Connections"]);
     await expect(sidebar(page).last()).toHaveAttribute("aria-current", "page");
     await tab(page, "Connections").click();
     await expect(page).toHaveURL(/#\/developer\/connections$/);
@@ -47,7 +47,7 @@ test.describe("for a Software Engineer", () => {
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Developer\s*\/\s*Connections/);
     await page.goBack();
     await expect(page).toHaveURL(/#\/developer\/analytics$/);
-    await expect(tab(page, "App analytics")).toHaveAttribute("aria-current", "page");
+    await expect(tab(page, "App Analytics")).toHaveAttribute("aria-current", "page");
   });
 
   test("Connections has its five sub-tabs, each with its own cards, and a reload stays on System status", async ({ page }) => {
@@ -56,20 +56,20 @@ test.describe("for a Software Engineer", () => {
     const cards = page.locator("#sub-panel section.panel h2");
     await expect(cards).toHaveCount(7);
     for (const [name, address, shown] of [
-      ["System status", "status", ["System status", "Failed ingest receipts"]],
-      ["Collector", "collector", ["Collector sites"]],
-      ["SMS outbox", "sms", ["SMS outbox"]],
-      ["Usage", "usage", ["Current usage", "Free-tier limits"]],
+      ["System Status", "status", ["System Status", "Failed Ingest Receipts"]],
+      ["Collector", "collector", ["Collector Sites"]],
+      ["SMS Outbox", "sms", ["SMS Outbox"]],
+      ["Usage", "usage", ["Current Usage", "Free-Tier Limits"]],
     ] as const) {
       await sections(page).getByRole("tab", { name }).click();
       await expect(page).toHaveURL(at(`/developer/connections?tab=${address}`));
       await expect(cards).toHaveText([...shown]);
     }
-    await sections(page).getByRole("tab", { name: "System status" }).click();
+    await sections(page).getByRole("tab", { name: "System Status" }).click();
     await page.reload();
     await expect(page).toHaveURL(at("/developer/connections?tab=status"));
-    await expect(sections(page).getByRole("tab", { name: "System status" })).toHaveAttribute("aria-selected", "true");
-    await expect(cards).toHaveText(["System status", "Failed ingest receipts"]);
+    await expect(sections(page).getByRole("tab", { name: "System Status" })).toHaveAttribute("aria-selected", "true");
+    await expect(cards).toHaveText(["System Status", "Failed Ingest Receipts"]);
   });
 
   test("every old address opens the same page under Developer", async ({ page }) => {
@@ -111,16 +111,16 @@ test.describe("for a Software Engineer", () => {
       await expectNoCrowding(page.locator(".fixed-page-header"));
       if (path !== "analytics") await expectNoCrowding(sections(page));
       // Nobody else can be given Developer's tabs, so they have no "Who sees this".
-      await expect(page.getByRole("button", { name: /^Who sees Developer/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Who Sees Developer/ })).toHaveCount(0);
       await cancelEditing(page);
     }
   });
 
   test("Navigation doesn't offer Developer to other roles", async ({ page }) => {
     await page.goto("/#/company-settings/staff?tab=navigation");
-    const grid = page.getByRole("table", { name: "Navigation by role" });
-    await expect(grid.getByRole("rowheader", { name: "Company settings", exact: true })).toBeVisible();
-    for (const name of ["Developer", "Connections", "App analytics"])
+    const grid = page.getByRole("table", { name: "Navigation By Role" });
+    await expect(grid.getByRole("rowheader", { name: "Company Settings", exact: true })).toBeVisible();
+    for (const name of ["Developer", "Connections", "App Analytics"])
       await expect(grid.getByRole("rowheader", { name, exact: true })).toHaveCount(0);
   });
 });
@@ -133,8 +133,8 @@ databaseTest("an Admin and a Sales Manager see no Developer, and its addresses a
       await page.goto("/#/company-settings/templates");
       const authorization = (await signedIn).headers().authorization;
       await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-      await expect(sidebar(page).last()).toHaveText("Company settings");
-      for (const name of ["Developer", "Connections", "App analytics"])
+      await expect(sidebar(page).last()).toHaveText("Company Settings");
+      for (const name of ["Developer", "Connections", "App Analytics"])
         await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
       for (const [from, to] of [["/developer", "/developer"], ...oldAddresses]) {
         await page.goto(`/#${from}`);

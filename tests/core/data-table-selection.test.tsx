@@ -48,7 +48,7 @@ function Harness({
   );
 }
 const row = (name: string) => screen.getByRole("cell", { name }).closest("tr")!;
-const bar = () => screen.getByRole("toolbar", { name: "Selected rows" });
+const bar = () => screen.getByRole("toolbar", { name: "Selected Rows" });
 const names = () => screen.getAllByRole("row").filter((tr) => tr.getAttribute("aria-selected") === "true").map((tr) => tr.textContent);
 
 it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the row instead", async () => {
@@ -78,7 +78,7 @@ it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the 
 
   await user.click(screen.getByRole("button", { name: "Clear Selection" }));
   expect(names()).toEqual([]);
-  expect(screen.queryByRole("toolbar", { name: "Selected rows" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("toolbar", { name: "Selected Rows" })).not.toBeInTheDocument();
   // The button that had the focus is gone: the keyboard goes on from the table.
   expect(row("Alpha").closest(".table-card")).toHaveFocus();
 });

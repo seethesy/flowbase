@@ -80,11 +80,11 @@ test("a Staff user editing their own page changes only their phone, secondary em
   await mockBrowserAuth(page, { userId: staffUser.id });
   await page.goto(`/#/staff/${staffUser.id}`);
   await editCard(page, contact);
-  for (const label of ["Name", "Address", "Drives", "Has a car", "Role"])
+  for (const label of ["Name", "Address", "Drives", "Has a Car", "Role"])
     await expect(block(page, contact).getByLabel(label, { exact: true })).toHaveCount(0);
   await expect(cardPencil(page, work)).toHaveCount(0);
   await page.getByLabel("Phone", { exact: true }).fill("202-555-0177");
-  await page.getByRole("checkbox", { name: /Text me work updates/ }).check();
+  await page.getByRole("checkbox", { name: /Text Me Work Updates/ }).check();
   const body = await savedFields(page, contact, staffUser.id);
   expect(Object.keys(body).sort()).toEqual(["mobile", "secondaryEmail", "smsConsent"]);
   expect(body).toMatchObject({ mobile: "202-555-0177", smsConsent: true });

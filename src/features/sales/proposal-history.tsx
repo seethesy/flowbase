@@ -38,7 +38,7 @@ function ProposalHistory({ id }: { id: string }) {
           {p.versions.map((version) => <VersionRow key={version.id} version={version} />)}
         </ul>
       ) : <p className="muted"><T id="proposal-history.no-versions">No versions yet.</T></p>}
-      <h3><T id="proposal-history.change-log">Change log</T></h3>
+      <h3><T id="proposal-history.change-log">Change Log</T></h3>
       <ChangeLog entries={changeLogEntries(p)} />
     </div>
   );

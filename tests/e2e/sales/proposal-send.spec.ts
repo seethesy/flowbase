@@ -10,7 +10,7 @@ import { clientEmails, leads, proposals, proposalVersions } from "../../../worke
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";
 
-// Send proposal: the proposal page's main button emails the current version to
+// Send Proposal: the proposal page's main button emails the current version to
 // the client. As the seeded Admin. The test Worker sends in test mode, so
 // nothing leaves it, and it has no file storage: the signed storage links are
 // answered here.
@@ -21,8 +21,8 @@ const leadId = fallGala().id;
 const cors = { "Access-Control-Allow-Origin": "*" };
 const header = (page: Page) => page.locator('[data-page-header="proposals.detail"]');
 const more = (page: Page) => header(page).getByRole("combobox", { name: "More", exact: true });
-const sendProposal = (page: Page) => header(page).getByRole("button", { name: "Send proposal", exact: true });
-const dialog = (page: Page) => page.getByRole("dialog", { name: "Send proposal" });
+const sendProposal = (page: Page) => header(page).getByRole("button", { name: "Send Proposal", exact: true });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Send Proposal" });
 const shortDate = /[A-Z][a-z]{2} \d{1,2}/;
 
 // The gala as a lead at P Creation whose client can be emailed, with its
@@ -67,17 +67,17 @@ const sent = () => browserDb(async (db) => {
   return { lead, proposal, emails: await db.select().from(clientEmails).where(eq(clientEmails.leadId, leadId)) };
 });
 
-test("with no saved version, Send proposal is greyed out and says what is missing", async ({ page }) => {
+test("with no saved version, Send Proposal is greyed out and says what is missing", async ({ page }) => {
   await seed(page, "none");
   await open(page);
   await expect(sendProposal(page)).toBeDisabled();
   await expect(sendProposal(page)).toHaveAttribute("title", "Add a version before it can be sent");
   const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(actions).toEqual(["proposal-page.send", "record-header.more"]);
-  expect(await optionTexts(more(page))).not.toContain("Send again…");
+  expect(await optionTexts(more(page))).not.toContain("Send Again…");
 });
 
-test("Send proposal emails the current version once: the dialog, a refused address, then Sent with the toast and Send again… under More", async ({ page }) => {
+test("Send Proposal emails the current version once: the dialog, a refused address, then Sent with the toast and Send Again… under More", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const { uploads } = await seed(page, "pdf");
   await open(page);
@@ -113,7 +113,7 @@ test("Send proposal emails the current version once: the dialog, a refused addre
   // The page shows it as sent, and sending it again is under More.
   await expect(header(page).getByTestId("proposal-sent")).toHaveText(new RegExp(`^Sent ${shortDate.source}$`));
   await expect(sendProposal(page)).toHaveCount(0);
-  await expect.poll(() => optionTexts(more(page))).toContain("Send again…");
+  await expect.poll(() => optionTexts(more(page))).toContain("Send Again…");
   const after = await sent();
   expect(after.lead.status).toBe("p_sent");
   expect(after.proposal.sentMethod).toBe("app_email");
@@ -123,8 +123,8 @@ test("Send proposal emails the current version once: the dialog, a refused addre
   // The stored PDF is the attachment: the browser uploaded none.
   expect(uploads).toHaveLength(0);
 
-  // Send again… opens the same dialog and says the version already went out.
-  await choose(more(page), { label: "Send again…" });
+  // Send Again… opens the same dialog and says the version already went out.
+  await choose(more(page), { label: "Send Again…" });
   await expect(dialog(page)).toContainText(/This version was already sent on [A-Z][a-z]{2} \d{1,2}\./);
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
   await expect(dialog(page)).toHaveCount(0);
@@ -148,9 +148,9 @@ test("a version with a Word file only is sent as the PDF the browser makes and u
 });
 
 // The dialog is modal, so the page editor can't be open behind it: the header
-// with Send proposal is checked with the editor open, the dialog at the same
+// with Send Proposal is checked with the editor open, the dialog at the same
 // size without it.
-test("Send proposal at 1280×800: the header with the page editor open, and the dialog", async ({ page }) => {
+test("Send Proposal at 1280×800: the header with the page editor open, and the dialog", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed(page, "pdf");
   await open(page);

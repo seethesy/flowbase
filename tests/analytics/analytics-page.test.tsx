@@ -46,7 +46,7 @@ function open(path: string, role: Role = "admin") {
 }
 const address = () => screen.getByTestId("address").textContent;
 const entry = () => within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Analytics" });
-const tabs = () => within(screen.getByRole("navigation", { name: "Analytics pages" })).getAllByRole("link");
+const tabs = () => within(screen.getByRole("navigation", { name: "Analytics Pages" })).getAllByRole("link");
 const tabNames = () => tabs().map((tab) => tab.textContent);
 const period = () => screen.getByRole("combobox", { name: "Period" });
 const eventType = () => screen.getByRole("combobox", { name: "Event Type" });
@@ -162,7 +162,7 @@ describe("the period and event type", () => {
   it("takes two dates once they make a period, and says why they don't", async () => {
     open("/analytics/overview");
     // The reports under the filters have no data here, and say so on their own.
-    const filters = within(screen.getByRole("group", { name: "Filters for every report" }));
+    const filters = within(screen.getByRole("group", { name: "Filters for Every Report" }));
     await choose(period(), "Custom Range");
     expect(address()).toBe("/analytics/overview?from=2026-04-01&to=2026-04-30");
     const [first, last] = [screen.getByLabelText("From"), screen.getByLabelText("To")];

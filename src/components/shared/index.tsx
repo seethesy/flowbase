@@ -87,7 +87,7 @@ import { CardTitleContext } from "../../app/live-edit/card-title-context";
 import { TableCardHead, TableSearchContext, TableTitled } from "../../app/live-edit/table-title";
 import { foldText, TABLE_SEARCH_DELAY_MS, TABLE_SEARCH_MIN_ROWS, textMatches, valueText } from "./table-search";
 export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
-import { layoutTables, tableConfigOf } from "../../../shared/layout";
+import { cardCanFold, layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
 import { LayoutFilterBar, setPickedFor, useFiltersOff, useTableFilterValues } from "../table-filters";
 import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
@@ -96,7 +96,7 @@ import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
 export { usePhone, PHONE_QUERY } from "./use-phone";
 import type { SourceKey } from "../../../shared/fields/types";
-import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, SectionFoldContext, useCardFold } from "./card-fold";
+import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { CellBody, InfoTip, TableScroll } from "./table-scroll";
@@ -245,9 +245,9 @@ export function EditableCell<Row>({
     };
     return <span className="table-edit-datetime"
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) void commit(); }}>
-      <input className="table-edit-input" autoFocus type="date" value={datePart} aria-label={label ? `${label} date` : "Date"}
+      <input className="table-edit-input" autoFocus type="date" value={datePart} aria-label={label ? `${label} Date` : "Date"}
         onChange={(event) => setDraft(join(event.target.value, timePart))} onKeyDown={keys} />
-      <TimeInput className="table-edit-input" value={timePart} aria-label={label ? `${label} time` : "Time"}
+      <TimeInput className="table-edit-input" value={timePart} aria-label={label ? `${label} Time` : "Time"}
         onChange={(event) => setDraft(join(datePart, event.target.value))} onKeyDown={keys} />
     </span>;
   }
@@ -370,7 +370,7 @@ export function SearchInput({
         data-autofocus={autoFocus || undefined}
       />
       {value && (
-        <button aria-label="Clear search" onClick={() => onChange("")}>
+        <button aria-label="Clear Search" onClick={() => onChange("")}>
           <X size={14} />
         </button>
       )}
@@ -378,7 +378,7 @@ export function SearchInput({
   );
 }
 // Its name in live edit's Parts list and toolbar (layout-row.tsx).
-SearchInput.partName = "Search box";
+SearchInput.partName = "Search Box";
 // Every filter in it is a <FilterItem>, which the Admin can hide, move and
 // delete in live edit; one off the bar goes back to its default in `state`.
 // `table`: the layout key of the table it filters, so the Admin can also add
@@ -1088,7 +1088,7 @@ function DataTableView<Row>({
       {!placeholder && !total && (searching || filtered
         ? <EmptyState icon={Search}
           title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
-          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear filters</T>, onClick: onClearFilters }} />
+          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear Filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
       {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
@@ -1231,7 +1231,7 @@ export function DetailDrawer({
               {description && <Dialog.Description>{description}</Dialog.Description>}
             </div>
             {sheet !== "bottom" && (
-              <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
+              <Button variant="ghost" size="icon" aria-label="Close Dialog" onClick={requestClose}>
                 <X size={20} />
               </Button>
             )}
@@ -1570,7 +1570,7 @@ export function Section({
   const actions = headingAction ? <LayoutRow rowKey={`${headerKey}.actions`}>{headingAction}</LayoutRow> : null;
   return (
     <section className={folded && !keepSpace ? "panel panel--folded" : "panel"} data-editing={editing || undefined}>
-      <LayoutHeader headerKey={headerKey} name={`${label} header`}>
+      <LayoutHeader headerKey={headerKey} name={`${label} Header`}>
         <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
       {/* a built-in card's parts are layout items.
@@ -1591,10 +1591,12 @@ type CardFolding = { collapsible: boolean; folded: boolean; keepSpace: boolean; 
 
 // A card's folding: the arrow, its remembered state, Expand all /
 // Collapse all and the page grid's folded rows.
-// Every organizer on a page grid folds; the outermost card in a
-// block (it gets the block's fold reporter) always has the arrow, and the
-// Admin's setting on the block only says how it starts, until the
-// person folds or unfolds it. Off the grid the screen decides, as before.
+// On a page grid the outermost card in a block (it gets the block's fold
+// reporter) has the arrow when the Admin's setting on the block allows it,
+// or, with no setting, when the page's cards fold (`cardCanFold`: every page
+// but a single-row one). The setting also says how it starts, until the
+// person folds or unfolds it. A card drawn on another page (a dashboard's)
+// folds as that page's cards do. Off the grid the screen decides.
 // `own`: the block's own fold (OrganizerFold), which folds only while no card
 // inside has claimed the block.
 export function useCardFolding({
@@ -1614,11 +1616,13 @@ export function useCardFolding({
   const config = useContext(BlockFoldConfigContext);
   const reportFold = useContext(BlockFoldContext);
   const inBlock = reportFold !== null;
-  const collapsible = own ?? (inBlock || (config ? config.allowed : (collapsibleProp ?? group !== null)));
-  const defaultOpen = config ? config.start === "open" : (defaultOpenProp ?? group?.defaultOpen ?? true);
   const { actor } = usePermissions();
   const pageLayout = usePageLayoutContext();
   const pageKey = pageLayout?.pageKey ?? "page";
+  const onHostPage = useContext(HostPageFoldsContext);
+  const onGrid = cardCanFold(onHostPage ? undefined : pageLayout?.pageKey, config);
+  const collapsible = own !== undefined ? own && onGrid : inBlock ? onGrid : config ? config.allowed : (collapsibleProp ?? group !== null);
+  const defaultOpen = config ? config.start === "open" : (defaultOpenProp ?? group?.defaultOpen ?? true);
   // Live edit keeps the authored sizes whatever is folded: rows
   // grow to their content, so a folded card there keeps its body's
   // space, unseen, instead of collapsing.

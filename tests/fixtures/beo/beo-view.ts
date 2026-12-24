@@ -14,7 +14,7 @@ const content = {
   event: {
     title: "Sample Harbor Reunion", client: "Testwood Family", venue: "Sample Hall", address: "12 Example Lane",
     pointOfContact: { name: "Pat Example", role: "Host", phone: "5550100", email: "pat@example.test" },
-    venueContacts: [{ name: "Vic Example", role: "Venue manager", phone: "5550101", email: "vic@example.test" }],
+    venueContacts: [{ name: "Vic Example", role: "Venue Manager", phone: "5550101", email: "vic@example.test" }],
     clientContacts: [{ name: "Cam Example", role: "Planner", phone: "5550102", email: "cam@example.test" }],
     contactHidden: false,
   },

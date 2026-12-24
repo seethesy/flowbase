@@ -42,7 +42,7 @@ test("Kitchen › Ingredients' Columns list shows fully in the inspector, scroll
 
   // Choosing, reordering and saving still apply.
   await picker.getByRole("checkbox", { name: "Show Unit", exact: true }).click();
-  await picker.getByRole("button", { name: "Move Unit left" }).click();
+  await picker.getByRole("button", { name: "Move Unit Left" }).click();
   await save(page);
   await expect(page.getByRole("columnheader", { name: "Unit", exact: true })).toBeVisible();
 });

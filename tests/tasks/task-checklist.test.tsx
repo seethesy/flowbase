@@ -130,11 +130,11 @@ it("ticks a task into the Done fold, which starts closed, and unticks it back", 
   expect(screen.getByText("1 of 2 Done")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Pack linens" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Done · 1" }));
-  expect(screen.getByRole("list", { name: "Done tasks" })).toContainElement(row("Pack linens"));
+  expect(screen.getByRole("list", { name: "Done Tasks" })).toContainElement(row("Pack linens"));
   fireEvent.click(screen.getByRole("checkbox", { name: "Done: Pack linens" }));
   await waitFor(() => expect(server[0].status).toBe("todo"));
   again();
-  expect(screen.getByRole("list", { name: "Open tasks" })).toContainElement(row("Pack linens"));
+  expect(screen.getByRole("list", { name: "Open Tasks" })).toContainElement(row("Pack linens"));
 });
 
 it("opens the task over the page, with what it has and nothing for what it hasn't, and gives focus back", async () => {
@@ -159,16 +159,16 @@ it("opens the task over the page, with what it has and nothing for what it hasn'
 
 it("changes the date, the time and the people from the chips", async () => {
   show([task(1, "Pack linens", { dueAt: "2099-11-06T15:00:00.000Z", assignees: [ana] })]);
-  fireEvent.click(screen.getByRole("button", { name: "Due at 10:00 AM, Pack linens" }));
-  const editor = await screen.findByRole("dialog", { name: "Due date and time, Pack linens" });
-  await waitFor(() => expect(within(editor).getByLabelText("Due time hour")).toHaveFocus());
-  fireEvent.change(within(editor).getByLabelText("Due date"), { target: { value: "2099-11-08" } });
-  fireEvent.click(within(editor).getByRole("button", { name: "Clear Due time" }));
+  fireEvent.click(screen.getByRole("button", { name: "Due At 10:00 AM, Pack linens" }));
+  const editor = await screen.findByRole("dialog", { name: "Due Date and Time, Pack linens" });
+  await waitFor(() => expect(within(editor).getByLabelText("Due Time Hour")).toHaveFocus());
+  fireEvent.change(within(editor).getByLabelText("Due Date"), { target: { value: "2099-11-08" } });
+  fireEvent.click(within(editor).getByRole("button", { name: "Clear Due Time" }));
   fireEvent.click(within(editor).getByRole("button", { name: "Set" }));
   await waitFor(() => expect(sent.at(-1)?.body).toEqual({ dueAt: "2099-11-09T04:59:59.999Z", dueHasTime: false }));
   again();
   expect(screen.getByRole("button", { name: "Due Nov 8, 2099, Pack linens" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Due at/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Due At/ })).toBeNull();
 
   const people = screen.getByRole("combobox", { name: "Assignee, Pack linens" });
   fireEvent.click(people);
@@ -184,8 +184,8 @@ it("changes the date, the time and the people from the chips", async () => {
 it("asks for a date when only a time is set, and clears both", async () => {
   show([task(1, "Pack linens", { dueAt: "2099-11-06T15:00:00.000Z" })]);
   fireEvent.click(screen.getByRole("button", { name: /^Due Nov 6/ }));
-  const editor = await screen.findByRole("dialog", { name: "Due date and time, Pack linens" });
-  fireEvent.change(within(editor).getByLabelText("Due date"), { target: { value: "" } });
+  const editor = await screen.findByRole("dialog", { name: "Due Date and Time, Pack linens" });
+  fireEvent.change(within(editor).getByLabelText("Due Date"), { target: { value: "" } });
   fireEvent.click(within(editor).getByRole("button", { name: "Set" }));
   expect(within(editor).getByRole("alert")).toHaveTextContent("Pick a date for this time.");
   fireEvent.click(within(editor).getByRole("button", { name: "Clear" }));
@@ -216,17 +216,17 @@ it("deletes a row with Undo, and never offers Pick Up or Drop", async () => {
 
 it("adds a task to the event with its due and people on Enter, and is ready for the next", async () => {
   show([]);
-  const add = screen.getByRole("group", { name: "Add a task" });
-  const name = within(add).getByRole("textbox", { name: "New task name" });
+  const add = screen.getByRole("group", { name: "Add a Task" });
+  const name = within(add).getByRole("textbox", { name: "New Task Name" });
   expect(name).toHaveAttribute("placeholder", "Add a task and press Enter");
   fireEvent.keyDown(name, { key: "Enter" });
   expect(sent).toEqual([]);
   fireEvent.click(within(add).getByRole("button", { name: "Time, new task" }));
-  const editor = await screen.findByRole("dialog", { name: "Due date and time, new task" });
-  fireEvent.change(within(editor).getByLabelText("Due date"), { target: { value: "2099-11-08" } });
-  fireEvent.change(within(editor).getByLabelText("Due time hour"), { target: { value: "2:30 PM" } });
+  const editor = await screen.findByRole("dialog", { name: "Due Date and Time, new task" });
+  fireEvent.change(within(editor).getByLabelText("Due Date"), { target: { value: "2099-11-08" } });
+  fireEvent.change(within(editor).getByLabelText("Due Time Hour"), { target: { value: "2:30 PM" } });
   fireEvent.click(within(editor).getByRole("button", { name: "Set" }));
-  const people = within(add).getByRole("combobox", { name: "Assignee, new task" });
+  const people = within(add).getByRole("combobox", { name: "Assignee, New Task" });
   fireEvent.click(people);
   fireEvent.click(screen.getByRole("option", { name: "Ana Prado" }));
   fireEvent.click(people);
@@ -244,7 +244,7 @@ it("adds a task to the event with its due and people on Enter, and is ready for 
 it("keeps the name and says why when a task can't be added", async () => {
   show([]);
   vi.mocked(fetch).mockResolvedValue(Response.json({ error: { code: "INVALID_REQUEST", message: "Assign tasks to active staff only.", requestId: eventId } }, { status: 400 }));
-  const name = screen.getByRole("textbox", { name: "New task name" });
+  const name = screen.getByRole("textbox", { name: "New Task Name" });
   fireEvent.change(name, { target: { value: "Steam cloths" } });
   fireEvent.keyDown(name, { key: "Enter" });
   await screen.findByText(/^Assign tasks to active staff only\./);

@@ -15,7 +15,7 @@ const staff = personOf("staff");
 const DAY = 24 * 60 * 60_000;
 // The section: the page draws its blocks without ids until it has a saved layout.
 const card = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Completed Tasks", exact: true }) });
-const listed = (page: Page) => card(page).getByRole("list", { name: "Completed tasks", exact: true }).getByRole("listitem");
+const listed = (page: Page) => card(page).getByRole("list", { name: "Completed Tasks", exact: true }).getByRole("listitem");
 
 async function finish(userId: string, tasks: { title: string; ago: number; eventId?: string }[]) {
   await browserDb(async (db) => {
@@ -37,7 +37,7 @@ test("an Admin sees a person's completed tasks, this week's newest first, and op
   await finish(admin.id, [{ title: "Someone else's task", ago: 0 }]);
   await page.goto(`/#/staff/${staff.id}`);
   await expect(card(page).getByRole("radio", { name: "This Month" })).toBeChecked();
-  await expect(card(page).getByRole("list", { name: "Completed tasks counted" }).locator("strong")).toHaveText(["2", "2", "3"]);
+  await expect(card(page).getByRole("list", { name: "Completed Tasks Counted" }).locator("strong")).toHaveText(["2", "2", "3"]);
   await card(page).getByRole("radio", { name: "This Week" }).click();
   await expect(listed(page)).toHaveCount(2);
   await expect(listed(page).nth(0)).toContainText("Count chafers");

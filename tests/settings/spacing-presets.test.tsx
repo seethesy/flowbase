@@ -37,9 +37,9 @@ describe("spacing quick actions", () => {
     render(<Harness />);
     expect(screen.getByRole("button", { name: "Fit" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Custom" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Link sides" }));
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Padding left px" }), { target: { value: "30" } });
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Margin top px" }), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Link Sides" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Padding Left px" }), { target: { value: "30" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Margin Top px" }), { target: { value: "2" } });
     const saved = styleSchema.parse(seen.at(-1));
     expect(saved.paddingPx).toEqual({ top: 20, right: 20, bottom: 20, left: 30 });
     expect(saved.margin).toEqual({ top: 2, right: 0, bottom: 0, left: 0 });

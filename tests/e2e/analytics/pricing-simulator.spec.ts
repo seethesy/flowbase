@@ -13,7 +13,7 @@ import * as s from "../../../worker/db/schema";
 const gala = { ...fallGala(), guestCount: 100 };
 const proposalId = "f1160000-0000-4000-8000-000000000001";
 const versionId = "a1160000-0000-4000-8000-000000000001";
-const inputs = ["Price per Guest", "Guests", "Variable Cost per Guest", "Fixed Cost"] as const;
+const inputs = ["Price Per Guest", "Guests", "Variable Cost Per Guest", "Fixed Cost"] as const;
 type Input = (typeof inputs)[number];
 
 const card = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Pricing Simulator", exact: true }) });
@@ -82,9 +82,9 @@ test("tried on a proposal, it shows both answers, resets to the quote, and chang
 
   await box(page, "Guests").fill("120");
   await expect(cells(page, "profit")).toHaveText(["$2,500", "$3,100 +$600 (+24%)"]);
-  await box(page, "Variable Cost per Guest").fill("22");
+  await box(page, "Variable Cost Per Guest").fill("22");
   await expect(cells(page, "profit")).toHaveText(["$2,500", "$2,860 +$360 (+14.4%)"]);
-  await box(page, "Price per Guest").fill("61.50");
+  await box(page, "Price Per Guest").fill("61.50");
   await box(page, "Fixed Cost").fill("750");
   await expect(cells(page, "fixedCost")).toHaveText(["$500", "$750 +$250 (+50%)"]);
 
@@ -95,7 +95,7 @@ test("tried on a proposal, it shows both answers, resets to the quote, and chang
     expect(now, result).toBe(original);
   }
   // Leaving the page would send anything it had kept back.
-  await page.getByRole("navigation", { name: "Analytics pages" }).getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("navigation", { name: "Analytics Pages" }).getByRole("link", { name: "Overview", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
 
   expect(sent.map(({ path }) => path)).toContain("/api/analytics/pricing-simulator/baseline");
@@ -110,7 +110,7 @@ test("every slider moves from the keyboard, and the box after it takes a typed n
   await open(page);
   await startFromProposal(page);
   for (const [input, stepped, typed, spoken] of [
-    ["Price per Guest", "51", "62.50", "$62.50"], ["Guests", "101", "140", "140"], ["Variable Cost per Guest", "20.25", "18.10", "$18.10"], ["Fixed Cost", "525", "640", "$640.00"],
+    ["Price Per Guest", "51", "62.50", "$62.50"], ["Guests", "101", "140", "140"], ["Variable Cost Per Guest", "20.25", "18.10", "$18.10"], ["Fixed Cost", "525", "640", "$640.00"],
   ] as const) {
     await slider(page, input).focus();
     await page.keyboard.press("ArrowRight");

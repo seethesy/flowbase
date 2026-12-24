@@ -12,13 +12,13 @@ import { DeleteProposalDialog } from "./delete-proposal";
 import { ProposalHistoryDialog } from "./proposal-history";
 
 // The proposal page's More menu: Upload new version, greyed out with the reason
-// while the lead is Lost, Send again… once the current version was sent, Send
+// while the lead is Lost, Send Again… once the current version was sent, Send
 // for signature, greyed out with the reason while it can't go, History, and
 // Delete. One the viewer may never use is left out.
 type ProposalMoreContext = {
   run: (change: () => Promise<ProposalDetail>) => Promise<boolean>;
   onDeleted: () => void;
-  // Opens the Send proposal dialog for a deliberate second email.
+  // Opens the Send Proposal dialog for a deliberate second email.
   onSendAgain?: () => void;
 };
 
@@ -58,10 +58,10 @@ export function useProposalMore() {
     const upload = () => fileInput.current?.click();
     const items: MoreItem[] = [];
     if (can("proposals.write"))
-      items.push({ id: "upload", text: "Upload new version", disabled: !takesNewVersions(p.leadStatus), hint: lostLeadRefusal,
-        label: <T id="proposal-page.toolbar.upload-new-version">Upload new version</T>, onSelect: upload });
+      items.push({ id: "upload", text: "Upload New Version", disabled: !takesNewVersions(p.leadStatus), hint: lostLeadRefusal,
+        label: <T id="proposal-page.toolbar.upload-new-version">Upload New Version</T>, onSelect: upload });
     if (onSendAgain && can("proposals.write") && p.sentAt && p.currentVersion)
-      items.push({ id: "send-again", text: "Send again…", label: <T id="proposal-send.again">Send again…</T>, onSelect: onSendAgain });
+      items.push({ id: "send-again", text: "Send Again…", label: <T id="proposal-send.again">Send Again…</T>, onSelect: onSendAgain });
     const signing = p.signing;
     const send = async () => {
       if (!signing || !(await askToSend(p, signing.signer))) return;
@@ -71,13 +71,13 @@ export function useProposalMore() {
       setSending(false);
     };
     if (signing)
-      items.push({ id: "send-for-signature", text: "Send for signature", disabled: sending || signing.refusal !== null, hint: signing.refusal ?? undefined,
-        label: <T id="proposal-page.toolbar.send-for-signature">Send for signature</T>, onSelect: () => void send() });
+      items.push({ id: "send-for-signature", text: "Send for Signature", disabled: sending || signing.refusal !== null, hint: signing.refusal ?? undefined,
+        label: <T id="proposal-page.toolbar.send-for-signature">Send for Signature</T>, onSelect: () => void send() });
     items.push({ id: "history", text: "History", label: <T id="proposal-history.open">History</T>, onSelect: () => setHistoryOpen(true) });
     if (p.canDelete)
       items.push({ id: "delete", text: "Delete", kind: "destructive", label: <T id="proposals.delete.button">Delete</T>, onSelect: () => setDeleting(true) });
     const extra = <>
-      <input ref={fileInput} type="file" multiple hidden aria-label="Upload version (.docx or PDF)"
+      <input ref={fileInput} type="file" multiple hidden aria-label="Upload Version (.docx or PDF)"
         accept=".docx,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf"
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];

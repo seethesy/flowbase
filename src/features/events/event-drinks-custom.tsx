@@ -44,13 +44,13 @@ export function CustomDrinkPackageForm({ barItems, menuItems, onAdd, startOpen =
   if (!draft)
     return (
       <Button variant="outline" onClick={() => setDraft(blank)}>
-        <Plus size={14} /> <T id="event-drinks.custom.add">Add a custom package</T>
+        <Plus size={14} /> <T id="event-drinks.custom.add">Add a Custom Package</T>
       </Button>
     );
   const label = (line: CustomDrinkLine) =>
     line.kind === "custom" ? line.name
-      : line.kind === "bar" ? barItems.find((item) => item.id === line.itemId)?.name ?? "Bar item"
-        : menuItems.find((item) => item.id === line.recipeId)?.name ?? "Menu item";
+      : line.kind === "bar" ? barItems.find((item) => item.id === line.itemId)?.name ?? "Bar Item"
+        : menuItems.find((item) => item.id === line.recipeId)?.name ?? "Menu Item";
   const has = (value: string) => draft.lines.some((line) =>
     (line.kind === "bar" && `bar:${line.itemId}` === value) || (line.kind === "menu" && `menu:${line.recipeId}` === value));
   const add = (line: CustomDrinkLine) => setDraft((d) => (d ? { ...d, lines: [...d.lines, line] } : d));
@@ -76,32 +76,32 @@ export function CustomDrinkPackageForm({ barItems, menuItems, onAdd, startOpen =
     }
   };
   return (
-    <form className="drinks-custom-form" aria-label="Custom package" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+    <form className="drinks-custom-form" aria-label="Custom Package" noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <ErrorText message={error} />
       <FormField label={<T id="event-drinks.custom.name">Name</T>}>
-        <input aria-label="Custom package name" maxLength={120} placeholder={namePlaceholder} data-copy-id="event-drinks.custom.name.placeholder"
+        <input aria-label="Custom Package Name" maxLength={120} placeholder={namePlaceholder} data-copy-id="event-drinks.custom.name.placeholder"
           value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
       </FormField>
       <FormField label={<T id="event-drinks.custom.type">Type</T>}>
-        <Dropdown aria-label="Custom package type" value={draft.type}
+        <Dropdown aria-label="Custom Package Type" value={draft.type}
           onValueChange={(type) => setDraft({ ...draft, type: type as DrinkType, mode: customPricingModes[type as DrinkType].includes(draft.mode) ? draft.mode : "single" })}>
           {drinkTypes.map((type) => <option key={type} value={type}>{drinkTypeLabels[type]}</option>)}
         </Dropdown>
       </FormField>
       <FormField label={<T id="event-drinks.custom.pricing">Pricing</T>}>
-        <Dropdown aria-label="Custom package pricing" value={draft.mode} onValueChange={(mode) => setDraft({ ...draft, mode: mode as DrinkPricingMode })}>
+        <Dropdown aria-label="Custom Package Pricing" value={draft.mode} onValueChange={(mode) => setDraft({ ...draft, mode: mode as DrinkPricingMode })}>
           {customPricingModes[draft.type].map((mode) => <option key={mode} value={mode}>{drinkPricingLabels[mode]}</option>)}
         </Dropdown>
       </FormField>
-      <FormField label={draft.mode === "single" ? <T id="event-drinks.custom.price-single">Package price</T> : <T id="event-drinks.custom.price-serving">Price per serving</T>}>
-        <input aria-label="Custom package price" inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
+      <FormField label={draft.mode === "single" ? <T id="event-drinks.custom.price-single">Package Price</T> : <T id="event-drinks.custom.price-serving">Price Per Serving</T>}>
+        <input aria-label="Custom Package Price" inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
       </FormField>
       {draft.mode === "per_serving" && (
-        <FormField label={<T id="event-drinks.custom.servings">Servings per guest</T>}>
-          <input aria-label="Servings per guest" inputMode="decimal" value={draft.servings} onChange={(e) => setDraft({ ...draft, servings: e.target.value })} />
+        <FormField label={<T id="event-drinks.custom.servings">Servings Per Guest</T>}>
+          <input aria-label="Servings Per Guest" inputMode="decimal" value={draft.servings} onChange={(e) => setDraft({ ...draft, servings: e.target.value })} />
         </FormField>
       )}
-      <ul className="drinks-custom-lines" aria-label="Custom package lines">
+      <ul className="drinks-custom-lines" aria-label="Custom Package Lines">
         {draft.lines.map((line, index) => (
           <li key={`${index}:${label(line)}`}>
             <span>{label(line)}</span>
@@ -113,9 +113,9 @@ export function CustomDrinkPackageForm({ barItems, menuItems, onAdd, startOpen =
       </ul>
       <Dropdown
         searchable
-        aria-label="Add a drink to the custom package"
+        aria-label="Add a Drink to the Custom Package"
         value=""
-        placeholder={<><Plus size={16} aria-hidden="true" /><T id="event-drinks.custom.add-line">Add a drink</T></>}
+        placeholder={<><Plus size={16} aria-hidden="true" /><T id="event-drinks.custom.add-line">Add a Drink</T></>}
         options={[
           ...barItems.filter((item) => !has(`bar:${item.id}`)).map((item) => ({ value: `bar:${item.id}`, label: item.name })),
           ...menuItems.filter((item) => !has(`menu:${item.id}`)).map((item) => ({ value: `menu:${item.id}`, label: `${item.name} (menu)` })),
@@ -125,12 +125,12 @@ export function CustomDrinkPackageForm({ barItems, menuItems, onAdd, startOpen =
           else if (value.startsWith("menu:")) add({ kind: "menu", recipeId: value.slice(5) });
         }}
         creatable={{
-          label: <T id="event-drinks.custom.add-custom-drink">Add as a custom drink</T>,
+          label: <T id="event-drinks.custom.add-custom-drink">Add As a Custom Drink</T>,
           onCreate: (name) => { add({ kind: "custom", name: name.trim() }); return ""; },
         }}
       />
       <div className="form-actions">
-        <Button type="submit"><T id="event-drinks.custom.save">Add package</T></Button>
+        <Button type="submit"><T id="event-drinks.custom.save">Add Package</T></Button>
         <Button variant="outline" onClick={() => setDraft(null)}><T id="event-drinks.custom.cancel">Cancel</T></Button>
       </div>
     </form>

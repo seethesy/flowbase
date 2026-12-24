@@ -71,7 +71,7 @@ it("opens on Company with its newest note, and marks the person's own space", as
   expect(titles()).toEqual(["Event notes", "Load-in"]);
   expect(await screen.findByRole("textbox", { name: "Event notes" })).toHaveTextContent("Event notes text");
   expect(screen.queryByText("Personal")).toBeNull();
-  await user.click(await space("My notes · 1"));
+  await user.click(await space("My Notes · 1"));
   expect(await screen.findByRole("textbox", { name: "Budget worry" })).toHaveTextContent("Budget worry text");
   expect(screen.getByText("Personal")).toBeInTheDocument();
   expect(screen.queryByText(/copy to company|share/i)).toBeNull();
@@ -79,20 +79,20 @@ it("opens on Company with its newest note, and marks the person's own space", as
 
 it("gives the editor six controls and no Save button", async () => {
   show();
-  const toolbar = await screen.findByRole("toolbar", { name: "Event notes formatting" });
+  const toolbar = await screen.findByRole("toolbar", { name: "Event notes Formatting" });
   expect(within(toolbar).getAllByRole("button").map((button) => button.getAttribute("aria-label")))
-    .toEqual(["Bold", "Italic", "Underline", "Bulleted list", "Numbered list", "Link"]);
+    .toEqual(["Bold", "Italic", "Underline", "Bulleted List", "Numbered List", "Link"]);
   expect(screen.queryByRole("button", { name: /^save/i })).toBeNull();
 });
 
 it("makes a new note in the space that shows, with its title ready to type over", async () => {
   const user = userEvent.setup();
   show();
-  await user.click(await space("My notes · 1"));
-  await user.click(screen.getByRole("button", { name: "New note" }));
-  expect(await space("My notes · 2")).toBeChecked();
+  await user.click(await space("My Notes · 1"));
+  await user.click(screen.getByRole("button", { name: "New Note" }));
+  expect(await space("My Notes · 2")).toBeChecked();
   expect(await space("Company · 2")).toBeInTheDocument();
-  const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Note title" });
+  const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Note Title" });
   expect(title).toHaveFocus();
   expect([title.selectionStart, title.selectionEnd]).toEqual([0, "Untitled note".length]);
   await user.keyboard("Follow up{Enter}");
@@ -100,7 +100,7 @@ it("makes a new note in the space that shows, with its title ready to type over"
   // The open editor takes the new title as its name.
   expect(screen.getByRole("textbox", { name: "Follow up" })).toBeInTheDocument();
   // Rename in the note's menu goes to the same box.
-  await user.click(screen.getByRole("combobox", { name: "Note menu" }));
+  await user.click(screen.getByRole("combobox", { name: "Note Menu" }));
   await user.click(screen.getByRole("option", { name: "Rename" }));
   expect(title).toHaveFocus();
   await user.keyboard("Follow up Friday{Enter}");
@@ -110,7 +110,7 @@ it("makes a new note in the space that shows, with its title ready to type over"
 it("deletes a note only once the person confirms, and offers Undo", async () => {
   const user = userEvent.setup();
   show();
-  await user.click(await screen.findByRole("combobox", { name: "Note menu" }));
+  await user.click(await screen.findByRole("combobox", { name: "Note Menu" }));
   await user.click(screen.getByRole("option", { name: "Delete" }));
   const ask = await screen.findByRole("alertdialog", { name: "Delete Event notes?" });
   expect(notes).toHaveLength(3);
@@ -127,11 +127,11 @@ it("keeps Company read-only for a reader, who still writes notes of their own", 
   show();
   expect(await screen.findByText("Event notes text")).toBeInTheDocument();
   expect(screen.queryByRole("textbox")).toBeNull();
-  expect(screen.queryByRole("combobox", { name: "Note menu" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "New note" })).toBeNull();
-  await user.click(await space("My notes · 0"));
+  expect(screen.queryByRole("combobox", { name: "Note Menu" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "New Note" })).toBeNull();
+  await user.click(await space("My Notes · 0"));
   const empty = (await screen.findByText("No personal notes yet")).closest<HTMLElement>(".empty-state")!;
-  await user.click(within(empty).getByRole("button", { name: "New note" }));
+  await user.click(within(empty).getByRole("button", { name: "New Note" }));
   expect(await screen.findByRole("textbox", { name: "Untitled note" })).toBeInTheDocument();
 });
 
@@ -145,7 +145,7 @@ it("gives someone who may not read the Company notes only their own, with no swi
   expect(screen.getByText("Personal")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).toBeNull();
   expect(document.body).not.toHaveTextContent("Company");
-  await user.click(screen.getAllByRole("button", { name: "New note" })[0]);
+  await user.click(screen.getAllByRole("button", { name: "New Note" })[0]);
   expect(await screen.findByRole("textbox", { name: "Untitled note" })).toBeInTheDocument();
   expect(notes[0].space).toBe("personal");
 });
@@ -162,7 +162,7 @@ it("lists the notes that don't fit under More", async () => {
   show();
   await space("Company · 7");
   expect(titles()).toEqual(["One", "Two", "Three", "Four", "Five"]);
-  await user.click(screen.getByRole("combobox", { name: "More notes" }));
+  await user.click(screen.getByRole("combobox", { name: "More Notes" }));
   await user.click(screen.getByRole("option", { name: "Seven" }));
   expect(await screen.findByRole("textbox", { name: "Seven" })).toBeInTheDocument();
   expect(titles()).toEqual(["One", "Two", "Three", "Four", "Seven"]);
@@ -180,7 +180,7 @@ it("lists rows on a phone and opens a note over the whole screen", async () => {
   const sheet = await screen.findByRole("dialog");
   expect(await within(sheet).findByRole("textbox", { name: "Load-in" })).toBeInTheDocument();
   expect(within(sheet).getByRole("button", { name: "History" })).toBeInTheDocument();
-  fireEvent.click(within(sheet).getByRole("button", { name: "Close dialog" }));
+  fireEvent.click(within(sheet).getByRole("button", { name: "Close Dialog" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
@@ -188,13 +188,13 @@ it("shows the same card in a large view, and gives it back with what was typed",
   const user = userEvent.setup();
   show();
   const editor = await screen.findByRole("textbox", { name: "Event notes" });
-  const expand = screen.getByRole("button", { name: "Expand notes" });
-  const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Note title" });
+  const expand = screen.getByRole("button", { name: "Expand Notes" });
+  const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Note Title" });
   await user.click(expand);
   const large = await screen.findByRole("dialog", { name: "Notes" });
   // The open note moved there as it was: the same editor, not a new one.
   expect(large).toContainElement(editor);
-  const collapse = within(large).getByRole("button", { name: "Collapse notes" });
+  const collapse = within(large).getByRole("button", { name: "Collapse Notes" });
   expect(collapse).toHaveFocus();
   expect(within(large).getByRole("radio", { name: "Company · 2" })).toBeChecked();
   await user.click(within(large).getByRole("tab", { name: "Load-in" }));
@@ -210,28 +210,28 @@ it("closes the large view with Escape, but not while a title is being typed", as
   const user = userEvent.setup();
   show();
   await screen.findByRole("textbox", { name: "Event notes" });
-  await user.click(screen.getByRole("button", { name: "Expand notes" }));
+  await user.click(screen.getByRole("button", { name: "Expand Notes" }));
   const large = await screen.findByRole("dialog", { name: "Notes" });
-  const title = within(large).getByRole("textbox", { name: "Note title" });
+  const title = within(large).getByRole("textbox", { name: "Note Title" });
   await user.type(title, " again");
   await user.keyboard("{Escape}");
   expect(title).toHaveValue("Event notes");
   expect(large).toBeInTheDocument();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await waitFor(() => expect(screen.getByRole("button", { name: "Expand notes" })).toHaveFocus());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Expand Notes" })).toHaveFocus());
 });
 
 it("keeps Tab in the large view, and shows Undo over it", async () => {
   const user = userEvent.setup();
   show();
   await screen.findByRole("textbox", { name: "Event notes" });
-  await user.click(screen.getByRole("button", { name: "Expand notes" }));
+  await user.click(screen.getByRole("button", { name: "Expand Notes" }));
   const large = await screen.findByRole("dialog", { name: "Notes" });
   within(large).getByRole("button", { name: "History" }).focus();
   await user.tab();
-  expect(within(large).getByRole("button", { name: "New note" })).toHaveFocus();
-  await user.click(within(large).getByRole("combobox", { name: "Note menu" }));
+  expect(within(large).getByRole("button", { name: "New Note" })).toHaveFocus();
+  await user.click(within(large).getByRole("combobox", { name: "Note Menu" }));
   await user.click(screen.getByRole("option", { name: "Delete" }));
   await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
   expect(await within(large).findByRole("button", { name: "Undo" })).toBeInTheDocument();

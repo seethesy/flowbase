@@ -54,7 +54,7 @@ export function RegenerationChanges({ result, discard, onDiscard }: {
         <RoundCheck
           checked={discard}
           onChange={(e) => onDiscard(e.target.checked)}
-        /><T id="event-preparation.regenerate-button.discard-manual-edits-and-removals">{" Discard manual edits and removals"}</T>
+        /><T id="event-preparation.regenerate-button.discard-manual-edits-and-removals">{" Discard Manual Edits and Removals"}</T>
       </label>
       {!result ? (
         <p className="muted"><T id="event-preparation.regenerate-button.checking">Checking…</T></p>
@@ -124,7 +124,7 @@ function RegenerateButton({
         {label}
       </Button>
       {open && (
-        <div className="regen-preview" role="region" aria-label="Regeneration preview">
+        <div className="regen-preview" role="region" aria-label="Regeneration Preview">
           <strong>{label}</strong>
           <ErrorText message={error} />
           <RegenerationChanges result={result} discard={discard} onDiscard={(next) => { setDiscard(next); void load(next); }} />
@@ -155,7 +155,7 @@ function RegenerateButton({
 // A line or dish added by hand (Regenerate keeps it); who added it
 // shows on hover.
 export function AddedTag({ by }: { by: string | null }) {
-  const title = useCopy("event-preparation.added-tag.title", "Added by {name}", { name: by ?? "" });
+  const title = useCopy("event-preparation.added-tag.title", "Added By {name}", { name: by ?? "" });
   return (
     <span className="prep-added" title={by ? title : undefined}>
       <T id="event-preparation.added-tag.added">Added</T>
@@ -220,7 +220,7 @@ const displayText = (line: KitchenLine) => (line.display ? kitchenDisplayLabels[
 // The printed kitchen sheet (both views print it).
 function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMenu }) {
   return (
-    <article className="kitchen-print-sheet" aria-label="Kitchen sheet">
+    <article className="kitchen-print-sheet" aria-label="Kitchen Sheet">
       <h2><T id="event-preparation.event-kitchen-menu-section.kitchen-sheet" values={{ title: event.title }}>{"{title} — kitchen sheet"}</T></h2>
       <p>{date(event.date)}{data.serviceStyle && <T id="event-preparation.kitchen-print-sheet.service-style" values={{ style: data.serviceStyle }}>{" · Service style: {style}"}</T>} · {data.servings === null ? <T id="event-preparation.event-kitchen-menu-section.servings-tbd">Servings TBD</T> : <T id="event-preparation.event-kitchen-menu-section.servings" values={{ servings: data.servings }}>{"{servings} servings"}</T>}</p>
       <p><T id="event-preparation.event-kitchen-menu-section.food-leaves-kitchen">{"Food leaves kitchen: "}</T>{data.leavesKitchenTime ? time(data.leavesKitchenTime) : <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>}</p>
@@ -233,7 +233,7 @@ function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMen
           {line.allergens.length > 0 && <T id="event-preparation.event-kitchen-menu-section.allergens" values={{ join: line.allergens.join(", ") }}>{" · Allergens: {join}"}</T>}
         </li>)}</ul>
       </section>)}
-      <h3><T id="event-preparation.event-kitchen-menu-section.prep-assignments">Prep assignments</T></h3>
+      <h3><T id="event-preparation.event-kitchen-menu-section.prep-assignments">Prep Assignments</T></h3>
       <ul>{data.tasks.map((task) => <li key={task.id}>{task.title} — {task.assignees.map((person) => person.name).join(", ") || <T id="event-preparation.event-kitchen-menu-section.unassigned">Unassigned</T>}</li>)}</ul>
     </article>
   );
@@ -353,15 +353,15 @@ function FoodTable({ event }: { event: FlowEvent }) {
           <Plus size={14} aria-hidden />
           <Dropdown
             searchable
-            aria-label="Add a dish from the recipe book"
+            aria-label="Add a Dish From the Recipe Book"
             value=""
-            placeholder={<T id="event-preparation.event-menu-card.add-dish">Add a dish from the recipe book</T>}
+            placeholder={<T id="event-preparation.event-menu-card.add-dish">Add a Dish From the Recipe Book</T>}
             options={(dishes.data ?? []).filter((dish) => !onMenu.has(dish.id)).map(recipePickOption)}
             onValueChange={(recipeId) => recipeId && void change(() =>
               preparationApi.addKitchenLine(event.id, { recipeId, plannedQuantity: data.servings }))}
           />
-          {pick && <Dropdown searchable aria-label="Add a package" value=""
-            placeholder={<T id="event-preparation.menu.add-package">Add a package</T>}
+          {pick && <Dropdown searchable aria-label="Add a Package" value=""
+            placeholder={<T id="event-preparation.menu.add-package">Add a Package</T>}
             options={availableFoodPackages(packages.data ?? []).filter((pack) => pack.menuItems.some((item) => !onMenu.has(item.recipeId)))
               .map((pack) => ({ value: pack.id, label: pack.name }))}
             onValueChange={(packageId) => packageId && void change(() => preparationApi.addKitchenLine(event.id, { packageId }))} />}
@@ -415,7 +415,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
           </Button>
           {data.canEdit && (
             <RegenerateButton
-              label={<T id="event-preparation.event-kitchen-menu-section.regenerate-kitchen-menu">Regenerate kitchen menu</T>}
+              label={<T id="event-preparation.event-kitchen-menu-section.regenerate-kitchen-menu">Regenerate Kitchen Menu</T>}
               preview={(discard) => preparationApi.previewKitchen(event.id, discard)}
               apply={(discard) => change(() => preparationApi.regenerateKitchen(event.id, discard))}
             />
@@ -430,8 +430,8 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
         {data.venueArrivalAt && <T id="event-preparation.event-kitchen-menu-section.crew-arrives" values={{ time: time(utcToBusinessTime(new Date(data.venueArrivalAt)).time) }}>{" · Crew arrives {time}"}</T>}
       </p>
       {data.canEdit ? (
-        <FormField label={<T id="event-preparation.event-kitchen-menu-section.food-leaves-the-kitchen">Food leaves the kitchen</T>}>
-          <TimeInput aria-label="Food leaves the kitchen"
+        <FormField label={<T id="event-preparation.event-kitchen-menu-section.food-leaves-the-kitchen">Food Leaves the Kitchen</T>}>
+          <TimeInput aria-label="Food Leaves the Kitchen"
             value={data.leavesKitchenTime ?? ""}
             onChange={(e) =>
               void change(() => preparationApi.setLeavesKitchen(event.id, e.target.value || null))
@@ -478,7 +478,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
                 {data.canEdit ? (
                   <input
                     className="pull-quantity"
-                    aria-label={`Planned quantity of ${line.name}`}
+                    aria-label={`Planned Quantity of ${line.name}`}
                     inputMode="decimal"
                     placeholder={tbdPlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.tbd.placeholder"
                     defaultValue={line.plannedQuantity ?? ""}
@@ -529,21 +529,21 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
         >
           <Dropdown
             searchable
-            aria-label="New dish"
+            aria-label="New Dish"
             value={draft.recipeId}
             placeholder={<T id="event-preparation.event-kitchen-menu-section.choose-a-dish">Choose a dish</T>}
             options={(dishes.data ?? []).map(recipePickOption)}
             onValueChange={(recipeId) => setDraft({ ...draft, recipeId })}
           />
           <input
-            aria-label="New dish course"
+            aria-label="New Dish Course"
             placeholder={coursePlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.course.placeholder"
             maxLength={100}
             value={draft.course}
             onChange={(e) => setDraft({ ...draft, course: e.target.value })}
           />
           <input
-            aria-label="New dish quantity"
+            aria-label="New Dish Quantity"
             placeholder={qtyPlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.qty.placeholder"
             inputMode="decimal"
             value={draft.quantity}
@@ -551,12 +551,12 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
           />
           <Button type="submit" variant="outline">
             <Plus size={14} />
-            <T id="event-preparation.event-kitchen-menu-section.add-dish">Add dish</T>
+            <T id="event-preparation.event-kitchen-menu-section.add-dish">Add Dish</T>
           </Button>
         </form>
       )}
       <div className="kitchen-tasks">
-        <h3><T id="event-preparation.event-kitchen-menu-section.kitchen-tasks">Kitchen tasks</T></h3>
+        <h3><T id="event-preparation.event-kitchen-menu-section.kitchen-tasks">Kitchen Tasks</T></h3>
         {data.tasks.length === 0 ? (
           <p className="muted"><T id="event-preparation.event-kitchen-menu-section.no-kitchen-tasks-yet">No kitchen tasks yet.</T></p>
         ) : (
@@ -587,14 +587,14 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
             }}
           >
             <input
-              aria-label="Kitchen task title"
+              aria-label="Kitchen Task Title"
               placeholder={prepTaskPlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.prep-task.placeholder"
               maxLength={200}
               value={task.title}
               onChange={(e) => setTask({ ...task, title: e.target.value })}
             />
             <Dropdown
-              aria-label="Kitchen task assignee"
+              aria-label="Kitchen Task Assignee"
               value={task.assigneeId}
               onChange={(e) => setTask({ ...task, assigneeId: e.target.value })}
             >
@@ -609,7 +609,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
             </Dropdown>
             <Button type="submit" variant="outline">
               <Plus size={14} />
-              <T id="event-preparation.event-kitchen-menu-section.assign-prep">Assign prep</T>
+              <T id="event-preparation.event-kitchen-menu-section.assign-prep">Assign Prep</T>
             </Button>
           </form>
         )}

@@ -79,18 +79,18 @@ test("the card lists a delivered proposal email, a bounced one and the automatic
   await row(page, "Proposal sent · v2").getByRole("button", { name: "Proposal sent · v2" }).click();
   await expect(row(page, "Proposal sent · v2").getByText("Bounced: address not found")).toBeVisible();
   // Only the bounced email can be sent again.
-  await expect(emailsCard(page).getByRole("button", { name: "Fix and resend" })).toHaveCount(1);
-  await expect(row(page, "Proposal sent · v2").getByRole("button", { name: "Fix and resend" })).toBeVisible();
+  await expect(emailsCard(page).getByRole("button", { name: "Fix and Resend" })).toHaveCount(1);
+  await expect(row(page, "Proposal sent · v2").getByRole("button", { name: "Fix and Resend" })).toBeVisible();
 });
 
-test("Fix and resend with a corrected address adds a new row on top and leaves the bounced row as it was", async ({ page }) => {
+test("Fix and Resend with a corrected address adds a new row on top and leaves the bounced row as it was", async ({ page }) => {
   await seedEmails([inquiry, bounced]);
   await page.goto(`/#/leads/${maya.id}`);
-  await row(page, "Proposal sent · v2").getByRole("button", { name: "Fix and resend" }).click();
-  const dialog = page.getByRole("dialog", { name: "Fix and resend" });
-  const address = dialog.getByRole("textbox", { name: "Email address" });
+  await row(page, "Proposal sent · v2").getByRole("button", { name: "Fix and Resend" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fix and Resend" });
+  const address = dialog.getByRole("textbox", { name: "Email Address" });
   await expect(address).toHaveValue("maya@exmaple.com");
-  await expect(dialog.getByRole("checkbox", { name: "Save this address to the client" })).not.toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: "Save This Address to the Client" })).not.toBeChecked();
   await expectNoCrowding(dialog);
   // An address that can't be one is refused before anything is sent.
   await address.fill("maya at example");
@@ -110,12 +110,12 @@ test("Fix and resend with a corrected address adds a new row on top and leaves t
   await expect(sent.locator(".lead-email-meta")).toContainText("Test Admin");
   await expect(sent.locator(".status-pill")).toHaveText("Sent");
   await expect(sent.getByText("Test", { exact: true })).toBeVisible();
-  await expect(sent.getByRole("button", { name: "Fix and resend" })).toHaveCount(0);
-  // The email that bounced keeps its address, its tag and its Fix and resend.
+  await expect(sent.getByRole("button", { name: "Fix and Resend" })).toHaveCount(0);
+  // The email that bounced keeps its address, its tag and its Fix and Resend.
   const old = rows(page).nth(1);
   await expect(old.locator(".lead-email-meta")).toContainText("To maya@exmaple.com");
   await expect(old.locator(".status-pill")).toHaveText("Bounced");
-  await expect(old.getByRole("button", { name: "Fix and resend" })).toBeVisible();
+  await expect(old.getByRole("button", { name: "Fix and Resend" })).toBeVisible();
   const stored = await browserDb((db) => db.select().from(s.clientEmails).where(eq(s.clientEmails.resendOfId, ids.bounced)));
   expect(stored.map((email) => [email.toEmail, email.status, email.label])).toEqual([["maya.ortiz@example.com", "sent", "Proposal sent · v2"]]);
   // The address on the lead is as it was: saving it to the client was not asked for.
@@ -123,19 +123,19 @@ test("Fix and resend with a corrected address adds a new row on top and leaves t
   expect(kept.email).toBe("maya@example.com");
 });
 
-test("Fix and resend saves the corrected address to the client when asked", async ({ page }) => {
+test("Fix and Resend saves the corrected address to the client when asked", async ({ page }) => {
   await seedEmails([bounced]);
   await page.goto(`/#/leads/${maya.id}`);
   const client = page.locator('[data-glance="name"]');
   await expect(client.getByRole("link", { name: "maya@example.com" })).toBeVisible();
-  await row(page, "Proposal sent · v2").getByRole("button", { name: "Fix and resend" }).click();
-  const dialog = page.getByRole("dialog", { name: "Fix and resend" });
-  await dialog.getByRole("textbox", { name: "Email address" }).fill("maya.ortiz@example.com");
-  await dialog.getByRole("checkbox", { name: "Save this address to the client" }).check();
+  await row(page, "Proposal sent · v2").getByRole("button", { name: "Fix and Resend" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fix and Resend" });
+  await dialog.getByRole("textbox", { name: "Email Address" }).fill("maya.ortiz@example.com");
+  await dialog.getByRole("checkbox", { name: "Save This Address to the Client" }).check();
   await dialog.getByRole("button", { name: "Resend" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(rows(page)).toHaveCount(2);
-  // At a glance shows the new address without a reload.
+  // At a Glance shows the new address without a reload.
   await expect(client.getByRole("link", { name: "maya.ortiz@example.com" })).toBeVisible();
 });
 
@@ -162,7 +162,7 @@ test("a lead with no emails says so", async ({ page }) => {
   await expect(rows(page)).toHaveCount(0);
 });
 
-databaseTest("someone who may open the lead but not change it reads the emails and has no Fix and resend", async ({ page }) => {
+databaseTest("someone who may open the lead but not change it reads the emails and has no Fix and Resend", async ({ page }) => {
   await browserDb((db) => db.insert(s.rolePermissions).values({ role: "sales_manager", area: "leads", level: "read" })
     .onConflictDoUpdate({ target: [s.rolePermissions.role, s.rolePermissions.area], set: { level: "read" } }));
   await mockBrowserAuth(page, { userId: manager.id });
@@ -170,7 +170,7 @@ databaseTest("someone who may open the lead but not change it reads the emails a
   await page.goto(`/#/leads/${maya.id}`);
   await expect(rows(page)).toHaveCount(3);
   await expect(rows(page).locator(".status-pill")).toHaveText(["Delivered", "Bounced", "Sent"]);
-  await expect(emailsCard(page).getByRole("button", { name: "Fix and resend" })).toHaveCount(0);
+  await expect(emailsCard(page).getByRole("button", { name: "Fix and Resend" })).toHaveCount(0);
   // The row still opens to what was sent and why it bounced.
   await row(page, "Proposal sent · v2").getByRole("button", { name: "Proposal sent · v2" }).click();
   await expect(row(page, "Proposal sent · v2").getByText("Bounced: address not found")).toBeVisible();
@@ -200,8 +200,8 @@ test("at 390px each email has what it was and its tag on the first line and the 
       expect(part.x + part.width).toBeLessThanOrEqual(card.x + card.width);
     }
   }
-  // Fix and resend stays inside the card too.
-  const resend = (await emailsCard(page).getByRole("button", { name: "Fix and resend" }).boundingBox())!;
+  // Fix and Resend stays inside the card too.
+  const resend = (await emailsCard(page).getByRole("button", { name: "Fix and Resend" }).boundingBox())!;
   expect(resend.x).toBeGreaterThanOrEqual(card.x);
   expect(resend.x + resend.width).toBeLessThanOrEqual(card.x + card.width);
   await expectNoCrowding(emailsCard(page).locator(".lead-email-list"));
@@ -214,14 +214,14 @@ test("the Emails card doesn't crowd at 1280×800, with a row open and with the p
   await page.goto(`/#/leads/${maya.id}`);
   await expect(rows(page)).toHaveCount(3);
   await expect(row(page, "Proposal sent · v3").getByText("Test", { exact: true })).toBeVisible();
-  await expect(emailsCard(page).getByRole("button", { name: "Fix and resend" })).toBeVisible();
+  await expect(emailsCard(page).getByRole("button", { name: "Fix and Resend" })).toBeVisible();
   await expectNoCrowding(emailsCard(page));
   await row(page, "Proposal sent · v2").getByRole("button", { name: "Proposal sent · v2" }).click();
   await expect(row(page, "Proposal sent · v2").getByText("Bounced: address not found")).toBeVisible();
   await expectNoCrowding(emailsCard(page));
   await startEditing(page);
   await expect(rows(page)).toHaveCount(3);
-  await expect(emailsCard(page).getByRole("button", { name: "Fix and resend" })).toBeVisible();
+  await expect(emailsCard(page).getByRole("button", { name: "Fix and Resend" })).toBeVisible();
   await expectNoCrowding(emailsCard(page));
   await cancelEditing(page);
 });

@@ -69,7 +69,7 @@ test("filters the bar screen by category, subcategory, tier and distributor", as
   });
   await page.goto("/#/inventory/bar");
   await expect(
-    page.getByRole("heading", { name: "Bar inventory", level: 1 }),
+    page.getByRole("heading", { name: "Bar Inventory", level: 1 }),
   ).toBeVisible();
   const shown = (name: string) =>
     page.getByRole("button", { name, exact: true });
@@ -103,8 +103,8 @@ test("filters the bar screen by category, subcategory, tier and distributor", as
   await expect(shown("Tito's Vodka")).toHaveCount(0);
 
   // Clear resets every filter in one click.
-  await page.getByRole("button", { name: "Clear all filters" }).click();
-  await expect(page.getByRole("button", { name: "Clear all filters" })).toBeDisabled();
+  await page.getByRole("button", { name: "Clear All Filters" }).click();
+  await expect(page.getByRole("button", { name: "Clear All Filters" })).toBeDisabled();
   await expect(page.getByText("4 bar items", { exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: "Distributor", exact: true }).fill("imperio");
   await expect(shown("Tito's Vodka")).toBeVisible();
@@ -117,21 +117,21 @@ test("creates a bar item without a location", async ({ page }) => {
   await page.goto("/#/inventory/bar");
   await expect(page.getByRole("columnheader", { name: /^(Location|Storage)/ })).toHaveCount(0);
   await expect(page.getByLabel(/^All locations|^Location/)).toHaveCount(0);
-  await page.getByRole("button", { name: "New bar item", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Bar Item", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel(/^(Location|Storage)/)).toHaveCount(0);
   await dialog.getByLabel("Name", { exact: true }).fill("Tito's Vodka");
-  await choose(dialog.getByRole("combobox", { name: "Bar category", exact: true }), "Liquor");
+  await choose(dialog.getByRole("combobox", { name: "Bar Category", exact: true }), "Liquor");
   await choose(dialog.getByLabel(/^Subcategory/), "Vodka");
-  await dialog.getByLabel(/^Brand \/ varietal/).fill("Tito's");
+  await dialog.getByLabel(/^Brand \/ Varietal/).fill("Tito's");
   await choose(dialog.getByLabel(/^Tier/), "mid");
   await choose(dialog.getByLabel(/^Container/), "bottle");
-  await choose(dialog.getByLabel(/^Purchase unit/), "case");
-  await dialog.getByLabel("Items per case", { exact: true }).fill("12");
-  await dialog.getByLabel(/^One each is about/).fill("750");
-  await choose(dialog.getByLabel(/^Each size unit/), "ml");
+  await choose(dialog.getByLabel(/^Purchase Unit/), "case");
+  await dialog.getByLabel("Items Per Case", { exact: true }).fill("12");
+  await dialog.getByLabel(/^One Each Is About/).fill("750");
+  await choose(dialog.getByLabel(/^Each Size Unit/), "ml");
   await dialog.getByLabel("Distributor", { exact: true }).fill("Imperio");
-  await dialog.getByRole("button", { name: "Create bar item" }).click();
+  await dialog.getByRole("button", { name: "Create Bar Item" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Tito's Vodka", exact: true }),

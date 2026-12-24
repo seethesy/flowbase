@@ -26,7 +26,7 @@ test("the List picker opens on five sections of lists with their number of value
   await expect(listField(page)).toHaveText(/Staff Positions · Staffing/);
   await listField(page).click();
   const panel = listPanel(page);
-  await expect(panel.getByRole("combobox", { name: "Search lists" })).toBeFocused();
+  await expect(panel.getByRole("combobox", { name: "Search Lists" })).toBeFocused();
   await expect(panel.getByRole("group")).toHaveCount(sections.length);
   for (const section of sections) await expect(panel.getByRole("group", { name: section, exact: true })).toBeVisible();
   await expect(panel.getByRole("option")).toHaveCount(19);
@@ -49,7 +49,7 @@ test("choosing Skills closes the panel, names it with its section and shows the 
 test("Used In opens the places Event Types are used, and says Vehicles are used nowhere", async ({ page }) => {
   await page.goto("/#/company-settings/lists");
   await chooseList(page, "Event Types");
-  const usedIn = page.getByRole("list", { name: "Used In" });
+  const usedIn = page.getByRole("list", { name: "Used in" });
   await expect(usedIn.getByRole("link")).toHaveText(["Lead Form", "Event Page", "Proposals", "Suggested Tasks", "Sales Reports"]);
   await usedIn.getByRole("link", { name: "Suggested Tasks" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/events\?tab=automatic-tasks$/);
@@ -64,7 +64,7 @@ test("the picker is opened, searched and chosen from by keyboard alone", async (
   await page.goto("/#/company-settings/lists");
   await listField(page).focus();
   await page.keyboard.press("Enter");
-  const search = listPanel(page).getByRole("combobox", { name: "Search lists" });
+  const search = listPanel(page).getByRole("combobox", { name: "Search Lists" });
   await expect(search).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(listPanel(page)).toHaveCount(0);
@@ -160,7 +160,7 @@ test("Rename and Archive are icon buttons with names, and Rename edits in place"
   // Only archived values can be deleted.
   await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(0);
   await row.getByRole("button", { name: "Rename Truck 1", exact: true }).click();
-  await row.getByRole("textbox", { name: "New name for Truck 1" }).fill("Box Truck");
+  await row.getByRole("textbox", { name: "New Name for Truck 1" }).fill("Box Truck");
   await row.getByRole("button", { name: "Save", exact: true }).click();
   await saved(page, "Renamed.");
   await expect(rowsOf(page, "Vehicles")).toHaveText(["Box Truck", "Truck 2", "Truck 3"]);
@@ -275,11 +275,11 @@ test("a skill is added in its category and dragged into place there, and categor
   await bar.getByRole("button", { name: "Add to Bar", exact: true }).click();
   await saved(page, "Coffee added.");
   await expect(categoryToggle(page, "Bar")).toHaveText("Bar · 4 skills");
-  await expect(rowsOf(page, "Bar skills")).toHaveText(["Bartending", "Barback", "Mixology", "Coffee"]);
+  await expect(rowsOf(page, "Bar Skills")).toHaveText(["Bartending", "Barback", "Mixology", "Coffee"]);
 
   await dragAbove(page, bar, "Coffee", "Bartending");
   await page.mouse.up();
-  await expect(rowsOf(page, "Bar skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
+  await expect(rowsOf(page, "Bar Skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
   await saved(page, "Order saved.");
 
   await page.getByRole("button", { name: "Expand All", exact: true }).click();
@@ -291,7 +291,7 @@ test("a skill is added in its category and dragged into place there, and categor
   await page.reload();
   await expect(page.getByRole("list", { name: "Skill Categories" }).getByRole("region").first()).toHaveAccessibleName("Kitchen");
   await categoryToggle(page, "Bar").click();
-  await expect(rowsOf(page, "Bar skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
+  await expect(rowsOf(page, "Bar Skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
 });
 
 test("Skills fits at 1280×800 with the editor open, and on a phone", async ({ page }) => {

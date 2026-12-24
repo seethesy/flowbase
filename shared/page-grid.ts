@@ -52,7 +52,11 @@ export type GridStack = Span & { rows: GridLine[] };
 // included). Each row it covers has a cell or merged area with exactly the
 // same left and right edges there, which it hides.
 export type Down = Span & { h: number };
-export type GridRow = GridLine & { stacks: GridStack[]; downs?: Down[] };
+// `fixed`: the row is exactly its height instead of at least that tall, and
+// what doesn't fit scrolls inside its cells. Set when an Admin makes a row of
+// a page shorter than its content (page-grid-edit.ts); a row that holds a
+// stack always grows (rowFixed).
+export type GridRow = GridLine & { stacks: GridStack[]; downs?: Down[]; fixed?: true };
 export type PageGridSpec = { rows: GridRow[] };
 // A line: row y, or sub-row `sub` of the stack at column `at` of row y.
 export type LineRef = { y: number; at?: number; sub?: number };
@@ -109,6 +113,10 @@ export function getLine(grid: PageGridSpec, ref: LineRef): GridLine | undefined 
   if (!inStack(ref)) return grid.rows[ref.y];
   return stackAt(grid, ref.y, ref.at!)?.rows[ref.sub!];
 }
+// Whether a line keeps exactly its height: a row marked `fixed` that holds no
+// stack. Every other line's height is a minimum.
+export const rowFixed = (row: GridRow | undefined) => Boolean(row?.fixed) && !row!.stacks.length;
+export const lineFixed = (grid: PageGridSpec, ref: LineRef) => !inStack(ref) && rowFixed(grid.rows[ref.y]);
 // The slot holding a cell; undefined outside the grid or on a stack's
 // host cell (its sub-rows hold the slots).
 export function slotAt(grid: PageGridSpec, cell: CellRef): Slot | undefined {
@@ -864,7 +872,7 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
       });
       if (subs.length) stacks.push({ ...host, rows: subs });
     }
-    rows.push({ ...pruneLine(row, keptCols), stacks });
+    rows.push({ ...pruneLine(row, keptCols), stacks, ...(row.fixed && { fixed: true as const }) });
     for (const item of rowLevel.filter((i) => presentIds.has(i.id))) {
       const span = remapSpan(item, keptCols);
       if (span) placed.push({ ...item, ...span, y: newY });

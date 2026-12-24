@@ -121,7 +121,7 @@ export function MenuItemFields({ edit, item, showCost }: { edit: MenuItemDraftEd
         <Dropdown aria-label="Category" value={draft.category} onChange={(e) => set("category", e.target.value)}>
           {listOptions(settings.lists.recipe_category, draft.category).map((option) => (
             <option key={option.label} value={option.label}>
-              {option.archived ? `${option.label} (archived)` : option.label}
+              {option.archived ? `${option.label} (Archived)` : option.label}
             </option>
           ))}
         </Dropdown>
@@ -130,15 +130,15 @@ export function MenuItemFields({ edit, item, showCost }: { edit: MenuItemDraftEd
         <Dropdown searchable aria-label="Stock" value={draft.stockItemId} options={options} onValueChange={pickStock} />
       </FormField>
       {showCost && (draft.stockItemId ? (
-        <FormField label={<T id="recipes.menu-item-form.cost-each">Cost each</T>}>
-          <p className="menu-item-cost" aria-label="Cost each">
+        <FormField label={<T id="recipes.menu-item-form.cost-each">Cost Each</T>}>
+          <p className="menu-item-cost" aria-label="Cost Each">
             {stockCost === null ? <T id="recipes.menu-item-form.not-costed">Not costed</T> : centsLabel(stockCost)}
             {" "}<small className="muted"><T id="recipes.menu-item-form.from-stock">From the stock item</T></small>
           </p>
         </FormField>
       ) : (
-        <FormField label={<T id="recipes.menu-item-form.cost-each-dollars">Cost each ($)</T>}>
-          <input type="number" min="0" step="0.01" aria-label="Cost each" value={draft.costEach}
+        <FormField label={<T id="recipes.menu-item-form.cost-each-dollars">Cost Each ($)</T>}>
+          <input type="number" min="0" step="0.01" aria-label="Cost Each" value={draft.costEach}
             onChange={(e) => set("costEach", e.target.value)} {...field("costEach")} />
         </FormField>
       ))}
@@ -205,12 +205,12 @@ export function MenuItemForm({ onClose, onSaved }: { onClose: () => void; onSave
     <FormDrawer
       add
       onClose={onClose}
-      title={<T id="recipes.menu-item-form.new-menu-item">New menu item</T>}
+      title={<T id="recipes.menu-item-form.new-menu-item">New Menu Item</T>}
       onSubmit={save}
       error={error}
       saving={saving}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="recipes.menu-item-form.create">Create menu item</T>}
+      saveLabel={<T id="recipes.menu-item-form.create">Create Menu Item</T>}
       cancelLabel={<T id="recipes.menu-item-form.cancel">Cancel</T>}
     >
       <RequiredGroup>

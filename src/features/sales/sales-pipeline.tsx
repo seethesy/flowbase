@@ -23,7 +23,7 @@ function PipelineTable() {
   return (
     <>
       <PageGrid pageKey="sales.pipeline">
-        <Block id="lead-table" name="Leads table" h={24}>{leads.table}</Block>
+        <Block id="lead-table" name="Leads Table" h={24}>{leads.table}</Block>
       </PageGrid>
       {leads.overlays}
     </>

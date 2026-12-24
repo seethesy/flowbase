@@ -25,14 +25,14 @@ async function expectAllRound(page: Page) {
 test("profile checkboxes are round and toggle from their label", async ({ page }) => {
   await page.goto("/#/profile");
   // The profile's cards are read until their own Edit.
-  await page.getByRole("button", { name: "Edit work", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Work", exact: true }).click();
   await expect(page.getByRole("checkbox").first()).toBeVisible();
   await expectAllRound(page);
-  await page.getByRole("button", { name: "Edit contact", exact: true }).click();
-  const consent = page.getByRole("checkbox", { name: /Text me work updates/ });
+  await page.getByRole("button", { name: "Edit Contact", exact: true }).click();
+  const consent = page.getByRole("checkbox", { name: /Text Me Work Updates/ });
   await expectRound(consent);
   const before = await consent.isChecked();
-  await page.getByText(/Text me work updates/).click();
+  await page.getByText(/Text Me Work Updates/).click();
   await expect(consent).toBeChecked({ checked: !before });
   await consent.focus();
   await page.keyboard.press("Space");

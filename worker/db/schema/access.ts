@@ -73,7 +73,7 @@ export const users = pgTable(
     seenVersion: text("seen_version"),
     // How Flowbase looks for this person (Light, Dark or Match my
     // device), on their user so it follows them to every device.
-    appearance: text("appearance", { enum: appearances }).notNull().default("light"),
+    appearance: text("appearance", { enum: appearances }).notNull().default("system"),
     // Whether the app plays its sound effects (presses, saves, deletes,
     // errors, page changes, the first load; off by default) and its new-message
     // sound (on by default) for this person, on their user so the choices

@@ -25,7 +25,7 @@ const stored = async (pageKey: string) =>
 const selectedFrame = (page: Page) => page.locator(`[data-grid-key="page:${KEY}"][data-block-id][data-selected="true"]`);
 // The page's own toolbar message (portaled after the page, so not the first
 // `.layout-grid-message`: each organizer's grid has its own).
-const pageMessage = (page: Page) => page.getByRole("toolbar", { name: "Page layout" }).locator(".layout-grid-message");
+const pageMessage = (page: Page) => page.getByRole("toolbar", { name: "Page Layout" }).locator(".layout-grid-message");
 // The Content tab's one "+ Add" into the selected organizer.
 async function addContent(page: Page, kind: "Heading" | "Text") {
   await inspector(page).getByRole("button", { name: "+ Add" }).click();
@@ -49,7 +49,7 @@ test("a new Card is scrolled into view and selected, its toolbar above its title
   const card = await boxOf(frame);
   expect(card.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
   expect(card.y).toBeLessThan(800);
-  const tools = page.getByRole("toolbar", { name: "Card tools" });
+  const tools = page.getByRole("toolbar", { name: "Card Tools" });
   await expect(tools).toHaveAttribute("data-place", "above");
   const title = frame.locator(".layout-card-grid-title");
   await expect(title).toHaveText("Card");
@@ -58,7 +58,7 @@ test("a new Card is scrolled into view and selected, its toolbar above its title
   await expectNoCrowding(tools);
   // The message clears after about 3 s, and the page toolbar fades out.
   await expect(pageMessage(page)).toBeEmpty({ timeout: 6000 });
-  await expect(page.getByRole("toolbar", { name: "Page layout" })).toHaveCSS("opacity", "0");
+  await expect(page.getByRole("toolbar", { name: "Page Layout" })).toHaveCSS("opacity", "0");
 });
 
 test("a built-in card's heading stays visible, also right under the top bar", async ({ page }) => {
@@ -97,8 +97,8 @@ test("Heading then Text fill the card's rows; typed words stay clear of the tool
   // Two rows, the heading in the first, no empty row; each row fits its content (40 px least).
   const rows = frame.locator(".layout-organizer-canvas [data-grid-key] > .grid-row");
   await expect(rows).toHaveCount(2);
-  const heading = frame.getByRole("textbox", { name: /Heading text$/ });
-  const text = frame.getByRole("textbox", { name: /Text text$/ });
+  const heading = frame.getByRole("textbox", { name: /Heading Text$/ });
+  const text = frame.getByRole("textbox", { name: /Text Text$/ });
   // No words yet, the kind is only a placeholder.
   await expect(heading).toHaveValue("");
   await expect(heading).toHaveAttribute("placeholder", "Heading");
@@ -112,7 +112,7 @@ test("Heading then Text fill the card's rows; typed words stay clear of the tool
 
   // Typing into the selected heading: the words are never under its toolbar.
   await heading.click();
-  const tools = page.getByRole("toolbar", { name: "Heading tools" });
+  const tools = page.getByRole("toolbar", { name: "Heading Tools" });
   await expect(tools).toBeVisible();
   await page.waitForTimeout(600);
   await page.keyboard.type("Chef's picks");
@@ -184,9 +184,9 @@ test.describe("on the event page", () => {
     for (let a = 0; a < boxes.length; a += 1)
       for (let b = a + 1; b < boxes.length; b += 1) expect(meets(boxes[a], boxes[b]), `parts ${a} and ${b}`).toBe(false);
     // The middle group is on its own line, under the others.
-    const middle = await boxOf(bar.getByRole("group", { name: "Whole page" }));
+    const middle = await boxOf(bar.getByRole("group", { name: "Whole Page" }));
     expect(middle.y).toBeGreaterThanOrEqual((await boxOf(scope)).y + (await boxOf(scope)).height);
-    await expectNoCrowding(bar.getByRole("group", { name: "Whole page" }));
+    await expectNoCrowding(bar.getByRole("group", { name: "Whole Page" }));
     // The page and the docked panel start under the taller bar.
     const foot = (await boxOf(bar)).y + (await boxOf(bar)).height;
     expect((await boxOf(page.locator(".editor-panel.is-docked"))).y).toBeGreaterThanOrEqual(foot - 1);
@@ -200,7 +200,7 @@ test.describe("on the event page", () => {
     await startEditing(page);
     const bar = editorBar(page);
     await expect(bar.locator(".editor-top-row")).not.toHaveClass(/is-split/);
-    const middle = await boxOf(bar.getByRole("group", { name: "Whole page" }));
+    const middle = await boxOf(bar.getByRole("group", { name: "Whole Page" }));
     const undo = await boxOf(bar.getByRole("button", { name: "Undo" }));
     expect(Math.abs(middle.y + middle.height / 2 - (undo.y + undo.height / 2))).toBeLessThan(6);
   });

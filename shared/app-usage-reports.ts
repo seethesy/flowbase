@@ -21,10 +21,10 @@ export type UsageReportQuery = z.infer<typeof usageReportQuerySchema>;
 // A workflow runs from its start step to its end step on the same job. A
 // run with no end step within WORKFLOW_ABANDON_DAYS days is abandoned.
 export const usageWorkflows = {
-  qualify: { label: "Qualify an inquiry", start: "lead.inquiry-opened", end: "lead.first-response" },
-  proposal: { label: "Build and send a proposal", start: "proposal.created", end: "proposal.sent" },
+  qualify: { label: "Qualify an Inquiry", start: "lead.inquiry-opened", end: "lead.first-response" },
+  proposal: { label: "Build and Send a Proposal", start: "proposal.created", end: "proposal.sent" },
   beo: { label: "Prepare a BEO", start: "beo.opened", end: "beo.saved" },
-  staffing: { label: "Staff an event", start: "staffing.opened", end: "staff.assigned" },
+  staffing: { label: "Staff an Event", start: "staffing.opened", end: "staff.assigned" },
 } as const satisfies Record<string, { label: string; start: UsageStep; end: UsageStep }>;
 export type UsageWorkflow = keyof typeof usageWorkflows;
 export const usageWorkflowKeys = Object.keys(usageWorkflows) as UsageWorkflow[];
@@ -33,8 +33,8 @@ export const WORKFLOW_ABANDON_DAYS = 7;
 // The lead journey's steps (lead-journey.ts), as App analytics names them.
 export const journeyStepLabels: Record<JourneyStep, string> = {
   inquiry: "Inquiry",
-  first_response: "First response",
-  proposal_sent: "Proposal sent",
+  first_response: "First Response",
+  proposal_sent: "Proposal Sent",
   closing: "Closing",
   closed: "Closed",
 };

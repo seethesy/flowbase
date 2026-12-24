@@ -9,7 +9,7 @@ test("the app runs with enforced CSP and the editor docked", async ({ page }) =>
   const response = await page.goto("/");
   expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   await startEditing(page);
-  await expectNoCrowding(page.getByRole("toolbar", { name: "Page editor" }));
+  await expectNoCrowding(page.getByRole("toolbar", { name: "Page Editor" }));
 });
 
 test("another origin embeds the inquiry but cannot frame the app", async ({ browser, baseURL }) => {

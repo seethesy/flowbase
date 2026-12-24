@@ -12,11 +12,11 @@ test("sidebar, page search, client search, detail tabs, and browser history", as
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   if (isMobile)
-    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.getByRole("button", { name: "Open Navigation" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Pipeline", level: 1 })).toBeVisible();
   // Clients are on Network, a page without a tab: search opens it.
-  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("button", { name: "Search Anything" }).click();
   await page.getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…").fill("network");
   await page.getByRole("region", { name: "Pages" }).getByRole("button", { name: "Network" }).click();
   await page.getByPlaceholder("Search clients or contacts…").fill("Juniper");
@@ -45,12 +45,12 @@ test("a client page and the Sales tracker's filters open from their own addresse
   // The old /crm and /contracts addresses are gone: tests/e2e/core/old-addresses.spec.ts.
   await page.goto("/#/clients/cli-1");
   // Prototype ids aren't real client ids, so the page explains it can't load one.
-  await expect(page.getByRole("link", { name: "← All clients" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "← All Clients" })).toBeVisible();
   await page.goto("/#/sales/analytics?view=table&stage=Sent");
   // The Sales tracker is under Sales › Analytics.
   await expect(page).toHaveURL(/#\/sales\/analytics\?view=table&stage=Sent$/);
   await expect(
-    page.getByRole("heading", { name: "Sales tracker", exact: true }),
+    page.getByRole("heading", { name: "Sales Tracker", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Contracts", exact: true }),

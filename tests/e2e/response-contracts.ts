@@ -2,7 +2,7 @@ import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
 import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
-import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
+import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
 import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSchema, structuredDrinksSchema, structuredRentalsSchema } from "../../shared/structured-document";
@@ -192,7 +192,6 @@ import {
 import { kitchenEventMenuSchema, kitchenEventMenusSchema, kitchenLineResultSchema, kitchenOverviewSchema } from "../../shared/kitchen-overview";
 import { fieldAvailabilitySchema } from "../../shared/field-availability";
 import { roleHolderSchema, roleInfoSchema } from "../../shared/access";
-import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -359,7 +358,7 @@ export function responseSchema(
     if (id === "competitors") return z.string().array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
-    // The emails the app sent the lead's client; Fix and resend answers the new one.
+    // The emails the app sent the lead's client; Fix and Resend answers the new one.
     if (action === "emails") return method === "GET" ? clientEmailSchema.array() : clientEmailSchema;
     // The lead's proposals and its status changes.
     if (action === "proposals") return proposalSchema.array();
@@ -512,7 +511,7 @@ export function responseSchema(
     if (!id) return method === "GET" ? proposalSchema.array() : createdProposalSchema;
     // Where the PDF to sign goes; sending it answers the proposal.
     if (action === "signatures" && !path.endsWith("/send")) return signatureTicketSchema;
-    // Send proposal: what the dialog opens with, where a browser-made PDF goes,
+    // Send Proposal: what the dialog opens with, where a browser-made PDF goes,
     // and the send, which answers the proposal and its email.
     if (action === "send" && path.endsWith("/pdf")) return proposalSendPdfTicketSchema;
     if (action === "send") return method === "GET" ? proposalSendSchema : proposalSendResultSchema;
@@ -661,8 +660,6 @@ export function responseSchema(
   // Add items in the page's Edit answers with the lines to add.
   if (resource === "order-lists")
     return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
-  // Shared Marketing notes; The list of those with text.
-  if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
   // Marketing's social links and Canva designs.
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;
@@ -682,6 +679,8 @@ export function responseSchema(
     // A place's notes: /notes/places/<kind>/<key>.
     if (id === "places") return placeNotesSchema;
     if (id === "pinned") return noteDocSchema.nullable();
+    // The Marketing tabs that hold notes, for Marketing › Notes' Tab notes.
+    if (id === "tabs") return tabNoteCountsSchema;
     // History: sittings, a version's text; Restore answers with the doc.
     if (action === "history") return versionEntrySchema.array();
     if (action === "versions") return path.endsWith("/restore") ? noteDocSchema : versionContentSchema;
@@ -709,7 +708,7 @@ export function responseSchema(
     if (action === "activity") return influencerActivityListSchema;
     return !id && method === "GET" ? influencerListSchema : influencerSchema;
   }
-  // Company settings › Templates › Automated emails; Send me a test answers
+  // Company Settings › Templates › Automated Emails; Send Me a Test answers
   // where the test went.
   if (resource === "automated-emails") return action === "test" ? testEmailSentSchema : automatedEmailsSchema;
   // Email templates and drafting from an event or an influencer.

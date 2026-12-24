@@ -115,12 +115,12 @@ export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label
     data-invalid={missing ? "true" : undefined}
     onFocus={() => { within.current = true; }} onBlur={leave}>
     <input id={id} className="time-input__hour" type="text" inputMode="numeric" autoComplete="off" list={`${listId}-hours`}
-      aria-label={`${label} hour`} placeholder="--" value={parts.hour} disabled={disabled} required={required}
+      aria-label={`${label} Hour`} placeholder="--" value={parts.hour} disabled={disabled} required={required}
       aria-invalid={(showError && missing === "hour") || undefined} data-missing={isMissing("hour")}
       onChange={(event) => hourChange(event.target.value)} onKeyDown={keys} />
     <span className="time-input__colon" aria-hidden="true">:</span>
     <input className="time-input__minute" type="text" inputMode="numeric" autoComplete="off" list={`${listId}-minutes`}
-      aria-label={`${label} minute`} placeholder="--" value={parts.minute} disabled={disabled} required={required}
+      aria-label={`${label} Minute`} placeholder="--" value={parts.minute} disabled={disabled} required={required}
       aria-invalid={(showError && missing === "minute") || undefined} data-missing={isMissing("minute")}
       onChange={(event) => update({ ...parts, minute: event.target.value.replace(/\D/g, "").slice(0, 2) })} onKeyDown={keys}
       // A one-digit minute is padded on leaving the box: 5 → 05.
@@ -149,8 +149,8 @@ export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label
 export function DateTimeInput({ value = "", onChange, "aria-label": label = "Date and time", ...rest }: TimeProps) {
   const [date, time = ""] = (value ?? "").split("T");
   return <span className="date-time-input">
-    <input type="date" aria-label={`${label} date`} value={date ?? ""} disabled={rest.disabled}
+    <input type="date" aria-label={`${label} Date`} value={date ?? ""} disabled={rest.disabled}
       onChange={(e) => emit(onChange, e.target.value ? `${e.target.value}T${time || "00:00"}` : "")} />
-    <TimeInput {...rest} aria-label={`${label} time`} value={time} onChange={(e) => emit(onChange, date ? `${date}T${e.target.value}` : "")} />
+    <TimeInput {...rest} aria-label={`${label} Time`} value={time} onChange={(e) => emit(onChange, date ? `${date}T${e.target.value}` : "")} />
   </span>;
 }

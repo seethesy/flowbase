@@ -8,7 +8,7 @@ export function AppUpdateNotice() {
   const waiting = useUpdateWaiting();
   if (!waiting) return null;
   return (
-    <aside className="demo-callout app-update-notice" role="status" aria-label="New version">
+    <aside className="demo-callout app-update-notice" role="status" aria-label="New Version">
       <p>
         <strong><T id="app-update.notice.new-version">{"New version of {crmName} available."}</T></strong>{" "}
         <T id="app-update.notice.save-first">Save anything you're working on, then reload.</T>

@@ -19,7 +19,7 @@ const RED = "#a91e34";
 const table = (style?: BlockStyle) =>
   ({
     kind: "card", id: "card-table", x: 1, y: 0, w: 1, h: 1, ...(style && { style }),
-    card: { title: "Upcoming events", source: { type: "list", list: "events" }, limit: 5, filters: [], display: { type: "table", columns: [{ key: "title" }, { key: "date" }] } },
+    card: { title: "Upcoming Events", source: { type: "list", list: "events" }, limit: 5, filters: [], display: { type: "table", columns: [{ key: "title" }, { key: "date" }] } },
   }) as unknown as LayoutBlock;
 const fields = (style?: BlockStyle) =>
   ({
@@ -89,15 +89,15 @@ test("each preset looks different on a Card, a Note, a Fields organizer and a Ta
 test("a Table's Style tab shows four table previews; Oreo makes the header row the accent band", async ({ page }) => {
   await seed(page);
   await startEditing(page);
-  await select(page, editBlock(page, KEY, "card-table"), "Upcoming events");
+  await select(page, editBlock(page, KEY, "card-table"), "Upcoming Events");
   const style = await inspectorTab(page, "Style");
   const presets = style.getByRole("group", { name: "Presets" });
   await expect(presets.getByRole("button")).toHaveText(["Soft", "Outline", "Stripe", "Oreo"]);
   await expect(presets.locator(".layout-preset-preview[data-preview-kind='table']")).toHaveCount(4);
   await expectNoCrowding(presets);
   await presets.getByRole("button", { name: "Oreo" }).click();
-  await style.getByRole("button", { name: "Pick accent color", exact: true }).click();
-  await style.getByRole("button", { name: "Accent color: Red #a91e34" }).dispatchEvent("click");
+  await style.getByRole("button", { name: "Pick Accent Color", exact: true }).click();
+  await style.getByRole("button", { name: "Accent Color: Red #a91e34" }).dispatchEvent("click");
   await saveAndExit(page);
   const header = viewBlock(page, KEY, "card-table").locator("thead th").first();
   await expect(header).toHaveCSS("background-color", "rgb(169, 30, 52)");

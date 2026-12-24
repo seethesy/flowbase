@@ -57,27 +57,27 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
   await expect(page.locator(".eyebrow").first()).toHaveText("Recipe · Editing");
-  await expect(header(page).getByRole("textbox", { name: "Recipe name" })).toHaveValue("Synthetic pesto");
+  await expect(header(page).getByRole("textbox", { name: "Recipe Name" })).toHaveValue("Synthetic pesto");
   // Every part at once.
   const dish = block(page, "dish");
   await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Basil and pine nuts");
-  await expect(block(page, "notes").getByRole("textbox", { name: "BEO note" })).toBeVisible();
-  await expect(block(page, "ingredients").getByRole("group", { name: "Ingredient line 1" })).toBeVisible();
+  await expect(block(page, "notes").getByRole("textbox", { name: "BEO Note" })).toBeVisible();
+  await expect(block(page, "ingredients").getByRole("group", { name: "Ingredient Line 1" })).toBeVisible();
   await expect(block(page, "method").getByLabel(/^Steps/)).toHaveValue("Blend the basil.");
   await expect(block(page, "tags").getByRole("group", { name: "Allergens" })).toBeVisible();
-  await expect(block(page, "associated-items").getByRole("button", { name: "Add associated item", exact: true })).toBeVisible();
+  await expect(block(page, "associated-items").getByRole("button", { name: "Add Associated Item", exact: true })).toBeVisible();
   // The card has no Save of its own.
   await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
   await expectNoCardEdit(page, recipeCards);
 
   await dish.getByRole("textbox", { name: "Description", exact: true }).fill("Basil, garlic and pine nuts");
   const ingredients = block(page, "ingredients");
-  await ingredients.getByRole("button", { name: "Add ingredient" }).click();
-  const line = ingredients.getByRole("group", { name: "Ingredient line 2" });
+  await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
+  const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
   await choose(line.getByRole("combobox", { name: "Ingredient 2", exact: true }), { label: "Synthetic garlic" });
   await line.getByLabel(/^Quantity/).fill("2");
   const associated = block(page, "associated-items");
-  await associated.getByRole("button", { name: "Add associated item", exact: true }).click();
+  await associated.getByRole("button", { name: "Add Associated Item", exact: true }).click();
   await choose(associated.getByRole("combobox", { name: "Item 1" }), { label: "Synthetic heat lamp" });
   await saveRecord(page, pageKey);
 
@@ -95,12 +95,12 @@ test("Save changes names the first problem and keeps every typed value", async (
   await editRecord(page, pageKey);
   const dish = block(page, "dish");
   await dish.getByRole("textbox", { name: "Description", exact: true }).fill("Kept as typed");
-  await block(page, "ingredients").getByRole("button", { name: "Add ingredient" }).click();
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await block(page, "ingredients").getByRole("button", { name: "Add Ingredient" }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ingredients › Ingredient 2: pick an ingredient." })).toBeVisible();
   await expectEditing(page, pageKey);
   await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Kept as typed");
-  await block(page, "ingredients").getByRole("group", { name: "Ingredient line 2" }).getByRole("button", { name: "Remove ingredient" }).click();
+  await block(page, "ingredients").getByRole("group", { name: "Ingredient Line 2" }).getByRole("button", { name: "Remove Ingredient" }).click();
   await saveRecord(page, pageKey);
   await expect.poll(async () => (await recipeRow(recipe.id)).description).toBe("Kept as typed");
 });
@@ -133,7 +133,7 @@ test("with unsaved changes, leaving the recipe page or Cancel asks first", async
   const steps = block(page, "method").getByLabel(/^Steps/);
   await steps.fill("Not saved yet");
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/recipes/${recipe.id}$`));
   await expect(steps).toHaveValue("Not saved yet");
   await cancelRecord(page, pageKey);
@@ -148,7 +148,7 @@ databaseTest("a role without Recipes write sees no Edit", async ({ page }) => {
   await page.goto(`/#/recipes/${recipe.id}`);
   await expect(page.getByRole("heading", { name: "Synthetic pesto", level: 1 })).toBeVisible();
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
   await expectNoCardEdit(page, recipeCards);
 });
 

@@ -15,12 +15,12 @@ import { messageOf } from "./common";
 import { emailTemplateEditLink } from "./email-templates";
 import "./automated-emails.css";
 
-// Company settings › Templates › Automated emails, for the people who keep the
+// Company Settings › Templates › Automated Emails, for the people who keep the
 // company's email templates (email_templates.manage): what the app sends to
 // clients by itself. A line on how sending is set up, then one card per email
 // with its switch, when it is sent, the company template it uses (a link to
-// that template's editor) and Send me a test, which goes to the signed-in
-// person only. Inquiry received also has a switch per inquiry source. A switch
+// that template's editor) and Send Me a Test, which goes to the signed-in
+// person only. Inquiry Received also has a switch per inquiry source. A switch
 // saves as it is pressed: it shows its new state at once, and a toast says
 // Saved once the server has it.
 
@@ -60,25 +60,25 @@ export function AutomatedEmailsPage() {
   const ready = setup.state !== "not_set_up";
   return (
     <PageGrid pageKey="settings.automated-emails" columns={columns}>
-      <Block id="status" name="Sending status" h={3} fold={false}>
+      <Block id="status" name="Sending Status" h={3} fold={false}>
         <SetupStatus setup={setup} />
         <ErrorText message={error} />
       </Block>
-      <Block id="inquiry-received" name="Inquiry received" h={14}>
-        <Section title={<T id="settings.automated-emails.inquiry.title">Inquiry received</T>}>
+      <Block id="inquiry-received" name="Inquiry Received" h={14}>
+        <Section title={<T id="settings.automated-emails.inquiry.title">Inquiry Received</T>}>
           <label className="settings-switch">
             <RoundCheck role="switch" {...ownSound} checked={inquiryReceived.enabled}
               onChange={(event) => {
                 const enabled = event.target.checked;
                 void save({ inquiryReceived: { enabled } }, (now) => ({ ...now, inquiryReceived: { ...now.inquiryReceived, enabled } }));
               }} />
-            <span><T id="settings.automated-emails.inquiry.switch">Send inquiry received emails</T></span>
+            <span><T id="settings.automated-emails.inquiry.switch">Send Inquiry Received Emails</T></span>
           </label>
           <p className="settings-hint automated-email-when">
             <T id="settings.automated-emails.inquiry.when">Sent once when a new inquiry arrives from an allowed source with an email address.</T>
           </p>
           <TemplateLine template={inquiryReceived.template} />
-          <LayoutItem id="settings.automated-emails.inquiry.test" name="Send me a test">
+          <LayoutItem id="settings.automated-emails.inquiry.test" name="Send Me a Test">
             <TestSend kind="inquiry_received" ready={ready} />
           </LayoutItem>
           <div className="automated-email-sources" role="group" aria-labelledby={sourcesHeading}>
@@ -106,21 +106,21 @@ export function AutomatedEmailsPage() {
           </div>
         </Section>
       </Block>
-      <Block id="proposal-delivery" name="Proposal delivery" h={8}>
-        <Section title={<T id="settings.automated-emails.proposal.title">Proposal delivery</T>}>
+      <Block id="proposal-delivery" name="Proposal Delivery" h={8}>
+        <Section title={<T id="settings.automated-emails.proposal.title">Proposal Delivery</T>}>
           <label className="settings-switch">
             <RoundCheck role="switch" {...ownSound} checked={proposalDelivery.enabled}
               onChange={(event) => {
                 const enabled = event.target.checked;
                 void save({ proposalDelivery: { enabled } }, (now) => ({ ...now, proposalDelivery: { ...now.proposalDelivery, enabled } }));
               }} />
-            <span><T id="settings.automated-emails.proposal.switch">Send proposal delivery emails</T></span>
+            <span><T id="settings.automated-emails.proposal.switch">Send Proposal Delivery Emails</T></span>
           </label>
           <p className="settings-hint automated-email-when">
-            <T id="settings.automated-emails.proposal.when">Sent only when a salesperson presses Send proposal.</T>
+            <T id="settings.automated-emails.proposal.when">Sent only when a salesperson presses Send Proposal.</T>
           </p>
           <TemplateLine template={proposalDelivery.template} />
-          <LayoutItem id="settings.automated-emails.proposal.test" name="Send me a test">
+          <LayoutItem id="settings.automated-emails.proposal.test" name="Send Me a Test">
             <TestSend kind="proposal_sent" ready={ready} />
           </LayoutItem>
         </Section>
@@ -156,7 +156,7 @@ function SetupStatus({ setup }: { setup: ClientEmailSetup }) {
           <T id="settings.automated-emails.status.nothing-sent">Nothing is sent until client email is set up. You can still change the switches.</T>
         </p>
         <p className="automated-emails-status__note">
-          <a href={SETUP_STEPS} target="_blank" rel="noreferrer"><T id="settings.automated-emails.status.setup-steps">Client email setup</T></a>
+          <a href={SETUP_STEPS} target="_blank" rel="noreferrer"><T id="settings.automated-emails.status.setup-steps">Client Email Setup</T></a>
         </p>
       </>}
     </div>
@@ -175,7 +175,7 @@ function TemplateLine({ template }: { template: { id: string; name: string } | n
   );
 }
 
-// Send me a test: the template with sample values, to the signed-in person
+// Send Me a Test: the template with sample values, to the signed-in person
 // only. It says where the test went, or why it wasn't sent; it can't be
 // pressed until client email is set up.
 function TestSend({ kind, ready }: { kind: ClientEmailKind; ready: boolean }) {
@@ -193,7 +193,7 @@ function TestSend({ kind, ready }: { kind: ClientEmailKind; ready: boolean }) {
   return (
     <div className="automated-email-test">
       <Button variant="outline" disabled={!ready || state.busy} aria-describedby={ready ? undefined : why} onClick={() => void send()}>
-        <Send size={14} aria-hidden /><T id="settings.automated-emails.send-test">Send me a test</T>
+        <Send size={14} aria-hidden /><T id="settings.automated-emails.send-test">Send Me a Test</T>
       </Button>
       {!ready && <span id={why} className="muted"><T id="settings.automated-emails.test-needs-setup">Set up client email to send a test.</T></span>}
       {state.to && <span role="status"><T id="settings.automated-emails.test-sent" values={{ to: state.to }}>{"Test sent to {to}"}</T></span>}

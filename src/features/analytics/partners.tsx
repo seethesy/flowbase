@@ -18,9 +18,9 @@ import { clientReportsApi } from "../../services/analytics-clients";
 import { countedNote, figureOf, ROWS_SHOWN } from "./client-value";
 import { useEventTypes, useReportFilters } from "./filters";
 
-const byEventDate = <T id="analytics.partners.by-event-date">by event date</T>;
-const byBookingDate = <T id="analytics.partners.by-booking-date">by booking date</T>;
-const byReceived = <T id="analytics.partners.by-received">by date received</T>;
+const byEventDate = <T id="analytics.partners.by-event-date">By Event Date</T>;
+const byBookingDate = <T id="analytics.partners.by-booking-date">By Booking Date</T>;
+const byReceived = <T id="analytics.partners.by-received">By Date Received</T>;
 const unattributed = <T id="analytics.partners.unattributed">Unattributed</T>;
 const nameOf = (row: VenueRow): ReactNode => row.name || unattributed;
 
@@ -46,7 +46,7 @@ const conversionName = <T id="analytics.partners.conversion">Conversion</T>;
 const venueColumns = ({ total }: Report["venues"], costs: boolean): RecordColumn<VenueRow>[] => [
   { key: "events", name: <T id="analytics.partners.events">Events</T>, basis: byEventDate, unit: "count", read: (row) => row.events, total: total.events },
   bookings(total),
-  { key: "conversion", name: conversionName, unit: "percent", read: () => null, says: <T id="analytics.partners.not-collected">Not collected</T> },
+  { key: "conversion", name: conversionName, unit: "percent", read: () => null, says: <T id="analytics.partners.not-collected">Not Collected</T> },
   ...money<VenueRow>(total, costs),
 ];
 
@@ -67,7 +67,7 @@ export function PartnersReport() {
   const [view, setView] = useState<"venues" | "referrals">("venues");
   const [opened, setOpened] = useState<{ view: typeof view; row: VenueRow | SourceRow } | null>(null);
   const load = useResource(["analytics", "partners", range.from, range.to, ...types], () => clientReportsApi.partners({ ...range, types }));
-  const showLabel = useCopy("analytics.partners.show", "Show by");
+  const showLabel = useCopy("analytics.partners.show", "Show By");
   const views = [
     { value: "venues", label: useCopy("analytics.partners.venues", "Venues") },
     { value: "referrals", label: useCopy("analytics.partners.referrals", "Referrals") },

@@ -76,8 +76,8 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
   const [error, setError] = useState("");
   const logged = useRef(new Set<string>());
   const noTemplate = useCopy("email-draft.no-template", "No template");
-  const mineGroup = useCopy("email-draft.group.mine", "My templates");
-  const companyGroup = useCopy("email-draft.group.company", "Company templates");
+  const mineGroup = useCopy("email-draft.group.mine", "My Templates");
+  const companyGroup = useCopy("email-draft.group.company", "Company Templates");
   // My templates first, then the company's. Others' personal templates (sent
   // to the Admin for Settings) aren't drafted from.
   const offered = [
@@ -98,8 +98,8 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
       if (typed && !(await confirmDialog({
         title: <T id="email-draft.replace.title">Replace what you wrote?</T>,
         body: <T id="email-draft.replace.body" values={{ template: chosen.name }}>{"{template} replaces the subject and message."}</T>,
-        confirmLabel: <T id="email-draft.replace.yes">Yes, replace it</T>,
-        cancelLabel: <T id="email-draft.replace.no">No, keep it</T>,
+        confirmLabel: <T id="email-draft.replace.yes">Yes, Replace It</T>,
+        cancelLabel: <T id="email-draft.replace.no">No, Keep It</T>,
       }))) return;
       filled.current = draftFrom(chosen, fill.data);
       setWritten(filled.current);
@@ -143,7 +143,7 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
   const loading = !templates.data || !fill.data;
   return (
     <DetailDrawer open card="lg" onClose={onClose}
-      title={<T id="email-draft.title">Draft an email</T>}
+      title={<T id="email-draft.title">Draft an Email</T>}
       description={target.leadId
         ? <T id="email-draft.description-lead">Write your email, or pick a template to fill it in from this lead. Then send it from Gmail.</T>
         : audience === "clients"

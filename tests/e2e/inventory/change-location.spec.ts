@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 
 // Change Location for the items selected on an inventory table.
-const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected rows" });
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected Rows" });
 const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
 const changeLocation = (page: Page) => bar(page).getByRole("combobox", { name: "Change Location" });
 // Ctrl/Cmd+click on the Kind cell selects a row.

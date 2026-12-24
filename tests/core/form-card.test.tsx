@@ -63,7 +63,7 @@ describe("forms as centered cards", () => {
     fireEvent.keyDown(card, { key: "Escape" });
     const ask = await screen.findByRole("alertdialog", { name: "Discard your unsaved changes?" });
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(within(ask).getByRole("button", { name: "Keep Editing" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -71,7 +71,7 @@ describe("forms as centered cards", () => {
   it("asks before ✕ closes a typed card; Discard closes it", async () => {
     const { card, onClose } = form();
     fireEvent.change(within(card).getByLabelText("Name"), { target: { value: "Gala" } });
-    fireEvent.click(within(card).getByRole("button", { name: "Close dialog" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Close Dialog" }));
     const ask = await screen.findByRole("alertdialog", { name: "Discard your unsaved changes?" });
     await act(async () => { fireEvent.click(within(ask).getByRole("button", { name: "Discard" })); });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));

@@ -10,7 +10,7 @@ import { routeAreas } from "../../worker/realtime";
 import { TestAuth } from "../auth-provider";
 
 // The lead page's Emails card: the emails the app sent for the lead, newest
-// first, each opening to what was sent, and Fix and resend on one that bounced
+// first, each opening to what was sent, and Fix and Resend on one that bounced
 // or failed.
 const leadId = "b0000000-0000-4000-8000-000000000001";
 const ids = {
@@ -152,7 +152,7 @@ it("shows why an email bounced, failed or was complained about once its row is o
   expect(within(items[2]).getByText("Complained: marked as spam")).toBeInTheDocument();
 });
 
-it("offers Fix and resend on a bounced or failed row only, and only to someone who may resend", async () => {
+it("offers Fix and Resend on a bounced or failed row only, and only to someone who may resend", async () => {
   mount([
     bounced(),
     email({ id: ids.failed, status: "failed", reason: "The sending service refused it" }),
@@ -161,18 +161,18 @@ it("offers Fix and resend on a bounced or failed row only, and only to someone w
     email({ id: ids.resent, status: "bounced", reason: "Address not found", canResend: false }),
   ]);
   const items = await rows();
-  expect(items.map((item) => within(item).queryByRole("button", { name: "Fix and resend" }) !== null)).toEqual([true, true, false, false, false]);
+  expect(items.map((item) => within(item).queryByRole("button", { name: "Fix and Resend" }) !== null)).toEqual([true, true, false, false, false]);
 });
 
 it("blocks Resend while the address is invalid, with a message under the field", async () => {
   const user = userEvent.setup();
   const presses = mount([bounced()], () => Response.json(email({ id: ids.resent })));
-  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and resend" }));
-  const dialog = within(screen.getByRole("dialog", { name: "Fix and resend" }));
-  const address = dialog.getByLabelText("Email address");
+  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and Resend" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Fix and Resend" }));
+  const address = dialog.getByLabelText("Email Address");
   // The address the email went to, to correct.
   expect(address).toHaveValue("maya@exmaple.com");
-  expect(dialog.getByRole("checkbox", { name: "Save this address to the client" })).not.toBeChecked();
+  expect(dialog.getByRole("checkbox", { name: "Save This Address to the Client" })).not.toBeChecked();
   await user.clear(address);
   await user.type(address, "maya at example");
   // Nothing is marked wrong before the first press.
@@ -184,7 +184,7 @@ it("blocks Resend while the address is invalid, with a message under the field",
   expect(dialog.getByText("Enter an email address.")).toBeInTheDocument();
   await user.click(dialog.getByRole("button", { name: "Resend" }));
   expect(presses).toEqual([]);
-  expect(screen.getByRole("dialog", { name: "Fix and resend" })).toBeInTheDocument();
+  expect(screen.getByRole("dialog", { name: "Fix and Resend" })).toBeInTheDocument();
   // Cancel closes it and sends nothing.
   await user.click(dialog.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -196,9 +196,9 @@ it("resends to the corrected address: the new email is on top, the old one stays
   const saved = vi.fn();
   const presses = mount([bounced(), inquiry()], (body) =>
     Response.json(email({ id: ids.resent, to: body.to, status: "sent", resendOfId: ids.bounced, createdAt: "2026-12-12T21:00:00.000Z" }), { status: 201 }), saved);
-  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and resend" }));
-  const dialog = within(screen.getByRole("dialog", { name: "Fix and resend" }));
-  const address = dialog.getByLabelText("Email address");
+  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and Resend" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Fix and Resend" }));
+  const address = dialog.getByLabelText("Email Address");
   await user.clear(address);
   await user.type(address, "maya@example.com");
   await user.click(dialog.getByRole("button", { name: "Resend" }));
@@ -208,7 +208,7 @@ it("resends to the corrected address: the new email is on top, the old one stays
   expect(items).toHaveLength(3);
   expect(within(items[0]).getByText("To maya@example.com · Dec 12, 2026, 4:00 PM · Sky Lee")).toBeInTheDocument();
   expect(within(items[0]).getByText("Sent")).toBeInTheDocument();
-  expect(within(items[0]).queryByRole("button", { name: "Fix and resend" })).not.toBeInTheDocument();
+  expect(within(items[0]).queryByRole("button", { name: "Fix and Resend" })).not.toBeInTheDocument();
   // The email that bounced is as it was.
   expect(within(items[1]).getByText("Bounced")).toBeInTheDocument();
   expect(within(items[1]).getByText(/^To maya@exmaple\.com/)).toBeInTheDocument();
@@ -225,15 +225,15 @@ it("saves the corrected address to the client when asked, with a new request id 
     if (refuse) return refusal(409, "This address is blocked: an earlier email to it bounced.");
     return Response.json(email({ id: ids.resent, to: body.to, status: "queued", resendOfId: ids.bounced }), { status: 201 });
   }, saved);
-  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and resend" }));
-  const dialog = within(screen.getByRole("dialog", { name: "Fix and resend" }));
-  await user.click(dialog.getByRole("checkbox", { name: "Save this address to the client" }));
+  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and Resend" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Fix and Resend" }));
+  await user.click(dialog.getByRole("checkbox", { name: "Save This Address to the Client" }));
   await user.click(dialog.getByRole("button", { name: "Resend" }));
   // A refusal stays in the dialog, which stays open.
   expect(await dialog.findByRole("alert")).toHaveTextContent("This address is blocked: an earlier email to it bounced.");
   expect(saved).not.toHaveBeenCalled();
   refuse = false;
-  const address = dialog.getByLabelText("Email address");
+  const address = dialog.getByLabelText("Email Address");
   await user.clear(address);
   await user.type(address, "  maya.ortiz@example.com ");
   expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
@@ -251,12 +251,12 @@ it("saves the corrected address to the client when asked, with a new request id 
 it("shows an address the server refuses under the field", async () => {
   const user = userEvent.setup();
   mount([bounced()], () => refusal(400, "Enter a valid email address."));
-  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and resend" }));
-  const dialog = within(screen.getByRole("dialog", { name: "Fix and resend" }));
+  await user.click(within((await rows())[0]).getByRole("button", { name: "Fix and Resend" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Fix and Resend" }));
   await user.click(dialog.getByRole("button", { name: "Resend" }));
   const message = await dialog.findByText(/^Enter a valid email address\. Reference:/);
   expect(message).toHaveClass("add-field__error");
-  expect(dialog.getByLabelText("Email address")).toHaveAccessibleDescription(/^Enter a valid email address\./);
+  expect(dialog.getByLabelText("Email Address")).toHaveAccessibleDescription(/^Enter a valid email address\./);
   expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
 });
 

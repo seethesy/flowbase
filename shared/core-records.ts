@@ -23,8 +23,8 @@ export type ContactRole = z.infer<typeof contactRoleSchema>;
 export const contactRoleLabels: Record<ContactRole, string> = {
   primary_poc: "Primary POC",
   billing: "Billing",
-  venue_manager: "Venue manager",
-  event_coordinator: "Event coordinator",
+  venue_manager: "Venue Manager",
+  event_coordinator: "Event Coordinator",
 };
 export const contactInputSchema = z.object({
   id: id.optional(),
@@ -58,6 +58,9 @@ export const clientInputSchema = z.object({
   // still sets a list of one for older callers.
   salespeopleIds: z.array(id).max(20).optional(),
   assignedSalespersonId: id.nullable().optional(),
+  // Text a new client is made with (an import's Notes column) becomes its
+  // first Company note. Ignored on update: notes are written on the client's
+  // Notes card, through /api/notes.
   notes: text(5000).default(""),
   tags: z.array(text(40).min(1)).max(20).default([]),
   contacts: z.array(contactInputSchema).max(20).default([]),
@@ -83,6 +86,7 @@ export const clientSchema = z.object({
   assignedSalespersonId: id.nullable(),
   // The client's salespeople, in order; the first is the lead one.
   salespeople: salespersonRefSchema.array().optional(),
+  // The client's Company notes as one text, read-only.
   notes: z.string(),
   tags: z.array(z.string()),
   contacts: z.array(contactSchema),

@@ -91,7 +91,7 @@ describe("a card's tabs", () => {
     show([tab("food", true), tab("drinks", true)], "drinks");
     const user = userEvent.setup();
     const remove = async () => {
-      await user.click(screen.getByRole("combobox", { name: "Drinks tab options" }));
+      await user.click(screen.getByRole("combobox", { name: "Drinks Tab Options" }));
       await user.click(screen.getByRole("option", { name: "Remove" }));
     };
     await remove();
@@ -110,14 +110,14 @@ describe("a card's tabs", () => {
     const saved = serve([tab("food", true), tab("drinks", false)]);
     show([tab("food", true), tab("drinks", false)]);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("combobox", { name: "Food tab options" }));
+    await user.click(screen.getByRole("combobox", { name: "Food Tab Options" }));
     await user.click(screen.getByRole("option", { name: "Remove" }));
     await waitFor(() => expect(tabNames()).toEqual([]));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(screen.getByText("Nothing here")).toBeInTheDocument();
     // The keyboard goes on from Add with no tab left, and from the tab just added.
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Add a tab to Menu" })).toHaveFocus());
-    await user.click(screen.getByRole("combobox", { name: "Add a tab to Menu" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Add a Tab to Menu" })).toHaveFocus());
+    await user.click(screen.getByRole("combobox", { name: "Add a Tab to Menu" }));
     expect(screen.getAllByRole("option").map((each) => each.textContent)).toEqual(["Food", "Drinks"]);
     await user.click(screen.getByRole("option", { name: "Drinks" }));
     await waitFor(() => expect(screen.getByRole("tab", { name: "Drinks" })).toHaveAttribute("aria-selected", "true"));

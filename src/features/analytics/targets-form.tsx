@@ -76,7 +76,7 @@ export function TargetsForm({ year: first, onClose, onSaved }: { year: number; o
     <FormDrawer onClose={onClose} onSubmit={save} error={problem?.text} saveDisabled={!on}
       title={<T id="analytics.targets.title">Set Targets</T>}
       description={<T id="analytics.targets.about">For every event type together. Revenue, profit and bookings are for the whole year: each month's share follows last year's, or its days with nothing last year to follow. Leave a box empty for no target.</T>}
-      saveLabel={<T id="analytics.targets.save">Save targets</T>} cancelLabel={<T id="analytics.targets.cancel">Cancel</T>}>
+      saveLabel={<T id="analytics.targets.save">Save Targets</T>} cancelLabel={<T id="analytics.targets.cancel">Cancel</T>}>
       <FormField label={<T id="analytics.targets.year">Year</T>}
         hint={edit && <T id="analytics.targets.year-held">Save or cancel to choose another year.</T>}>
         <Dropdown aria-label={yearLabel} disabled={Boolean(edit)} value={String(year)} onValueChange={(next) => { setYear(Number(next)); setProblem(null); }}

@@ -43,9 +43,9 @@ const reset = () => screen.getByRole("button", { name: "Reset to the Quote" });
 
 async function typeTheQuote() {
   await user.click(screen.getByRole("radio", { name: "Typed Values" }));
-  await type(box("Original", "Price per Guest"), "50");
+  await type(box("Original", "Price Per Guest"), "50");
   await type(box("Original", "Guests"), "100");
-  await type(box("Original", "Variable Cost per Guest"), "20");
+  await type(box("Original", "Variable Cost Per Guest"), "20");
   await type(box("Original", "Fixed Cost"), "500");
 }
 async function pickGala() {
@@ -64,13 +64,13 @@ describe("the Pricing Simulator card", () => {
     fireEvent.change(slider("Guests"), { target: { value: "120" } });
     expect(box("What If", "Guests")).toHaveValue(120);
     expect(row("Profit")).toEqual(["$2,500", "$3,100 +$600 (+24%)"]);
-    await type(box("What If", "Variable Cost per Guest"), "22");
-    expect(slider("Variable Cost per Guest")).toHaveAttribute("aria-valuetext", "$22.00");
+    await type(box("What If", "Variable Cost Per Guest"), "22");
+    expect(slider("Variable Cost Per Guest")).toHaveAttribute("aria-valuetext", "$22.00");
     expect(row("Profit")).toEqual(["$2,500", "$2,860 +$360 (+14.4%)"]);
     expect(row("Revenue")).toEqual(["$5,000", "$6,000 +$1,000 (+20%)"]);
     expect(row("Fixed Cost")).toEqual(["$500", "$500"]);
     expect(row("Margin")).toEqual(["50%", "47.7% -2.3 points"]);
-    expect(row("Profit per Guest")).toEqual(["$25.00", "$23.83 -$1.17 (-4.7%)"]);
+    expect(row("Profit Per Guest")).toEqual(["$25.00", "$23.83 -$1.17 (-4.7%)"]);
     expect(screen.getByText("The What If profit is $2,860, +$360 (+14.4%) from the original.")).toHaveAttribute("aria-live", "polite");
     // The original's own boxes were left alone.
     expect(box("Original", "Guests")).toHaveValue(100);
@@ -79,15 +79,15 @@ describe("the Pricing Simulator card", () => {
   it("puts all four inputs back with Reset to the Quote", async () => {
     open();
     await typeTheQuote();
-    for (const [name, text] of [["Price per Guest", "61.50"], ["Guests", "450"], ["Variable Cost per Guest", ""], ["Fixed Cost", "750"]])
+    for (const [name, text] of [["Price Per Guest", "61.50"], ["Guests", "450"], ["Variable Cost Per Guest", ""], ["Fixed Cost", "750"]])
       await type(box("What If", name), text);
-    expect(box("What If", "Price per Guest")).toHaveValue(61.5);
+    expect(box("What If", "Price Per Guest")).toHaveValue(61.5);
     // The slider reaches a number typed past its end, and holds still from there.
     expect(slider("Guests")).toHaveAttribute("max", "450");
     await user.click(reset());
-    expect(["Price per Guest", "Guests", "Variable Cost per Guest", "Fixed Cost"].map((name) => (box("What If", name) as HTMLInputElement).value)).toEqual(["50", "100", "20", "500"]);
+    expect(["Price Per Guest", "Guests", "Variable Cost Per Guest", "Fixed Cost"].map((name) => (box("What If", name) as HTMLInputElement).value)).toEqual(["50", "100", "20", "500"]);
     expect(slider("Guests")).toHaveAttribute("max", "200");
-    for (const name of ["Revenue", "Variable Cost", "Fixed Cost", "Profit", "Margin", "Profit per Guest"]) {
+    for (const name of ["Revenue", "Variable Cost", "Fixed Cost", "Profit", "Margin", "Profit Per Guest"]) {
       const [original, whatIf] = row(name);
       expect(whatIf, name).toBe(original);
     }
@@ -101,11 +101,11 @@ describe("the Pricing Simulator card", () => {
     expect(screen.getByText("Enter a guest count above zero")).toBeVisible();
     expect(box("What If", "Guests")).toHaveAccessibleDescription("Enter a guest count above zero");
     expect(slider("Guests")).toBeInvalid();
-    expect(row("Profit per Guest")).toEqual(["$25.00", "Needs a guest count"]);
+    expect(row("Profit Per Guest")).toEqual(["$25.00", "Needs a guest count"]);
     expect(row("Fixed Cost")).toEqual(["$500", "$500"]);
     await type(box("What If", "Guests"), "100");
     expect(screen.queryByText("Enter a guest count above zero")).toBeNull();
-    await type(box("What If", "Variable Cost per Guest"), "");
+    await type(box("What If", "Variable Cost Per Guest"), "");
     expect(screen.getByText("Enter a variable cost")).toBeVisible();
     expect(row("Variable Cost")).toEqual(["$2,000", "Needs a variable cost"]);
     expect(row("Revenue")).toEqual(["$5,000", "$5,000"]);
@@ -114,7 +114,7 @@ describe("the Pricing Simulator card", () => {
   it("keeps the last whole number while a decimal is half typed", async () => {
     open();
     await typeTheQuote();
-    const cost = box("What If", "Variable Cost per Guest");
+    const cost = box("What If", "Variable Cost Per Guest");
     await type(cost, "22");
     // A browser gives "22." as no value and bad input.
     const typed = vi.spyOn(cost as HTMLInputElement, "validity", "get").mockReturnValue({ badInput: true } as ValidityState);
@@ -155,9 +155,9 @@ describe("the Pricing Simulator card", () => {
     answer = { ...baseline, inputs: { ...baseline.inputs, price: { value: 1_000_000 / 30, from: "proposal_total" }, guests: { value: 30, from: "lead_guests" } } };
     open();
     await pickGala();
-    expect(box("What If", "Price per Guest")).toHaveValue(333.33);
+    expect(box("What If", "Price Per Guest")).toHaveValue(333.33);
     expect(row("Revenue")).toEqual(["$10,000", "$10,000"]);
-    await type(box("What If", "Price per Guest"), "333.33");
+    await type(box("What If", "Price Per Guest"), "333.33");
     expect(reset()).toBeEnabled();
   });
 

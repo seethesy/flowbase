@@ -19,7 +19,7 @@ describe("Flowbase colors", () => {
       "#fde4e1", "#fdf3c8", "#e0f2e4",
     ]);
     expect(new Set(flowbaseColors.map((color) => color.hex)).size).toBe(flowbaseColors.length);
-    expect(swatchLabel(flowbaseColors[1])).toBe("Brand green #327459");
+    expect(swatchLabel(flowbaseColors[1])).toBe("Brand Green #327459");
     expect(flowbaseColors.find((color) => color.name === "Red")?.hex).toBe(APP_RED);
   });
 
@@ -30,23 +30,23 @@ describe("Flowbase colors", () => {
         "Amber": "#92400e",
         "Background": "#f7faf6",
         "Blue": "#1d4ed8",
-        "Brand green": "#327459",
+        "Brand Green": "#327459",
         "Closed": "#a1261d",
         "Closing": "#f7d0c9",
-        "Complete pastel": "#e0f2e4",
-        "Dark green": "#20543f",
-        "Due today pastel": "#fdf3c8",
+        "Complete Pastel": "#e0f2e4",
+        "Dark Green": "#20543f",
+        "Due Today Pastel": "#fdf3c8",
         "Inquiry": "#e8e7e7",
         "Lost": "#3f3f3f",
         "Muted": "#64746b",
         "Negotiation": "#fbe4a7",
-        "Overdue pastel": "#fde4e1",
+        "Overdue Pastel": "#fde4e1",
         "P Creation": "#c9d9df",
         "P Sent": "#d9d3fb",
         "Pitching": "#f8d5cc",
         "Red": "#a91e34",
         "Sidebar": "#202c27",
-        "Soft green": "#edf3ee",
+        "Soft Green": "#edf3ee",
         "White": "#ffffff",
       }
     `);
@@ -57,7 +57,7 @@ describe("Flowbase colors", () => {
     const grouped = flowbaseColorGroups.flatMap((group) => group.colors);
     expect(grouped).toHaveLength(flowbaseColors.length);
     expect(new Set(grouped)).toEqual(new Set(flowbaseColors));
-    expect(flowbaseColorGroups.map((group) => group.name)).toEqual(["Brand", "Neutrals and text", "Accents", "Status backgrounds", "Pastels"]);
+    expect(flowbaseColorGroups.map((group) => group.name)).toEqual(["Brand", "Neutrals and Text", "Accents", "Status Backgrounds", "Pastels"]);
     for (const group of flowbaseColorGroups) expect(group.colors.length).toBeGreaterThan(0);
   });
 
@@ -71,11 +71,11 @@ describe("Your colors", () => {
   it("adds a hex color once, lowercased, with or without #", () => {
     expect(addCustomColor([], "#0F766E")).toEqual({ colors: ["#0f766e"] });
     expect(addCustomColor([], "0f766e")).toEqual({ colors: ["#0f766e"] });
-    expect(addCustomColor(["#0f766e"], "#0f766e")).toEqual({ error: "That color is already in Your colors." });
+    expect(addCustomColor(["#0f766e"], "#0f766e")).toEqual({ error: "That color is already in Your Colors." });
     expect(addCustomColor([], "#327459")).toEqual({ error: "That's already one of the app's colors." });
     expect(addCustomColor([], "teal")).toEqual({ error: "Use a color such as #0f766e." });
     const full = Array.from({ length: MAX_CUSTOM_COLORS }, (_, index) => `#0000${index.toString(16).padStart(2, "0")}`);
-    expect(addCustomColor(full, "#0f766e")).toEqual({ error: "Your colors holds up to 24 colors." });
+    expect(addCustomColor(full, "#0f766e")).toEqual({ error: "Your Colors holds up to 24 colors." });
   });
 
   it("checks the saved document", () => {

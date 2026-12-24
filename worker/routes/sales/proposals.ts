@@ -256,7 +256,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const signatureId = idParam(c, "Signature request", "signatureId");
     return c.json(await record(c, (db, actor) => sendForSignature(db, actor, env(c), id, signatureId)));
   });
-  // Send proposal: the current version emailed to the client from the app.
+  // Send Proposal: the current version emailed to the client from the app.
   // What the dialog opens with, where a browser-made PDF goes first, and the send.
   routes.get("/:id/send", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);

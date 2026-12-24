@@ -117,12 +117,12 @@ export const calendarLayers = ["production", "shifts", "kitchen", "tasks", "truc
 export const calendarLayerSchema = z.enum(calendarLayers);
 export type CalendarLayer = z.infer<typeof calendarLayerSchema>;
 export const calendarLayerLabels: Record<CalendarLayer, string> = {
-  production: "Production tasks",
-  shifts: "Staff shifts",
+  production: "Production Tasks",
+  shifts: "Staff Shifts",
   kitchen: "Kitchen",
   tasks: "Tasks",
-  trucks: "Truck assignments",
-  deliveries: "Expected deliveries",
+  trucks: "Truck Assignments",
+  deliveries: "Expected Deliveries",
 };
 // Layers only some viewers get, by the permissions that show them; the page
 // leaves a layer out of its dropdown for anyone else.

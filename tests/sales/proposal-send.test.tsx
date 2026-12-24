@@ -14,7 +14,7 @@ import { useProposalMore } from "../../src/features/sales/proposal-more";
 import { SendProposalButton, SendProposalDialog } from "../../src/features/sales/proposal-send";
 import { TestAuth } from "../auth-provider";
 
-// Send proposal: the proposal page's main button, its dialog, and how a version
+// Send Proposal: the proposal page's main button, its dialog, and how a version
 // the app emailed reads in History. A download saves nothing in a test.
 vi.mock("../../src/features/documents/export/download", async (original) => ({
   ...(await original<typeof import("../../src/features/documents/export/download")>()),
@@ -80,12 +80,12 @@ function mount(props: Partial<Parameters<typeof SendProposalDialog>[0]> = {}) {
   );
   return handlers;
 }
-const dialog = () => screen.findByRole("dialog", { name: "Send proposal" });
+const dialog = () => screen.findByRole("dialog", { name: "Send Proposal" });
 const sendButton = (box: HTMLElement) => within(box).getByRole("button", { name: /^Send/ });
 
 beforeEach(() => dismissToast());
 
-describe("the Send proposal dialog", () => {
+describe("the Send Proposal dialog", () => {
   it("opens with the version, PDF attached, the client's address and the template's subject and message", async () => {
     const { calls } = api(opensWith({ version: { id: versionId, number: 3, savedAt: lastYear, pdfStored: true } }));
     const { onClose } = mount();
@@ -218,7 +218,7 @@ describe("the Send proposal dialog", () => {
 
   it.each([
     ["not set up", opensWith({ setup: "not_set_up" }), "Client email is not set up yet."],
-    ["switched off", opensWith({ enabled: false }), "Proposal emails are switched off in Company settings."],
+    ["switched off", opensWith({ enabled: false }), "Proposal emails are switched off in Company Settings."],
   ])("explains that client email is %s and offers the download, with no Send", async (_state, open, words) => {
     const user = userEvent.setup();
     const { calls } = api(open);
@@ -238,22 +238,22 @@ describe("the Send proposal dialog", () => {
   });
 
   it("says when the template left a field without a value", async () => {
-    api(opensWith({ message: "Hi Dana,\n\nYour proposal for [Event date] is attached." }));
+    api(opensWith({ message: "Hi Dana,\n\nYour proposal for [Event Date] is attached." }));
     mount();
-    expect(await within(await dialog()).findByText("The template had no value for [Event date]. Type it in before you send.")).toBeInTheDocument();
+    expect(await within(await dialog()).findByText("The template had no value for [Event Date]. Type it in before you send.")).toBeInTheDocument();
   });
 });
 
-describe("the proposal page's Send proposal button", () => {
+describe("the proposal page's Send Proposal button", () => {
   it("sends a saved version, and is off with the reason while there is none", async () => {
     const onSend = vi.fn();
     const { rerender } = render(<SendProposalButton proposal={{ sentAt: null, currentVersion: null }} onSend={onSend} />);
-    const button = screen.getByRole("button", { name: "Send proposal" });
+    const button = screen.getByRole("button", { name: "Send Proposal" });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription("Add a version before it can be sent");
     rerender(<SendProposalButton proposal={{ sentAt: null, currentVersion: 3 }} onSend={onSend} />);
-    expect(screen.getByRole("button", { name: "Send proposal" })).not.toHaveAttribute("title");
-    await userEvent.click(screen.getByRole("button", { name: "Send proposal" }));
+    expect(screen.getByRole("button", { name: "Send Proposal" })).not.toHaveAttribute("title");
+    await userEvent.click(screen.getByRole("button", { name: "Send Proposal" }));
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 
@@ -275,9 +275,9 @@ describe("the proposal page's Send proposal button", () => {
     return texts;
   };
 
-  it("moves into More as Send again… once sent, for whoever writes proposals", () => {
-    expect(moreOf(detail())).toEqual(["Upload new version", "History"]);
-    expect(moreOf(sentDetail())).toEqual(["Upload new version", "Send again…", "History"]);
+  it("moves into More as Send Again… once sent, for whoever writes proposals", () => {
+    expect(moreOf(detail())).toEqual(["Upload New Version", "History"]);
+    expect(moreOf(sentDetail())).toEqual(["Upload New Version", "Send Again…", "History"]);
     expect(moreOf(sentDetail(), "kitchen_staff")).toEqual(["History"]);
   });
 });

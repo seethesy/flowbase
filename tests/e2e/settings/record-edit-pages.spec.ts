@@ -1,6 +1,10 @@
+import { eq } from "drizzle-orm";
+import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
+import { pickSalespeople } from "../salespeople-picker";
+import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
@@ -26,11 +30,16 @@ const layoutWith = (factsCard: string, factsBlock: string, facts: string[], move
 // every field box on the page into its input, in the field card and in any
 // "This record" card alike; a field no box shows has no input. Save changes is
 // one request; Cancel discards everything.
+// The moved field's input is the one labelled `moved`, typed into, and its
+// saved value shows as text in its card, unless `input`, `change` and
+// `expectSaved` say otherwise (a picker).
 async function checkPageEdit(
   page: Page,
-  { api, pageKey, factsCard, facts, moved, movedValue, hidden }:
-    { api: RegExp; pageKey: string; factsCard: string; facts: string; moved: string; movedValue: string; hidden: string },
+  { api, pageKey, factsCard, facts, moved, movedValue, hidden, input, change, expectSaved }:
+    { api: RegExp; pageKey: string; factsCard: string; facts: string; moved: string; movedValue: string; hidden: string;
+      input?: (scope: Locator) => Locator; change?: (card: Locator, value: string) => Promise<void>; expectSaved?: () => Promise<void> },
 ) {
+  const movedInput = input ?? ((scope: Locator) => scope.getByLabel(moved, { exact: true }));
   const block = page.locator(`[data-block-id="${factsCard}"]`);
   const factsLocator = page.locator(`[data-field-card="${factsCard}"]`);
   const card = page.locator('[data-card-id="card-1"]');
@@ -39,8 +48,8 @@ async function checkPageEdit(
   await editRecord(page, pageKey);
   await expect(factsLocator.getByLabel(facts, { exact: true })).toBeVisible();
   // The moved field edits where it shows, in its own card.
-  await expect(card.getByLabel(moved, { exact: true })).toBeVisible();
-  await expect(factsLocator.getByLabel(moved, { exact: true })).toHaveCount(0);
+  await expect(movedInput(card)).toBeVisible();
+  await expect(movedInput(factsLocator)).toHaveCount(0);
   // A field no box shows has no input.
   await expect(page.getByLabel(hidden, { exact: true })).toHaveCount(0);
   await expect(block.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
@@ -48,33 +57,44 @@ async function checkPageEdit(
   page.on("request", (request) => {
     if (api.test(request.url()) && ["PUT", "PATCH"].includes(request.method())) writes.push(request.url());
   });
-  await card.getByLabel(moved, { exact: true }).fill(movedValue);
+  const set = change ?? ((within: Locator, value: string) => movedInput(within).fill(value));
+  const saved = expectSaved ?? (() => expect(card.getByText(movedValue, { exact: true })).toBeVisible());
+  await set(card, movedValue);
   await saveRecord(page, pageKey);
-  await expect(card.getByText(movedValue, { exact: true })).toBeVisible();
+  await saved();
   expect(writes).toHaveLength(1);
 
   // Cancel discards the edits.
   await editRecord(page, pageKey);
-  await card.getByLabel(moved, { exact: true }).fill("Discarded");
+  await set(card, "Discarded");
   await cancelRecord(page, pageKey);
   await answerDialog(page, "Discard");
-  await expect(card.getByText(movedValue, { exact: true })).toBeVisible();
+  await saved();
   expect(writes).toHaveLength(1);
 }
 
 test("the client page's Edit follows the layout", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto(`/#/clients/${juniper().id}`);
-  expect((await putLayout(page, "clients.detail", layoutWith("client-facts", "client-facts", ["name", "kind"], "notes"))).status).toBe(200);
+  expect((await putLayout(page, "clients.detail", layoutWith("client-facts", "client-facts", ["name", "kind"], "salespeople"))).status).toBe(200);
   await page.reload();
+  // The moved field is the Salespeople picker: a person is picked, not typed,
+  // and the saved value is read from the database.
+  const [first, second] = seedUsers.filter((user) => user.role === "salesperson");
+  const salespeople = async () =>
+    (await browserDb((db) => db.select().from(s.clientSalespeople).where(eq(s.clientSalespeople.clientId, juniper().id)).orderBy(s.clientSalespeople.position)))
+      .map((row) => row.userId);
   await checkPageEdit(page, {
     api: /\/api\/clients\/[^/]+$/,
     pageKey: "clients.detail",
     factsCard: "client-facts",
     facts: "Type",
-    moved: "Notes",
-    movedValue: "Prefers email",
-    hidden: "Salespeople",
+    moved: "Salespeople",
+    movedValue: first.name,
+    hidden: "Tags",
+    input: (scope) => scope.getByRole("combobox", { name: "Salespeople", exact: true }),
+    change: (card, value) => pickSalespeople(card, [value === "Discarded" ? second.name : value]),
+    expectSaved: () => expect.poll(salespeople).toEqual([first.id]),
   });
 });
 
@@ -90,9 +110,9 @@ test("the venue page's Edit follows the layout", async ({ page }) => {
     pageKey: "venues.detail",
     factsCard: "venue-facts",
     facts: "Address",
-    moved: "Parking notes",
+    moved: "Parking Notes",
     movedValue: "North lot after 6 pm",
-    hidden: "Load-in notes",
+    hidden: "Load-In Notes",
   });
 });
 
@@ -101,15 +121,15 @@ test("the vendor page's Edit follows the layout", async ({ page }) => {
     await db.insert(s.vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor" });
   });
   await page.goto(`/#/vendors/${vendorId}`);
-  expect((await putLayout(page, "vendors.detail", layoutWith("vendor-facts", "vendor-facts", ["name", "orderCutoff"], "notes"))).status).toBe(200);
+  expect((await putLayout(page, "vendors.detail", layoutWith("vendor-facts", "vendor-facts", ["name", "orderCutoff"], "orderingInstructions"))).status).toBe(200);
   await page.reload();
   await checkPageEdit(page, {
     api: /\/api\/vendors\/[^/]+$/,
     pageKey: "vendors.detail",
     factsCard: "vendor-facts",
-    facts: "Order cutoff",
-    moved: "Notes",
+    facts: "Order Cutoff",
+    moved: "Ordering Instructions",
     movedValue: "Ask for the loading dock",
-    hidden: "Vendor portal URL",
+    hidden: "Vendor Portal URL",
   });
 });

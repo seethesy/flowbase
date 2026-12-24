@@ -36,11 +36,11 @@ export const cornerOptions = [0, 6, 10, 16] as const;
 export const defaultTextKinds = ["pageTitle", "organizerTitle", "body", "label", "table"] as const;
 export type DefaultTextKind = (typeof defaultTextKinds)[number];
 export const defaultTextNames: Record<DefaultTextKind, string> = {
-  pageTitle: "Page title",
-  organizerTitle: "Organizer titles",
-  body: "Body text",
-  label: "Field labels",
-  table: "Table text",
+  pageTitle: "Page Title",
+  organizerTitle: "Organizer Titles",
+  body: "Body Text",
+  label: "Field Labels",
+  table: "Table Text",
 };
 export const BASE_TEXT_PX: Record<DefaultTextKind, number> = { pageTitle: 24, organizerTitle: 13, body: 13, label: 10.5, table: 12 };
 // S / M / L for each kind, M being its base size.
@@ -102,7 +102,7 @@ export type PageDefaults = z.infer<typeof pageDefaultsSchema>;
 
 // Why a page's own set can't be saved: the header's size is the app's only.
 export function pageDefaultsProblems(defaults: PageDefaults | undefined): string[] {
-  return defaults?.texts?.pageTitle?.px !== undefined ? ["The Page title size is set for all pages, in the app defaults."] : [];
+  return defaults?.texts?.pageTitle?.px !== undefined ? ["The Page Title size is set for all pages, in the app defaults."] : [];
 }
 
 // A set with nothing in it is no set.

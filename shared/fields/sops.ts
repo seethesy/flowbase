@@ -10,7 +10,7 @@ export const sopsFields: SourceDef = {
     { key: "title", label: "Title", type: "text", sortable: true, filterable: true, required: true },
     { key: "category", label: "Category", type: "text", sortable: true, filterable: true },
     { key: "version", label: "Version", type: "number", sortable: true, filterable: true },
-    { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
+    { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
     // Who created it; an At a glance fact.
     { key: "owner", label: "Owner", type: "text", sortable: true, filterable: true },
   ],

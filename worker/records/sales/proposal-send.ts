@@ -28,7 +28,7 @@ import { clientEmailOf, leadRecipient, queueClientEmail, sendNow, validAddress }
 import { proposalLead } from "./proposal-lead";
 import { findVisibleProposal, getProposal, lockProposal, markProposalSent } from "./proposals";
 
-// Send proposal: a salesperson emails the proposal's current version to the
+// Send Proposal: a salesperson emails the proposal's current version to the
 // client from the app, with its PDF attached. Nothing here is automatic: it
 // happens only when someone presses Send. The email's identity is the version,
 // so a version goes out once however often the request arrives; "Send again"
@@ -40,7 +40,7 @@ type Env = Partial<Bindings>;
 export const maySendProposal = (actor: Actor) => can(actor, "proposals.write");
 const refuse = (message: string) => new ApiError(409, "INVALID_TRANSITION", message);
 const versionChanged = "This proposal has a newer version. Reload the page and send that one.";
-const switchedOff = "Proposal emails are switched off in Company settings.";
+const switchedOff = "Proposal emails are switched off in Company Settings.";
 
 // Where the PDF the browser made for a version is kept until it is sent.
 const uploadKey = (proposalId: string, versionId: string, uploadId: string) => `proposal/${proposalId}/${versionId}/sent/${uploadId}.pdf`;
@@ -50,9 +50,9 @@ async function currentVersion(db: Db, versionId: string | null) {
   return version?.status === "ready" ? version : undefined;
 }
 
-// What the Send proposal dialog opens with: the version, who it goes to, and
+// What the Send Proposal dialog opens with: the version, who it goes to, and
 // the company's "Proposal sent" template filled in. A field with no value
-// stays as its marker ("[Event date]") for the person to replace.
+// stays as its marker ("[Event Date]") for the person to replace.
 export async function proposalSend(db: Db, actor: Actor, env: Env, id: string): Promise<ProposalSend> {
   if (!maySendProposal(actor)) throw forbidden();
   const proposal = await findVisibleProposal(db, actor, id);

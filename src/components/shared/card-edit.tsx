@@ -14,7 +14,7 @@ import { showToast } from "./toast";
 //   const contact = usePageEdit({ record, canEdit, draftOf: contactDraftOf, … });
 //   const work = usePageEdit({ … });
 //   <Section title={…} editing={contact.editing} action={contact.canEdit &&
-//     <LayoutItem id="staff.contact.edit" name="Edit"><CardEditActions edit={contact} all={[contact, work]} name="Edit contact" saved={<T …>Contact saved</T>} /></LayoutItem>}>
+//     <LayoutItem id="staff.contact.edit" name="Edit"><CardEditActions edit={contact} all={[contact, work]} name="Edit Contact" saved={<T …>Contact saved</T>} /></LayoutItem>}>
 
 type CardEdit = Pick<PageEdit<unknown>, "editing" | "ready" | "dirty" | "saving" | "start" | "cancel" | "submit">;
 
@@ -32,7 +32,7 @@ export function CardEditActions({ edit, all, name, saved, save = <T id="shared.r
   edit: CardEdit;
   // Every card of the page with its own Edit, this one too.
   all: readonly CardEdit[];
-  // The pencil's name: "Edit contact".
+  // The pencil's name: "Edit Contact".
   name: string;
   // The toast's words once saved.
   saved: ReactNode;

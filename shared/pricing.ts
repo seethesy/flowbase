@@ -9,7 +9,7 @@ export const priceCategorySchema = z.enum(priceCategories);
 export type PriceCategory = z.infer<typeof priceCategorySchema>;
 export const priceCategoryLabels: Record<PriceCategory, string> = {
   package: "Packages",
-  per_guest_rate: "Per-guest rates",
+  per_guest_rate: "Per-Guest Rates",
   minimum: "Minimums",
   fee: "Fees",
 };

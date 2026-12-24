@@ -16,17 +16,17 @@ test("Sales overview shows the four tiles, Needs action and See all leads at 128
   await seedLeads([lead({ name: "Pat Pitch", status: "p_sent" })]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/overview");
-  for (const name of ["Booked this month", "Pipeline value", "Conversion", "Events in the next 7 days"])
+  for (const name of ["Booked This Month", "Pipeline Value", "Conversion", "Events in the Next 7 Days"])
     await expect(page.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible();
-  const needsAction = page.getByRole("list", { name: "Needs action" });
+  const needsAction = page.getByRole("list", { name: "Needs Action" });
   const closing = needsAction.getByRole("listitem").filter({ hasText: "Closing gala" });
   await expect(closing).toContainText("Contract not signed");
-  await expect(page.getByRole("link", { name: "See all leads" })).toHaveAttribute("href", "#/leads");
+  await expect(page.getByRole("link", { name: "See All Leads" })).toHaveAttribute("href", "#/leads");
   // The table moved to Sales › Pipeline.
   await expect(page.getByLabel("Statuses", { exact: true })).toHaveCount(0);
   await startEditing(page);
   await expect(page.locator('[data-block-id="sales-tiles"]').getByRole("button", { name: /^Conversion/ })).toBeVisible();
-  await expect(page.locator('[data-block-id="needs-action"]').getByRole("list", { name: "Needs action" })).toBeVisible();
+  await expect(page.locator('[data-block-id="needs-action"]').getByRole("list", { name: "Needs Action" })).toBeVisible();
   await expectNoCrowding(page.locator(".sales-overview-tiles"));
   await expectNoCrowding(closing);
   await cancelEditing(page);
@@ -41,7 +41,7 @@ test("Sales › Pipeline lists the leads past Pitching at 1280 with the editor o
   ]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/overview");
-  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Pipeline", exact: true }).click();
+  await page.getByRole("navigation", { name: "Sales Pages" }).getByRole("link", { name: "Pipeline", exact: true }).click();
   await expect(page).toHaveURL(/#\/sales\/pipeline$/);
   await expect(page.getByRole("heading", { name: "Pipeline", level: 1 })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Pat Pitch" })).toBeVisible();
@@ -56,7 +56,7 @@ databaseTest("a role without Leads read sees no Sales tiles", async ({ page }) =
   await mockBrowserAuth(page, { userId: user.id });
   await page.goto("/#/sales/overview");
   await expect(page.locator("main")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Booked this month/ })).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Needs action" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Pipeline", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Booked This Month/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Needs Action" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Sales Pages" }).getByRole("link", { name: "Pipeline", exact: true })).toHaveCount(0);
 });

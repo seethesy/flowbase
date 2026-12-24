@@ -134,11 +134,11 @@ test("Kitchen › Photos uploads with a label and date, edits them and confirms 
   const photos = [synthetic({ id: randomUUID(), title: "Inventory shelf", recordType: "document", area: "inventory" })];
   await mockPhotos(page, photos);
   await page.goto("/#/kitchen/photos");
-  await expect(page.getByRole("heading", { name: "Kitchen photos", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kitchen Photos", level: 1 })).toBeVisible();
   // Only Kitchen's own photos.
   await expect(page.getByText("No photos yet")).toBeVisible();
 
-  await page.getByRole("button", { name: "Upload photos" }).click();
+  await page.getByRole("button", { name: "Upload Photos" }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("Type: Photo")).toBeVisible();
   await drawer.getByLabel("Photos").setInputFiles([
@@ -167,7 +167,7 @@ test("Kitchen › Photos uploads with a label and date, edits them and confirms 
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(tiles(page)).toHaveCount(2);
   await page.getByRole("checkbox", { name: "Select Prep line" }).check();
-  await page.getByRole("toolbar", { name: "Selected photos" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("toolbar", { name: "Selected Photos" }).getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog", { name: "Delete this photo?" }).getByRole("button", { name: "Confirm" }).click();
   await expect(tiles(page)).toHaveCount(1);
   await expect(tiles(page).filter({ hasText: "Prep line" })).toHaveCount(0);

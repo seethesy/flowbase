@@ -41,7 +41,7 @@ export const emojiGroups: EmojiGroup[] = [
   },
   {
     key: "food",
-    label: "Food & drink",
+    label: "Food & Drink",
     emoji: [
       ["🍕", "pizza"], ["🍔", "burger hamburger"], ["🌮", "taco"], ["🌯", "burrito"],
       ["🥗", "salad green"], ["🍝", "pasta spaghetti"], ["🍜", "noodles ramen soup"], ["🍲", "stew pot"],

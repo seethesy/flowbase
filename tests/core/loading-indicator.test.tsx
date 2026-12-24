@@ -14,7 +14,7 @@ const withQueries = (children: React.ReactNode, client = new QueryClient()) =>
 describe("the loading indicator", () => {
   it("announces Loading… at once and shows the spinner only after the delay", () => {
     render(<LoadingIndicator />);
-    const status = screen.getByRole("status", { name: "Loading records" });
+    const status = screen.getByRole("status", { name: "Loading Records" });
     expect(status).toHaveTextContent("Loading…");
     expect(status.querySelector(".loading-spinner")).toBeNull();
     expect(status.querySelector(".sr-only")).not.toBeNull();
@@ -27,7 +27,7 @@ describe("the loading indicator", () => {
 
   it("says what is loading", () => {
     render(<LoadingIndicator label="Loading document…" />);
-    expect(screen.getByRole("status", { name: "Loading records" })).toHaveTextContent("Loading document…");
+    expect(screen.getByRole("status", { name: "Loading Records" })).toHaveTextContent("Loading document…");
   });
 
   it("never shows when the load ends before the delay", () => {

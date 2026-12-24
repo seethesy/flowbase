@@ -55,7 +55,7 @@ test("the overview lists upcoming events and opens one's kitchen menu page", asy
   const { rib } = await seed();
   await page.goto("/#/kitchen/overview");
   // Four columns, upcoming events only, today's first and marked.
-  await expect(page.getByRole("columnheader")).toHaveText(["Event", "Date", "Food ready by", "Sales manager"]);
+  await expect(page.getByRole("columnheader")).toHaveText(["Event", "Date", "Food Ready By", "Sales Manager"]);
   const rows = page.getByRole("row").filter({ has: page.getByRole("cell") });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Fall gala");
@@ -84,7 +84,7 @@ test("the overview lists upcoming events and opens one's kitchen menu page", asy
   await expect(line.locator('[data-event-line="sales"]')).toContainText(sales.name);
   await expect(page.getByRole("region", { name: "Event notes" }).locator(".rich-text")).toHaveText(restriction);
   const menu = page.getByRole("table", { name: "Menu" });
-  await expect(menu.getByRole("columnheader")).toHaveText(["Dish", "Display", "Contains / suits", "Servings"]);
+  await expect(menu.getByRole("columnheader")).toHaveText(["Dish", "Display", "Contains / Suits", "Servings"]);
   const dish = menu.getByRole("row", { name: /Synthetic short rib/ });
   await expect(dish).toContainText("Mains");
   await expect(dish).toContainText("Plated");
@@ -92,7 +92,7 @@ test("the overview lists upcoming events and opens one's kitchen menu page", asy
   await expect(dish.locator('[data-tag-tone="dietary"]')).toHaveText(["Gluten-free"]);
   await expect(dish.getByRole("cell").last()).toContainText("75");
   await expect(dish).toContainText("Sauce on the side");
-  const drinks = page.getByRole("table", { name: "Drinks (non-alcoholic)" });
+  const drinks = page.getByRole("table", { name: "Drinks (Non-Alcoholic)" });
   await expect(drinks).toContainText("Synthetic cola");
   await expect(drinks).toContainText("24");
   await expect(page.getByText("Synthetic vodka")).toHaveCount(0);
@@ -177,15 +177,15 @@ test("the restrictions show in two columns of large tags, not reviewed, or none 
 test("long notes show their first lines until Show all", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed();
-  await browserDb((db) => insertNote(db, { title: "Load-in", text: Array.from({ length: 30 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
+  await browserDb((db) => insertNote(db, { title: "Load-In", text: Array.from({ length: 30 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   const box = page.getByRole("region", { name: "Event notes" });
   await expect(box).toContainText("2 notes · updated");
   const height = async () => (await box.boundingBox())!.height;
   const folded = await height();
-  await box.getByRole("button", { name: "Show all" }).click();
+  await box.getByRole("button", { name: "Show All" }).click();
   await expect.poll(height).toBeGreaterThan(folded + 100);
-  await box.getByRole("button", { name: "Show less" }).click();
+  await box.getByRole("button", { name: "Show Less" }).click();
   await expect.poll(height).toBeLessThan(folded + 5);
 });
 
@@ -193,7 +193,7 @@ test("the printout opens with the restrictions and repeats them on one line at t
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await saveRestrictions(fallGala().id);
-  await browserDb((db) => insertNote(db, { title: "Load-in", text: Array.from({ length: 120 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
+  await browserDb((db) => insertNote(db, { title: "Load-In", text: Array.from({ length: 120 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
   await page.goto(`/#/print/kitchen/events/${fallGala().id}`);
   const printed = page.locator(".kitchen-event-document");
   await expect(printed.locator(":scope > *").first()).toHaveAttribute("data-restrictions", "restrictions");
@@ -224,7 +224,7 @@ test("Print preview and print show only the page content, the restrictions first
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   // Print preview is under More.
-  await choose(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print preview" });
+  await choose(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print Preview" });
   await expect(page).toHaveURL(new RegExp(`#/print/kitchen/events/${fallGala().id}$`));
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   const document = page.locator(".kitchen-event-document");
@@ -259,13 +259,13 @@ test("the kitchen menu page's breadcrumb is Workspace / Kitchen / the event, and
   await expect(crumbs.locator(".crumb")).toHaveCount(3);
   await expect(crumbs.locator('[aria-current="page"]')).toHaveText("Fall gala");
   await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Kitchen"]);
-  await expect(crumbs).not.toContainText("Page not found");
+  await expect(crumbs).not.toContainText("Page Not Found");
   // A direct visit reads the same.
   await page.reload();
   await expect(crumbs.locator('[aria-current="page"]')).toHaveText("Fall gala");
-  await expect(crumbs).not.toContainText("Page not found");
+  await expect(crumbs).not.toContainText("Page Not Found");
   // The page sits under Kitchen › Overview: Kitchen's tabs show, Overview current.
-  const tabs = page.getByRole("navigation", { name: "Kitchen pages" });
+  const tabs = page.getByRole("navigation", { name: "Kitchen Pages" });
   await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
   // Kitchen opens Kitchen › Overview.
   await crumbs.getByRole("link", { name: "Kitchen" }).click();
@@ -273,7 +273,7 @@ test("the kitchen menu page's breadcrumb is Workspace / Kitchen / the event, and
   await expect(page.getByPlaceholder("Search events")).toBeVisible();
   // A wrong address under Kitchen still says Page not found.
   await page.goto("/#/kitchen/nothing-here");
-  await expect(crumbs).toContainText("Page not found");
+  await expect(crumbs).toContainText("Page Not Found");
 
   // The 1280×800 editor-open check on the menu page's tabs.
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
@@ -294,7 +294,7 @@ test("the kitchen menu page with the editor open at 1280×800 is uncrowded", asy
   const header = page.locator('[data-page-header="kitchen.event-menu"]');
   expect(await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action"))))
     .toEqual(["kitchen-event-menu.print", "record-header.more"]);
-  expect(await optionTexts(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }))).toEqual(["Print preview"]);
+  expect(await optionTexts(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }))).toEqual(["Print Preview"]);
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();
   await expect(restrictionsBlock(page)).toBeVisible();
@@ -335,7 +335,7 @@ test("the kitchen menu shows the recipe's BEO note, then the BEO's notes, on the
   await page.reload();
   await expect(dish.locator(".kitchen-event-beo-note")).toHaveText("Synthetic: plate the jus last");
   await expect(menu.locator(".kitchen-event-group-note")).toHaveText("Kitchen note for Mains: Synthetic: fire at 7");
-  await expect(page.getByRole("table", { name: "Drinks (non-alcoholic)" }).getByRole("row", { name: /Synthetic cola/ }).locator(".kitchen-event-beo-note"))
+  await expect(page.getByRole("table", { name: "Drinks (Non-Alcoholic)" }).getByRole("row", { name: /Synthetic cola/ }).locator(".kitchen-event-beo-note"))
     .toHaveText("Synthetic: over ice");
   await page.goto(`/#/print/kitchen/events/${fallGala().id}`);
   const printed = page.locator(".kitchen-event-document").getByRole("table", { name: "Menu" });

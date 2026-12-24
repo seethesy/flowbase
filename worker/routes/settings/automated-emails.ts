@@ -5,11 +5,11 @@ import { ApiError, parseBody, recordRunner, type AppEnv, type RunWithDb } from "
 import { unchanged } from "../../realtime";
 import { getAutomatedEmails, saveAutomatedEmails, sendTestEmail } from "../../records/settings/automated-emails";
 
-// /api/automated-emails: Company settings › Templates › Automated emails, for
+// /api/automated-emails: Company Settings › Templates › Automated Emails, for
 // Admins and Sales Managers (email_templates.manage).
 //   GET  /             the switches, the templates and how sending is set up
 //   PUT  /             change the switches named
-//   POST /<kind>/test  Send me a test: that email, to the signed-in person only
+//   POST /<kind>/test  Send Me a Test: that email, to the signed-in person only
 export function automatedEmailRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);

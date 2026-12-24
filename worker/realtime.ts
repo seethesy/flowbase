@@ -118,7 +118,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/email-templates(\/|$)/, ["communications"]],
   // The switches of the emails the app sends to clients.
   [/^\/api\/automated-emails(\/|$)/, ["settings"]],
-  [/^\/api\/(marketing|influencers|area-notes)(\/|$)/, ["marketing"]],
+  [/^\/api\/(marketing|influencers)(\/|$)/, ["marketing"]],
   // The content library's files are attachments, which Photos and the event show.
   [/^\/api\/content(\/|$)/, ["documents", "marketing"]],
   [/^\/api\/help-guides(\/|$)/, ["documents"]],

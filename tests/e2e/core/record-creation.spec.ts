@@ -16,10 +16,10 @@ const toast = (page: Page) => page.locator(".app-toast");
 const glowing = (scope: Page | Locator) => scope.locator(".table-row--created");
 
 async function newTask(page: Page, title: string) {
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const form = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const form = page.getByRole("dialog", { name: "New Task" });
   await form.getByRole("textbox", { name: "Title" }).fill(title);
-  await form.getByRole("button", { name: "Create task" }).click();
+  await form.getByRole("button", { name: "Create Task" }).click();
   return form;
 }
 
@@ -105,17 +105,17 @@ test.describe("with reduce motion", () => {
 // `opener` is the button that opens the form, or the entry of the page's New
 // menu (`menu`).
 const forms: { name: string; path: string; opener: string; menu?: boolean; dialog: string; fill: (form: Locator) => Promise<void>; create: string; toast: RegExp }[] = [
-  { name: "New task", path: "/#/tasks", opener: "New task", dialog: "New task", create: "Create task", toast: /^Task added · Pick up flowers/,
+  { name: "New Task", path: "/#/tasks", opener: "New Task", dialog: "New Task", create: "Create Task", toast: /^Task added · Pick up flowers/,
     fill: (form) => form.getByRole("textbox", { name: "Title" }).fill("Pick up flowers") },
-  { name: "New client", path: "/#/sales/network", opener: "New client", dialog: "New client", create: "Create client", toast: /^Client created · Orchard Events$/,
+  { name: "New Client", path: "/#/sales/network", opener: "New Client", dialog: "New Client", create: "Create Client", toast: /^Client created · Orchard Events$/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Orchard Events") },
-  { name: "New lead", path: "/#/leads", opener: "New lead", dialog: "New lead", create: "Create lead", toast: /^Lead added · Priya Shah/,
+  { name: "New Lead", path: "/#/leads", opener: "New Lead", dialog: "New Lead", create: "Create Lead", toast: /^Lead added · Priya Shah/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Priya Shah") },
-  { name: "New recipe", path: "/#/recipes", opener: "Recipe", menu: true, dialog: "New recipe", create: "Create recipe", toast: /^Recipe created · Coconut Pancakes$/,
+  { name: "New Recipe", path: "/#/recipes", opener: "Recipe", menu: true, dialog: "New Recipe", create: "Create Recipe", toast: /^Recipe created · Coconut Pancakes$/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Coconut Pancakes") },
-  { name: "New menu item", path: "/#/recipes", opener: "Menu item", menu: true, dialog: "New menu item", create: "Create menu item", toast: /^Menu item created · Synthetic chip bags$/,
+  { name: "New Menu Item", path: "/#/recipes", opener: "Menu Item", menu: true, dialog: "New Menu Item", create: "Create Menu Item", toast: /^Menu item created · Synthetic chip bags$/,
     fill: (form) => form.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic chip bags") },
-  { name: "New order", path: "/#/marketing/orders", opener: "New order", dialog: "New order", create: "Create order", toast: /^Order added · 200 movie night flyers/,
+  { name: "New Order", path: "/#/marketing/orders", opener: "New Order", dialog: "New Order", create: "Create Order", toast: /^Order added · 200 movie night flyers/,
     fill: (form) => form.getByRole("textbox", { name: "What" }).fill("200 movie night flyers") },
 ];
 for (const each of forms)

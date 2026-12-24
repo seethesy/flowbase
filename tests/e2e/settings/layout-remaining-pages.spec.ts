@@ -2,34 +2,35 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { editGrid, halfWidthAndMove } from "./page-grid-helpers";
 import { startEditing, saveAndExit, tool } from "../live-edit";
+import { newNote, noteText, typeNote } from "../notes-card";
 
 for (const entry of [
   { path: "/#/documents", key: "documents.library", block: "documents-table", name: "Documents" },
-  { path: "/#/settings?tab=profile", key: "notifications.settings", block: "preferences", name: "Notification preferences" },
+  { path: "/#/settings?tab=profile", key: "notifications.settings", block: "preferences", name: "Notification Preferences" },
   // The SOP and task pages open in columns under a full-width At a
   // glance row (the other cards are stacked in the columns), so At a glance is
   // the block that sits alone in its row. The task page has no checklist now.
-  { path: "sop", key: "sops.detail", block: "at-a-glance", name: "At a glance" },
-  { path: "task", key: "tasks.detail", block: "at-a-glance", name: "At a glance" },
+  { path: "sop", key: "sops.detail", block: "at-a-glance", name: "At a Glance" },
+  { path: "task", key: "tasks.detail", block: "at-a-glance", name: "At a Glance" },
 ]) {
   test(`${entry.key} moves, saves and keeps its record controls`, async ({ page, browser }) => {
     let path = entry.path;
     if (path === "sop") {
       await page.goto("/#/sops/new");
-      await page.getByLabel("SOP title", { exact: true }).fill("Sample procedure");
+      await page.getByLabel("SOP Title", { exact: true }).fill("Sample procedure");
       await page.getByLabel("Category", { exact: true }).fill("Production");
-      await page.getByRole("textbox", { name: "SOP content" }).fill("Keep this record text intact.");
-      await page.getByRole("button", { name: "Save changes", exact: true }).click();
+      await page.getByRole("textbox", { name: "SOP Content" }).fill("Keep this record text intact.");
+      await page.getByRole("button", { name: "Save Changes", exact: true }).click();
       // Saved: the new SOP's own page (the title input already reads as the heading).
       await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { name: "Sample procedure" })).toBeVisible();
       path = page.url();
     } else if (path === "task") {
       await page.goto("/#/tasks/all");
-      await page.getByRole("button", { name: "New task" }).first().click();
+      await page.getByRole("button", { name: "New Task" }).first().click();
       const form = page.getByRole("dialog");
       await form.getByLabel("Title", { exact: true }).fill("Sample task");
-      await form.getByRole("button", { name: "Create task" }).click();
+      await form.getByRole("button", { name: "Create Task" }).click();
       await page.getByRole("link", { name: "Sample task", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Sample task" })).toBeVisible();
       path = page.url();
@@ -64,29 +65,28 @@ for (const entry of [
       await expect(page.locator('[data-block-id="procedure"]').getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
       const sopHeader = page.locator('[data-page-header="sops.detail"]');
       await sopHeader.getByRole("button", { name: "Edit", exact: true }).click();
-      await page.getByRole("textbox", { name: "SOP content" }).fill("Changed only through the SOP editor.");
-      await sopHeader.getByRole("button", { name: "Save changes", exact: true }).click();
+      await page.getByRole("textbox", { name: "SOP Content" }).fill("Changed only through the SOP editor.");
+      await sopHeader.getByRole("button", { name: "Save Changes", exact: true }).click();
       await expect(sopHeader.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
       await expect(page.getByText("Changed only through the SOP editor.", { exact: true })).toBeVisible();
       // A second record inherits the same page layout, while its procedure is its own data.
       await page.goto("/#/sops/new");
-      await page.getByLabel("SOP title", { exact: true }).fill("Another procedure");
+      await page.getByLabel("SOP Title", { exact: true }).fill("Another procedure");
       await page.getByLabel("Category", { exact: true }).fill("Kitchen");
-      await page.getByRole("textbox", { name: "SOP content" }).fill("Another record's own procedure.");
-      await page.getByRole("button", { name: "Save changes", exact: true }).click();
+      await page.getByRole("textbox", { name: "SOP Content" }).fill("Another record's own procedure.");
+      await page.getByRole("button", { name: "Save Changes", exact: true }).click();
       await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { name: "Another procedure", exact: true })).toBeVisible();
       await expect(page.locator('[data-block-id="attachments"]')).toHaveCount(0);
       await expect(page.locator(selector)).toHaveCSS("grid-column-end", "span 1");
     }
     if (entry.path === "task") {
-      // The header's Edit still saves the Notes card (there is no checklist).
-      const taskHeader = page.locator('[data-page-header="tasks.detail"]');
-      const notes = page.locator('[data-block-id="notes"]');
-      await taskHeader.getByRole("button", { name: "Edit", exact: true }).click();
-      await notes.getByLabel("Task notes").fill("Check sample crate");
-      await taskHeader.getByRole("button", { name: "Save changes", exact: true }).click();
-      await expect(notes.getByText("Check sample crate", { exact: true })).toBeVisible();
+      // The Notes card still writes the task's notes (there is no checklist).
+      const notes = page.locator('[data-block-id="notes"]').first();
+      await newNote(page, notes, "Crate");
+      await typeNote(page, notes, "Crate", "Check sample crate");
+      await page.reload();
+      await expect(noteText(page.locator('[data-block-id="notes"]').first(), "Crate")).toHaveText("Check sample crate");
     }
   });
 }

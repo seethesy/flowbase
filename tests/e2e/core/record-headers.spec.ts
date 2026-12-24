@@ -92,8 +92,8 @@ test("an inventory item page shows Edit and More, which lists Archive", async ({
 test("a recipe page shows Edit and More, which lists Kitchen card then Archive; Kitchen card opens the card", async ({ page }) => {
   const dish = await browserDb((db) => createRecipe(db, admin, recipeInputSchema.parse({ name: "Synthetic herb chicken", category: "Mains", yield: { servings: 20 } })));
   await open(page, `/#/recipes/${dish.id}`);
-  await expectHeader(page, { title: "Synthetic herb chicken", ids: ["recipes.detail.edit", "record-header.more"], items: ["Kitchen card", "Archive"] });
-  await expect(header(page).getByRole("link", { name: "Kitchen card" })).toHaveCount(0);
+  await expectHeader(page, { title: "Synthetic herb chicken", ids: ["recipes.detail.edit", "record-header.more"], items: ["Kitchen Card", "Archive"] });
+  await expect(header(page).getByRole("link", { name: "Kitchen Card" })).toHaveCount(0);
 });
 
 // The staff member page has an Edit on each card, none in the header.
@@ -121,8 +121,8 @@ test("a task page shows the status, Pick up, Edit and More, which lists Delete t
   const taskId = await browserDb((db) => createTask(db, null, taskInputSchema.parse({ title: "Synthetic ice delivery", managerIds: [signedInUser.id] })));
   await open(page, `/#/tasks/${taskId}`);
   await expect(header(page).locator(".record-title-line").getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
-  await expect(header(page).getByRole("button", { name: "Pick up Synthetic ice delivery" })).toBeVisible();
-  await expectHeader(page, { title: "Synthetic ice delivery", ids: ["tasks.detail.claim", "tasks.detail.edit", "record-header.more"], items: ["Delete task"] });
+  await expect(header(page).getByRole("button", { name: "Pick Up Synthetic ice delivery" })).toBeVisible();
+  await expectHeader(page, { title: "Synthetic ice delivery", ids: ["tasks.detail.claim", "tasks.detail.edit", "record-header.more"], items: ["Delete Task"] });
 });
 
 // The page-wide Edit in Save edits' place.
@@ -134,13 +134,13 @@ test("an order list shows Submit for approval, Edit and More, which lists Print 
   });
   await open(page, `/#/inventory/orders/${listId}`);
   await expectHeader(page, {
-    title: /^Order list/,
+    title: /^Order List/,
     ids: ["order-lists.order-list-detail.submit-for-approval", "inventory.order-detail.edit", "record-header.more"],
-    items: ["Print list"], destructive: false,
+    items: ["Print List"], destructive: false,
   });
   // Print list prints the page, as its button did.
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
-  await choose(more(page), { label: "Print list" });
+  await choose(more(page), { label: "Print List" });
   await expect(page.locator("body[data-printed='yes']")).toBeVisible();
 });
 

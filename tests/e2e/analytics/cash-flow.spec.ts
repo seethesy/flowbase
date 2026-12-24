@@ -86,7 +86,7 @@ test("opens the payments behind this week's total by mouse and by keyboard, and 
   await seedSchedules();
   await page.goto("/#/analytics/overview");
   const total = card(page).getByRole("button", { name: thisWeek }).first();
-  const dialog = page.getByRole("dialog", { name: /^Due the week of/ });
+  const dialog = page.getByRole("dialog", { name: /^Due the Week of/ });
   const expectThisWeek = async () => {
     await expect(dialog).toContainText("$1,400 still owed on 2 scheduled payments.");
     await expect(dialog.getByRole("listitem")).toHaveCount(2);
@@ -108,7 +108,7 @@ test("opens the payments behind this week's total by mouse and by keyboard, and 
   // The table's total row has every one of them.
   await showTable(page);
   await row(page, /^Total/).getByRole("button", { name: /Open every payment still due/ }).click();
-  const every = page.getByRole("dialog", { name: "Every payment still due" });
+  const every = page.getByRole("dialog", { name: "Every Payment Still Due" });
   await expect(every.getByRole("listitem")).toHaveCount(4);
   await expect(every.getByRole("listitem").first()).toContainText("Overdue");
   await every.getByRole("link", { name: "Harbor lunch" }).first().click();
@@ -148,7 +148,7 @@ test("fits a phone: nothing scrolls sideways, in the chart, the table or the pay
   await expect(row(page, /^Overdue/)).toBeVisible();
   await expectFits();
   await card(page).getByRole("button", { name: /Open the overdue payments/ }).click();
-  const dialog = page.getByRole("dialog", { name: "Overdue payments" });
+  const dialog = page.getByRole("dialog", { name: "Overdue Payments" });
   await expect(dialog.getByRole("listitem")).toHaveCount(2);
   expect(await scrollsSideways(dialog)).toEqual([]);
   await expectNoCrowding(dialog);

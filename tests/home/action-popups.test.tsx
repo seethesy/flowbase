@@ -143,12 +143,12 @@ describe("the Tasks popup", () => {
 
   it("shows the open, the done or all of the tasks, each with its count", async () => {
     const { user, popup } = await open(/^Tasks/);
-    const view = within(popup).getByRole("radiogroup", { name: "Tasks shown" });
+    const view = within(popup).getByRole("radiogroup", { name: "Tasks Shown" });
     await waitFor(() => expect(within(view).getAllByRole("radio").map((each) => each.textContent)).toEqual(["Open · 2", "Done · 1", "All · 3"]));
     expect(within(view).getByRole("radio", { name: "Open · 2" })).toBeChecked();
     await user.click(within(view).getByRole("radio", { name: "Done · 1" }));
     expect(names(popup)).toEqual(["Book the band"]);
-    expect(within(popup).queryByRole("textbox", { name: "New task name" })).toBeNull();
+    expect(within(popup).queryByRole("textbox", { name: "New Task Name" })).toBeNull();
     await user.click(within(view).getByRole("radio", { name: "All · 3" }));
     expect(names(popup)).toEqual(["Book the band", "Pack linens", "Load truck"]);
   });
@@ -163,9 +163,9 @@ describe("the Tasks popup", () => {
     expect(popup).toBeInTheDocument();
     // The due editor closes alone too.
     await user.click(within(popup).getByRole("button", { name: /^Due Nov 12, 2099, Pack linens/ }));
-    await screen.findByRole("dialog", { name: "Due date and time, Pack linens" });
+    await screen.findByRole("dialog", { name: "Due Date and Time, Pack linens" });
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Due date/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /^Due Date/ })).toBeNull());
     expect(popup).toBeInTheDocument();
   });
 
@@ -204,7 +204,7 @@ describe("the Tasks popup", () => {
   it("shows a task it adds on the page underneath without a reload, and stays open", async () => {
     const { user, popup } = await open(/^Tasks/);
     await waitFor(() => expect(screen.getByTestId("under")).toHaveTextContent("Load truck, Pack linens, Book the band"));
-    await user.type(await within(popup).findByRole("textbox", { name: "New task name" }), "Steam cloths{Enter}");
+    await user.type(await within(popup).findByRole("textbox", { name: "New Task Name" }), "Steam cloths{Enter}");
     await waitFor(() => expect(names(popup)).toContain("Steam cloths"));
     await waitFor(() => expect(screen.getByTestId("under")).toHaveTextContent("Steam cloths"));
     // The toast is no press outside.
@@ -258,7 +258,7 @@ describe("the Pull Lists popup", () => {
     const { user, popup } = await open(/^Pull Lists/);
     expect(await within(popup).findByText("This event has no pull lists.")).toBeInTheDocument();
     expect(within(popup).queryByRole("button", { name: "Generate Pull Lists" })).toBeNull();
-    await user.click(within(popup).getByRole("combobox", { name: "Add a tab to Pull List" }));
+    await user.click(within(popup).getByRole("combobox", { name: "Add a Tab to Pull List" }));
     await user.click(screen.getByRole("option", { name: "Bar" }));
     await waitFor(() => expect(within(popup).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Bar"]));
   });
@@ -268,7 +268,7 @@ describe("the Pull Lists popup", () => {
     lines = lines.map((each) => ({ ...each, canRemove: false }));
     tabs = tabs.map((tab) => ({ ...tab, canEdit: false }));
     const { popup } = await open(/^Pull Lists/, "staff");
-    expect(await within(popup).findByRole("button", { name: "Cross off Synthetic chair" })).toBeEnabled();
+    expect(await within(popup).findByRole("button", { name: "Cross Off Synthetic chair" })).toBeEnabled();
     expect(within(popup).queryByRole("form")).toBeNull();
     expect(within(popup).queryByRole("combobox")).toBeNull();
     expect(within(popup).queryByRole("button", { name: /^(Generate|Remove|More)/ })).toBeNull();

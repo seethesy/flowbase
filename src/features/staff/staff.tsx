@@ -186,7 +186,7 @@ export function StaffDirectory() {
       meta: { fieldGroup: "staff_contact", csv: (member) => member.address ?? "" } },
     { id: "drives", header: "Drives", accessorFn: (member) => yesNoLabel(member.drives),
       meta: { csv: (member) => (member.drives === null ? "" : yesNoLabel(member.drives)) } },
-    { id: "hasCar", header: "Has a car", accessorFn: (member) => yesNoLabel(member.hasCar),
+    { id: "hasCar", header: "Has a Car", accessorFn: (member) => yesNoLabel(member.hasCar),
       meta: { csv: (member) => (member.hasCar === null ? "" : yesNoLabel(member.hasCar)) } },
   ];
   return (
@@ -197,9 +197,9 @@ export function StaffDirectory() {
         eyebrow={<T id="staff.staff-directory.team">TEAM</T>}
       >
         {/* Invite staff is the main button; More holds Add without an account. */}
-        {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite staff</T></Button>}
-        {manage && <Dropdown variant="button" aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
-          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add without an account</T>, text: "Add without an account" }]}
+        {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite Staff</T></Button>}
+        {manage && <Dropdown variant="button" aria-label="More Ways to Add Staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
+          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add Without an Account</T>, text: "Add Without an Account" }]}
           onValueChange={(choice) => choice === "add" && setAdding(true)} />}
       </PageHeader>
       <PageGrid pageKey="staff.list">
@@ -227,16 +227,16 @@ export function StaffDirectory() {
         <FilterItem id="drives" name="Drives">
         <MultiFilter label="Drives" options={yesNoFilterOptions} value={drives} onChange={setDrives} />
         </FilterItem>
-        <FilterItem id="has-car" name="Has a car" keys={["hasCar"]}>
-        <MultiFilter label="Has a car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
+        <FilterItem id="has-car" name="Has a Car" keys={["hasCar"]}>
+        <MultiFilter label="Has a Car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
         </FilterItem>
-        <FilterItem id="show-inactive" name="Show inactive" keys={["inactive"]}>
+        <FilterItem id="show-inactive" name="Show Inactive" keys={["inactive"]}>
           <label className="checkbox-filter">
             <RoundCheck
               checked={inactive}
               onChange={(e) => setInactive(e.target.checked)}
             />
-            <T id="staff.staff-directory.show-inactive">Show inactive</T>
+            <T id="staff.staff-directory.show-inactive">Show Inactive</T>
           </label>
         </FilterItem>
         <span className="result-count"><T id="staff.staff-directory.staff-2" values={{ dataCount: data.length }}>{"{dataCount} staff"}</T></span>
@@ -314,11 +314,11 @@ function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (mem
   };
   return (
     <FormDrawer add onClose={onClose}
-      title={<T id="staff.add-staff-form.title">New staff member without an account</T>}
+      title={<T id="staff.add-staff-form.title">New Staff Member Without an Account</T>}
       titleHint={<T id="staff.add-staff-form.no-invite-no-sign-in">No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.</T>}
       onSubmit={save} error={error} saving={saving}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="staff.add-staff-form.create">Create staff member</T>}
+      saveLabel={<T id="staff.add-staff-form.create">Create Staff Member</T>}
       cancelLabel={<T id="staff.add-staff-form.cancel">Cancel</T>}>
       <RequiredGroup>
         <AddField label={<T id="staff.add-staff-form.name">Name</T>} htmlFor="new-staff-name" required errorId="new-staff-name-error"
@@ -332,7 +332,7 @@ function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (mem
         <T id="staff.add-staff-form.banner">Fill in Name to create the staff member.</T>
       </MissingBanner>}
       <OptionalGroup>
-        <AddField label={<T id="staff.add-staff-form.phone-number">Phone number</T>} htmlFor="new-staff-mobile">
+        <AddField label={<T id="staff.add-staff-form.phone-number">Phone Number</T>} htmlFor="new-staff-mobile">
           <input id="new-staff-mobile" type="tel" value={mobile} maxLength={40} onChange={(event) => setMobile(event.target.value)} />
         </AddField>
         <ListCheckboxes list="staff_position" legend={<T id="staff.add-staff-form.positions">Positions</T>} values={positions} onChange={setPositions} />

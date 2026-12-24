@@ -125,9 +125,9 @@ export function pairFiles<F extends { name: string }>(files: F[]): { base: strin
 export type ImportOutcome = "created_lead" | "created" | "version_added" | "replaced" | "skipped" | "failed";
 export const importOutcomeLabels: Record<ImportOutcome, string> = {
   // The file's event wasn't in Flowbase, so the import made it.
-  created_lead: "Created lead",
+  created_lead: "Created Lead",
   created: "Created",
-  version_added: "Version added",
+  version_added: "Version Added",
   replaced: "Replaced",
   skipped: "Skipped",
   failed: "Failed",

@@ -61,8 +61,8 @@ export function UnlessInGlance({ source, field, children }: { source: SourceKey;
 // fixed set. A record with fewer facts shows fewer tiles, which share the row.
 export type GlanceTile = { key: string; label: ReactNode; value: ReactNode; subline?: ReactNode; boxes?: ReactNode; hint?: ReactNode };
 export function GlanceTiles({ tiles, editing = false }: { tiles: readonly GlanceTile[]; editing?: boolean }) {
-  return <section className="at-a-glance" aria-label="At a glance" data-editing={editing || undefined}>
-    <h2 className="sr-only"><T id="glance.title">At a glance</T></h2>
+  return <section className="at-a-glance" aria-label="At a Glance" data-editing={editing || undefined}>
+    <h2 className="sr-only"><T id="glance.title">At a Glance</T></h2>
     <div className="glance-tiles">
       {tiles.map((tile) => <div className="glance-tile" key={tile.key} data-glance={tile.key}>
         {/* the shared label and value looks; a status is its bubble. */}
@@ -92,8 +92,8 @@ export function GlanceContent({ layout }: { layout: PageLayout }) {
     <p aria-live="polite">{chosen.length} of {MAX_GLANCE_FIELDS}</p>
     <ol>{chosen.map((field, index) => <li key={field}>
       <span>{options.find((option) => option.key === field)?.label ?? field}</span>
-      <button type="button" aria-label={`Move ${field} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-      <button type="button" aria-label={`Move ${field} down`} disabled={index === chosen.length - 1} onClick={() => move(index, 1)}>↓</button>
+      <button type="button" aria-label={`Move ${field} Up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+      <button type="button" aria-label={`Move ${field} Down`} disabled={index === chosen.length - 1} onClick={() => move(index, 1)}>↓</button>
       <button type="button" aria-label={`Remove ${field}`} onClick={() => set(chosen.filter((item) => item !== field))}>Remove</button>
     </li>)}</ol>
     <fieldset><legend>Fields</legend>{options.map((field) => <label key={field.key}>

@@ -42,9 +42,9 @@ const rows = async () => within(await table()).getAllByRole("row").slice(1).map(
 it("shows venues first, with conversion not collected and why, Unattributed last and a total", async () => {
   open();
   expect(await rows()).toEqual([
-    ["Example Hall", "1", "0", "Not collected", "$5,000", "$2,000", "40%"],
-    ["Unattributed", "1", "0", "Not collected", "$9,000", "—", "—"],
-    ["Total", "2", "0", "Not collected", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
+    ["Example Hall", "1", "0", "Not Collected", "$5,000", "$2,000", "40%"],
+    ["Unattributed", "1", "0", "Not Collected", "$9,000", "—", "—"],
+    ["Total", "2", "0", "Not Collected", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
   ]);
   expect(screen.getByText(/lost leads have no venue and a rate would count wins alone/)).toBeVisible();
 });
@@ -59,7 +59,7 @@ it("switches to referrals: conversion with its counts, open leads beside it, and
     ["Total", "83 open", "40%2 of 5", "0", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
   ]);
   expect(within(await table()).getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
-    "Lead Source", "Leadsby date received", "Conversionby date received", "Bookingsby booking date", "Revenueby event date", "Profitby event date", "Marginby event date",
+    "Lead Source", "LeadsBy Date Received", "ConversionBy Date Received", "BookingsBy Booking Date", "RevenueBy Event Date", "ProfitBy Event Date", "MarginBy Event Date",
   ]);
 });
 
@@ -78,5 +78,5 @@ it("opens a row's leads and events, each a link to its page", async () => {
 it("has no Profit or Margin column for someone who may not see costs", async () => {
   open(report(false));
   const heads = within(await table()).getAllByRole("columnheader").map((head) => head.textContent);
-  expect(heads).toEqual(["Venue", "Eventsby event date", "Bookingsby booking date", "Conversion", "Revenueby event date"]);
+  expect(heads).toEqual(["Venue", "EventsBy Event Date", "BookingsBy Booking Date", "Conversion", "RevenueBy Event Date"]);
 });

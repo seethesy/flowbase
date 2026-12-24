@@ -59,7 +59,7 @@ function RecordPicker({ value, onChange }: {
       </Dropdown>
     </label>
     {value.type !== "document" && <>
-      <input aria-label="Find a record" placeholder={searchPlaceholder} data-copy-id="documents.picker.search.placeholder"
+      <input aria-label="Find a Record" placeholder={searchPlaceholder} data-copy-id="documents.picker.search.placeholder"
         value={term} onChange={(event) => setTerm(event.target.value)} />
       {value.id && <p><T id="documents.picker.selected" values={{ name: value.name }}>{"Linked to {name}"}</T></p>}
       {term.trim().length >= 2 && <ul className="document-picker-results">
@@ -92,7 +92,7 @@ function LinkedCell({ row, writable, save }: { row: Document; writable: boolean;
     {editing && <div className="document-linked-editor">
       <RecordPicker value={link} onChange={setLink} />
       <ErrorText message={error} />
-      <Button shortcut="save" disabled={busy} onClick={() => void commit()}><T id="documents.library.save-link">Save link</T></Button>
+      <Button shortcut="save" disabled={busy} onClick={() => void commit()}><T id="documents.library.save-link">Save Link</T></Button>
       <Button variant="outline" onClick={() => setEditing(false)}><T id="documents.library.cancel-link">Cancel</T></Button>
     </div>}
   </div>;
@@ -182,7 +182,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
       meta: { edit: "select" },
       cell: ({ row }) => <LinkedCell row={row.original} writable={can("attachments.write") && row.original.group !== "invoice"}
         save={(change) => edit(row.original.id, change)} /> },
-    { id: "uploaded", header: "Uploaded by", accessorFn: (row) => latest(row)?.uploaderName ?? "—" },
+    { id: "uploaded", header: "Uploaded By", accessorFn: (row) => latest(row)?.uploaderName ?? "—" },
     { accessorKey: "updatedAt", header: "Updated", cell: ({ row }) => formatBusinessDate(row.original.updatedAt) },
     { id: "size", header: "Size", accessorFn: (row) => latest(row)?.size ?? 0, cell: ({ row }) => sizeText(latest(row.original)?.size ?? 0) },
   ];
@@ -196,12 +196,12 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
       <FilterItem id="linked" name="Linked to">
         <MultiFilter label="Linked to" options={linkTypes} value={linked} onChange={setLinked} />
       </FilterItem>
-      <FilterItem id="uploader" name="Uploaded by">
-        <MultiFilter label="Uploaded by" options={uploaders} value={uploader} onChange={setUploader} />
+      <FilterItem id="uploader" name="Uploaded By">
+        <MultiFilter label="Uploaded By" options={uploaders} value={uploader} onChange={setUploader} />
       </FilterItem>
       <FilterItem id="updated" name="Updated">
         <Dropdown aria-label="Updated" value={updated} onValueChange={setUpdated}>
-          <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
+          <option value="">Any Time</option><option value="7">Last 7 Days</option><option value="90">Last 90 Days</option>
         </Dropdown>
       </FilterItem>
     </FilterBar>;
@@ -213,10 +213,10 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   </>;
   return <>
     {onlyType ? <>
-      <PageHeader pageKey="documents.templates" title={<T id="documents.templates.title">Document templates</T>}
+      <PageHeader pageKey="documents.templates" title={<T id="documents.templates.title">Document Templates</T>}
         subtitle={<T id="documents.templates.subtitle">Proposal, BEO and other blank forms to start from.</T>}>
         {/* the template builder for proposals and BEOs made in Flowbase. */}
-        {can("settings.manage") && <Link className="btn btn-outline" to={companySettingsLink("templates")}><T id="documents.templates.settings-link">Template builder in Company settings</T></Link>}
+        {can("settings.manage") && <Link className="btn btn-outline" to={companySettingsLink("templates")}><T id="documents.templates.settings-link">Template Builder in Company Settings</T></Link>}
         {upload}
       </PageHeader>
       <PageGrid pageKey="documents.templates">
@@ -291,14 +291,14 @@ export function DocumentUpload({ onClose, onSaved, presetType = "other" }: { onC
     finally { setBusy(false); }
   };
   // The shared footer; the shared drop zone.
-  return <DetailDrawer card="md" open onClose={onClose} title={<T id="documents.upload.title">Upload document</T>}
+  return <DetailDrawer card="md" open onClose={onClose} title={<T id="documents.upload.title">Upload Document</T>}
     description={<T id="documents.upload.description">PDF, Word, Excel, JPG, PNG or HEIC. Maximum 25 MB.</T>}
     footer={<>
       <Button variant="outline" onClick={onClose}><T id="documents.upload.cancel">Cancel</T></Button>
       <Button disabled={busy || !file} onClick={() => void save()}><T id="documents.upload.save">Upload</T></Button>
     </>}>
     <ErrorText message={error} />
-    <UploadDropZone label="Document file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.heic"
+    <UploadDropZone label="Document File" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.heic"
       prompt={<T id="documents.upload.drop">Choose or drop a file</T>} files={file ? [file] : []}
       onFiles={(picked) => { const chosen = picked[0] ?? null; setFile(chosen); if (chosen && !name) setName(chosen.name); }} />
     <label><T id="documents.upload.name">Name</T><input value={name} onChange={(event) => setName(event.target.value)} /></label>

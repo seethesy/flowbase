@@ -25,11 +25,11 @@ async function save(page: Page) {
 
 const screens = [
   { title: "Events overview", path: "/#/events/overview", pageKey: "calendar.page", id: "calendar", name: "Calendar" },
-  { title: "Tasks", path: "/#/tasks", pageKey: "tasks.dashboard", id: "my-tasks", name: "My tasks" },
+  { title: "Tasks", path: "/#/tasks", pageKey: "tasks.dashboard", id: "my-tasks", name: "My Tasks" },
   { title: "Recipes", path: "/#/recipes", pageKey: "recipes.list", id: "list", name: "List" },
   // /proposals is the file library; the Sales tracker moved to /sales.
-  { title: "Proposals list", path: "/#/proposals", pageKey: "proposals.library", id: "files", name: "Proposal files" },
-  { title: "Sales tracker", path: "/#/sales/analytics", pageKey: "sales.tracker", id: "table", name: "Sales table" },
+  { title: "Proposals list", path: "/#/proposals", pageKey: "proposals.library", id: "files", name: "Proposal Files" },
+  { title: "Sales Tracker", path: "/#/sales/analytics", pageKey: "sales.tracker", id: "table", name: "Sales Table" },
 ];
 
 for (const screen of screens)
@@ -66,15 +66,15 @@ test("saves the new style options and Default look restores the card", async ({ 
   await layout.getByRole("group", { name: "Spacing" }).getByRole("button", { name: "Compact" }).click();
   await inspectorTab(page, "Style");
   const title = await styleSection(style, "Title");
-  await title.getByRole("group", { name: "Title size" }).getByRole("button", { name: "L", exact: true }).click();
-  await (await styleSection(style, "Card")).getByRole("button", { name: "No border" }).click();
+  await title.getByRole("group", { name: "Title Size" }).getByRole("button", { name: "L", exact: true }).click();
+  await (await styleSection(style, "Card")).getByRole("button", { name: "No Border" }).click();
   // Low contrast is refused before saving.
   await styleSection(style, "Text");
-  await style.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await style.getByRole("textbox", { name: "Text color hex" }).fill("#eef3ee");
+  await style.getByRole("button", { name: "Pick Text Color", exact: true }).click();
+  await style.getByRole("textbox", { name: "Text Color Hex" }).fill("#eef3ee");
   await expect(style.getByRole("alert")).toContainText("hard to read");
   await expect(saveChanges(page)).toBeDisabled();
-  await style.getByRole("textbox", { name: "Text color hex" }).fill("#1f2a24");
+  await style.getByRole("textbox", { name: "Text Color Hex" }).fill("#1f2a24");
   await expect(style.getByRole("alert")).toHaveCount(0);
   await save(page);
 
@@ -88,7 +88,7 @@ test("saves the new style options and Default look restores the card", async ({ 
   await context.close();
 
   await startEditing(page);
-  await (await blockTab(page, "List", "Style")).getByRole("button", { name: "Default look" }).click();
+  await (await blockTab(page, "List", "Style")).getByRole("button", { name: "Default Look" }).click();
   await save(page);
   await expect(block(page, "recipes.list", "list")).not.toHaveClass(/layout-radius|layout-styled|layout-preset/);
 });
@@ -99,7 +99,7 @@ test.describe("on a phone", () => {
     await startEditing(page);
     // Two columns in My tasks' row (each row has its own columns):
     // My tasks half width on desktop and on a phone alike.
-    const label = await page.locator("[data-grid-key][data-slot-key]").and(page.getByLabel(/^My tasks, row \d/)).first().getAttribute("aria-label");
+    const label = await page.locator("[data-grid-key][data-slot-key]").and(page.getByLabel(/^My Tasks, row \d/)).first().getAttribute("aria-label");
     const row = /, row (\d+)/.exec(label ?? "")![1];
     await addColumn(page, row);
     await (await phoneToggle(page, "Managing")).click();

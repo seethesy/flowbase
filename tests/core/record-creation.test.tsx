@@ -75,12 +75,12 @@ describe("an add form's Create", () => {
     const onClose = vi.fn(() => order.push("closed"));
     host();
     render(
-      <FormDrawer add onClose={onClose} title="New task" saveLabel="Create task" cancelLabel="Cancel"
+      <FormDrawer add onClose={onClose} title="New Task" saveLabel="Create Task" cancelLabel="Cancel"
         onSubmit={async () => created({ lead: "Task added", name: "Call venue", href: "/tasks/9", id: "9", done: onClose })}>
         <input aria-label="Title" />
       </FormDrawer>,
     );
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create task" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create Task" })); });
     const button = screen.getByRole("button", { name: "Added" });
     expect(button.className).toContain("btn-added");
     expect(onClose).not.toHaveBeenCalled();
@@ -94,13 +94,13 @@ describe("an add form's Create", () => {
   it("keeps the form open and plays nothing when Create fails", async () => {
     const onClose = vi.fn();
     render(
-      <FormDrawer add onClose={onClose} title="New task" saveLabel="Create task" cancelLabel="Cancel" onSubmit={async () => undefined}>
+      <FormDrawer add onClose={onClose} title="New Task" saveLabel="Create Task" cancelLabel="Cancel" onSubmit={async () => undefined}>
         <input aria-label="Title" />
       </FormDrawer>,
     );
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create task" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Create Task" })); });
     act(() => { vi.advanceTimersByTime(ADDED_CHECK_MS * 2); });
-    expect(screen.getByRole("button", { name: "Create task" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create Task" })).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

@@ -30,7 +30,7 @@ test("an event shows Edit, Operations and More; More lists Cards, Email, Invoice
   const header = eventHeader(page);
   await expect(header.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   expect(await actions(header)).toEqual(["events.detail.edit", "events.detail.operations", "record-header.more"]);
-  await expect(header.getByRole("combobox", { name: "Event status" })).toBeVisible();
+  await expect(header.getByRole("combobox", { name: "Event Status" })).toBeVisible();
   // No Documents menu and no line of facts under the name.
   await expect(header.getByRole("combobox", { name: "Documents", exact: true })).toHaveCount(0);
   await expect(eventBasics(page)).toHaveCount(0);
@@ -58,7 +58,7 @@ test("Operations opens the operations page, and each More item does what it says
   await expect(header.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   // Email opens the draft card.
   await choose(more(header), { label: "Email" });
-  const draft = page.getByRole("dialog", { name: "Draft an email" });
+  const draft = page.getByRole("dialog", { name: "Draft an Email" });
   await expect(draft).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(draft).toHaveCount(0);
@@ -70,7 +70,7 @@ test("Operations opens the operations page, and each More item does what it says
   await expect(page.getByRole("heading", { name: "Poster", exact: true })).toHaveCount(0);
   await choose(more(header), { label: "Show on Marketing" });
   await expect(page.getByRole("heading", { name: "Poster", exact: true })).toBeVisible();
-  await expect.poll(() => optionTexts(more(header))).toContain("Hide from Marketing");
+  await expect.poll(() => optionTexts(more(header))).toContain("Hide From Marketing");
   // Archive asks first.
   await choose(more(header), { label: "Archive" });
   const ask = page.getByRole("alertdialog", { name: "Archive Fall gala?" });

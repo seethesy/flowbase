@@ -39,8 +39,8 @@ function SchedulePlanner() {
   const listLabel = useCopy("schedule.view.list", "List");
   const gridLabel = useCopy("schedule.view.grid", "Grid");
   const availabilityLabel = useCopy("schedule.view.availability", "Availability");
-  const editLabel = useCopy("schedule.edit.label", "Edit the schedule");
-  const doneLabel = useCopy("schedule.edit.done-label", "Done editing the schedule");
+  const editLabel = useCopy("schedule.edit.label", "Edit the Schedule");
+  const doneLabel = useCopy("schedule.edit.done-label", "Done Editing the Schedule");
   // ?event= comes from an event page's Open in Schedule.
   const [params] = useSearchParams();
   const focusEventId = params.get("event") ?? undefined;
@@ -60,15 +60,15 @@ function SchedulePlanner() {
       </PageHeader>
       <PageGrid pageKey="staffing.schedule">
         <Block id="staffing" name="Staffing" h={24}>
-          <Section title={view === "list" ? <T id="schedule.staffing.title">Staffing sheet</T>
+          <Section title={view === "list" ? <T id="schedule.staffing.title">Staffing Sheet</T>
             : view === "grid" ? <T id="schedule.week.title">Week</T> : <T id="schedule.availability.title">Availability</T>}
             action={view === "list" && folds.listed.length > 0 ? <>
               {/* Every row the sheet lists now (after the person filter and Show past). */}
               <Button variant="outline" onClick={() => folds.set(folds.listed, true)}>
-                <ChevronUp size={16} aria-hidden="true" /><T id="schedule.staffing.collapse-all">Collapse all</T>
+                <ChevronUp size={16} aria-hidden="true" /><T id="schedule.staffing.collapse-all">Collapse All</T>
               </Button>
               <Button variant="ghost" onClick={() => folds.set(folds.listed, false)}>
-                <ChevronDown size={16} aria-hidden="true" /><T id="schedule.staffing.expand-all">Expand all</T>
+                <ChevronDown size={16} aria-hidden="true" /><T id="schedule.staffing.expand-all">Expand All</T>
               </Button>
             </> : undefined}>
             {view === "list" ? <StaffingSheet editing={editing} focusEventId={focusEventId} folds={folds} />

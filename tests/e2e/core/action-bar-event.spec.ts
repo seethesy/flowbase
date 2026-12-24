@@ -248,7 +248,7 @@ test.describe("the Pull Lists popup", () => {
     await page.keyboard.press("Enter");
     await expect(items(open)).toHaveText(["Synthetic arch", "Synthetic lanterns"]);
     await expect(items(card(page))).toHaveText(["Synthetic arch", "Synthetic lanterns"]);
-    await open.getByRole("button", { name: "Cross off Synthetic arch" }).click();
+    await open.getByRole("button", { name: "Cross Off Synthetic arch" }).click();
     await expect(card(page).locator(".pull-lines > li[data-checked] .pull-item")).toHaveText(["Synthetic arch"]);
     await page.keyboard.press("Escape");
     await expect(open).toHaveCount(0);
@@ -302,8 +302,8 @@ test.describe("the Pull Lists popup", () => {
     await page.goto(myTasks);
     const open = await openPopup(page, "Pull Lists");
     await expect(open.getByRole("tab")).toHaveText(["Bar"]);
-    await open.getByRole("button", { name: "Cross off Synthetic ice bins" }).click();
-    await expect(open.getByRole("button", { name: "Cross off Synthetic ice bins" })).toHaveAttribute("aria-pressed", "true");
+    await open.getByRole("button", { name: "Cross Off Synthetic ice bins" }).click();
+    await expect(open.getByRole("button", { name: "Cross Off Synthetic ice bins" })).toHaveAttribute("aria-pressed", "true");
     await expect(open.getByRole("combobox")).toHaveCount(0);
     await expect(open.getByLabel(/^Quantity of /)).toHaveCount(0);
     await expect(open.getByRole("button", { name: /^(Generate|Remove|More|Add)/ })).toHaveCount(0);
@@ -317,7 +317,7 @@ test.describe("the Pull Lists popup", () => {
     const open = await openPopup(page, "Pull Lists");
     await expect(open).toContainText("This event has no pull lists.");
     await expect(open.getByRole("button", { name: "Generate Pull Lists" })).toHaveCount(0);
-    await choose(open.getByRole("combobox", { name: "Add a tab to Pull List" }), { label: "Bar" });
+    await choose(open.getByRole("combobox", { name: "Add a Tab to Pull List" }), { label: "Bar" });
     await expect(open.getByRole("tab")).toHaveText(["Bar"]);
     await expect(open.getByRole("combobox", { name: "Item Name", exact: true })).toBeVisible();
   });
@@ -349,7 +349,7 @@ test.describe("the Tasks popup", () => {
   ];
   const openTitles = ["Call the florist", "Pack linens", "Order ice"];
   const names = (root: Locator) => root.locator(".task-check__name");
-  const views = (open: Locator) => open.getByRole("radiogroup", { name: "Tasks shown" }).getByRole("radio");
+  const views = (open: Locator) => open.getByRole("radiogroup", { name: "Tasks Shown" }).getByRole("radio");
   const card = (page: Page) => page.locator('[data-hub-section="tasks"]').first();
 
   test("opens over the page with the open tasks, the finished ones on Done and both on All", async ({ page }) => {
@@ -429,7 +429,7 @@ test.describe("the Tasks popup", () => {
     await expect(open).toContainText("No tasks yet");
     await expect(open).toContainText("3 suggested tasks from 1 template match this event.");
     await open.getByRole("button", { name: "Generate Tasks", exact: true }).click();
-    const review = page.getByRole("dialog", { name: "Generate tasks", exact: true });
+    const review = page.getByRole("dialog", { name: "Generate Tasks", exact: true });
     for (const title of ["Order linens", "Seat plan"]) await review.getByRole("checkbox", { name: `Create ${title}` }).check();
     await review.getByRole("button", { name: "Create 2 Tasks" }).click();
     await expect(review).toHaveCount(0);

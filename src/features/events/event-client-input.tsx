@@ -73,7 +73,7 @@ export function EventClientInput({
       }} />
   );
   const contactBox = (
-    <Dropdown aria-label="Point of contact" variant="field" value={pocContactId ?? ""} onChange={(event) => onChange({ clientId, pocContactId: event.target.value || null })}>
+    <Dropdown aria-label="Point of Contact" variant="field" value={pocContactId ?? ""} onChange={(event) => onChange({ clientId, pocContactId: event.target.value || null })}>
       <option value="">No point of contact</option>
       {(chosen?.contacts ?? []).map((contact) => <option key={contact.id} value={contact.id}>{contact.name}</option>)}
     </Dropdown>

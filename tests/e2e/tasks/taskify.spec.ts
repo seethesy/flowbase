@@ -16,7 +16,7 @@ import { TEST_TRANSCRIPT } from "../../../worker/records/home/transcription";
 const host = (page: Page) => page.locator("[data-action-bar]");
 const taskify = (page: Page) => host(page).locator("[data-bar-slot='taskify']");
 const menu = (page: Page) => host(page).getByRole("menu", { name: "Taskify" });
-const review = (page: Page) => page.getByRole("dialog", { name: "Review tasks" });
+const review = (page: Page) => page.getByRole("dialog", { name: "Review Tasks" });
 const titles = (page: Page) => review(page).getByRole("textbox", { name: "Task", exact: true });
 const panel = (page: Page) => host(page).locator(".voice-panel");
 const transcript = (page: Page) => panel(page).locator("textarea");
@@ -33,7 +33,7 @@ async function selectNoteLines(page: Page) {
   await page.keyboard.press("Enter");
   await page.keyboard.type("Order glassware");
   await page.keyboard.press("ControlOrMeta+a");
-  await expect(taskify(page)).toHaveAccessibleName("Taskify 2 selected lines");
+  await expect(taskify(page)).toHaveAccessibleName("Taskify 2 Selected Lines");
 }
 
 test("selecting two lines of a note and pressing Taskify opens Review tasks with two unticked rows", async ({ page }) => {
@@ -68,7 +68,7 @@ test("with nothing selected Taskify opens its small menu and creates nothing", a
   await taskify(page).click();
   await expect(menu(page)).toBeVisible();
   await expect(menu(page)).toContainText("Tasks go to no record");
-  await expect(menu(page).getByRole("menuitem", { name: /From selection/ })).toHaveAttribute("aria-disabled", "true");
+  await expect(menu(page).getByRole("menuitem", { name: /From Selection/ })).toHaveAttribute("aria-disabled", "true");
   await expect(review(page)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(menu(page)).toHaveCount(0);
@@ -90,7 +90,7 @@ test("at 1280×800 the page has no crowding with the editor open, nor the bar an
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);
   });
-  await expect(taskify(page)).toHaveAccessibleName("Taskify 1 selected line");
+  await expect(taskify(page)).toHaveAccessibleName("Taskify 1 Selected Line");
   await expectNoCrowding(host(page).locator(".action-bar"));
   await taskify(page).click();
   await expect(review(page)).toBeVisible();
@@ -116,7 +116,7 @@ test.describe("by voice", () => {
   async function sayTasks(page: Page) {
     await page.evaluate(() => window.getSelection()?.removeAllRanges());
     await taskify(page).click();
-    await menu(page).getByRole("menuitem", { name: /Say the tasks/ }).click();
+    await menu(page).getByRole("menuitem", { name: /Say the Tasks/ }).click();
     const stop = host(page).locator(".voice-strip__stop");
     await expect(stop).toBeEnabled();
     await page.waitForTimeout(600);
@@ -128,7 +128,7 @@ test.describe("by voice", () => {
     await page.goto("/#/tasks/all");
     await sayTasks(page);
     await transcript(page).fill("Call the florist. Next, order extra glassware. Also confirm the bar count.");
-    await panelButton(page, "Make tasks").click();
+    await panelButton(page, "Make Tasks").click();
     await expect(panel(page)).toHaveCount(0);
     await expect(review(page)).toContainText("Made from what you said.");
     await expect(titles(page).nth(0)).toHaveValue("Call the florist");
@@ -155,7 +155,7 @@ test.describe("by voice", () => {
     await sayTasks(page);
     await expect(panel(page)).toContainText("For: Rivera wedding");
     await transcript(page).fill("Send the tasting menu.");
-    await panelButton(page, "Make tasks").click();
+    await panelButton(page, "Make Tasks").click();
     await expect(review(page).getByRole("region", { name: "For All Rows" })).toContainText("Rivera wedding");
     await review(page).getByRole("checkbox", { name: "Create Send the tasting menu" }).check();
     await review(page).getByRole("button", { name: "Create 1 Task" }).click();
@@ -168,7 +168,7 @@ test.describe("by voice", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/#/tasks/all");
     await host(page).locator("[data-bar-slot='taskify-menu']").click();
-    await menu(page).getByRole("menuitem", { name: /Say the tasks/ }).click();
+    await menu(page).getByRole("menuitem", { name: /Say the Tasks/ }).click();
     const stop = host(page).locator(".voice-strip__stop");
     await expect(stop).toBeEnabled();
     await expectNoCrowding(host(page).locator(".action-bar"));

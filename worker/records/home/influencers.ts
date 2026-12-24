@@ -35,6 +35,7 @@ import { eventInfluencers, events, influencerActivity, influencerChannels, influ
 import { ApiError, forbidden, notFound } from "../../hono";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
+import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 
 // Influencers: the list, the page, Add and edit, the favorite star;
 // their event tags and posts; the Social leads view;
@@ -79,7 +80,7 @@ async function influencerSnapshot(tx: DbLike, id: string) {
     .orderBy(asc(influencerChannels.sortOrder));
   return {
     name: row.name, niche: row.niche, area: row.area, bio: row.bio, photoUrl: row.photoUrl, email: row.email,
-    phone: row.phone, notes: row.notes, favorite: row.favorite, workedWithUs: row.workedWithUs,
+    phone: row.phone, favorite: row.favorite, workedWithUs: row.workedWithUs,
     channels: channels.map((channel) => `${channel.platform} @${channel.handle}${channel.followers === null ? "" : ` (${channel.followers})`}`),
     archivedAt: row.archivedAt?.toISOString() ?? null,
   };
@@ -124,6 +125,7 @@ function toInfluencer(
   actor: Actor,
   channels: InfluencerChannel[],
   facts: { count: number; last: Date | null; revenue: number | null } | undefined,
+  notes: string,
 ): Influencer {
   const seesContacts = can(actor, "contacts.read");
   return {
@@ -135,7 +137,7 @@ function toInfluencer(
     photoUrl: row.photoUrl,
     email: seesContacts ? row.email : null,
     phone: seesContacts ? row.phone : null,
-    notes: row.notes,
+    notes,
     favorite: row.favorite,
     workedWithUs: row.workedWithUs || (facts?.count ?? 0) > 0,
     channels,
@@ -152,8 +154,9 @@ function toInfluencer(
 
 async function toInfluencers(db: DbLike, actor: Actor, rows: InfluencerRow[]): Promise<Influencer[]> {
   const ids = rows.map((row) => row.id);
-  const [channels, facts] = await Promise.all([channelsOf(db, ids), eventFacts(db, actor, ids)]);
-  return rows.map((row) => toInfluencer(row, actor, channels.get(row.id) ?? [], facts.get(row.id)));
+  // Notes are the Company notes of each one's Notes card, as one text.
+  const [channels, facts, notes] = await Promise.all([channelsOf(db, ids), eventFacts(db, actor, ids), recordNotesText(db, "influencer", ids)]);
+  return rows.map((row) => toInfluencer(row, actor, channels.get(row.id) ?? [], facts.get(row.id), notes.get(row.id) ?? ""));
 }
 
 // GET /api/influencers: every live influencer, favorites first then by name.
@@ -171,6 +174,15 @@ async function findInfluencer(db: DbLike, id: string, { archived = false, lock =
   const [row] = lock ? await query.for("update") : await query;
   if (!row) throw notFound("Influencer");
   return row;
+}
+
+// The influencer's Notes card: Marketing reads its Company notes (an archived
+// influencer's too), and marketing.write changes them while the influencer is
+// live, as with the rest of the page.
+export async function mayWriteInfluencerNotes(db: DbLike, actor: Actor, id: string): Promise<boolean> {
+  const [row] = await db.select({ archivedAt: influencers.archivedAt }).from(influencers).where(eq(influencers.id, id));
+  if (!row) throw notFound("Influencer");
+  return can(actor, "marketing.write") && !row.archivedAt;
 }
 
 export async function getInfluencer(db: DbLike, actor: Actor, id: string): Promise<Influencer> {
@@ -206,12 +218,13 @@ async function saveChannels(tx: DbLike, actor: Actor, influencerId: string, chan
 
 export async function createInfluencer(db: Db, actor: Actor, input: InfluencerInput): Promise<Influencer> {
   writes(actor);
-  const { channels, ...fields } = input;
+  const { channels, notes, ...fields } = input;
   const id = await db.transaction(async (tx) => {
     const [row] = await tx.insert(influencers)
       .values({ ...fields, name: fields.name.trim(), createdBy: actor.userId, updatedBy: actor.userId })
       .returning({ id: influencers.id });
     await saveChannels(tx, actor, row.id, channels);
+    await writeFirstNoteText(tx, actor, "influencer", row.id, notes);
     await writeAudit(tx, actor, { entityType: "influencer", entityId: row.id, action: "create", before: null, after: await influencerSnapshot(tx, row.id) });
     return row.id;
   });

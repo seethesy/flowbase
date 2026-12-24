@@ -51,7 +51,7 @@ function mount() {
     </QueryClientProvider>,
   );
 }
-const editPage = () => screen.queryByRole("button", { name: "Edit page" });
+const editPage = () => screen.queryByRole("button", { name: "Edit Page" });
 
 describe("the page editor's width rule", () => {
   it("is one constant: 1024px and wider fits, 1023px doesn't", () => {
@@ -75,20 +75,20 @@ describe("the page editor's width rule", () => {
     mount();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Open editor" }));
-    expect(screen.queryByRole("toolbar", { name: "Page editor" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Page Editor" })).toBeNull();
     resize(1280);
     fireEvent.click(screen.getByRole("button", { name: "Open editor" }));
-    expect(await screen.findByRole("toolbar", { name: "Page editor" })).toBeTruthy();
+    expect(await screen.findByRole("toolbar", { name: "Page Editor" })).toBeTruthy();
   });
 
   it("narrowing to 800px while editing keeps the editor open with a bar; widening removes it", async () => {
     mount();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     fireEvent.click(editPage()!);
-    await screen.findByRole("toolbar", { name: "Page editor" });
+    await screen.findByRole("toolbar", { name: "Page Editor" });
     expect(screen.queryByText(/Editing needs a wider window/)).toBeNull();
     resize(800);
-    expect(screen.getByRole("toolbar", { name: "Page editor" })).toBeTruthy();
+    expect(screen.getByRole("toolbar", { name: "Page Editor" })).toBeTruthy();
     const bar = screen.getByText("Editing needs a wider window. Widen the window, or Save or Cancel.");
     expect(bar.getAttribute("role")).toBe("alert");
     expect(saveButton()).toBeTruthy();

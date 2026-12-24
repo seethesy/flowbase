@@ -33,9 +33,9 @@ it("navigates using the sidebar and exposes mobile navigation", async () => {
   await user.click(screen.getByRole("link", { name: "Sales" }));
   await user.click(screen.getByRole("link", { name: "Clients and venues" }));
   expect(screen.getByRole("heading", { name: "Clients" })).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Open navigation" }));
+  await user.click(screen.getByRole("button", { name: "Open Navigation" }));
   expect(
-    screen.getByRole("button", { name: "Close mobile navigation" }),
+    screen.getByRole("button", { name: "Close Mobile Navigation" }),
   ).toBeInTheDocument();
 });
 

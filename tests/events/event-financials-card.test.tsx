@@ -158,7 +158,7 @@ describe("the Financials card", () => {
     expect(screen.queryByRole("button", { name: "Edit Deposit" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "1 scheduled payment is paid" }));
     await user.click(screen.getByRole("button", { name: "Edit Deposit" }));
-    expect(await screen.findByRole("dialog", { name: "Edit scheduled payment" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Edit Scheduled Payment" })).toBeInTheDocument();
   });
 
   it("gives someone who only sees payments no button to change them", async () => {

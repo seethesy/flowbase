@@ -15,11 +15,11 @@ import { DOCX_TYPE } from "../../../shared/proposals";
 test("New proposal for a chosen event creates it and it shows on the event", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await page.getByRole("button", { name: "New Proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   // One Event list, searched from its own search box.
   await drawer.getByRole("combobox", { name: "Event" }).click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("Fall");
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("Fall");
   await choose(drawer.getByRole("combobox", { name: "Event" }), fallGala().id);
   await expect(drawer.getByRole("searchbox")).toHaveCount(0);
   // The chosen event shows as its bubble, and Title starts with its name.
@@ -27,7 +27,7 @@ test("New proposal for a chosen event creates it and it shows on the event", asy
   await expect(drawer.getByRole("combobox", { name: "Event" })).toHaveCount(0);
   await expect(drawer.getByLabel("Title")).toHaveValue("Fall gala");
   await drawer.getByLabel("Title").fill("Gala menu proposal");
-  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await drawer.getByRole("button", { name: "Create Proposal" }).click();
   await expect(drawer).toHaveCount(0);
 
   const [row] = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Gala menu proposal")));
@@ -61,25 +61,25 @@ test("a failed first-version upload shows the storage message and a retry makes 
   });
 
   await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await page.getByRole("button", { name: "New Proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   await choose(drawer.getByRole("combobox", { name: "Event" }), fallGala().id);
   await drawer.getByLabel("Title").fill("Upload retry proposal");
-  await drawer.getByLabel("Proposal files").setInputFiles([
+  await drawer.getByLabel("Proposal Files").setInputFiles([
     { name: "Synthetic proposal.docx", mimeType: DOCX_TYPE, buffer: Buffer.from("PK synthetic") },
     { name: "Synthetic proposal.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") },
   ]);
-  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await drawer.getByRole("button", { name: "Create Proposal" }).click();
   // The editable storage message, not the browser's "Failed to fetch".
   await expect(drawer.getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");
   // The pending version was cancelled.
   expect(calls).toEqual(["start", "cancel"]);
 
   // Retrying (storage still down, then up) never creates a second proposal.
-  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await drawer.getByRole("button", { name: "Create Proposal" }).click();
   await expect(drawer.getByRole("alert")).toBeVisible();
   storageUp = true;
-  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await drawer.getByRole("button", { name: "Create Proposal" }).click();
   await expect(drawer).toHaveCount(0);
   expect(calls).toEqual(["start", "cancel", "start", "cancel", "start", "complete"]);
   const rows = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Upload retry proposal")));
@@ -91,16 +91,16 @@ test("a failed first-version upload shows the storage message and a retry makes 
 // version optional, with the file note behind First version's ⓘ.
 test("New proposal has Event and Title in the Required box, Create proposal, and no line under the title", async ({ page }) => {
   await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await page.getByRole("button", { name: "New Proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   await expect(drawer).not.toHaveAttribute("aria-describedby");
   await expect(drawer.getByText("Build the proposal in the proposal editor", { exact: false })).toHaveCount(0);
-  await expect(drawer.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create proposal"]);
+  await expect(drawer.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create Proposal"]);
   await expect(drawer.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Event\s*Required$/, /^Title\s*Required$/]);
-  await expect(drawer.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["First version"]);
+  await expect(drawer.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["First Version"]);
   const note = "A Word (.docx) file, a PDF, or one of each.";
   await expect(drawer.getByText(note)).toBeHidden();
-  const tip = drawer.getByRole("button", { name: "About First version" });
+  const tip = drawer.getByRole("button", { name: "About First Version" });
   await expect(tip).toHaveAccessibleDescription(note);
   await tip.hover();
   await expect(drawer.getByText(note)).toBeVisible();
@@ -109,17 +109,17 @@ test("New proposal has Event and Title in the Required box, Create proposal, and
 test("Create proposal with Event and Title empty shows a message under each and creates nothing", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await page.getByRole("button", { name: "New Proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   await expect(drawer.locator(".add-field__error")).toHaveCount(0);
-  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await drawer.getByRole("button", { name: "Create Proposal" }).click();
   await expect(drawer.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Choose an event.", "Give the proposal a title."]);
   await expect(drawer.getByRole("alert").filter({ hasText: "2 required fields are empty." })).toBeVisible();
   await expect(drawer.getByRole("combobox", { name: "Event" })).toBeFocused();
   // Picking the event fills Title; clearing Title still blocks Create proposal.
   await choose(drawer.getByRole("combobox", { name: "Event" }), fallGala().id);
   await drawer.getByLabel("Title").fill("");
-  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await drawer.getByRole("button", { name: "Create Proposal" }).click();
   await expect(drawer.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Give the proposal a title."]);
   await expect(drawer.getByLabel("Title")).toBeFocused();
   expect(await browserDb((db) => db.select().from(proposals))).toHaveLength(0);
@@ -131,18 +131,18 @@ test("Create proposal with Event and Title empty shows a message under each and 
 test("New proposal at 1280×800: the button with the editor open, and the form's Required box", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/proposals");
-  const opener = page.getByRole("button", { name: "New proposal" });
+  const opener = page.getByRole("button", { name: "New Proposal" });
   await expect(opener).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(opener.locator(".."));
   await cancelEditing(page);
   await opener.click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   const required = drawer.getByRole("region", { name: "Required" });
   await expect(required).toBeVisible();
   await expectNoCrowding(required);
   for (const label of await drawer.locator(".add-field__label").all()) await expectNoCrowding(label);
-  await expect(drawer.getByRole("button", { name: "Create proposal" })).toBeInViewport();
+  await expect(drawer.getByRole("button", { name: "Create Proposal" })).toBeInViewport();
 });
 
 // A Title the form filled from the event follows the event when it is
@@ -152,8 +152,8 @@ test("New proposal's Title follows the event until it is typed or edited", async
   await seedRecords({ clients: [juniper()], events: [fallGala(), spring] });
   await page.goto("/#/proposals");
   const open = async () => {
-    await page.getByRole("button", { name: "New proposal" }).click();
-    return page.getByRole("dialog", { name: "New proposal" });
+    await page.getByRole("button", { name: "New Proposal" }).click();
+    return page.getByRole("dialog", { name: "New Proposal" });
   };
   const pick = async (drawer: Awaited<ReturnType<typeof open>>, id: string) => {
     await choose(drawer.getByRole("combobox", { name: "Event" }), id);

@@ -154,6 +154,9 @@ const carry = (stored: InventoryItem): Draft => ({
   rental:
     stored.rental &&
     without(stored.rental, [
+      // The Notes card's, which a save ignores; their text may be longer
+      // than a form's Notes may be.
+      "notes",
       "vendorName",
       "supplierName",
       "internalCostCents",

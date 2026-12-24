@@ -23,13 +23,13 @@ const ReportChart = lazy(() => import("./charts"));
 // own and no event behind it.
 export type ReportBasis = DateBasis | "event_month" | "due_date" | "price_date";
 export const reportBases: Record<ReportBasis, ReactNode> = {
-  event_date: <T id="shared.report-card.by-event-date">By event date</T>,
-  booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
-  received_date: <T id="shared.report-card.by-received-date">By date received</T>,
-  lost_date: <T id="shared.report-card.by-lost-date">By date lost</T>,
-  event_month: <T id="shared.report-card.by-event-month">By event month</T>,
-  due_date: <T id="shared.report-card.by-due-date">By due date</T>,
-  price_date: <T id="shared.report-card.by-price-date">By the day a price was recorded</T>,
+  event_date: <T id="shared.report-card.by-event-date">By Event Date</T>,
+  booking_date: <T id="shared.report-card.by-booking-date">By Booking Date</T>,
+  received_date: <T id="shared.report-card.by-received-date">By Date Received</T>,
+  lost_date: <T id="shared.report-card.by-lost-date">By Date Lost</T>,
+  event_month: <T id="shared.report-card.by-event-month">By Event Month</T>,
+  due_date: <T id="shared.report-card.by-due-date">By Due Date</T>,
+  price_date: <T id="shared.report-card.by-price-date">By the Day a Price Was Recorded</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
 
@@ -113,7 +113,7 @@ export function ReportCard({
   // Kept here, so it stays chosen while other numbers load.
   const [step, setStep] = useState<number | null>(null);
   const name = shownText(useLiveEdit(), title);
-  const showAs = useCopy("shared.report-card.show-as", "Show as");
+  const showAs = useCopy("shared.report-card.show-as", "Show As");
   const views = [
     { value: "chart", label: useCopy("shared.report-card.chart", "Chart") },
     { value: "table", label: useCopy("shared.report-card.table", "Table") },
@@ -124,7 +124,7 @@ export function ReportCard({
   const drawn = hasNumber(status) && data && chart && !(status.state === "zero" && isFlat(data)) ? data : null;
   return (
     <Section title={title} action={action ?? (chart && (drawn || listed) && (
-      <LayoutItem id="shared.report-card.view" name="Chart or table">
+      <LayoutItem id="shared.report-card.view" name="Chart or Table">
         <span className="report-view"><SegmentedControl quiet label={showAs} value={view} options={views} onChange={setView} /></span>
       </LayoutItem>
     ))}>

@@ -28,11 +28,11 @@ export const activityTypeSchema = z.enum([
 ]);
 export type ActivityType = z.infer<typeof activityTypeSchema>;
 export const activityLabels: Record<ActivityType, string> = {
-  lead_follow_up: "Lead follow-up",
-  client_work: "Client work",
-  proposal_work: "Proposal work",
-  event_planning: "Event prep",
-  beo_editing: "BEO editing",
+  lead_follow_up: "Lead Follow-Up",
+  client_work: "Client Work",
+  proposal_work: "Proposal Work",
+  event_planning: "Event Prep",
+  beo_editing: "BEO Editing",
   prep: "Prep",
   assigning: "Assigning",
   inventory: "Inventory",

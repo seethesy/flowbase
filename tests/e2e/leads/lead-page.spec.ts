@@ -14,7 +14,7 @@ import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { utcToBusinessTime } from "../../../shared/time";
 
-// The lead page, /leads/:id: At a glance, Notes, Communication Log and Emails
+// The lead page, /leads/:id: At a Glance, Notes, Communication Log and Emails
 // beside Details and Proposals, its status picker and the way back to its event.
 // These specs check the real fold defaults.
 test.use({ openCards: false });
@@ -22,14 +22,14 @@ test.use({ openCards: false });
 const pageKey = "leads.detail";
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
-const leadStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
+const leadStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" });
 const tile = (page: Page, key: string) => page.locator(`[data-glance="${key}"]`);
 const backLink = (page: Page) => page.locator("#main-content .back-link").first();
 const box = async (page: Page, id: string) => (await block(page, id).boundingBox())!;
 const seller = seedUsers.find((user) => user.role === "salesperson")!;
 const manager = seedUsers.find((user) => user.role === "sales_manager")!;
 
-test("a lead's page is titled with its Event Name: At a glance, then Notes, Communication Log and Emails beside Details and Proposals, with History folded under them", async ({ page }) => {
+test("a lead's page is titled with its Event Name: At a Glance, then Notes, Communication Log and Emails beside Details and Proposals, with History folded under them", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const maya = lead({ name: "Maya Ortiz", status: "pitching", eventName: "Ortiz wedding", rawPayload: { form: "synthetic" } });
   await seedLeads([maya]);
@@ -37,8 +37,8 @@ test("a lead's page is titled with its Event Name: At a glance, then Notes, Comm
   await expect(page.getByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`#/leads/${maya.id}$`));
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
-  await expect(backLink(page)).toHaveText("← All leads");
-  for (const title of ["Notes", "Communication Log", "Emails", "Details", "Proposals", "History", "Source payload"])
+  await expect(backLink(page)).toHaveText("← All Leads");
+  for (const title of ["Notes", "Communication Log", "Emails", "Details", "Proposals", "History", "Source Payload"])
     await expect(card(page, title)).toBeVisible();
   const [glance, notes, log, emails, details, proposals, history, payload] = await Promise.all(
     ["at-a-glance", "notes", "communication-log", "emails", "details", "proposal", "history", "payload"].map((id) => box(page, id)));
@@ -55,8 +55,8 @@ test("a lead's page is titled with its Event Name: At a glance, then Notes, Comm
   expect(payload.y).toBeGreaterThanOrEqual(history.y + history.height);
   // The two under the columns start folded; duplicates have no card without one.
   await expect(card(page, "History").getByRole("button", { name: "Unfold History" })).toBeVisible();
-  await expect(card(page, "Source payload").getByRole("button", { name: "Unfold Source payload" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Possible duplicates" })).toHaveCount(0);
+  await expect(card(page, "Source Payload").getByRole("button", { name: "Unfold Source Payload" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Possible Duplicates" })).toHaveCount(0);
 });
 
 test("At a glance has the lead's six fields in order, and Details the five facts of the inquiry", async ({ page }) => {
@@ -93,7 +93,7 @@ test("a second salesperson is added from the Add chip, at once and without a Sav
   await page.goto(`/#/leads/${maya.id}`);
   const field = tile(page, "salespeople");
   await expect(field.getByRole("link")).toHaveText([seller.name]);
-  await choose(field.getByRole("combobox", { name: "Add salesperson" }), { label: manager.name });
+  await choose(field.getByRole("combobox", { name: "Add Salesperson" }), { label: manager.name });
   await expect(field.getByRole("link")).toHaveText([seller.name, manager.name]);
   await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
   await page.reload();
@@ -119,7 +119,7 @@ test("Email, right of Edit, opens a draft addressed to the client", async ({ pag
     window.open = ((url?: string | URL) => { opened.push(String(url)); return null; }) as typeof window.open;
   });
   await email.click();
-  const draft = page.getByRole("dialog", { name: "Draft an email" });
+  const draft = page.getByRole("dialog", { name: "Draft an Email" });
   await draft.getByRole("textbox", { name: "Subject" }).fill("Your inquiry");
   await draft.getByRole("textbox", { name: "Message" }).fill("Thank you for writing.");
   await draft.getByRole("button", { name: "Open in Gmail" }).click();
@@ -195,7 +195,7 @@ test("picking Closing makes the event: a toast with Open, and the lead page then
   await expect(status).toHaveAttribute("data-value", "closing");
   await toast.getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
-  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "pending");
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event Status" })).toHaveAttribute("data-value", "pending");
   // The event's back link skips the lead, whose address opens the event, and
   // leads to the page above it.
   await expect(backLink(page)).toHaveText("← Leads");
@@ -232,7 +232,7 @@ test("moving to P Sent asks when and how it was sent, and keeps it on the Active
   await page.goto(`/#/leads/${sol.id}`);
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
   await pickStatus(page, "P Sent");
-  const form = page.getByRole("dialog", { name: "Record the proposal as sent" });
+  const form = page.getByRole("dialog", { name: "Record the Proposal As Sent" });
   await expect(form).toContainText("Plated proposal");
   await expectNoCrowding(form);
   // Cancel leaves the lead where it was.
@@ -240,8 +240,8 @@ test("moving to P Sent asks when and how it was sent, and keeps it on the Active
   await expect(form).toHaveCount(0);
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
   await pickStatus(page, "P Sent");
-  await form.getByLabel("Sent date").fill("2026-11-03");
-  await choose(form.getByRole("combobox", { name: "How it was sent" }), { label: "Google Docs" });
+  await form.getByLabel("Sent Date").fill("2026-11-03");
+  await choose(form.getByRole("combobox", { name: "How It Was Sent" }), { label: "Google Docs" });
   await form.getByRole("button", { name: "Save" }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "p_sent");
   const sent = await browserDb((db) => db.select({ id: s.proposals.id, at: s.proposals.sentAt, method: s.proposals.sentMethod }).from(s.proposals));
@@ -269,15 +269,15 @@ test("moving to Closed asks for the signed contract, listed in Leads › Contrac
   await expect(leadStatus(page)).toHaveAttribute("data-value", "closing");
   await pickStatus(page, "Closed");
   // No payment is recorded yet: asked first, as before.
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
-  const form = page.getByRole("dialog", { name: "Record signed contract" });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already Sent" }).click();
+  const form = page.getByRole("dialog", { name: "Record Signed Contract" });
   // The proposal has no sent date, so the form asks for it too.
-  await form.getByLabel("Sent date").fill("2026-11-03");
-  await form.getByLabel("Client signed date").fill("2026-11-05");
-  await form.getByLabel("Client signer").fill("Cleo Client");
-  await form.getByLabel("Salesperson signer").fill("Sam Seller");
+  await form.getByLabel("Sent Date").fill("2026-11-03");
+  await form.getByLabel("Client Signed Date").fill("2026-11-05");
+  await form.getByLabel("Client Signer").fill("Cleo Client");
+  await form.getByLabel("Salesperson Signer").fill("Sam Seller");
   await expectNoCrowding(form);
-  await form.getByRole("button", { name: "Record booking" }).click();
+  await form.getByRole("button", { name: "Record Booking" }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "closed");
   await page.goto("/#/leads/contracts");
   const row = page.getByRole("row", { name: /Fall gala/ });
@@ -321,7 +321,7 @@ databaseTest("a salesperson who can't see the lead gets the not-found page", asy
   await page.goto(`/#/leads/${hidden.id}`);
   await expect(page.getByRole("alert")).toContainText("Lead not found.");
   await expect(page.getByRole("heading", { name: "Hana Hidden" })).toHaveCount(0);
-  await expect(page.locator(".back-link")).toHaveText("← All leads");
+  await expect(page.locator(".back-link")).toHaveText("← All Leads");
 });
 
 test("the lead page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {

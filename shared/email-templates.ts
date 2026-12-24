@@ -30,26 +30,26 @@ export const influencerEmailFields = [
 export const emailFieldAliases = { sender_name: "your_name" } as const;
 export type EmailField = (typeof clientEmailFields)[number] | (typeof influencerEmailFields)[number] | keyof typeof emailFieldAliases;
 export const emailFieldLabels: Record<EmailField, string> = {
-  client_first_name: "Client first name",
-  client_name: "Client name",
-  event_name: "Event name",
-  event_type: "Event type",
-  event_date: "Event date",
-  event_time: "Event time",
+  client_first_name: "Client First Name",
+  client_name: "Client Name",
+  event_name: "Event Name",
+  event_type: "Event Type",
+  event_date: "Event Date",
+  event_time: "Event Time",
   venue: "Venue",
-  guest_count: "Guest count",
-  salesperson_name: "Salesperson name",
-  salesperson_email: "Salesperson email",
-  salesperson_phone: "Salesperson phone",
-  your_name: "Your name",
-  your_email: "Your email",
-  your_phone: "Your phone",
-  your_title: "Your title",
-  company_name: "Company name",
-  proposal_link: "Proposal link",
-  influencer_name: "Influencer name",
-  influencer_handle: "Influencer handle",
-  sender_name: "Your name",
+  guest_count: "Guest Count",
+  salesperson_name: "Salesperson Name",
+  salesperson_email: "Salesperson Email",
+  salesperson_phone: "Salesperson Phone",
+  your_name: "Your Name",
+  your_email: "Your Email",
+  your_phone: "Your Phone",
+  your_title: "Your Title",
+  company_name: "Company Name",
+  proposal_link: "Proposal Link",
+  influencer_name: "Influencer Name",
+  influencer_handle: "Influencer Handle",
+  sender_name: "Your Name",
 };
 export const emailFieldsFor = (audience: EmailAudience): readonly EmailField[] =>
   audience === "clients" ? clientEmailFields : influencerEmailFields;
@@ -279,8 +279,8 @@ export const seededEmailTemplates: { key: string; name: string; audience: EmailA
       p("{{your_name}}\n{{your_email}} · {{your_phone}}"),
     ),
   },
-  // Sent by the app itself when a new inquiry arrives (Company settings ›
-  // Templates › Automated emails).
+  // Sent by the app itself when a new inquiry arrives (Company Settings ›
+  // Templates › Automated Emails).
   {
     key: "inquiry-received",
     name: "We got your inquiry",

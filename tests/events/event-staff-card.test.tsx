@@ -102,9 +102,9 @@ describe("the Staffing card", () => {
     // The role's own time as a start and an end.
     await user.click(within(row(11)).getByRole("button", { name: "Shift 4PM–11PM" }));
     const shift = await screen.findByRole("dialog", { name: "Shift" });
-    expect(within(shift).getByRole("combobox", { name: "Shift start hour" })).toHaveValue("4");
-    await user.clear(within(shift).getByRole("combobox", { name: "Shift start hour" }));
-    await user.type(within(shift).getByRole("combobox", { name: "Shift start hour" }), "3");
+    expect(within(shift).getByRole("combobox", { name: "Shift Start Hour" })).toHaveValue("4");
+    await user.clear(within(shift).getByRole("combobox", { name: "Shift Start Hour" }));
+    await user.type(within(shift).getByRole("combobox", { name: "Shift Start Hour" }), "3");
     await user.click(within(shift).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent.at(-1)?.body).toEqual({ time: "3PM–11PM" }));
     expect(await within(row(11)).findByRole("button", { name: "Shift 3PM–11PM" })).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("the Staffing card", () => {
     const user = userEvent.setup();
     show();
     await user.click(await screen.findByRole("button", { name: "Shift 4PM–11PM" }));
-    const hour = within(await screen.findByRole("dialog", { name: "Shift" })).getByRole("combobox", { name: "Shift start hour" });
+    const hour = within(await screen.findByRole("dialog", { name: "Shift" })).getByRole("combobox", { name: "Shift Start Hour" });
     await user.clear(hour);
     await user.type(hour, "3{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Shift" })).toBeNull());
@@ -149,7 +149,7 @@ describe("the Staffing card", () => {
     roster = { ...roster, shifts: [day({ id: id(2), kind: "setup", date: "2026-11-13" }), ...roster.shifts] };
     show();
     const add = (await screen.findAllByRole("form"))[0];
-    expect(add).toHaveAccessibleName("Add a role on Fri, Nov 13, 2026");
+    expect(add).toHaveAccessibleName("Add a Role on Fri, Nov 13, 2026");
     await user.click(within(add).getByRole("combobox", { name: "Role" }));
     await user.click(await screen.findByRole("option", { name: "Bartender" }));
     await user.click(within(add).getByRole("button", { name: "Add" }));

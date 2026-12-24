@@ -68,7 +68,7 @@ button.lead-email-label > svg {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-/* Fix and resend is a row's own button, smaller than a card's. */
+/* Fix and Resend is a row's own button, smaller than a card's. */
 .lead-email-sub .lead-email-resend { min-height: 28px; padding: 3px 10px; }
 /* An automatic email that was not sent: no tag, muted words. */
 .lead-email--quiet .lead-email-label { color: var(--muted); font-weight: 400; }

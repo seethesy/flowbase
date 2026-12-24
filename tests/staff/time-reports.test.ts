@@ -174,9 +174,9 @@ describe("dateGroups", () => {
   it("exports one CSV row per day, person, record and kind of work, with its group", () => {
     const csv = dateCsvRows(report);
     expect(csv).toHaveLength(entries.length);
-    expect(csv[0]).toEqual(["2026-12-16", "Sky Lee", "Sales", "Lead follow-up", "Alder anniversary inquiry", 50 * M]);
+    expect(csv[0]).toEqual(["2026-12-16", "Sky Lee", "Sales", "Lead Follow-Up", "Alder anniversary inquiry", 50 * M]);
     // A record the viewer can't open reads as the kind of work.
-    expect(csv.find((row) => row[1] === "Jamie Reed" && row[3] === "Event prep")![4]).toBe("Event prep");
+    expect(csv.find((row) => row[1] === "Jamie Reed" && row[3] === "Event Prep")![4]).toBe("Event Prep");
   });
 });
 
@@ -239,7 +239,7 @@ describe("eventRows", () => {
     expect(eventCsvRows(rows).slice(0, 6)).toEqual([
       ["Alder anniversary dinner", "2027-01-09", "Event", "Lead", 50 * M],
       ["Alder anniversary dinner", "2027-01-09", "Event", "Proposals (2)", 85 * M],
-      ["Alder anniversary dinner", "2027-01-09", "Event", "Event page", 52 * M],
+      ["Alder anniversary dinner", "2027-01-09", "Event", "Event Page", 52 * M],
       ["Alder anniversary dinner", "2027-01-09", "Event", "BEO", 30 * M],
       ["Alder anniversary dinner", "2027-01-09", "Event", "Tasks (2)", 40 * M],
       ["Brightside brunch inquiry", "2027-02-14", "Lead, no event yet", "Lead", 35 * M],

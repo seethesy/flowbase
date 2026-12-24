@@ -65,7 +65,7 @@ export function GuestRestrictionsBlock({ value }: { value: GuestRestrictions }) 
   const state = restrictionState(value);
   const detail = value.detail && <p className="guest-block__detail">{value.detail}</p>;
   return (
-    <section className={`guest-block guest-block--${state}`} aria-label="Guest restrictions" data-restrictions={state}>
+    <section className={`guest-block guest-block--${state}`} aria-label="Guest Restrictions" data-restrictions={state}>
       {state === "restrictions" ? (
         <>
           <div className="guest-block__columns">

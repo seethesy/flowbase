@@ -18,10 +18,10 @@ export const vendorTypes = [
 export const vendorTypeSchema = z.enum(vendorTypes);
 export type VendorType = z.infer<typeof vendorTypeSchema>;
 export const vendorTypeLabels: Record<VendorType, string> = {
-  food_distributor: "Food distributor",
-  beverage_distributor: "Beverage distributor",
-  rental_vendor: "Rental vendor",
-  event_partner: "Event partner",
+  food_distributor: "Food Distributor",
+  beverage_distributor: "Beverage Distributor",
+  rental_vendor: "Rental Vendor",
+  event_partner: "Event Partner",
   photographer: "Photographer",
   videographer: "Videographer",
 };
@@ -39,8 +39,8 @@ export const vendorMarketingStatusSchema = z.enum(vendorMarketingStatuses);
 export type VendorMarketingStatus = z.infer<typeof vendorMarketingStatusSchema>;
 export const vendorMarketingStatusLabels: Record<VendorMarketingStatus, string> = {
   potential: "Potential",
-  worked_with: "Worked with",
-  not_a_fit: "Not a fit",
+  worked_with: "Worked With",
+  not_a_fit: "Not a Fit",
 };
 
 // A vendor's social handles: any number of rows, a platform and the
@@ -161,6 +161,8 @@ export const vendorFieldsSchema = z.object({
   // Days' notice the vendor needs before a delivery or rental.
   leadTimeDays: z.number().int().min(0).max(365).nullable().default(null),
   orderingInstructions: text(5000).default(""),
+  // Text a new vendor is made with becomes its first Company note. Ignored on
+  // update: notes are written on the vendor's Notes card, through /api/notes.
   notes: text(5000).default(""),
   // Social handles and Marketing's status. Omitted keeps the stored
   // handles; the status defaults to Potential.
@@ -214,6 +216,7 @@ export const vendorSchema = z.object({
   minimumOrderCents: z.number().int().nullable(),
   leadTimeDays: z.number().int().nullable(),
   orderingInstructions: z.string(),
+  // The vendor's Company notes as one text, read-only.
   notes: z.string(),
   handles: z.array(vendorHandleSchema),
   marketingStatus: vendorMarketingStatusSchema,

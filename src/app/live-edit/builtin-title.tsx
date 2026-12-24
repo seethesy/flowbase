@@ -32,7 +32,7 @@ export function BuiltinTitle({ gridKey, blockId, shown, onShown }: { gridKey: st
   return (
     <div className="layout-card-heading">
       <WordingField key={heading.id} id={heading.id} defaultText={heading.defaultText} label="Title" />
-      <InspectorCheck label="Show header" checked={shown} onChange={onShown} />
+      <InspectorCheck label="Show Header" checked={shown} onChange={onShown} />
     </div>
   );
 }

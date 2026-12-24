@@ -36,7 +36,7 @@ vi.mock("../../src/features/settings/tabs/history", () => ({ HistoryTab: stub("H
 vi.mock("../../src/features/settings/tabs/templates", () => ({ TemplatesTab: stub("Templates") }));
 vi.mock("../../src/features/settings/tabs/navigation", () => ({ NavigationTab: stub("Navigation") }));
 vi.mock("../../src/features/settings/tabs/connections", () => ({ ConnectionsTab: stub("Connections") }));
-vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App analytics") }));
+vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App Analytics") }));
 const { SettingsPage } = await import("../../src/features/settings/settings");
 const { CompanySettingsPage } = await import("../../src/features/settings/company-settings");
 const { DeveloperPage } = await import("../../src/features/settings/developer-page");
@@ -136,7 +136,7 @@ describe("Company settings", () => {
   it("opens the first tab a person has when the address names none", () => {
     const { unmount } = open("/company-settings", "admin");
     expect(address()).toBe("/company-settings/company");
-    expect(screen.getByRole("heading", { name: "Business settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Business Settings" })).toBeTruthy();
     unmount();
     open("/company-settings/nothing-here", "sales_manager");
     expect(address()).toBe("/company-settings/templates");
@@ -167,7 +167,7 @@ describe("Company settings", () => {
 
   it("Templates is closed to someone with no templates at all", () => {
     open("/company-settings/templates", "part_time_staff");
-    expect(screen.getByText("You don't have access to this part of Company settings.")).toBeTruthy();
+    expect(screen.getByText("You don't have access to this part of Company Settings.")).toBeTruthy();
   });
 
   it("sends a person with no tab to their own settings", () => {
@@ -177,7 +177,7 @@ describe("Company settings", () => {
 
   it("shows no access on a tab the person doesn't have", () => {
     open("/company-settings/staff", "sales_manager");
-    expect(screen.getByText("You don't have access to this part of Company settings.")).toBeTruthy();
+    expect(screen.getByText("You don't have access to this part of Company Settings.")).toBeTruthy();
     expect(screen.queryByText("Staff page")).toBeNull();
   });
 });
@@ -187,8 +187,8 @@ describe("Developer", () => {
     ["/company-settings/connections", "/developer/connections", "Connections page"],
     ["/company-settings/connections?tab=status", "/developer/connections?tab=status", "Connections page"],
     ["/settings?view=connections&tab=usage", "/developer/connections?tab=usage", "Connections page"],
-    ["/company-settings/analytics", "/developer/analytics", "App analytics page"],
-    ["/settings?view=analytics", "/developer/analytics", "App analytics page"],
+    ["/company-settings/analytics", "/developer/analytics", "App Analytics page"],
+    ["/settings?view=analytics", "/developer/analytics", "App Analytics page"],
   ] as const;
 
   it.each(old)("the old address %s opens %s for a Software Engineer", (from, to, page) => {

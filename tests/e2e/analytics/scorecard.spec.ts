@@ -19,7 +19,7 @@ const card = (page: Page) => scorecard(page).locator("section.panel:not(.report-
 const title = (page: Page) => card(page).getByRole("heading", { level: 2 });
 const show = (page: Page) => card(page).getByRole("combobox", { name: "Show", exact: true });
 const button = (page: Page, name: string) => card(page).getByRole("button", { name, exact: true });
-const option = (page: Page, group: "Show as" | "Group By" | "Compare By", name: string) =>
+const option = (page: Page, group: "Show As" | "Group By" | "Compare By", name: string) =>
   card(page).getByRole("radiogroup", { name: group, exact: true }).getByRole("radio", { name, exact: true });
 const lastYear = (page: Page) => card(page).getByRole("switch", { name: "Compare With Last Year" });
 
@@ -35,7 +35,7 @@ const headings = (page: Page) => table(page).getByRole("columnheader");
 const cells = (page: Page, row: RegExp) => table(page).getByRole("row", { name: row }).getByRole("cell");
 const expectCells = (page: Page, row: RegExp, values: string[]) => expect(cells(page, row)).toHaveText(values, { useInnerText: true });
 
-const filters = (page: Page) => page.getByRole("group", { name: "Filters for every report" });
+const filters = (page: Page) => page.getByRole("group", { name: "Filters for Every Report" });
 const period = (page: Page) => filters(page).getByRole("combobox", { name: "Period" });
 const eventType = (page: Page) => filters(page).getByRole("combobox", { name: "Event Type" });
 const day = (page: Page, name: "From" | "To") => filters(page).getByLabel(name, { exact: true });
@@ -101,7 +101,7 @@ const shortControls = (root: Locator) => root.evaluate((element, selector) => [.
 test("choosing Profit changes the title, the numbers, the scale and the summary in place, and Revenue brings the first back", async ({ page }) => {
   await open(page, APRIL_WEDDINGS);
   const revenue = async () => {
-    await expect(title(page)).toHaveText("Revenue by Month");
+    await expect(title(page)).toHaveText("Revenue By Month");
     await expect(summary(page)).toHaveText("April revenue was $8,000, down $2,000 (20%) from last April. Event types: Wedding.");
     await expect(scale(page)).toHaveText(["$0", "$5K", "$10K", "$15K", "$20K"]);
     await expect(tileButton(page, "Revenue")).toHaveAttribute("aria-pressed", "true");
@@ -121,7 +121,7 @@ test("choosing Profit changes the title, the numbers, the scale and the summary 
   await card(page).evaluate((element) => element.setAttribute("data-same", ""));
 
   await tileButton(page, "Profit").click();
-  await expect(title(page)).toHaveText("Profit by Month");
+  await expect(title(page)).toHaveText("Profit By Month");
   await expect(summary(page)).toHaveText("April profit was $2,000, up $500 (33.3%) from last April. Event types: Wedding.");
   await expect(scale(page)).toHaveText(["$0", "$2K", "$4K", "$6K"]);
   await expect(tileButton(page, "Profit")).toHaveAttribute("aria-pressed", "true");
@@ -140,7 +140,7 @@ test("choosing Profit changes the title, the numbers, the scale and the summary 
 
   // A margin is in percent, not in dollars.
   await choose(show(page), { label: "Margin" });
-  await expect(title(page)).toHaveText("Margin by Month");
+  await expect(title(page)).toHaveText("Margin By Month");
   await expect(summary(page)).toHaveText("April margin was 25%, up 10 points from last April. Event types: Wedding.");
   await expect(scale(page)).toHaveText(["0%", "10%", "20%", "30%"]);
   await expect(tile(page, "Margin")).toContainText("Shown");
@@ -156,7 +156,7 @@ test("compares Revenue and Profit for the same events on one scale, as a chart a
   await tileButton(page, "Margin").click();
   await button(page, "Compare Revenue and Profit").click();
   const expectBoth = async () => {
-    await expect(title(page)).toHaveText("Revenue and Profit by Month");
+    await expect(title(page)).toHaveText("Revenue and Profit By Month");
     await expect(plot(page)).toBeVisible();
     // Two lines, told apart by their dashes and named, on the one scale there is.
     await expect(legend(page)).toHaveText(["Revenue", "Profit", "April 2026"]);
@@ -174,16 +174,16 @@ test("compares Revenue and Profit for the same events on one scale, as a chart a
   for (let month = 0; month < 3; month += 1) await page.keyboard.press("ArrowRight");
   await expect(tip(page)).toHaveText("April 2026Revenue$8,000Profit$2,000");
 
-  await option(page, "Show as", "Table").click();
+  await option(page, "Show As", "Table").click();
   await expect(headings(page)).toHaveText(["Month", "Revenue", "Profit"]);
   await expectCells(page, /^April 2026/, ["$8,000", "$2,000"]);
   await expectCells(page, /^June 2026/, ["$20,000", "$5,000"]);
   await expectAprilWeddings(page);
 
-  await option(page, "Show as", "Chart").click();
+  await option(page, "Show As", "Chart").click();
   await expectBoth();
   await button(page, "Show One Metric").click();
-  await expect(title(page)).toHaveText("Margin by Month");
+  await expect(title(page)).toHaveText("Margin By Month");
   await expect(scale(page)).toHaveText(["0%", "10%", "20%", "30%"]);
   await expectAprilWeddings(page);
 });
@@ -197,7 +197,7 @@ async function chooseAprilWeddings(page: Page) {
   await choose(eventType(page), ["Wedding"]);
 }
 async function expectAprilProfit(page: Page) {
-  await expect(title(page)).toHaveText("Profit by Month");
+  await expect(title(page)).toHaveText("Profit By Month");
   await expect(tile(page, "Profit")).toContainText("$2,000");
   await expect(summary(page)).toContainText("April profit was $2,000, up $500 (33.3%) from last April.");
   await expectAprilWeddings(page);
@@ -214,7 +214,7 @@ test("a first visit by mouse: April's wedding profit, beside revenue, and the ex
   await expectAprilProfit(page);
   await button(page, "Compare Revenue and Profit").click();
   await expect(legend(page)).toHaveText(["Revenue", "Profit", "April 2026"]);
-  await option(page, "Show as", "Table").click();
+  await option(page, "Show As", "Table").click();
   await expectExactFigures(page);
 });
 
@@ -240,7 +240,7 @@ test("a first visit by keyboard alone reaches the same amounts", async ({ page }
   await page.keyboard.type("04302026");
   await tabTo(page, eventType(page));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("searchbox", { name: "Search options" })).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: "Search Options" })).toBeFocused();
   await page.keyboard.type("Wedd");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
@@ -253,9 +253,9 @@ test("a first visit by keyboard alone reaches the same amounts", async ({ page }
   await page.keyboard.press("Space");
   await expect(button(page, "Show One Metric")).toBeFocused();
   await expect(legend(page)).toHaveText(["Revenue", "Profit", "April 2026"]);
-  await tabTo(page, option(page, "Show as", "Chart"), "Shift+Tab");
+  await tabTo(page, option(page, "Show As", "Chart"), "Shift+Tab");
   await page.keyboard.press("ArrowRight");
-  await expect(option(page, "Show as", "Table")).toBeFocused();
+  await expect(option(page, "Show As", "Table")).toBeFocused();
   await expectExactFigures(page);
 });
 
@@ -275,7 +275,7 @@ test("a first visit on a phone reaches the same amounts, with controls big enoug
   await button(page, "Compare Revenue and Profit").click();
   await expect(legend(page)).toHaveText(["Revenue", "Profit", "April 2026"]);
   await expectFits();
-  await option(page, "Show as", "Table").click();
+  await option(page, "Show As", "Table").click();
   await expectExactFigures(page);
   await expectFits();
 });
@@ -299,21 +299,21 @@ test("Compare With Last Year shows two named lines on one scale, and their diffe
   for (let month = 0; month < 3; month += 1) await page.keyboard.press("ArrowRight");
   await expect(tip(page)).toHaveText("April 20262026$8,0002025$10,000");
 
-  await option(page, "Show as", "Table").click();
+  await option(page, "Show As", "Table").click();
   await expect(headings(page)).toHaveText(["Month", "2026", "2025", "Change", "% Change"]);
   await expectCells(page, /^April 2026/, ["$8,000", "$10,000", "-$2,000", "-20%"]);
   await expectCells(page, /^June 2026/, ["$20,000", "$16,000", "+$4,000", "+25%"]);
   await expectAprilWeddings(page);
 
   await option(page, "Compare By", "Quarter").click();
-  await expect(title(page)).toHaveText("Revenue by Quarter");
+  await expect(title(page)).toHaveText("Revenue By Quarter");
   await expect(headings(page)).toHaveText(["Quarter", "2026", "2025", "Change", "% Change"]);
   await expectCells(page, /^Q2 2026/, ["$28,000", "$26,000", "+$2,000", "+7.7%"]);
   await expectAprilWeddings(page);
 
   await option(page, "Compare By", "Season").click();
-  await expect(title(page)).toHaveText("Revenue by Season");
-  await expect(headings(page)).toHaveText(["Season", "This period", "The year before", "Change", "% Change"]);
+  await expect(title(page)).toHaveText("Revenue By Season");
+  await expect(headings(page)).toHaveText(["Season", "This Period", "The Year Before", "Change", "% Change"]);
   await expectCells(page, /^Spring 2026/, ["$8,000", "$10,000", "-$2,000", "-20%"]);
   await expectAprilWeddings(page);
 });
@@ -323,7 +323,7 @@ test("a type opened from Group By Event Type becomes the page's filter, and Back
   await tileButton(page, "Profit").click();
   await option(page, "Group By", "Event Type").click();
   const byType = async () => {
-    await expect(title(page)).toHaveText("Profit by Event Type");
+    await expect(title(page)).toHaveText("Profit By Event Type");
     await expect(eventType(page)).toHaveText("2 Event Types");
     await expect(option(page, "Group By", "Event Type")).toBeChecked();
     // Every bar has its name and its amount, the largest first.
@@ -337,21 +337,21 @@ test("a type opened from Group By Event Type becomes the page's filter, and Back
   await button(page, "Show only Wedding").click();
   await expectAprilWeddings(page);
   await expect(page).toHaveURL(/from=2026-04-01&to=2026-04-30&type=Wedding$/);
-  await expect(title(page)).toHaveText("Profit by Month");
+  await expect(title(page)).toHaveText("Profit By Month");
   await expect(summary(page)).toContainText("April profit was $2,000");
   await expect(tile(page, "Profit")).toContainText("No target set for one event type.");
   await button(page, "Back to Overview").click();
   await byType();
 
   // The table's names open the same.
-  await option(page, "Show as", "Table").click();
+  await option(page, "Show As", "Table").click();
   await expect(headings(page)).toHaveText(["Event Type", "Profit"]);
   await button(page, "Show only Corporate").click();
   await expect(eventType(page)).toHaveText("Corporate");
-  await expect(title(page)).toHaveText("Profit by Month");
+  await expect(title(page)).toHaveText("Profit By Month");
   await button(page, "Back to Overview").click();
   await expect(eventType(page)).toHaveText("2 Event Types");
-  await expect(title(page)).toHaveText("Profit by Event Type");
+  await expect(title(page)).toHaveText("Profit By Event Type");
 });
 
 // The whole way through the Worker: the target saved is the one the tile shows.
@@ -363,7 +363,7 @@ test("an Admin sets a year's revenue target from Set Targets", async ({ page }) 
   await expect(form.getByRole("combobox", { name: "Year" })).toHaveText(businessToday().slice(0, 4));
   for (const name of ["Profit for the Year ($)", "Bookings for the Year", "Margin (%)", "Average Event Value ($)"]) await expect(form.getByLabel(name)).toHaveValue("");
   await form.getByLabel("Revenue for the Year ($)").fill("120000");
-  await form.getByRole("button", { name: "Save targets" }).click();
+  await form.getByRole("button", { name: "Save Targets" }).click();
   await expect(form).toBeHidden();
   await expect(tile(page, "Revenue")).toContainText("Target $120,000");
   await expect(tile(page, "Profit")).toContainText("No target set.");
@@ -376,7 +376,7 @@ databaseTest("a Sales Manager sees the scorecard without Set Targets", async ({ 
 });
 
 const comparing = (page: Page) => [
-  tileButton(page, "Profit"), show(page), button(page, "Compare Revenue and Profit"), option(page, "Group By", "Event Type"), lastYear(page), option(page, "Show as", "Table"),
+  tileButton(page, "Profit"), show(page), button(page, "Compare Revenue and Profit"), option(page, "Group By", "Event Type"), lastYear(page), option(page, "Show As", "Table"),
 ];
 test("the controls don't crowd at 1280×800, compared with last year, with the page editor open too", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -416,7 +416,7 @@ test("the controls don't crowd on a phone, compared with last year, as a chart o
   await expect(option(page, "Compare By", "Season")).toBeVisible();
   for (const control of comparing(page)) await expect(control).toBeVisible();
   for (const view of ["Chart", "Table"]) {
-    await option(page, "Show as", view).click();
+    await option(page, "Show As", view).click();
     await expect(view === "Chart" ? plot(page) : table(page)).toBeVisible();
     await expectNoCrowding(scorecard(page));
     expect(await shortControls(scorecard(page))).toEqual([]);

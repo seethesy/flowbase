@@ -125,7 +125,7 @@ export function MiniToolbar({ name, actions, extra, kind, context }: { name: str
       ref={ref}
       className={`layout-mini-toolbar${armed ? "" : " is-arming"}`}
       role="toolbar"
-      aria-label={`${name} tools`}
+      aria-label={`${name} Tools`}
       onPointerDown={(event) => event.stopPropagation()}
     >
       {shown.map((action) => (

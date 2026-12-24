@@ -27,9 +27,9 @@ import { validAddress } from "../sales/client-emails";
 import { ensureSeededEmailTemplates } from "./email-templates";
 import { getCachedSettings } from "./settings";
 
-// Company settings › Templates › Automated emails: the switches for the emails
+// Company Settings › Templates › Automated Emails: the switches for the emails
 // the app sends to clients itself, the company template each one uses, and
-// Send me a test. The switches are one settings row, read at the moment an
+// Send Me a Test. The switches are one settings row, read at the moment an
 // email would go out; a source with no entry is off, so one added later starts
 // off. Admins and Sales Managers (email_templates.manage) see and change them.
 
@@ -116,7 +116,7 @@ export async function saveAutomatedEmails(db: Db, env: Env, actor: Actor, patch:
   return view(db, env, saved);
 }
 
-// Send me a test: the template with sample values, to the signed-in person
+// Send Me a Test: the template with sample values, to the signed-in person
 // only. No row is kept on any record.
 export async function sendTestEmail(db: Db, env: Env, actor: Actor, kind: ClientEmailKind): Promise<TestEmailSent> {
   if (!mayManageAutomatedEmails(actor)) throw forbidden();

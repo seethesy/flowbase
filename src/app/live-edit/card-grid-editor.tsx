@@ -185,7 +185,7 @@ export default function CardGridEditor({
           content:
             box.kind === "field" ? (
               <InspectorCheck
-                label="Show the field's label"
+                label="Show the Field's Label"
                 checked={!box.labelHidden}
                 onChange={(shown) => patch(box.id, { labelHidden: shown ? undefined : true })}
               />
@@ -276,16 +276,16 @@ export default function CardGridEditor({
 
   return (
     <div className="layout-card-grid" role="group" aria-label={label}>
-      <div className="layout-card-grid-toolbar" role="toolbar" aria-label={`${label}: layout`}>
+      <div className="layout-card-grid-toolbar" role="toolbar" aria-label={`${label}: Layout`}>
         {title && <h2 className="layout-card-grid-title">{title}</h2>}
         {adds && addFields && <AddFieldMenu source={source} boxes={doc.blocks.filter((box) => !layoutItemGone(box))} allowedKeys={allowedFields} onAdd={(field) => startPlacing({ kind: "field", field })} />}
         {adds && <AddTextMenu onAdd={(variant) => startPlacing({ kind: "text", variant })} />}
         {actions}
         {placing && (
-          <span className="layout-picker" role="group" aria-label="Where it goes">
+          <span className="layout-picker" role="group" aria-label="Where It Goes">
             <span>Pick an empty cell, or</span>
             <Button variant="outline" onClick={() => place(placing, "bottom")}>
-              New row at bottom
+              New Row At Bottom
             </Button>
             <Button variant="ghost" onClick={() => setPlacing(null)}>
               Cancel
@@ -300,7 +300,7 @@ export default function CardGridEditor({
       <div className="layout-card-grid-area">
         <GridCanvas<LayoutBox>
           gridKey={gridKey}
-          label={`${label}: grid`}
+          label={`${label}: Grid`}
           main={false}
           doc={doc}
           commit={commit}
@@ -363,7 +363,7 @@ export default function CardGridEditor({
                     // A click selects; a double click or typing edits the words.
                     <CanvasTextInput
                       className={`layout-text-input layout-text-input--${box.kind}`}
-                      label={`${boxName} text`}
+                      label={`${boxName} Text`}
                       value={box.text ?? ""}
                       placeholder={contentPlaceholder(box.kind)}
                       single={box.kind === "button"}

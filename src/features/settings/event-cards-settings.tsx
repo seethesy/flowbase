@@ -38,7 +38,7 @@ export function EventCardsSettingsCard() {
   const toggle = (id: string, on: boolean) =>
     setHidden((current) => (on ? current.filter((each) => each !== id) : [...current, id]));
   return (
-    <Section title={<T id="settings.event-cards.title">Event cards</T>} collapsible>
+    <Section title={<T id="settings.event-cards.title">Event Cards</T>} collapsible>
       <form
         className="settings-form"
         noValidate
@@ -72,7 +72,7 @@ export function EventCardsSettingsCard() {
         ))}
         <div className="form-actions">
           <Button shortcut="save" type="submit" disabled={save.busy}>
-            <T id="settings.event-cards.save">Save event cards</T>
+            <T id="settings.event-cards.save">Save Event Cards</T>
           </Button>
         </div>
       </form>

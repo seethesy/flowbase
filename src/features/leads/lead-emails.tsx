@@ -127,7 +127,7 @@ function EmailRow({ email, onResend }: { email: ClientEmail; onResend: () => voi
         </p>
         {resends && (
           <Button type="button" variant="outline" className="lead-email-resend" onClick={onResend}>
-            <T id="lead-emails.row.fix-and-resend">Fix and resend</T>
+            <T id="lead-emails.row.fix-and-resend">Fix and Resend</T>
           </Button>
         )}
       </div>
@@ -151,7 +151,7 @@ function EmailRow({ email, onResend }: { email: ClientEmail; onResend: () => voi
   );
 }
 
-// Fix and resend: the address to correct, whether to keep it on the client,
+// Fix and Resend: the address to correct, whether to keep it on the client,
 // and Resend. A refusal stays in the dialog, under the address when it is
 // about the address.
 function ResendDialog({ leadId, email, onClose, onSent }: {
@@ -190,7 +190,7 @@ function ResendDialog({ leadId, email, onClose, onSent }: {
     <AppDialog
       open
       onClose={onClose}
-      title={<T id="lead-emails.resend.title">Fix and resend</T>}
+      title={<T id="lead-emails.resend.title">Fix and Resend</T>}
       description={email.label}
       actions={<>
         <Button type="button" variant="outline" disabled={sending} onClick={onClose}>
@@ -202,13 +202,13 @@ function ResendDialog({ leadId, email, onClose, onSent }: {
       </>}
     >
       <form id={formId} noValidate onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        <AddField label={<T id="lead-emails.resend.address">Email address</T>} htmlFor={inputId} error={fieldError} errorId={errorId}>
+        <AddField label={<T id="lead-emails.resend.address">Email Address</T>} htmlFor={inputId} error={fieldError} errorId={errorId}>
           <input id={inputId} type="email" autoComplete="off" value={to} aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? errorId : undefined}
             onChange={(event) => { setTo(event.target.value); setRefused(null); }} />
         </AddField>
         <label className="add-form__check">
           <RoundCheck checked={saveToClient} onChange={(event) => setSaveToClient(event.target.checked)} />
-          <T id="lead-emails.resend.save-to-client">Save this address to the client</T>
+          <T id="lead-emails.resend.save-to-client">Save This Address to the Client</T>
         </label>
         <ErrorText message={refused && !refused.field ? refused.message : ""} />
       </form>

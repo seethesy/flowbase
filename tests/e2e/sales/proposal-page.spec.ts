@@ -48,7 +48,7 @@ async function pdfSaying(text: string, pages = 1) {
 // uploaded file is served back as it came, by the version in its address.
 async function seedPdfProposal(page: Page, { pages = 2, active = false } = {}) {
   await seedProposal();
-  const first = await pdfSaying("First version", pages);
+  const first = await pdfSaying("First Version", pages);
   await browserDb(async (db) => {
     await db.update(proposalVersions).set({ docx: null, pdf: { key: `proposal/${gala.proposal}/${gala.v1}/proposal.pdf`, fileName: "Gala.pdf", contentType: PDF_TYPE, size: first.length } })
       .where(eq(proposalVersions.id, gala.v1));
@@ -102,7 +102,7 @@ test("a proposal opens on its own page with its pages drawn as a PDF; old links 
 
   // More › Delete removes it and leaves the page.
   await choose(header(page).getByRole("combobox", { name: "More" }), { label: "Delete" });
-  await page.getByRole("button", { name: "Delete proposal" }).click();
+  await page.getByRole("button", { name: "Delete Proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
   await expect(glanceTile(page, "proposal")).toBeVisible();
   await expect(glanceTile(page, "proposal")).not.toContainText("Gala proposal");
@@ -124,10 +124,10 @@ test("the proposal page has At a glance, Notes and the Document, one under anoth
   await expect(page.getByRole("combobox", { name: /status/i })).toHaveCount(0);
   await expect(page.locator("#main-content .status-pill:not(.proposal-active)")).toHaveCount(0);
   // Its Active mark is beside the title.
-  await expect(header(page).getByTestId("active-proposal-badge")).toHaveText("Active proposal");
+  await expect(header(page).getByTestId("active-proposal-badge")).toHaveText("Active Proposal");
 });
 
-test("the header has Send proposal, Documents and More, and More has Upload new version, Send for signature, History and Delete", async ({ page }) => {
+test("the header has Send Proposal, Documents and More, and More has Upload New Version, Send for Signature, History and Delete", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedPdfProposal(page, { active: true });
   await browserDb((db) => db.insert(beos).values({ eventId: fallGala().id }));
@@ -135,7 +135,7 @@ test("the header has Send proposal, Documents and More, and More has Upload new 
   await expect(header(page).getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
   const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(actions).toEqual(["proposal-page.send", "events.docs.menu", "record-header.more"]);
-  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload new version", "Send for signature", "History", "Delete"]);
+  await expect.poll(() => optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Upload New Version", "Send for Signature", "History", "Delete"]);
   // This page's entry is marked and stays put.
   const documents = header(page).getByRole("combobox", { name: "Documents", exact: true });
   await documents.click();
@@ -156,10 +156,10 @@ test("Make Active moves the Active mark to another proposal of the lead", async 
   await browserDb((db) => db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal" }));
   await page.goto(`/#/proposals/${second}`);
   await expect(page.getByTestId("active-proposal-badge")).toHaveCount(0);
-  await page.getByRole("button", { name: "Make Buffet proposal the active proposal" }).click();
-  await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
+  await page.getByRole("button", { name: "Make Buffet proposal the Active Proposal" }).click();
+  await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active Proposal");
   await page.goto(proposalPage);
-  await expect(page.getByRole("button", { name: "Make Gala proposal the active proposal" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Make Gala proposal the Active Proposal" })).toBeVisible();
 });
 
 test("the glance shows the event, client, date, venue and guests, and the BEO built from it", async ({ page }) => {
@@ -261,7 +261,7 @@ test("uploading a new version shows it in the Document card and keeps the older 
   await page.goto(proposalPage);
   await showDocument(page);
   await expect(card(page, "document").getByTestId("document-pages")).toHaveText("Page 1 of 2");
-  await page.getByLabel("Upload version (.docx or PDF)").setInputFiles({ name: "Gala new.pdf", mimeType: PDF_TYPE, buffer: await pdfSaying("Second version", 3) });
+  await page.getByLabel("Upload Version (.docx or PDF)").setInputFiles({ name: "Gala new.pdf", mimeType: PDF_TYPE, buffer: await pdfSaying("Second version", 3) });
   await expect(card(page, "document").getByTestId("document-pages")).toHaveText("Page 1 of 3", { timeout: 30_000 });
   await expect(card(page, "document").locator("canvas.proposal-pdf-page")).toHaveCount(3);
   const versions = await browserDb((db) => db.select({ number: proposalVersions.number, status: proposalVersions.status }).from(proposalVersions)
@@ -276,8 +276,8 @@ test("with no version yet the Document card offers Edit, Upload new version and 
   await page.goto(proposalPage);
   const documentCard = card(page, "document");
   await expect(documentCard.getByText("No version yet.")).toBeVisible();
-  await expect(documentCard.getByRole("button", { name: "Upload new version", exact: true })).toBeVisible();
-  await expect(documentCard.getByRole("link", { name: "New from template", exact: true })).toHaveAttribute("href", `#/proposals/${gala.proposal}/edit?new=template`);
+  await expect(documentCard.getByRole("button", { name: "Upload New Version", exact: true })).toBeVisible();
+  await expect(documentCard.getByRole("link", { name: "New From Template", exact: true })).toHaveAttribute("href", `#/proposals/${gala.proposal}/edit?new=template`);
   // There is no document yet to open or print.
   await expect(documentCard.getByText("Open PDF")).toHaveCount(0);
   await expect(documentCard.getByRole("button", { name: "Print", exact: true })).toHaveCount(0);
@@ -319,7 +319,7 @@ test("a Lost lead's proposal has no Edit, and Upload new version says why it is 
   await expect(card(page, "document").getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
   await header(page).getByRole("combobox", { name: "More" }).click();
   const list = page.getByRole("listbox").last();
-  const upload = list.getByRole("option", { name: "Upload new version" });
+  const upload = list.getByRole("option", { name: "Upload New Version" });
   await expect(upload).toHaveAttribute("aria-disabled", "true");
   await expect(upload).toHaveAttribute("title", "This proposal's lead is Lost, so it takes no new versions.");
   // Items that can be chosen carry no tooltip.
@@ -391,7 +391,7 @@ test("the proposal page isn't crowded at 1280×800 with the page editor open", a
 test("moving a lead to Closing asks only for a payment method, shown on its event and pre-selected for a payment", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "negotiation" }] });
   await page.goto(`/#/leads/${fallGala().id}`);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" });
   const chooseClosing = async () => {
     await status.click();
     await page.getByRole("listbox").last().getByRole("option", { name: "Closing", exact: true }).click();
@@ -404,7 +404,7 @@ test("moving a lead to Closing asks only for a payment method, shown on its even
   await expect(status).toHaveAttribute("data-value", "negotiation");
   // Confirm with a method.
   await chooseClosing();
-  await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
+  await choose(confirm.getByLabel("Payment Method"), { label: "Zelle" });
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(status).toHaveAttribute("data-value", "closing");
   // The payment method is on the Financials card of the event the move made.
@@ -430,7 +430,7 @@ test("shows the loading indicator until the proposal's PDF is drawn", async ({ p
   await page.goto(`/#/proposals/${gala.proposal}`);
   await showDocument(page);
   const view = page.getByLabel("Proposal PDF");
-  const status = view.getByRole("status", { name: "Loading records" });
+  const status = view.getByRole("status", { name: "Loading Records" });
   await expect(status).toHaveText("Loading proposal…");
   await expect(status.locator(".loading-spinner")).toBeVisible();
   await expect(view).toHaveAttribute("aria-busy", "true");

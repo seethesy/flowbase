@@ -46,7 +46,7 @@ const periodOptions: DropdownOption[] = [
 export function ReportFilterBar() {
   const { period, types, range, isDefault, set } = useReportFilters();
   const bar = useRef<HTMLDivElement>(null);
-  const label = useCopy("analytics.filters.label", "Filters for every report");
+  const label = useCopy("analytics.filters.label", "Filters for Every Report");
   const custom = typeof period === "object";
   const { named } = useEventTypes();
   return (
@@ -116,7 +116,7 @@ function EventTypes({ value, onChange, ...names }: ControlNames & { value: strin
   const options: DropdownOption[] = [
     ...listed.filter(({ archived }) => !archived).map(({ label }) => ({ value: label, label, text: label })),
     ...listed.filter(({ archived }) => archived).map(({ label }) => ({
-      value: label, text: label, label: <T id="analytics.filters.archived-type" values={{ type: label }}>{"{type} (archived)"}</T>,
+      value: label, text: label, label: <T id="analytics.filters.archived-type" values={{ type: label }}>{"{type} (Archived)"}</T>,
     })),
     // From an address: a type that has left the list.
     ...chosen.filter((type) => !listed.some(same(type))).map((type) => ({ value: type, label: type, text: type })),

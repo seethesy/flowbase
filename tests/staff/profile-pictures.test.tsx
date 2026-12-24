@@ -134,14 +134,14 @@ describe("the picture in a profile's header", () => {
   it("offers a person their own Upload Picture, and Remove Picture only when they have one", async () => {
     list = { show: true, pictures: {} };
     const view = header({ own: true, manage: false });
-    expect(await menu("Your profile picture")).toEqual(["Upload Picture"]);
+    expect(await menu("Your Profile Picture")).toEqual(["Upload Picture"]);
     view.unmount();
     clearLoaded();
     list = { show: false, pictures: { [dana]: picture } };
     header({ own: true, manage: false });
     await waitFor(() => expect(profilePicturesApi.list).toHaveBeenCalledTimes(2));
     await waitFor(async () => expect(queryClient.getQueryData(["profile-pictures"])).toBeTruthy());
-    expect(await menu("Your profile picture")).toEqual(["Upload Picture", "Remove Picture"]);
+    expect(await menu("Your Profile Picture")).toEqual(["Upload Picture", "Remove Picture"]);
   });
 
   it("offers whoever manages users only Remove Picture on someone else's, and anyone else nothing", async () => {
@@ -150,7 +150,7 @@ describe("the picture in a profile's header", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     view.unmount();
     header({ own: false, manage: true });
-    expect(await menu("Dana Fox's profile picture")).toEqual(["Remove Picture"]);
+    expect(await menu("Dana Fox's Profile Picture")).toEqual(["Remove Picture"]);
     fireEvent.click(screen.getByRole("option", { name: "Remove Picture" }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove Picture" }));
     await waitFor(() => expect(profilePicturesApi.remove).toHaveBeenCalledWith(dana));
@@ -162,7 +162,7 @@ describe("the picture in a profile's header", () => {
   it("says plainly why a file can't be a picture, and changes nothing", async () => {
     header({ own: true, manage: false });
     await screen.findByRole("img", { name: "Dana Fox" });
-    const choose = (file: File) => fireEvent.change(screen.getByLabelText("Profile picture file"), { target: { files: [file] } });
+    const choose = (file: File) => fireEvent.change(screen.getByLabelText("Profile Picture File"), { target: { files: [file] } });
     choose(new File([new Uint8Array(MAX_PICTURE_BYTES + 1)], "wide.png", { type: "image/png" }));
     expect(await screen.findByText(pictureMessages.tooLarge)).toBeInTheDocument();
     choose(new File(["%PDF-1.7 a synthetic document"], "picture.png", { type: "image/png" }));

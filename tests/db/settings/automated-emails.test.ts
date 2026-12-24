@@ -12,7 +12,7 @@ import * as schema from "../../../worker/db/schema";
 import type { RunWithDb } from "../../../worker/hono";
 import { invalidateSettings } from "../../../worker/records/settings/settings";
 
-// Settings › Automated emails through the real API and database: who may see
+// Settings › Automated Emails through the real API and database: who may see
 // and change the switches, what the audit log keeps, the test send and the two
 // templates the automated emails use.
 
@@ -83,13 +83,13 @@ it("an Admin and a Sales Manager see the page and may change it; other roles get
   expect(service).not.toHaveBeenCalled();
 });
 
-it("shows both emails with their templates, and every source with only Website form on", async () => {
+it("shows both emails with their templates, and every source with only Website Form on", async () => {
   const page = await read();
   expect(page.setup).toEqual({ state: "live", from: "hello@maple.example", copyTo: "inbox@maple.example" });
   expect(page.inquiryReceived).toMatchObject({ enabled: true, template: { name: "We got your inquiry" } });
   expect(page.proposalDelivery).toMatchObject({ enabled: true, template: { name: "Proposal sent" } });
   expect(page.inquiryReceived.sources.map((source) => [source.label, source.enabled])).toEqual([
-    ["Website form", true], ["Thumbtack", false], ["Bark", false], ["Eventective", false], ["Perfect Venue", false], ["WeddingPro", false],
+    ["Website Form", true], ["Thumbtack", false], ["Bark", false], ["Eventective", false], ["Perfect Venue", false], ["WeddingPro", false],
   ]);
   // The links lead to the company templates as Email templates lists them.
   const templates = (await (await as("admin")("GET", "/api/email-templates?audience=clients")).json()) as EmailTemplate[];
@@ -134,7 +134,7 @@ it("a switch turned off and on is saved, survives a fresh read and is in the aud
   expect((await put("PUT", "/api/automated-emails", { inquiryReceived: { sources: { carrier_pigeon: true } } })).status).toBe(400);
 });
 
-it("Send me a test goes to the signed-in person only, marked as a test, and adds nothing to any lead", async () => {
+it("Send Me a Test goes to the signed-in person only, marked as a test, and adds nothing to any lead", async () => {
   for (const [kind, subject] of [["inquiry_received", "[TEST] We got your inquiry"], ["proposal_sent", "[TEST] Your proposal for Ortiz wedding"]] as const) {
     service.mockClear();
     const answer = await as("manager")("POST", `/api/automated-emails/${kind}/test`, {});

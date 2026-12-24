@@ -201,6 +201,10 @@ export const partBlocks: Record<string, PartKind> = {
   // the emails the app sent and its history.
   ...parts("leads.detail", "record", ["at-a-glance", "details", "payload"]),
   ...parts("leads.detail", "notes", ["notes"]),
+  // The Notes cards of the client, vendor and inventory item pages.
+  ...parts("clients.detail", "notes", ["notes"]),
+  ...parts("vendors.detail", "notes", ["notes"]),
+  ...parts("inventory.detail", "notes", ["notes"]),
   ...parts("leads.detail", "mixed", ["duplicates", "proposal"]),
   ...parts("leads.detail", "history", ["communication-log", "emails", "history"]),
   ...parts("leads.dashboard", "report", ["totals"]),
@@ -227,7 +231,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staffing.my-schedule", "form", ["time-off"]),
   ...parts("notes.doc", "notes", ["note"]),
   ...parts("notes.list", "mixed", ["notes-list"]),
-  // Marketing › Notes' Tab notes, each Marketing tab's shared note.
+  // Marketing › Notes' Tab notes: the Notes card of the Marketing tab picked in it.
   ...parts("notes.list", "notes", ["tab-notes"]),
   // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "photos", ["gallery"]),
@@ -292,7 +296,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
-  // Company settings › Templates › Automated emails: how sending is set up,
+  // Company Settings › Templates › Automated Emails: how sending is set up,
   // and each email's switches.
   ...parts("settings.automated-emails", "controls", ["status", "inquiry-received", "proposal-delivery"]),
   // Event cards and Drink packages: editors with their own

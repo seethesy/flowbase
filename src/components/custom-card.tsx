@@ -140,7 +140,7 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
       {!titled ? null : preview || organizer ? (
         heading
       ) : (
-        <LayoutHeader headerKey={`${cardId}.title`} name={`${title} header`}>
+        <LayoutHeader headerKey={`${cardId}.title`} name={`${title} Header`}>
         {heading}
         </LayoutHeader>
       )}

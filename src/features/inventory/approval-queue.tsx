@@ -26,7 +26,7 @@ export function ApprovalQueue() {
     if (decision === "reject") {
       const asked = await promptDialog({
         title: <T id="approval-queue.reject.title" values={{ summary: approval.summary }}>{"Reject {summary}?"}</T>,
-        input: { label: <T id="approval-queue.reject.reason">Reason</T>, ariaLabel: `Rejection reason for ${approval.summary}`, maxLength: 2000 },
+        input: { label: <T id="approval-queue.reject.reason">Reason</T>, ariaLabel: `Rejection Reason for ${approval.summary}`, maxLength: 2000 },
         confirmLabel: <T id="approval-queue.approval-queue.reject">Reject</T>,
         cancelLabel: <T id="approval-queue.reject.cancel">Cancel</T>,
       });
@@ -52,13 +52,13 @@ export function ApprovalQueue() {
         title={<T id="approval-queue.empty.title">Nothing is waiting for your approval.</T>} />
     ) : (
       <div className="table-scroll approval-queue">
-        <table aria-label="Approval requests">
+        <table aria-label="Approval Requests">
           <thead><tr>
             <th><T id="approval-queue.column.request">Request</T></th>
             <th><T id="approval-queue.column.from">From</T></th>
             <th><T id="approval-queue.column.sent">Sent</T></th>
             <th><T id="approval-queue.column.record">Record</T></th>
-            <th><span className="sr-only"><T id="approval-queue.column.decide">Approve or reject</T></span></th>
+            <th><span className="sr-only"><T id="approval-queue.column.decide">Approve or Reject</T></span></th>
           </tr></thead>
           <tbody>{rows.map((approval) => <ApprovalRow key={approval.id} approval={approval} edited={editing[approval.id]}
             onEdit={(values) => setEditing((current) => {
@@ -88,16 +88,16 @@ function ApprovalRow({ approval, edited, onEdit, onDecide }: {
         ? <RecordBubble kind="person" id={approval.requester.id}>{approval.requester.name}</RecordBubble>
         : <T id="approval-queue.approval-queue.unknown-proposer">Unknown proposer</T>}</td>
       <td>{formatBusinessDate(approval.createdAt)}</td>
-      <td>{approval.link ? <Link to={approval.link}><T id="approval-queue.approval-queue.view-record">View record</T></Link> : "—"}</td>
+      <td>{approval.link ? <Link to={approval.link}><T id="approval-queue.approval-queue.view-record">View Record</T></Link> : "—"}</td>
       <td>{approval.canDecide && <div className="approval-queue-actions">
         <Button onClick={() => onDecide("approve")}>
-          {edited ? <T id="approval-queue.approval-queue.approve-edited">Approve edited</T> : <T id="approval-queue.approval-queue.approve">Approve</T>}
+          {edited ? <T id="approval-queue.approval-queue.approve-edited">Approve Edited</T> : <T id="approval-queue.approval-queue.approve">Approve</T>}
         </Button>
         {bio && !edited && (
           <Button variant="outline" onClick={() => onEdit({
             proposalTitle: String(approval.proposedChange?.proposalTitle?.to ?? ""),
             proposalBio: String(approval.proposedChange?.proposalBio?.to ?? ""),
-          })}><T id="approval-queue.approval-queue.edit-then-approve">Edit, then approve</T></Button>
+          })}><T id="approval-queue.approval-queue.edit-then-approve">Edit, Then Approve</T></Button>
         )}
         <Button variant="outline" onClick={() => onDecide("reject")}><T id="approval-queue.approval-queue.reject">Reject</T></Button>
       </div>}</td>
@@ -116,14 +116,14 @@ function ApprovalRow({ approval, edited, onEdit, onDecide }: {
             const value = edited?.[field];
             return (
               <tr key={field}>
-                <th scope="row">{field === "proposalTitle" ? <T id="approval-queue.approval-queue.proposal-title">Proposal title</T> : <T id="approval-queue.approval-queue.proposal-bio">Proposal bio</T>}</th>
+                <th scope="row">{field === "proposalTitle" ? <T id="approval-queue.approval-queue.proposal-title">Proposal Title</T> : <T id="approval-queue.approval-queue.proposal-bio">Proposal Bio</T>}</th>
                 <td className="approval-compare-text">{String(change?.from ?? "") || "—"}</td>
                 <td className="approval-compare-text">
                   {value === undefined ? (String(change?.to ?? "") || "—") : field === "proposalTitle" ? (
-                    <input aria-label="Edited proposal title" maxLength={100} value={value}
+                    <input aria-label="Edited Proposal Title" maxLength={100} value={value}
                       onChange={(event) => onEdit({ ...edited, [field]: event.target.value })} />
                   ) : (
-                    <textarea aria-label="Edited proposal bio" rows={4} maxLength={600} value={value}
+                    <textarea aria-label="Edited Proposal Bio" rows={4} maxLength={600} value={value}
                       onChange={(event) => onEdit({ ...edited, [field]: event.target.value })} />
                   )}
                 </td>

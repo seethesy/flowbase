@@ -10,7 +10,7 @@ import { actionBarPins, beos } from "../../../worker/db/schema";
 // round icon, kept after a reload, usable over a form, never taking the
 // selection, absent in print, on sign-in and in the editor; and the pinned
 // lead or event with the menu of its pages. Invented records.
-const bar = (page: Page) => page.getByRole("toolbar", { name: "Quick actions" });
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Quick Actions" });
 const host = (page: Page) => page.locator("[data-action-bar]");
 const icon = (page: Page) => page.getByRole("button", { name: /^Open the Actions bar/ });
 const pinButton = (page: Page) => bar(page).locator("[data-bar-slot='pin']");
@@ -62,7 +62,7 @@ test("the bar is a toolbar the arrow keys move through, and each button names it
 
 test("with a form open the bar is still there and works, and doesn't cover the form's buttons", async ({ page }) => {
   await page.goto("/#/vendors");
-  await page.getByRole("button", { name: "New vendor", exact: true }).click();
+  await page.getByRole("button", { name: "New Vendor", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Synthetic linens");
   await expect(host(page).locator(".action-bar")).toBeVisible();
@@ -113,7 +113,7 @@ test("the bar is not shown in print or while the live editor is open", async ({ 
 test("the sign-in page has no action bar", async ({ page }) => {
   await page.goto("/#/profile");
   await expect(host(page)).toHaveCount(1);
-  await page.getByRole("main").getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: "Sign Out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
   await expect(host(page)).toHaveCount(0);
 });
@@ -133,7 +133,7 @@ test("at 1280×800 with the page editor open there is no bar or pin menu", async
 test("pinning from an event page shows its short name, and the pin is there after signing in on another browser", async ({ page, browser }) => {
   await seedGala();
   await page.goto(`/#/events/${gala.id}`);
-  await expect(pinButton(page)).toHaveAccessibleName("Pin this lead or event");
+  await expect(pinButton(page)).toHaveAccessibleName("Pin This Lead or Event");
   await pinButton(page).click();
   await expect(pinButton(page)).toContainText("Fall gala");
   await expect(pinButton(page)).toHaveAccessibleName("Pinned: Fall gala");
@@ -152,7 +152,7 @@ test("from an unrelated page the menu's BEO row opens that event's BEO", async (
   await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
   await page.goto("/#/tasks/all");
   // Open the menu once the page has loaded, not while it draws its first rows.
-  await expect(page.getByRole("heading", { name: "Team tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team Tasks" })).toBeVisible();
   await expect(page.locator("#main-content [aria-busy='true'], #main-content .placeholder-body")).toHaveCount(0);
   await pinButton(page).click();
   await expect(pinMenu(page)).toBeVisible();
@@ -183,7 +183,7 @@ test("pinning a lead that has an event shows no Lead row, on its own page and on
   expect(onLead).toEqual(["proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
   await expect(pinMenu(page).locator("[aria-current='page']")).toHaveCount(0);
   // No "Pin this page instead" on the pinned record's own pages.
-  await expect(pinMenu(page).getByRole("menuitem", { name: "Pin this page instead" })).toHaveCount(0);
+  await expect(pinMenu(page).getByRole("menuitem", { name: "Pin This Page Instead" })).toHaveCount(0);
 
   await menuRow(page, "event").click();
   await expect(page).toHaveURL(new RegExp(`#/events/${gala.id}$`));
@@ -195,7 +195,7 @@ test("pinning a lead that has an event shows no Lead row, on its own page and on
 
   // Unpin empties the bar's pin.
   await pinMenu(page).getByRole("menuitem", { name: "Unpin" }).click();
-  await expect(pinButton(page)).toHaveAccessibleName("Pin this lead or event");
+  await expect(pinButton(page)).toHaveAccessibleName("Pin This Lead or Event");
   await expect.poll(() => pinFor(signedInUser.id)).toBeNull();
 });
 

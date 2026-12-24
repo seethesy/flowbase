@@ -18,7 +18,7 @@ import { saveBlob } from "../documents/export/download";
 import { proposalFileName } from "../documents/export/file-names";
 import "./proposal-send.css";
 
-// Send proposal: the proposal page's main button and its dialog. The app emails
+// Send Proposal: the proposal page's main button and its dialog. The app emails
 // the current version's PDF to the client, once, and marks the proposal Sent.
 // Only a press of Send sends: saving or uploading a version sends nothing.
 
@@ -48,7 +48,7 @@ export function SendProposalButton({ proposal, onSend }: {
   const missing = !proposal.currentVersion;
   return (
     <Button type="button" disabled={missing} title={missing ? noVersion : undefined} onClick={onSend}>
-      <Send size={14} aria-hidden /><T id="proposal-send.button">Send proposal</T>
+      <Send size={14} aria-hidden /><T id="proposal-send.button">Send Proposal</T>
     </Button>
   );
 }
@@ -65,7 +65,7 @@ type Draft = { to: string; subject: string; message: string };
 
 export function SendProposalDialog({ proposal, again, pdf, fileTitle, onClose, onSent }: {
   proposal: Pick<ProposalDetail, "id" | "sentAt">;
-  // "Send again…": a deliberate second email of a version that already went out.
+  // "Send Again…": a deliberate second email of a version that already went out.
   again: boolean;
   // That version's PDF, as the page has it.
   pdf: (versionId: string) => Promise<Blob>;
@@ -109,7 +109,7 @@ export function SendProposalDialog({ proposal, again, pdf, fileTitle, onClose, o
   // Why the app can't send it, when it can't: the download is offered instead.
   const blocked = !data ? null
     : data.setup === "not_set_up" ? <T id="proposal-send.not-set-up">Client email is not set up yet.</T>
-    : !data.enabled ? <T id="proposal-send.switched-off">Proposal emails are switched off in Company settings.</T>
+    : !data.enabled ? <T id="proposal-send.switched-off">Proposal emails are switched off in Company Settings.</T>
     : null;
   const sendable = Boolean(data && version && !blocked);
 
@@ -169,7 +169,7 @@ export function SendProposalDialog({ proposal, again, pdf, fileTitle, onClose, o
   const cancel = <Button variant="outline" type="button" onClick={onClose}><T id="proposal-send.cancel">Cancel</T></Button>;
 
   return (
-    <Dialog open onClose={onClose} size="md" title={<T id="proposal-send.title">Send proposal</T>}
+    <Dialog open onClose={onClose} size="md" title={<T id="proposal-send.title">Send Proposal</T>}
       actions={sendable ? <>
         {cancel}
         <Button type="submit" form="proposal-send-form" disabled={busy} aria-busy={busy || undefined}>

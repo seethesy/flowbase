@@ -185,8 +185,8 @@ const sample = () => [
 ];
 
 const albums = (page: Page) => page.getByRole("list", { name: "Albums" }).getByRole("listitem");
-const tiles = (page: Page) => page.getByRole("list", { name: "Photos and videos" }).getByRole("listitem");
-const selectionBar = (page: Page) => page.getByRole("toolbar", { name: "Selected items" });
+const tiles = (page: Page) => page.getByRole("list", { name: "Photos and Videos" }).getByRole("listitem");
+const selectionBar = (page: Page) => page.getByRole("toolbar", { name: "Selected Items" });
 const statusFilter = (page: Page) => page.getByRole("group", { name: "Status", exact: true });
 // A tile's title is its image's alt text and its buttons' names, not text.
 const count = (page: Page) => page.locator(".content-count");
@@ -202,9 +202,9 @@ test("General first, then event albums newest first, all of them under every fil
   await expect(albums(page).nth(1).locator(".content-album__meta")).toHaveText("Nov 22, 2026 · 5 items");
   await expect(albums(page).nth(2).locator(".content-album__badge")).toHaveText("1 ready to post");
   await expect(count(page)).toHaveText("7 items in 3 albums");
-  await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "New", "Ready to post", "Posted"]);
+  await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "New", "Ready to Post", "Posted"]);
   // An album with nothing to post keeps its tile, which says so.
-  await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
+  await statusFilter(page).getByRole("button", { name: "Ready to Post" }).click();
   await expect(albums(page)).toHaveText([/General/, /Synthetic gala/, /Synthetic brunch/]);
   await expect(albums(page).nth(1)).toContainText("Nothing ready to post yet");
   await expect(albums(page).nth(1).locator(".content-album__meta")).toHaveText("Nov 22, 2026 · 0 of 5 items");
@@ -217,10 +217,10 @@ test("General first, then event albums newest first, all of them under every fil
   await expect(count(page)).toHaveText("5 new in 2 of 3 albums");
   await expect(albums(page).nth(2)).toContainText("Nothing new yet");
   // Opening it keeps the filter, and the album says the same.
-  await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
+  await statusFilter(page).getByRole("button", { name: "Ready to Post" }).click();
   await albums(page).nth(0).getByRole("link").click();
   await expect(page.getByRole("heading", { name: "General", level: 1 })).toBeVisible();
-  await expect(statusFilter(page).getByRole("button", { name: "Ready to post" })).toHaveAttribute("aria-pressed", "true");
+  await expect(statusFilter(page).getByRole("button", { name: "Ready to Post" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".content-card .empty-state")).toHaveText("Nothing ready to post yet");
   await expect(count(page)).toHaveText("0 of 1 item");
   await expect(page.getByText("Not tied to an event")).toHaveCount(0);
@@ -238,9 +238,9 @@ test("select four items (shift-click for a range), Mark Ready to Post, then the 
   await expect(bar).toContainText("4 Selected");
   await bar.getByRole("button", { name: "Mark Ready to Post" }).click();
   for (const title of ["Dessert table", "Toast", "Dance floor", "Entrance"])
-    await expect(tileOf(page, title).locator(".content-status")).toHaveText("Ready to post");
+    await expect(tileOf(page, title).locator(".content-status")).toHaveText("Ready to Post");
   await expect(tileOf(page, "Team photo").locator(".content-status")).toHaveText("Posted");
-  await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
+  await statusFilter(page).getByRole("button", { name: "Ready to Post" }).click();
   await expect(tiles(page)).toHaveCount(4);
   await expect(page).toHaveURL(/status=ready_to_post/);
   // Back to New takes them off the list; the album's back link returns to Content.
@@ -265,17 +265,17 @@ databaseTest("a staff user opens Marketing › Content, uploads to General and d
     const marketing = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Marketing", exact: true });
     await expect(marketing).toBeVisible();
   }
-  await expect(page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link", { name: "Content" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link", { name: "Content" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
 
   // Upload two photos to General from the page's button.
   await page.getByRole("button", { name: "Upload" }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Photos and videos").setInputFiles([
+  await drawer.getByLabel("Photos and Videos").setInputFiles([
     { name: "walk-in.png", mimeType: "image/png", buffer: PNG },
     { name: "pass.png", mimeType: "image/png", buffer: PNG },
   ]);
-  await expect(drawer.getByRole("list", { name: "Files to upload" }).getByRole("listitem")).toHaveCount(2);
+  await expect(drawer.getByRole("list", { name: "Files to Upload" }).getByRole("listitem")).toHaveCount(2);
   await drawer.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(drawer).toHaveCount(0);
   await page.getByRole("link", { name: /General/ }).click();
@@ -293,8 +293,8 @@ databaseTest("a staff user opens Marketing › Content, uploads to General and d
   expect((await download).suggestedFilename()).toBe("walk-in.png");
   await page.getByRole("button", { name: "Open walk-in" }).click();
   const lightbox = page.getByRole("dialog");
-  await expect(lightbox.getByRole("button", { name: "Download original" })).toBeVisible();
-  await expect(lightbox.getByRole("button", { name: "Mark ready to post" })).toHaveCount(0);
+  await expect(lightbox.getByRole("button", { name: "Download Original" })).toBeVisible();
+  await expect(lightbox.getByRole("button", { name: "Mark Ready to Post" })).toHaveCount(0);
 });
 
 test("the lightbox plays a video and Download original saves the full-size file", async ({ page }) => {
@@ -308,12 +308,12 @@ test("the lightbox plays a video and Download original saves the full-size file"
   await expect(video).toHaveAttribute("src", /original\.mp4/);
   await expect(lightbox).toContainText("Video · 0:24");
   const download = page.waitForEvent("download");
-  await lightbox.getByRole("button", { name: "Download original" }).click();
+  await lightbox.getByRole("button", { name: "Download Original" }).click();
   expect((await download).suggestedFilename()).toBe("Dance floor.mp4");
   // Arrow keys move between items; an Admin marks from the lightbox.
   await page.keyboard.press("ArrowRight");
   await expect(lightbox.getByRole("heading")).toHaveText("Entrance");
-  await lightbox.getByRole("button", { name: "Mark posted" }).click();
+  await lightbox.getByRole("button", { name: "Mark Posted" }).click();
   await expect(lightbox.locator(".content-status")).toHaveText("Posted");
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
@@ -428,14 +428,14 @@ test("the title, the filters and the albums share a left edge, and the card ends
 test("New album: refuses a name in use, then lists the album, which can be renamed and deleted while empty", async ({ page }) => {
   await mockContent(page, sample(), new Map([[randomUUID(), "Team"]]));
   await page.goto("/#/marketing");
-  await page.getByRole("button", { name: "New album" }).click();
-  const form = page.getByRole("dialog", { name: "New album" });
-  const name = form.getByRole("textbox", { name: "Album name" });
+  await page.getByRole("button", { name: "New Album" }).click();
+  const form = page.getByRole("dialog", { name: "New Album" });
+  const name = form.getByRole("textbox", { name: "Album Name" });
   await name.fill("team");
-  await form.getByRole("button", { name: "Create album" }).click();
+  await form.getByRole("button", { name: "Create Album" }).click();
   await expect(name).toHaveAccessibleDescription("An album with that name already exists.");
   await name.fill("Synthetic tasting");
-  await form.getByRole("button", { name: "Create album" }).click();
+  await form.getByRole("button", { name: "Create Album" }).click();
   await expect(form).toHaveCount(0);
   const tile = albums(page).filter({ hasText: "Synthetic tasting" });
   await expect(tile.locator(".content-album__meta")).toHaveText("No items yet");
@@ -443,13 +443,13 @@ test("New album: refuses a name in use, then lists the album, which can be renam
   await tile.getByRole("link").click();
   await expect(page.locator(".content-card .empty-state").getByRole("button", { name: "Upload" })).toBeVisible();
   const more = page.locator('[data-page-header="marketing.photos"]').getByRole("combobox", { name: "More", exact: true });
-  await choose(more, { label: "Rename album" });
-  const rename = page.getByRole("dialog", { name: "Rename album" });
-  await rename.getByRole("textbox", { name: "Album name" }).fill("Synthetic menu tasting");
-  await rename.getByRole("button", { name: "Save name" }).click();
+  await choose(more, { label: "Rename Album" });
+  const rename = page.getByRole("dialog", { name: "Rename Album" });
+  await rename.getByRole("textbox", { name: "Album Name" }).fill("Synthetic menu tasting");
+  await rename.getByRole("button", { name: "Save Name" }).click();
   await expect(page.getByRole("heading", { name: "Synthetic menu tasting", level: 1 })).toBeVisible();
-  await choose(more, { label: "Delete album" });
-  await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Delete album" }).click();
+  await choose(more, { label: "Delete Album" });
+  await page.getByRole("alertdialog").or(page.getByRole("dialog")).getByRole("button", { name: "Delete Album" }).click();
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
   await expect(albums(page)).toHaveText([/General/, /Synthetic gala/, /Synthetic brunch/, /Team/]);
 });
@@ -459,10 +459,10 @@ test("three photos and a video dropped into an album being viewed arrive as New"
   await mockContent(page, sample(), new Map([[folder, "Synthetic tasting"]]));
   await page.goto(`/#/marketing?album=${encodeURIComponent(`folder:${folder}`)}`);
   await page.locator('[data-page-header="marketing.photos"]').getByRole("button", { name: "Upload" }).click();
-  const form = page.getByRole("dialog", { name: "Upload photos and videos" });
+  const form = page.getByRole("dialog", { name: "Upload Photos and Videos" });
   // The album being viewed is the one chosen.
   await expect(form.getByRole("combobox", { name: "Album" })).toContainText("Synthetic tasting");
-  await form.getByLabel("Photos and videos", { exact: true }).setInputFiles([
+  await form.getByLabel("Photos and Videos", { exact: true }).setInputFiles([
     { name: "one.png", mimeType: "image/png", buffer: PNG },
     { name: "two.png", mimeType: "image/png", buffer: PNG },
     { name: "three.png", mimeType: "image/png", buffer: PNG },
@@ -485,9 +485,9 @@ test("a chosen folder becomes an album of its name and says how many files it sk
   await mockContent(page, sample());
   await page.goto("/#/marketing");
   await page.getByRole("button", { name: "Upload" }).click();
-  const form = page.getByRole("dialog", { name: "Upload photos and videos" });
-  await form.getByLabel("A folder to upload").setInputFiles(folder);
-  await expect(form.getByRole("combobox", { name: "Album" })).toContainText("New album from folder: Synthetic rehearsal");
+  const form = page.getByRole("dialog", { name: "Upload Photos and Videos" });
+  await form.getByLabel("A Folder to Upload").setInputFiles(folder);
+  await expect(form.getByRole("combobox", { name: "Album" })).toContainText("New Album From Folder: Synthetic rehearsal");
   await expect(form.getByText("1 other file skipped")).toBeVisible();
   await form.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(form).toHaveCount(0);
@@ -504,18 +504,18 @@ test("a file over 200 MB fails with its reason while the others finish; Retry fa
   }, MAX_MEDIA_BYTES + 1);
   await page.goto("/#/marketing");
   await page.getByRole("button", { name: "Upload" }).click();
-  const form = page.getByRole("dialog", { name: "Upload photos and videos" });
-  await form.getByLabel("Photos and videos", { exact: true }).setInputFiles([
+  const form = page.getByRole("dialog", { name: "Upload Photos and Videos" });
+  await form.getByLabel("Photos and Videos", { exact: true }).setInputFiles([
     { name: "one.png", mimeType: "image/png", buffer: PNG },
     { name: "huge.png", mimeType: "image/png", buffer: PNG },
     { name: "two.png", mimeType: "image/png", buffer: PNG },
   ]);
-  const files = form.getByRole("list", { name: "Files to upload" }).getByRole("listitem");
+  const files = form.getByRole("list", { name: "Files to Upload" }).getByRole("listitem");
   await form.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(files).toHaveText([/one\.png\s*Done/, /huge\.png\s*Over 200 MB/, /two\.png\s*Done/]);
   await expect(form.getByText("2 of 3 uploaded")).toBeVisible();
   await expectNoCrowding(form);
-  await form.getByRole("button", { name: "Retry failed" }).click();
+  await form.getByRole("button", { name: "Retry Failed" }).click();
   await expect(files.nth(1)).toContainText("Over 200 MB");
   expect(uploads).toEqual(["one.png", "two.png"]);
 });

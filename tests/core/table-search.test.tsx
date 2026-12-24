@@ -38,7 +38,7 @@ describe("folding and matching", () => {
     expect(foldText("Zoë Øster Łódź")).toBe("zoe oster lodz");
     expect(FOLD_FROM).toHaveLength(FOLD_TO.length);
     expect(containsPattern(" 50%_off ")).toBe("%50\\%\\_off%");
-    expect(labelMatches({ todo: "To do", in_progress: "In progress", done: "Done" }, "IN PROG")).toEqual(["in_progress"]);
+    expect(labelMatches({ todo: "To Do", in_progress: "In Progress", done: "Done" }, "IN PROG")).toEqual(["in_progress"]);
   });
 
   it("reads a cell's text from strings, numbers, lists and named objects, never ids", () => {
@@ -79,14 +79,14 @@ describe("the table's Search box", () => {
     await userEvent.type(box()!, "nowhere at all");
     await waitFor(() => expect(screen.getByText("No records match these filters.")).toBeTruthy());
     // The box stays, so the search can be cleared.
-    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    await userEvent.click(screen.getByRole("button", { name: "Clear Search" }));
     await waitFor(() => expect(bodyRows()).toBe(12));
     expect(screen.queryByText("No records match these filters.")).toBeNull();
   });
 
   it("starts the search again from page 1", async () => {
     render(<TestAuth><DataTable data={make(60)} columns={columns} copyKey="test.search" /></TestAuth>);
-    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next Page" }));
     expect(range()).toContain("26–50 of 60");
     await userEvent.type(box()!, "row 5");
     await waitFor(() => expect(range()).toContain("1–11 of 11"));

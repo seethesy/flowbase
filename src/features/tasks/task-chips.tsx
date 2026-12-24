@@ -62,13 +62,13 @@ export function DueChip({ label, value, onChange, fromTemplate = false, onFollow
     <span className={`task-chip${kind === "none" ? "" : " task-chip--set"}`}>
       <Dropdown variant="pill" aria-label={label} value={kind}
         options={[
-          ...(fromTemplate ? [{ value: TEMPLATE, label: <T id="tasks.review-list.due-from-template">From template</T>, text: "From template" }] : []),
-          ...(onFollow ? [{ value: FOLLOW, label: <T id="tasks.review-list.same-as-all">Same as all rows</T>, text: "Same as all rows", disabled: following }] : []),
+          ...(fromTemplate ? [{ value: TEMPLATE, label: <T id="tasks.review-list.due-from-template">From Template</T>, text: "From Template" }] : []),
+          ...(onFollow ? [{ value: FOLLOW, label: <T id="tasks.review-list.same-as-all">Same As All Rows</T>, text: "Same As All Rows", disabled: following }] : []),
           { value: "today", label: <T id="tasks.review-list.due-today">Today</T>, text: "Today" },
           { value: "tomorrow", label: <span className="task-chip-option"><T id="tasks.review-list.due-tomorrow">Tomorrow</T><small>{formatBusinessDate(tomorrow)}</small></span>, text: "Tomorrow" },
           { value: "date", label: <T id="tasks.review-list.pick-a-date">Pick a date…</T>, text: "Pick a date…" },
           { value: "none", label: <T id="tasks.review-list.no-due">No due date</T>, text: "No due date" },
-          { value: "time", label: <span className="task-chip-option"><Clock size={14} aria-hidden="true" /><T id="tasks.review-list.add-a-time">Add a time</T></span>, text: "Add a time", disabled: !due },
+          { value: "time", label: <span className="task-chip-option"><Clock size={14} aria-hidden="true" /><T id="tasks.review-list.add-a-time">Add a Time</T></span>, text: "Add a Time", disabled: !due },
         ]}
         onValueChange={(picked) => {
           if (picked === "time") return setTiming(true);
@@ -83,12 +83,12 @@ export function DueChip({ label, value, onChange, fromTemplate = false, onFollow
           onChange(picked === TEMPLATE ? TEMPLATE : null);
         }}
         summary={chipSummary(<CalendarDays size={14} aria-hidden="true" />, <T id="tasks.review-list.due">Due</T>,
-          value === TEMPLATE ? <T id="tasks.review-list.due-from-template">From template</T>
+          value === TEMPLATE ? <T id="tasks.review-list.due-from-template">From Template</T>
             : due ? <>{day}{due.time && <> · {formatBusinessTime(due.time)}</>}</> : <T id="tasks.review-list.due-none">None</T>)} />
     </span>
-    {picking && due && <input ref={dateInput} type="date" className="task-chip-date" aria-label={`${label} date`} value={due.date}
+    {picking && due && <input ref={dateInput} type="date" className="task-chip-date" aria-label={`${label} Date`} value={due.date}
       onChange={(event) => event.target.value && onChange({ date: event.target.value, time: due.time })} />}
-    {timing && due && <TimeInput compact aria-label={`${label} time`} value={due.time ?? ""}
+    {timing && due && <TimeInput compact aria-label={`${label} Time`} value={due.time ?? ""}
       onChange={(event) => onChange({ date: due.date, time: event.target.value || null })} />}
   </>;
 }
@@ -106,7 +106,7 @@ export function PeopleChip({ label, name, value, staff, options, empty, disabled
   onChange: (ids: string[] | "template") => void;
 }) {
   const fromTemplateText = useCopy("tasks.review-list.assignee-from-template", "From template");
-  const followText = useCopy("tasks.review-list.same-as-all", "Same as all rows");
+  const followText = useCopy("tasks.review-list.same-as-all", "Same As All Rows");
   const ids = value === TEMPLATE ? [] : value;
   return (
     <span className={`task-chip${value === TEMPLATE || ids.length ? " task-chip--set" : ""}`}>

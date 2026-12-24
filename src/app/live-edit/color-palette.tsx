@@ -98,9 +98,9 @@ export function ColorField({ control, ...props }: ColorProps & { control?: strin
     if (event.key === "Escape" && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); event.currentTarget.querySelector<HTMLButtonElement>("button")?.focus(); }
   }}>
     <legend>{props.label}</legend>
-    <button type="button" className="layout-swatch" aria-label={`Pick ${props.label.toLowerCase()}`} aria-expanded={open} aria-controls={id}
+    <button type="button" className="layout-swatch" aria-label={`Pick ${props.label}`} aria-expanded={open} aria-controls={id}
       style={{ background: props.value ?? "transparent" }} onClick={() => setOpen(!open)} />
-    {open && <div id={id} role="group" aria-label={`${props.label} picker`}><ColorPalette {...props} /></div>}
+    {open && <div id={id} role="group" aria-label={`${props.label} Picker`}><ColorPalette {...props} /></div>}
   </fieldset>;
 }
 
@@ -130,7 +130,7 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
     <fieldset className="layout-color">
       <legend>{label}</legend>
       <ColorSpectrum label={label} value={value} onChange={pick} />
-      <div className="layout-palette-groups" role="group" aria-label={`${label}: ${crmName} colors`} onKeyDown={moveSwatchFocus}>
+      <div className="layout-palette-groups" role="group" aria-label={`${label}: ${crmName} Colors`} onKeyDown={moveSwatchFocus}>
         {flowbaseColorGroups.map((group) => (
           <div key={group.name} className="layout-palette-group" role="group" aria-label={group.name} data-swatch-group="">
             <span className="layout-palette-heading" aria-hidden="true">{group.name}</span>
@@ -142,28 +142,28 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
         ))}
         <span className="layout-palette-name" aria-hidden="true">{shown ? swatchLabel(shown) : "\u00a0"}</span>
       </div>
-      <div className="layout-palette-custom" role="group" aria-label={`${label}: Your colors`}>
-        <span className="layout-palette-heading">Your colors</span>
+      <div className="layout-palette-custom" role="group" aria-label={`${label}: Your Colors`}>
+        <span className="layout-palette-heading">Your Colors</span>
         <div className="layout-swatches">
           {custom.colors.map((hex) => (
             <span key={hex} className="layout-swatch-custom">
-              <Swatch label={label} color={{ name: "Your color", hex }} selected={value === hex} onPick={() => pick(hex)} />
-              <button type="button" className="layout-swatch-remove" aria-label={`Remove ${hex} from Your colors`} title={`Remove ${hex}`} onClick={() => custom.stage(custom.colors.filter((color) => color !== hex))}>✕</button>
+              <Swatch label={label} color={{ name: "Your Color", hex }} selected={value === hex} onPick={() => pick(hex)} />
+              <button type="button" className="layout-swatch-remove" aria-label={`Remove ${hex} From Your Colors`} title={`Remove ${hex}`} onClick={() => custom.stage(custom.colors.filter((color) => color !== hex))}>✕</button>
             </span>
           ))}
         </div>
         {adding ? (
           <div className="layout-color-row">
-            <input aria-label={`${label}: new color hex`} value={newColor} maxLength={7} placeholder="#0f766e" autoFocus onChange={(event) => setNewColor(event.target.value)}
+            <input aria-label={`${label}: New Color Hex`} value={newColor} maxLength={7} placeholder="#0f766e" autoFocus onChange={(event) => setNewColor(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} />
             <Button variant="outline" onClick={add}>Add</Button>
             <Button variant="ghost" onClick={() => { setAdding(false); setAddError(""); }}>Cancel</Button>
           </div>
-        ) : <button type="button" className="layout-palette-add" onClick={() => setAdding(true)}>+ Add color (hex)</button>}
+        ) : <button type="button" className="layout-palette-add" onClick={() => setAdding(true)}>+ Add Color (Hex)</button>}
         {addError && <p role="alert" className="live-copy-error">{addError}</p>}
       </div>
       <div className="layout-color-row">
-        <input aria-label={`${label} hex`} value={draft} maxLength={7} placeholder="#rrggbb" aria-invalid={draft !== "" && !isHexColor(draft) ? true : undefined}
+        <input aria-label={`${label} Hex`} value={draft} maxLength={7} placeholder="#rrggbb" aria-invalid={draft !== "" && !isHexColor(draft) ? true : undefined}
           onChange={(event) => { setDraft(event.target.value); if (isHexColor(event.target.value)) onChange(event.target.value.toLowerCase()); }} />
         <Button variant="ghost" onClick={() => pick(undefined)}>Default</Button>
       </div>

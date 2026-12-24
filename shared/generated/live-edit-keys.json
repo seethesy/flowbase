@@ -1212,9 +1212,7 @@
     "clients.client-detail.name": [],
     "clients.client-detail.no-access": [],
     "clients.client-detail.no-contacts": [],
-    "clients.client-detail.no-notes-yet": [],
     "clients.client-detail.none": [],
-    "clients.client-detail.notes": [],
     "clients.client-detail.organization": [],
     "clients.client-detail.person": [],
     "clients.client-detail.possible-duplicate-of": [],
@@ -1236,7 +1234,6 @@
     "clients.client-form-fields.email-and-phone-are-visible": [],
     "clients.client-form-fields.name": [],
     "clients.client-form-fields.new-client": [],
-    "clients.client-form-fields.notes": [],
     "clients.client-form-fields.person-named-for-poc": [],
     "clients.client-form-fields.phone": [],
     "clients.client-form-fields.remove-contact": [],
@@ -2716,12 +2713,6 @@
     "heading-overview.empty.title": [],
     "heading-overview.marketing.eyebrow": [],
     "heading-overview.marketing.title": [],
-    "heading-overview.notes.last-saved": [
-      "name",
-      "when"
-    ],
-    "heading-overview.notes.save": [],
-    "heading-overview.notes.saved": [],
     "heading-overview.recent-documents.empty": [],
     "heading-overview.recent-documents.title": [],
     "heading-overview.recent-documents.view-all": [],
@@ -3217,7 +3208,6 @@
     "influencer-page.no-events.description": [],
     "influencer-page.no-events.title": [],
     "influencer-page.not-yet": [],
-    "influencer-page.notes": [],
     "influencer-page.phone": [],
     "influencer-page.profile": [],
     "influencer-page.restore": [],
@@ -3273,7 +3263,6 @@
     "inventory-detail.inventory-detail.location": [],
     "inventory-detail.inventory-detail.no": [],
     "inventory-detail.inventory-detail.no-access": [],
-    "inventory-detail.inventory-detail.notes": [],
     "inventory-detail.inventory-detail.par-level": [],
     "inventory-detail.inventory-detail.pending-changes": [],
     "inventory-detail.inventory-detail.per": [
@@ -3424,7 +3413,6 @@
     "inventory-item-form.item-form-fields.new-category": [],
     "inventory-item-form.item-form-fields.new-item": [],
     "inventory-item-form.item-form-fields.new-type": [],
-    "inventory-item-form.item-form-fields.notes": [],
     "inventory-item-form.item-form-fields.one-color-per-line-stock": [],
     "inventory-item-form.item-form-fields.one-each-is-about": [],
     "inventory-item-form.item-form-fields.par-level": [
@@ -4477,8 +4465,11 @@
     "notes.card.no-company": [],
     "notes.card.no-personal": [],
     "notes.card.title": [],
+    "notes.doc.client": [],
     "notes.doc.event": [],
     "notes.doc.eyebrow": [],
+    "notes.doc.influencer": [],
+    "notes.doc.item": [],
     "notes.doc.lead": [],
     "notes.doc.linked-records": [],
     "notes.doc.loading": [],
@@ -4492,6 +4483,11 @@
       "page"
     ],
     "notes.doc.proposal": [],
+    "notes.doc.tab-notes": [
+      "tab"
+    ],
+    "notes.doc.task": [],
+    "notes.doc.vendor": [],
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
@@ -7094,13 +7090,7 @@
     ],
     "structured-editor.team.open-profile": [],
     "structured-editor.team.search.placeholder": [],
-    "tab-notes.add": [],
-    "tab-notes.cancel": [],
-    "tab-notes.edit": [],
-    "tab-notes.empty": [],
-    "tab-notes.textbox": [
-      "tab"
-    ],
+    "tab-notes.tab": [],
     "tab-notes.title": [],
     "task-lists.approval-actions.approve": [],
     "task-lists.approval-actions.send-back": [],
@@ -7396,7 +7386,6 @@
     ],
     "tasks.task-detail.no-assignments-yet": [],
     "tasks.task-detail.no-description": [],
-    "tasks.task-detail.no-notes": [],
     "tasks.task-detail.notes": [],
     "tasks.task-detail.open-sop": [],
     "tasks.task-detail.overseer": [],
@@ -7618,7 +7607,6 @@
     "vendors.vendor-detail.no-access": [],
     "vendors.vendor-detail.no-contacts-yet": [],
     "vendors.vendor-detail.no-items-yet-pick-this": [],
-    "vendors.vendor-detail.notes": [],
     "vendors.vendor-detail.order-cutoff": [],
     "vendors.vendor-detail.ordering": [],
     "vendors.vendor-detail.ordering-instructions": [],
@@ -7646,7 +7634,6 @@
     "vendors.vendor-form.name": [],
     "vendors.vendor-form.name-missing": [],
     "vendors.vendor-form.new-vendor": [],
-    "vendors.vendor-form.notes": [],
     "vendors.vendor-form.order-cutoff": [],
     "vendors.vendor-form.ordering-instructions": [],
     "vendors.vendor-form.portal-passwords": [],
@@ -7946,7 +7933,8 @@
         "communications",
         "contacts",
         "events",
-        "files"
+        "files",
+        "notes"
       ],
       "fieldCards": [
         "client-facts"
@@ -8128,6 +8116,7 @@
         "included-items",
         "item-facts",
         "movement-history",
+        "notes",
         "photos",
         "planning",
         "purchasing",
@@ -8758,6 +8747,7 @@
     "vendors.detail": {
       "blocks": [
         "at-a-glance",
+        "notes",
         "ordering-instructions",
         "vendor-contacts",
         "vendor-facts",

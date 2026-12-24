@@ -171,11 +171,11 @@ it("with the master switch off no source gets one", async () => {
   expect(service).not.toHaveBeenCalled();
 });
 
-it("only Website form starts on; every other source, and one added later, starts off", async () => {
+it("only Website Form starts on; every other source, and one added later, starts off", async () => {
   const read = async () => (await (await app.request("/api/automated-emails", {}, env)).json()) as AutomatedEmails;
   const shipped = await read();
   expect(shipped.inquiryReceived.enabled).toBe(true);
-  expect(shipped.inquiryReceived.sources.filter((source) => source.enabled).map((source) => source.label)).toEqual(["Website form"]);
+  expect(shipped.inquiryReceived.sources.filter((source) => source.enabled).map((source) => source.label)).toEqual(["Website Form"]);
   // Switches saved before a source existed say nothing about it: it is off.
   await db.insert(schema.settings).values({ key: "automated_emails", value: { inquiryReceived: { enabled: true, sources: { website: true } } } });
   expect((await read()).inquiryReceived.sources.filter((source) => source.enabled).map((source) => source.key)).toEqual(["website"]);

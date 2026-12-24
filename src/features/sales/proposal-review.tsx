@@ -17,10 +17,10 @@ import { scrollMotion } from "../../app/motion";
 const fieldLabels: Record<string, string> = {
   // The client's name, phone and email, and the price per guest (cents).
   client: "Client", phone: "Phone", email: "Email",
-  eventDate: "Event date", startTime: "Start time", endTime: "End time",
-  venue: "Venue", address: "Address", guestCount: "Guest count",
-  eventType: "Event type", serviceType: "Service type", foodServiceStyle: "Food service style",
-  pricePerGuest: "Price per guest (cents)",
+  eventDate: "Event Date", startTime: "Start Time", endTime: "End Time",
+  venue: "Venue", address: "Address", guestCount: "Guest Count",
+  eventType: "Event Type", serviceType: "Service Type", foodServiceStyle: "Food Service Style",
+  pricePerGuest: "Price Per Guest (Cents)",
 };
 const newLine = (guestCount: number | null): ProposalLine => ({
   id: crypto.randomUUID(), kind: "menu", section: "", name: "", notes: "",
@@ -32,7 +32,7 @@ export function ProposalReviewDialog({ proposalId, version, canWrite, onClose, o
   proposalId: string; version: ProposalVersion; canWrite: boolean; onClose: () => void; onSaved: () => void;
 }) {
   return (
-    <Dialog open size="lg" onClose={onClose} title={<T id="proposal-more.review.heading">Review the current version</T>}
+    <Dialog open size="lg" onClose={onClose} title={<T id="proposal-more.review.heading">Review the Current Version</T>}
       description={<T id="proposal-more.review.hint">Check the values read from the file. The BEO is made from them.</T>}>
       <ProposalReview key={version.id} id={proposalId} version={version} canWrite={canWrite} guestCount={null} onSaved={onSaved} />
     </Dialog>
@@ -84,7 +84,7 @@ function ProposalReview({ id, version, canWrite, guestCount, onSaved }: { id: st
       }
       catch (cause) { setError((cause as Error).message); }
       finally { setSaving(false); }
-    }}><T id="proposal-review.proposal-review.save-review">Save review</T></Button>}
+    }}><T id="proposal-review.proposal-review.save-review">Save Review</T></Button>}
   </ProposalReviewFields>;
 }
 
@@ -119,10 +119,10 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
   const patchLine = (index: number, patch: Partial<ProposalLine>) =>
     setDraft({ ...draft, lines: draft.lines.map((line, at) => at === index ? { ...line, ...patch } : line) });
   const sourceSelect = (value: string | null, onChange: (next: string | null) => void) => (
-    <span className="proposal-source-picker"><Dropdown aria-label="Source paragraph" value={value ?? ""} disabled={!canWrite} onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">Manual entry</option>
+    <span className="proposal-source-picker"><Dropdown aria-label="Source Paragraph" value={value ?? ""} disabled={!canWrite} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">Manual Entry</option>
       {blocks.map((block) => <option key={block.id} value={block.id}>{block.id}: {block.text.slice(0, 70)}</option>)}
-    </Dropdown>{value && <button type="button" onClick={() => document.getElementById(value)?.scrollIntoView({ behavior: scrollMotion() })}><T id="proposal-review.source-select.view-source">View source</T></button>}</span>
+    </Dropdown>{value && <button type="button" onClick={() => document.getElementById(value)?.scrollIntoView({ behavior: scrollMotion() })}><T id="proposal-review.source-select.view-source">View Source</T></button>}</span>
   );
   const pointed = pointedBlocks(draft);
   const unextracted = blocks.filter((block) => !pointed.has(block.id));
@@ -133,11 +133,11 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
         {sourceSelect(entry.sourceBlockId, (sourceBlockId) => setDraft({ ...draft, [key]: draft[key].map((line, at) => at === index ? { ...line, sourceBlockId } : line) }))}
         {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, [key]: draft[key].filter((_, at) => at !== index) })}><T id="proposal-review.list-section.remove">Remove</T></Button>}
       </div>)}
-      {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, [key]: [...draft[key], { value: "", sourceBlockId: null }] })}><T id="proposal-review.list-section.add-line" values={{ title: title.toLowerCase() }}>{"Add {title} line"}</T></Button>}
+      {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, [key]: [...draft[key], { value: "", sourceBlockId: null }] })}><T id="proposal-review.list-section.add-line" values={{ title: title.toLowerCase() }}>{"Add {title} Line"}</T></Button>}
     </section>
   );
   return <div className="proposal-review">
-    <section className="proposal-document" aria-label="Proposal document">
+    <section className="proposal-document" aria-label="Proposal Document">
       <h3><T id="proposal-review.proposal-review.document">Document</T></h3>
       {blocks.map((block) => <div key={block.id} id={block.id} className={`proposal-source ${pointed.has(block.id) ? "extracted" : "not-extracted"}`}>
         <small>{pointed.has(block.id) ? <T id="proposal-review.proposal-review.mapped" values={{ id: block.id }}>{"{id} · Mapped"}</T> : <T id="proposal-review.proposal-review.not-extracted" values={{ id: block.id }}>{"{id} · Not extracted"}</T>}</small>
@@ -145,16 +145,16 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
       </div>)}
     </section>
     <div className="proposal-review-values">
-      <h3><T id="proposal-review.proposal-review.review-and-map">Review and map</T></h3>
+      <h3><T id="proposal-review.proposal-review.review-and-map">Review and Map</T></h3>
       <p className="muted"><T id="proposal-review.proposal-review.confirm-each-value-against-the">Confirm each value against the document. Add lines that were not extracted.</T></p>
-      <FormField label={<T id="proposal-review.proposal-review.proposal-total-usd">Proposal total (USD) *</T>}><input aria-label="Proposal total (USD) *" type="number" min="0" step="0.01" value={draft.totalCents === null ? "" : (draft.totalCents / 100).toFixed(2)} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, totalCents: e.target.value === "" ? null : Math.round(Number(e.target.value) * 100) })} /></FormField>
-      <section><h4><T id="proposal-review.proposal-review.event-details">Event details</T></h4>
+      <FormField label={<T id="proposal-review.proposal-review.proposal-total-usd">Proposal Total (USD) *</T>}><input aria-label="Proposal Total (USD) *" type="number" min="0" step="0.01" value={draft.totalCents === null ? "" : (draft.totalCents / 100).toFixed(2)} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, totalCents: e.target.value === "" ? null : Math.round(Number(e.target.value) * 100) })} /></FormField>
+      <section><h4><T id="proposal-review.proposal-review.event-details">Event Details</T></h4>
         {Object.entries(fieldLabels).map(([key, label]) => <div className="proposal-review-entry" key={key}>
           <FormField label={label}><input value={draft.fields[key]?.value ?? ""} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, fields: { ...draft.fields, [key]: { value: e.target.value, sourceBlockId: draft.fields[key]?.sourceBlockId ?? null } } })} /></FormField>
           {sourceSelect(draft.fields[key]?.sourceBlockId ?? null, (sourceBlockId) => setDraft({ ...draft, fields: { ...draft.fields, [key]: { value: draft.fields[key]?.value ?? "", sourceBlockId } } }))}
         </div>)}
       </section>
-      <section><h4><T id="proposal-review.proposal-review.menu-rentals-decor-services-and">Menu, rentals, decor, services and supplies</T></h4>
+      <section><h4><T id="proposal-review.proposal-review.menu-rentals-decor-services-and">Menu, Rentals, Decor, Services and Supplies</T></h4>
         {draft.lines.map((line, index) => {
           const choices = line.kind === "menu" ? catalog.recipes : catalog.items.filter((item) =>
             item.kind === (line.kind === "service" ? "service" : line.kind === "supply" || line.kind === "drink" ? "consumable" : "rental") &&
@@ -162,36 +162,36 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
           );
           const suggested = suggestCatalog(line.name, choices);
           return <div className="proposal-mapping-line" key={line.id}>
-            <Dropdown aria-label="Line kind" value={line.kind} disabled={!canWrite} onChange={(e) => patchLine(index, { kind: e.target.value as ProposalLine["kind"], catalogId: null })}>{proposalLineKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}</Dropdown>
+            <Dropdown aria-label="Line Kind" value={line.kind} disabled={!canWrite} onChange={(e) => patchLine(index, { kind: e.target.value as ProposalLine["kind"], catalogId: null })}>{proposalLineKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}</Dropdown>
             <input aria-label="Section" placeholder={sectionForExampleMainsPlaceholder} data-copy-id="proposal-review.proposal-review.section-for-example-mains.placeholder" value={line.section} disabled={!canWrite} onChange={(e) => patchLine(index, { section: e.target.value })} />
-            <input aria-label="Line name" placeholder={itemNamePlaceholder} data-copy-id="proposal-review.proposal-review.item-name.placeholder" value={line.name} disabled={!canWrite} onChange={(e) => patchLine(index, { name: e.target.value })} />
+            <input aria-label="Line Name" placeholder={itemNamePlaceholder} data-copy-id="proposal-review.proposal-review.item-name.placeholder" value={line.name} disabled={!canWrite} onChange={(e) => patchLine(index, { name: e.target.value })} />
             <input aria-label="Notes" placeholder={notesPlaceholder} data-copy-id="proposal-review.proposal-review.notes.placeholder" value={line.notes} disabled={!canWrite} onChange={(e) => patchLine(index, { notes: e.target.value })} />
-            <input aria-label="Planned quantity" type="number" min="0" value={line.quantity ?? ""} disabled={!canWrite} onChange={(e) => patchLine(index, { quantity: e.target.value ? Number(e.target.value) : null })} />
+            <input aria-label="Planned Quantity" type="number" min="0" value={line.quantity ?? ""} disabled={!canWrite} onChange={(e) => patchLine(index, { quantity: e.target.value ? Number(e.target.value) : null })} />
             {sourceSelect(line.sourceBlockId, (sourceBlockId) => patchLine(index, { sourceBlockId }))}
-            <Dropdown aria-label={`Catalog match for ${line.name || "new line"}`} value={line.catalogId ?? ""} disabled={!canWrite || line.notTracked} onChange={(e) => patchLine(index, { catalogId: e.target.value || null })}>
+            <Dropdown aria-label={`Catalog Match for ${line.name || "new line"}`} value={line.catalogId ?? ""} disabled={!canWrite || line.notTracked} onChange={(e) => patchLine(index, { catalogId: e.target.value || null })}>
               <option value="">Choose a match…</option>
               {suggested.map((item) => <option key={item.id} value={item.id}>Suggested: {item.name}</option>)}
               {choices.filter((item) => !suggested.some((match) => match.id === item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </Dropdown>
-            <label><RoundCheck checked={line.notTracked} disabled={!canWrite} onChange={(e) => patchLine(index, { notTracked: e.target.checked, catalogId: null })} /><T id="proposal-review.proposal-review.not-tracked">{" Not tracked"}</T></label>
-            {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, at) => at !== index) })}><T id="proposal-review.proposal-review.remove-line">Remove line</T></Button>}
+            <label><RoundCheck checked={line.notTracked} disabled={!canWrite} onChange={(e) => patchLine(index, { notTracked: e.target.checked, catalogId: null })} /><T id="proposal-review.proposal-review.not-tracked">{" Not Tracked"}</T></label>
+            {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, at) => at !== index) })}><T id="proposal-review.proposal-review.remove-line">Remove Line</T></Button>}
           </div>;
         })}
-        {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, lines: [...draft.lines, newLine(guestCount)] })}><T id="proposal-review.proposal-review.add-line">Add line</T></Button>}
+        {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, lines: [...draft.lines, newLine(guestCount)] })}><T id="proposal-review.proposal-review.add-line">Add Line</T></Button>}
       </section>
       <section><h4><T id="proposal-review.proposal-review.staffing">Staffing</T></h4>
         {draft.staffing.map((line, index) => <div className="proposal-review-entry" key={index}>
-          <input aria-label="Staff position" placeholder={positionPlaceholder} data-copy-id="proposal-review.proposal-review.position.placeholder" value={line.position} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, staffing: draft.staffing.map((item, at) => at === index ? { ...item, position: e.target.value } : item) })} />
-          <input aria-label="Staff count" type="number" min="1" max="30" value={line.count} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, staffing: draft.staffing.map((item, at) => at === index ? { ...item, count: Number(e.target.value) } : item) })} />
+          <input aria-label="Staff Position" placeholder={positionPlaceholder} data-copy-id="proposal-review.proposal-review.position.placeholder" value={line.position} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, staffing: draft.staffing.map((item, at) => at === index ? { ...item, position: e.target.value } : item) })} />
+          <input aria-label="Staff Count" type="number" min="1" max="30" value={line.count} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, staffing: draft.staffing.map((item, at) => at === index ? { ...item, count: Number(e.target.value) } : item) })} />
           {sourceSelect(line.sourceBlockId, (sourceBlockId) => setDraft({ ...draft, staffing: draft.staffing.map((item, at) => at === index ? { ...item, sourceBlockId } : item) }))}
           {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, staffing: draft.staffing.filter((_, at) => at !== index) })}><T id="proposal-review.proposal-review.remove">Remove</T></Button>}
         </div>)}
-        {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, staffing: [...draft.staffing, { position: "", count: 1, notes: "", sourceBlockId: null }] })}><T id="proposal-review.proposal-review.add-staffing-line">Add staffing line</T></Button>}
+        {canWrite && <Button variant="outline" onClick={() => setDraft({ ...draft, staffing: [...draft.staffing, { position: "", count: 1, notes: "", sourceBlockId: null }] })}><T id="proposal-review.proposal-review.add-staffing-line">Add Staffing Line</T></Button>}
       </section>
       {listSection("timeline", "Timeline")}
-      {listSection("charges", "Charges and totals")}
-      {listSection("paymentSchedule", "Payment schedule")}
-      <section><h4><T id="proposal-review.proposal-review.not-extracted-2">Not extracted</T></h4><ul>{unextracted.map((block) => <li key={block.id}><a href={`#${block.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(block.id)?.scrollIntoView({ behavior: scrollMotion() }); }}>{block.text.slice(0, 120)}</a></li>)}</ul></section>
+      {listSection("charges", "Charges and Totals")}
+      {listSection("paymentSchedule", "Payment Schedule")}
+      <section><h4><T id="proposal-review.proposal-review.not-extracted-2">Not Extracted</T></h4><ul>{unextracted.map((block) => <li key={block.id}><a href={`#${block.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(block.id)?.scrollIntoView({ behavior: scrollMotion() }); }}>{block.text.slice(0, 120)}</a></li>)}</ul></section>
       {children}
     </div>
   </div>;

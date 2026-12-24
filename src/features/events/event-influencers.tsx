@@ -59,7 +59,7 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
   };
   return (
     <Section title={<T id="event-influencers.title">Influencers</T>}
-      action={writer && <Button variant="outline" className="event-influencers-tag" onClick={() => setAdding(true)}><Plus aria-hidden size={16} /> <T id="event-influencers.tag">Tag influencer</T></Button>}>
+      action={writer && <Button variant="outline" className="event-influencers-tag" onClick={() => setAdding(true)}><Plus aria-hidden size={16} /> <T id="event-influencers.tag">Tag Influencer</T></Button>}>
       <ErrorText message={tags.error || error} />
       {!tags.data ? (!tags.error && <LoadingSkeleton compact />)
         // An empty card is one quiet line, so it stays short.
@@ -86,7 +86,7 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
                     <Dropdown variant="button" className="event-influencer__menu" aria-label={`More for ${tag.name}`} value=""
                       summary={<MoreHorizontal size={16} aria-hidden="true" />}
                       options={[
-                        { value: "add-post", label: <T id="event-influencers.add-post">Add post</T>, text: "Add post" },
+                        { value: "add-post", label: <T id="event-influencers.add-post">Add Post</T>, text: "Add Post" },
                         { value: "edit", label: <T id="event-influencers.edit">Edit</T>, text: "Edit" },
                         { value: "remove", label: <T id="event-influencers.remove">Remove</T>, text: "Remove", danger: true },
                       ]}
@@ -117,19 +117,19 @@ function PostList({ tag, writer, onRemove }: { tag: EventInfluencer; writer: boo
   ].filter(Boolean);
   return (
     <>
-      <ul className="event-influencer__posts" aria-label={`Posts by ${tag.name}`}>
+      <ul className="event-influencer__posts" aria-label={`Posts By ${tag.name}`}>
         {tag.posts.map((post) => (
           <li key={post.id}>
             <PlatformIcon platform={post.platform} />
             {post.url
-              ? <a href={post.url} target="_blank" rel="noopener noreferrer"><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} post"}</T> <ExternalLink size={12} aria-hidden /></a>
-              : <span><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} post"}</T></span>}
+              ? <a href={post.url} target="_blank" rel="noopener noreferrer"><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T> <ExternalLink size={12} aria-hidden /></a>
+              : <span><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T></span>}
             {post.postedOn && <small>{formatBusinessDate(post.postedOn)}</small>}
             {post.views !== null && <small><T id="event-influencers.views" values={{ count: formatFollowers(post.views) }}>{"{count} views"}</T></small>}
             {post.likes !== null && <small><T id="event-influencers.likes" values={{ count: formatFollowers(post.likes) }}>{"{count} likes"}</T></small>}
             {post.comments !== null && <small><T id="event-influencers.comments" values={{ count: formatFollowers(post.comments) }}>{"{count} comments"}</T></small>}
             {post.linkClicks !== null && <small><T id="event-influencers.clicks" values={{ count: post.linkClicks.toLocaleString() }}>{"{count} clicks"}</T></small>}
-            {writer && <Button variant="destructive-ghost" size="icon" aria-label="Remove post" onClick={() => onRemove(post)}><Trash2 size={12} aria-hidden /></Button>}
+            {writer && <Button variant="destructive-ghost" size="icon" aria-label="Remove Post" onClick={() => onRemove(post)}><Trash2 size={12} aria-hidden /></Button>}
           </li>
         ))}
       </ul>
@@ -176,10 +176,10 @@ function TagForm({ eventId, tag, tagged, onClose, onSaved }: {
   };
   return (
     <FormDrawer onClose={onClose}
-      title={tag ? <T id="event-influencers.edit-title">Edit tag</T> : <T id="event-influencers.tag-title">Tag an influencer</T>}
+      title={tag ? <T id="event-influencers.edit-title">Edit Tag</T> : <T id="event-influencers.tag-title">Tag an Influencer</T>}
       description={<T id="event-influencers.form-description">What they did at this event. Add their posts afterwards, with the numbers each reached.</T>}
       onSubmit={save} error={error} saving={saving}
-      saveLabel={tag ? <T id="event-influencers.save">Save</T> : <T id="event-influencers.tag">Tag influencer</T>}
+      saveLabel={tag ? <T id="event-influencers.save">Save</T> : <T id="event-influencers.tag">Tag Influencer</T>}
       cancelLabel={<T id="event-influencers.cancel">Cancel</T>}>
       {tag ? (
         <FormField label={<T id="event-influencers.influencer">Influencer</T>}><p>{tag.name}</p></FormField>
@@ -242,10 +242,10 @@ function PostForm({ eventId, tag, onClose, onSaved }: { eventId: string; tag: Ev
   };
   return (
     <FormDrawer onClose={onClose}
-      title={<T id="event-influencers.post-title" values={{ name: tag.name }}>{"Add a post by {name}"}</T>}
+      title={<T id="event-influencers.post-title" values={{ name: tag.name }}>{"Add a Post By {name}"}</T>}
       description={<T id="event-influencers.post-description">The post's link and the numbers it reached. Leave a number empty when you don't have it.</T>}
       onSubmit={save} error={error} saving={saving}
-      saveLabel={<T id="event-influencers.save-post">Save post</T>} cancelLabel={<T id="event-influencers.cancel">Cancel</T>}>
+      saveLabel={<T id="event-influencers.save-post">Save Post</T>} cancelLabel={<T id="event-influencers.cancel">Cancel</T>}>
       <div className="form-grid">
         <FormField label={<T id="event-influencers.platform">Platform</T>}>
           <Dropdown aria-label="Platform" value={platform}
@@ -256,12 +256,12 @@ function PostForm({ eventId, tag, onClose, onSaved }: { eventId: string; tag: Ev
           <input type="date" value={postedOn} onChange={(event) => setPostedOn(event.target.value)} />
         </FormField>
       </div>
-      <FormField label={<T id="event-influencers.post-link">Post link</T>}>
+      <FormField label={<T id="event-influencers.post-link">Post Link</T>}>
         <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} />
       </FormField>
       <div className="post-form-grid">
         {(["views", "likes", "comments", "linkClicks"] as const).map((key) => (
-          <FormField key={key} label={{ views: "Views", likes: "Likes", comments: "Comments", linkClicks: "Link clicks" }[key]}>
+          <FormField key={key} label={{ views: "Views", likes: "Likes", comments: "Comments", linkClicks: "Link Clicks" }[key]}>
             <input inputMode="numeric" value={numbers[key]} onChange={(event) => setNumber(key)(event.target.value)} />
           </FormField>
         ))}

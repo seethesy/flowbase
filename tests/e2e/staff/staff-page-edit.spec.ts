@@ -46,7 +46,7 @@ test("the header says who the person is; positions, skills and drives are on Wor
   // Message, then Deactivate last, are under More; no Edit for the whole page.
   expect(await optionTexts(header(page).getByRole("combobox", { name: "More", exact: true }))).toEqual(["Message", "Deactivate"]);
   await expect(header(page).getByRole("button", { name: /^Edit/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save Changes" })).toHaveCount(0);
 
   // The person's own, on Settings › Profile, has the same cards and header.
   await page.goto("/#/settings?tab=profile");
@@ -81,11 +81,11 @@ test("with unsaved changes on Contact, Edit on Work asks before discarding, and 
   await editCard(page, contact);
   await box(page, contact, "Address").fill("Not saved yet");
   await cardPencil(page, work).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(box(page, contact, "Address")).toHaveValue("Not saved yet");
   await expect(cardPencil(page, work)).toBeVisible();
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/staff/${staffUser.id}$`));
 
   await cardPencil(page, work).click();
@@ -168,8 +168,8 @@ databaseTest("a person changes only their own phone, secondary email and work te
     if (request.method() === "PATCH" && request.url().endsWith(`/api/staff/${kitchenStaff.id}`)) patches.push(request.postDataJSON());
   });
   await box(page, contact, "Phone").fill("202-555-0188");
-  await box(page, contact, "Secondary email").fill("kitchen.second@flowbase.example");
-  await block(page, contact).getByRole("checkbox", { name: /Text me work updates/ }).check();
+  await box(page, contact, "Secondary Email").fill("kitchen.second@flowbase.example");
+  await block(page, contact).getByRole("checkbox", { name: /Text Me Work Updates/ }).check();
   await saveCard(page, contact);
   expect(patches.map((patch) => Object.keys(patch).sort())).toEqual([["mobile", "secondaryEmail", "smsConsent"]]);
   const row = await userRow(kitchenStaff.id);

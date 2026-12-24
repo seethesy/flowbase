@@ -38,13 +38,13 @@ const fieldAt = (boxes: ReturnType<ReturnType<typeof mount>>, field: string) => 
 describe("a field card's Content tab", () => {
   it("lists the card's fields with Show label, and adds Guests into the first empty cell at once", () => {
     const saved = mount(emptyLayout());
-    const list = screen.getByRole("list", { name: "Shown fields, in order" });
+    const list = screen.getByRole("list", { name: "Shown Fields, in Order" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(list).getAllByText("Show label")).toHaveLength(3);
+    expect(within(list).getAllByText("Show Label")).toHaveLength(3);
     // No search box or "More fields": "+ Add a field" adds.
-    expect(screen.queryByRole("searchbox", { name: "Search fields" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "+ Add a field" }));
-    fireEvent.click(within(screen.getByRole("menu", { name: "Fields to add" })).getByRole("menuitem", { name: "Guests" }));
+    expect(screen.queryByRole("searchbox", { name: "Search Fields" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+ Add a Field" }));
+    fireEvent.click(within(screen.getByRole("menu", { name: "Fields to Add" })).getByRole("menuitem", { name: "Guests" }));
     // Three fields two to a row leave row 2, column 2 empty: Guests goes there.
     expect(fieldAt(saved(), "guestCount")).toEqual({ x: 1, y: 1 });
     expect(fieldAt(saved(), "title")).toEqual({ x: 0, y: 0 });
@@ -52,8 +52,8 @@ describe("a field card's Content tab", () => {
 
   it("adds text into the first empty cell too, and takes a field off without moving the rest", () => {
     const saved = mount(emptyLayout());
-    fireEvent.click(screen.getByRole("button", { name: "+ Add text" }));
-    fireEvent.click(within(screen.getByRole("menu", { name: "Text to add" })).getByRole("menuitem", { name: "Heading" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Text" }));
+    fireEvent.click(within(screen.getByRole("menu", { name: "Text to Add" })).getByRole("menuitem", { name: "Heading" }));
     const heading = saved().boxes.find((box) => box.kind === "heading")!;
     expect({ x: heading.x, y: heading.y }).toEqual({ x: 1, y: 1 });
   });

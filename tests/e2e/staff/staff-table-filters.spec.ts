@@ -24,28 +24,28 @@ test("Admin adds an Account status filter and hides Has a car; everyone gets the
     await db.update(s.users).set({ status: "pending" }).where(eq(s.users.id, pending.id));
   });
   await page.goto("/#/staff");
-  await expect(filtersBar(page).getByLabel("Has a car", { exact: true })).toBeVisible();
+  await expect(filtersBar(page).getByLabel("Has a Car", { exact: true })).toBeVisible();
 
   await startEditing(page);
   // The bar's filters are in its inspector's Content tab.
-  await selectElement(page, "Filter bar");
+  await selectElement(page, "Filter Bar");
   const editor = (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters" });
-  await choose(editor.getByLabel("Add filter", { exact: true }), "status");
-  await editor.getByRole("button", { name: "Hide Has a car filter" }).click();
+  await choose(editor.getByLabel("Add Filter", { exact: true }), "status");
+  await editor.getByRole("button", { name: "Hide Has a Car Filter" }).click();
   // The added filter moves to the front.
   for (let i = 0; i < 7; i += 1) {
-    const up = editor.getByRole("button", { name: "Move Account status filter up" });
+    const up = editor.getByRole("button", { name: "Move Account Status Filter Up" });
     if (await up.isDisabled()) break;
     await up.click();
   }
   await saveAndExit(page);
 
-  await expect(filtersBar(page).getByLabel("Has a car", { exact: true })).toHaveCount(0);
-  const status = filtersBar(page).getByLabel("Account status", { exact: true });
+  await expect(filtersBar(page).getByLabel("Has a Car", { exact: true })).toHaveCount(0);
+  const status = filtersBar(page).getByLabel("Account Status", { exact: true });
   await expect(status).toBeVisible();
   // A pending member is inactive: show them, then filter to Pending. (The
   // table shows 8 rows a page, so the check is on the filtered rows.)
-  await page.getByLabel("Show inactive", { exact: true }).check();
+  await page.getByLabel("Show Inactive", { exact: true }).check();
   await choose(status, ["pending"]);
   await expect(rowOf(page, pending.name)).toBeVisible();
   await expect(rowOf(page, salesperson.name)).toHaveCount(0);
@@ -55,8 +55,8 @@ test("Admin adds an Account status filter and hides Has a car; everyone gets the
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
   await other.goto("/#/staff");
-  await expect(filtersBar(other).getByLabel("Account status", { exact: true })).toBeVisible();
-  await expect(filtersBar(other).getByLabel("Has a car", { exact: true })).toHaveCount(0);
+  await expect(filtersBar(other).getByLabel("Account Status", { exact: true })).toBeVisible();
+  await expect(filtersBar(other).getByLabel("Has a Car", { exact: true })).toHaveCount(0);
   await context.close();
 });
 
@@ -64,16 +64,16 @@ test("Reset this page to the original brings the code's filters back", async ({ 
   await page.goto("/#/staff");
   await startEditing(page);
   // The bar's filters are in its inspector's Content tab.
-  await selectElement(page, "Filter bar");
+  await selectElement(page, "Filter Bar");
   const editor = (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters" });
-  await choose(editor.getByLabel("Add filter", { exact: true }), "status");
-  await editor.getByRole("button", { name: "Hide Has a car filter" }).click();
+  await choose(editor.getByLabel("Add Filter", { exact: true }), "status");
+  await editor.getByRole("button", { name: "Hide Has a Car Filter" }).click();
   await saveAndExit(page);
-  await expect(filtersBar(page).getByLabel("Has a car", { exact: true })).toHaveCount(0);
+  await expect(filtersBar(page).getByLabel("Has a Car", { exact: true })).toHaveCount(0);
 
   await startEditing(page);
   await resetPage(page);
   await saveAndExit(page);
-  await expect(filtersBar(page).getByLabel("Has a car", { exact: true })).toBeVisible();
-  await expect(filtersBar(page).getByLabel("Account status", { exact: true })).toHaveCount(0);
+  await expect(filtersBar(page).getByLabel("Has a Car", { exact: true })).toBeVisible();
+  await expect(filtersBar(page).getByLabel("Account Status", { exact: true })).toHaveCount(0);
 });

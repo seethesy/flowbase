@@ -13,8 +13,8 @@ import {
   Settings,
   CircleHelp,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Menu,
   X,
@@ -23,6 +23,7 @@ import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
 import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
+import { useMediaQuery } from "../shared/use-phone";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail, type TrailEntry } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -88,7 +89,7 @@ function usePageName() {
   const { pathname, preferredGroup } = useNavMatch();
   const { actor } = usePermissions();
   const [record, page] = breadcrumbTrail(pathname, actor, preferredGroup).slice(-2);
-  if (!page) return "This page";
+  if (!page) return "This Page";
   return record?.record && !page.record ? `${record.label} › ${page.label}` : page.label;
 }
 function useNavMatch() {
@@ -157,7 +158,7 @@ export function Breadcrumbs() {
   return (
     <nav className="breadcrumbs" aria-label="Breadcrumb" ref={fit.ref}>
       {shown.map((crumb, index) => {
-        if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier pages">…</span>;
+        if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier Pages">…</span>;
         const label = <CrumbText crumb={crumb} name={name} />;
         return (
           <span className={index === 0 ? "crumb crumb-root" : "crumb"} key={`${index}:${crumb.label}`}>
@@ -236,6 +237,9 @@ function storeCollapsed(value: boolean) {
     // Not remembered; the toggle still works for this visit.
   }
 }
+// The width at which the sidebar opens as a drawer over the page, as in the
+// stylesheet (`@media (max-width: 767px)`).
+const DRAWER_QUERY = "(max-width: 767px)";
 function Sidebar({
   collapsed,
   setCollapsed,
@@ -251,18 +255,24 @@ function Sidebar({
   const { actor } = usePermissions();
   const { match, pathname } = useNavMatch();
   const displayName = auth?.user.name ?? "Profile";
-  const edgeName = collapsed ? "Expand sidebar" : "Collapse sidebar";
-  const edgeTitle = useShortcutTitle("sidebar", edgeName);
+  const collapseName = collapsed ? "Expand Sidebar" : "Collapse Sidebar";
+  const collapseTitle = useShortcutTitle("sidebar", collapseName);
   useNavigationVersion();
   const groups = visibleGroups(actor);
   const crmName = useCrmName();
   const logoAlt = useCopy("app-shell.sidebar.logo-alt", "Events by DMV Cater");
+  // On a computer the sidebar's foot is three bordered icon buttons, each
+  // named on hover (the first with its shortcut's keys) and to a screen
+  // reader: Collapse sidebar (Expand sidebar on the icon rail), Settings and
+  // Help. The drawer keeps Settings and Help as links with their words, and
+  // has nothing to collapse.
+  const drawer = useMediaQuery(DRAWER_QUERY);
   return (
     <>
       {mobile && (
         <button
           className="sidebar-scrim"
-          aria-label="Close navigation"
+          aria-label="Close Navigation"
           onClick={() => setMobile(false)}
         />
       )}
@@ -284,24 +294,34 @@ function Sidebar({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <nav className="secondary-nav" aria-label="Settings and help">
+          <nav className={drawer ? "secondary-nav" : "sidebar-tools"} aria-label="Settings and Help">
+            {!drawer && (
+              <button type="button" className="sidebar-tool" aria-label={collapseName} title={collapseTitle} data-shortcut="sidebar" onClick={() => setCollapsed(!collapsed)}>
+                {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+              </button>
+            )}
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
               // An import's page (/settings/imports/…) is Company settings'.
               const active = !match && (pathname === to || pathname.startsWith(`${to}/`));
+              // An icon button's name is short: Settings, Help.
+              const shown = !drawer && to === "/help" ? "Help" : name;
               return (
                 <Link
                   to={to}
                   key={to}
-                  title={name}
-                  className={active ? "active" : undefined}
+                  title={shown}
+                  aria-label={drawer ? undefined : shown}
+                  className={[!drawer && "sidebar-tool", active && "active"].filter(Boolean).join(" ") || undefined}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobile(false)}
                 >
                   <Icon size={18} />
-                  <span className="sidebar-text">
-                    <T id={navKey(copyId)}>{name}</T>
-                  </span>
+                  {drawer && (
+                    <span className="sidebar-text">
+                      <T id={navKey(copyId)}>{name}</T>
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -322,19 +342,6 @@ function Sidebar({
           </Link>
         </div>
       </aside>
-      {/* Full-height collapse edge on the sidebar's right eighth. */}
-      <button
-        type="button"
-        className="sidebar-edge"
-        aria-label={edgeName}
-        title={edgeTitle}
-        data-shortcut="sidebar"
-        onClick={() => setCollapsed(!collapsed)}
-      >
-        <span className="sidebar-edge-bar" aria-hidden="true">
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </span>
-      </button>
     </>
   );
 }
@@ -412,7 +419,7 @@ function SectionTabs() {
   const tabs = visibleTabs(match.group, actor);
   if (tabs.length < 2 && !tabs[0]?.alone && !editing) return null;
   return (
-    <nav className="section-tabs" aria-label={`${match.group.name} pages`}>
+    <nav className="section-tabs" aria-label={`${match.group.name} Pages`}>
       {tabs.map((tab) => (
         <Fragment key={tab.to}>
           <SectionTab group={match.group} tab={tab} to={tabLink(tab, match.tab, search)} active={tab.to === match.tab.to} />
@@ -502,7 +509,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       <header className="top-header">
         <button
           className="mobile-menu"
-          aria-label="Open navigation"
+          aria-label="Open Navigation"
           onClick={() => setMobile(true)}
         >
           <Menu size={22} />
@@ -511,7 +518,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
         <div className="header-right">
           <button
             className="global-search-trigger"
-            aria-label="Search anything"
+            aria-label="Search Anything"
             title={searchTitle}
             data-shortcut="search"
             onClick={() => setGlobal(true)}
@@ -524,7 +531,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
           <div className="menu-wrap" ref={menu}>
             <button
               className="avatar header-avatar"
-              aria-label="Open profile menu"
+              aria-label="Open Profile Menu"
               aria-expanded={profile}
               onClick={() => setProfile(!profile)}
             >
@@ -537,7 +544,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
                 <Link to={myProfileLink} onClick={() => setProfile(false)}>
                   <T id="app-shell.top-header.profile">Profile</T>
                 </Link>
-                <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign out</T></button>
+                <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign Out</T></button>
               </div>
             )}
           </div>
@@ -546,7 +553,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       <DetailDrawer
         open={global}
         onClose={() => setGlobal(false)}
-        title={<T id="app-shell.top-header.search-your-workspace">Search your workspace</T>}
+        title={<T id="app-shell.top-header.search-your-workspace">Search Your Workspace</T>}
         description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find pages, clients, leads, events, venues, inventory items, vendors and recipes.</T>}
       >
         <GlobalSearch
@@ -609,7 +616,7 @@ export function AppShell() {
   return (
     <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}${motion ? " sidebar-motion" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
       <a className="skip-link" href="#main-content">
-        <T id="app-shell.app-shell.skip-to-content">Skip to content</T>
+        <T id="app-shell.app-shell.skip-to-content">Skip to Content</T>
       </a>
       {!live.editing && <Sidebar {...{ collapsed, setCollapsed, mobile, setMobile }} />}
       <div className="app-main">
@@ -655,7 +662,7 @@ export function AppShell() {
       {mobile && (
         <button
           className="drawer-mobile-close"
-          aria-label="Close mobile navigation"
+          aria-label="Close Mobile Navigation"
           onClick={() => setMobile(false)}
         >
           <X size={20} />

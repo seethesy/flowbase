@@ -24,7 +24,7 @@ export const clientEmailStatusLabels: Record<ClientEmailStatus, string> = {
   bounced: "Bounced",
   complained: "Complained",
   failed: "Failed",
-  skipped: "Not sent",
+  skipped: "Not Sent",
 };
 // A person may correct the address and send these again.
 export const resendableStatuses: readonly ClientEmailStatus[] = ["bounced", "failed"];
@@ -53,7 +53,7 @@ export const clientEmailSetupSchema = z.object({
 });
 export type ClientEmailSetup = z.infer<typeof clientEmailSetupSchema>;
 
-// The status line of Settings › Automated emails.
+// The status line of Settings › Automated Emails.
 export function setupStatusLine(setup: ClientEmailSetup): string {
   if (setup.state === "not_set_up") return "Not set up yet";
   if (setup.state === "test") return "Test mode: emails go only to the shared inbox";
@@ -106,7 +106,7 @@ export type ClientEmailResendInput = z.input<typeof clientEmailResendSchema>;
 // The inquiry sources that can get the acknowledgment, by the Source a lead from
 // them carries. A source not listed here has no switch and is never emailed.
 export const inquirySources = [
-  { key: "website", source: "Website", label: "Website form" },
+  { key: "website", source: "Website", label: "Website Form" },
   { key: "thumbtack", source: "Thumbtack", label: "Thumbtack" },
   { key: "bark", source: "Bark", label: "Bark" },
   { key: "eventective", source: "Eventective", label: "Eventective" },
@@ -142,7 +142,7 @@ export const isAutomatedTemplateKey = (seedKey: string | null) =>
   seedKey !== null && Object.values(automatedTemplateKeys).includes(seedKey);
 
 const templateRefSchema = z.object({ id, name: z.string() });
-// GET /api/automated-emails: Settings › Templates › Automated emails.
+// GET /api/automated-emails: Settings › Templates › Automated Emails.
 export const automatedEmailsSchema = z.object({
   setup: clientEmailSetupSchema,
   inquiryReceived: z.object({
@@ -172,16 +172,16 @@ export type AutomatedEmailsPatch = z.input<typeof automatedEmailsPatchSchema>;
 export const testEmailSentSchema = z.object({ to: z.string() });
 export type TestEmailSent = z.infer<typeof testEmailSentSchema>;
 
-// ---- Send proposal ---------------------------------------------------------------
+// ---- Send Proposal ---------------------------------------------------------------
 
 // How a proposal's sent method reads when the app emailed it.
 export const APP_EMAIL_METHOD = "app_email";
 export const APP_EMAIL_METHOD_LABEL = "Email from the app";
 
-// GET /api/proposals/<id>/send: what the Send proposal dialog opens with.
+// GET /api/proposals/<id>/send: what the Send Proposal dialog opens with.
 export const proposalSendSchema = z.object({
   setup: clientEmailSetupStateSchema,
-  // The Proposal delivery switch.
+  // The Proposal Delivery switch.
   enabled: z.boolean(),
   // The current version; null when the proposal has none.
   version: z.object({
@@ -211,7 +211,7 @@ export const proposalSendPdfTicketSchema = z.object({
 export type ProposalSendPdfTicket = z.infer<typeof proposalSendPdfTicketSchema>;
 
 // POST /api/proposals/<id>/send. requestId names this press of Send. again:
-// "Send again…", a deliberate second email of a version that already went out.
+// "Send Again…", a deliberate second email of a version that already went out.
 export const proposalSendInputSchema = z.object({
   versionId: id,
   to: address,

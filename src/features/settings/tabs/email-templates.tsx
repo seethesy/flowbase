@@ -49,7 +49,7 @@ export type EmailTemplateEditing = { template: EmailTemplate } | { start: EmailT
 // "Subject · Clients": the audience for someone who has more than one.
 export function EmailTemplateNote({ template, audiences }: { template: EmailTemplate; audiences: EmailAudience[] }) {
   return <>
-    {template.subject || <T id="email-templates.no-subject">No subject</T>}
+    {template.subject || <T id="email-templates.no-subject">No Subject</T>}
     {audiences.length > 1 && <>{" · "}{emailAudienceLabels[template.audience]}</>}
   </>;
 }
@@ -62,7 +62,7 @@ export const sureToDeleteEmailTemplate = () =>
     tone: "danger",
   });
 
-// The address that opens one template's editor here (Automated emails links
+// The address that opens one template's editor here (Automated Emails links
 // each email to its template this way).
 const EDIT_PARAM = "email-template";
 export const emailTemplateEditLink = (id: string) => `${companySettingsLink("templates")}?${EDIT_PARAM}=${encodeURIComponent(id)}`;
@@ -90,9 +90,9 @@ export function EmailTemplatesSection() {
   const [busy, setBusy] = useState("");
   if (!audiences.length) return null;
   const groups: { group: EmailTemplateGroup; title: ReactNode }[] = [
-    { group: "company", title: <T id="email-templates.group.company">Company templates</T> },
+    { group: "company", title: <T id="email-templates.group.company">Company Templates</T> },
     // Only the Admin is sent others' personal templates.
-    ...(can("settings.manage") ? [{ group: "others" as const, title: <T id="email-templates.group.others">Others' templates</T> }] : []),
+    ...(can("settings.manage") ? [{ group: "others" as const, title: <T id="email-templates.group.others">Others' Templates</T> }] : []),
   ];
   const promote = async (one: EmailTemplate) => {
     setBusy(one.id);
@@ -107,10 +107,10 @@ export function EmailTemplatesSection() {
     }
   };
   return (
-    <section className="email-templates" aria-label="Email templates">
+    <section className="email-templates" aria-label="Email Templates">
       <div className="email-templates-head">
         <div>
-          <h2><T id="email-templates.title">Email templates</T></h2>
+          <h2><T id="email-templates.title">Email Templates</T></h2>
           <p className="muted">
             <T id="email-templates.hint">{"Emails people send again and again. Fields like {{client_first_name}} fill in from the event when someone drafts an email."}</T>
           </p>
@@ -118,7 +118,7 @@ export function EmailTemplatesSection() {
         </div>
         {company.length > 0 && (
           <Button variant="outline" onClick={() => setEditing({ start: null })}>
-            <Plus size={14} aria-hidden /><T id="email-templates.new">New email template</T>
+            <Plus size={14} aria-hidden /><T id="email-templates.new">New Email Template</T>
           </Button>
         )}
       </div>
@@ -126,7 +126,7 @@ export function EmailTemplatesSection() {
       {list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton compact /> : groups.map(({ group, title }) => {
         const rows = list.data!.filter((one) => one.group === group && audiences.includes(one.audience));
         return (
-          <div key={group} className="email-templates-group" role="group" aria-label={group === "company" ? "Company templates" : "Others' templates"}>
+          <div key={group} className="email-templates-group" role="group" aria-label={group === "company" ? "Company Templates" : "Others' Templates"}>
             <h3>{title}</h3>
             {rows.length ? (
               <ul>
@@ -141,8 +141,8 @@ export function EmailTemplatesSection() {
                     </div>
                     <div className="email-templates-actions">
                       {group === "others" && (
-                        <Button variant="ghost" aria-label={`Make company template from ${one.name}`} disabled={busy === one.id} onClick={() => void promote(one)}>
-                          <T id="email-templates.make-company">Make company template</T>
+                        <Button variant="ghost" aria-label={`Make Company Template From ${one.name}`} disabled={busy === one.id} onClick={() => void promote(one)}>
+                          <T id="email-templates.make-company">Make Company Template</T>
                         </Button>
                       )}
                       {one.canEdit && (
@@ -233,7 +233,7 @@ export function EmailTemplateCard({ editing, audiences, startShared = false, onC
   };
   return (
     <DetailDrawer open card="lg" failed={save.error} onClose={onClose}
-      title={template ? <T id="email-templates.card.edit">Edit email template</T> : <T id="email-templates.card.new">New email template</T>}
+      title={template ? <T id="email-templates.card.edit">Edit Email Template</T> : <T id="email-templates.card.new">New Email Template</T>}
       footer={<>
         {template && (
           <span className="form-actions__note">
@@ -241,7 +241,7 @@ export function EmailTemplateCard({ editing, audiences, startShared = false, onC
           </span>
         )}
         <Button variant="outline" type="button" onClick={onClose}><T id="email-templates.card.cancel">Cancel</T></Button>
-        <Button shortcut="save" type="button" disabled={save.busy} onClick={() => void submit()}><T id="email-templates.card.save">Save template</T></Button>
+        <Button shortcut="save" type="button" disabled={save.busy} onClick={() => void submit()}><T id="email-templates.card.save">Save Template</T></Button>
       </>}>
       <div className="email-template-form">
         <ErrorText message={save.error} />
@@ -261,18 +261,18 @@ export function EmailTemplateCard({ editing, audiences, startShared = false, onC
             <input ref={subjectBox} aria-labelledby="email-template-subject" value={subject} maxLength={300}
               onChange={(event) => setSubject(event.target.value)}
               onKeyUp={rememberCaret} onMouseUp={rememberCaret} />
-            <FieldPicker audience={audience} label="Insert field in subject" onPick={insertInSubject} />
+            <FieldPicker audience={audience} label="Insert Field in Subject" onPick={insertInSubject} />
           </div>
         </div>
         <div className="form-field">
           <span><T id="email-templates.card.body">Message</T></span>
           <RichTextEditor label="Message" value={body} onChange={setBody}
-            tools={(insert) => <FieldPicker audience={audience} label="Insert field in message" onPick={insert} />} />
+            tools={(insert) => <FieldPicker audience={audience} label="Insert Field in Message" onPick={insert} />} />
         </div>
         {mayShare && (
           <label className="email-template-shared">
-            <RoundCheck checked={shared} aria-label="Shared with everyone" onChange={(event) => setShared(event.target.checked)} />
-            <span><T id="email-templates.card.shared">Shared with everyone who drafts emails</T></span>
+            <RoundCheck checked={shared} aria-label="Shared With Everyone" onChange={(event) => setShared(event.target.checked)} />
+            <span><T id="email-templates.card.shared">Shared With Everyone Who Drafts Emails</T></span>
           </label>
         )}
         {!shared && <p className="muted"><T id="email-templates.card.personal-hint">Only you will see this template, in Settings › My Templates.</T></p>}

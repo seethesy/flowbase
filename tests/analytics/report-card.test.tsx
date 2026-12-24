@@ -32,7 +32,7 @@ const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cel
 describe("a report card", () => {
   it("shows what it covers, its sentence, its chart and its record count", async () => {
     render(card(value));
-    expect(screen.getByText("January to February 2026 · Weddings · By event date")).toBeVisible();
+    expect(screen.getByText("January to February 2026 · Weddings · By Event Date")).toBeVisible();
     expect(screen.getByText("Revenue is $20,001.")).toBeVisible();
     expect(await screen.findByRole("application", { name: /^Revenue by month: chart/ })).toBeVisible();
     expect(screen.getByText(/Based on 5 finished events\./)).toHaveTextContent("Based on 5 finished events. 1 left out.");
@@ -130,24 +130,24 @@ describe("a report card", () => {
 
   it("keeps its picker in view, and offers its own table where there is nothing to draw", async () => {
     const user = userEvent.setup();
-    const own = { controls: <button type="button">Item</button>, table: <table aria-label="Every price"><tbody /></table>, children: <p>What follows</p> };
+    const own = { controls: <button type="button">Item</button>, table: <table aria-label="Every Price"><tbody /></table>, children: <p>What follows</p> };
     const { rerender } = render(card(value, own));
     expect(screen.getByRole("button", { name: "Item" })).toBeVisible();
     expect(screen.getByText("What follows")).toBeVisible();
     await user.click(screen.getByRole("radio", { name: "Table" }));
-    expect(screen.getByRole("table")).toHaveAccessibleName("Every price");
+    expect(screen.getByRole("table")).toHaveAccessibleName("Every Price");
     await user.click(screen.getByRole("radio", { name: "Chart" }));
     rerender(card({ state: "not_enough_data", reason: "no_comparable_units", records: 0, leftOut: [{ reason: "unit_not_comparable", count: 2 }] }, { ...own, data: null }));
     expect(screen.getByText(/None of these prices is in a unit that can be compared\./)).toBeVisible();
     await user.click(screen.getByRole("radio", { name: "Table" }));
-    expect(screen.getByRole("table")).toHaveAccessibleName("Every price");
+    expect(screen.getByRole("table")).toHaveAccessibleName("Every Price");
     rerender(card({ state: "no_records", records: 0, leftOut: [] }, own));
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
   it("says a price goes by its own day, with no word of events", async () => {
     render(card(value, { basis: "price_date" }));
-    expect(screen.getByText(/By the day a price was recorded/)).toBeVisible();
+    expect(screen.getByText(/By the Day a Price Was Recorded/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "How Is This Calculated" }));
     expect(screen.queryByText("Internal events are never counted.")).toBeNull();
   });
@@ -158,7 +158,7 @@ describe("a report card", () => {
       rows: [["Received", 120], ["Contacted", 90], ["Booked", 0]].map(([label, leads]) => ({ key: String(label), label: String(label), values: { leads: Number(leads) } })),
     };
     render(card({ ...value, value: 0, state: "value" }, { data: steps, chart: { form: "funnel" } }));
-    expect(within(screen.getByRole("list", { name: "Revenue by month: steps" })).getAllByRole("listitem").map((step) => step.textContent)).toEqual([
+    expect(within(screen.getByRole("list", { name: "Revenue by month: Steps" })).getAllByRole("listitem").map((step) => step.textContent)).toEqual([
       "Received120", "75%75% of the step beforeContacted90", "0%0% of the step beforeBooked0",
     ]);
     await userEvent.click(screen.getByRole("radio", { name: "Table" }));
@@ -270,7 +270,7 @@ describe("a chart", () => {
       category: "Date", unit: "unit_price", series: series.slice(0, 2),
       rows: [["a", { weddings: 200 }], ["b", { corporate: 210 }], ["c", { weddings: 250 }], ["d", { corporate: 220 }]].map(([key, values]) => ({ key, label: `Day ${key}`, values }) as ReportData["rows"][number]),
     };
-    const kinds = { solid: "Received", hollow: "Edited by Hand", hollowRows: new Set(["c"]) };
+    const kinds = { solid: "Received", hollow: "Edited By Hand", hollowRows: new Set(["c"]) };
 
     it("joins each one's points, and draws a point's kind solid or hollow", () => {
       render(<ReportChart form="line" joined kinds={kinds} label="Prices" data={prices} />);
@@ -282,7 +282,7 @@ describe("a chart", () => {
       const [hollow, ...more] = document.querySelectorAll("[data-point=hollow]");
       expect(more).toEqual([]);
       expect([hollow.getAttribute("fill"), hollow.getAttribute("stroke")]).toEqual(["var(--surface)", "var(--chart-1)"]);
-      expect(within(screen.getByRole("list")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Weddings", "Corporate", "Received", "Edited by Hand"]);
+      expect(within(screen.getByRole("list")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Weddings", "Corporate", "Received", "Edited By Hand"]);
     });
 
     it("reads out only the series a day has, and how it was recorded", async () => {
@@ -291,7 +291,7 @@ describe("a chart", () => {
       await user.tab();
       expect(await screen.findByRole("status")).toHaveTextContent(/^Day aWeddings\$2\.00Received$/);
       await user.keyboard("{ArrowRight}{ArrowRight}");
-      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/^Day cWeddings\$2\.50Edited by Hand$/));
+      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/^Day cWeddings\$2\.50Edited By Hand$/));
     });
   });
 
@@ -364,7 +364,7 @@ describe("a stat tile", () => {
     rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1 } as Answer} pick={{ chosen: true, onPick }} basis="event_date" />);
     expect(screen.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Shown")).toBeVisible();
-    shows("By event date · Based on 5 finished events.");
+    shows("By Event Date · Based on 5 finished events.");
   });
   it("words its missing number like a card does", () => {
     render(<StatTile label="Revenue" unit="money" words={words} status={{ state: "no_records", records: 0, leftOut: [] }} />);

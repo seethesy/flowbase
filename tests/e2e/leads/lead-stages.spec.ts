@@ -74,7 +74,7 @@ test("a Closed lead shows its event with a Confirmed pill, and the bubble opens 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/pipeline");
   const table = page.locator("table.lead-pipeline-table");
-  for (const name of ["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal total", "Status", "Event"])
+  for (const name of ["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal Total", "Status", "Event"])
     await expect(table.locator("thead").getByRole("button", { name, exact: true })).toHaveCount(1);
   const row = rowOf(page, "Okafor wedding");
   await expect(row.getByRole("combobox")).toHaveAttribute("data-value", "closed");
@@ -121,7 +121,7 @@ test("moving two selected leads to Closing makes both events and says so once", 
   await page.goto("/#/sales/pipeline");
   for (const title of [first.title, second.title])
     await rowOf(page, title).getByRole("cell").nth(3).click({ modifiers: ["ControlOrMeta"] });
-  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  const bar = page.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("2 Selected");
   await choose(bar.getByRole("combobox", { name: "Status" }), "closing");
   await expect(page.locator(".app-toast")).toContainText("2 events created");

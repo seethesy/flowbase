@@ -53,7 +53,7 @@ export function HandleRows({ handles, onChange, field }: {
     <div className="handle-rows">
       {handles.map((handle, index) => (
         <div className="handle-row" key={index} role="group" aria-label={`Handle ${index + 1}`}>
-          <Dropdown aria-label={`Handle ${index + 1} platform`} variant="field" value={handle.platform}
+          <Dropdown aria-label={`Handle ${index + 1} Platform`} variant="field" value={handle.platform}
             options={handlePlatforms.map((platform) => ({ value: platform, label: handlePlatformLabels[platform] }))}
             onValueChange={(value) => update(index, { platform: value as HandlePlatform })} />
           <input aria-label={`Handle ${index + 1}`} value={handle.handle} maxLength={300} placeholder={placeholder} data-copy-id="vendors.handles.placeholder"
@@ -66,7 +66,7 @@ export function HandleRows({ handles, onChange, field }: {
       ))}
       {handles.length < MAX_HANDLES && (
         <Button type="button" variant="outline" onClick={() => onChange([...handles, { platform: "instagram", handle: "" }])}>
-          <Plus aria-hidden size={14} /> <T id="vendors.handles.add">Add handle</T>
+          <Plus aria-hidden size={14} /> <T id="vendors.handles.add">Add Handle</T>
         </Button>
       )}
     </div>

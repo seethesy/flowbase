@@ -30,7 +30,7 @@ export async function saveCodeLayout(page: Page, path: string, open = async () =
   await page.waitForLoadState("networkidle");
   if (await block.count()) {
     await pressFrame(block);
-    const toggle = (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on phones" });
+    const toggle = (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on Phones" });
     if (await toggle.count()) await toggle.click();
   }
   if (await saveChanges(page).isEnabled()) await saveAndExit(page);

@@ -25,7 +25,7 @@ describe("the phone's section chips", () => {
     ]);
     render(<ol>{chips.map((chip) => <li key={chip.id}>{chip.label}</li>)}</ol>);
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Details", "Team", "Catering", "Drinks", "Staffing", "Rentals", "Synthetic extras", "Untitled section",
+      "Details", "Team", "Catering", "Drinks", "Staffing", "Rentals", "Synthetic extras", "Untitled Section",
     ]);
   });
 });
@@ -52,26 +52,26 @@ describe("a row's sheet on a phone", () => {
     const sheet = screen.getByRole("dialog", { name: "Synthetic sliders" });
     expect(sheet.className).toContain("drawer-sheet drawer-sheet--bottom");
     expect(sheet.querySelector(".drawer-sheet-grip")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: "Close dialog" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close Dialog" })).toBeNull();
     fireEvent.keyDown(sheet, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
   });
 
   it("a full sheet takes the whole screen and keeps its ✕", () => {
-    render(<DetailDrawer open sheet="full" onClose={() => undefined} title="Add a dish from the recipe book">{null}</DetailDrawer>);
+    render(<DetailDrawer open sheet="full" onClose={() => undefined} title="Add a Dish From the Recipe Book">{null}</DetailDrawer>);
     expect(screen.getByRole("dialog").className).toContain("drawer-sheet--full");
-    expect(screen.getByRole("button", { name: "Close dialog" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close Dialog" })).toBeTruthy();
   });
 
   it("offers Move up, Move down, Remove and Done; the first can't move up and the last can't move down", () => {
     const onMove = vi.fn();
     const { rerender } = render(<SheetActions move={{ index: 0, count: 2, onMove }} onRemove={() => undefined} onDone={() => undefined} />);
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Move up", "Move down", "Remove", "Done"]);
-    expect((screen.getByRole("button", { name: "Move up" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Move down" }));
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Move Up", "Move Down", "Remove", "Done"]);
+    expect((screen.getByRole("button", { name: "Move Up" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Move Down" }));
     expect(onMove).toHaveBeenCalledWith(1);
     rerender(<SheetActions move={{ index: 1, count: 2, onMove }} onRemove={() => undefined} onDone={() => undefined} />);
-    expect((screen.getByRole("button", { name: "Move down" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Move Down" }) as HTMLButtonElement).disabled).toBe(true);
     rerender(<SheetActions onDone={() => undefined} />);
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Done"]);
   });

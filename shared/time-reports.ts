@@ -19,7 +19,7 @@ export const workGroups = ["sales", "planning", "operations", "other"] as const;
 export type WorkGroup = (typeof workGroups)[number];
 export const workGroupLabels: Record<WorkGroup, string> = {
   sales: "Sales",
-  planning: "Event planning",
+  planning: "Event Planning",
   operations: "Operations",
   other: "Other",
 };
@@ -266,7 +266,7 @@ export function proposalTotals(report: Pick<TimeReport, "entries" | "records">):
 export const workLineLabels: Record<WorkLineKind, string> = {
   lead: "Lead",
   proposals: "Proposals",
-  event: "Event page",
+  event: "Event Page",
   beo: "BEO",
   tasks: "Tasks",
   clients: "Clients",

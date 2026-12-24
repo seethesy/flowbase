@@ -74,7 +74,7 @@ describe("record Edit mode in field boxes", () => {
   it("builds an input from the registry type for an editable field the page didn't supply", () => {
     const changes: unknown[] = [];
     render(<>{registryInput("leads", "eventDate", "2026-12-01", (value) => changes.push(value))}</>);
-    const input = screen.getByLabelText("Event date") as HTMLInputElement;
+    const input = screen.getByLabelText("Event Date") as HTMLInputElement;
     expect(input.type).toBe("date");
     fireEvent.change(input, { target: { value: "2026-12-02" } });
     expect(changes).toEqual(["2026-12-02"]);

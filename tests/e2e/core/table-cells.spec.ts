@@ -55,8 +55,8 @@ test("My Dashboard tasks are a table: status changes in place, the row opens the
 
   const saved = page.waitForResponse((response) =>
     response.url().includes(`/api/tasks/${taskId}`) && response.request().method() === "PATCH");
-  await row.getByRole("button", { name: "To do" }).click();
-  await page.getByRole("listbox").last().getByRole("option", { name: "In progress", exact: true }).click();
+  await row.getByRole("button", { name: "To Do" }).click();
+  await page.getByRole("listbox").last().getByRole("option", { name: "In Progress", exact: true }).click();
   expect((await saved).ok()).toBeTruthy();
   await expect(page).toHaveURL(/#\/tasks$/);
 
@@ -80,10 +80,10 @@ test("the events table shows the date with the start time beneath, read-only", a
 test("an Admin resizes columns on SOPs and My Dashboard tasks, for everyone", async ({ page }) => {
   await seedTasks([{ title: "Fold napkins", assigneeIds: [admin.id], dueAt: businessTimeToUtc(addLocalDays(today(), 3), "12:00").toISOString() }]);
   await page.goto("/#/sops/new");
-  await page.getByLabel("SOP title", { exact: true }).fill("Truck loading procedure");
+  await page.getByLabel("SOP Title", { exact: true }).fill("Truck loading procedure");
   await page.getByLabel("Category").fill("Production");
-  await page.getByRole("textbox", { name: "SOP content" }).fill("Verify every crate against the manifest.");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("textbox", { name: "SOP Content" }).fill("Verify every crate against the manifest.");
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   // Saved: the new SOP's own page (the title input already reads as the heading).
   await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Truck loading procedure" })).toBeVisible();

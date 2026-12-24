@@ -1,5 +1,6 @@
 import { fieldRegistry, isSourceKey } from "./fields";
 import type { BlockStyle, CardConfig, LayoutBlock, LayoutBox, LayoutDoc } from "./layout";
+import { labelFromKey } from "./start-case";
 
 // The four organizers every page is built from: Card (Heading,
 // Text, Button and List content), Note (one notes doc, plus
@@ -50,7 +51,7 @@ export const titleTaken = (blocks: readonly LayoutBlock[], id: string, title: st
   organizerTitles(blocks, id).some((other) => sameTitle(other, title));
 
 // An organizer saved before titles were required gets one from its
-// kind and content: a Fields organizer from its source ("Event details"), a
+// kind and content: a Fields organizer from its source ("Event Details"), a
 // Table from its list ("Events"), a Note from its doc's title.
 export function legacyTitleBase(card: CardConfig): string {
   const kind = cardOrganizerKind(card);
@@ -62,11 +63,10 @@ export function legacyTitleBase(card: CardConfig): string {
   const source = card.source;
   if (source.type === "list" && isSourceKey(source.list)) {
     const label = fieldRegistry[source.list].label;
-    return kind === "fields" ? `${label.replace(/(?<!s)s$/, "")} details` : label;
+    return kind === "fields" ? `${label.replace(/(?<!s)s$/, "")} Details` : label;
   }
   if (source.type === "related") {
-    const words = source.relation.replace(/[-_]+/g, " ").trim();
-    return words.charAt(0).toUpperCase() + words.slice(1);
+    return labelFromKey(source.relation);
   }
   return kind === "fields" ? "Details" : organizerTitleBase.table;
 }

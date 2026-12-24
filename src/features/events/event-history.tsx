@@ -26,58 +26,58 @@ import "./event-history.css";
 const fieldLabels: Record<string, string> = {
   title: "Name",
   date: "Date",
-  startTime: "Start time",
-  endTime: "End time",
+  startTime: "Start Time",
+  endTime: "End Time",
   client: "Client",
-  pocContactId: "Point of contact",
+  pocContactId: "Point of Contact",
   venue: "Venue",
   address: "Address",
   areas: "Areas",
-  eventType: "Event type",
-  serviceType: "Service type",
-  foodServiceStyle: "Food service style",
+  eventType: "Event Type",
+  serviceType: "Service Type",
+  foodServiceStyle: "Food Service Style",
   guestCount: "Guests",
   servingsCount: "Servings",
   assignedSalespersonId: "Salesperson",
   salespeople: "Salespeople",
   productionLeadId: "Production Lead",
   assistantLeadIds: "Assistant Leads",
-  dressCode: "Dress code",
-  timeNote: "Time note",
+  dressCode: "Dress Code",
+  timeNote: "Time Note",
   // The Guest restrictions card.
-  guestAllergies: "Guest allergies",
-  guestDietary: "Guest dietary needs",
-  guestDetail: "Detail for the kitchen",
+  guestAllergies: "Guest Allergies",
+  guestDietary: "Guest Dietary Needs",
+  guestDetail: "Detail for the Kitchen",
   noRestrictionsReported: "No guest restrictions reported",
   // Fields only older entries hold.
-  guestRestrictions: "Guest allergies & dietary restrictions",
-  arrivalTime: "Arrival at venue",
-  transportationNotes: "Transportation notes",
-  internalNotes: "Internal notes",
+  guestRestrictions: "Guest Allergies & Dietary Restrictions",
+  arrivalTime: "Arrival At Venue",
+  transportationNotes: "Transportation Notes",
+  internalNotes: "Internal Notes",
   eventNotes: "Notes",
   // The Notes card's Restore, with the time of the version.
-  notesRestoredFrom: "Notes restored from",
-  paymentMethod: "Payment method",
+  notesRestoredFrom: "Notes Restored From",
+  paymentMethod: "Payment Method",
   status: "Status",
   bookedAt: "Booked",
   archivedAt: "Archived",
-  dateTbd: "Date to be decided",
+  dateTbd: "Date to Be Decided",
   marketing: "Marketing",
   posterAttachmentId: "Poster",
-  rentalRequests: "Rental requests",
+  rentalRequests: "Rental Requests",
   // A warning someone dismissed on the record.
-  warningDismissed: "Warning dismissed",
+  warningDismissed: "Warning Dismissed",
   // Turning Internal on, and the sales records that archived.
-  internal: "Internal event",
-  salesRecordsArchived: "Sales records archived",
+  internal: "Internal Event",
+  salesRecordsArchived: "Sales Records Archived",
   // The Financials card.
   revenueCents: "Revenue",
   costLine: "Cost",
-  costsComplete: "Costs complete",
+  costsComplete: "Costs Complete",
   // Each time the invoice went to the client, and where.
-  invoiceSent: "Invoice sent",
+  invoiceSent: "Invoice Sent",
   // A menu item.
-  recipe: "Menu item",
+  recipe: "Menu Item",
   course: "Course",
   plannedQuantity: "Quantity",
   notes: "Notes",
@@ -85,7 +85,7 @@ const fieldLabels: Record<string, string> = {
   progress: "Prep",
   people: "Assigned to",
   // Staffing.
-  staffingNotes: "Staffing notes",
+  staffingNotes: "Staffing Notes",
   staffingPhases: "Phases",
   position: "Position",
   department: "Department",
@@ -98,9 +98,9 @@ const fieldLabels: Record<string, string> = {
   // Payments.
   label: "Label",
   amountCents: "Amount",
-  dueDate: "Due date",
+  dueDate: "Due Date",
   method: "Method",
-  receivedOn: "Date received",
+  receivedOn: "Date Received",
   reference: "Reference",
 };
 // Changes shown without their values: ids, and long text.
@@ -297,7 +297,7 @@ function FailedPreparationSteps({ eventId }: { eventId: string }) {
   return (
     <div role="status" className="warning-message prep-failures">
       <ErrorText message={error} />
-      <ul aria-label="Steps that failed">
+      <ul aria-label="Steps That Failed">
         {failed.map((step) => (
           <li key={step.step}>
             <T id="event-activity.failed-preparation-steps.failed" values={{ step: step.label.charAt(0).toLowerCase() + step.label.slice(1) }}>{"Couldn't {step}."}</T>
@@ -331,7 +331,7 @@ function HistoryList({ eventId }: { eventId: string }) {
     staffing: useCopy("event-history.filter-staffing", "Staffing"),
     payments: useCopy("event-history.filter-payments", "Payments"),
   };
-  const filterLabel = useCopy("event-history.filter", "Show changes to");
+  const filterLabel = useCopy("event-history.filter", "Show Changes to");
   return (
     <>
       <div className="event-history-filter">

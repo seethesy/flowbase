@@ -68,7 +68,7 @@ export function TimeTrackingSettings() {
   const crmName = useCrmName();
   const idleMinutes = useBusinessSettings().defaults.idleCutoffMinutes;
   return (
-    <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">Time tracking</T>} collapsible>
+    <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">Time Tracking</T>} collapsible>
       <LayoutRow rowKey="time-tracking.status"><p>
         <strong><T id="time-tracking.time-tracking-settings.time-tracking-is-on">Time tracking is on.</T></strong> {trackingNoticeText(idleMinutes, crmName)}
       </p></LayoutRow>
@@ -165,7 +165,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       .map((row) => ({ value: row.userId, label: row.userName ?? row.userId })),
   ].filter((option, index, all) => all.findIndex((other) => other.value === option.value) === index)
     .sort((a, b) => a.label.localeCompare(b.label));
-  const selectAll = useCopy("time-tracking.time-reports.select-all", "Select all");
+  const selectAll = useCopy("time-tracking.time-reports.select-all", "Select All");
   // One row per person with their total; Split is a bar in the four
   // groups of work.
   const peopleColumns: ColumnDef<PersonRow, unknown>[] = [
@@ -189,7 +189,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
     {
       id: "days",
       accessorFn: (row) => row.days.length,
-      header: "Days active",
+      header: "Days Active",
     },
     {
       id: "split",
@@ -274,7 +274,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
               data-testid="time-report-users"
               value={userIds.length ? userIds : [ALL_USERS]}
               options={[{ value: ALL_USERS, label: selectAll }, ...userOptions]}
-              summary={userIds.length ? undefined : <T id="time-tracking.time-reports.all-users">All users</T>}
+              summary={userIds.length ? undefined : <T id="time-tracking.time-reports.all-users">All Users</T>}
               onValueChange={(next) => {
                 const picked = next.filter((value) => value !== ALL_USERS);
                 const chose = next.includes(ALL_USERS) && userIds.length > 0;
@@ -291,11 +291,11 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
             </Button>
             <Button variant={view === "by-event" ? "default" : "outline"} aria-pressed={view === "by-event"}
               onClick={() => setParam("view", "by-event")}>
-              <T id="time-tracking.time-reports.by-event-view">By event</T>
+              <T id="time-tracking.time-reports.by-event-view">By Event</T>
             </Button>
             <Button variant={view === "by-date" ? "default" : "outline"} aria-pressed={view === "by-date"}
               onClick={() => setParam("view", "by-date")}>
-              <T id="time-tracking.time-reports.by-date-view">By date</T>
+              <T id="time-tracking.time-reports.by-date-view">By Date</T>
             </Button>
           </span>
         </LayoutItem>
@@ -307,7 +307,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <>
       {!embedded && <PageHeader pageKey="reports.time"
-        title={<T id="time-tracking.time-reports.time-tracking">Time tracking</T>}
+        title={<T id="time-tracking.time-reports.time-tracking">Time Tracking</T>}
         subtitle={
           data?.scope === "own"
             ? <T id="time-tracking.time-reports.your-own-active-time-in">{"Your own active time in {crmName}."}</T>
@@ -321,8 +321,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
           : <T id="time-tracking.time-reports.active-time-in-flowbase-per">{"Active time in {crmName} per booking and per person."}</T>}</p></div>}
       <PageGrid pageKey="reports.time">
       {view === "people" && (
-      <Block id="people" name="Time by person" h={16}>
-          <Section title={<T id="time-tracking.time-reports.time-by-person">Time by person</T>}>
+      <Block id="people" name="Time By Person" h={16}>
+          <Section title={<T id="time-tracking.time-reports.time-by-person">Time By Person</T>}>
             {filterRow}
             {state ?? (people.length ? (
               <>
@@ -355,8 +355,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       </Block>
       )}
       {view === "by-date" && (
-      <Block id="by-date" name="Time by date" h={16}>
-          <Section title={<T id="time-tracking.time-reports.by-date">Time by date</T>}>
+      <Block id="by-date" name="Time By Date" h={16}>
+          <Section title={<T id="time-tracking.time-reports.by-date">Time By Date</T>}>
             {filterRow}
             {report.error ? (
               <ErrorText message={report.error} />
@@ -368,7 +368,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
                 <DateTable days={days.slice(0, shownDays)} opened={opened} onToggle={toggleOpened} />
                 <LoadMore
                   list={{ hasMore: shownDays < days.length, loadingMore: false, loadMore: () => setShown({ listKey, days: shownDays + DAYS_PER_PAGE }) }}
-                  label={<T id="time-tracking.time-reports.show-more">Show more</T>}
+                  label={<T id="time-tracking.time-reports.show-more">Show More</T>}
                 />
               </>
             ) : noTime}
@@ -376,8 +376,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       </Block>
       )}
       {view === "by-event" && (
-      <Block id="effort" name="Time by event" h={16}>
-          <Section title={<T id="time-tracking.time-reports.time-by-event">Time by event</T>}>
+      <Block id="effort" name="Time By Event" h={16}>
+          <Section title={<T id="time-tracking.time-reports.time-by-event">Time By Event</T>}>
             {filterRow}
             {report.error ? (
               <ErrorText message={report.error} />
@@ -410,7 +410,7 @@ function GroupName({ group }: { group: WorkGroup }) {
 
 // The colour key under the filter row: the four groups.
 function GroupKey() {
-  const label = useCopy("time-tracking.time-reports.kinds-of-work", "Kinds of work");
+  const label = useCopy("time-tracking.time-reports.kinds-of-work", "Kinds of Work");
   return (
     <ul className="time-group-key" aria-label={label}>
       {workGroups.map((group) => <li key={group}><GroupName group={group} /></li>)}
@@ -662,7 +662,7 @@ function EventLines({ row, titles }: { row: EventRow; titles: Map<string, string
           <Plural id="time-tracking.time-reports.line.proposals" count={count} one="Proposals · {count} version" other="Proposals · {count} versions" />
         </RecordBubble>;
       case "event":
-        return <RecordBubble kind="event" id={only}><T id="time-tracking.time-reports.line.event-page">Event page</T></RecordBubble>;
+        return <RecordBubble kind="event" id={only}><T id="time-tracking.time-reports.line.event-page">Event Page</T></RecordBubble>;
       case "beo":
         return <RecordBubble kind="beo" to={!many && row.job ? `/events/${row.job.id}/beo/${only}` : jobPath ?? "/"}>
           <T id="time-tracking.time-reports.line.beo">BEO</T>
@@ -704,10 +704,10 @@ function PersonSplitView({ person, mode, onMode }: { person: PersonRow; mode: Sp
   );
   return (
     <div className="time-split" data-testid="time-person-split">
-      <span className="time-split-tabs" role="group" aria-label={`${person.name}: split by`}>
-        {tab("kind", <T id="time-tracking.time-reports.by-kind-of-work">By kind of work</T>)}
-        {tab("record", <T id="time-tracking.time-reports.by-record">By record</T>)}
-        {tab("day", <T id="time-tracking.time-reports.by-day">By day</T>)}
+      <span className="time-split-tabs" role="group" aria-label={`${person.name}: Split By`}>
+        {tab("kind", <T id="time-tracking.time-reports.by-kind-of-work">By Kind of Work</T>)}
+        {tab("record", <T id="time-tracking.time-reports.by-record">By Record</T>)}
+        {tab("day", <T id="time-tracking.time-reports.by-day">By Day</T>)}
       </span>
       <table className="time-split-table">
         <tbody>

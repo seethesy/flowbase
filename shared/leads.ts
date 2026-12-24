@@ -25,7 +25,7 @@ export const leadChannelLabels: Record<LeadChannel, string> = {
   webhook: "Webhook",
   manual: "Manual",
   import: "Import",
-  app: "Added in app",
+  app: "Added in App",
 };
 // The channels of records that came in as leads. Only these are ever flagged
 // Needs review: an event added in the app or imported has no lead, contact or
@@ -35,7 +35,7 @@ export const cameAsLead = (channel: LeadChannel) => (leadOriginChannels as reado
 // The Source shown for a record with no source text: where it came from, for
 // an event that didn't start as a lead.
 export const originSourceLabels: Partial<Record<LeadChannel, string>> = {
-  app: "Added in app",
+  app: "Added in App",
   import: "Imported",
 };
 
@@ -133,8 +133,8 @@ export const intakeBudget = (lead: { budget?: string; budgetCents?: number | nul
 export const needsReviewCauses = ["no_date", "no_contact"] as const;
 export type NeedsReviewCause = (typeof needsReviewCauses)[number];
 export const needsReviewCauseLabels: Record<NeedsReviewCause, string> = {
-  no_date: "No event date",
-  no_contact: "No email or phone",
+  no_date: "No Event Date",
+  no_contact: "No Email or Phone",
 };
 // A record added in the app or imported never needs review, whatever it is
 // missing (cameAsLead).
@@ -163,8 +163,8 @@ export const leadWarningKinds = ["needs_review", "possible_duplicate"] as const;
 export const leadWarningKindSchema = z.enum(leadWarningKinds);
 export type LeadWarningKind = z.infer<typeof leadWarningKindSchema>;
 export const leadWarningLabels: Record<LeadWarningKind, string> = {
-  needs_review: "Needs review",
-  possible_duplicate: "Possible duplicate",
+  needs_review: "Needs Review",
+  possible_duplicate: "Possible Duplicate",
 };
 export const leadWarningSchema = z.object({
   kind: leadWarningKindSchema,
@@ -219,9 +219,9 @@ export type LeadIntake = z.input<typeof leadIntakeSchema>;
 export const leadDuplicateReasonSchema = z.enum(["email", "phone", "name_event_date"]);
 export type LeadDuplicateReason = z.infer<typeof leadDuplicateReasonSchema>;
 export const leadDuplicateReasonLabels: Record<LeadDuplicateReason, string> = {
-  email: "Same email",
-  phone: "Same phone",
-  name_event_date: "Same name and event date",
+  email: "Same Email",
+  phone: "Same Phone",
+  name_event_date: "Same Name and Event Date",
 };
 // Shown to a salesperson whose lead matches a record they can't see; nothing else
 // about the match is returned to them.

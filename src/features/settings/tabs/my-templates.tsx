@@ -50,7 +50,7 @@ function MyTemplate({ id }: { id: string }) {
       <Link to={myTemplatesLink}><ArrowLeft size={14} aria-hidden /><T id="my-templates.back">Back to My Templates</T></Link>
     </Button>
     <PageGrid pageKey="settings.my-template">
-      <Block id="my-template-builder" name="Template builder" h={40}>
+      <Block id="my-template-builder" name="Template Builder" h={40}>
         <Suspense fallback={<CardPlaceholder variant="text" />}>
           <TemplateBuilder id={id} asksToLeave onChanged={() => {}} onRemoved={() => navigate(myTemplatesLink)} onPromoted={() => {}} />
         </Suspense>
@@ -109,7 +109,7 @@ function MyProposalTemplates() {
           ) : <p className="muted"><T id="my-templates.proposals.none">No proposal templates of your own yet.</T></p>}
           {company.length > 0 && <>
             <h3><T id="my-templates.company">Company Templates</T></h3>
-            <ul aria-label="Company proposal templates">
+            <ul aria-label="Company Proposal Templates">
               {company.map((one) => (
                 <TemplateRow key={one.id} name={one.name} note={one.isDefault && <T id="my-templates.proposals.default">The company's default</T>}>
                   <Button variant="outline" aria-label={`Make My Copy of ${one.name}`} disabled={save.busy} onClick={() => void makeCopy(one)}>
@@ -134,7 +134,7 @@ function NewProposalTemplate({ onCreated, onClose }: { onCreated: (id: string) =
       event.preventDefault();
       void save.run(async () => onCreated((await documentTemplatesApi.createMine({ name: name.trim() })).id), "");
     }}>
-      <input aria-label="Name of your template" placeholder={placeholder} data-copy-id="my-templates.proposals.name.placeholder" autoFocus
+      <input aria-label="Name of Your Template" placeholder={placeholder} data-copy-id="my-templates.proposals.name.placeholder" autoFocus
         value={name} maxLength={NAME_MAX} onChange={(event) => setName(event.target.value)} />
       <Button type="submit" disabled={save.busy || !name.trim()}><T id="my-templates.proposals.create">Create</T></Button>
       <Button type="button" variant="ghost" onClick={onClose}><T id="my-templates.proposals.cancel">Cancel</T></Button>
@@ -179,7 +179,7 @@ function MyEmailTemplates() {
           ) : <p className="muted"><T id="my-templates.emails.none">No email templates of your own yet.</T></p>}
           {company.length > 0 && <>
             <h3><T id="my-templates.company">Company Templates</T></h3>
-            <ul aria-label="Company email templates">
+            <ul aria-label="Company Email Templates">
               {company.map((one) => (
                 <TemplateRow key={one.id} name={one.name} note={<EmailTemplateNote template={one} audiences={audiences} />}>
                   <Button variant="outline" aria-label={`Make My Copy of ${one.name}`} onClick={() => setEditing({ start: startOf(one) })}>

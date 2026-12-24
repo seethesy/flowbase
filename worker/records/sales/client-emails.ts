@@ -382,7 +382,7 @@ export async function listLeadEmails(db: Db, actor: Actor, leadId: string): Prom
   return rows.map(({ row, name }) => toClientEmail(actor, row, name));
 }
 
-// Fix and resend: a bounced or failed email goes out again to a corrected
+// Fix and Resend: a bounced or failed email goes out again to a corrected
 // address, as a new row linked to the first. `requestId` names the press, so a
 // double press sends one. The corrected address can be saved as the client's.
 export async function resendClientEmail(

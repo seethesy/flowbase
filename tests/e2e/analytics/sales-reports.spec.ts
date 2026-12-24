@@ -38,7 +38,7 @@ test("a stage's detail adds up to its leads, and the table has the chart's numbe
   await page.goto(APRIL);
   const funnel = card(page, "From Inquiry to Booked");
   await expect(funnel).toContainText("Inquiry to Closed: 33.3% (4 of 12). Proposal Sent to Closed: 44.4% (4 of 9).");
-  const steps = funnel.getByRole("list", { name: "From Inquiry to Booked: steps" });
+  const steps = funnel.getByRole("list", { name: "From Inquiry to Booked: Steps" });
   await expect(steps.locator("strong")).toHaveText(["12", "11", "9", "6", "4"]);
   const detail = funnel.locator(".report-detail");
   await steps.getByRole("button", { name: /Inquiry to First Response/ }).click();
@@ -62,7 +62,7 @@ test("a stage's detail adds up to its leads, and the table has the chart's numbe
 });
 
 test("reply times show each group's booked rate and what it is out of, the same in the table", async ({ page }) => {
-  const name = "Booked Rate by First Reply Time";
+  const name = "Booked Rate By First Reply Time";
   await browserDb(async (db) => {
     const add = async (count: number, moves: LeadMoves) => { for (let index = 0; index < count; index += 1) await leadWithJourney(db, "2026-04-02T14:00:00Z", moves); };
     const soon = ["pitching", "2026-04-02T14:30:00Z"] as const;
@@ -178,7 +178,7 @@ databaseTest("a salesperson's cards count their own leads and say so", async ({ 
   await mockBrowserAuth(page, { userId: salesperson });
   await seedJourneys();
   await page.goto(APRIL);
-  await expect(card(page, "From Inquiry to Booked")).toContainText("April 2026 · Your leads only · By date received");
+  await expect(card(page, "From Inquiry to Booked")).toContainText("April 2026 · Your leads only · By Date Received");
   await expect(card(page, "From Inquiry to Booked")).toContainText("Based on 3 leads.");
 });
 
@@ -202,7 +202,7 @@ test("the cards don't crowd at 1280×800, with the page editor open too", async 
   await seedBookings();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(APRIL);
-  const names = ["From Inquiry to Booked", "Booked Rate by First Reply Time", "Lost Business", "Lead Time: Booking to Event"];
+  const names = ["From Inquiry to Booked", "Booked Rate By First Reply Time", "Lost Business", "Lead Time: Booking to Event"];
   const check = async () => { for (const name of names) await expectNoCrowding(card(page, name)); };
   for (const name of names) {
     await expect(card(page, name)).toContainText(/Based on \d+/);

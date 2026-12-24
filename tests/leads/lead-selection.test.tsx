@@ -63,7 +63,7 @@ async function openPanel(names: string[]) {
   await user.keyboard("{Control>}");
   for (const name of names) await user.click(row(name).querySelectorAll("td")[1]);
   await user.keyboard("{/Control}");
-  const bar = screen.getByRole("toolbar", { name: "Selected rows" });
+  const bar = screen.getByRole("toolbar", { name: "Selected Rows" });
   await user.click(within(bar).getByRole("button", { name: "Salespeople" }));
   return { user, bar, panel: screen.getByRole("dialog", { name: "Salespeople" }) };
 }

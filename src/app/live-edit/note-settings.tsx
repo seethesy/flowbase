@@ -30,11 +30,11 @@ export function NoteSettings({
   return (
     <div className="layout-note-settings">
       <label className="form-field">
-        <span>Note title</span>
-        <input aria-label={`${name} title`} value={title ?? ""} maxLength={200} placeholder="Note" onChange={(event) => onChange({ noteTitle: event.target.value })} />
+        <span>Note Title</span>
+        <input aria-label={`${name} Title`} value={title ?? ""} maxLength={200} placeholder="Note" onChange={(event) => onChange({ noteTitle: event.target.value })} />
       </label>
       <fieldset className="layout-note-roles">
-        <legend>Who can edit</legend>
+        <legend>Who Can Edit</legend>
         {locked && <p className="muted">Only an Admin can change who can edit.</p>}
         {roles.map((role) => (
           <label key={role} className="task-check">

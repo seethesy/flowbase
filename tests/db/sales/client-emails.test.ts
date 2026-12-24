@@ -223,7 +223,7 @@ it("outside production no call to the email service names a client's address", a
   expect((await rows()).every((row) => row.testMode)).toBe(true);
 });
 
-it("Fix and resend makes a second row linked to the first, and can save the address", async () => {
+it("Fix and Resend makes a second row linked to the first, and can save the address", async () => {
   await db.update(schema.leads).set({ email: "olivia@junper.example" }).where(eq(schema.leads.id, leadId));
   const first = await send(email({ to: "olivia@junper.example" }));
   await report("email.bounced", { email_id: first.providerMessageId, bounce: { message: "Address not found", type: "Permanent" } });

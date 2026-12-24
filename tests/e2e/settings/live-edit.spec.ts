@@ -4,7 +4,7 @@ import { editPage, startEditing as openEditor, saveAndExit, saveChanges } from "
 
 // Admin live text editing, against the real Worker and database.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
-const editor = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
+const editor = (page: Page) => page.getByRole("dialog", { name: "Edit Text" });
 const startEditing = async (page: Page) => {
   await openEditor(page);
   await expect(saveChanges(page)).toBeDisabled();
@@ -67,7 +67,7 @@ test("live values are chips that can be removed and put back", async ({ page }) 
   // Insert value puts one back.
   await startEditing(page);
   await page.getByText(/^– of 0/).dblclick({ position: { x: 2, y: 4 } });
-  await editor(page).getByRole("button", { name: /Insert value/ }).click();
+  await editor(page).getByRole("button", { name: /Insert Value/ }).click();
   await editor(page).getByRole("menuitem", { name: "first" }).click();
   await expect(box).toHaveAttribute("data-text", /\{first\}/);
   await expect(box.locator("[data-placeholder='first']")).toHaveCount(1);
@@ -91,7 +91,7 @@ test("resets a saved string to its default", async ({ page }) => {
   await expect(page.getByText("Nothing to list")).toBeVisible();
   await startEditing(page);
   await page.getByText("Nothing to list").dblclick();
-  await editor(page).getByRole("button", { name: "Use original" }).click();
+  await editor(page).getByRole("button", { name: "Use Original" }).click();
   await editor(page).getByRole("button", { name: "Done" }).click();
   await saveAndExit(page);
   await page.reload();

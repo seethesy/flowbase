@@ -34,10 +34,10 @@ test("the item page shows availability for a chosen range and the open conflict"
     });
   });
   await page.goto(`/#/inventory/${chairs().id}`);
-  const range = page.getByRole("form", { name: "Availability range" });
+  const range = page.getByRole("form", { name: "Availability Range" });
   await range.getByLabel("From").fill("2026-11-14");
   await range.getByLabel("To").fill("2026-11-14");
-  const figures = page.getByRole("table", { name: "Availability for the range" });
+  const figures = page.getByRole("table", { name: "Availability for the Range" });
   await expect(figures.getByRole("row", { name: /^Owned 50/ })).toBeVisible();
   // 40 + 30 confirmed on the 14th against 50 owned.
   await expect(figures.getByRole("row", { name: /^Available -20/ })).toBeVisible();
@@ -48,7 +48,7 @@ test("the item page shows availability for a chosen range and the open conflict"
   await expect(figures.getByRole("row", { name: /^Available 50/ })).toBeVisible();
   await expect(page.getByText("Nothing is held in this range.")).toBeVisible();
 
-  await expect(page.getByRole("heading", { name: "Open conflicts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Open Conflicts" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Spring wedding/ })).toBeVisible();
   await expect(page.getByText("20 short (10 of 30)")).toBeVisible();
 });

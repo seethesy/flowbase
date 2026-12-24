@@ -17,11 +17,11 @@ const sam = { id: "a1000000-0000-4000-8000-000000000002", name: "Sam Ito", role:
 
 async function openPicker(onChange = vi.fn()) {
   render(
-    <Dialog open onClose={() => {}} size="md" title="New event">
+    <Dialog open onClose={() => {}} size="md" title="New Event">
       <SalespeoplePicker value={[]} onChange={onChange} />
     </Dialog>,
   );
-  const dialog = screen.getByRole("dialog", { name: "New event" });
+  const dialog = screen.getByRole("dialog", { name: "New Event" });
   const search = within(dialog).getByRole("combobox", { name: "Salespeople" });
   await act(async () => { fireEvent.focus(search); });
   return { dialog, search, onChange };

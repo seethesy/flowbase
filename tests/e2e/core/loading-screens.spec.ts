@@ -142,7 +142,7 @@ test("A drawer that fetches shows the form placeholder", async ({ page }) => {
   const release = await holdResponses(page, /\/api\/email-templates/);
   const more = page.locator("[data-page-header]").first().getByRole("combobox", { name: "More", exact: true });
   await choose(more, { label: "Email" });
-  const drawer = page.getByRole("dialog", { name: "Draft an email" });
+  const drawer = page.getByRole("dialog", { name: "Draft an Email" });
   const form = drawer.locator("[data-placeholder='form']");
   await expect(form).toHaveClass(/placeholder--shown/);
   await expect(form.locator(".placeholder-field")).toHaveCount(4);

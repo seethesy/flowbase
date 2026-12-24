@@ -33,7 +33,7 @@ export function ListSelect({
       <option value="">{empty}</option>
       {listOptions(settings.lists[list], value).filter((option) => option.label === value || !leaveOut?.(option.label)).map((option) => (
         <option key={option.label} value={option.label}>
-          {option.archived ? `${option.label} (archived)` : option.label}
+          {option.archived ? `${option.label} (Archived)` : option.label}
         </option>
       ))}
     </Dropdown>
@@ -98,7 +98,7 @@ export function ListCheckboxes({
               )
             }
           />
-          {option.archived ? <T id="list-fields.list-checkboxes.archived" values={{ label: option.label }}>{"{label} (archived)"}</T> : option.label}
+          {option.archived ? <T id="list-fields.list-checkboxes.archived" values={{ label: option.label }}>{"{label} (Archived)"}</T> : option.label}
         </label>
       ))}
     </fieldset>

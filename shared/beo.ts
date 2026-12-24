@@ -66,9 +66,9 @@ export const runOfShowModes = ["auto", "on", "off"] as const;
 export const runOfShowModeSchema = z.enum(runOfShowModes);
 export type RunOfShowMode = z.infer<typeof runOfShowModeSchema>;
 export const runOfShowModeLabels: Record<RunOfShowMode, string> = {
-  auto: "Automatic (by guest count)",
-  on: "Always on",
-  off: "Always off",
+  auto: "Automatic (By Guest Count)",
+  on: "Always On",
+  off: "Always Off",
 };
 
 // A minute-by-minute line: when, what happens, who owns it, and notes.
