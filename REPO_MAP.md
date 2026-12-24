@@ -134,6 +134,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 - `npm run docs:check-links`: every relative link and every code path written in backticks in the README, this map, the agent files and `docs/` must exist.
 - `npm run check:keys`: no FLOW issue key in code, comments, tests, docs or skills, except placeholder keys and the allowed paths in `scripts/check-tracking-keys.mjs` ([agents-workflow §4.3](docs/agents-workflow.md#43-implement)).
 - `npm run check:loading`: no screen shows a bare "Loading…" line, a `LoadingIndicator` or a spinner in place of content, except the document and print views and buttons listed in `scripts/check-loading-lines.mjs` ([Page layouts › Loading](docs/page-layouts.md)).
+- `node scripts/label-case.mjs`: every built-in label under `src/` and `shared/` is in Start Case ([Design standards › Content and microcopy](docs/design-standards.md)); `--fix` rewrites the ones that are not. `tests/core/label-case.test.ts` runs the same check; `scripts/label-case.json` holds its rules and the texts that keep their own wording.
 - Finding an endpoint: the [repo index › API](docs/repo-index.md#api) gives the router file for a path; the handlers are the `routes.get(…)`, `routes.post(…)` calls in it.
 
 **Keeping this map current.** In the same PR: a new area, feature or doc gets its row here; a moved file is fixed wherever the docs name it (`docs:check-links` finds them); a changed rule is rewritten in its feature doc (agents-workflow §4.3). A refactor that moves nothing needs no doc change.
