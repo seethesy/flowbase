@@ -29,6 +29,7 @@ import type {
 import {
   classificationKind,
   inventoryListOf,
+  samePack,
   sectionKindFor,
   type InventoryList,
 } from "../../../shared/inventory";
@@ -606,8 +607,8 @@ async function validateComponents(
   }
 }
 
-// Writes the item's kind-specific row. A part-time user can't set a cost; an
-// omitted cost keeps the stored one.
+// Writes the item's kind-specific row. A part-time user can't set a cost or name
+// who it is from; an omitted cost keeps the stored one.
 async function saveDetails(
   tx: DbLike,
   actor: Actor,
@@ -689,7 +690,7 @@ async function saveDetails(
   }
   const c = input.consumable;
   if (input.kind === "consumable" && c) {
-    if (c.unitCostCents !== undefined && !canSeeField(actor, "internal_cost"))
+    if ((c.unitCostCents !== undefined || c.costVendorId !== undefined) && !canSeeField(actor, "internal_cost"))
       throw forbidden();
     const storageSectionId = c.storageSectionId;
     // Ingredients are kept in kitchen storage; supplies and drinks at a location.
@@ -699,6 +700,10 @@ async function saveDetails(
       .select({
         unitCostCents: inventoryConsumableDetails.unitCostCents,
         preferredVendorId: inventoryConsumableDetails.preferredVendorId,
+        purchaseUnit: inventoryConsumableDetails.purchaseUnit,
+        packCount: inventoryConsumableDetails.packCount,
+        eachSizeQuantity: inventoryConsumableDetails.eachSizeQuantity,
+        eachSizeUnit: inventoryConsumableDetails.eachSizeUnit,
       })
       .from(inventoryConsumableDetails)
       .where(eq(inventoryConsumableDetails.itemId, itemId));
@@ -732,14 +737,32 @@ async function saveDetails(
         target: inventoryConsumableDetails.itemId,
         set: values,
       });
+    // A price is another cost, or the same cost for another pack: $24 a case is
+    // a new price per bottle once a case holds 15. The second is logged for
+    // everyone who may edit the item, whether or not they see its cost.
     const previousCents = stored?.unitCostCents ?? null;
-    if (c.unitCostCents !== undefined && c.unitCostCents !== previousCents)
+    const unitCostCents = c.unitCostCents === undefined ? previousCents : c.unitCostCents;
+    const pack = { purchaseUnit: c.purchaseUnit, packCount: c.packCount, eachSize: c.eachSize };
+    const packChanged = stored !== undefined && unitCostCents !== null && !samePack(pack, {
+      purchaseUnit: stored.purchaseUnit,
+      packCount: stored.packCount,
+      eachSize: stored.eachSizeQuantity !== null && stored.eachSizeUnit
+        ? { quantity: stored.eachSizeQuantity, unit: stored.eachSizeUnit }
+        : null,
+    });
+    if (unitCostCents !== previousCents || packChanged) {
+      // Only a vendor chosen for this price is recorded, never the preferred one.
+      const vendor = c.costVendorId ? await requireLiveVendor(tx, c.costVendorId) : null;
       await recordCostChange(tx, actor, {
+        ...pack,
         itemId,
         previousCents,
-        unitCostCents: c.unitCostCents,
+        unitCostCents,
         source: "manual",
+        vendor: vendor && { id: vendor.id, name: vendor.name },
+        packChanged,
       });
+    }
   }
   if (input.kind === "consumable" && input.subtype === "bar") {
     const values = {

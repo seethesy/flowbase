@@ -1,6 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -19,6 +19,7 @@ import {
   recordImportedStock,
 } from "../../../worker/records/inventory/inventory";
 import type { Actor, EmploymentType, Role } from "../../../shared/access";
+import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import type {
   CostChange,
   InventoryItem,
@@ -1488,6 +1489,121 @@ describe("cost history", () => {
         )
       ).status,
     ).toBe(403);
+  });
+});
+
+// Each price keeps who it is from and the pack it buys, as they were then.
+describe("cost history vendors and packs", () => {
+  const vendorNames = ["Synthetic Dairy Co", "Synthetic Farm Goods", "Synthetic Closed Dairy"];
+  const vendor = async (name: string, archivedAt: Date | null = null) =>
+    (await db.insert(schema.vendors).values({ name, type: "food_distributor", archivedAt }).returning())[0];
+  const historyOf = (id: string) => admin.get<CostChange[]>(`/api/inventory/items/${id}/cost-history`);
+  const save = async (id: string, consumable: Partial<NonNullable<ItemInput["consumable"]>>, as = admin, status = 200) =>
+    as.send<InventoryItem>("PUT", `/api/inventory/items/${id}`, {
+      ...cream(), updatedAt: await versionOf(id), consumable: { ...cream().consumable!, ...consumable },
+    }, status);
+  const costEvents = () => db.select({ payload: jobs.payload }).from(jobs).where(eq(jobs.type, "event:inventory_item.cost_changed"));
+  afterEach(async () => {
+    setPolicyMatrix(null);
+    await db.delete(schema.inventoryCostHistory);
+    await db.delete(schema.inventoryConsumableDetails);
+    await db.delete(schema.vendors).where(inArray(schema.vendors.name, vendorNames));
+  });
+
+  it("records the pack of a manual edit, and a vendor only when one was chosen for the price", async () => {
+    const [dairy, farm] = [await vendor(vendorNames[0]), await vendor(vendorNames[1])];
+    const item = await createItem(cream({ consumable: { ...cream().consumable!, preferredVendorId: farm.id } }));
+    await save(item.id, { unitCostCents: 2650, preferredVendorId: farm.id, costVendorId: dairy.id });
+    await save(item.id, { unitCostCents: 2700, preferredVendorId: farm.id, costVendorId: null });
+    const pack = { source: "manual", purchaseUnit: "case", packCount: 6, eachSize: { quantity: 1, unit: "qt" } };
+    const history = await historyOf(item.id);
+    expect(history).toMatchObject([
+      { ...pack, previousCents: 2650, unitCostCents: 2700, vendorId: null, vendorName: null },
+      { ...pack, previousCents: 2400, unitCostCents: 2650, vendorId: dairy.id, vendorName: "Synthetic Dairy Co" },
+      // The first cost, with the preferred vendor set but none chosen for the price.
+      { ...pack, previousCents: null, unitCostCents: 2400, vendorId: null, vendorName: null },
+    ]);
+    for (const change of history) expect(Date.now() - Date.parse(change.changedAt)).toBeLessThan(60_000);
+    // It belongs to the price, so the item doesn't carry it.
+    expect((await admin.get<InventoryItem>(`/api/inventory/items/${item.id}`)).consumable).not.toHaveProperty("costVendorId");
+  });
+
+  it("records nothing for a vendor sent with an unchanged price", async () => {
+    const dairy = await vendor(vendorNames[0]);
+    const item = await createItem(cream());
+    await save(item.id, { costVendorId: dairy.id });
+    expect(await historyOf(item.id)).toMatchObject([{ unitCostCents: 2400, vendorId: null }]);
+  });
+
+  it("refuses an archived or unknown vendor for a price, and saves nothing", async () => {
+    const closed = await vendor(vendorNames[2], new Date());
+    const item = await createItem(cream());
+    await save(item.id, { unitCostCents: 2650, costVendorId: closed.id }, admin, 409);
+    await save(item.id, { unitCostCents: 2650, costVendorId: "ffffffff-0000-4000-8000-000000000001" }, admin, 404);
+    expect((await admin.get<InventoryItem>(`/api/inventory/items/${item.id}`)).consumable?.unitCostCents).toBe(2400);
+    expect(await historyOf(item.id)).toHaveLength(1);
+  });
+
+  it("records the same cost again, and recosts recipes, when it now buys another pack", async () => {
+    const item = await createItem(cream());
+    await save(item.id, { packCount: 8 });
+    await save(item.id, { packCount: 8, eachSize: { quantity: 2, unit: "qt" } });
+    // Something else on the item isn't a price.
+    await save(item.id, { packCount: 8, eachSize: { quantity: 2, unit: "qt" }, parLevel: 9 });
+    expect(await historyOf(item.id)).toMatchObject([
+      { previousCents: 2400, unitCostCents: 2400, source: "manual", packCount: 8, eachSize: { quantity: 2, unit: "qt" } },
+      { previousCents: 2400, unitCostCents: 2400, source: "manual", packCount: 8, eachSize: { quantity: 1, unit: "qt" } },
+      { previousCents: null, unitCostCents: 2400, packCount: 6 },
+    ]);
+    expect(await costEvents()).toHaveLength(3);
+  });
+
+  it("records no price for a new pack while the item has no cost", async () => {
+    const item = await createItem(cream({ consumable: { ...cream().consumable!, unitCostCents: null } }));
+    await save(item.id, { unitCostCents: null, packCount: 8 });
+    expect(await historyOf(item.id)).toEqual([]);
+  });
+
+  it("keeps earlier prices under their own vendor when the preferred vendor changes", async () => {
+    const [dairy, farm] = [await vendor(vendorNames[0]), await vendor(vendorNames[1])];
+    const item = await createItem(cream({
+      consumable: { ...cream().consumable!, preferredVendorId: dairy.id, costVendorId: dairy.id },
+    }));
+    await save(item.id, { preferredVendorId: farm.id });
+    expect((await admin.get<InventoryItem>(`/api/inventory/items/${item.id}`)).consumable?.preferredVendor).toBe("Synthetic Farm Goods");
+    expect(await historyOf(item.id)).toMatchObject([{ unitCostCents: 2400, vendorId: dairy.id, vendorName: "Synthetic Dairy Co" }]);
+  });
+
+  it("returns a price with no vendor or pack recorded as null, at its recorded cost", async () => {
+    const item = await createItem(cream({ consumable: { ...cream().consumable!, unitCostCents: null } }));
+    await db.insert(schema.inventoryCostHistory).values({ itemId: item.id, previousCents: null, unitCostCents: 2100, source: "receiving" });
+    expect(await historyOf(item.id)).toMatchObject([{
+      unitCostCents: 2100, source: "receiving",
+      vendorId: null, vendorName: null, purchaseUnit: null, packCount: null, eachSize: null,
+    }]);
+  });
+
+  it("keeps prices and their vendor from a role that can't see costs, but logs its pack change", async () => {
+    const dairy = await vendor(vendorNames[0]);
+    const item = await createItem(cream());
+    setPolicyMatrix({ ...defaultMatrix, technical: { ...defaultMatrix.technical, costs: "none" } });
+    const costBlind = signedInAs(people.lead, "technical");
+    expect((await costBlind.call("GET", `/api/inventory/items/${item.id}/cost-history`)).status).toBe(403);
+    await save(item.id, { unitCostCents: undefined, costVendorId: dairy.id }, costBlind, 403);
+    const saved = await save(item.id, { unitCostCents: undefined, packCount: 8 }, costBlind);
+    expect(saved.consumable).toMatchObject({ packCount: 8, unitCostCents: null, costHidden: true });
+    // The same change typed in the table's cell.
+    const inline = await costBlind.call("PATCH", `/api/inventory/items/${item.id}/inline`, {
+      field: "consumable.packCount", value: "10", updatedAt: await versionOf(item.id),
+    });
+    expect(inline.status).toBe(200);
+    expect((await inline.json()).consumable).toMatchObject({ packCount: 10, unitCostCents: null });
+    setPolicyMatrix(null);
+    expect((await historyOf(item.id)).map((change) => [change.unitCostCents, change.packCount, change.vendorName])).toEqual([
+      [2400, 10, null],
+      [2400, 8, null],
+      [2400, 6, null],
+    ]);
   });
 });
 

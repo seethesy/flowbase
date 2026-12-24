@@ -238,7 +238,9 @@ export function inventoryRoutes(options: {
         ...stored,
         rental: stored.rental ?? undefined,
         service: stored.service ?? undefined,
-        consumable: stored.consumable ?? undefined,
+        // Inline edits never touch the cost. Left out, the save keeps it, and
+        // someone who can't see costs can still edit the rest.
+        consumable: stored.consumable ? { ...stored.consumable, unitCostCents: undefined } : undefined,
         bar: stored.bar ?? undefined,
       });
       if (field === "categoryId" || field === "typeId") {
