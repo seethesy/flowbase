@@ -1,6 +1,6 @@
 {
-  "id": "6d260ec7-8c15-436b-9f25-3b0fc382fead",
-  "prevId": "9928fcfb-869b-4e56-a491-99b6d81c75d5",
+  "id": "3630a73f-ef47-46e7-84a7-231d6e98d79a",
+  "prevId": "6d260ec7-8c15-436b-9f25-3b0fc382fead",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -23330,6 +23330,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -23394,6 +23400,21 @@
           "method": "btree",
           "with": {}
         },
+        "notes_docs_staff_idx": {
+          "name": "notes_docs_staff_idx",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "notes_docs_owner_idx": {
           "name": "notes_docs_owner_idx",
           "columns": [
@@ -23433,7 +23454,7 @@
         },
         "notes_docs_place_check": {
           "name": "notes_docs_place_check",
-          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\") <= 1 end"
+          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") <= 1 end"
         },
         "notes_docs_personal_check": {
           "name": "notes_docs_personal_check",
@@ -23441,7 +23462,7 @@
         },
         "notes_docs_pinned_check": {
           "name": "notes_docs_pinned_check",
-          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\") = 0"
+          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") = 0"
         }
       },
       "isRLSEnabled": true

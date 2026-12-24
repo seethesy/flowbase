@@ -26,6 +26,7 @@ import { messagesApi } from "../../services/messages";
 import { refreshSkills, skillsApi } from "../../services/skills";
 import { staffApi } from "../../services/staff";
 import { roleLabel } from "../../services/users";
+import { NotesCard } from "../notes/notes-card";
 import { ListCheckboxes } from "../common/list-fields";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import { AvailabilityCard } from "./availability";
@@ -310,13 +311,9 @@ function ProfileCards({ member, manage, own, onChanged }: {
           <CompletedTasksCard id={member.id} />
         </Block>
       )}
-      {member.notes !== null && (
-        <Block id="staff-notes" name="Notes" h={heights["staff-notes"]}>
-          <Section title={<T id="staff.staff-notes.notes">Notes</T>}>
-            <p className="staff-notes">{member.notes || "—"}</p>
-          </Section>
-        </Block>
-      )}
+      <Block id="staff-notes" name="Notes" h={heights["staff-notes"]}>
+        <NotesCard place={{ kind: "staff", key: member.id }} />
+      </Block>
       <Block id="staff-proposal" name="Shown on proposals" h={heights["staff-proposal"]}>
         <ProposalBioCard member={member} manage={manage} own={own} edit={proposal} onChanged={onChanged}
           action={proposal.canEdit && <LayoutItem id="staff.proposal-bio.edit" name="Edit">

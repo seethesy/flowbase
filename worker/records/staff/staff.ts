@@ -10,11 +10,13 @@ import {
   type StaffUpdate,
 } from "../../../shared/staff";
 import { rateLabel } from "../../../shared/staff-pay";
-import { serializeFields } from "../../../shared/visibility";
+import { richTextPlain } from "../../../shared/rich-text-plain";
+import { seesContacts, serializeFields } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { approvalRequests, eventShifts, eventStaffSlots, events, staffPay, staffPayExceptions, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
+import { staffNotesText } from "../notes/record-notes";
 import { assertMayChangeAccount, assertMayGiveRole, assertMayTakeRole } from "../settings/engineer-role";
 import { assertListLabels } from "../settings/settings";
 import { staffSkillsByUser } from "./skills";
@@ -27,8 +29,9 @@ import { staffSkillsByUser } from "./skills";
 export const staffFullName = (row: { name: string; email: string }) => (row.name || row.email).trim();
 
 // employeeId: the staff ID worked out from every listed phone number;
-// audit snapshots leave it blank because it isn't stored.
-export const toStaffMember = (row: typeof users.$inferSelect, employeeId = ""): StaffMember =>
+// audit snapshots leave it blank because it isn't stored. notes: the Company
+// notes about them as one plain text, which have a history of their own.
+export const toStaffMember = (row: typeof users.$inferSelect, employeeId = "", notes: string | null = null): StaffMember =>
   staffMemberSchema.parse({
     id: row.id,
     name: row.name || row.email,
@@ -41,7 +44,7 @@ export const toStaffMember = (row: typeof users.$inferSelect, employeeId = ""): 
     status: row.status,
     active: row.status === "active",
     positions: row.positions,
-    notes: row.notes,
+    notes,
     address: row.address,
     employeeId,
     drives: row.drives,
@@ -61,8 +64,13 @@ const listed = and(isNull(users.archivedAt), ne(users.status, "revoked"));
 async function directoryIds(db: DbLike) {
   return staffIds(await db.select({ id: users.id, mobile: users.mobile }).from(users).where(listed));
 }
+// What the Company notes about people say, for whoever may read them.
+async function notesAbout(db: DbLike, actor: Actor, ids: string[]) {
+  const notes = seesContacts(actor) ? await staffNotesText(db, ids) : new Map();
+  return (id: string) => richTextPlain(notes.get(id));
+}
 const presented = async (db: DbLike, actor: Actor, row: typeof users.$inferSelect) => ({
-  ...forActor(actor, toStaffMember(row, (await directoryIds(db)).get(row.id) ?? "")),
+  ...forActor(actor, toStaffMember(row, (await directoryIds(db)).get(row.id) ?? "", (await notesAbout(db, actor, [row.id]))(row.id))),
   skills: (await staffSkillsByUser(db, [row.id])).get(row.id) ?? [],
 });
 
@@ -106,11 +114,18 @@ export async function listStaff(db: DbLike, actor: Actor) {
   const ids = staffIds(rows);
   const scheduled = await scheduledPositions(db);
   const skills = await staffSkillsByUser(db);
+  const notes = await notesAbout(db, actor, rows.map((row) => row.id));
   return withPay(db, actor, rows.map((row) => ({
-    ...forActor(actor, toStaffMember(row, ids.get(row.id) ?? "")),
+    ...forActor(actor, toStaffMember(row, ids.get(row.id) ?? "", notes(row.id))),
     scheduledPositions: scheduled.get(row.id) ?? [],
     skills: skills.get(row.id) ?? [],
   })));
+}
+
+// A person in the directory; anyone else isn't there.
+export async function findListedStaff(db: DbLike, id: string) {
+  const [row] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, id), listed));
+  if (!row) throw notFound("Staff member");
 }
 
 export async function getStaffMember(db: DbLike, actor: Actor, id: string) {

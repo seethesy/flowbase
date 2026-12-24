@@ -47,6 +47,7 @@ export const users = pgTable(
     activatedAt: timestamptz("activated_at"),
     // Staff directory: Admin's notes, the positions this person can work
     // (staff_position list labels) and when they opted in to SMS (null: not opted in).
+    // Unused: the notes about someone are notes_docs rows.
     notes: text("notes").notNull().default(""),
     positions: jsonb("positions").$type<string[]>().notNull().default([]),
     smsConsentAt: timestamptz("sms_consent_at"),

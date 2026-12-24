@@ -3514,6 +3514,7 @@
     "notes.doc.on-tab": [
       "tab"
     ],
+    "notes.doc.person": [],
     "notes.doc.pinned-cards": [],
     "notes.doc.placed-on": [
       "page"
@@ -5387,7 +5388,6 @@
     "staff.staff-form.role": [],
     "staff.staff-form.save-email": [],
     "staff.staff-form.sms-consent": [],
-    "staff.staff-notes.notes": [],
     "staff.staff-profile.no-account": [
       "crmName"
     ],

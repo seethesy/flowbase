@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
+import type { NotePlace } from "../../shared/notes";
 import type { StaffMember, StaffUpdate } from "../../shared/staff";
 import { queryClient } from "../../src/app/queryClient";
 import { ApiRequestError } from "../../src/services/core";
@@ -15,6 +16,7 @@ const viewer = { id: danaId, role: "staff" as Role };
 vi.mock("../../src/app/auth", async (original) => ({ ...(await original<object>()), useAuth: () => ({ user: { id: viewer.id, name: "Viewer", role: viewer.role } }) }));
 vi.mock("../../src/features/staff/availability", () => ({ AvailabilityCard: () => <p>Usual week</p> }));
 vi.mock("../../src/features/staff/completed-tasks", () => ({ CompletedTasksCard: () => <p>Completed Tasks</p> }));
+vi.mock("../../src/features/notes/notes-card", () => ({ NotesCard: ({ place }: { place: NotePlace }) => <p>{`Notes of ${place.kind} ${place.key}`}</p> }));
 const { StaffDetail } = await import("../../src/features/staff/staff-profile");
 
 const dana: StaffMember = {
@@ -97,6 +99,17 @@ describe("a person's profile", () => {
     expect(await within(card("Work")).findByRole("combobox", { name: "Drives" })).toBeInTheDocument();
     expect(card("Contact")).toHaveTextContent("(202) 555-0141");
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("has the person's Notes card for everyone who opens it, outside every card's Edit", async () => {
+    await open(admin);
+    expect(screen.getByText(`Notes of staff ${danaId}`)).toBeInTheDocument();
+    edit("Edit contact");
+    expect(screen.getByText(`Notes of staff ${danaId}`)).toBeInTheDocument();
+    cleanup();
+    // The person themselves, who may not read what the company notes say.
+    await open({}, { notes: null });
+    expect(screen.getByText(`Notes of staff ${danaId}`)).toBeInTheDocument();
   });
 
   it("moves straight to another card when nothing was typed", async () => {

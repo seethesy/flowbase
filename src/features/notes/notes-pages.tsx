@@ -224,6 +224,7 @@ function LinkedRecords({ doc: { place, source, pinned } }: { doc: NoteDoc }) {
       {place.kind === "event" && <li><RecordBubble kind="event" id={place.key!}><T id="notes.doc.event">Event</T></RecordBubble></li>}
       {place.kind === "lead" && <li><RecordBubble kind="lead" id={place.key!}><T id="notes.doc.lead">Lead</T></RecordBubble></li>}
       {place.kind === "proposal" && <li><RecordBubble kind="proposal" id={place.key!}><T id="notes.doc.proposal">Proposal</T></RecordBubble></li>}
+      {place.kind === "staff" && <li><RecordBubble kind="person" id={place.key!}><T id="notes.doc.person">Person</T></RecordBubble></li>}
       {pinned && <li><T id="notes.doc.pinned-cards">Shows in the Notes cards (pinned)</T></li>}
       {!source && !pinned && !place.key && <li className="muted"><T id="notes.doc.no-links">Not placed on a page.</T></li>}
     </ul>

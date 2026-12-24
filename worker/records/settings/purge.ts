@@ -97,8 +97,9 @@ const owns: Record<string, Link[]> = {
   users: [
     ...["notification_preferences", "notifications", "sms_outbox", "calendar_views", "sales_views", "task_views",
       "google_calendar_connections", "proposal_edit_locks"].map((table) => ({ table, column: "user_id" })),
-    // Their personal notes.
+    // Their personal notes, and every note about them.
     { table: "notes_docs", column: "owner_id" },
+    { table: "notes_docs", column: "staff_id" },
   ],
   notifications: [{ table: "sms_outbox", column: "notification_id" }],
   google_calendar_connections: [{ table: "google_calendar_event_links", column: "connection_id" }],

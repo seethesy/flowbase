@@ -1354,6 +1354,7 @@ export const liveEditRenames: LiveEditRenames = {
       "staff.staff-form.staff-profile",
       "staff.staff-notes.cancel",
       "staff.staff-notes.edit",
+      "staff.staff-notes.notes",
       "staff.staff-notes.save",
       "staff.staff-summary.edit",
       "staff.staff-summary.edit-details",
