@@ -241,7 +241,7 @@ const EVENT_TASKS_PAGE = 500;
 // count of what the templates suggest. Staff load only once the event has tasks
 // or someone reaches the row that adds one, so an event without them makes no
 // extra request.
-export function useEventTasks(event: FlowEvent) {
+export function useEventTasks(event: Pick<FlowEvent, "id">) {
   const { actor, can } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = {
@@ -255,6 +255,27 @@ export function useEventTasks(event: FlowEvent) {
   const staff = useActiveStaff(adding || Boolean(list.data?.length));
   const suggested = useTaskSuggestions(event.id, can("tasks.write") && list.data?.length === 0);
   return { list, pull, staff, wantStaff: () => setAdding(true), suggested };
+}
+
+// What an event with no tasks shows: that it has none, how many the templates
+// suggest and, where it is offered here, Generate.
+export function EventTasksEmpty({ suggested, onGenerate }: {
+  suggested: { count: number; templates: number } | undefined;
+  onGenerate?: () => void;
+}) {
+  return (
+    <EmptyState icon={ClipboardList}
+      title={<>
+        <T id="task-lists.event-tasks-section.no-tasks-yet">No tasks yet</T>
+        {suggested && suggested.count > 0 && <span className="task-empty__suggested">
+          <T id="task-lists.event-tasks-section.suggested-count" values={{
+            tasks: <Plural id="task-lists.event-tasks-section.suggested-tasks" count={suggested.count} one="{count} suggested task" other="{count} suggested tasks" />,
+            templates: <Plural id="task-lists.event-tasks-section.suggested-templates" count={suggested.templates} one="{count} template" other="{count} templates" />,
+          }}>{"{tasks} from {templates} match this event."}</T>
+        </span>}
+      </>}
+      action={onGenerate && { label: <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>, onClick: onGenerate }} />
+  );
 }
 
 // The event hub's Tasks section: the event's tasks, adding one, and Generate
@@ -292,17 +313,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
             : <T id="task-lists.event-tasks-section.who-is-assigned-to" values={{ title: task.title }}>{"Who is assigned to {title}?"}</T>}
         </p>)}
       {list.data?.length === 0 && !list.error && (
-        <EmptyState icon={ClipboardList}
-          title={<>
-            <T id="task-lists.event-tasks-section.no-tasks-yet">No tasks yet</T>
-            {(suggested.data?.count ?? 0) > 0 && <span className="task-empty__suggested">
-              <T id="task-lists.event-tasks-section.suggested-count" values={{
-                tasks: <Plural id="task-lists.event-tasks-section.suggested-tasks" count={suggested.data!.count} one="{count} suggested task" other="{count} suggested tasks" />,
-                templates: <Plural id="task-lists.event-tasks-section.suggested-templates" count={suggested.data!.templates} one="{count} template" other="{count} templates" />,
-              }}>{"{tasks} from {templates} match this event."}</T>
-            </span>}
-          </>}
-          action={writes ? { label: <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>, onClick: () => setGenerating(true) } : undefined} />
+        <EventTasksEmpty suggested={suggested.data} onGenerate={writes ? () => setGenerating(true) : undefined} />
       )}
       {list.error ? <ErrorText message={list.error} />
         : <TaskChecklist eventId={event.id} list={list} staff={staff} onNeedStaff={wantStaff} onError={setError} />}

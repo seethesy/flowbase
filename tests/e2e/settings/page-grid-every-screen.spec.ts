@@ -20,6 +20,7 @@ const screens = [
   "/sales/analytics?view=marketing", "/marketing/socials", "/marketing/influencers", "/marketing/partners", "/marketing/events",
   "/marketing/orders", "/marketing/seo",
   "/marketing/website", "/marketing/analytics",
+  "/analytics/overview", "/analytics/sales", "/analytics/profitability", "/analytics/clients-venues", "/analytics/operations",
   "/inventory", "/inventory/order",
   "/inventory/order/approvals", "/kitchen/ingredients", "/inventory/bar",
   "/recipes", "/kitchen/overview", "/kitchen/menus", "/recipes/client", "/events/overview",

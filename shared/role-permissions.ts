@@ -19,7 +19,7 @@ import { policyState } from "./policy-scope";
 //   Read  — read-only, every record.
 //   Own   — read and write, only the records assigned to them (Leads, Clients,
 //           Proposals, Events, BEOs; Tasks: the ones they are assigned to,
-//           oversee or created).
+//           oversee or created; Analytics: the sales figures of their leads).
 //   Write — read and write, every record.
 // Admin and Software Engineer are locked to Write everywhere, so no one can
 // lock them out.
@@ -55,7 +55,8 @@ export type AreaKey =
   | "live_editing"
   | "contacts"
   | "costs"
-  | "completed_tasks";
+  | "completed_tasks"
+  | "analytics";
 
 export type AreaDef = {
   key: AreaKey;
@@ -101,6 +102,8 @@ export const areas: readonly AreaDef[] = [
   { key: "costs", label: "Costs", read: ["costs.read"], write: [] },
   // The Completed Tasks card on other people's staff pages; everyone sees their own.
   { key: "completed_tasks", label: "Completed Tasks", read: ["tasks.completed.read"], write: [] },
+  // Read: every Analytics tab, all records. Own: the Sales tab, their own leads.
+  { key: "analytics", label: "Analytics", own: true, read: ["analytics.read"], write: [] },
 ];
 export const areaKeys = areas.map((area) => area.key);
 export const areaSchema = z.enum(areaKeys as [AreaKey, ...AreaKey[]]);
@@ -131,8 +134,8 @@ export type Matrix = Record<Role, Record<AreaKey, Level>> & Record<string, Recor
 // Records whose scope helpers read the matrix; proposals and BEOs follow the
 // event they belong to.
 const scopeRecord = (area: AreaKey): ScopedRecord =>
-  area === "clients" ? "client" : area === "leads" ? "lead" : area === "tasks" ? "task" : "event";
-const scopeArea: Record<ScopedRecord, AreaKey> = { client: "clients", lead: "leads", event: "events", task: "tasks" };
+  area === "clients" ? "client" : area === "leads" ? "lead" : area === "tasks" ? "task" : area === "analytics" ? "analytics" : "event";
+const scopeArea: Record<ScopedRecord, AreaKey> = { client: "clients", lead: "leads", event: "events", task: "tasks", analytics: "analytics" };
 
 // The level today's rules give a role in an area. This seeds the matrix.
 function seededLevel(role: Role, area: AreaDef): Level {

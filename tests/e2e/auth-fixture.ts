@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { test as base, expect, type Page } from "./security-fixture";
-import { SignJWT } from "jose";
 import { seedUsers } from "../../worker/db/seed";
 import { userSchema } from "../../shared/users";
 import { resetBrowserDatabase } from "./database";
 import { defaultSections } from "./fixtures";
-import { testIssuer, testSigningKey } from "./test-auth";
+import { testSession } from "./test-auth";
 import { responseSchema } from "./response-contracts";
 
 export const signedInUser = userSchema.parse({
@@ -16,42 +15,16 @@ export const signedInUser = userSchema.parse({
   activatedAt: "2026-10-20T00:00:00.000Z",
 });
 
-// What Supabase answers once someone has signed in with Google.
 async function sessionOf(userId: string, allowed = true) {
   const staff = seedUsers.find((u) => u.id === userId)!;
-  const sub = allowed ? staff.authId : "ffffffff-0000-4000-8000-000000000001";
-  const email = allowed ? staff.email : "not-invited@flowbase.example";
-  const name = userId === signedInUser.id ? "Test Admin" : staff.name;
-  const accessToken = await new SignJWT({
-    email,
-    user_metadata: { full_name: name },
-    role: "authenticated",
-    app_metadata: { providers: ["google"] },
-    amr: [{ method: "oauth" }],
-  })
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(sub)
-    .setIssuer(testIssuer)
-    .setAudience("authenticated")
-    .setIssuedAt()
-    .setExpirationTime("2h")
-    .sign(testSigningKey);
-  const user = {
-    id: sub,
-    aud: "authenticated",
-    role: "authenticated",
-    email,
-    app_metadata: { providers: ["google"] },
-    user_metadata: { full_name: name },
-    created_at: signedInUser.invitedAt,
-  };
-  return {
-    access_token: accessToken,
-    refresh_token: "test-refresh-token",
-    token_type: "bearer",
-    expires_in: 7200,
-    user,
-  };
+  return testSession(
+    {
+      authId: allowed ? staff.authId : "ffffffff-0000-4000-8000-000000000001",
+      email: allowed ? staff.email : "not-invited@flowbase.example",
+      name: userId === signedInUser.id ? "Test Admin" : staff.name,
+    },
+    signedInUser.invitedAt,
+  );
 }
 
 // Someone signs in while the app is open, as from another tab: no reload.

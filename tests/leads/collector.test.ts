@@ -158,14 +158,12 @@ describe("no credentials in the repo", () => {
       expect(line).toMatch(/\$\{\{ secrets\.[A-Z_]+ \}\}/);
   });
 
-  // The only secrets are the dev site deploy's (the `dev`
-  // environment); no collector credential is in any workflow.
-  it("uses no secrets in the Flowbase workflows but the dev site deploy's", () => {
-    const allowed = new Set(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "DEV_DATABASE_URL"]);
+  // No collector credential is in any workflow. The one secret lets the
+  // Release read when the nightly backup last ran.
+  it("uses no secrets in the Flowbase workflows but the Release's backup check", () => {
     for (const path of files(".github/workflows")) {
       const used = [...readFileSync(path, "utf8").matchAll(/secrets\.(\w+)/g)].map((match) => match[1]);
-      expect(used.filter((name) => !allowed.has(name)), path).toEqual([]);
-      if (!path.endsWith("ci.yml")) expect(used, path).toEqual([]);
+      expect(used, path).toEqual(path.endsWith("release.yml") ? ["OPS_ACTIONS_READ_TOKEN"] : []);
     }
   });
 });

@@ -16,6 +16,7 @@ import {
   itemKindSchema,
   type InventoryList,
   classificationInputSchema,
+  locationChangeSchema,
   movementInputSchema,
   sectionInputSchema,
   sectionKindSchema,
@@ -43,6 +44,8 @@ import {
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
+import { changeItemsLocation } from "../../records/inventory/change-location";
+import { listAction } from "../../records/inventory/inventory-common";
 import { pendingInventoryChanges, submitInventoryChanges } from "../../records/inventory/inventory-approvals";
 import {
   addMovement,
@@ -85,19 +88,13 @@ const inlineSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-// Who may read and change each list: Master and Bar are inventory,
-// Kitchen Ingredients belong to the kitchen (Recipes and Menus).
-const listAction = (list: InventoryList, access: "read" | "write") =>
-  list === "kitchen"
-    ? access === "read" ? "recipes.read" as const : "recipes.write" as const
-    : access === "read" ? "inventory.read" as const : "inventory.write" as const;
 const requireList = (c: AppContext, list: InventoryList, access: "read" | "write") => {
   if (!can(c.get("actor"), listAction(list, access)))
     throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 };
 
 // Inventory API, mounted at /api/inventory. Every route
-// needs a signed-in user; item writes need the list's write permission (above),
+// needs a signed-in user; item writes need the list's write permission (listAction),
 // location changes inventory.sections (Admin). Movements need inventory.move and counts
 // inventory.count, and each item is then checked against who may move or count it
 // (canMoveItem, canCountItem). There is no route that
@@ -187,6 +184,11 @@ export function inventoryRoutes(options: {
     const input = await parseBody(c, inventoryChangesSchema);
     const result = await record(c, (db, actor) => submitInventoryChanges(db, actor, input.changes));
     return c.json(result, result.applied ? 200 : 202);
+  });
+  // Change Location on the selected items; each item's list is checked with it.
+  routes.post("/items/location", requireAnyPermission("inventory.write", "recipes.write"), async (c) => {
+    const input = await parseBody(c, locationChangeSchema);
+    return c.json(await record(c, (db, actor) => changeItemsLocation(db, actor, input)));
   });
   routes.get("/items/pending", requirePermission("inventory.read"), async (c) => {
     const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean);

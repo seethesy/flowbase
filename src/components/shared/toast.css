@@ -11,6 +11,8 @@
   padding: 12px 14px 14px 16px;
   font-size: 13px;
   animation: app-toast-in 220ms ease-out both;
+  /* An open dialog turns off presses on the page; the toast keeps them. */
+  pointer-events: auto;
 }
 .app-toast__check {
   flex: 0 0 auto;

@@ -117,6 +117,21 @@
         "tests/e2e/sales/**/*.spec.ts"
       ]
     },
+    "analytics": {
+      "paths": [
+        "src/features/analytics/**",
+        "worker/records/analytics/**",
+        "worker/routes/analytics/**",
+        "shared/analytics.ts",
+        "shared/analytics-tabs.ts",
+        "shared/report-filters.ts",
+        "shared/report-periods.ts",
+        "tests/e2e/gallery/**"
+      ],
+      "specs": [
+        "tests/e2e/analytics/**/*.spec.ts"
+      ]
+    },
     "events": {
       "paths": [
         "src/features/events/**",
@@ -389,6 +404,7 @@
       ],
       "specs": [
         "tests/e2e/home/**/*.spec.ts",
+        "tests/e2e/core/action-bar*.spec.ts",
         "tests/e2e/tasks/taskify.spec.ts"
       ]
     }

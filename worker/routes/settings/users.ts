@@ -152,7 +152,6 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
     const config = authConfigSchema.safeParse({
       url: c.env?.SUPABASE_URL,
       publishableKey: c.env?.SUPABASE_PUBLISHABLE_KEY,
-      devSite: c.env?.DEV_SITE === "true",
     });
     c.header("Cache-Control", "no-store");
     if (!config.success)

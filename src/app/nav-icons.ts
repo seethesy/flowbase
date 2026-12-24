@@ -113,6 +113,7 @@ const defaultGroupIcons: Record<string, NavIconName> = {
   marketing: "image",
   messages: "message-circle",
   documents: "file-text",
+  analytics: "chart",
   "company-settings": "building",
   developer: "wrench",
   reports: "chart",

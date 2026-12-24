@@ -34,7 +34,7 @@ it.each(["/inquiry.html", "/inquiry"])("allows only the inquiry page (%s) to be 
 it("sets HSTS on the www address too", async () => {
   expect((await app.request("https://www.acecrm.cloud/", {}, env)).headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
 });
-it.each(["localhost", "dev.acecrm.cloud", "flowbase.sybertechlabs.workers.dev"])("does not set HSTS on %s", async (host) => {
+it.each(["localhost", "app.example.com", "flowbase.sybertechlabs.workers.dev"])("does not set HSTS on %s", async (host) => {
   expect((await app.request(`https://${host}/api/health`, {}, env)).headers.has("Strict-Transport-Security")).toBe(false);
 });
 it("keeps page/service-worker revalidation and immutable build caching", async () => {

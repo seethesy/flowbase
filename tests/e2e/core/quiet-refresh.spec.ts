@@ -112,8 +112,8 @@ test("Inventory: a background refresh keeps scroll, search and selection, update
   await expect(card.locator("tbody tr")).toHaveCount(24);
   for (const index of [14, 15, 16])
     await chairRow(page, index).getByRole("cell").filter({ hasText: "Rental" }).first().click({ modifiers: ["ControlOrMeta"] });
-  const bar = page.getByRole("region", { name: "Selected rows" });
-  await expect(bar).toContainText("3 selected");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("3 Selected");
   await chairRow(page, 22).scrollIntoViewIfNeeded();
   const scrollBefore = await page.evaluate(() => window.scrollY);
   const pointed = chairRow(page, 18);
@@ -126,7 +126,7 @@ test("Inventory: a background refresh keeps scroll, search and selection, update
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   expect(Math.abs((await pointed.boundingBox())!.y - before.y)).toBeLessThanOrEqual(1);
   await expect(search).toHaveValue("Chair");
-  await expect(bar).toContainText("3 selected");
+  await expect(bar).toContainText("3 Selected");
   await expect(card.locator("tbody tr")).toHaveCount(24);
 
   // Another person removed a selected row above the pointer: it leaves, the
@@ -136,7 +136,7 @@ test("Inventory: a background refresh keeps scroll, search and selection, update
   await removeChair(15);
   await backgroundRefresh(page);
   await expect(chairRow(page, 15)).toHaveCount(0);
-  await expect(bar).toContainText("2 selected");
+  await expect(bar).toContainText("2 Selected");
   expect(Math.abs((await pointed.boundingBox())!.y - before.y)).toBeLessThanOrEqual(rowHeight + 1);
   await expect(search).toHaveValue("Chair");
   await expect(card).not.toHaveAttribute("aria-busy");

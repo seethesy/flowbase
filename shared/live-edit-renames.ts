@@ -193,6 +193,16 @@ export const liveEditRenames: LiveEditRenames = {
     "staff.staff-summary.mobile": "staff.contact.phone",
     "staff.staff-summary.secondary-email": "staff.contact.secondary-email",
     "staff.staff-profile.work-updates": "staff.contact.work-texts",
+    // Rows, photos and content items share the selection bar's words.
+    "shared.table-selection.clear": "shared.selection-bar.clear",
+    "photos.gallery.clear": "shared.selection-bar.clear",
+    "photos.gallery.delete": "shared.table-selection.delete",
+    "photos.gallery.selected.one": "shared.table-selection.selected.one",
+    "photos.gallery.selected.other": "shared.table-selection.selected.other",
+    "content.bulk.delete": "shared.table-selection.delete",
+    "content.selected.one": "shared.table-selection.selected.one",
+    "content.selected.other": "shared.table-selection.selected.other",
+    "kitchen-screen.bulk.set-vendor": "inventory-lists.bulk-vendor.set-vendor",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -233,6 +243,8 @@ export const liveEditRenames: LiveEditRenames = {
       "staff.staff-summary.details",
       "staff.staff-summary.employee-profile",
       "staff.staff-summary.staff-id",
+      // The test-data bar of a site that no longer exists.
+      "app.dev-site-banner",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.
@@ -253,6 +265,12 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.skills.people",
       "settings.skills.suggested-count",
       "settings.skills.suggested-none",
+      // Change Location moves the selected items of every inventory list.
+      "inventory-lists.inventory-list.move-to-storage",
+      "kitchen-screen.bulk.move-to-storage",
+      // The lead tables' selection has a Salespeople panel with no button to save.
+      "leads.inbox.assign-selected",
+      "leads.inbox.assign-selected-to",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",

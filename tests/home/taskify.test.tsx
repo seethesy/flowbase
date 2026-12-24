@@ -56,6 +56,7 @@ const pinned = (kind: "lead" | "event") => ({
   leadId: kind === "lead" ? leadId : null,
   eventId: kind === "event" ? eventId : null,
   internal: false,
+  eventTitle: null,
   proposalIds: [],
   rows: [],
 });

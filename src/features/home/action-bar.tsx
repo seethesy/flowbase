@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
 import { useShortcutTitle } from "../../app/shortcuts";
+import { useRovingFocus } from "../../components/shared/roving-focus";
 import { BarButton, keepFocus } from "./action-bar-button";
-import { PinnedRecordSlot } from "./pinned-record";
+import { PinnedRecordSlot, type EventPopup } from "./pinned-record";
 import { useVoiceCapture } from "./voice-capture";
 import { useDictate } from "./dictate";
 import { useTaskify } from "./taskify";
@@ -25,6 +27,11 @@ import "./action-bar.css";
 // over open drawers and dialogs: they ignore presses on it
 // (`ignoreActionBar` in src/components/shared/dialog.tsx).
 
+// The pinned event's tasks and pull lists over the page, each loaded when it
+// first opens, so the bar on every page stays light.
+const TasksPopup = lazy(() => import("./tasks-popup").then((module) => ({ default: module.TasksPopup })));
+const PullListsPopup = lazy(() => import("./pull-lists-popup").then((module) => ({ default: module.PullListsPopup })));
+
 const collapsedKey = (userId: string) => `flowbase.action-bar.collapsed.${userId}`;
 const storedCollapsed = (userId: string) => {
   try {
@@ -43,9 +50,10 @@ const storeCollapsed = (userId: string, value: boolean) => {
 };
 
 // Bars a page keeps along the bottom of the screen (the editors' phone Save
-// bar, a drawer's or bottom sheet's buttons, anything marked
-// data-bottom-bar): the action bar sits just above the one under it.
-const BOTTOM_BARS = ".doc-phone-bar, .drawer-foot, [data-bottom-bar]";
+// bar, a drawer's or bottom sheet's buttons, the foot of the bar's own popup on
+// a phone, anything marked data-bottom-bar): the action bar sits just above the
+// one under it.
+const BOTTOM_BARS = ".doc-phone-bar, .drawer-foot, .action-popup .app-dialog-actions, [data-bottom-bar]";
 export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
   const [lift, setLift] = useState(0);
   useEffect(() => {
@@ -89,39 +97,6 @@ export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
   return lift;
 }
 
-// The arrow keys move between the toolbar's buttons; Tab enters at the one
-// last used.
-export function useRovingFocus(toolbar: React.RefObject<HTMLElement | null>) {
-  const buttons = () => [...(toolbar.current?.querySelectorAll<HTMLButtonElement>("[data-bar-button]") ?? [])];
-  const settle = (current: HTMLButtonElement | undefined) => {
-    for (const button of buttons()) button.tabIndex = button === current ? 0 : -1;
-  };
-  useLayoutEffect(() => {
-    const all = buttons();
-    if (!all.some((button) => button.tabIndex === 0)) settle(all[0]);
-  });
-  return {
-    onFocus: (event: React.FocusEvent<HTMLElement>) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-bar-button]");
-      if (button && toolbar.current?.contains(button)) settle(button);
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      const all = buttons();
-      const index = all.indexOf(document.activeElement as HTMLButtonElement);
-      if (index < 0) return;
-      const next = event.key === "ArrowRight" ? all[(index + 1) % all.length]
-        : event.key === "ArrowLeft" ? all[(index - 1 + all.length) % all.length]
-          : event.key === "Home" ? all[0]
-            : event.key === "End" ? all.at(-1)
-              : undefined;
-      if (!next) return;
-      event.preventDefault();
-      settle(next);
-      next.focus();
-    },
-  };
-}
-
 export function ActionBar() {
   const live = useLiveEdit();
   const auth = useAuth();
@@ -145,6 +120,22 @@ function Bar({ userId }: { userId: string }) {
   const voice = useVoiceCapture();
   const dictate = useDictate(voice);
   const taskify = useTaskify(voice);
+  const [popup, setPopup] = useState<EventPopup | null>(null);
+  const { pathname } = useLocation();
+  useEffect(() => setPopup(null), [pathname]);
+  // Closed by the person, focus goes back to the bar as it is now: another popup
+  // may have opened this one, and the bar may have been collapsed since.
+  const refocus = useRef(false);
+  const closePopup = () => {
+    refocus.current = true;
+    setPopup(null);
+  };
+  useEffect(() => {
+    if (popup || !refocus.current) return;
+    refocus.current = false;
+    host.current?.querySelector<HTMLElement>("[data-bar-slot='pin'], .action-bar-tab")?.focus({ preventScroll: true });
+  }, [popup]);
+  const Popup = popup?.kind === "tasks" ? TasksPopup : PullListsPopup;
   const recording = voice.phase === "starting" || voice.phase === "recording" || voice.phase === "transcribing";
   return (
     // aria-live keeps the bar reachable by assistive tech while a drawer or
@@ -177,7 +168,7 @@ function Bar({ userId }: { userId: string }) {
                       <span className="action-bar__divider" aria-hidden="true" />
                     </>
                   )}
-                  <PinnedRecordSlot />
+                  <PinnedRecordSlot onPopup={setPopup} />
                   <span className="action-bar__divider" aria-hidden="true" />
                   <BarButton label={collapseLabel} onPress={() => setCollapsed(true)} data-bar-slot="collapse">
                     <ChevronDown size={18} aria-hidden="true" />
@@ -189,8 +180,18 @@ function Bar({ userId }: { userId: string }) {
           </div>
         )}
       </div>
-      {/* Outside the bar, so the dialog's presses aren't the bar's. */}
+      {/* Outside the bar, so the dialogs' presses aren't the bar's. */}
       {taskify.dialog}
+      {popup && (
+        // A link followed from the popup leaves it, one to the page under it too.
+        <div style={{ display: "contents" }} onClick={(event) => {
+          if (event.defaultPrevented && (event.target as Element).closest("a[href]")) setPopup(null);
+        }}>
+          <Suspense fallback={null}>
+            <Popup key={`${popup.kind}:${popup.eventId}`} eventId={popup.eventId} title={popup.title} onClose={closePopup} />
+          </Suspense>
+        </div>
+      )}
     </>
   );
 }

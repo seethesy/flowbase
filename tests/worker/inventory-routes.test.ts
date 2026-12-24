@@ -34,6 +34,7 @@ it.each([
   ["POST", "/api/inventory/items"],
   ["GET", `/api/inventory/items/${id}`],
   ["POST", `/api/inventory/items/${id}/transfers`],
+  ["POST", "/api/inventory/items/location"],
   ["GET", `/api/inventory/items/${id}/movements`],
   ["POST", `/api/inventory/items/${id}/movements`],
   ["POST", `/api/inventory/movements/${id}/corrections`],
@@ -105,6 +106,11 @@ it("validates items and transfers before touching the database", async () => {
       "Enter a quantity above zero.",
     ],
     [
+      "/api/inventory/items/location",
+      { itemIds: [], sectionId: id },
+      "Pick at least one item.",
+    ],
+    [
       `/api/inventory/items/${id}/movements`,
       { type: "receive", sectionId: id, quantity: 0 },
       "Enter a quantity other than zero.",
@@ -152,6 +158,7 @@ it("refuses inventory writes to staff and section changes to non-admins", async 
   for (const path of [
     `/api/inventory/items/${id}/counts`,
     `/api/inventory/items/${id}/transfers`,
+    "/api/inventory/items/location",
     `/api/inventory/items/${id}/movements`,
     `/api/inventory/movements/${id}/corrections`,
     "/api/inventory/counts",

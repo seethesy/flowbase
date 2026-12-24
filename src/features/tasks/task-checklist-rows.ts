@@ -7,12 +7,15 @@ import { businessToday, formatBusinessDate, formatBusinessTime, formatBusinessWe
 type Due = Pick<TaskSummary, "dueAt" | "dueHasTime">;
 
 // Open tasks by due date, soonest first and those with no date last; tasks due
-// together keep the order they came in. Done tasks apart, the last finished first.
-export function checklistRows<T extends Pick<TaskSummary, "status" | "dueAt" | "completedAt">>(tasks: readonly T[]): { open: T[]; done: T[] } {
+// together keep the order they came in. Done tasks apart, the last finished
+// first. All of them in one list go by due date, so ticking one doesn't move it.
+export function checklistRows<T extends Pick<TaskSummary, "status" | "dueAt" | "completedAt">>(tasks: readonly T[]): { open: T[]; done: T[]; all: T[] } {
   const at = (value: string | null) => (value ? Date.parse(value) : Infinity);
   const latest = (a: number, b: number) => (a === b ? 0 : b > a ? 1 : -1);
+  const all = [...tasks].sort((a, b) => -latest(at(a.dueAt), at(b.dueAt)));
   return {
-    open: tasks.filter((task) => task.status !== "done").sort((a, b) => -latest(at(a.dueAt), at(b.dueAt))),
+    all,
+    open: all.filter((task) => task.status !== "done"),
     done: tasks.filter((task) => task.status === "done").sort((a, b) => latest(at(a.completedAt), at(b.completedAt))),
   };
 }

@@ -11,7 +11,7 @@ if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres
 const client = postgres(url, { max: 1, onnotice: () => undefined });
 afterAll(async () => { await client.end(); });
 
-const statements = readFileSync(new URL("../../../drizzle/0249_flow_1082_notification_types.sql", import.meta.url), "utf8")
+const statements = readFileSync(new URL("../../../drizzle/0252_flow_1082_notification_types.sql", import.meta.url), "utf8")
   .split("--> statement-breakpoint")
   .map((one) => one.trim())
   // The table changes are Drizzle's own; only the row changes run here.

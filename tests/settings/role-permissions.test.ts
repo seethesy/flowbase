@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { adminRoles, builtinRoles, followsAdmin, isAdminRole, roles, type Actor, type Role } from "../../shared/access";
 import {
   actions,
+  analyticsScope,
   builtInCan,
   can,
   clientScope,
@@ -83,6 +84,17 @@ describe("a changed matrix", () => {
     expect(can(actor("sales_manager"), "tasks.read")).toBe(true);
     setPolicyMatrix(edited("technical", "completed_tasks", "read"));
     expect(can(actor("technical"), "tasks.completed.read")).toBe(true);
+  });
+
+  it("Analytics starts as everything for Admin and Sales Manager and a salesperson's own leads, and an Admin can change it", () => {
+    expect(levelsFor(areas.find((area) => area.key === "analytics")!)).toEqual(["none", "read", "own"]);
+    expect(roles.filter((role) => defaultMatrix[role].analytics !== "none")).toEqual(["admin", "sales_manager", "salesperson"]);
+    expect(roles.filter((role) => analyticsScope(actor(role)) === "all")).toEqual(["admin", "sales_manager"]);
+    expect(analyticsScope(actor("salesperson"))).toBe("own");
+    setPolicyMatrix(edited("salesperson", "analytics", "read"));
+    expect(analyticsScope(actor("salesperson"))).toBe("all");
+    setPolicyMatrix(edited("sales_manager", "analytics", "none"));
+    expect(can(actor("sales_manager"), "analytics.read")).toBe(false);
   });
 
   it("Staff Inventory from Read to None removes inventory for Staff only", () => {

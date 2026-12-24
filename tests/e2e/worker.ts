@@ -4,6 +4,7 @@ import { createActorResolver } from "../../worker/auth";
 import { withDb } from "../../worker/db/client";
 import { checkDatabase } from "../../worker/health";
 import { testIssuer, testSigningKey } from "./test-auth";
+import { localSignIn, LOCAL_SIGN_IN_PATH } from "./local-sign-in";
 import { rentalImporter } from "../fixtures/rental-importer";
 import { recipesImporter } from "../../worker/records/kitchen/import-recipes";
 import type { Bindings, FileStore } from "../../worker/bindings";
@@ -60,7 +61,10 @@ const app = createApp({
   // isolate copy of the matrix or the settings.
   isolateCaches: false,
 });
+
+// A developer's own browser signs in on this Worker's page; everything else is the app.
 export default {
   fetch: (request: Request, env: Bindings, ctx: Parameters<typeof app.fetch>[2]) =>
-    app.fetch(request, /^\/api\/staff\/.*picture/.test(new URL(request.url).pathname) ? { ...env, FILES: files } : env, ctx),
+    new URL(request.url).pathname === LOCAL_SIGN_IN_PATH ? localSignIn(request)
+      : app.fetch(request, /^\/api\/staff\/.*picture/.test(new URL(request.url).pathname) ? { ...env, FILES: files } : env, ctx),
 };

@@ -284,4 +284,13 @@ it("takes Connections and App analytics off every list and out of the arrangemen
     { id: "team-tools", custom: true, name: "Team tools", tabs: [{ id: "tasks", from: "dashboard" }] },
   ] });
   expect(read!["settings.analytics"]).toEqual(analytics);
+});
+
+// A saved arrangement would otherwise show a heading it doesn't name last.
+it("puts Analytics before Company settings in a saved arrangement", async () => {
+  const groups = [{ id: "sales", tabs: [{ id: "leads" }] }, { id: "company-settings", tabs: [] }, { id: "ours", custom: true, name: "Ours", tabs: [] }];
+  const { read } = await upgradeFrom("_flow_1102_analytics",
+    (client) => client.unsafe(`insert into ui_layout (page_key, layout) values ('app.navigation', ${json({ version: 1, groups })})`),
+    (client) => client<{ layout: { groups: unknown[] } }[]>`select layout from ui_layout where page_key = 'app.navigation'`);
+  expect(read![0].layout.groups).toEqual([groups[0], { id: "analytics", tabs: [] }, groups[1], groups[2]]);
 }, 30_000);

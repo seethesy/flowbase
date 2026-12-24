@@ -17,8 +17,8 @@ const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
 const allHeadings = ["Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
-// Company settings comes last, for those with a tab under it.
-const withCompanySettings = [...allHeadings, "Company settings"];
+// Analytics, then Company settings, for those with a tab under them.
+const withCompanySettings = [...allHeadings, "Analytics", "Company settings"];
 async function headings(page: Page, isMobile: boolean) {
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   return page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();

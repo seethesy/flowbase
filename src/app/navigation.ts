@@ -1,11 +1,12 @@
 import { roleKeyOf, type Actor } from "../../shared/access";
-import { can, type Action } from "../../shared/policy";
+import { analyticsScope, can, type Action } from "../../shared/policy";
 import { useSyncExternalStore } from "react";
 import { adminAlwaysSees, navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, untabbedPages, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
 import { canSeePayments, editsSchedule, keepsCompanyTemplates } from "../../shared/visibility";
 import { companySettingsLink, developerLink } from "../../shared/settings-tabs";
+import { analyticsLink, reportFilterKeys } from "../../shared/analytics-tabs";
 
 // The app's navigation map. The sidebar headings, the tabs at the top
 // of each heading's pages and the header breadcrumb all read it, so a
@@ -39,6 +40,11 @@ export type NavTab = {
   // A page of the heading with no tab until an Admin adds it in Company settings ›
   // Navigation. It keeps its address, breadcrumb and "Who sees this" key.
   untabbed?: true;
+  // Query keys this page shares with the other tabs that name them (Analytics'
+  // period and event types): the tab links between them keep the address's.
+  carries?: readonly string[];
+  // Its tab row shows even when this is the only tab the person may open.
+  alone?: true;
 };
 export type NavGroup = {
   copyId: string;
@@ -81,6 +87,10 @@ const withOverview = (groupId: string, to: string, tabs: NavTab[], opens?: Actio
 // (setMarketingAnalyticsFilled below).
 export const MARKETING_ANALYTICS_PATH = "/marketing/analytics";
 let marketingAnalyticsFilled = false;
+
+// The Analytics tabs about the whole business; Sales also opens for a
+// salesperson, on their own leads.
+const allAnalytics = (actor: Actor) => can(actor, "analytics.read") && analyticsScope(actor) === "all";
 
 export const navigationGroups: NavGroup[] = [
   {
@@ -233,6 +243,19 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "beos", name: "BEOs", to: "/documents/beos",
         visible: (actor) => can(actor, "beos.read") && !navHides(navHidden(), roleKeyOf(actor), "documents", "documents") },
     ]),
+  },
+  // The business reports, a page per part of the business. Sales › Analytics
+  // (the Sales tracker's reports) and App analytics are other pages.
+  {
+    copyId: "analytics",
+    name: "Analytics",
+    tabs: [
+      { copyId: "overview", name: "Overview", to: analyticsLink("overview"), visible: allAnalytics, carries: reportFilterKeys },
+      { copyId: "sales", name: "Sales", to: analyticsLink("sales"), visible: "analytics.read", carries: reportFilterKeys, alone: true },
+      { copyId: "profitability", name: "Profitability", to: analyticsLink("profitability"), visible: allAnalytics, carries: reportFilterKeys },
+      { copyId: "clients-venues", name: "Clients & Venues", to: analyticsLink("clients-venues"), visible: allAnalytics, carries: reportFilterKeys },
+      { copyId: "operations", name: "Operations", to: analyticsLink("operations"), visible: allAnalytics, carries: reportFilterKeys },
+    ],
   },
   // How the business works; each person's own settings are the gear
   // (secondaryPages). Always in sight of Admin, with its Navigation tab
@@ -499,6 +522,19 @@ const opens = (group: NavGroup, tab: NavTab, actor: Actor | null) =>
 export const visibleTabs = (group: NavGroup, actor: Actor | null) => group.tabs.filter((tab) => opens(group, tab, actor));
 // A heading's tabs and its pages without one that the user may open.
 export const visiblePlaces = (group: NavGroup, actor: Actor | null) => groupPlaces(group).filter((tab) => opens(group, tab, actor));
+// Where a tab links to from another: its page, with the shared filters the
+// address has now when both tabs carry them.
+export function tabLink(tab: NavTab, from: NavTab, search: string): string {
+  const keys = tab.carries?.filter((key) => from.carries?.includes(key)) ?? [];
+  const kept = new URLSearchParams([...new URLSearchParams(search)].filter(([key]) => keys.includes(key))).toString();
+  return kept ? `${tab.to}?${kept}` : tab.to;
+}
+// The same for any link to a tab (its heading's, a breadcrumb's) from the page
+// the person is on.
+export function linkFrom(match: NavMatch | null, search: string, to: string): string {
+  const tab = match?.tab.carries && arrangedGroups(true).flatMap((group) => group.tabs).find((each) => each.to === to);
+  return tab ? tabLink(tab, match.tab, search) : to;
+}
 // Headings with no tab the user may open are hidden. Its
 // Overview alone doesn't count: a heading whose other tabs are all
 // hidden from the role, or moved under another heading, is hidden too.

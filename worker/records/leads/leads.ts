@@ -13,7 +13,7 @@ import {
 } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
-import { leadHasAnySalesperson, leadHasSalesperson, leadNoSalesperson, leadSalespeopleOf, requireSalespeople, salespersonUsers, writeLeadSalespeople, type SalespersonRef } from "../sales/salespeople";
+import { leadHasAnySalesperson, leadHasSalesperson, leadNoSalesperson, leadSalespeopleOf, leadSalespersonIdsOf, requireSalespeople, salespersonUsers, writeLeadSalespeople, type SalespersonRef } from "../sales/salespeople";
 import {
   isOpenLeadStatus,
   leadChannelSchema,
@@ -29,6 +29,7 @@ import {
   leadsHeadingStatuses,
   salesHeadingStatuses,
   type Lead,
+  type LeadAssignChange,
   type LeadIntake,
   type LeadManualInput,
   type leadStatusChangeSchema,
@@ -73,11 +74,14 @@ import { leadTitle, selectLeads, type LeadRow } from "./lead-columns";
 // answers 404.
 export type { LeadRow };
 
+// In a query on `leads`: the leads this person is a salesperson of.
+export const ownLeads = (userId: string) => or(eq(leads.assignedSalespersonId, userId), leadHasSalesperson(userId));
+
 export function visibleLeads(actor: Actor): SQL | undefined {
   const scope = leadScope(actor);
   if (scope === "all") return undefined;
   // Any of the lead's salespeople sees it.
-  if (scope === "own") return or(eq(leads.assignedSalespersonId, actor.userId), leadHasSalesperson(actor.userId));
+  if (scope === "own") return ownLeads(actor.userId);
   return sql`false`;
 }
 
@@ -715,15 +719,16 @@ const requireOpen = (row: { status: LeadRow["status"] }) => {
     );
 };
 
-// Sets the leads' salespeople (the whole list, in order; the first
-// is the lead salesperson), all or nothing. Admin only. Each lead
-// whose list changes writes an audit row, and each person newly on it gets
-// lead.assigned, which is how they are notified.
+// Changes the leads' salespeople, all or nothing: the whole list for each (in
+// order; the first is the lead salesperson), or one person added at the end of
+// each lead's own list or taken off it, which keeps the others. Admin only.
+// Each lead whose list changes writes an audit row, and each person newly on it
+// gets lead.assigned, which is how they are notified.
 export async function bulkAssignLeads(
   db: Db,
   actor: Actor,
   leadIds: string[],
-  salespeopleIds: readonly string[],
+  change: LeadAssignChange,
 ): Promise<Lead[]> {
   requireAssign(actor);
   const ids = [...new Set(leadIds)];
@@ -738,9 +743,17 @@ export async function bulkAssignLeads(
       .for("update");
     if (rows.length !== ids.length) throw notFound("Lead");
     rows.forEach(requireOpen);
+    // Only the people this change puts on: someone already on a lead who may no
+    // longer be a salesperson stays until they are taken off.
+    await requireSalespeople(tx, "set" in change ? change.set : "add" in change ? [change.add] : []);
+    const nextOf = async (leadId: string) => {
+      if ("set" in change) return change.set;
+      const current = await leadSalespersonIdsOf(tx, leadId);
+      return "add" in change ? [...current, change.add] : current.filter((person) => person !== change.remove);
+    };
     for (const row of rows) {
       const before = await leadSnapshot(tx, row.id);
-      const { previous, next } = await writeLeadSalespeople(tx, actor, row.id, salespeopleIds, { validate: true });
+      const { previous, next } = await writeLeadSalespeople(tx, actor, row.id, await nextOf(row.id));
       if (previous.join(",") === next.join(",")) continue;
       await auditLead(tx, actor, row.id, before);
       for (const person of next.filter((id) => !previous.includes(id)))
@@ -779,7 +792,7 @@ export async function assignLead(
   salespeopleIds: readonly string[],
 ): Promise<Lead> {
   const row = await findVisibleLead(db, actor, id);
-  await bulkAssignLeads(db, actor, [row.id], salespeopleIds);
+  await bulkAssignLeads(db, actor, [row.id], { set: salespeopleIds });
   return getLead(db, actor, row.id);
 }
 

@@ -56,6 +56,7 @@ const expected: Record<Action, string> = {
   "tasks.triage": "11101000",
   "tasks.templates": "11101000",
   "tasks.completed.read": "10100000",
+  "analytics.read": "10110000",
   "home.kitchen": "10001100",
   "reports.operations.read": "11100000",
   "notifications.read": "11111111",
@@ -208,7 +209,7 @@ function unguarded(app: ReturnType<typeof createApp>) {
       // the signed state (tests/db/events/google-calendar.test.ts). An old
       // calendar feed address only answers 410 (tests/worker/calendar-gone.test.ts).
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/*"].includes(route.path) ||
-      /^\/api\/(dev|ingest|webhooks)\//.test(route.path)
+      /^\/api\/(ingest|webhooks)\//.test(route.path)
     )
       continue;
     const key = `${route.method} ${route.path}`;

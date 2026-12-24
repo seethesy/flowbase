@@ -64,7 +64,7 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   app.post("/api/things/1/archive", () => {
     throw new Error("Transaction rolled back");
   });
-  app.post("/api/dev/things", (c) => c.json({ ok: true }));
+  app.post("/api/auth/things", (c) => c.json({ ok: true }));
   // area-declaring writes, no-op writes and writes that ping nothing.
   app.put("/api/leads/:id", (c) => c.json({ ok: true }));
   app.post("/api/events/:id", (c) => {
@@ -101,7 +101,7 @@ it("pings after a committed write only", async () => {
   expect(
     (await app.request("/api/things/1/archive", { method: "POST" })).status,
   ).toBe(500);
-  expect((await app.request("/api/dev/things", { method: "POST" })).status).toBe(
+  expect((await app.request("/api/auth/things", { method: "POST" })).status).toBe(
     200,
   );
   expect(publish).not.toHaveBeenCalled();
@@ -223,11 +223,11 @@ it("covers role, status and permission changes with the areas sessions re-check"
 // Every router mounted in worker/app.ts: a write either names the areas it
 // changes or pings nobody. A mount with no rule is one of these.
 const MOUNTS_WITHOUT_AREAS: Record<string, "reads only" | "pings nobody"> = {
+  "/api/analytics": "reads only",
   "/api/health": "reads only",
   "/api/search": "reads only",
   "/api/operational-reports": "reads only",
   "/api/auth": "pings nobody",
-  "/api/dev": "pings nobody",
   "/api/home": "pings nobody",
   "/api/messages": "pings nobody",
   "/api/notifications": "pings nobody",

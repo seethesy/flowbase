@@ -123,6 +123,12 @@ const parts = (page: string, kind: PartKind, blocks: string[]) =>
 // they do (Settings, lists, libraries and reports; record
 // pages; event planning, BEO, closeout and payments).
 export const partBlocks: Record<string, PartKind> = {
+  // Analytics: each tab's reports.
+  ...parts("analytics.overview", "report", ["reports"]),
+  ...parts("analytics.sales", "report", ["reports"]),
+  ...parts("analytics.profitability", "report", ["reports"]),
+  ...parts("analytics.clients-venues", "report", ["reports"]),
+  ...parts("analytics.operations", "report", ["reports"]),
   ...parts("approvals.queue", "no-source", ["queue"]),
   // The Messages page's chat list and open conversation, with their own search and composer.
   ...parts("messages.page", "mixed", ["conversations"]),

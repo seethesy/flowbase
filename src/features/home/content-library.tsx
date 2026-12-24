@@ -9,7 +9,7 @@ import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { TrailBackLink } from "../../app/navigation-trail";
-import { Button, EmptyState, ErrorText, FilterBar, LoadingSkeleton, PageHeader, UploadDropZone } from "../../components/shared";
+import { Button, EmptyState, ErrorText, FilterBar, LoadingSkeleton, PageHeader, SelectionAction, SelectionBar, UploadDropZone } from "../../components/shared";
 import { confirmDialog, Dialog } from "../../components/shared/dialog";
 import { MoreMenu } from "../../components/shared/record-header";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -38,8 +38,9 @@ import "./content-library.css";
 
 // Marketing › Content: the content library. One card holds the status filters,
 // their count and a tile per album (General first, then event albums newest
-// first, then folders), every album under every filter; inside an album a grid of photos and videos with a status badge, multi-select with a
-// bar (status, move, download), a lightbox that plays videos and downloads the
+// first, then folders), every album under every filter; inside an album a grid
+// of photos and videos with a status badge, multi-select with the selection bar
+// (status, move, download), a lightbox that plays videos and downloads the
 // original, and upload by drag and drop or button. Everyone signed in opens it;
 // contentUploadAction uploads and keeps the albums of no event (New album,
 // Rename, Delete an empty one), marketing.write sets statuses, moves and deletes.
@@ -141,6 +142,7 @@ export function ContentLibraryPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lastPicked = useRef<string | null>(null);
+  const gridRef = useRef<HTMLUListElement>(null);
 
   const shown = useMemo(() => filterByStatus(items.data ?? [], status), [items.data, status]);
   const picked = selected.filter((id) => shown.some((item) => item.id === id));
@@ -313,31 +315,25 @@ export function ContentLibraryPage() {
           onFiles={(files) => files.length > 0 && setUpload({ picked: [{ files }] })}
           onFolder={({ name, files }) => setUpload({ picked: [{ files, folder: name }] })} />
       )}
-      {picked.length > 0 && (
-        <div className="bulk-bar content-bulk" role="region" aria-label="Selected items">
-          <strong><Plural id="content.selected" count={picked.length} one="{count} selected" other="{count} selected" /></strong>
-          {canManage && (
-            <>
-              <Button disabled={busy} onClick={() => void mark(picked, "ready_to_post")}><CheckCircle2 size={14} /><T id="content.bulk.ready">Mark ready to post</T></Button>
-              <Button variant="outline" disabled={busy} onClick={() => void mark(picked, "posted")}><Send size={14} /><T id="content.bulk.posted">Mark posted</T></Button>
-              <Button variant="outline" disabled={busy} onClick={() => void mark(picked, "new")}><Undo2 size={14} /><T id="content.bulk.new">Back to new</T></Button>
-              <Button variant="outline" disabled={busy} onClick={() => setMoving(true)}><FolderInput size={14} /><T id="content.bulk.move">Move to album</T></Button>
-            </>
-          )}
-          <Button variant="outline" disabled={busy} onClick={() => void download(shown.filter((item) => picked.includes(item.id)))}>
-            <Download size={14} /><T id="content.bulk.download">Download</T>
-          </Button>
-          {canManage && (
-            <Button variant="destructive" disabled={busy} onClick={() => void remove(picked)}><Trash2 size={14} /><T id="content.bulk.delete">Delete</T></Button>
-          )}
-          <Button variant="ghost" aria-label="Clear selection" onClick={() => setSelected([])}><X size={14} /></Button>
-        </div>
-      )}
+      <SelectionBar count={picked.length} label="Selected items" busy={busy} error={error} home={gridRef}
+        onClear={() => setSelected([])} onDelete={canManage ? () => void remove(picked) : undefined}>
+        {canManage && (
+          <>
+            <SelectionAction icon={CheckCircle2} disabled={busy} onClick={() => void mark(picked, "ready_to_post")}><T id="content.bulk.ready">Mark Ready to Post</T></SelectionAction>
+            <SelectionAction icon={Send} disabled={busy} onClick={() => void mark(picked, "posted")}><T id="content.bulk.posted">Mark Posted</T></SelectionAction>
+            <SelectionAction icon={Undo2} disabled={busy} onClick={() => void mark(picked, "new")}><T id="content.bulk.new">Back to New</T></SelectionAction>
+            <SelectionAction icon={FolderInput} disabled={busy} onClick={() => setMoving(true)}><T id="content.bulk.move">Move to Album</T></SelectionAction>
+          </>
+        )}
+        <SelectionAction icon={Download} disabled={busy} onClick={() => void download(shown.filter((item) => picked.includes(item.id)))}>
+          <T id="content.bulk.download">Download</T>
+        </SelectionAction>
+      </SelectionBar>
       {items.loading && !items.data ? <LoadingSkeleton /> : shown.length === 0 ? (
         <EmptyState icon={Image} title={status ? <NothingYet status={status} /> : <T id="content.empty.title">No photos or videos yet.</T>}
           action={!status && canUpload ? { label: <T id="content.empty.upload">Upload</T>, onClick: () => setUpload({ picked: [] }) } : undefined} />
       ) : (
-        <ul className="content-grid" aria-label="Photos and videos">
+        <ul ref={gridRef} tabIndex={-1} className="content-grid" aria-label="Photos and videos">
           {shown.map((item) => (
             <li key={item.id} className={clsx("content-tile", selected.includes(item.id) && "is-selected")} data-kind={item.kind}>
               <button type="button" className="content-tile__open" aria-label={`Open ${item.title}`} onClick={() => setOpenId(item.id)}>
@@ -382,7 +378,8 @@ export function ContentLibraryPage() {
           </LayoutItem>
         )}
       </PageHeader>
-      <ErrorText message={error} />
+      {/* While items are picked the bar shows it, wherever the page is scrolled. */}
+      <ErrorText message={picked.length ? "" : error} />
       <ErrorText message={albums.error} />
       <ErrorText message={items.error} />
       <PageGrid pageKey="marketing.photos">

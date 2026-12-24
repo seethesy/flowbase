@@ -64,8 +64,8 @@ function nextTabStop(from: HTMLElement, back: boolean, inside: HTMLElement | nul
 }
 
 // The Salespeople picker (list), used in the event page's
-// Edit, New event, New lead, the Operations page's lead section and the lead
-// tables' Assign. The box holds the chosen people as bubbles, the first marked
+// Edit, New event, New lead and the Operations page's lead section (the lead
+// tables' selection has its own panel, lead-selection.tsx). The box holds the chosen people as bubbles, the first marked
 // Lead, each with a remove ×; a bubble can be dragged in front of another, or
 // made lead with its star. Typing in the box searches the eligible people
 // (active Admin, Sales Manager, Salesperson and Marketing accounts, custom

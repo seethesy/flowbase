@@ -36,7 +36,7 @@ const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 it("shows the headings, Settings and Help, and no demo note or bottom collapse button", () => {
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
+    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company settings",
   ]);
   const secondary = screen.getByRole("navigation", { name: "Settings and help" });
   expect(within(secondary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & resources"]);

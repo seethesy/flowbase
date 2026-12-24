@@ -57,8 +57,8 @@ test("Purchasing deletes a Draft list and skips an Ordered one with a reason", a
   await expect(draftRow).toBeVisible();
   await draftRow.getByRole("cell").nth(1).click({ modifiers: ["ControlOrMeta"] });
   await orderedRow.getByRole("cell").nth(1).click({ modifiers: ["ControlOrMeta"] });
-  const bar = page.getByRole("region", { name: "Selected rows" });
-  await expect(bar).toContainText("2 selected");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("2 Selected");
   await bar.getByRole("button", { name: "Delete" }).click();
   const toast = page.getByRole("status").filter({ hasText: "deleted." });
   await expect(toast).toContainText("1 deleted.");

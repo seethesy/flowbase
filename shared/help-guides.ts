@@ -99,6 +99,7 @@ const pagePermissions: [string, Action][] = [
   ["/staff", "staff.read"],
   ["/tasks", "tasks.read"],
   ["/sops", "sops.read"],
+  ["/analytics", "analytics.read"],
   ["/company-settings", "settings.manage"],
   // Developer's tabs, under their Company settings addresses too.
   ["/developer", "developer.read"],

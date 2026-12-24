@@ -190,9 +190,8 @@ it("allows only the supported lifecycle transitions", () => {
   ] as const)
     expect(nextUserStatus(status, action)).toBeNull();
 });
-it("protects dev, unknown and ordinary API routes without a token", async () => {
+it("protects unknown and ordinary API routes without a token", async () => {
   for (const path of [
-    "/api/dev/db-check",
     "/api/admin/users",
     "/api/auth/me",
     "/api/unknown",
