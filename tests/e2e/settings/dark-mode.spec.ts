@@ -179,9 +179,13 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
     await expect(sheet).toBeVisible();
     // In Dark the paper opts back into light form controls and scrollbars.
     if (dark) await expect(page.locator(".document-preview-pages")).toHaveCSS("color-scheme", "light");
-    // The preview's sticky bar (app chrome, themed) can cover the sheet's top
-    // once the sheet scrolls into view: masked, so only the paper is compared.
-    return sheet.screenshot({ animations: "disabled", mask: [page.locator(".structured-preview-bar")], maskColor: "#ff00ff" });
+    // App chrome follows the theme and can lie over the sheet: the preview's
+    // sticky bar across its top once the sheet scrolls into view, and the
+    // action bar floating at the bottom of the page. Both are masked, so only
+    // the paper is compared.
+    const chrome = [page.locator(".structured-preview-bar"), page.locator(".action-bar-host")];
+    await expect(chrome[1]).toBeVisible();
+    return sheet.screenshot({ animations: "disabled", mask: chrome, maskColor: "#ff00ff" });
   };
   const light = await preview(false);
   await choose(page, "Dark");
