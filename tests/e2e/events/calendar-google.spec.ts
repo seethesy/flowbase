@@ -12,17 +12,17 @@ test("the calendar has no Connect button, and a refused token shows the reconnec
   await page.route("**/api/google-calendar", (route) => route.fulfill({ json: notConnected }));
   await page.goto("/#/events/overview");
   await expect(page.getByRole("button", { name: "Today" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Connect", exact: true })).toHaveCount(0);
   await expect(page.getByText("Google Calendar needs reconnecting.")).toHaveCount(0);
 
   await page.unroute("**/api/google-calendar");
   await page.route("**/api/google-calendar", (route) => route.fulfill({ json: { ...notConnected, connected: true, needsReconnect: true } }));
   await page.reload();
   await expect(page.getByText("Google Calendar needs reconnecting.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Reconnect Google Calendar" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reconnect", exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "Reconnect in Settings" }).click();
   await expect(page).toHaveURL(/#\/settings$/);
-  await expect(page.getByRole("button", { name: "Reconnect Google Calendar" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reconnect", exact: true })).toBeVisible();
 });
 
 test("the reconnect notice fits at 1280×800 with the editor open", async ({ page }) => {

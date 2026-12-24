@@ -5,7 +5,7 @@ import { startEditing, saveAndExit, tool } from "../live-edit";
 
 for (const entry of [
   { path: "/#/documents", key: "documents.library", block: "documents-table", name: "Documents" },
-  { path: "/#/profile", key: "notifications.settings", block: "preferences", name: "Notification preferences" },
+  { path: "/#/settings?tab=profile", key: "notifications.settings", block: "preferences", name: "Notification preferences" },
   // The SOP and task pages open in columns under a full-width At a
   // glance row (the other cards are stacked in the columns), so At a glance is
   // the block that sits alone in its row. The task page has no checklist now.

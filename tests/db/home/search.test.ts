@@ -319,7 +319,7 @@ it("uses the field-group policy for search matching across every role and employ
       const who = signedInAs(people.sam, role, employmentType);
       // signedInAs makes any part-time user Part-time Staff.
       const actual = employmentType === "part_time" ? "part_time_staff" : role;
-      const privileged = ["admin", "technical", "sales_manager"].includes(actual);
+      const privileged = ["admin", "software_engineer", "technical", "sales_manager"].includes(actual);
       const seesRecords = privileged || actual === "salesperson";
       const seesClientContact = seesRecords;
       for (const query of ["privateclient@secret.example", "2025550187"])

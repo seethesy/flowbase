@@ -2,12 +2,23 @@ import { jwtVerify } from "jose";
 import { createApp } from "../../worker/app";
 import { createActorResolver } from "../../worker/auth";
 import { withDb } from "../../worker/db/client";
-import type { Bindings } from "../../worker/bindings";
 import { checkDatabase } from "../../worker/health";
 import { testIssuer, testSigningKey } from "./test-auth";
 import { localSignIn, LOCAL_SIGN_IN_PATH } from "./local-sign-in";
 import { rentalImporter } from "../fixtures/rental-importer";
 import { recipesImporter } from "../../worker/records/kitchen/import-recipes";
+import type { Bindings, FileStore } from "../../worker/bindings";
+
+// Profile pictures pass through the Worker, so their routes get a file store,
+// kept in memory. Every other route has none: specs mock the browser's own
+// uploads (mock-api.ts).
+const pictures = new Map<string, ArrayBuffer>();
+const files: FileStore = {
+  head: async (key) => { const file = pictures.get(key); return file ? { size: file.byteLength } : null; },
+  get: async (key) => { const file = pictures.get(key); return file ? { arrayBuffer: async () => file } : null; },
+  put: async (key, value) => { pictures.set(key, value); },
+  delete: async (keys) => { for (const key of [keys].flat()) pictures.delete(key); },
+};
 
 // Only this local, un-deployed entry point trusts the public fixture key. Keep the
 // normal allowlist lookup and every route/policy/serializer/database operation.
@@ -54,5 +65,6 @@ const app = createApp({
 // A developer's own browser signs in on this Worker's page; everything else is the app.
 export default {
   fetch: (request: Request, env: Bindings, ctx: Parameters<typeof app.fetch>[2]) =>
-    new URL(request.url).pathname === LOCAL_SIGN_IN_PATH ? localSignIn(request) : app.fetch(request, env, ctx),
+    new URL(request.url).pathname === LOCAL_SIGN_IN_PATH ? localSignIn(request)
+      : app.fetch(request, /^\/api\/staff\/.*picture/.test(new URL(request.url).pathname) ? { ...env, FILES: files } : env, ctx),
 };

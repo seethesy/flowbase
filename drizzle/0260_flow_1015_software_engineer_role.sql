@@ -1,0 +1,4 @@
+ALTER TABLE "roles" DROP CONSTRAINT "roles_based_on_check";--> statement-breakpoint
+ALTER TABLE "calendar_views" DROP CONSTRAINT "calendar_views_role_check";--> statement-breakpoint
+ALTER TABLE "roles" ADD CONSTRAINT "roles_based_on_check" CHECK ("roles"."based_on" in ('admin', 'technical', 'sales_manager', 'salesperson', 'kitchen_lead', 'kitchen_staff', 'staff', 'part_time_staff', 'marketing', 'software_engineer'));--> statement-breakpoint
+ALTER TABLE "calendar_views" ADD CONSTRAINT "calendar_views_role_check" CHECK ("calendar_views"."role" in ('admin', 'technical', 'sales_manager', 'salesperson', 'kitchen_lead', 'kitchen_staff', 'staff', 'part_time_staff', 'marketing', 'software_engineer'));

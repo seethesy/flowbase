@@ -27,6 +27,9 @@ async function blockAndCard(_page: Page, block: ReturnType<Page["locator"]>, car
 const tableLook = { headerFill: "rgb(242, 247, 243)", headerPx: "11px", cellPx: "12px", divider: "1px solid rgb(238, 242, 236)" };
 
 test.describe("every routed page (sweep)", () => {
+  // Developer's tabs too.
+  test.use({ signInAs: "software_engineer" });
+
   test("organizers fill their cells, every organizer folds, every table has one look, every element kind one look and no card's content is wider than the card", async ({ page }) => {
     test.setTimeout(15 * 60_000);
     // One page that never settles fails its own step within a minute, naming
@@ -48,8 +51,9 @@ test.describe("every routed page (sweep)", () => {
       }
       for (const block of await reportBlocks(page)) {
         expect.soft(block.shortBy, `${path} ${block.id}: its card stops short of the cell`).toBeLessThanOrEqual(1);
-        // At a glance is the page's facts, not a card, and never folds.
-        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance");
+        // At a glance is the page's facts, not a card, and never folds; nor does
+        // Settings' General card, whose title (what folds a card) doesn't show.
+        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance" && !(path === "/settings" && block.id === "general"));
         expect.soft(block.overflow, `${path} ${block.id}: content past the card's right edge`).toEqual([]);
       }
       for (const table of await reportTables(page)) {

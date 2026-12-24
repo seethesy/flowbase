@@ -62,6 +62,8 @@ for (const [device, mod] of [["Windows", "Control"], ["Mac", "Meta"]] as const)
       await page.keyboard.press(keys);
       await expect(page, `g then ${keys}`).toHaveURL(to);
     }
+    // The dashboard is on screen: until then the page before keeps its own New task.
+    await expect(page.getByRole("heading", { name: "Dashboard", level: 1, exact: true })).toBeVisible();
     await page.keyboard.press("n");
     await expect(newTask(page)).toBeVisible();
     await page.keyboard.press("Escape");

@@ -3,8 +3,8 @@ import { id, localDate, text, timestamp } from "./schema-primitives";
 
 // Marketing › Orders: a tracker for UPS orders (prints,
 // signs, merch) typed by hand. No UPS API; the tracking number links to UPS
-// tracking. Who picks an order up is told when named, and again when it is
-// ready (shared/notifications.ts pickup_assigned, pickup_ready).
+// tracking. Who picks an order up is told when it is ready
+// (shared/notifications.ts pickup_ready).
 
 export const marketingOrderStatuses = ["not_placed", "placed", "ready", "picked_up", "canceled"] as const;
 export const marketingOrderStatusSchema = z.enum(marketingOrderStatuses);

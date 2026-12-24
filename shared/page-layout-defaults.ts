@@ -1,5 +1,5 @@
 import type { LayoutDoc } from "./layout";
-import { blockShown, codeColumnsGrid, codeRow, getLine, MAX_GRID_ROWS, newRow, place, type CodeColumns } from "./page-grid";
+import { blockShown, codeColumnsGrid, codeRow, getLine, MAX_GRID_ROWS, newRow, place, type CodeBlock, type CodeColumns } from "./page-grid";
 
 // The code default of a page a saved layout can go back to: its built-in
 // blocks with their code heights, and the columns they stand in. The page
@@ -53,9 +53,26 @@ export const operationsPage = {
   level: true,
 } satisfies PageDefault;
 
+// A person's profile (/staff/<id> and Settings › Profile): what identifies and
+// describes them in the wide column, what is written about them in the rail.
+export const staffPage = {
+  columns: {
+    columns: [["staff-facts", "staff-positions", "staff-availability", "completed-tasks"], ["staff-notes", "staff-proposal"]],
+    weights: [2, 1],
+  },
+  heights: { "staff-facts": 6, "staff-positions": 6, "staff-availability": 10, "completed-tasks": 8, "staff-notes": 10, "staff-proposal": 6 },
+} satisfies PageDefault;
+
 export const pageDefaults: Record<string, PageDefault> = {
-  "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage,
+  "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage, "staff.detail": staffPage,
 };
+
+// Settings opens with its General card, whose title starts hidden.
+export const generalCard = { id: "general", h: 8, titleHidden: true } satisfies CodeBlock;
+
+// Cards that open a page: a layout saved before the page had one gets it in a
+// row of its own at the top, and keeps the rest as saved.
+export const leadingBlocks: Record<string, CodeBlock> = { "settings.notifications": generalCard };
 
 // A saved layout put back to the page's default: every built-in in its default
 // place, then each card or text an Admin added, in the order it was read, in a

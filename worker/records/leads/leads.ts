@@ -219,7 +219,9 @@ function updatedFromSource(lead: ParsedIntake, stored: LeadRow) {
 // manual entry and import all call this. It creates one
 // lead at Inquiry, with its first status history row.
 // Emits lead.collected for the collector and lead.received for everything else,
-// in the same transaction, and records the lead's possible duplicates.
+// in the same transaction, and records the lead's possible duplicates. One from
+// outside waits for New Inquiry Received, and one that comes with a salesperson
+// tells that person (lead.assigned).
 // A lead with the same source and source lead id as a stored one updates that
 // record instead (created: false) and emits lead.updated.
 export async function createLead(
@@ -257,6 +259,9 @@ export async function createLead(
       }
     }
     const receivedAt = lead.receivedAt ? new Date(lead.receivedAt) : new Date();
+    // Came in from outside just now: nobody here typed it, and it isn't one of
+    // the past lead emails imported once.
+    const arrived = (lead.channel === "webhook" || lead.channel === "collector") && !lead.pastImport;
     // A past lead email imported for an event that already happened.
     const pastLost = Boolean(lead.pastImport && lead.eventDate && lead.eventDate < businessToday());
     const [row] = await tx
@@ -284,6 +289,8 @@ export async function createLead(
         status: pastLost ? "lost" : "inquiry",
         lostReason: pastLost ? pastImportLostReason : "",
         assignedSalespersonId: options.assignedSalespersonId ?? null,
+        // New Inquiry Received tells about it (inquiry-notices.ts).
+        noticeWaitingSince: arrived ? new Date() : null,
         createdBy: options.createdBy ?? null,
         updatedBy: options.createdBy ?? null,
       })
@@ -311,6 +318,12 @@ export async function createLead(
       entityId: row.id,
       data: { channel: lead.channel, source: lead.source },
     });
+    if (arrived && options.assignedSalespersonId)
+      await emitDomainEvent(tx, {
+        name: "lead.assigned",
+        entityId: row.id,
+        data: { assignedSalespersonId: options.assignedSalespersonId, previousSalespersonId: null, salespeopleIds: [options.assignedSalespersonId] },
+      });
     const [created] = await selectLeads(tx).where(eq(leads.id, row.id));
     await recordLeadDuplicates(tx, created);
     // A lead from someone who is already a client is linked to them.

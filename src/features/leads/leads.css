@@ -37,7 +37,6 @@
 .lead-event { display: inline-flex; align-items: center; gap: var(--gap-control); min-width: 0; }
 .lead-phone-event { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-control); font-size: 12px; color: var(--muted); }
 /* The record's warnings, in line with the page title. */
-.record-title-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .record-warnings-badge { display: inline-flex; align-items: center; gap: 4px; border: 0; cursor: pointer; font-family: inherit; }
 .record-warnings-popover {
   z-index: var(--z-popover);

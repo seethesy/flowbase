@@ -42,7 +42,6 @@ const allowed: { file: string; text: string; why: string }[] = [
   { file: "shared/crm-name.ts", text: STATIC_CRM_NAME, why: "the name in the static files, shown when the name can't be read" },
   { file: "shared/settings.ts", text: "Flowbase Catering & Events", why: "the sample company name a new database starts with" },
   { file: "shared/changelog.ts", text: "/\\b(?:Flowbase|Ace CRM)\\b/i", why: "refuses the name in What's new" },
-  { file: "worker/records/events/calendar-feed.ts", text: "PRODID:-//Flowbase//Calendar feed//EN", why: "the feed's program id, which calendar apps don't show" },
   { file: "worker/ingest/sources.ts", text: "X-Flowbase-Token", why: "a request header" },
   { file: "shared/realtime.ts", text: "X-Flowbase-Client", why: "a request header" },
   { file: "src/features/documents/render/fonts.ts", text: "Flowbase Playfair Display", why: "a font's name in the browser" },

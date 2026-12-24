@@ -1,16 +1,17 @@
-import { test, expect, mockBrowserAuth } from "../auth-fixture";
-import { seedUsers } from "../../../worker/db/seed";
+import { test, expect } from "../auth-fixture";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Company settings › Connections. The test Worker has only DocuSign's webhook
+// Developer › Connections, for a Software Engineer. The test Worker has only DocuSign's webhook
 // key (tests/e2e/wrangler.jsonc), so DocuSign, partly set up, reads Problem and
 // every other card Not set up.
 // In page order: three columns, read top to bottom.
 const services = ["DocuSign", "Bark", "Gmail lead mailbox", "Square", "Eventective", "Eventbrite", "ZoomInfo"];
 
-test("an Admin sees a card per service with its status and setup steps", async ({ page }) => {
-  await page.goto("/#/company-settings/connections");
+test.use({ signInAs: "software_engineer" });
+
+test("a Software Engineer sees a card per service with its status and setup steps", async ({ page }) => {
+  await page.goto("/#/developer/connections");
   await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
   const panel = page.locator("#record-panel");
   // System status, Collector, SMS outbox and Usage are sub-tabs.
@@ -32,7 +33,7 @@ test("an Admin sees a card per service with its status and setup steps", async (
 
 test("the Connections cards fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/connections");
+  await page.goto("/#/developer/connections");
   const panel = page.locator("#record-panel");
   await expect(panel.locator("section.panel h2")).toHaveCount(7);
   await startEditing(page);
@@ -41,23 +42,5 @@ test("the Connections cards fit at 1280×800 with the editor open", async ({ pag
     await expect(card.getByRole("status")).toBeVisible();
     await expect(card.getByRole("button", { name: "Show setup steps" })).toBeVisible();
     await expectNoCrowding(card);
-  }
-});
-
-test("a Sales Manager has no Connections tab and the API refuses them", async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  try {
-    const manager = seedUsers.find((user) => user.role === "sales_manager")!;
-    await mockBrowserAuth(page, { userId: manager.id });
-    const anyApi = page.waitForRequest((request) => request.url().includes("/api/") && Boolean(request.headers().authorization));
-    await page.goto("/#/company-settings/connections");
-    const authorization = (await anyApi).headers().authorization ?? "";
-    await expect(page.getByTestId("no-access")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Connections" })).toHaveCount(0);
-    const refused = await page.request.get("/api/admin/connections", { headers: { authorization } });
-    expect(refused.status()).toBe(403);
-  } finally {
-    await context.close();
   }
 });

@@ -36,15 +36,16 @@ import { can } from "../../policy";
 // The base default proposal and BEO are seeded the first time templates are read.
 //
 // Company templates are the Admin's (settings.manage). Anyone who writes
-// proposals (proposals.write) keeps personal proposal templates: Make my copy of
-// a published company proposal template gives them its blocks and wording to
-// edit, while the style (fonts, colours, logo, watermark, margins) follows the
-// company template: each copy's draft and published versions always carry the
-// source's live style, and publishing the source gives every copy a new
-// version with the new style and its own blocks unchanged. A copy whose source
-// is archived keeps its last style. A personal template is seen by its owner
-// and the Admin only (404 for anyone else); the Admin may Make company template
-// from one. BEO and invoice templates stay company-only.
+// proposals (proposals.write) keeps personal proposal templates in Settings ›
+// My Templates: Make My Copy of a published company proposal template gives them
+// its blocks and wording to edit, New Template the base default's, while the
+// style (fonts, colours, logo, watermark, margins) follows the company template
+// (New Template's, the default proposal's): each copy's draft and published
+// versions always carry the source's live style, and publishing the source gives
+// every copy a new version with the new style and its own blocks unchanged. A
+// copy whose source is archived keeps its last style. A personal template is
+// seen by its owner and the Admin only (404 for anyone else); the Admin may Make
+// company template from one. BEO and invoice templates stay company-only.
 
 type Row = typeof documentTemplates.$inferSelect;
 const baseNames: Record<DocumentType, string> = { proposal: BASE_PROPOSAL_NAME, beo: BASE_BEO_NAME, invoice: "Base default invoice" };
@@ -173,7 +174,7 @@ async function present(db: DbLike, actor: Actor, row: Row, env: Partial<Bindings
 }
 
 // The Admin's list holds every template, everyone's personal ones included.
-// Anyone else's holds their own personal templates and, to Make my copy from,
+// Anyone else's holds their own personal templates and, to Make My Copy from,
 // the published company proposal templates.
 export async function listTemplates(db: Db, actor: Actor): Promise<TemplateSummary[]> {
   if (!isAdmin(actor) && !can(actor, "proposals.write")) throw forbidden();
@@ -224,9 +225,42 @@ export async function createTemplate(db: Db, actor: Actor, input: z.output<typeo
   return present(db, actor, row, env);
 }
 
-// Make my copy (anyone who writes proposals): a personal template with a
-// published company proposal template's live blocks, wording and style. BEO
-// and invoice templates stay company-only.
+// A personal template (anyone who writes proposals) with these blocks and the
+// style of the company template it follows.
+async function insertPersonal(tx: DbLike, actor: Actor, name: string, draft: TemplateContent, follows: string | null, madeFrom: Record<string, string>) {
+  const [made] = await tx.insert(documentTemplates)
+    .values({
+      name, documentType: "proposal", isDefault: false, draft,
+      ownerId: actor.userId, sourceTemplateId: follows, createdBy: actor.userId, updatedBy: actor.userId,
+    })
+    .returning();
+  await writeAudit(tx, actor, {
+    entityType: "document_template", entityId: made.id, action: "create", before: null,
+    after: { name: made.name, documentType: made.documentType, owner: actor.userId, ...madeFrom },
+  });
+  return made;
+}
+
+// New Template in Settings › My Templates: the base default proposal's blocks,
+// in the style of the company's default proposal template.
+export async function createPersonalTemplate(db: Db, actor: Actor, input: z.output<typeof templateCopySchema>, env: Partial<Bindings> = {}) {
+  if (!can(actor, "proposals.write")) throw forbidden();
+  await ensureBaseTemplates(db);
+  const row = await db.transaction(async (tx) => {
+    const [standard] = await tx.select({ id: documentTemplates.id }).from(documentTemplates)
+      .where(and(eq(documentTemplates.documentType, "proposal"), eq(documentTemplates.isDefault, true), isNull(documentTemplates.archivedAt)));
+    const follows = standard?.id ?? null;
+    const content = baseContent("proposal");
+    const style = (await followedStyle(tx, { sourceTemplateId: follows })) ?? content.style;
+    return insertPersonal(tx, actor, input.name, { ...content, style }, follows, {});
+  });
+  return present(db, actor, row, env);
+}
+
+// Make My Copy (anyone who writes proposals): a personal template with a
+// published company proposal template's live blocks, wording and style, or a
+// duplicate of one's own as it stands. BEO and invoice templates stay
+// company-only.
 export async function copyTemplate(db: Db, actor: Actor, id: string, input: z.output<typeof templateCopySchema>, env: Partial<Bindings> = {}) {
   if (!can(actor, "proposals.write")) throw forbidden();
   await ensureBaseTemplates(db);
@@ -234,20 +268,14 @@ export async function copyTemplate(db: Db, actor: Actor, id: string, input: z.ou
     const source = await findTemplate(tx, id);
     if (source.documentType !== "proposal")
       throw new ApiError(403, "FORBIDDEN", "Only proposal templates can be kept as your own; BEO and invoice templates are the company's.");
-    if (source.ownerId || !source.liveVersionId) throw notFound("Template");
+    if (source.ownerId) {
+      if (!ownsTemplate(actor, source)) throw notFound("Template");
+      return insertPersonal(tx, actor, input.name, templateContentSchema.parse(source.draft), source.sourceTemplateId, { copiedFrom: source.id });
+    }
+    if (!source.liveVersionId) throw notFound("Template");
     const [live] = await tx.select({ content: documentTemplateVersions.content }).from(documentTemplateVersions)
       .where(eq(documentTemplateVersions.id, source.liveVersionId));
-    const [made] = await tx.insert(documentTemplates)
-      .values({
-        name: input.name, documentType: "proposal", isDefault: false, draft: templateContentSchema.parse(live.content),
-        ownerId: actor.userId, sourceTemplateId: source.id, createdBy: actor.userId, updatedBy: actor.userId,
-      })
-      .returning();
-    await writeAudit(tx, actor, {
-      entityType: "document_template", entityId: made.id, action: "create", before: null,
-      after: { name: made.name, documentType: made.documentType, owner: actor.userId, copiedFrom: source.id },
-    });
-    return made;
+    return insertPersonal(tx, actor, input.name, templateContentSchema.parse(live.content), source.id, { copiedFrom: source.id });
   });
   return present(db, actor, row, env);
 }

@@ -228,7 +228,7 @@ test("a field box's label hides while its value stays, a table's header row hide
   const member = seedUsers.find((user) => user.role === "staff")!;
   await page.goto(`/#/staff/${member.id}`);
   await startEditing(page);
-  const content = await blockTab(page, "Name", "Content");
+  const content = await blockTab(page, "Address", "Content");
   await content.getByRole("checkbox", { name: "Show the field's label" }).uncheck();
   // A record value: no wording editor, so no Delete text.
   await page.getByText(member.name, { exact: true }).first().click();

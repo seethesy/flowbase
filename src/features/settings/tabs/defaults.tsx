@@ -3,11 +3,12 @@ import { Dropdown } from "../../../components/ui/Dropdown";
 import { PeoplePicker } from "../../../components/ui/people-picker";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { Button, FormField, Section, UnsavedLeaveGuard } from "../../../components/shared";
+import { usePermissions } from "../../../app/permissions";
 import { useResource } from "../../../app/useResource";
 import { LabelT, T, useCopy } from "../../../app/copy";
 import { businessDefaultsSchema, timeIntervalChoices, type BusinessDefaults } from "../../../../shared/settings";
 import { ratioBasisLabels, ratioBasisSchema } from "../../../../shared/inventory";
-import { notificationCatalog, notificationTypes } from "../../../../shared/notifications";
+import { notificationCatalog, offeredNotificationTypes } from "../../../../shared/notifications";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
 import { staffApi } from "../../../services/staff";
 import { cardFields, cardChanged, draftOf, mergeCard, valuesOf, type DefaultsCard, type DefaultsDraft, type NumberKey } from "../defaults-draft";
@@ -137,7 +138,7 @@ export function DefaultsCard() {
             hint={<T id="settings.default-settings.production-escalation-hours-hint">Hours before an unaddressed production alert reaches the Sales Manager.</T>} /></SettingsFieldBox>
           <SettingsFieldBox id="balance-warning"><NumberField {...number("balanceWarningDays")}
             label={<T id="settings.default-settings.balance-warning-days">Balance warning days</T>}
-            hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises an urgent alert.</T>} /></SettingsFieldBox>
+            hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises a production alert.</T>} /></SettingsFieldBox>
           <SettingsFieldBox id="run-of-show-threshold"><NumberField {...number("runOfShowGuestThreshold")} min={1}
             label={<T id="settings.default-settings.run-of-show-guest-threshold">Run of show guest threshold</T>}
             hint={<T id="settings.default-settings.run-of-show-guest-threshold-hint">Events at or above this guest count get a run of show on the BEO.</T>} /></SettingsFieldBox>
@@ -180,6 +181,10 @@ export function DefaultsCard() {
 // and the monthly cap (moved from Defaults).
 export function SmsSettingsCard() {
   const { draft, set, save, submit, dirty } = useCardDraft("sms");
+  // The Developer notifications show only to a Software Engineer; for anyone
+  // else their setting stays as it was saved.
+  const maintains = usePermissions().can("developer.read");
+  const types = offeredNotificationTypes.filter((type) => maintains || notificationCatalog[type].section !== "developer");
   return (
     <Section title={<T id="settings.sms-settings.sms-settings">SMS settings</T>} collapsible>
       <form className="settings-form" noValidate onSubmit={(e) => submit(e, "SMS settings saved.")}>
@@ -188,7 +193,7 @@ export function SmsSettingsCard() {
         <SettingsFields cardKey="sms-settings"><SettingsFieldBox id="urgent-types"><fieldset className="settings-urgent">
           <legend><T id="settings.default-settings.urgent-notification-types-sms">Urgent notification types (SMS)</T></legend>
           <p className="settings-hint"><T id="settings.default-settings.recorded-in-the-sms-outbox">Recorded in the SMS outbox for staff who opted in. No text is sent by the stub provider.</T></p>
-          {notificationTypes.map((type) => (
+          {types.map((type) => (
             <label key={type}>
               <RoundCheck
                 checked={draft.urgentNotificationTypes.includes(type)}

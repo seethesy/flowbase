@@ -1,5 +1,4 @@
 [
-  { "kind": "Improved", "text": "Staff pages have one Edit at the top: change skills, details, the employee and staff profile and notes together, then Save changes once.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-830"] },
   { "kind": "Improved", "text": "SOP pages have one Edit at the top: change the title, category and procedure together, then Save changes; each save adds a version to Edit history.", "area": "Other", "link": "/sops", "keys": ["FLOW-830"] },
   { "kind": "Improved", "text": "Inventory item pages have one Edit at the top: change the item's facts, details and purchasing together, then Save changes. Record movement, Count and Transfer work as before.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-831"] },
   { "kind": "Fixed", "text": "An older Master item with no Item or Subitem opens in Edit with its name filled, and saving keeps the name.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-831"] },

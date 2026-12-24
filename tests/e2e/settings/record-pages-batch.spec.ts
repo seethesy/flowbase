@@ -5,7 +5,7 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { editRecord, saveRecord } from "../record-page";
+import { editCard, editRecord, saveCard, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { actorFor } from "../../../shared/access";
@@ -21,7 +21,7 @@ import { createNote } from "../../../worker/records/notes/notes-docs";
 
 // The Option A record pages. The header holds the
 // record's title and its own actions; At a glance sits above a wide column and
-// a rail. The client, venue, vendor, staff, SOP, inventory item and recipe
+// a rail. The client, venue, vendor, SOP, inventory item and recipe
 // pages have one page-wide Edit in the header; the others' fact cards each have
 // their own Edit that turns only that card into a form. Checked at 1280×800,
 // with the editor open for crowding.
@@ -197,23 +197,22 @@ test("the note page has no glance; the note, then links", async ({ page }) => {
   await expectRoomyWhileEditing(page, { withGlance: false });
 });
 
-test("the staff page has Status, Edit and More in the header, a glance and page-wide Edit", async ({ page }) => {
+test("the staff page has the role, Status and More in the header, no glance, and an Edit on each card", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
-  await openRecord(page, `/#/staff/${member.id}`, member.name, { pageEdit: true });
+  await openRecord(page, `/#/staff/${member.id}`, member.name);
   const status = heading(page).getByRole("combobox", { name: "Status", exact: true });
   await expect(status.locator(".status-pill")).toHaveText("Active");
+  await expect(heading(page).locator("[data-staff-role]")).toHaveText("Staff");
   await expect(heading(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
-  // Skills in place of Status, which the header shows.
-  await expectGlance(page, ["role", "positions", "skills", "mobile", "email", "drives"]);
-  await expect(glance(page).locator('[data-glance="skills"]')).toContainText("0");
-  // The name is the page title, an input in the page's Edit.
-  await editRecord(page, "staff.detail");
-  await expect(block(page, "staff-facts").getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
-  await heading(page).getByRole("textbox", { name: "Staff member name" }).fill("Jordan Example");
-  await saveRecord(page, "staff.detail");
+  await expect(glance(page)).toHaveCount(0);
+  // The name is the page title, a box on Contact.
+  await editCard(page, "staff-facts");
+  await block(page, "staff-facts").getByRole("textbox", { name: "Name", exact: true }).fill("Jordan Example");
+  await saveCard(page, "staff-facts");
+  await expect(heading(page).locator("h1")).toHaveText("Jordan Example");
   await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Jordan Example");
-  await expectRoomyWhileEditing(page);
+  await expectRoomyWhileEditing(page, { withGlance: false });
 });
 
 // A task made in the database, managed by the signed-in Admin.

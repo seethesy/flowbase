@@ -31,7 +31,9 @@ export const staffMemberSchema = z.object({
   // sorted; only on the directory list, which shows them when the profile has
   // no positions of its own.
   scheduledPositions: z.array(z.string()).optional(),
-  // FT+ only (staff_notes); null otherwise.
+  // What the Company notes about the person say, as plain text; "" with none.
+  // Only for whoever reads them (staff_notes); null otherwise. They are changed
+  // on the profile's Notes card.
   notes: z.string().nullable(),
   // Profile details, on every staff profile. Address and the internal
   // staff ID follow the mobile number's rule (staff_contact), so they're null
@@ -98,7 +100,6 @@ export const staffUpdateSchema = z
         "List each position once.",
       )
       .optional(),
-    notes: text(5000).optional(),
     // Admin only.
     address: text(1000).optional(),
     drives: z.boolean().nullable().optional(),

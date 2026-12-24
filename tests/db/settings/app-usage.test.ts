@@ -146,8 +146,8 @@ it("files a lead's event, proposal and task under the lead's job", async () => {
 });
 
 it("stores nothing while collection is off or the secret is not set", async () => {
-  const adminApp = createApp({ withDb, resolveActor: async () => ({ userId: people.ada.id, role: "admin" }) });
-  const off = await adminApp.request("/api/app-usage/collection", {
+  const engineerApp = createApp({ withDb, resolveActor: async () => ({ userId: people.ada.id, role: "software_engineer" }) });
+  const off = await engineerApp.request("/api/app-usage/collection", {
     method: "PUT", body: JSON.stringify({ enabled: false }), headers: { "Content-Type": "application/json" },
   }, env);
   expect(off.status).toBe(200);
@@ -156,17 +156,20 @@ it("stores nothing while collection is off or the secret is not set", async () =
   expect(response.status).toBe(202);
   expect(await stored()).toEqual([]);
   // On again, but with no secret: still nothing.
-  await adminApp.request("/api/app-usage/collection", {
+  await engineerApp.request("/api/app-usage/collection", {
     method: "PUT", body: JSON.stringify({ enabled: true }), headers: { "Content-Type": "application/json" },
   }, env);
   expect((await as(people.sue, { USAGE_CODE_SECRET: "" })({ session, events: [click()] })).status).toBe(202);
   expect(await stored()).toEqual([]);
-  // The switch is the Admin's.
+  // The switch is the Software Engineer's, not an Admin's.
+  const adminApp = createApp({ withDb, resolveActor: async () => ({ userId: people.ada.id, role: "admin" }) });
   const sueApp = createApp({ withDb, resolveActor: async () => ({ userId: people.sue.id, role: "salesperson" }) });
-  const refused = await sueApp.request("/api/app-usage/collection", {
-    method: "PUT", body: JSON.stringify({ enabled: false }), headers: { "Content-Type": "application/json" },
-  }, env);
-  expect(refused.status).toBe(403);
+  for (const app of [adminApp, sueApp]) {
+    const refused = await app.request("/api/app-usage/collection", {
+      method: "PUT", body: JSON.stringify({ enabled: false }), headers: { "Content-Type": "application/json" },
+    }, env);
+    expect(refused.status).toBe(403);
+  }
   const status = await sueApp.request("/api/app-usage/status", {}, env);
   expect(await status.json()).toEqual({ enabled: true, configured: true, collecting: true });
 });

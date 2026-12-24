@@ -876,14 +876,11 @@
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],
     "app-shell.top-header.back": [],
-    "app-shell.top-header.employee-profile": [],
     "app-shell.top-header.find-clients-leads-events-venues": [],
-    "app-shell.top-header.manage-users": [],
-    "app-shell.top-header.message-sounds": [],
+    "app-shell.top-header.profile": [],
     "app-shell.top-header.search-anything": [],
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
-    "app-shell.top-header.sound-effects": [],
     "app-update.notice.new-version": [
       "crmName"
     ],
@@ -1717,22 +1714,19 @@
     "email-templates.delete.title": [],
     "email-templates.edit": [],
     "email-templates.group.company": [],
-    "email-templates.group.mine": [],
     "email-templates.group.others": [],
     "email-templates.hint": [
       "client_first_name"
     ],
     "email-templates.insert-field": [],
     "email-templates.make-company": [],
-    "email-templates.make-copy": [],
-    "email-templates.mine.none": [],
     "email-templates.new": [],
     "email-templates.no-subject": [],
     "email-templates.none": [],
+    "email-templates.own-link": [],
     "email-templates.personal": [
       "owner"
     ],
-    "email-templates.shared": [],
     "email-templates.title": [],
     "event-activity.failed-preparation-steps.failed": [
       "step"
@@ -4322,6 +4316,26 @@
     "messages.readers.unread": [
       "count"
     ],
+    "my-templates.back": [],
+    "my-templates.company": [],
+    "my-templates.emails.hint": [
+      "client_first_name"
+    ],
+    "my-templates.emails.new": [],
+    "my-templates.emails.none": [],
+    "my-templates.emails.title": [],
+    "my-templates.make-copy": [],
+    "my-templates.proposals.cancel": [],
+    "my-templates.proposals.create": [],
+    "my-templates.proposals.default": [],
+    "my-templates.proposals.hint": [],
+    "my-templates.proposals.name.placeholder": [],
+    "my-templates.proposals.new": [],
+    "my-templates.proposals.none": [],
+    "my-templates.proposals.style-from": [
+      "name"
+    ],
+    "my-templates.proposals.title": [],
     "nav.all-tasks": [],
     "nav.analytics": [],
     "nav.app-analytics": [],
@@ -4339,10 +4353,10 @@
     "nav.content": [],
     "nav.contracts": [],
     "nav.dashboard": [],
+    "nav.developer": [],
     "nav.document": [],
     "nav.documents": [],
     "nav.edit": [],
-    "nav.employee-profile": [],
     "nav.event": [],
     "nav.event-menu": [],
     "nav.events": [],
@@ -4448,6 +4462,7 @@
     "notes.doc.on-tab": [
       "tab"
     ],
+    "notes.doc.person": [],
     "notes.doc.pinned-cards": [],
     "notes.doc.placed-on": [
       "page"
@@ -4541,10 +4556,26 @@
     "notifications.notification-bell.view-date-time": [],
     "notifications.notification-bell.you-re-all-caught-up": [],
     "notifications.notification-settings.urgent": [],
+    "notifications.settings.company-texts-off": [],
+    "notifications.settings.email": [],
     "notifications.settings.hint": [],
-    "notifications.settings.save": [],
-    "notifications.settings.saving": [],
+    "notifications.settings.no-mobile": [],
+    "notifications.settings.not-saved": [
+      "message"
+    ],
+    "notifications.settings.saved": [],
+    "notifications.settings.section.developer": [],
+    "notifications.settings.section.messages": [],
+    "notifications.settings.section.operations": [],
+    "notifications.settings.section.sales": [],
+    "notifications.settings.section.schedule": [],
+    "notifications.settings.section.tasks": [],
+    "notifications.settings.select-all-email": [],
+    "notifications.settings.select-all-text": [],
+    "notifications.settings.text": [],
     "notifications.settings.title": [],
+    "notifications.settings.unselect-all-email": [],
+    "notifications.settings.unselect-all-text": [],
     "operational-reports.operational-reports.events-proposals": [
       "count",
       "count2"
@@ -5476,7 +5507,6 @@
     "settings-fields.table.column.available": [],
     "settings-fields.table.column.field": [],
     "settings-fields.table.required": [],
-    "settings.analytics.admins-only": [],
     "settings.analytics.automation.caption": [],
     "settings.analytics.automation.empty": [],
     "settings.analytics.automation.median": [],
@@ -5506,11 +5536,11 @@
       "days"
     ],
     "settings.analytics.empty": [],
+    "settings.analytics.engineers-only": [],
     "settings.analytics.few-people": [],
     "settings.analytics.intro": [],
     "settings.analytics.journey.caption": [],
     "settings.analytics.journey.title": [],
-    "settings.analytics.no-access": [],
     "settings.analytics.no-earlier": [],
     "settings.analytics.not-set-up": [],
     "settings.analytics.off": [],
@@ -5546,13 +5576,8 @@
     "settings.analytics.workflows.repeats": [],
     "settings.analytics.workflows.title": [],
     "settings.animations.device": [],
-    "settings.animations.hint": [],
-    "settings.animations.switch": [],
     "settings.animations.title": [],
     "settings.appearance.dark": [],
-    "settings.appearance.hint": [
-      "crmName"
-    ],
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
@@ -5608,28 +5633,6 @@
       "value"
     ],
     "settings.automatic-tasks.suggested-title": [],
-    "settings.calendar-feed.copied": [],
-    "settings.calendar-feed.copy": [],
-    "settings.calendar-feed.copy-failed": [],
-    "settings.calendar-feed.get-address": [],
-    "settings.calendar-feed.how-to": [],
-    "settings.calendar-feed.intro": [
-      "crmName"
-    ],
-    "settings.calendar-feed.made": [],
-    "settings.calendar-feed.new-address": [],
-    "settings.calendar-feed.refresh": [
-      "crmName"
-    ],
-    "settings.calendar-feed.replace-body": [],
-    "settings.calendar-feed.replace-confirm": [],
-    "settings.calendar-feed.replace-title": [],
-    "settings.calendar-feed.stop": [],
-    "settings.calendar-feed.stop-body": [],
-    "settings.calendar-feed.stop-confirm": [],
-    "settings.calendar-feed.stop-title": [],
-    "settings.calendar-feed.stopped": [],
-    "settings.calendar-feed.title": [],
     "settings.company-settings.address": [],
     "settings.company-settings.company-email": [],
     "settings.company-settings.company-name": [],
@@ -5789,6 +5792,7 @@
     "settings.deleted-records.restore": [],
     "settings.deleted-records.search.placeholder": [],
     "settings.deleted-records.title": [],
+    "settings.developer.no-access": [],
     "settings.drink-packages.add-backup": [],
     "settings.drink-packages.add-line": [],
     "settings.drink-packages.add-menu-item": [],
@@ -5819,6 +5823,20 @@
     "settings.event-cards.title": [],
     "settings.events.title": [],
     "settings.fields-grid.reset": [],
+    "settings.general.animations-hint": [],
+    "settings.general.appearance-hint": [
+      "crmName"
+    ],
+    "settings.general.google-calendar-hint": [
+      "crmName"
+    ],
+    "settings.general.message-sounds": [],
+    "settings.general.message-sounds-hint": [],
+    "settings.general.profile-pictures": [],
+    "settings.general.profile-pictures-hint": [],
+    "settings.general.sound-effects": [],
+    "settings.general.sound-effects-hint": [],
+    "settings.general.title": [],
     "settings.google-calendar.connect": [],
     "settings.google-calendar.connected": [
       "crmName"
@@ -5828,9 +5846,7 @@
     "settings.google-calendar.needs-reconnect": [
       "crmName"
     ],
-    "settings.google-calendar.not-connected": [
-      "crmName"
-    ],
+    "settings.google-calendar.not-connected": [],
     "settings.google-calendar.reconnect": [],
     "settings.google-calendar.result-cancelled": [],
     "settings.google-calendar.result-connected": [
@@ -5885,7 +5901,13 @@
     "settings.list-values.delete-all-body": [],
     "settings.list-values.delete-body": [],
     "settings.lists.title": [],
+    "settings.my-profile.sign-out": [],
+    "settings.my-profile.subtitle": [
+      "crmName"
+    ],
     "settings.my-settings.title": [],
+    "settings.my-templates.subtitle": [],
+    "settings.my-templates.title": [],
     "settings.navigation.title": [],
     "settings.ratio-defaults.per-guest-ratio-defaults": [],
     "settings.ratio-defaults.save": [],
@@ -5956,10 +5978,6 @@
     ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
-    "settings.sounds.effects": [],
-    "settings.sounds.hint": [],
-    "settings.sounds.messages": [],
-    "settings.sounds.title": [],
     "settings.staff.title": [],
     "settings.system.attempts": [
       "attempts",
@@ -6412,27 +6430,43 @@
       "count"
     ],
     "staff.completed-tasks.week": [],
+    "staff.contact.email": [],
+    "staff.contact.email-note": [],
+    "staff.contact.optional.placeholder": [],
+    "staff.contact.phone": [],
+    "staff.contact.saved": [],
+    "staff.contact.secondary-email": [],
+    "staff.contact.title": [],
+    "staff.contact.work-texts": [],
+    "staff.contact.work-texts-off": [],
+    "staff.contact.work-texts-on": [],
     "staff.detail.message": [],
-    "staff.glance.has-a-car": [],
-    "staff.glance.invite-accepted": [],
-    "staff.glance.invite-pending": [],
-    "staff.glance.no-car": [],
-    "staff.glance.phone": [],
-    "staff.glance.primary": [],
-    "staff.glance.status": [],
-    "staff.glance.texts-off": [],
-    "staff.glance.texts-on": [],
     "staff.more.deactivate": [],
     "staff.more.deactivated": [],
     "staff.more.invite-sent": [],
     "staff.more.resend-invite": [],
     "staff.more.sign-in-link-sent": [],
+    "staff.picture.crop-title": [],
+    "staff.picture.frame": [],
+    "staff.picture.remove": [],
+    "staff.picture.remove-ask": [
+      "name"
+    ],
+    "staff.picture.remove-body": [],
+    "staff.picture.remove-own": [],
+    "staff.picture.removed": [],
+    "staff.picture.saved": [],
+    "staff.picture.upload": [],
+    "staff.picture.zoom": [],
+    "staff.profile.changed-by-admin": [],
     "staff.proposal-bio.bio": [],
     "staff.proposal-bio.hint": [],
     "staff.proposal-bio.live": [],
+    "staff.proposal-bio.saved": [],
     "staff.proposal-bio.sent": [
       "when"
     ],
+    "staff.proposal-bio.sent-for-approval": [],
     "staff.proposal-bio.shown-on-proposals": [],
     "staff.proposal-bio.submit": [],
     "staff.proposal-bio.title": [],
@@ -6469,29 +6503,21 @@
     "staff.staff-form.role": [],
     "staff.staff-form.save-email": [],
     "staff.staff-form.sms-consent": [],
-    "staff.staff-form.status": [],
-    "staff.staff-notes.notes": [],
     "staff.staff-profile.no-account": [
       "crmName"
     ],
     "staff.staff-profile.positions": [],
-    "staff.staff-profile.staff-profile": [],
-    "staff.staff-profile.texts-off": [],
-    "staff.staff-profile.texts-on": [],
-    "staff.staff-profile.work-updates": [],
     "staff.staff-summary.address": [],
-    "staff.staff-summary.details": [],
     "staff.staff-summary.drives": [],
-    "staff.staff-summary.employee-profile": [],
     "staff.staff-summary.has-a-car": [],
-    "staff.staff-summary.mobile": [],
     "staff.staff-summary.name": [],
-    "staff.staff-summary.primary-email": [],
-    "staff.staff-summary.secondary-email": [],
-    "staff.staff-summary.staff-id": [],
     "staff.status.active": [],
     "staff.status.inactive": [],
     "staff.status.invited": [],
+    "staff.work.engineer-role": [],
+    "staff.work.own-role": [],
+    "staff.work.saved": [],
+    "staff.work.title": [],
     "staffing-sheet.add-event": [],
     "staffing-sheet.collapsed.filled": [
       "filled",
@@ -7319,10 +7345,6 @@
     "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
-    "templates.copy.cancel": [],
-    "templates.copy.create": [],
-    "templates.copy.name.placeholder": [],
-    "templates.copy.open": [],
     "templates.list.default": [],
     "templates.list.files-link": [],
     "templates.list.live": [
@@ -7331,9 +7353,6 @@
     "templates.list.personal": [],
     "templates.list.title": [],
     "templates.list.unpublished": [],
-    "templates.mine.hint": [],
-    "templates.mine.none": [],
-    "templates.mine.title": [],
     "templates.new.cancel": [],
     "templates.new.create": [],
     "templates.new.name.placeholder": [],
@@ -7705,7 +7724,6 @@
     "marketing.partners-table.",
     "marketing.social-leads.",
     "messages.emoji.group.",
-    "notifications.settings.",
     "page-header.",
     "page-header.custom.",
     "payroll.exceptions.",
@@ -7734,6 +7752,7 @@
     "settings.list-places.",
     "settings.list-sections.",
     "settings.locations.",
+    "settings.my-settings.",
     "settings.settings-history.",
     "settings.staff-access.",
     "settings.staff.",
@@ -8469,6 +8488,19 @@
       ],
       "fieldCards": []
     },
+    "settings.my-template": {
+      "blocks": [
+        "my-template-builder"
+      ],
+      "fieldCards": []
+    },
+    "settings.my-templates": {
+      "blocks": [
+        "my-email-templates",
+        "my-proposal-templates"
+      ],
+      "fieldCards": []
+    },
     "settings.navigation": {
       "blocks": [
         "navigation"
@@ -8477,13 +8509,9 @@
     },
     "settings.notifications": {
       "blocks": [
-        "animations",
-        "appearance",
-        "calendar-feed",
         "email-settings",
-        "google-calendar",
-        "keyboard-shortcuts",
-        "sounds"
+        "general",
+        "keyboard-shortcuts"
       ],
       "fieldCards": []
     },
@@ -8532,8 +8560,6 @@
       "blocks": [
         "builder",
         "email-templates",
-        "my-proposal-templates",
-        "my-template-builder",
         "templates"
       ],
       "fieldCards": []
@@ -8562,15 +8588,12 @@
     },
     "staff.detail": {
       "blocks": [
-        "at-a-glance",
         "completed-tasks",
         "staff-availability",
-        "staff-details",
         "staff-facts",
         "staff-notes",
         "staff-positions",
-        "staff-proposal",
-        "staff-skills"
+        "staff-proposal"
       ],
       "fieldCards": [
         "staff-facts"
@@ -8732,9 +8755,7 @@
     "analytics.profitability",
     "analytics.sales",
     "company-settings",
-    "company-settings.app-analytics",
     "company-settings.company",
-    "company-settings.connections",
     "company-settings.events",
     "company-settings.history",
     "company-settings.imports",

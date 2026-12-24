@@ -103,6 +103,7 @@ it("shows everyone's time only to Admin and Sales Manager", () => {
     ),
   ).toEqual({
     admin: "all",
+    software_engineer: "all",
     technical: "own",
     sales_manager: "all",
     salesperson: "own",

@@ -28,6 +28,10 @@ describe("help guides", () => {
     expect(guidePagePermission("/events/beos")).toBe("beos.read");
     expect(guidePagePermission("/events/overview")).toBe("events.read");
     expect(guidePagePermission("/profile")).toBeUndefined();
+    // Developer's pages, at the addresses they had before too.
+    for (const path of ["/developer/connections", "/company-settings/connections", "/company-settings/analytics"])
+      expect(guidePagePermission(path), path).toBe("developer.read");
+    expect(guidePagePermission("/company-settings/lists")).toBe("settings.manage");
     expect(mayReadGuide(actor("kitchen_staff"), guide)).toBe(false);
     expect(mayReadGuide(actor("salesperson"), guide)).toBe(true);
     expect(mayReadGuide(actor("salesperson"), { ...guide, published: false })).toBe(false);

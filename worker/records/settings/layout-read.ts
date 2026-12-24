@@ -1,6 +1,6 @@
 import { builtinCardKey, builtinCards, layoutTables, recordPages, settingsFieldCards, tableOfKey, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
-import { pageDefaults, resetToDefault } from "../../../shared/page-layout-defaults";
-import { closeUp } from "../../../shared/page-grid";
+import { leadingBlocks, pageDefaults, resetToDefault } from "../../../shared/page-layout-defaults";
+import { closeUp, withLeadingBlock } from "../../../shared/page-grid";
 import { liveEditRenames, renameLayoutDoc } from "../../../shared/live-edit-renames";
 import type { LiveEditManifest } from "../../../shared/live-edit-orphans";
 import manifestJson from "../../../shared/generated/live-edit-keys.json";
@@ -47,9 +47,9 @@ function withoutDroppedTables(pageKey: string, doc: LayoutDoc): LayoutDoc {
 // On the pages listed here a built-in taken out for good (removed blocks in
 // shared/live-edit-renames.ts) closes up instead of leaving its cell empty, so
 // the cards that moved elsewhere (the Marketing tabs' notes, My schedule's cards,
-// the BEO and proposal pages' facts and lists) leave no gap and the other cards
-// keep their places.
-const closingPages = ["staffing.schedule", "beo.detail", "proposals.detail"];
+// the BEO and proposal pages' facts and lists, Settings' switches) leave no gap
+// and the other cards keep their places.
+const closingPages = ["staffing.schedule", "beo.detail", "proposals.detail", "settings.notifications"];
 const closesUp = (pageKey: string) => pageKey.startsWith("marketing.") || closingPages.includes(pageKey);
 function withRemovedClosed(pageKey: string, doc: LayoutDoc): LayoutDoc {
   if (!closesUp(pageKey)) return doc;
@@ -76,8 +76,11 @@ function withOldPageReset(pageKey: string, doc: LayoutDoc): LayoutDoc {
   return standard && doc.blocks.some((block) => block.kind === "builtin" && ids.includes(block.id)) ? resetToDefault(doc, standard) : doc;
 }
 
+// A card that opens the page now, at the top of a layout saved before it.
+const withLeading = (pageKey: string, doc: LayoutDoc) => (leadingBlocks[pageKey] ? withLeadingBlock(doc, leadingBlocks[pageKey]) : doc);
+
 // A saved layout as pages read it: renamed block and field-card ids
 // under their new ids, a rearranged page back at its default, removed fields and the built-ins, field cards and tables
 // the code dropped left out.
 export const layoutAsRead = (pageKey: string, doc: LayoutDoc): LayoutDoc =>
-  withoutRemovedFields(pageKey, withoutDroppedTables(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withRemovedClosed(pageKey, withOldPageReset(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames)))))));
+  withoutRemovedFields(pageKey, withoutDroppedTables(pageKey, withoutDroppedFieldCards(pageKey, withoutDroppedBuiltins(pageKey, withLeading(pageKey, withRemovedClosed(pageKey, withOldPageReset(pageKey, renameLayoutDoc(pageKey, doc, liveEditRenames))))))));

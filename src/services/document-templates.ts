@@ -9,7 +9,7 @@ import {
 import { at, request, requestOrNone } from "./core";
 
 // Company settings › Templates: the Admin's structured proposal and BEO
-// templates, and everyone's personal proposal templates.
+// templates; Settings › My Templates: a person's own proposal templates.
 export const documentTemplatesApi = {
   list: () => request(templateSummarySchema.array(), "/api/document-templates"),
   get: (id: string) => request(documentTemplateSchema, at("document-templates", id)),
@@ -17,8 +17,10 @@ export const documentTemplatesApi = {
   save: (id: string, input: TemplateDraftInput) => request(documentTemplateSchema, at("document-templates", id), "PUT", input),
   publish: (id: string) => request(documentTemplateSchema, at("document-templates", id, "publish"), "POST", {}),
   makeDefault: (id: string) => request(documentTemplateSchema, at("document-templates", id, "default"), "POST", {}),
-  // Make my copy of a company proposal template; delete a personal one; Make
-  // company template (the Admin).
+  // A personal proposal template from scratch; Make My Copy of a company one, or
+  // a duplicate of one's own; delete a personal one; Make company template (the
+  // Admin).
+  createMine: (input: TemplateCopyInput) => request(documentTemplateSchema, "/api/document-templates/mine", "POST", input),
   copy: (id: string, input: TemplateCopyInput) => request(documentTemplateSchema, at("document-templates", id, "copy"), "POST", input),
   archive: (id: string) => requestOrNone(z.null(), at("document-templates", id, "archive"), "POST", {}),
   promote: (id: string) => request(documentTemplateSchema, at("document-templates", id, "promote"), "POST", {}),

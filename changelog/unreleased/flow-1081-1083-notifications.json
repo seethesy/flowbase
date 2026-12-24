@@ -1,0 +1,8 @@
+[
+  { "kind": "New", "text": "Salespeople are notified when a client signs or declines a proposal and when a payment is received for their event. Choose email or text for each in Settings.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1083"] },
+  { "kind": "New", "text": "Admins and Sales Managers are notified of new inquiries. Several that arrive within a few minutes come as one notification that says how many.", "area": "Leads", "keys": ["FLOW-1083"] },
+  { "kind": "Improved", "text": "Settings groups your notifications under headings and lists only the ones your role gets. Each tick saves at once, and four buttons turn a whole Email or Text column on or off.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1081"] },
+  { "kind": "Improved", "text": "Lead Collector Failure and System Health notifications go only to Software Engineers.", "area": "Settings", "keys": ["FLOW-1081"] },
+  { "kind": "Improved", "text": "Fewer notifications: no more notices for a claimed task, opening a BEO offline, being named to pick up an order, or staff unavailable for a shift. Urgent production alerts are ordinary ones.", "area": "Settings", "keys": ["FLOW-1082"] },
+  { "kind": "Fixed", "text": "When an account's email address changes, the old address gets an email about it too, not only the new one.", "area": "Settings", "keys": ["FLOW-1082"] }
+]
