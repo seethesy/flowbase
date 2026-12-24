@@ -1,5 +1,5 @@
 [
   { "kind": "Improved", "text": "Creating a record shows a green check on the button, the new row glows in its list, and a short message names it with an Open link.", "area": "Other", "keys": ["FLOW-868"] },
-  { "kind": "Improved", "text": "Ace CRM opens with its logo, the sidebar slides in and the page fades up, once per tab. Moving between pages now fades smoothly.", "area": "Other", "keys": ["FLOW-869"] },
+  { "kind": "Improved", "text": "{crmName} opens with its logo, the sidebar slides in and the page fades up, once per tab. Moving between pages now fades smoothly.", "area": "Other", "keys": ["FLOW-869"] },
   { "kind": "Improved", "text": "Empty tables and cards share one look: an icon, one line and a button to add the first one. A filtered table offers Clear filters.", "area": "Other", "keys": ["FLOW-870"] }
 ]

@@ -176,7 +176,7 @@ it("changes the status from the dropdown under the title", async () => {
       return Response.json(hub.event);
     }
     if (String(input) === `/api/events/${eventId}/financials`)
-      return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], canEdit: true });
+      return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], costsComplete: false, canEdit: true });
     return base(input, init);
   });
   const status = await screen.findByRole("combobox", { name: "Event status" });
@@ -264,7 +264,7 @@ it("opens History from More with the changes grouped by day, narrowed by part", 
   expect(rows[0]).toHaveTextContent("Ash changed Name from Gala to Fall gala, changed Production Lead");
   // Ids mean nothing on screen: the change is named without them.
   expect(dialog).not.toHaveTextContent("a0000000");
-  expect(rows[1]).toHaveTextContent("Flowbase created the event · Automatic");
+  expect(rows[1]).toHaveTextContent("Ace CRM created the event · Automatic");
   await user.click(within(dialog).getByRole("radio", { name: "Staffing" }));
   expect(await within(dialog).findByText("No changes recorded yet.")).toBeInTheDocument();
   await user.keyboard("{Escape}");

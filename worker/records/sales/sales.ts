@@ -1,10 +1,12 @@
 import { and, asc, eq, inArray, isNull, max, or, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { bookedEventStatuses } from "../../../shared/core-records";
 import type { SalesRow } from "../../../shared/sales";
 import type { DbLike } from "../../db/client";
 import { auditLog, clients, communications, contracts, events, leads, payments, tasks, paymentScheduleItems, proposalMappings, proposals, proposalVersionMappings, proposalVersions, users, salesViews } from "../../db/schema";
 import { forbidden, notFound, ApiError } from "../../hono";
 import { visibleClients } from "./clients";
+import { revenueOfEvents } from "./event-revenue";
 import { leadSalespeopleOf, salespeopleOf } from "./salespeople";
 import { leadTitle } from "../leads/lead-columns";
 import { visibleLeads } from "../leads/leads";
@@ -12,6 +14,7 @@ import { visibleEvents } from "../events/events";
 import { clientScope } from "../../policy";
 import { salesFilterSchema, type SalesFilter } from "../../../shared/sales";
 import { utcToBusinessTime } from "../../../shared/time";
+import { canSeePayments } from "../../../shared/visibility";
 
 const authorized = (actor: Actor) => {
   if (clientScope(actor) !== "all" && clientScope(actor) !== "own") throw forbidden();
@@ -25,9 +28,9 @@ const sumBy = <T>(rows: T[], id: (row: T) => string, cents: (row: T) => number) 
 // Query each owned root before loading children. This also scopes every export and
 // aggregate because both consume this same dataset, never an unscoped browser cache.
 // A lead is one row with its proposals under it, each at the lead's status; an
-// event is its own row (an event made from a lead carries that lead's proposal
-// total). Lost leads and their proposals are left out of the rows; the reports
-// count them (lostProposals).
+// event is its own row, with the revenue its Financials card shows
+// (event-revenue.ts). Lost leads and their proposals are left out of the rows;
+// the reports count them (lostProposals).
 export async function salesDataset(db: DbLike, actor: Actor) {
   authorized(actor);
   const [clientRows, allLeadRows, eventRows, people] = await Promise.all([
@@ -40,7 +43,8 @@ export async function salesDataset(db: DbLike, actor: Actor) {
   const leadById = new Map(allLeadRows.map((row) => [row.id, row]));
   const eventIds = eventRows.map((row) => row.id);
   const leadIds = allLeadRows.map((row) => row.id);
-  const [proposalRows, scheduleRows, paymentRows] = await Promise.all([
+  const [revenues, proposalRows, scheduleRows, paymentRows] = await Promise.all([
+    revenueOfEvents(db, eventIds),
     leadIds.length ? db.select().from(proposals).where(and(inArray(proposals.leadId, leadIds), isNull(proposals.archivedAt), clientScope(actor) === "own" ? eq(proposals.assignedSalespersonId, actor.userId) : undefined)) : [],
     eventIds.length ? db.select().from(paymentScheduleItems).where(and(inArray(paymentScheduleItems.eventId, eventIds), isNull(paymentScheduleItems.archivedAt))) : [],
     eventIds.length ? db.select().from(payments).where(and(inArray(payments.eventId, eventIds), isNull(payments.archivedAt))) : [],
@@ -98,9 +102,12 @@ export async function salesDataset(db: DbLike, actor: Actor) {
     totalCents: total, receivedCents: eventId ? received.get(eventId) ?? 0 : 0,
     balanceCents: eventId && scheduled.has(eventId) ? scheduled.get(eventId)! - (received.get(eventId) ?? 0) : null,
   });
+  // A proposal's total: its current version's price, else the total read from
+  // its file, as an event's revenue reads it (event-revenue.ts).
   const proposalTotal = (proposal: typeof proposalRows[number]) => {
     const mapping = mappings.get(proposal.id);
-    return mapping?.versionId === proposal.currentVersionId ? mapping.data.totalCents ?? null : null;
+    return currentVersions.get(proposal.currentVersionId ?? "")?.pricing?.totalCents
+      ?? (mapping?.versionId === proposal.currentVersionId ? mapping.data.totalCents ?? null : null);
   };
   // A lead's deciding proposal: the signed one first, then the Active one,
   // then the most recently changed.
@@ -114,11 +121,17 @@ export async function salesDataset(db: DbLike, actor: Actor) {
     return selected ? proposalTotal(selected) : null;
   };
   const eventById = new Map(eventRows.map((row) => [row.id, row]));
-  const eventTotal = (eventId: string) => leadTotal(eventById.get(eventId)?.leadId ?? null);
   const [leadPeople, eventPeople] = await Promise.all([
     leadSalespeopleOf(db, leadRows.map((row) => row.id)),
     salespeopleOf(db, eventIds),
   ]);
+  // An event's revenue, for whoever may see its Financials card; for anyone else,
+  // what their own lead's proposal says.
+  const eventTotal = (event: typeof eventRows[number]) => {
+    const salespersonIds = (eventPeople.get(event.id) ?? []).map((person) => person.id);
+    return canSeePayments(actor, { assignedSalespersonId: event.assignedSalespersonId, salespersonIds })
+      ? revenues.get(event.id) ?? null : leadTotal(event.leadId);
+  };
   const rows: SalesRow[] = [];
   const leadCommon = (lead: typeof allLeadRows[number]) => {
     const event = lead.eventId ? eventById.get(lead.eventId) ?? null : null;
@@ -167,7 +180,7 @@ export async function salesDataset(db: DbLike, actor: Actor) {
       eventSalespeople: eventPeople.get(event.id) ?? [],
       bookedAt: event.bookedAt?.toISOString() ?? null, eventStatus: event.status, leadStatus: lead?.status ?? null,
       ownerId: event.assignedSalespersonId, owner: owners.get(event.assignedSalespersonId ?? "") ?? null,
-      ...money(event.id, eventTotal(event.id)), lastActivity: last("event", event.id, event.updatedAt), nextFollowUp: nextFollowUp("event", event.id),
+      ...money(event.id, eventTotal(event)), lastActivity: last("event", event.id, event.updatedAt), nextFollowUp: nextFollowUp("event", event.id),
       versionNumber: null,
     });
   }
@@ -189,16 +202,16 @@ export async function salesClient(db: DbLike, actor: Actor, clientId: string) {
   const eventList = clientEvents.map((event) => ({
     eventId: event.id, title: event.title, status: event.status,
     eventDate: utcToBusinessTime(event.startsAt).date, bookedAt: event.bookedAt?.toISOString() ?? null,
-    ...data.money(event.id, data.eventTotal(event.id)),
+    ...data.money(event.id, data.eventTotal(event)),
     proposals: data.proposalRows.filter((proposal) => event.leadId !== null && proposal.leadId === event.leadId).map((proposal) => ({
       id: proposal.id, title: proposal.title, leadStatus: data.leadStatusOf(proposal.leadId),
       versions: data.versionRows.filter((version) => version.proposalId === proposal.id).map((version) => ({
-        id: version.id, number: version.number!, totalCents: totals.get(version.id) ?? null,
+        id: version.id, number: version.number!, totalCents: version.pricing?.totalCents ?? totals.get(version.id) ?? null,
       })).sort((a, b) => b.number - a.number),
     })),
   }));
   return { clientId, events: eventList, eventCount: eventList.length,
-    lifetimeBookedCents: eventList.filter((event) => ["preparation", "finished"].includes(event.status))
+    lifetimeBookedCents: eventList.filter((event) => (bookedEventStatuses as readonly string[]).includes(event.status))
       .reduce((sum, event) => sum + (event.totalCents ?? 0), 0) };
 }
 
@@ -208,7 +221,10 @@ export async function salesReport(db: DbLike, actor: Actor, range: { from?: stri
   // The proposals of every lead, Lost ones included, at their lead's status.
   const proposalRows = [...data.rows.filter((row) => row.kind === "proposal"), ...data.lostProposals]
     .filter((row) => row.eventDate && within(row.eventDate));
-  const eventRows = data.rows.filter((row) => row.kind === "event" && row.eventDate && within(row.eventDate) && ["preparation", "finished"].includes(row.eventStatus ?? ""));
+  // Booked events with a date: one still to be dated belongs to no month.
+  const undated = new Set(data.eventRows.filter((event) => event.dateTbd).map((event) => event.id));
+  const eventRows = data.rows.filter((row) => row.kind === "event" && row.eventDate && !undated.has(row.id) && within(row.eventDate)
+    && (bookedEventStatuses as readonly string[]).includes(row.eventStatus ?? ""));
   const pipeline = [...new Set(proposalRows.map((row) => row.leadStatus!))].sort().map((status) => {
     const rows = proposalRows.filter((row) => row.leadStatus === status);
     return { status, count: rows.length, totalCents: rows.reduce((sum, row) => sum + (row.totalCents ?? 0), 0) };

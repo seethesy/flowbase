@@ -21,6 +21,8 @@ export const invoiceSchema = z.object({
   eventTitle: z.string(), eventDate: localDate, clientName: z.string(), recipient: z.string(),
   amountTotal: money, balanceDue: money, paidToDate: money, method: paymentMethodSchema.nullable(),
   sentAt: z.string().nullable(), paidAt: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(),
+  // The Square page where a card invoice is paid, while there is one.
+  squareInvoiceUrl: z.string().nullable().optional(),
   needsLines: z.boolean(), documentId: id, content: invoiceContentSchema, template: templateContentSchema,
   // email and phone are absent on invoices made before they existed.
   company: z.object({ name: z.string(), address: z.string(), logo: z.string().nullable(), email: z.string().optional(), phone: z.string().optional() }),

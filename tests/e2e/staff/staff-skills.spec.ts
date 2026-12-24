@@ -2,6 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
+import { chooseList } from "../lists";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { editRecord, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
@@ -68,17 +69,17 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await expectNoCrowding(card);
 });
 
-test("Add skill puts Stocking on three selected people at once", async ({ page }) => {
+test("Add Skill puts Stocking on three selected people at once", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await findInDirectory(page, staffUser.name);
   // Shift-click the first row, then the third: a range of three people.
   const rows = page.locator("tbody tr");
   await rows.nth(0).getByRole("cell").last().click({ modifiers: ["Shift"] });
   await rows.nth(2).getByRole("cell").last().click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("region", { name: "Selected rows" });
-  await expect(bar).toContainText("3 selected");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("3 Selected");
   await expectNoCrowding(bar);
-  await choose(bar.getByRole("combobox", { name: "Add skill", exact: true }), "Stocking");
+  await choose(bar.getByRole("combobox", { name: "Add Skill", exact: true }), "Stocking");
   for (const index of [0, 1, 2]) await expect(rows.nth(index)).toContainText("Stocking");
   await expect(rows.nth(3)).not.toContainText("Stocking");
 });
@@ -100,14 +101,14 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
   await recordHeader(page, "staff.detail").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto("/#/staff");
   await expect(rowOf(page, staffUser.name)).toContainText("Serving");
-  await expect(page.getByRole("combobox", { name: "Add skill" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Add Skill" })).toHaveCount(0);
   await context.close();
 });
 
 test("archiving Grill on Company settings › Lists › Skills keeps it greyed on people and takes it out of the picker", async ({ page }) => {
   await giveSkill(kitchenStaff.id, "Grill");
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Skills" });
+  await chooseList(page, "Skills");
   const kitchen = page.getByRole("region", { name: "Kitchen" });
   await expect(kitchen.getByText("Grill")).toBeVisible();
   await page.getByRole("button", { name: "Archive Grill", exact: true }).click();
@@ -128,13 +129,9 @@ const gala = "c8060000-0000-4000-8000-0000000000a1";
 const today = utcToBusinessTime(new Date()).date;
 const on = (time: string) => businessTimeToUtc(addLocalDays(today, 3), time);
 
-test("the staffing sheet's picker opens filtered to the Bartender position's skill; Clear shows everyone", async ({ page }) => {
+test("the staffing sheet's picker opens on everyone for a Bartender; its Skill filter narrows and clears", async ({ page }) => {
   await giveSkill(kitchenStaff.id, "Bartending");
-  const bartending = await skillId("Bartending");
   await browserDb(async (db) => {
-    const [bartender] = await db.select().from(s.listValues)
-      .where(and(eq(s.listValues.listKey, "staff_position"), eq(s.listValues.label, "Bartender")));
-    await db.insert(s.positionSkills).values({ positionId: bartender.id, skillId: bartending });
     await db.insert(s.events).values({ id: gala, title: "Skills gala", startsAt: on("17:00"), status: "preparation" });
     const [shift] = await db.insert(s.eventShifts).values({ eventId: gala, kind: "event_day", startsAt: on("16:00"), endsAt: on("23:00") })
       .returning({ id: s.eventShifts.id });
@@ -147,16 +144,16 @@ test("the staffing sheet's picker opens filtered to the Bartender position's ski
   await row.getByRole("combobox", { name: "Person", exact: true }).click();
   const popover = page.locator(".person-picker-popover");
   const filter = popover.getByRole("group", { name: "Skill filter" });
+  // The position picks no skill: everyone is offered.
+  await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toBeVisible();
+  await expect(filter.getByRole("button", { name: "Clear skill filter" })).toHaveCount(0);
+  await choose(popover.getByRole("combobox", { name: "Filter by skill" }), "Bartending");
   await expect(filter).toContainText("Bartending");
-  await expect(popover.getByRole("option", { name: escaped(kitchenStaff.name) })).toBeVisible();
   await expect(popover.getByRole("option", { name: escaped(kitchenStaff.name) })).toContainText("Bartending");
   await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toHaveCount(0);
   await expectNoCrowding(filter);
   await popover.getByRole("button", { name: "Clear skill filter" }).click();
   await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toBeVisible();
-  // Picking a skill by hand filters again.
-  await choose(popover.getByRole("combobox", { name: "Filter by skill" }), "Bartending");
-  await expect(popover.getByRole("option", { name: escaped(staffUser.name) })).toHaveCount(0);
   await page.keyboard.press("Escape");
   // 1280×800 with the editor open: the role line holding the picker isn't
   // crowded (the picker itself doesn't open while the editor takes clicks).

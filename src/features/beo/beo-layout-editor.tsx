@@ -130,7 +130,7 @@ export default function LayoutEditor({
     <div className="beo-layout-editor" role="dialog" aria-label={`Annotate ${area.name}`}>
       <div className="page-actions">
         <strong><T id="beo-layout-editor.layout-editor.annotate" values={{ name: area.name }}>{"Annotate {name}"}</T></strong>
-        <Button onClick={() => void save()} disabled={!loaded || saving}>
+        <Button shortcut="save" onClick={() => void save()} disabled={!loaded || saving}>
           {saving ? <T id="beo-layout-editor.layout-editor.saving">Saving…</T> : <T id="beo-layout-editor.layout-editor.save-annotation">Save annotation</T>}
         </Button>
         <Button variant="ghost" onClick={onClose} disabled={saving}>

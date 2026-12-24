@@ -123,8 +123,8 @@ const gallery = async (caller: Caller, area: string) => {
 it("creates Marketing folders and keeps old photos in Unsorted", async () => {
   const oldId = await upload(admin, { ...loose(), group: "marketing" });
   expect(typeof oldId).toBe("string");
-  expect((await stan("POST", "/api/photos/folders", { name: "Synthetic folder" })).status).toBe(403);
-  const created = await admin("POST", "/api/photos/folders", { name: "Synthetic folder" });
+  // Whoever uploads to the library makes albums in it, staff too.
+  const created = await stan("POST", "/api/photos/folders", { name: "Synthetic folder" });
   expect(created.status).toBe(201);
   const folder = await created.json() as { id: string; name: string };
   expect((await (await stan("GET", "/api/photos/folders")).json()) as unknown[]).toHaveLength(1);

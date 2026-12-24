@@ -25,11 +25,10 @@ const catalog: SkillCatalog = {
     { id: bar, name: "Bar", sortOrder: 0, archived: false },
   ],
   skills: [
-    { id: stocking, categoryId: ops, name: "Stocking", sortOrder: 0, archived: false, people: 1 },
-    { id: barback, categoryId: bar, name: "Barback", sortOrder: 1, archived: false, people: 0 },
-    { id: bartending, categoryId: bar, name: "Bartending", sortOrder: 0, archived: false, people: 1 },
+    { id: stocking, categoryId: ops, name: "Stocking", sortOrder: 0, archived: false },
+    { id: barback, categoryId: bar, name: "Barback", sortOrder: 1, archived: false },
+    { id: bartending, categoryId: bar, name: "Bartending", sortOrder: 0, archived: false },
   ],
-  positionSkills: { Bartender: [bartending] },
 };
 
 describe("the skill filter", () => {
@@ -58,8 +57,8 @@ describe("the skill filter", () => {
 const dana = { id: "a1000000-0000-4000-8000-000000000001", name: "Dana Fox", skills: [bartending] };
 const adam = { id: "a1000000-0000-4000-8000-000000000002", name: "Adam Hale", skills: [stocking] };
 const kai = { id: "a1000000-0000-4000-8000-000000000003", name: "Kai Brooks", skills: [] };
-const renderPicker = (props: { position?: string; currentId?: string; value?: string } = {}) =>
-  render(<PersonPicker value={props.value ?? ""} people={[dana, adam, kai]} date="2026-12-18" position={props.position}
+const renderPicker = (props: { currentId?: string; value?: string } = {}) =>
+  render(<PersonPicker value={props.value ?? ""} people={[dana, adam, kai]} date="2026-12-18"
     currentId={props.currentId} placeholder="No one yet" placeholderId="staffing-sheet.role.no-one" onPick={vi.fn()} />);
 const openPicker = () => {
   fireEvent.click(screen.getByRole("combobox", { name: "Person" }));
@@ -70,32 +69,28 @@ const names = (dialog: HTMLElement) => within(dialog).queryAllByRole("option").m
 describe("the person picker's Skill filter", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("picking Bartending lists only people with it, with the skill as a chip", async () => {
+  const pickBartending = async (dialog: HTMLElement) => {
+    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Filter by skill" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Bartending" }));
+  };
+
+  it("opens on everyone; picking Bartending lists only people with it, as a chip, and Clear shows everyone again", async () => {
     vi.spyOn(skillsApi, "catalog").mockResolvedValue(catalog);
     renderPicker();
     const dialog = openPicker();
     expect(names(dialog)).toEqual(["Adam Hale", "Dana Fox", "Kai Brooks"]);
-    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Filter by skill" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Bartending" }));
+    await pickBartending(dialog);
     expect(names(dialog)).toEqual(["Dana FoxBartending"]);
     expect(within(dialog).getByRole("group", { name: "Skill filter" })).toHaveTextContent("Bartending");
-  });
-
-  it("a Bartender role opens with its suggested skill on; Clear shows everyone again", async () => {
-    vi.spyOn(skillsApi, "catalog").mockResolvedValue(catalog);
-    renderPicker({ position: "Bartender" });
-    const dialog = openPicker();
-    await within(dialog).findByRole("button", { name: "Clear skill filter" });
-    expect(names(dialog)).toEqual(["Dana FoxBartending"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Clear skill filter" }));
     expect(names(dialog)).toEqual(["Adam Hale", "Dana Fox", "Kai Brooks"]);
   });
 
   it("never hides the person already on the role", async () => {
     vi.spyOn(skillsApi, "catalog").mockResolvedValue(catalog);
-    renderPicker({ position: "Bartender", currentId: kai.id, value: kai.name });
+    renderPicker({ currentId: kai.id, value: kai.name });
     const dialog = openPicker();
-    await within(dialog).findByRole("button", { name: "Clear skill filter" });
+    await pickBartending(dialog);
     expect(names(dialog)).toEqual(["Dana FoxBartending", "Kai Brooks"]);
   });
 });

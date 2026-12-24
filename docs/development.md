@@ -27,16 +27,15 @@ The workflow is split into parallel jobs, so a PR takes about as long as its slo
 | `spa` | `vite build` once per run, uploaded as the `spa-dist` artifact for the e2e shards; starts with `changes` | no |
 | `e2e (1..8)` | `npm run test:e2e:ci -- <this shard's spec files>` in the Playwright container image, on the `spa` job's `dist/` | one per shard, reached as host `postgres` |
 | `ci-ok` | passes only if every job above succeeded or was skipped | no |
-| `deploy-dev` | `main` only, after a green `ci-ok`: dev migrations, `wrangler deploy --env dev`, dev health check ([Deploy](#deploy)) | no |
-| `main-red` | `main` only, after a red `ci-ok` or a failed `deploy-dev`: opens or comments on the issue "CI: the full suite is failing on main" | no |
+| `main-red` | `main` only, after a red `ci-ok`: opens or comments on the issue "CI: the full suite is failing on main" | no |
 
 `ci-ok` is the single required status check in branch protection, so adding or removing shards does not change required checks. The DB tests run on two jobs: `scripts/db-shards.mjs` assigns whole files from `tests/db/**/*.test.ts` to the jobs by their recorded seconds in `tests/db/timings.json` (splitter), so every file runs in exactly one job and a new file, weighted at the median until timed, needs no workflow edit; the shuffled second pass runs the same files. `node scripts/db-shards.mjs` prints the predicted split; refresh `tests/db/timings.json` from a CI run's Vitest per-file times when the two jobs drift apart. To run one half locally: `npm run test:db -- $(node scripts/db-shards.mjs --shard 1)`. Each e2e shard has its own database and `wrangler dev`, so the one-database / one-Worker setup below holds inside a shard. Failure traces upload as `browser-failure-artifacts-N` for the failing shard. In CI, Playwright retries a failed test once and stops a shard after 10 failing tests, so one run reports nearly everything a PR broke while a systemic failure still ends inside the job timeout. A test that failed and then passed on its retry keeps the run green but is listed as flaky in the shard's job summary (`tests/e2e/timing-reporter.ts`). In the `db` jobs the shuffled pass and the seed check run even when the first pass failed. Every shard, passing or failing, also uploads `e2e-timings-<run>-<attempt>-N`: one record of how long each spec file and test took, written by `tests/e2e/timing-reporter.ts`. `node scripts/e2e-timings.mjs summary [--full] <folders>` prints the median seconds and retry rate per spec file across downloaded runs; `--full` keeps only runs that covered every spec. The full suite runs on eight shards. Playwright's `--shard=k/N` splits by test count, which left one shard about 60% slower than another, so `scripts/e2e-shards.mjs` instead assigns whole spec files to shards by their recorded seconds in `tests/e2e/timings.json`; `node scripts/e2e-shards.mjs` prints the predicted minutes per shard. A PR's selection gets one shard per about three minutes of predicted time, from one to eight. To run one shard locally: `npm run test:e2e:ci -- $(node scripts/e2e-shards.mjs --shards 8 --shard 1)`.
 
 After every full-suite run, `ci-ok` writes each shard's predicted and actual Playwright minutes to its job summary, names spec files that have no manifest entry yet (they are placed at the median weight; a new spec never needs a manifest entry to pass CI), and adds a warning annotation, without failing the run, when the slowest shard of a passing run took more than 1.25 times the fastest. Refresh the manifest when that warning appears, after a batch that adds or reworks many specs, or about monthly: run `node scripts/e2e-timings.mjs refresh` with `gh` signed in. It downloads the `e2e-timings-*` artifacts of the five most recent complete full-suite runs (`--runs N` to change), writes `tests/e2e/timings.json` from their median seconds per spec, prints the predicted eight-shard split, and says so when nothing changed. It runs locally and starts no CI run; commit the manifest in its own PR or with the batch that needed it.
 
-The `mobile` Playwright project (iPhone 13 on Chromium) is not run in CI for now: CI runs `npm run test:e2e:ci`, which is only `desktop` and `webkit-offline`; `npm run test:e2e` still runs every project. Phone-width coverage stays in CI where specs set their own 390×844 viewport under `desktop` (`counts`, `closeout`, `beo-print`, `beo-sections`); the `isMobile` paths in `live-edit` and `calendar` (the nav drawer) are no longer exercised in CI. When a change touches the mobile nav drawer, the `AppShell` responsive layout or phone-only screens, run `npx playwright test --project=mobile` locally. Superseded runs on the same PR are cancelled; runs on `main` are not, so each merge gets its full run. The e2e shards run in the official `mcr.microsoft.com/playwright` image, whose Chromium, WebKit and system packages need no install step. Its tag must equal the exact `@playwright/test` version in `package.json` and `package-lock.json`: `tests/core/playwright-image.test.ts` fails when they drift, and the shard's first step (`scripts/check-playwright-image.mjs`) fails with the tag to use. To upgrade Playwright, change the pin and the image tag in the same PR. `node_modules` is restored from a cache keyed on the lockfile and Node version (`npm ci` runs only on a miss) in `spa` and `e2e`; the other jobs use the npm download cache. No workflow holds production credentials; the only secrets are the `dev` environment's, used by `deploy-dev` alone.
+The `mobile` Playwright project (iPhone 13 on Chromium) is not run in CI for now: CI runs `npm run test:e2e:ci`, which is only `desktop` and `webkit-offline`; `npm run test:e2e` still runs every project. Phone-width coverage stays in CI where specs set their own 390×844 viewport under `desktop` (`counts`, `closeout`, `beo-print`, `beo-sections`); the `isMobile` paths in `live-edit` and `calendar` (the nav drawer) are no longer exercised in CI. When a change touches the mobile nav drawer, the `AppShell` responsive layout or phone-only screens, run `npx playwright test --project=mobile` locally. Superseded runs on the same PR are cancelled; runs on `main` are not, so each merge gets its full run. The e2e shards run in the official `mcr.microsoft.com/playwright` image, whose Chromium, WebKit and system packages need no install step. Its tag must equal the exact `@playwright/test` version in `package.json` and `package-lock.json`: `tests/core/playwright-image.test.ts` fails when they drift, and the shard's first step (`scripts/check-playwright-image.mjs`) fails with the tag to use. To upgrade Playwright, change the pin and the image tag in the same PR. `node_modules` is restored from a cache keyed on the lockfile and Node version (`npm ci` runs only on a miss) in `spa` and `e2e`; the other jobs use the npm download cache. No workflow holds production credentials. CI uses no secrets; the Release's one secret only reads when the nightly backup ran ([Backup check](#backup-check)).
 
-Postgres 17 runs as a disposable service with public CI-only credentials. In the `db` jobs its data directory is in memory and `fsync`, `synchronous_commit` and `full_page_writes` are off: nothing outlives the job, and these settings change no query result. The DB test files run in parallel, `DB_TEST_WORKERS` at a time (CI: 4; locally: up to 4, one CPU left for Postgres; `DB_TEST_WORKERS=1` restores one file at a time on `DATABASE_URL`'s own database). After migrating and seeding `DATABASE_URL`'s database, `tests/db/global-setup.ts` copies it to `<name>_w1` .. `<name>_wN` with `CREATE DATABASE ... TEMPLATE`, replacing copies from an earlier run, and `tests/db/worker-database.ts` points each worker's files at its own copy, so files on different workers never share rows. The `DATABASE_URL` role needs `CREATEDB` for this (the CI role is a superuser). Output from passing DB tests is hidden (`silent: "passed-only"`); a failing test still prints its logs. `DATABASE_URL` points only to that service. `worker/db/schema/` (one file per area, re-exported by `worker/db/schema/index.ts`) and the Drizzle migrations in `drizzle/` define the application schema. Before each `npm run test:db` run, `tests/db/global-setup.ts` drops and re-creates the `public` and `drizzle` schemas and applies the committed migrations once, so the suite passes again on the same database and in any file order; it refuses to run unless `DATABASE_URL` points at localhost or the CI service. A test file that clears migration-seeded rows (the default inventory locations) restores them when it finishes. CI runs the suite twice, the second time in shuffled file order. The DB suite applies committed migrations, checks the base column conventions and soft delete on the real tables, tests a separate CI fixture for reads/writes/rollback, and checks `pg_class.relrowsecurity` and browser-facing policies for all application tables. The drift check runs Drizzle generation and rejects both modified and newly generated migration files. CI does not contact Hyperdrive or any deployed database; that path is covered by the manual live check in [Database](#database).
+Postgres 17 runs as a disposable service with public CI-only credentials. In the `db` jobs its data directory is in memory and `fsync`, `synchronous_commit` and `full_page_writes` are off: nothing outlives the job, and these settings change no query result. The DB test files run in parallel, `DB_TEST_WORKERS` at a time (CI: 4; locally: up to 4, one CPU left for Postgres; `DB_TEST_WORKERS=1` restores one file at a time on `DATABASE_URL`'s own database). After migrating and seeding `DATABASE_URL`'s database, `tests/db/global-setup.ts` copies it to `<name>_w1` .. `<name>_wN` with `CREATE DATABASE ... TEMPLATE`, replacing copies from an earlier run, and `tests/db/worker-database.ts` points each worker's files at its own copy, so files on different workers never share rows. The `DATABASE_URL` role needs `CREATEDB` for this (the CI role is a superuser). Output from passing DB tests is hidden (`silent: "passed-only"`); a failing test still prints its logs. `DATABASE_URL` points only to that service. `worker/db/schema/` (one file per area, re-exported by `worker/db/schema/index.ts`) and the Drizzle migrations in `drizzle/` define the application schema. Before each `npm run test:db` run, `tests/db/global-setup.ts` drops and re-creates the `public` and `drizzle` schemas and applies the committed migrations once, so the suite passes again on the same database and in any file order; it refuses to run unless `DATABASE_URL` points at localhost or the CI service. A test file that clears migration-seeded rows (the default inventory locations) restores them when it finishes. CI runs the suite twice, the second time in shuffled file order. The DB suite applies committed migrations, checks the base column conventions and soft delete on the real tables, tests a separate CI fixture for reads/writes/rollback, and checks `pg_class.relrowsecurity` and browser-facing policies for all application tables. The drift check runs Drizzle generation and rejects both modified and newly generated migration files. CI does not contact Hyperdrive or any deployed database; each production deploy proves that path with its health check ([Deploy](#deploy)).
 
 The DB setup also runs the development seed. Browser tests re-create, migrate and seed the same disposable database before starting their scenarios. They share **one local `wrangler dev` process**, using `tests/e2e/wrangler.jsonc` and the separate `tests/e2e/worker.ts` entry point. That entry point alone trusts a public test signing key; the normal auth resolver still loads each seeded identity from the real allowlist, and all policies, routes and Postgres operations run normally. The production entry point never imports the test verifier. No production credentials, Google login or Supabase Auth service is needed in CI.
 
@@ -61,6 +60,43 @@ npm run test:e2e:ci -- <spec files of shard N>   # from scripts/select-e2e.mjs
 **Dependency audit.** The `static` job runs `node scripts/check-audit.mjs`, which runs `npm audit --omit=dev` and fails on any high or critical advisory in a production dependency that isn't on the allowlist, `scripts/audit-allowlist.json`. Fix an advisory by upgrading the package, or with an entry under `overrides` in `package.json` when its parent hasn't released a fix. Allowlist it only when it can't be fixed yet and doesn't apply to Flowbase: an entry names the advisory `id` (GHSA), the `package`, its dependency `path`, the `reason` it doesn't apply, and a `review` date (YYYY-MM-DD). After the review date the entry stops counting and CI fails until someone reviews it again. The script prints a notice for an entry that no longer matches any advisory; remove it. To check locally: `node scripts/check-audit.mjs`.
 
 Manual workflow verification: push two commits to a PR while the first run is active and confirm cancellation; check the `node_modules` cache hits in `spa` and `e2e` on a subsequent run; open a Markdown-only PR and confirm the `e2e` shards are skipped and `ci-ok` passes. Flowbase is public, so its Actions runs on standard runners use no billed minutes; the account's 2,000 monthly free minutes apply to the private `flowbase-ops` repo and its schedules. Cloud setup and production deploy verification remain developer tasks.
+
+## Run it locally
+
+One way, for every machine: a local Postgres, the development seed, and the test sign-in the browser tests use (`tests/e2e/wrangler.jsonc`, `tests/e2e/worker.ts`). It needs no Supabase project, Google account or secret, and nothing it does leaves the machine: signatures, invoices and speech to text run their test engines, email is skipped, and file uploads and live updates between browsers don't work (open screens refresh every 30 seconds).
+
+**Once: Postgres 17 with the `flowbase` role and the `flowbase_ci` database.** On a Mac, the commands under [Local Playwright](#local-playwright) up to `createdb`. On Windows, in PowerShell (any folder), install it and choose a password for its `postgres` user when the installer asks:
+
+```powershell
+winget install --interactive PostgreSQL.PostgreSQL.17
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "create role flowbase superuser login password 'flowbase'" -c "create database flowbase_ci owner flowbase"
+```
+
+**Then, in the repo folder.** Mac (Terminal):
+
+```sh
+export DATABASE_URL=postgres://flowbase:flowbase@localhost:5432/flowbase_ci
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run build
+npx wrangler dev --config tests/e2e/wrangler.jsonc --local
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:DATABASE_URL = "postgres://flowbase:flowbase@localhost:5432/flowbase_ci"
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run build
+npx wrangler dev --config tests/e2e/wrangler.jsonc --local
+```
+
+Open `http://localhost:8787/api/test-sign-in` and pick a person: the seed has two for each role, and the app opens signed in as them for 30 days. To be someone else, open that page again and pick; Sign out needs Supabase, so it fails here. Only the test Worker serves the page and trusts its key; the deployed Worker has neither.
+
+For hot reload of screens, run `npm run dev` in a second terminal and use the same path on the address it prints (`http://localhost:5173/api/test-sign-in`); without it, `npm run build` again after a change to `src/`. After pulling new migrations, run `db:migrate` and `db:seed` again: both are safe to repeat. `npm run test:db` and Playwright wipe this database and seed it again.
 
 ## Local Playwright
 
@@ -106,15 +142,15 @@ How the tokens in `src/styles/tokens.css` are used, which colour and layer rules
 
 ## What runs where
 
-Every screen uses the API; records persist in Postgres and attachment content uses Supabase Storage. Google-only, invite-only authentication is configured per environment (see [Sign-in setup](sign-in-setup.md)). File storage uses each environment's Supabase Storage `files` bucket (production and dev, ADR-28); CI and local runs without its secrets answer 503 for file routes. The deployable unit is the Worker and its static SPA assets. No secrets or real client data are stored in the repository. The app targets WCAG 2.2 AA, but does not claim an independent accessibility audit.
+Every screen uses the API; records persist in Postgres and attachment content uses Supabase Storage. Production has Google-only, invite-only sign-in (see [Sign-in setup](sign-in-setup.md)); local runs and the browser tests use the [test sign-in](#run-it-locally). File storage uses production's Supabase Storage `files` bucket (ADR-28). CI and local runs have no real bucket: a local upload fails. The deployable unit is the Worker and its static SPA assets. No secrets or real client data are stored in the repository. The app targets WCAG 2.2 AA, but does not claim an independent accessibility audit.
 
 ## Database
 
-Supabase Postgres on the Pro plan (`flowbase-prod` `lfsznrmrzxiohzydetbd`, `flowbase-dev` `qlnjdckcrawrcgcoecpl`), reached from the Worker through Hyperdrive with caching disabled. The browser never queries the database. Schema and migrations are Drizzle only: `worker/db/schema/` defines tables (one file per area, re-exported by `worker/db/schema/index.ts`) and `drizzle/` holds the generated SQL and snapshots. Never edit generated migrations by hand, and never change the database any other way.
+Production is Supabase Postgres on the Pro plan (`flowbase-prod` `lfsznrmrzxiohzydetbd`), reached from the Worker through Hyperdrive with caching disabled. The browser never queries the database. Schema and migrations are Drizzle only: `worker/db/schema/` defines tables (one file per area, re-exported by `worker/db/schema/index.ts`) and `drizzle/` holds the generated SQL and snapshots. Never edit generated migrations by hand, and never change the database any other way.
 
-**Development seed:** after migrations, set `DATABASE_URL` to the known `flowbase-dev` direct/session-pooler URL or local/CI Postgres and run `npm run db:seed`. The guard rejects the production project, unknown remote destinations and `NODE_ENV=production` before connecting. Stable IDs, a transaction and an advisory lock make repeats safe and preserve development edits. The seed maps the sample records' 35 clients (`shared/demo-fixtures.ts`), 45 contacts, 50 inventory items and 10 events to real tables, with every lifecycle stage, opening stock in Warehouse, Jamie's - Garage, Cozy Cafe and Vendor (supplies in Warehouse, ingredients in the Fridge), a sample lead, and 14 users covering every role and both employment types. Opening ledger entries and stock balances are inserted together; rental quantities are distributed across locations without multiplying the sample total. Proposals, purchase orders and the vendor directory start empty. Later modules extend `worker/db/seed.ts` with their own stable ID group. Seed identities use fictional `.example` addresses and cannot be used for real Google sign-in.
+**Development seed:** after migrations, set `DATABASE_URL` to a local or CI Postgres and run `npm run db:seed` ([Run it locally](#run-it-locally)). The guard rejects every other database and `NODE_ENV=production` before connecting. Stable IDs, a transaction and an advisory lock make repeats safe and preserve local edits. The seed maps the sample records' 35 clients (`shared/demo-fixtures.ts`), 45 contacts, 50 inventory items and 10 events to real tables, with every lifecycle stage, opening stock in Warehouse, Jamie's - Garage, Cozy Cafe and Vendor (supplies in Warehouse, ingredients in the Fridge), a sample lead, and 14 users covering every role and both employment types. Opening ledger entries and stock balances are inserted together; rental quantities are distributed across locations without multiplying the sample total. Proposals, purchase orders and the vendor directory start empty. Later modules extend `worker/db/seed.ts` with their own stable ID group. Seed identities use fictional `.example` addresses, which only the test sign-in accepts.
 
-**Connection string type: direct connection.** Both Hyperdrive configs use Supabase's direct connection string (`db.<project-ref>.supabase.co:5432`), which Hyperdrive reaches over IPv6. The session pooler is not needed and the paid IPv4 add-on is never used. Confirm it with the live check below. If that check fails to connect, recreate the Hyperdrive config with the session pooler string (`--caching-disabled`), then update this paragraph. Your own laptop may lack IPv6: for `db:migrate` only, use the dev project's session pooler string as `DATABASE_URL`.
+**Connection string type: direct connection.** The production Hyperdrive config uses Supabase's direct connection string (`db.<project-ref>.supabase.co:5432`), which Hyperdrive reaches over IPv6. The session pooler is not needed and the paid IPv4 add-on is never used. `https://acecrm.cloud/api/health` saying `"database":"reachable"` confirms it. If it can't connect, recreate the Hyperdrive config with the session pooler string (`--caching-disabled`), then update this paragraph.
 
 **Conventions** (`worker/db/conventions.ts`; CI tests enforce them):
 
@@ -133,50 +169,31 @@ Supabase Postgres on the Pro plan (`flowbase-prod` `lfsznrmrzxiohzydetbd`, `flow
 
 **Using it in the Worker:** `withDb(env, (db) => ...)` in `worker/db/client.ts` opens a request-local postgres.js client from the `HYPERDRIVE` binding (`max: 5`, `fetch_types: false`, prepared statements on), runs the callback with a typed Drizzle `db`, and always closes the client. Without the binding it throws `DatabaseNotConfiguredError`; `/api/health` keeps reporting `not_configured`.
 
-**Environments** (`wrangler.jsonc`). There is deliberately no top-level Hyperdrive binding, so plain `wrangler dev` and CI run without a database. `--env dev` binds the dev Hyperdrive config and enables `/api/dev/db-check`; `--env production` binds the production config and is what [Deploy](#deploy) ships. There is no preview environment. Outside the dev environment `/api/dev/*` answers 404.
-
-**Migrate the dev database:**
-
-```sh
-DATABASE_URL="<dev connection string>" npm run db:migrate
-```
-
-**Live check through Hyperdrive (manual, dev only).** CI cannot reach Hyperdrive, so run this once after migrating. It writes to the dev database.
-
-```sh
-npx wrangler dev --remote --env dev
-curl -X POST http://localhost:8787/api/dev/db-check -d '{"note":"hello"}'
-curl http://localhost:8787/api/dev/db-check
-curl http://localhost:8787/api/health
-```
-
-The POST returns `201` with the new row, the GET lists it, and health reports `database: "reachable"`. Local mode (without `--remote`) skips Hyperdrive and needs `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE`; see `.env.example`.
+**Environments** (`wrangler.jsonc`). Production is the only one: `--env production` binds its Hyperdrive config and is what [Deploy](#deploy) ships. There is deliberately no top-level Hyperdrive binding, so plain `wrangler dev` runs without a database. A local run with a database uses `tests/e2e/wrangler.jsonc` ([Run it locally](#run-it-locally)). There is no preview environment.
 
 **Backups.** Production is dumped nightly from the private ops repo to the Supabase Storage `backups` bucket, with an encrypted off-site copy (ADR-28). Setup, contents and the restore procedure: [docs/restore.md](restore.md).
 
 ## Deploy
 
-Three places run Flowbase code: CI on every PR and merge, the **dev site** after every green `main`, and **production** only when someone runs a Release.
+Two places run Flowbase code: CI, on every PR and merge, and **production**. A merge into `main` runs the full suite and deploys nowhere; a Release, started by hand, is the only way to production.
 
-| | Dev site | Production |
-| --- | --- | --- |
-| Worker | `flowbase-dev` (`wrangler.jsonc` `env.dev`) | `flowbase` (`env.production`) |
-| Address | `https://dev.acecrm.cloud` | `https://acecrm.cloud` (see [Custom domain](#custom-domain)) |
-| Database, storage | flowbase-dev (dev Hyperdrive, dev Storage) | flowbase-prod |
-| Updated | by CI's `deploy-dev` job after every green full run on `main` | by Workers Builds when the Release workflow moves the `production` branch |
-| Secrets | dev-only Worker secrets | production Worker secrets |
+| | Production |
+| --- | --- |
+| Worker | `flowbase` (`wrangler.jsonc` `env.production`) |
+| Address | `https://acecrm.cloud` (see [Custom domain](#custom-domain)) |
+| Database, storage | flowbase-prod |
+| Updated | by Workers Builds when the Release workflow moves the `production` branch |
 
-The dev site shows a thin "Dev site, test data only" bar (the `DEV_SITE` var, read through `/api/auth/config`); production never does. Both show their version in Company settings › System health and at the foot of Help & resources.
-
-**Dev site (every green `main`).** After `ci-ok` passes on a push to `main`, `deploy-dev` (`.github/workflows/ci.yml`) takes the run's built SPA, applies committed migrations to the dev database (`npm run deploy:migrate` with `DATABASE_URL` = `DEV_DATABASE_URL`), runs `wrangler deploy --env dev`, then `scripts/check-health.mjs` against `https://dev.acecrm.cloud`. A failure opens or comments on the `main-red` issue. Its three secrets, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `DEV_DATABASE_URL` (the flowbase-dev session pooler string), belong to the GitHub environment `dev` (Company settings › Environments › dev, deployment branches: `main` only), so no PR branch can read them; until they are set the job says "not set up yet" and passes. The token can edit Workers in the account, so it lives only there. The dev Worker's own secrets (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY` and any others production has that the dev site needs) are set with `npx wrangler secret put <NAME> --env dev`, always with flowbase-dev values; `APP_URL` is a var in `wrangler.jsonc`, not a secret. Supabase flowbase-dev › Authentication › URL Configuration needs `https://dev.acecrm.cloud` as Site URL and `https://dev.acecrm.cloud/**` as a redirect URL. The one-time setup is a manual task for the developer.
+Its version shows in Company settings › System health and at the foot of Help & resources.
 
 **Release (production).** Production moves only when someone runs **GitHub › Actions › Release › Run workflow** on `main` and picks which number goes up: `patch` (only fixes), `minor` (new or improved things) or `major`. `.github/workflows/release.yml`:
 
-1. Refuses, changing nothing, when `changelog/unreleased/` has no entries ("Nothing to release").
-2. Refuses unless `main`'s latest commit passed its full CI run (red, still running or no run yet each say so).
-3. Runs `scripts/release.mjs`: bumps `package.json` and `package-lock.json` (`shared/version.ts` reads `package.json`), moves every unreleased entry under the new version with today's New York date in `shared/changelog.json`, and deletes the entry files.
-4. Commits that as "Release vX.Y.Z" on a `release/vX.Y.Z` branch and starts CI's full suite on it (the `main` and `production` rulesets accept only commits that passed `ci-ok`), then waits for it, about 20 minutes. A red run releases nothing.
-5. Fast-forwards `main` to the release commit, tags it `vX.Y.Z` and fast-forwards `production`, then deletes the release branch. If something merged into `main` meanwhile, the fast-forward fails and nothing is released: run Release again.
+1. Refuses, changing nothing, unless the newest database backup is under 24 hours old ([Backup check](#backup-check)).
+2. Refuses, changing nothing, when `changelog/unreleased/` has no entries ("Nothing to release").
+3. Refuses unless `main`'s latest commit passed its full CI run (red, still running or no run yet each say so).
+4. Runs `scripts/release.mjs`: bumps `package.json` and `package-lock.json` (`shared/version.ts` reads `package.json`), moves every unreleased entry under the new version with today's New York date in `shared/changelog.json`, and deletes the entry files.
+5. Commits that as "Release vX.Y.Z" on a `release/vX.Y.Z` branch and starts CI's full suite on it (the `main` and `production` rulesets accept only commits that passed `ci-ok`), then waits for it, about 20 minutes. A red run releases nothing.
+6. Fast-forwards `main` to the release commit, tags it `vX.Y.Z` and fast-forwards `production`, then deletes the release branch. If something merged into `main` meanwhile, the fast-forward fails and nothing is released: run Release again.
 
 Workers Builds then deploys `production` as before (below). What's new in Help shows the new version's entries, and each person sees a one-time note about the update.
 
@@ -188,9 +205,9 @@ Workers Builds then deploys `production` as before (below). What's new in Help s
 4. `wrangler deploy --env production`: uploads and activates the new Worker version.
 5. `npm run deploy:verify` (`scripts/check-health.mjs`): calls `https://acecrm.cloud/api/health` and passes only when the body says `"database":"reachable"`. It retries 8 times, 5 seconds apart, while the new version activates. `HEALTH_URL`, `HEALTH_ATTEMPTS` and `HEALTH_RETRY_MS` override the defaults.
 
-If the build, a test or a migration fails, nothing is deployed and the previous version keeps serving. **A failed health check is different: the new version is already live** but cannot reach its database (`unreachable`, `not_configured` or no answer), and the Workers Builds log shows "Deploy verification failed". Check the `HYPERDRIVE` binding and the production database, or roll back (below). Drizzle applies the pending migrations in one transaction, so a failing migration leaves the schema as it was. Migrations run before the new code goes live, so they must stay compatible with the version currently serving (add columns and tables first; remove them in a later release). The dev site runs each migration first, on every green `main`.
+If the build, a test or a migration fails, nothing is deployed and the previous version keeps serving. **A failed health check is different: the new version is already live** but cannot reach its database (`unreachable`, `not_configured` or no answer), and the Workers Builds log shows "Deploy verification failed". Check the `HYPERDRIVE` binding and the production database, or roll back (below). Drizzle applies the pending migrations in one transaction, so a failing migration leaves the schema as it was. Migrations run before the new code goes live, so they must stay compatible with the version currently serving (add columns and tables first; remove them in a later release). CI applies every migration to an empty and a seeded database first; no hosted copy of the app runs it before production, which is why a Release needs a recent backup.
 
-**No previews of the production Worker**. Worker secrets belong to the Worker, not to a version, so a preview version of `flowbase` would run unmerged code at a public URL with the production runtime secrets (`INGEST_TOKEN_LEADS`, `INGEST_TOKEN_THUMBTACK`, `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY`, `SENTRY_DSN`). Non-production branch builds are therefore off and there is no `deploy:preview` script. The dev site is the separate Worker that rule asks for: `flowbase-dev`, bound to the dev database with dev-only secrets, and only merged code reaches it. Check an unmerged branch with CI and `wrangler dev --remote --env dev` (see [Database](#database)).
+**No previews of the production Worker**. Worker secrets belong to the Worker, not to a version, so a preview version of `flowbase` would run unmerged code at a public URL with the production runtime secrets (`INGEST_TOKEN_LEADS`, `INGEST_TOKEN_THUMBTACK`, `SUPABASE_S3_ACCESS_KEY_ID`, `SUPABASE_S3_SECRET_ACCESS_KEY`, `SENTRY_DSN`). Non-production branch builds are therefore off and there is no `deploy:preview` script. Check an unmerged branch with CI and a [local run](#run-it-locally).
 
 **Workers Builds settings** (Worker `flowbase` → Settings → Build; developer-configured):
 
@@ -209,7 +226,7 @@ If the build, a test or a migration fails, nothing is deployed and the previous 
 
 Runtime secrets such as `SENTRY_DSN` are Worker secrets (`wrangler secret put SENTRY_DSN --env production`), not build variables.
 
-App analytics turns people, records and jobs into codes with the Worker secret `USAGE_CODE_SECRET`, a long random value (`npx wrangler secret put USAGE_CODE_SECRET --env production`, and `--env dev` with a different value). Until it is set nothing is collected. Replacing it starts new codes, so earlier rows no longer join the new ones (see [App analytics](features/app-analytics.md)).
+App analytics turns people, records and jobs into codes with the Worker secret `USAGE_CODE_SECRET`, a long random value (`npx wrangler secret put USAGE_CODE_SECRET --env production`). Until it is set nothing is collected. Replacing it starts new codes, so earlier rows no longer join the new ones (see [App analytics](features/app-analytics.md)).
 
 **Rollback.** Roll back to the previous production deployment:
 
@@ -221,9 +238,19 @@ To pick a specific version, list deployments with `npx wrangler deployments list
 
 **Manual verification.** Run a Release, then in the Cloudflare dashboard confirm the build log shows the build, the two test runs, migrate, deploy and the health check in that order, and that the new version is active. A failing step before `wrangler deploy` ends the build, so the active version in the dashboard stays the same.
 
+### Backup check
+
+A Release applies migrations to production, and the nightly backup is the way back, so a Release needs a recent one. `scripts/check-backup-age.mjs` asks GitHub for the newest successful run of "Nightly Flowbase backup" (`backup.yml` on `main` in the private `seethesy/flowbase-ops` repo, scheduled or started by hand) and counts from that run's start. Over 24 hours, or an age it can't read (no token, an expired token, no successful run, no answer from GitHub), stops the Release with a message that says which. Nothing skips it. When the backup is too old, open [the backup workflow](https://github.com/seethesy/flowbase-ops/actions/workflows/backup.yml), press **Run workflow**, wait until the run is green (about two minutes), then run Release again.
+
+The check reads the ops repo with the repository secret `OPS_ACTIONS_READ_TOKEN`; until it is set, every Release refuses. To set it (developer only, in a browser; the same on Windows and Mac):
+
+1. Open `https://github.com/settings/personal-access-tokens/new`. Name it `Flowbase Release: read backup runs`, choose **Resource owner** `seethesy` and an expiration date you will renew it by.
+2. Under **Repository access** choose **Only select repositories** and pick `seethesy/flowbase-ops` alone. Under **Permissions › Repository permissions** set **Actions** to **Read-only** and leave everything else (GitHub adds Metadata itself). Press **Generate token** and copy it.
+3. Open `https://github.com/seethesy/Flowbase/settings/secrets/actions`, press **New repository secret**, name it `OPS_ACTIONS_READ_TOKEN`, paste the token and press **Add secret**. When it expires, make a new one the same way and update this secret.
+
 ### Custom domain
 
-Production answers on three hosts: `acecrm.cloud` and `www.acecrm.cloud`, the two Worker custom domains in `wrangler.jsonc`, and the old `flowbase.sybertechlabs.workers.dev`, which stays on for good (`workers_dev: true`). The dev site has its own Worker and address, `dev.acecrm.cloud`, and no workers.dev address ([Deploy](#deploy)).
+Production answers on three hosts: `acecrm.cloud` and `www.acecrm.cloud`, the two Worker custom domains in `wrangler.jsonc`, and the old `flowbase.sybertechlabs.workers.dev`, which stays on for good (`workers_dev: true`).
 
 - **Where the app lives** is the host of the `APP_URL` Worker secret, the same address email links and the Google Calendar callback use. Page requests (anything but `/api/*`) on the other two hosts answer `301` to the same path and query there; the browser keeps the `#/…` part. With `APP_URL` unset or naming another host, nothing redirects. The cutover sets `APP_URL` to `https://acecrm.cloud`; putting the old address back undoes it without a deploy.
 - **`/api/*` is never redirected** on any host: webhooks and the inquiry form POST there, and a 301 would turn a POST into a GET. Outside services can keep calling the old address.
@@ -243,9 +270,9 @@ The first prints `"database":"reachable"`. Once `APP_URL` is `https://acecrm.clo
 
 Worker API requests emit JSON logs and return `X-Request-ID`. All API errors use `{ error: { code, message, requestId } }`; unexpected failures return a generic message and send the exception to Sentry tagged with that same ID. The SPA displays request references on API failures. Set `SENTRY_DSN` as a Worker secret and `VITE_SENTRY_DSN` as a public SPA build variable to enable Sentry; without DSNs, reporting is disabled. `APP_VERSION` optionally overrides the Worker release; both targets otherwise use the package version. Browser errors are captured by Sentry's React integration and error boundary. Request/user objects are stripped from Sentry events, and tracing/replays are disabled. Cloudflare custom application logs are enabled in Wrangler; invocation logs are disabled, because they store the full request URL, including Thumbtack path tokens. The application request log masks ingestion path tokens. See [Cloudflare invocation logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/#invocation-logs). Existing logs age out under Cloudflare retention; rotate the Thumbtack token during the hardening cutover. Use only the Sentry free plan; monitor its event quota and Cloudflare usage before go-live.
 
-Health reports Worker liveness plus version and `database: reachable | unreachable | not_configured`. With an optional `HYPERDRIVE` binding it executes `select 1` using a request-local Postgres.js client, then closes it. A missing binding is reported as `not_configured`; it is never treated as a verified database connection. Hyperdrive binding IDs and the connection decision are in [Database](#database); live dev verification is a manual check there.
+Health reports Worker liveness plus version and `database: reachable | unreachable | not_configured`. With an optional `HYPERDRIVE` binding it executes `select 1` using a request-local Postgres.js client, then closes it. A missing binding is reported as `not_configured`; it is never treated as a verified database connection. The connection decision is in [Database](#database).
 
-Manual telemetry check after developer setup: configure both DSNs, trigger a controlled Worker failure in a development environment, and confirm the event's request ID matches its response header and Cloudflare log. Trigger a browser render error and confirm the fallback and Sentry event. No failure-trigger route is shipped. Confirm both projects remain on free tiers and inspect quotas. CI verifies middleware, SDK wiring, and DB-probe states without contacting Sentry or production resources.
+Manual telemetry check after developer setup: configure both DSNs, trigger a controlled Worker failure in a local run, and confirm the event's request ID matches its response header and Cloudflare log. Trigger a browser render error and confirm the fallback and Sentry event. No failure-trigger route is shipped. Confirm both projects remain on free tiers and inspect quotas. CI verifies middleware, SDK wiring, and DB-probe states without contacting Sentry or production resources.
 
 
 ### Browser security and public intake

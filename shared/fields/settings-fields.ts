@@ -11,9 +11,9 @@ export const settingsFields: SourceDef = {
   recordRoute: () => null,
   titleField: "company-name",
   fields: [
-    ["company-name", "Company name"], ["website", "Website"], ["sales-contact", "Sales contact"], ["logo", "Logo"],
+    ["company-name", "Company name"], ["crm-name", "CRM Name"], ["website", "Website"], ["sales-contact", "Sales contact"], ["logo", "Logo"],
     ["invoice-address", "Company address"], ["company-email", "Company email"], ["company-phone", "Company phone"],
-    ["invoice-payment-text", "Invoice payment instructions"],
+    ["invoice-payment-text", "Invoice payment instructions"], ["invoice-email", "Invoice email"], ["invoice-due-days", "Card invoices due"],
     ["default-task-managers", "Default task managers"], ["choose-task-managers", "Choose task managers"],
     ["rental-buffer-before", "Rental buffer days before"], ["rental-buffer-after", "Rental buffer days after"],
     ["hide-completed-tasks", "Hide completed tasks after N days"], ["idle-cutoff", "Time tracking idle cutoff"],
@@ -27,5 +27,5 @@ export const settingsFields: SourceDef = {
     ["pull-list-buffer-percent", "Pull list buffer"],
     ["invite-email", "Email"], ["invite-role", "Role"], ["invite-mobile", "Mobile number"],
   ].map(([key, label]) => ({ key, label, type: key === "invite-mobile" || key === "company-phone" ? "phone" as const : "text" as const,
-    ...(key === "company-name" && { required: true }) })),
+    ...((key === "company-name" || key === "crm-name") && { required: true }) })),
 };

@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "Selecting rows shows a bar at the top of the screen with the count, the actions and Clear Selection. It stays in view while you scroll, and the table no longer jumps.", "area": "Other", "keys": ["FLOW-1071"] },
+  { "kind": "New", "text": "Select several leads and choose Salespeople to add or remove people on all of them at once. Status changes them together too, and each change saves right away.", "area": "Leads", "link": "/leads", "keys": ["FLOW-1075"] },
+  { "kind": "New", "text": "Select items on any inventory table and choose Change Location to move all their stock to one place. Each item's movement history shows the move and who made it.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1076"] }
+]

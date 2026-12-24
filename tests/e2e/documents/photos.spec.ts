@@ -167,7 +167,7 @@ test("Kitchen › Photos uploads with a label and date, edits them and confirms 
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(tiles(page)).toHaveCount(2);
   await page.getByRole("checkbox", { name: "Select Prep line" }).check();
-  await page.getByRole("region", { name: "Selected photos" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("toolbar", { name: "Selected photos" }).getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog", { name: "Delete this photo?" }).getByRole("button", { name: "Confirm" }).click();
   await expect(tiles(page)).toHaveCount(1);
   await expect(tiles(page).filter({ hasText: "Prep line" })).toHaveCount(0);

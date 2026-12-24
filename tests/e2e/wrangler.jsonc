@@ -33,6 +33,8 @@
     // Proposals go out for signature without calling DocuSign.
     "DOCUSIGN_ENGINE": "test",
     "DOCUSIGN_CONNECT_HMAC_KEY": "connect-key",
+    // Invoices go out without calling Gmail or Square.
+    "INVOICE_DELIVERY_ENGINE": "test",
     // A made-up key so App analytics can turn usage into codes. Collection
     // still starts off in every test (tests/e2e/database.ts); a spec about
     // it turns it on.

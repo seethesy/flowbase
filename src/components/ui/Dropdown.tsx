@@ -32,7 +32,7 @@ import { OWN_SOUND } from "../../app/sounds";
 // role="combobox"> that keeps focus and points at the active option with
 // aria-activedescendant; the list is role="listbox" with role="option" rows.
 
-export type DropdownVariant = "filter" | "pill" | "field" | "dark" | "primary" | "button" | "add" | "quiet";
+export type DropdownVariant = "filter" | "pill" | "field" | "primary" | "button" | "add" | "quiet" | "bar";
 
 export type DropdownOption = {
   value: string;
@@ -166,12 +166,14 @@ const changeEvent = (value: string, name: string, selected: string[]): DropdownC
 type Position = { top: number; left: number; minWidth: number; maxHeight: number; up: boolean };
 const LIST_MAX = 300;
 const GAP = 4;
+// The selection bar's lists open clear of the pill's edge.
+const BAR_GAP = 12;
 
-function place(trigger: HTMLElement, list: HTMLElement | null): Position {
+function place(trigger: HTMLElement, list: HTMLElement | null, gap: number): Position {
   const rect = trigger.getBoundingClientRect();
   const height = Math.min(list?.scrollHeight ?? LIST_MAX, LIST_MAX);
-  const below = window.innerHeight - rect.bottom - GAP;
-  const above = rect.top - GAP;
+  const below = window.innerHeight - rect.bottom - gap;
+  const above = rect.top - gap;
   const up = below < height && above > below;
   const maxHeight = Math.max(120, Math.min(LIST_MAX, (up ? above : below) - 8));
   const minWidth = Math.max(rect.width, 160);
@@ -180,7 +182,7 @@ function place(trigger: HTMLElement, list: HTMLElement | null): Position {
   const width = Math.max(minWidth, list?.offsetWidth ?? 0);
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
   return {
-    top: up ? rect.top - GAP : rect.bottom + GAP,
+    top: up ? rect.top - gap : rect.bottom + gap,
     left,
     minWidth,
     maxHeight,
@@ -277,9 +279,12 @@ export function Dropdown(props: DropdownProps) {
     setOpen(true);
   };
 
+  // The list is hidden until it has its place (its first opening), and a hidden
+  // box can't take the focus.
+  const placed = position !== null;
   useEffect(() => {
-    if (open && searchable) searchRef.current?.focus();
-  }, [open, searchable]);
+    if (open && searchable && placed) searchRef.current?.focus();
+  }, [open, searchable, placed]);
 
   useEffect(() => {
     if (!open || !searchable) return;
@@ -298,13 +303,17 @@ export function Dropdown(props: DropdownProps) {
     } else if (event.key === "Enter") {
       event.preventDefault();
       if (active >= 0 && matching.some(({ index }) => index === active)) choose(options[active]);
+    } else if (event.key === "Tab" && !creatable) {
+      // Closes the list and moves on from the trigger, as Tab does on it.
+      setOpen(false);
+      triggerRef.current?.focus();
     }
   };
 
   // Position under the trigger; follow scroll and resize while open.
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
-    const update = () => triggerRef.current && setPosition(place(triggerRef.current, listRef.current));
+    const update = () => triggerRef.current && setPosition(place(triggerRef.current, listRef.current, variant === "bar" ? BAR_GAP : GAP));
     update();
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
@@ -312,7 +321,7 @@ export function Dropdown(props: DropdownProps) {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [open, options.length]);
+  }, [open, options.length, variant]);
 
   // Closes on a click outside the trigger and the list.
   useEffect(() => {
@@ -469,6 +478,8 @@ export function Dropdown(props: DropdownProps) {
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         data-testid={props["data-testid"]}
+        // One of the selection bar's buttons, for its arrow keys.
+        data-bar-button={variant === "bar" ? "" : undefined}
         data-value={multiple ? values.join(",") : value}
         // A menu that is a button draws as every secondary button does.
         className={clsx("fb-select", `fb-select--${variant}`, variant === "button" && "btn btn-outline", className)}

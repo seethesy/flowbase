@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
+import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { test, expect } from "../auth-fixture";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, insertNote, seedRecords } from "../database";
+import { blockColumn, confirmer, confirmNone, restrictionsBlock, sampleLine, sampleRestrictions, saveRestrictions } from "../restrictions";
 import { fallGala, juniper } from "../fixtures";
 import { insertItems } from "../../fixtures/inventory-tables";
 import { seedUsers } from "../../../worker/db/seed";
@@ -75,32 +77,33 @@ test("the overview lists upcoming events and opens one's kitchen menu page", asy
   await page.getByRole("row", { name: /Fall gala/ }).getByRole("cell").first().click();
   await expect(page).toHaveURL(new RegExp(`#/kitchen/events/${fallGala().id}$`));
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  // The tiles, the event notes, the Menu and the non-alcoholic drinks only.
-  const glance = page.locator(".at-a-glance");
-  await expect(glance.locator('[data-glance="ready"]')).toContainText("4:30 PM");
-  await expect(glance.locator('[data-glance="servings"]')).toContainText("75");
-  await expect(glance.locator('[data-glance="sales"]')).toContainText(sales.name);
-  await expect(page.locator(".kitchen-allergies-text").first()).toHaveText(restriction);
+  // The line under the name, the restrictions, the Menu, the non-alcoholic drinks and the notes.
+  const line = page.locator('[data-page-header="kitchen.event-menu"] .kitchen-event-line');
+  await expect(line.locator('[data-event-line="ready"]')).toHaveText("Food ready by 4:30 PM");
+  await expect(line.locator('[data-event-line="servings"]')).toHaveText("75 servings");
+  await expect(line.locator('[data-event-line="sales"]')).toContainText(sales.name);
+  await expect(page.getByRole("region", { name: "Event notes" }).locator(".rich-text")).toHaveText(restriction);
   const menu = page.getByRole("table", { name: "Menu" });
-  await expect(menu.getByRole("columnheader")).toHaveText(["Dish", "Display", "Allergens", "Dietary", "Notes", "Recipe"]);
+  await expect(menu.getByRole("columnheader")).toHaveText(["Dish", "Display", "Contains / suits", "Servings"]);
   const dish = menu.getByRole("row", { name: /Synthetic short rib/ });
   await expect(dish).toContainText("Mains");
   await expect(dish).toContainText("Plated");
-  await expect(dish).toContainText("Milk");
-  await expect(dish).toContainText("Gluten-free");
+  await expect(dish.locator('[data-tag-tone="allergy"]')).toHaveText(["Milk"]);
+  await expect(dish.locator('[data-tag-tone="dietary"]')).toHaveText(["Gluten-free"]);
+  await expect(dish.getByRole("cell").last()).toContainText("75");
   await expect(dish).toContainText("Sauce on the side");
   const drinks = page.getByRole("table", { name: "Drinks (non-alcoholic)" });
   await expect(drinks).toContainText("Synthetic cola");
   await expect(drinks).toContainText("24");
   await expect(page.getByText("Synthetic vodka")).toHaveCount(0);
-  // The Recipe link opens the recipe.
-  await dish.getByRole("link", { name: "Recipe for Synthetic short rib" }).click();
+  // The dish's name opens its recipe.
+  await dish.getByRole("link", { name: "Synthetic short rib" }).click();
   await expect(page).toHaveURL(new RegExp(`#/recipes/${rib.id}$`));
 
-  // An event without notes shows a grey "No notes", no red box.
+  // An event without notes has no Event notes section.
   await page.goto(`/#/kitchen/events/${later.id}`);
-  await expect(page.locator(".kitchen-allergies-text").first()).toHaveText("No notes");
-  await expect(page.locator(".kitchen-allergies").first()).toHaveClass(/kitchen-allergies--empty/);
+  await expect(restrictionsBlock(page)).toContainText("Guest restrictions not reviewed");
+  await expect(page.getByRole("region", { name: "Event notes" })).toHaveCount(0);
 });
 
 // A column no dish fills is left out, on the page and the printout.
@@ -111,10 +114,10 @@ test("the Menu leaves out columns no dish fills", async ({ page, isMobile }) => 
   await browserDb(async (db) => {
     const [salad] = await db.insert(s.recipes).values({ name: "Synthetic green salad", category: "Salads" }).returning();
     const [menu] = await db.insert(s.kitchenMenus).values({ eventId: fallGala().id, leavesKitchenAt: businessTimeToUtc(today, "16:30") }).returning();
-    await db.insert(s.kitchenMenuLines).values({ menuId: menu.id, recipeId: salad.id, course: "Salads", plannedQuantity: 40 });
+    await db.insert(s.kitchenMenuLines).values({ menuId: menu.id, recipeId: salad.id, course: "Salads" });
   });
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
-  await expect(page.getByRole("table", { name: "Menu" }).getByRole("columnheader")).toHaveText(["Dish", "Recipe"]);
+  await expect(page.getByRole("table", { name: "Menu" }).getByRole("columnheader")).toHaveText(["Dish"]);
   await startEditing(page);
   await expectNoCrowding(page.locator(".page-header-right").first());
   await page.goto(`/#/print/kitchen/events/${fallGala().id}`);
@@ -129,11 +132,94 @@ test("notes edited on the event show read-only on the kitchen page", async ({ pa
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   await page.reload();
   const box = page.getByRole("region", { name: "Event notes" });
-  await expect(box.locator(".kitchen-allergies-text")).toHaveText(`${restriction}. Two vegan guests`);
+  await expect(box.locator(".rich-text")).toHaveText(`${restriction}. Two vegan guests`);
   await expect(box.getByRole("textbox")).toHaveCount(0);
+  await expect(box).toContainText("1 note · updated");
 });
 
-test("Print preview and print show only the page content, the event notes first", async ({ page, isMobile }) => {
+// The guests' tags are apart from the dishes' and the notes, in each state.
+test("the restrictions show in two columns of large tags, not reviewed, or none reported, with the notes under the dishes", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Sets its own sizes.");
+  await seed();
+  await saveRestrictions(fallGala().id);
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  const block = restrictionsBlock(page);
+  const allergies = blockColumn(page, "allergy");
+  const dietary = blockColumn(page, "dietary");
+  await expect(allergies.getByRole("listitem")).toHaveText(sampleRestrictions.guestAllergies);
+  await expect(dietary.getByRole("listitem")).toHaveText(sampleRestrictions.guestDietary);
+  await expect(block.locator(".guest-tag svg")).toHaveCount(6);
+  await expect(block).toContainText(sampleRestrictions.restrictionsDetail);
+  // Nothing of the notes, and no number, in the block.
+  expect(await block.textContent()).not.toMatch(/\d|Severe nut allergy/);
+  const [left, right, dishes, notes] = await Promise.all([allergies, dietary, page.getByRole("table", { name: "Menu" }), page.getByRole("region", { name: "Event notes" })]
+    .map(async (one) => (await one.boundingBox())!));
+  expect(right.x).toBeGreaterThan(left.x + left.width - 1);
+  expect(notes.y).toBeGreaterThan(dishes.y + dishes.height - 1);
+  // The guests' tags are larger than a dish's.
+  const size = (scope: typeof block) => scope.locator(".guest-tag").first().evaluate((tag) => parseFloat(getComputedStyle(tag).fontSize));
+  expect(await size(block)).toBeGreaterThan(await size(page.getByRole("table", { name: "Menu" })));
+
+  // On a phone Allergies come first, then Dietary, and nothing scrolls sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await dietary.boundingBox())!.y).toBeGreaterThan((await allergies.boundingBox())!.y + 20);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await confirmNone(later.id);
+  await page.goto(`/#/kitchen/events/${later.id}`);
+  await expect(block).toContainText("No guest restrictions reported");
+  await expect(block).toContainText(`Confirmed by ${confirmer.name}, Dec 14.`);
+  await page.goto(`/#/kitchen/events/${farOff.id}`);
+  await expect(block).toContainText("Nobody has entered allergies or dietary needs for this event.");
+});
+
+test("long notes show their first lines until Show all", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  await seed();
+  await browserDb((db) => insertNote(db, { title: "Load-in", text: Array.from({ length: 30 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  const box = page.getByRole("region", { name: "Event notes" });
+  await expect(box).toContainText("2 notes · updated");
+  const height = async () => (await box.boundingBox())!.height;
+  const folded = await height();
+  await box.getByRole("button", { name: "Show all" }).click();
+  await expect.poll(height).toBeGreaterThan(folded + 100);
+  await box.getByRole("button", { name: "Show less" }).click();
+  await expect.poll(height).toBeLessThan(folded + 5);
+});
+
+test("the printout opens with the restrictions and repeats them on one line at the top of each following page", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Printing is the same on every viewport.");
+  await seed();
+  await saveRestrictions(fallGala().id);
+  await browserDb((db) => insertNote(db, { title: "Load-in", text: Array.from({ length: 120 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
+  await page.goto(`/#/print/kitchen/events/${fallGala().id}`);
+  const printed = page.locator(".kitchen-event-document");
+  await expect(printed.locator(":scope > *").first()).toHaveAttribute("data-restrictions", "restrictions");
+  await expect(page.locator("[data-running-line]")).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  // Every tag has its picture, its word and a dark outline.
+  const tags = printed.locator(".guest-tag");
+  await expect(tags).toHaveCount(8);
+  expect(await tags.evaluateAll((all) => all.every((tag) => Boolean(tag.querySelector("svg") && tag.textContent)
+    && getComputedStyle(tag).borderTopStyle === "solid" && getComputedStyle(tag).borderTopColor === "rgb(0, 0, 0)"))).toBe(true);
+  await expect(restrictionsBlock(printed)).toHaveCSS("break-inside", "avoid");
+  await expect(page.locator("[data-running-line]")).toHaveText(sampleLine);
+  // The first page's copy is covered.
+  const boxOf = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const [line, cover] = [await boxOf("[data-running-line]"), await boxOf(".print-running-line--cover")];
+  for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(line[side] - cover[side])).toBeLessThanOrEqual(1);
+
+  const pdf = await pdfjs.getDocument({ data: Uint8Array.from(await page.pdf({ preferCSSPageSize: true, printBackground: true })) }).promise;
+  expect(pdf.numPages).toBeGreaterThan(1);
+  for (let number = 2; number <= pdf.numPages; number += 1) {
+    const text = (await (await pdf.getPage(number)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join("");
+    expect(text.replace(/\s+/g, "")).toContain(sampleLine.replace(/\s+/g, ""));
+  }
+});
+
+test("Print preview and print show only the page content, the restrictions first and the event notes last", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
@@ -142,13 +228,12 @@ test("Print preview and print show only the page content, the event notes first"
   await expect(page).toHaveURL(new RegExp(`#/print/kitchen/events/${fallGala().id}$`));
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   const document = page.locator(".kitchen-event-document");
-  await expect(document.locator(".kitchen-allergies-text")).toHaveText(restriction);
-  // The event notes box comes first on the page.
-  await expect(document.locator(":scope > *").first()).toHaveClass(/kitchen-allergies/);
+  await expect(document.locator(":scope > *").first()).toHaveAttribute("data-restrictions", "not_reviewed");
+  await expect(document.locator(":scope > *").last().locator(".rich-text")).toHaveText(restriction);
   await expect(document.getByRole("link")).toHaveCount(0);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".print-toolbar")).toBeHidden();
-  await expect(document.locator(".kitchen-allergies-text")).toBeVisible();
+  await expect(restrictionsBlock(document)).toBeVisible();
 
   // Print on the page: only the printout shows in print media.
   await page.emulateMedia({ media: "screen" });
@@ -202,6 +287,7 @@ test("the kitchen menu page with the editor open at 1280×800 is uncrowded", asy
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
+  await saveRestrictions(fallGala().id);
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   // Print as the main action and More, which lists Print preview.
@@ -211,9 +297,10 @@ test("the kitchen menu page with the editor open at 1280×800 is uncrowded", asy
   expect(await optionTexts(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }))).toEqual(["Print preview"]);
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();
-  await expect(page.locator(".kitchen-allergies").first()).toBeVisible();
+  await expect(restrictionsBlock(page)).toBeVisible();
   await expectNoCrowding(page.locator(".page-header-right").first());
-  await expectNoCrowding(page.locator(".at-a-glance .glance-tiles"));
+  await expectNoCrowding(restrictionsBlock(page));
+  await expectNoCrowding(page.getByRole("table", { name: "Menu" }));
   // The editor stays open on the next page.
   await page.goto("/#/kitchen/overview");
   await expect(editorBar(page)).toBeVisible();

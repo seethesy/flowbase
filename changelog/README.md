@@ -11,7 +11,7 @@ A file holds one entry, or a list of entries when a batch PR delivers several vi
 | Field | Value |
 | --- | --- |
 | `kind` | `New`, `Improved` or `Fixed` |
-| `text` | One plain-words sentence for staff. No ticket keys, no code, at most 200 characters. |
+| `text` | One plain-words sentence for staff. No ticket keys, no code, at most 200 characters. The app's name is written `{crmName}`, which shows what the app is called in Company settings. |
 | `area` | `Leads`, `Events`, `Staffing`, `Inventory`, `Kitchen`, `Marketing`, `Documents`, `Settings`, `Help` or `Other` |
 | `link` | Optional app path to the page, such as `/events/overview` |
 | `keys` | The FLOW keys behind it. Kept for agents, never shown to staff. |

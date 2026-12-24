@@ -309,7 +309,7 @@ function Collection({ status, onChanged }: { status: UsageStatus; onChanged: () 
     if (!enabled) {
       const sure = await confirmDialog({
         title: <T id="settings.analytics.confirm-off.title">Turn off collection?</T>,
-        body: <T id="settings.analytics.confirm-off.body">Flowbase stops counting active time, clicks, steps and errors for everyone. What is already kept stays until it ages out.</T>,
+        body: <T id="settings.analytics.confirm-off.body">{"{crmName} stops counting active time, clicks, steps and errors for everyone. What is already kept stays until it ages out."}</T>,
         confirmLabel: <T id="settings.analytics.confirm-off.confirm">Turn off</T>,
       });
       if (!sure) return;

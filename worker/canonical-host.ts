@@ -8,7 +8,7 @@
 // APP_URL, together with every link and callback that APP_URL builds (email
 // links, the Google Calendar callback whose binding cookie belongs to the host
 // the app runs on). Putting APP_URL back undoes it. Hosts outside this
-// list (dev, local, tests) and an unset APP_URL redirect nothing.
+// list (local, tests) and an unset APP_URL redirect nothing.
 export const PRODUCTION_HOSTS = [
   "acecrm.cloud",
   "www.acecrm.cloud",
@@ -53,7 +53,7 @@ export function canonicalRedirect(url: URL, appUrl: string | undefined): Respons
 // unsaved edits), or until every tab is closed; then it empties the old caches
 // and unregisters, and the reload the app does on the switch reaches the Worker,
 // which redirects to the new address.
-export const RETIRED_SERVICE_WORKER = `// Flowbase moved: retire this address's offline copy.
+export const RETIRED_SERVICE_WORKER = `// The app moved: retire this address's offline copy.
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });

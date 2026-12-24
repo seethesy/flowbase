@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Keyboard shortcuts for common actions: N for a new task, E to edit, Ctrl+S (⌘S on a Mac) to save, G then L for Leads, and more. Press ? to see them all; buttons show theirs when you point at them.", "area": "Other", "link": "/help", "keys": ["FLOW-1013"] },
+  { "kind": "New", "text": "Choose your own keyboard shortcuts in Settings. They follow you to every device you sign in on.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1014"] }
+]

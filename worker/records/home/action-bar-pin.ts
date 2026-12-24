@@ -2,8 +2,9 @@ import { and, count, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { PinnedRecord, PinRow, PinTarget } from "../../../shared/action-bar-pin";
 import { leadPath } from "../../../shared/leads";
+import { editsPullList } from "../../../shared/policy";
 import type { DbLike } from "../../db/client";
-import { actionBarPins, beos, events, kitchenMenus, leads, proposals, proposalVersions, pullLists, tasks } from "../../db/schema";
+import { actionBarPins, beos, events, kitchenMenus, leads, proposals, proposalVersions, pullListPullers, pullLists, tasks } from "../../db/schema";
 import { notFound } from "../../hono";
 import { can, eventScope, leadScope } from "../../policy";
 import { visibleEvents } from "../events/events";
@@ -49,6 +50,19 @@ const row = (key: PinRow["key"], to: string | null, extra: Partial<PinRow> = {})
   key, to, missing: null, status: null, version: null, sent: null, open: null, ...extra,
 });
 
+// The Pull Lists row, for the lists the event's Pull List card shows the person:
+// whoever edits pull lists has them all, before the first line is on them too,
+// and anyone else the ones they pull. None of an existing list is theirs: no row.
+async function pullListsRow(db: DbLike, actor: Actor, eventId: string): Promise<PinRow | null> {
+  const open = row("pull_lists", `/events/${eventId}?tab=pull-list`);
+  if (editsPullList(actor)) return open;
+  const lists = await db.select({ puller: pullListPullers.userId }).from(pullLists)
+    .leftJoin(pullListPullers, and(eq(pullListPullers.pullListId, pullLists.id), eq(pullListPullers.userId, actor.userId)))
+    .where(and(eq(pullLists.eventId, eventId), isNull(pullLists.archivedAt)));
+  if (!lists.length) return row("pull_lists", null, { missing: "no_pull_list" });
+  return lists.some((list) => list.puller) ? open : null;
+}
+
 // The menu's rows the person may open, in order.
 async function pinRows(db: DbLike, actor: Actor, lead: LeadRow | null, leadId: string | null, event: EventRow | null, eventHidden: boolean) {
   const rows: PinRow[] = [];
@@ -91,10 +105,8 @@ async function pinRows(db: DbLike, actor: Actor, lead: LeadRow | null, leadId: s
     }
   }
   if (can(actor, "events.read")) {
-    const [pulls] = event ? await db.select({ id: pullLists.id }).from(pullLists)
-      .where(and(eq(pullLists.eventId, event.id), isNull(pullLists.archivedAt))) : [];
-    rows.push(!event ? row("pull_lists", null, noEvent)
-      : pulls ? row("pull_lists", `/events/${event.id}?tab=pull-list`) : row("pull_lists", null, { missing: "no_pull_list" }));
+    const pulls = event ? await pullListsRow(db, actor, event.id) : row("pull_lists", null, noEvent);
+    if (pulls) rows.push(pulls);
     const [menu] = event ? await db.select({ id: kitchenMenus.id }).from(kitchenMenus)
       .where(and(eq(kitchenMenus.eventId, event.id), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))) : [];
     rows.push(!event ? row("kitchen_menu", null, noEvent)
@@ -137,6 +149,7 @@ export async function getPin(db: DbLike, actor: Actor): Promise<PinnedRecord | n
     name: saved.eventId ? event!.title : lead!.eventName.trim() || lead!.name.trim() || "Lead",
     leadId,
     eventId: event?.id ?? null,
+    eventTitle: event?.title ?? null,
     internal: Boolean(event?.internal),
     proposalIds,
     rows,

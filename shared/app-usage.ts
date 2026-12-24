@@ -21,7 +21,7 @@ export type UsageRecordKind = (typeof usageRecordKinds)[number];
 // tests/core/app-usage.test.ts fails when the router gains a page this list
 // doesn't name.
 export const usageScreens = [
-  "/",
+  "/", "/sign-in",
   "/leads", "/leads/contracts", "/leads/payment", "/leads/dashboard", "/leads/:id", "/leads/:id/proposal",
   "/clients/:id",
   "/proposals", "/proposals/:id/edit", "/proposals/:id",
@@ -38,6 +38,7 @@ export const usageScreens = [
   "/events/overview", "/events/:id", "/events/:id/operations", "/events/:id/beo/:beoId", "/events/:id/beo/:beoId/edit",
   "/events/beos", "/beos", "/production",
   "/venues/:id", "/vendors", "/vendors/:id",
+  "/analytics", "/analytics/:tab",
   "/staff", "/staff/:id", "/staffing/my-schedule", "/staffing/schedule", "/staffing/notes", "/staffing/payroll",
   "/notes/:id", "/profile",
   "/tasks", "/tasks/all", "/tasks/templates", "/tasks/:id", "/sops", "/sops/:id",

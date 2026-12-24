@@ -150,7 +150,7 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
       description={<T id="marketing-socials.edit.description">Paste each channel's page address. Links must start with https://.</T>}
       actions={<>
         <Button variant="outline" onClick={onClose}><T id="marketing-socials.edit.cancel">Cancel</T></Button>
-        <Button onClick={() => void save()} disabled={busy}><T id="marketing-socials.edit.save">Save links</T></Button>
+        <Button shortcut="save" onClick={() => void save()} disabled={busy}><T id="marketing-socials.edit.save">Save links</T></Button>
       </>}>
       <div className="social-links-form">
         {socialChannels.map(({ key, name }) => (
@@ -367,7 +367,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
     if (!design) return;
     const sure = await confirmDialog({
       title: <T id="canva-designs.remove.title">Remove this design?</T>,
-      body: <T id="canva-designs.remove.body">It leaves Flowbase only; the design stays in Canva.</T>,
+      body: <T id="canva-designs.remove.body">{"It leaves {crmName} only; the design stays in Canva."}</T>,
       confirmLabel: <T id="canva-designs.remove.confirm">Remove</T>,
       tone: "danger",
     });
@@ -387,7 +387,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
       actions={<>
         {design && <Button variant="destructive-outline" onClick={() => void remove()} disabled={busy}><T id="canva-designs.form.remove">Remove</T></Button>}
         <Button variant="outline" onClick={onClose}><T id="canva-designs.form.cancel">Cancel</T></Button>
-        <Button onClick={() => void save()} disabled={busy}><T id="canva-designs.form.save">Save design</T></Button>
+        <Button shortcut="save" onClick={() => void save()} disabled={busy}><T id="canva-designs.form.save">Save design</T></Button>
       </>}>
       <div className="canva-design-form">
         <FormField label={<T id="canva-designs.form.title">Title *</T>}>

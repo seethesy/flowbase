@@ -46,12 +46,6 @@ export const listValues = pgTable(
     oneOf("list_values_list_key_check", table.listKey, listKeys),
   ],
 ).enableRLS();
-// Proves reads and writes through Hyperdrive. Served only where DB_CHECK_ROUTE is
-// enabled (the dev environment); holds no business data.
-export const connectionChecks = pgTable("connection_checks", {
-  ...baseColumns(),
-  note: text("note").notNull(),
-}).enableRLS();
 // Outbox and work queue. Domain events and background work are rows here,
 // written in the same transaction as the change they describe, and run by the cron.
 export const jobStatuses = [

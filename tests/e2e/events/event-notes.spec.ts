@@ -238,12 +238,12 @@ test("neither Edit nor New event has Transportation, Guest allergies or internal
   for (const text of ["Transportation notes", "Internal notes", "Guest allergies & dietary restrictions"]) await expect(form.getByText(text)).toHaveCount(0);
 });
 
-test("the tab says Ace CRM on the home page and after moving to another page", async ({ page, isMobile }) => {
+test("the tab has the CRM's name on the home page and after moving to another page", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed(null);
   await page.goto("/#/");
-  await expect(page).toHaveTitle("Ace CRM");
+  await expect(page).toHaveTitle("Flowbase");
   await page.goto(path);
   await expect(page.getByRole("heading", { name: fallGala().title, level: 1 })).toBeVisible();
-  await expect(page).toHaveTitle("Ace CRM");
+  await expect(page).toHaveTitle("Flowbase");
 });

@@ -61,7 +61,7 @@ test("Collapse all folds every card that can collapse and leaves one saved as ca
   await open(page, { allowed: false, start: "open" }, { allowed: true, start: "open", stamp: "s1" });
   // Every event card has mounted and registered its fold first (as in
   // fold-all.spec.ts); each starts open.
-  for (const name of ["Menu", "Staffing", "Pull List", "Financials"])
+  for (const name of ["Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(page.getByRole("button", { name: `Fold ${name}`, exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Collapse", exact: true }).click();

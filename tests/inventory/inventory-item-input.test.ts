@@ -126,6 +126,11 @@ describe("buildItemInput", () => {
     expect(input.consumable).toMatchObject({ storageSectionId: null });
     expect(input.bar).toEqual({ brand: "House red", subcategory: "", container: null, housePick: true });
   });
+
+  it("keeps where a saved bar item is, which the form doesn't show", () => {
+    const input = buildItemInput(state({ kind: "consumable", subtype: "bar", barSectionId: sectionId, fields: { category: "Wine" } }));
+    expect(input.consumable).toMatchObject({ storageSectionId: sectionId });
+  });
 });
 
 // An older Master item with a name but no Item and no Subitem: the item page's

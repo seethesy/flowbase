@@ -1,12 +1,13 @@
 import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
 import { invoiceSchema } from "../../shared/invoices";
+import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
 import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSchema, structuredDrinksSchema, structuredRentalsSchema } from "../../shared/structured-document";
 import { z } from "zod";
-import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
+import { deletedSkillsSchema, skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { transcriptionSchema } from "../../shared/transcription";
 import { usageBatchResultSchema, usageStatusSchema } from "../../shared/app-usage";
@@ -14,6 +15,7 @@ import { usageReportSchema } from "../../shared/app-usage-reports";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
+import { dashboardCardsSchema } from "../../shared/dashboard-cards";
 import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";
@@ -31,6 +33,7 @@ import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { shortcutsSchema } from "../../shared/shortcuts";
 import {
   clientSchema,
   venueSchema,
@@ -90,6 +93,7 @@ import {
   stockCountSummarySchema,
   inventoryCategorySchema,
   inventoryTypeSchema,
+  locationChangeResultSchema,
 } from "../../shared/inventory";
 import {
   leadSchema,
@@ -122,6 +126,7 @@ import {
   businessDefaultsSchema,
   businessSettingsSchema,
   companyProfileSchema,
+  listDeleteResultSchema,
   listValueSchema,
   settingsHistoryEntrySchema,
 } from "../../shared/settings";
@@ -162,6 +167,7 @@ import {
 } from "../../shared/google-calendar";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
+import { figuresReportSchema } from "../../shared/analytics";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -236,6 +242,8 @@ export function responseSchema(
   // A person's own Dashboard arrangement: GET answers with it or null, PUT
   // with what was saved. DELETE answers 204.
   if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
+  // Every card this person can put on it.
+  if (resource === "home" && id === "dashboard-cards") return dashboardCardsSchema;
   // A person's own action bar pin: GET answers with the pinned record or null,
   // PUT with the pinned record. DELETE answers 204.
   if (resource === "home" && id === "action-bar-pin") return savedPinSchema;
@@ -253,7 +261,7 @@ export function responseSchema(
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
-    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : userSchema;
+    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
@@ -265,6 +273,8 @@ export function responseSchema(
         : productionListSchema;
     }
   }
+  // The business figures behind the Analytics reports.
+  if (resource === "analytics") return figuresReportSchema;
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
@@ -293,7 +303,7 @@ export function responseSchema(
           ? z.object({ id: z.string(), restored: z.boolean() }) : documentSchema;
   // Photo galleries.
   if (resource === "photos")
-    return id === "folders" ? (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
+    return id === "folders" ? method === "DELETE" ? z.object({ id: z.string() }) : (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
       : !id ? photoSchema.array()
       : action === "archive" || action === "restore"
         ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
@@ -335,6 +345,7 @@ export function responseSchema(
       : inventoryCategorySchema;
     if (id === "types") return inventoryTypeSchema;
     if (id === "items" && action === "changes") return inventoryChangeResultSchema;
+    if (id === "items" && action === "location") return locationChangeResultSchema;
     if (id === "items" && action === "pending") return pendingInventoryChangeSchema.array();
     if (id === "sections")
       return !action && method === "GET"
@@ -382,8 +393,8 @@ export function responseSchema(
     if (action === "hub") return eventHubSchema;
     // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // The poster, the Marketing flag and the payment method answer with the event.
-    if (resource === "events" && ["poster", "marketing", "payment-method"].includes(action ?? "")) return eventSchema;
+    // The poster, the guest restrictions, the Marketing flag and the payment method answer with the event.
+    if (resource === "events" && ["poster", "guest-restrictions", "marketing", "payment-method"].includes(action ?? "")) return eventSchema;
     // The event's documents.
     if (resource === "events" && action === "docs") {
       // The Documents menu's "Not created yet" answers with the one document's link.
@@ -497,6 +508,9 @@ export function responseSchema(
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
+    if (id === "lists" && method === "DELETE") return listDeleteResultSchema;
+    // A list value deleted for good.
+    if (method === "DELETE") return z.null();
     return listValueSchema;
   }
   if (resource === "imports") {
@@ -513,13 +527,13 @@ export function responseSchema(
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;
-  // Skills and their categories, and position suggestions.
+  // Skills and their categories.
   if (resource === "skills") {
+    if (method === "DELETE") return id === "archived" ? deletedSkillsSchema : z.null();
     if (id === "categories") return action === "order" ? skillCatalogSchema : skillCategorySchema;
     if (id === "bulk") return z.object({ changed: z.number().int() });
-    if (!id && method === "POST") return skillSchema;
-    if (!id || id === "order" || id === "positions") return skillCatalogSchema;
-    return skillSchema.partial({ people: true });
+    if (id === "order" || (!id && method === "GET")) return skillCatalogSchema;
+    return skillSchema;
   }
   // Staff pay and the Payroll tab.
   if (resource === "staff-pay") {
@@ -639,6 +653,8 @@ export function responseSchema(
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
+    // The Send dialog: its preview, then the invoice as sent.
+    if (action === "send" && method === "GET") return invoiceSendPreviewSchema;
     return !id && method === "GET" ? invoiceSchema.array() : invoiceSchema;
   }
   if (resource === "document-templates") {

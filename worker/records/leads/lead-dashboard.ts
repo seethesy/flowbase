@@ -27,7 +27,7 @@ const count = (condition?: SQL) =>
 
 // A lead's value is the total of its proposals' current versions (archived ones
 // left out), 0 for a Lost lead; a version with no pricing adds 0.
-export const proposalTotalCents = sql`(select coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)
+const proposalTotalCents = sql`(select coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)
   from ${proposals} join ${proposalVersions} on ${proposalVersions.id} = ${proposals.currentVersionId}
   where ${proposals.leadId} = ${leads.id} and ${proposals.archivedAt} is null and ${leads.status} <> 'lost')`;
 

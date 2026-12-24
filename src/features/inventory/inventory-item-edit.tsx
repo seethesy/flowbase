@@ -32,7 +32,7 @@ import { ItemServiceSection } from "./inventory-item-service";
 // approval instead of saved, as the edit drawer did.
 
 // Everything the item form edits; who saves it adds the rest at save time.
-export type ItemDraft = Omit<ItemFormState, "allergens" | "rentalCostsVisible" | "costHidden">;
+export type ItemDraft = Omit<ItemFormState, "allergens" | "rentalCostsVisible" | "costHidden" | "barSectionId">;
 
 export const itemDraftOf = (item: InventoryItem): ItemDraft => ({
   kind: item.kind,
@@ -89,6 +89,7 @@ export function useItemSave(onSubmitted: () => void) {
       allergens: record.consumable?.allergens ?? [],
       rentalCostsVisible: actor !== null && canSeeRentalCosts(actor),
       costHidden: record.consumable?.costHidden ?? false,
+      barSectionId: record.consumable?.storageSectionId,
     });
     if (draft.kind !== "consumable" && !can("rentals.apply_directly")) {
       if (!actor || !can("inventory.changes.request")) throw new Error("Your role can't propose Master inventory changes.");

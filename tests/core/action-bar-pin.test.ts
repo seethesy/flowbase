@@ -32,8 +32,10 @@ describe("activeRow and isPinnedPage", () => {
     expect(activeRow(pin, `/proposals/${proposal}`)).toBe("proposal");
     expect(activeRow(pin, `/events/${event}`)).toBe("event");
     expect(activeRow(pin, `/events/${event}/beo/${beo}`)).toBe("beo");
-    expect(activeRow(pin, `/events/${event}/operations`)).toBe("tasks");
     expect(activeRow(pin, `/kitchen/events/${event}`)).toBe("kitchen_menu");
+  });
+  it("highlights nothing on the operations page, which no row opens", () => {
+    expect(activeRow(pin, `/events/${event}/operations`)).toBeNull();
   });
   it("highlights nothing on another record's page or an unrelated page", () => {
     expect(activeRow(pin, `/events/${other}`)).toBeNull();
