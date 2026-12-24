@@ -762,6 +762,8 @@ strong {
 }
 .fixed-page-header .page-header-lead { flex: none; }
 .fixed-page-header .page-header-title { min-width: 0; }
+/* The page's title and what stands beside it: a status, a role, warnings. */
+.record-title-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fixed-page-header h1 { font-size: 24px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .fixed-page-header .eyebrow { text-transform: uppercase; margin-bottom: 4px; }
 .fixed-page-header .page-header-left,

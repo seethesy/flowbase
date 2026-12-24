@@ -153,7 +153,7 @@ test("Show Profile Pictures off shows this person everyone's initials, on every 
   await other.goto(`/#/staff/${me.id}`);
   await expect(pictureIn(header(other))).toBeVisible();
   // It is a colleague's: nothing to upload or remove.
-  await expect(header(other).getByRole("combobox")).toHaveCount(0);
+  await expect(header(other).getByRole("combobox", { name: /profile picture/ })).toHaveCount(0);
   await other.context().close();
 });
 
@@ -175,14 +175,19 @@ test("an Admin removes someone else's picture from their profile, and can't uplo
   await other.context().close();
 });
 
-test("the Profile tab at 1280×800 with the editor and the picture's menu open", async ({ page }) => {
+// Nothing on the page acts while the editor is open, the menu too, so each is
+// checked open on its own.
+test("the Profile tab at 1280×800 with the picture's menu open, then the editor", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await uploadPicture(page);
-  await startEditing(page);
   await menu(page).click();
   const list = page.getByRole("listbox", { name: "Your profile picture" });
   await expect(list.getByRole("option")).toHaveText(["Upload Picture", "Remove Picture"]);
   await expectNoCrowding(header(page));
   await expectNoCrowding(list);
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(header(page));
   await expectNoCrowding(page.locator("#record-panel"));
 });

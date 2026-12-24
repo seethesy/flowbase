@@ -51,7 +51,7 @@ test("a long staff email stays on one line with the whole address on hover and a
   await open(page, `/#/staff/${member.id}`);
 
   const profile = block(page, "staff-facts");
-  const tile = profile.locator(".info-item").filter({ hasText: email });
+  const tile = profile.locator(".info-grid > div").filter({ hasText: email });
   const value = tile.locator(".email-text__value");
   await expect(value).toHaveText(email);
   await expect(value).toHaveAttribute("title", email);
