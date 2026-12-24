@@ -15,18 +15,16 @@
   margin-bottom: 0;
 }
 /* In a row set shorter than its content the card keeps the row's height and
-   scrolls under its heading, like a card alone in its cell. */
+   scrolls inside itself, like a card alone in its cell. */
 .grid-row[data-fixed] > .page-grid-block:not([data-folded]):has(> .availability-card:only-child) {
   overflow: visible;
 }
 .grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child,
-.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel,
-.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel > div:not([class]):last-child {
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel {
   flex: 1 1 auto;
   min-height: 0;
 }
-.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel,
-.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel > div:not([class]):last-child {
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel {
   overflow: auto;
 }
 .availability-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }

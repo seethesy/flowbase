@@ -280,7 +280,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   A fixed row (`data-fixed`) is exactly its height instead: every open card
   in it is as tall as the row, "Fill the whole space" off included, and a
   card that is its cell's whole content keeps its border and background and
-  scrolls under its heading; any other content scrolls with its cell. With
+  scrolls inside itself; any other content scrolls with its cell. With
   all its cards folded, or drawn at their content's height, it shrinks to
   them like any other row, and on a
   narrow record page whose cells go one under another it grows.

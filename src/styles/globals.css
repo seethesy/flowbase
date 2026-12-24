@@ -3648,16 +3648,15 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 /* A row an Admin set shorter than its content (the row's `fixed`,
    data-fixed) is exactly its set height, not a minimum: each card in it is as
-   tall as the row, and what doesn't fit scrolls inside the card, under its
-   heading. A cell that holds anything but one card scrolls as a whole. */
+   tall as the row, and what doesn't fit scrolls inside the card. A cell that
+   holds anything but one card scrolls as a whole. */
 .grid-row[data-fixed] > .page-grid-block {
   overflow: auto;
 }
 .grid-row[data-fixed] > .page-grid-block:not([data-folded]):has(> .panel:only-child) {
   overflow: visible;
 }
-.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .panel:only-child,
-.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .panel:only-child > div:not([class]):last-child {
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .panel:only-child {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
