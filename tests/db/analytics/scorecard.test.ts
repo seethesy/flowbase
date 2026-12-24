@@ -6,7 +6,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import type { z } from "zod";
 import * as s from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
-import { roles, type Actor, type Role } from "../../../shared/access";
+import { isAdminRole, roles, type Actor, type Role } from "../../../shared/access";
 import { answerValue, notAllowed } from "../../../shared/analytics";
 import { noTargets, targetsSchema, type YearTargets } from "../../../shared/analytics-targets";
 import { apiErrorSchema } from "../../../shared/api";
@@ -97,10 +97,10 @@ async function booked(at: string, totalCents: number, eventType = "Wedding") {
 }
 
 describe("who reads the scorecard", () => {
-  it("answers an Admin and a Sales Manager, and refuses every other role what the figures refuse it", async () => {
+  it("answers an Admin, a Software Engineer and a Sales Manager, and refuses every other role what the figures refuse it", async () => {
     const figures = (role: Role, figure: string) => call(role, `/api/analytics/figures?from=2026-04-01&to=2026-04-30&figure=${figure}`);
     for (const role of roles) {
-      const status = role === "admin" || role === "sales_manager" ? 200 : 403;
+      const status = isAdminRole(role) || role === "sales_manager" ? 200 : 403;
       expect((await call(role, scorecardPath)).status, role).toBe(status);
       expect((await figures(role, "revenue")).status, role).toBe(status);
     }
@@ -239,16 +239,20 @@ describe("the yearly targets", () => {
     ["admin", `${targetsPath}/${each}`, { ...noTargets, ...targets, updatedAt }] as const;
   const current = () => answer(targetsSchema, "admin", targetsPath);
 
-  it("are saved and read by an Admin alone", async () => {
+  it("are saved and read by an Admin or a Software Engineer alone", async () => {
     expect(await current()).toEqual({ years: {}, updatedAt: null });
     const saved = await answer(targetsSchema, ...year(2026, { revenue: 12_000_000, margin: 32.5 }, null));
     expect(saved).toEqual({ years: { 2026: { ...noTargets, revenue: 12_000_000, margin: 32.5 } }, updatedAt: expect.any(String) as string });
-    for (const role of roles.filter((each) => each !== "admin")) {
+    for (const role of roles.filter((each) => !isAdminRole(each))) {
       expect((await call(role, targetsPath)).status, role).toBe(403);
       expect((await call(role, `${targetsPath}/2026`, { ...noTargets, updatedAt: saved.updatedAt })).status, role).toBe(403);
     }
     expect((await call("sales_manager", scorecardPath)).status).toBe(200);
     expect(await current()).toEqual(saved);
+    // A Software Engineer does here what an Admin does.
+    expect(await answer(targetsSchema, "software_engineer", targetsPath)).toEqual(saved);
+    const theirs = await answer(targetsSchema, "software_engineer", `${targetsPath}/2026`, { ...noTargets, revenue: 13_000_000, updatedAt: saved.updatedAt });
+    expect(theirs.years).toEqual({ 2026: { ...noTargets, revenue: 13_000_000 } });
   });
 
   it("write one History row, as the form reads", async () => {
