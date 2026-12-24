@@ -3742,7 +3742,8 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 /* The editor's selectable wrapper around a table passes the fill
    on, so selecting a table doesn't change its card's height. */
-:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-selectable:last-child {
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-selectable:last-child,
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-selectable:has(+ .pagination:last-child) {
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
@@ -7266,8 +7267,10 @@ button.layout-delete.layout-delete--words {
   min-width: 0;
 }
 /* It takes the table card's place in the fill rules above: the card fills
+   the block, also with the table's pager under it (Leads), which then ends
    the block. */
 :is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-titled:last-child,
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-titled:has(+ .pagination:last-child),
 :is(.page-grid-block, .layout-block-body, .organizer-fold__body) > div:has(> .layout-table-titled:only-child):last-child,
 .layout-table-selectable > .layout-table-titled {
   display: flex;

@@ -292,7 +292,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   content stays at the top. A wrapper with no look of its own (a plain `<div>`
   or `<form>`, a region around a card, the event page's section wrapper)
   passes the fill on; a table's card grows under its filter row with the pager
-  at its foot; an empty table's or card's empty look (`.empty-state`) centers in the
+  at its foot (inside the card, or right under it as on Leads); an empty table's or card's empty look (`.empty-state`) centers in the
   space. A row too tall for its content
   is fixed with Fit Content, never by shrinking organizers. "Fill the Whole Space" off (`fill: false`) keeps the element its
   own height, at least its row's. On `settings.*` pages cards don't fill

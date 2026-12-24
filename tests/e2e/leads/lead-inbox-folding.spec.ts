@@ -44,6 +44,14 @@ test("Sales › Leads has no Collapse or Expand and no fold arrows; a card someo
   await expect(page.getByRole("link", { name: "Maya Ortiz", exact: true })).toBeVisible();
   await expect(foldAll(page)).toHaveCount(0);
   await expect(arrows(page)).toHaveCount(0);
+  // With no fold wrapper around it, the table's card still fills its cell: it
+  // reaches down to the pager, and the pager ends the cell.
+  const table = viewBlock(page, "leads.inbox", "lead-table");
+  await expect.poll(async () => {
+    const [cell, surface, pager] = await Promise.all([table.boundingBox(), table.locator(".table-card").first().boundingBox(), table.locator(".pagination").boundingBox()]);
+    if (!cell || !surface || !pager) return null;
+    return Math.abs(cell.y + cell.height - pager.y - pager.height) <= 1 && Math.abs(pager.y - surface.y - surface.height) <= 1;
+  }).toBe(true);
 
   // A card someone explicitly allowed to collapse keeps its arrow; the table
   // has none, and the page still offers no Collapse.
