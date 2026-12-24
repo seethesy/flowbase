@@ -173,6 +173,10 @@ import { partnersReportSchema } from "../../shared/analytics-partners";
 import { vendorPriceItemSchema, vendorPricesSchema } from "../../shared/vendor-prices";
 import { pricingBaselineSchema, simulatorProposalSchema } from "../../shared/pricing-simulator";
 import { journeyReportSchema, leadTimesReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
+import { targetsSchema } from "../../shared/analytics-targets";
+import { cashFlowReportSchema } from "../../shared/cash-flow";
+import { revenueForecastSchema } from "../../shared/revenue-forecast";
+import { scorecardSchema } from "../../shared/scorecard";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -279,6 +283,12 @@ export function responseSchema(
     }
   }
   if (resource === "analytics") {
+    // Overview's reports.
+    if (id === "scorecard") return scorecardSchema;
+    // GET, and PUT /api/analytics/targets/<year>.
+    if (id === "targets") return targetsSchema;
+    if (id === "forecast") return revenueForecastSchema;
+    if (id === "cash-flow") return cashFlowReportSchema;
     // Vendor Price History: the items to pick from, otherwise one item's prices.
     if (id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
     // What the Pricing Simulator starts from.

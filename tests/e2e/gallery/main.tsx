@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-500.css";
@@ -9,7 +9,7 @@ import type { Answer } from "../../../shared/analytics";
 import { ReportCard } from "../../../src/components/reports/report-card";
 import { StepDetail } from "../../../src/components/reports/funnel";
 import type { ReportStatus, ReportWords } from "../../../src/components/reports/report-state";
-import { colorSeries, foldSeries, type ReportData } from "../../../src/components/reports/series";
+import { colorSeries, foldSeries, type ReportData, type RowPick } from "../../../src/components/reports/series";
 import { StatTile } from "../../../src/components/reports/stat-tile";
 
 // One of every chart form and every state, on the app's own styles, for the
@@ -93,6 +93,25 @@ const steps: ReportData = {
   category: "Step", unit: "count", series: colorSeries([{ key: "leads", name: "Leads" }]),
   rows: ([["Received", 120], ["Contacted", 110], ["Proposal sent", 64], ["Negotiating", 31], ["Booked", 24]] as const).map(([label, leads]) => ({ key: label, label, values: { leads } })),
 };
+// Three kinds of line, a target of its own for each month, and a marked spring.
+const lines: ReportData = {
+  category: "Month", unit: "money", totals: "sum",
+  series: colorSeries([{ key: "now", name: "Revenue" }, { key: "plan", name: "Plan", line: "dashed" }, { key: "before", name: "2025", line: "dotted" }]),
+  rows: byMonth({
+    now: dollars([12000, 14500, 18000, 26000, 41000, 52000, 48000, 45500, null, null, null, null]),
+    plan: dollars([14000, 15000, 20000, 28000, 36000, 47000, 50000, 47000, 44000, 39000, 30000, 33000]),
+    before: dollars([9000, 11000, 15500, 21000, 33500, 44000, 41000, 36500, 40250, 31000, 18000, 20000]),
+  }),
+  target: { name: "Target", byRow: Object.fromEntries(months.map((_, index) => [`2026-${index + 1}`, (16000 + index * 2500) * 100])), total: 35_700_000 },
+  marked: { name: "March to May", from: "2026-3", to: "2026-5" },
+};
+// Each week's total opens what is behind it; the fifth has nothing to open.
+const weeks: ReportData = {
+  category: "Week", unit: "money", totals: "sum", stackName: "Due", series: colorSeries([{ key: "deposits", name: "Deposits" }, { key: "balances", name: "Balances" }]),
+  rows: ([["Mar 2", 4000, 6000], ["Mar 9", 2500, 0], ["Mar 16", 8000, 12500], ["Mar 23", 0, 9000], ["Mar 30", 0, 0], ["Apr 6", 3000, 15000]] as const)
+    .map(([label, deposits, balances]) => ({ key: label, label, values: { deposits: deposits * 100, balances: balances * 100 } })),
+};
+const opening: ReportData = { ...byType, rows: [...byType.rows, { key: "", label: "No event type", values: { value: 48000 } }] };
 const flat: ReportData = { ...profit, rows: byMonth({ profit: months.map(() => 0) }) };
 
 const words: ReportWords = {
@@ -116,6 +135,10 @@ const change = (amount: number, percent: number) => ({ by: { amount: value(amoun
 const Named = ({ name, children }: { name: string; children: ReactNode }) => <div data-example={name}>{children}</div>;
 
 function Gallery() {
+  // What the last total, name or tile pressed said it opens.
+  const [opened, setOpened] = useState("nothing");
+  const pick: RowPick = { label: ({ label }) => `Open ${label}`, onPick: ({ label }) => setOpened(label), can: ({ key }) => key !== "" };
+  const tile = { unit: "money", words, basis: "event_date" } as const;
   return (
     <main className="gallery" style={{ display: "grid", gap: 16, padding: 16, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
       <Named name="line"><ReportCard {...shared} title="Revenue by month" filters={["Weddings, Corporate, Social"]} status={value(98295000)} data={trend} chart={{ form: "line" }} summary="Revenue is $982,950, up $82,000 (9%) on 2025." /></Named>
@@ -136,6 +159,15 @@ function Gallery() {
       <Named name="funnel-detail"><ReportCard {...shared} title="Where leads stop" basis="received_date" status={value(24)} data={steps} summary="24 of 120 leads were booked (20%)."
         chart={{ form: "funnel", detail: (row) => <StepDetail title={`${steps.rows[row - 1].label} to ${steps.rows[row].label}`}
           facts={[{ key: "moved", name: "Moved On", value: steps.rows[row].values.leads, note: `of ${steps.rows[row - 1].values.leads}` }, { key: "time", name: "Median Time", value: "2.1 days" }]} /> }} /></Named>
+      <Named name="line-styles"><ReportCard {...shared} title="Revenue against plan" status={value(25700000)} data={lines} chart={{ form: "line", tall: true }} summary="Revenue is $257,000 so far, up $45,500 (21.5%) on 2025." /></Named>
+      <Named name="stacked-totals"><ReportCard {...shared} title="Due by week" basis="due_date" status={value(6000000)} data={weeks} chart={{ form: "stacked", totals: true }} summary="$60,000 is due in six weeks."
+        pick={{ ...pick, all: { label: "Open every week", onPick: () => setOpened("every week") } }} /></Named>
+      <Named name="rows-pick"><ReportCard {...shared} title="Average value to open" basis="booking_date" status={value(990000)} data={opening} chart={{ form: "bar", rows: true }} summary="Press an event type to open it." pick={pick} /></Named>
+      <Named name="tile-chosen"><StatTile {...tile} label="Profit" status={value(200000, 6)} target={1000000} pick={{ chosen: true, onPick: () => setOpened("Profit") }}
+        change={{ ...change(50000, 33.3), was: value(150000), upIsGood: true }} /></Named>
+      <Named name="tile-other"><StatTile {...tile} label="Average Event Value" status={value(740000, 6)} target={null} pick={{ chosen: false, onPick: () => setOpened("Average Event Value") }}
+        change={{ ...change(-90000, -10.8), was: value(830000), upIsGood: true }} /></Named>
+      <p data-opened>Opened: {opened}</p>
       <Named name="stat"><StatTile label="Revenue" unit="money" words={words} status={value(98295000)} change={change(8200000, 9.1)} target={120000000} /></Named>
       <Named name="stat-points"><StatTile label="Margin" unit="percent" words={words} status={value(25)} change={{ by: { amount: value(5), percent: { state: "not_enough_data", reason: "no_base", ...none } }, since: "2025" }} /></Named>
       {states.map(([name, status]) => (

@@ -13,20 +13,22 @@ import { formatFigure } from "./format";
 import { Funnel, type FunnelForm } from "./funnel";
 import { hasNumber, isCounted, LeftOutLine, RecordCount, ReportState, useSettled, type ReportStatus, type ReportWords } from "./report-state";
 import { ReportTable } from "./report-table";
-import { isFlat, type ReportData } from "./series";
+import { isFlat, type ReportData, type RowPick } from "./series";
 import "./reports.css";
 
 // Charts load when the first one is drawn: their library is too big for every page.
 const ReportChart = lazy(() => import("./charts"));
 
-// Which date puts a record in the report. A price has a date of its own and no
-// event behind it.
-type Basis = DateBasis | "price_date";
-const bases: Record<Basis, ReactNode> = {
+// Which date puts a record where it is on the report. A price has a date of its
+// own and no event behind it.
+export type ReportBasis = DateBasis | "event_month" | "due_date" | "price_date";
+export const reportBases: Record<ReportBasis, ReactNode> = {
   event_date: <T id="shared.report-card.by-event-date">By event date</T>,
   booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
   received_date: <T id="shared.report-card.by-received-date">By date received</T>,
   lost_date: <T id="shared.report-card.by-lost-date">By date lost</T>,
+  event_month: <T id="shared.report-card.by-event-month">By event month</T>,
+  due_date: <T id="shared.report-card.by-due-date">By due date</T>,
   price_date: <T id="shared.report-card.by-price-date">By the day a price was recorded</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
@@ -54,6 +56,7 @@ export function ReportCard({
   calculation,
   controls,
   more,
+  pick,
   ignores = noFilters,
   children,
   below,
@@ -64,7 +67,7 @@ export function ReportCard({
   period: ReactNode;
   filters?: readonly ReactNode[];
   // Left out by a table whose columns each say their own.
-  basis?: Basis;
+  basis?: ReportBasis;
   status: ReportStatus;
   // Null until the report has loaded.
   data?: ReportData | null;
@@ -82,19 +85,24 @@ export function ReportCard({
   // A second figure, shown whether or not the report itself has a number.
   figure?: ReactNode;
   // The main number in plain words, written from the data: "Revenue is $12,000,
-  // up $2,000 (20%) on the same period last year."
-  summary: ReactNode;
+  // up $2,000 (20%) on the same period last year." Left out only where the page
+  // states it above the card.
+  summary?: ReactNode;
   words: ReportWords;
   // The definition, in plain words.
   calculation: ReactNode;
-  // What the person chooses for the report, always in view: what it is about
-  // (an item), or what its rows are (a GroupBy).
+  // What the person chooses for the report, above the chart and always in view:
+  // what it is about (an item), what its rows are (a GroupBy), what it compares
+  // with.
   controls?: ReactNode;
   // Filters only this report has, behind More Filters, and how many are set.
   more?: { controls: ReactNode; set: number };
+  // Opens what is behind a row, from the chart and the table alike.
+  pick?: RowPick;
   // The page's filters this report can't use.
   ignores?: readonly ReportFilter[];
-  // What the report says besides its numbers, under them in both views.
+  // What the report says besides its numbers, under its chart or table in both
+  // views, or under why it has none.
   children?: ReactNode;
   // What follows from its numbers, under the count of its records. It stays
   // while the report loads, so it says for itself what it has to show.
@@ -121,7 +129,7 @@ export function ReportCard({
       </LayoutItem>
     ))}>
       <div className="report">
-        <p className="report-covers">{joined([period, ...filters, basis && bases[basis]])}</p>
+        <p className="report-covers">{joined([period, ...filters, basis && reportBases[basis]])}</p>
         {controls && <div className="report-controls">{controls}</div>}
         {more && (
           <Disclosure icon={<SlidersHorizontal size={14} aria-hidden="true" />} name={<T id="shared.report-card.more-filters">More Filters</T>} count={more.set}>
@@ -129,9 +137,9 @@ export function ReportCard({
           </Disclosure>
         )}
         {isCounted(status) && figure}
-        {hasNumber(status) && <p className="report-summary">{summary}</p>}
+        {hasNumber(status) && summary && <p className="report-summary">{summary}</p>}
         {listed && (!chart || view === "table") ? listed : drawn && chart ? (
-          view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
+          view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} pick={pick} />
             : chart.form === "funnel" ? <Funnel data={drawn} label={name} detail={chart.detail} picked={step} onPick={setStep} />
               : (
                 <Suspense fallback={<CardPlaceholder variant="chart" />}>
@@ -140,7 +148,7 @@ export function ReportCard({
                       <PairedChart heading={second.first} data={drawn} chart={chart} />
                       <PairedChart heading={second.heading} data={second.data} chart={second.chart} />
                     </div>
-                  ) : <ReportChart data={drawn} label={name} {...chart} />}
+                  ) : <ReportChart data={drawn} label={name} pick={pick} {...chart} />}
                 </Suspense>
               )
         ) : hasNumber(status) && data ? <p className="report-number">{formatFigure(status.value, data.unit)}</p>

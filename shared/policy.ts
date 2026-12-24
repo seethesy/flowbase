@@ -103,6 +103,9 @@ const adminOnly = [
   // Company settings › App analytics: the usage reports and the collection switch.
   // Outside the Roles & permissions areas: Admin only.
   "usage.analytics",
+  // Analytics › Overview: the yearly targets. Outside the Roles & permissions
+  // areas: Admin only, whoever reads the reports.
+  "analytics.targets",
 ] as const;
 // Contact details and staff notes, and item and recipe costs: every
 // built-in role but Part Time Staff by default, through the "Contact details"

@@ -1,13 +1,19 @@
 import { Hono } from "hono";
 import type { z } from "zod";
 import { figuresQuerySchema, reportQuerySchema } from "../../../shared/analytics";
+import { targetsInputSchema, targetYearSchema } from "../../../shared/analytics-targets";
+import { forecastQuerySchema } from "../../../shared/revenue-forecast";
 import { journeyQuerySchema, leadTimesQuerySchema, lostQuerySchema, replyTimesQuerySchema } from "../../../shared/sales-reports";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { ApiError, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
+import { ApiError, parseBody, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
+import { cashFlowReport } from "../../records/analytics/cash-flow";
 import { clientsReport } from "../../records/analytics/clients";
 import { figuresReport } from "../../records/analytics/figures";
 import { partnersReport } from "../../records/analytics/partners";
+import { revenueForecast } from "../../records/analytics/revenue-forecast";
 import { journeyReport, leadTimesReport, lostReport, replyTimesReport } from "../../records/analytics/sales-reports";
+import { scorecard } from "../../records/analytics/scorecard";
+import { readTargets, saveTargets } from "../../records/analytics/targets";
 import { pricingSimulatorRoutes } from "./pricing-simulator";
 import { vendorPriceRoutes } from "./vendor-prices";
 
@@ -31,6 +37,27 @@ export function analyticsRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     const query = readQuery(figuresQuerySchema, { ...period(c), figures: c.req.queries("figure"), by: queryParam(c, "by") });
     return c.json(await record(c, (db, actor) => figuresReport(db, actor, query)));
   });
+  // Overview's scorecard: ?from=&to=&type=&type=
+  routes.get("/scorecard", requirePermission("analytics.read"), async (c) => {
+    const query = readQuery(reportQuerySchema, period(c));
+    return c.json(await record(c, (db, actor) => scorecard(db, actor, query)));
+  });
+  // The yearly targets behind it, for the Admin who sets them.
+  routes.get("/targets", requirePermission("analytics.targets"), async (c) => c.json(await record(c, readTargets)));
+  routes.put("/targets/:year", requirePermission("analytics.targets"), async (c) => {
+    const year = readQuery(targetYearSchema, c.req.param("year"));
+    const input = await parseBody(c, targetsInputSchema);
+    return c.json(await record(c, (db, actor) => saveTargets(db, actor, year, input)));
+  });
+  // Overview's Revenue Forecast: ?type=&type=. The next twelve months, whatever
+  // the page's Period.
+  routes.get("/forecast", requirePermission("analytics.read"), async (c) => {
+    const query = readQuery(forecastQuerySchema, { types: c.req.queries("type") });
+    return c.json(await record(c, (db, actor) => revenueForecast(db, actor, query)));
+  });
+  // Overview's Cash Flow: scheduled payments due in, by week and by month.
+  routes.get("/cash-flow", requirePermission("analytics.read"), async (c) =>
+    c.json(await record(c, (db, actor) => cashFlowReport(db, actor))));
   // Sales. The period, and &source=&source=&salesperson=<user id>
   routes.get("/journey", requirePermission("analytics.read"), async (c) => {
     const query = readQuery(journeyQuerySchema, { ...period(c), sources: c.req.queries("source"), salespeople: c.req.queries("salesperson") });

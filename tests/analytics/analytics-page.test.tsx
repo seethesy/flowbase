@@ -96,6 +96,19 @@ describe("who sees Analytics", () => {
   });
 });
 
+describe("Overview's reports", () => {
+  it("fold one by one, the scorecard as a whole", async () => {
+    open("/analytics/overview");
+    const targets = screen.getByRole("button", { name: "Set Targets" });
+    expect(screen.getAllByRole("button", { name: /^Fold / }).map((arrow) => arrow.getAttribute("aria-label"))).toEqual(["Fold Scorecard", "Fold Revenue Forecast", "Fold Cash Flow"]);
+    await user.click(screen.getByRole("button", { name: "Fold Scorecard" }));
+    expect(targets).not.toBeVisible();
+    expect(screen.getByText("Scorecard")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Unfold Scorecard" }));
+    expect(targets).toBeVisible();
+  });
+});
+
 describe("the period and event type", () => {
   it("starts on this month in New York and every event type", () => {
     open("/analytics/overview");
@@ -148,21 +161,23 @@ describe("the period and event type", () => {
 
   it("takes two dates once they make a period, and says why they don't", async () => {
     open("/analytics/overview");
+    // The reports under the filters have no data here, and say so on their own.
+    const filters = within(screen.getByRole("group", { name: "Filters for every report" }));
     await choose(period(), "Custom Range");
     expect(address()).toBe("/analytics/overview?from=2026-04-01&to=2026-04-30");
     const [first, last] = [screen.getByLabelText("From"), screen.getByLabelText("To")];
     await user.clear(first);
     // Half typed: nothing is asked for and nothing is wrong yet.
     expect(address()).toBe("/analytics/overview?from=2026-04-01&to=2026-04-30");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(filters.queryByRole("alert")).toBeNull();
     await user.tab({ shift: true });
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter a first and a last day, from 2000 to 2099.");
+    expect(filters.getByRole("alert")).toHaveTextContent("Enter a first and a last day, from 2000 to 2099.");
     await user.type(first, "2026-05-10");
-    expect(screen.getByRole("alert")).toHaveTextContent("The first day must be on or before the last.");
+    expect(filters.getByRole("alert")).toHaveTextContent("The first day must be on or before the last.");
     expect(first).toHaveAccessibleDescription("The first day must be on or before the last.");
     await user.clear(last);
     await user.type(last, "2026-06-12");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(filters.queryByRole("alert")).toBeNull();
     expect(address()).toBe("/analytics/overview?from=2026-05-10&to=2026-06-12");
     expect(screen.getByText("May 10 to Jun 12, 2026")).toBeVisible();
   });
@@ -182,7 +197,6 @@ describe("the period and event type", () => {
 
 describe("a tab with no reports yet", () => {
   it.each([
-    ["overview", /Revenue, profit, bookings and forecasts will appear here/],
     ["profitability", /Event profit, profit per guest/],
   ])("names what will be on %s", (tab, text) => {
     open(`/analytics/${tab}`);

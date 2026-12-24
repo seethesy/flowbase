@@ -1,0 +1,24 @@
+/* Cash Flow's lines under its chart. */
+.cash-flow-notes { display: grid; gap: 2px; font-size: 12.5px; line-height: 1.5; }
+.cash-flow-notes p { margin: 0; }
+
+/* The payments behind a total: the event and what the payment is, and at the
+   right what is still owed on it. */
+.cash-flow-list { margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.cash-flow-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px var(--gap-items);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--table-divider);
+}
+.cash-flow-list li:last-child { border-bottom: 0; }
+.cash-flow-list__records { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.cash-flow-list strong { font-weight: 600; }
+.cash-flow-list :is(strong, .cash-flow-list__of) { font-variant-numeric: tabular-nums; text-align: right; }
+.cash-flow-list :is(.cash-flow-list__what, .cash-flow-list__of) { color: var(--muted); }
+.cash-flow-list__what { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .cash-flow-list .record-bubble { padding-block: 5px; }
+}

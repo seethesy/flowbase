@@ -1,6 +1,6 @@
 {
-  "id": "a218bf8a-3db8-47fe-8893-0df1677ba6b5",
-  "prevId": "547f57e1-26bf-41b9-992a-fc1ef4a44fdb",
+  "id": "4c3fbe8b-03f9-44b8-8633-e3e28dd46a91",
+  "prevId": "a218bf8a-3db8-47fe-8893-0df1677ba6b5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2629,7 +2629,7 @@
       "checkConstraints": {
         "settings_key_check": {
           "name": "settings_key_check",
-          "value": "\"settings\".\"key\" in ('company', 'defaults', 'socials', 'usage')"
+          "value": "\"settings\".\"key\" in ('company', 'defaults', 'socials', 'usage', 'targets')"
         }
       },
       "isRLSEnabled": true

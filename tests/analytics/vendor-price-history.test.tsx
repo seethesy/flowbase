@@ -92,7 +92,7 @@ describe("Vendor Price History", () => {
     await screen.findByText(/^Based on/);
     const colors = () => Object.fromEntries([...document.querySelectorAll<HTMLElement>(".report-legend li")].flatMap((entry) => {
       const swatch = entry.querySelector<HTMLElement>(".report-swatch--line");
-      return swatch ? [[entry.textContent, swatch.style.background]] : [];
+      return swatch ? [[entry.textContent, swatch.style.borderColor]] : [];
     }));
     await waitFor(() => expect(points("hollow")).toHaveLength(1));
     const before = colors();

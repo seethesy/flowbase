@@ -31,7 +31,8 @@ export function formatFigure(value: number, unit: Unit): string {
   if (unit === "money") return wholeDollars(value);
   if (unit === "unit_price") return unitPrice(value);
   if (unit === "days") return `${toTenth(value)} ${toTenth(value) === "1" ? "day" : "days"}`;
-  return unit === "percent" ? percent(value) : grouped(value);
+  // A target can ask for a part of a booking; records are always whole.
+  return unit === "percent" ? percent(value) : grouped(value, Number.isInteger(rounded(value, 1)) ? 0 : 1);
 }
 
 // A number in a table. Money shows cents in every row once any row has them.

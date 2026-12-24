@@ -7,12 +7,15 @@ import { T } from "../../app/copy";
 import { RowNavigator, rowLinkProps, rowTabHref } from "../shared/row-link";
 import { rowOpenProps } from "../shared/row-open";
 import { TableScroll } from "../shared/table-scroll";
-import { formatCell, hasCents, type Unit } from "./format";
+import { formatCell, formatChange, hasCents, type Unit } from "./format";
 
 // The table of a report's numbers: a name to a row and a number to a column, each
 // in its own unit. It sorts, unknown values stay last either way, and the total
 // row is kept at the foot. ReportTable gives it a chart's numbers; a report
 // about clients, venues or sources gives it its own columns.
+// What a press opens, and what its button is called for a screen reader: "Open
+// the week of December 21".
+export type Opener = { label: string; onPick: () => void };
 export type RecordColumn<Row> = {
   key: string;
   name: ReactNode;
@@ -33,10 +36,17 @@ export type RecordColumn<Row> = {
   // What a row says for a number it doesn't know, where it has a reason: "Too
   // few to compare".
   unknown?: (row: Row) => ReactNode;
+  // A move, written with its sign: "+$2,000", "+5 points", "+20%".
+  move?: "amount" | "percent";
+  // An amount that never shows cents, nor brings them to the table.
+  whole?: boolean;
+  // What a row's number opens, and the total's; a zero opens nothing.
+  opens?: (row: Row) => Opener | undefined;
+  totalOpens?: Opener;
 };
 type Sort = { by: string; down: boolean };
 
-export function RecordTable<Row extends { key: string }>({ label, category, rows, name, columns, totals = false, target, sort: first = { by: "", down: false }, last, link, onOpen, pageSize, empty }: {
+export function RecordTable<Row extends { key: string }>({ label, category, rows, name, columns, totals = false, target, sort: first = { by: "", down: false }, last, marked, link, onOpen, pick, pageSize, empty }: {
   label: string;
   category: ReactNode;
   // In the order the first column sorts by: time, or A to Z.
@@ -48,9 +58,14 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
   sort?: Sort;
   // A row that stays last however the table is sorted.
   last?: (row: Row) => boolean;
+  // The rows the report marks, which say so by their name: the page's period
+  // among a year's months.
+  marked?: (row: Row) => boolean;
   // A row opens its record's page, or what the report shows for it.
   link?: (row: Row) => string | null;
   onOpen?: (row: Row) => void;
+  // Or its name alone is a button, where only some rows have something to open.
+  pick?: (row: Row) => Opener | undefined;
   // A long table shows this many rows, then as many more at each press.
   pageSize?: number;
   // What a search that leaves no row says.
@@ -60,10 +75,17 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
   const [pages, setPages] = useState(1);
   const navigator = useRef<NavigateFunction | null>(null);
   const routed = useInRouterContext();
-  const amounts = columns.filter((column) => column.unit === "money").flatMap((column) => [...rows.map(column.read), column.total ?? null]);
+  const amounts = columns.filter((column) => column.unit === "money" && !column.whole).flatMap((column) => [...rows.map(column.read), column.total ?? null]);
   const cents = hasCents([target?.unit === "money" ? target.value : null, ...amounts.filter((value) => typeof value !== "string")]);
-  const write = (value: number | string | null | undefined, unit: Unit | "date") =>
-    typeof value === "number" && unit !== "date" ? formatCell(value, unit, cents) : typeof value === "string" ? formatBusinessDate(value) : "—";
+  const write = (value: number | string | null | undefined, { unit, move, whole }: RecordColumn<Row>) => {
+    if (typeof value === "string") return formatBusinessDate(value);
+    if (typeof value !== "number" || unit === "date") return "—";
+    if (!move) return formatCell(value, unit, cents && !whole);
+    // A move has its sign: an amount keeps the table's cents, a percent that is
+    // a move stays a percent, and one between percentages is points.
+    if (cents && unit === "money") return `${value > 0 ? "+" : ""}${formatCell(value, unit, true)}`;
+    return move === "percent" ? `${value > 0 ? "+" : ""}${formatCell(value, "percent", false)}` : formatChange(value, unit);
+  };
   const sorted = columns.find((column) => column.key === sort.by);
   const ordered = [...rows];
   if (sorted) ordered.sort((a, b) => {
@@ -90,21 +112,26 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
   // `row`: left out for the total row, which is written its unit's own way.
   const cell = (column: RecordColumn<Row>, value: number | string | null | undefined, note?: ReactNode, row?: Row) => {
     const text = value === null || value === undefined ? (row && column.unknown?.(row)) || "—"
-      : typeof value === "number" && row && column.write ? column.write(value, row) : write(value, column.unit);
+      : typeof value === "number" && row && column.write ? column.write(value, row) : write(value, column);
+    const opener = value ? (row ? column.opens?.(row) : column.totalOpens) : undefined;
+    const words = opener && typeof text === "string" ? button({ ...opener, label: `${opener.label}: ${text}` }, text) : text;
     return (
       <td key={column.key} data-numeric="true">
         <span className="report-table__name" aria-hidden="true">{column.name}</span>
-        {note ? <span>{text}<small className="report-table__note">{note}</small></span> : text}
+        {note ? <span>{words}<small className="report-table__note">{note}</small></span> : words}
       </td>
     );
   };
+  const button = ({ label, onPick }: Opener, words: ReactNode) =>
+    <button type="button" className="report-table__open" aria-label={label} onClick={onPick}>{words}</button>;
   const says = (column: RecordColumn<Row>) =>
     <td key={column.key} data-numeric="true"><span className="report-table__name" aria-hidden="true">{column.name}</span><span className="report-table__says">{column.says}</span></td>;
   const opens = (row: Row) => {
     const to = routed ? link?.(row) : null;
     if (to) return { row: rowLinkProps(to, () => navigator.current?.(to)), name: <a className="report-table__open" href={rowTabHref(to)}>{name(row)}</a> };
     if (onOpen) return { row: rowOpenProps(() => onOpen(row)), name: <button type="button" className="report-table__open" aria-haspopup="dialog" onClick={() => onOpen(row)}>{name(row)}</button> };
-    return { row: {}, name: name(row) };
+    const opener = pick?.(row);
+    return { row: {}, name: opener ? button(opener, name(row)) : name(row) };
   };
   return (
     <>
@@ -119,8 +146,11 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
             {shown.map((row) => {
               const open = opens(row);
               return (
-                <tr key={row.key} {...open.row} className={"onClick" in open.row ? "table-row-openable" : undefined}>
-                  <th scope="row">{open.name}</th>
+                <tr key={row.key} {...open.row} className={"onClick" in open.row ? "table-row-openable" : undefined} data-marked={marked?.(row) ? "" : undefined}>
+                  <th scope="row">
+                    {open.name}
+                    {marked?.(row) && <span className="report-table__marked"><T id="shared.report-table.selected">Selected</T></span>}
+                  </th>
                   {columns.map((column) => (column.says ? says(column) : cell(column, column.read(row), column.note?.(row), row)))}
                 </tr>
               );
@@ -134,7 +164,7 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
                   {columns.map((column) => (column.says ? says(column) : cell(column, column.total, column.totalNote)))}
                 </tr>
               )}
-              {target && <tr><th scope="row">{target.name}</th><td colSpan={columns.length} data-numeric="true">{write(target.value, target.unit)}</td></tr>}
+              {target && <tr><th scope="row">{target.name}</th><td colSpan={columns.length} data-numeric="true">{formatCell(target.value, target.unit, cents)}</td></tr>}
             </tfoot>
           )}
         </table>

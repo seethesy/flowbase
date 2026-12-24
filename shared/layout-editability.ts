@@ -124,7 +124,7 @@ const parts = (page: string, kind: PartKind, blocks: string[]) =>
 // pages; event planning, BEO, closeout and payments).
 export const partBlocks: Record<string, PartKind> = {
   // Analytics: each tab's reports.
-  ...parts("analytics.overview", "report", ["reports"]),
+  ...parts("analytics.overview", "report", ["scorecard", "forecast", "cash-flow"]),
   ...parts("analytics.sales", "report", ["journey", "reply-times", "lost", "lead-time"]),
   ...parts("analytics.profitability", "report", ["reports"]),
   ...parts("analytics.clients-venues", "report", ["client-value", "partners"]),

@@ -117,7 +117,8 @@ export function changeBetween(kind: FigureKind, now: Answer, before: Answer): Fi
   const current = answerValue(now);
   if (current === null) return { amount: now, percent: now };
   if (before.state === "not_allowed") return { amount: before, percent: before };
-  const { records, leftOut } = now;
+  // A period with nothing in it is compared by the other one's records.
+  const { records, leftOut } = { ...now, records: now.records || before.records };
   const missing = (reason: MissingReason): Answer => ({ state: "not_enough_data", reason, records, leftOut });
   const base = answerValue(before);
   if (base === null) return { amount: missing("no_base"), percent: missing("no_base") };
