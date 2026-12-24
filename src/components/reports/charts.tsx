@@ -24,7 +24,7 @@ export type ChartForm =
 // How a line's points were recorded: solid, or hollow for the rows named.
 export type PointKinds = { solid: string; hollow: string; hollowRows: ReadonlySet<string> };
 
-const MARK = { bar: 24, gap: 2, line: 2, dot: 5, dotApart: 24, small: 3.5 };
+const MARK = { bar: 24, gap: 2, line: 2, dot: 5, dotApart: 24, small: 4 };
 const HEIGHT = 240;
 const TOP = 14;
 const AXIS = 26;

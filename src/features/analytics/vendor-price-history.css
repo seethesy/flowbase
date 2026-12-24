@@ -16,6 +16,9 @@
   /* One price to a block, each value at the right of its name. */
   .vendor-prices__table.report-table--wide thead { display: none; }
   .vendor-prices__table tbody td { gap: 12px; text-align: right; }
+  /* A recipe's name breaks between words. */
+  .vendor-prices__recipes :is(th, td) { padding-inline: 8px; }
+  .vendor-prices__recipes tbody th { width: 50%; }
 }
 @media (max-width: 640px) {
   .vendor-prices__item .fb-select, .vendor-prices__source .segmented-control button { min-height: 44px; }

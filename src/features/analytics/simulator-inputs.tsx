@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import {
   inputProblem,
   simulatorInputs,
@@ -190,6 +190,7 @@ export function WhatIfInput({ input, value, end, changed, onSlide, onType }: {
     <div className="simulator-slider">
       <label className="simulator-field__name" id={`${id}-name`} htmlFor={id}>{inputNames[input]}</label>
       <input {...names} type="range" id={id} min={0} max={end} step={sliders[input].step} value={value ?? 0}
+        style={{ "--filled": `${Math.min(100, Math.max(0, ((value ?? 0) / end) * 100))}%` } as CSSProperties}
         aria-valuetext={value === null ? nothing : formatFigure(value, units[input])} onChange={({ target }) => onSlide(Number(target.value))} />
       <NumberBox {...names} input={input} value={value} onChange={onType} aria-labelledby={`${id}-name`} />
       {problem && <span className="simulator-error" id={`${id}-problem`} role="alert">{problem}</span>}

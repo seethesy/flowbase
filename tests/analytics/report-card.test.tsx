@@ -128,6 +128,30 @@ describe("a report card", () => {
     expect(own).toBeVisible();
   });
 
+  it("keeps its picker in view, and offers its own table where there is nothing to draw", async () => {
+    const user = userEvent.setup();
+    const own = { controls: <button type="button">Item</button>, table: <table aria-label="Every price"><tbody /></table>, children: <p>What follows</p> };
+    const { rerender } = render(card(value, own));
+    expect(screen.getByRole("button", { name: "Item" })).toBeVisible();
+    expect(screen.getByText("What follows")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(screen.getByRole("table")).toHaveAccessibleName("Every price");
+    await user.click(screen.getByRole("radio", { name: "Chart" }));
+    rerender(card({ state: "not_enough_data", reason: "no_comparable_units", records: 0, leftOut: [{ reason: "unit_not_comparable", count: 2 }] }, { ...own, data: null }));
+    expect(screen.getByText(/None of these prices is in a unit that can be compared\./)).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "Table" }));
+    expect(screen.getByRole("table")).toHaveAccessibleName("Every price");
+    rerender(card({ state: "no_records", records: 0, leftOut: [] }, own));
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("says a price goes by its own day, with no word of events", async () => {
+    render(card(value, { basis: "price_date" }));
+    expect(screen.getByText(/By the day a price was recorded/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "How Is This Calculated" }));
+    expect(screen.queryByText("Internal events are never counted.")).toBeNull();
+  });
+
   it("draws a funnel's steps with each one's share of the step before, and the same in its table", async () => {
     const steps: ReportData = {
       category: "Step", unit: "count", series: colorSeries([{ key: "leads", name: "Leads" }]),
@@ -239,6 +263,36 @@ describe("a chart", () => {
     act(() => { fireEvent.mouseMove(wrapper, { clientX: 520, clientY: 100 }); });
     expect(await screen.findByRole("status")).toHaveTextContent("Feb 2026");
     expect(document.querySelector(".recharts-tooltip-cursor")).not.toBeNull();
+  });
+
+  describe("whose series have days of their own", () => {
+    const prices: ReportData = {
+      category: "Date", unit: "unit_price", series: series.slice(0, 2),
+      rows: [["a", { weddings: 200 }], ["b", { corporate: 210 }], ["c", { weddings: 250 }], ["d", { corporate: 220 }]].map(([key, values]) => ({ key, label: `Day ${key}`, values }) as ReportData["rows"][number]),
+    };
+    const kinds = { solid: "Received", hollow: "Edited by Hand", hollowRows: new Set(["c"]) };
+
+    it("joins each one's points, and draws a point's kind solid or hollow", () => {
+      render(<ReportChart form="line" joined kinds={kinds} label="Prices" data={prices} />);
+      // One unbroken line to a series: it moves once and only draws from there.
+      const lines = [...document.querySelectorAll(".recharts-line-curve")].map((line) => line.getAttribute("d") ?? "");
+      expect(lines).toHaveLength(2);
+      for (const line of lines) expect(line).toMatch(/^M[^M]*L[^ML]*$/);
+      expect(document.querySelectorAll("[data-point=solid]")).toHaveLength(3);
+      const [hollow, ...more] = document.querySelectorAll("[data-point=hollow]");
+      expect(more).toEqual([]);
+      expect([hollow.getAttribute("fill"), hollow.getAttribute("stroke")]).toEqual(["var(--surface)", "var(--chart-1)"]);
+      expect(within(screen.getByRole("list")).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Weddings", "Corporate", "Received", "Edited by Hand"]);
+    });
+
+    it("reads out only the series a day has, and how it was recorded", async () => {
+      const user = userEvent.setup();
+      render(<ReportChart form="line" joined kinds={kinds} label="Prices" data={prices} />);
+      await user.tab();
+      expect(await screen.findByRole("status")).toHaveTextContent(/^Day aWeddings\$2\.00Received$/);
+      await user.keyboard("{ArrowRight}{ArrowRight}");
+      await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/^Day cWeddings\$2\.50Edited by Hand$/));
+    });
   });
 
   it("names two or more series in a legend, and a single one only in its title", () => {

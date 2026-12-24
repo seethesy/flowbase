@@ -42,6 +42,13 @@ const average: ReportData = {
   category: "Month", unit: "money", series: colorSeries([{ key: "value", name: "Average event value" }]),
   rows: ([["September 2026", 6200], ["October 2026", 7400], ["November 2026", 6900], ["December 2026", 9100]] as const).map(([label, dollar]) => ({ key: label, label, values: { value: dollar * 100 } })),
 };
+// Each vendor has days of its own: one price to a row, the hollow ones edited by hand.
+const prices: ReportData = {
+  category: "Date", unit: "unit_price", series: colorSeries([{ key: "harbor", name: "Harbor Wine" }, { key: "summit", name: "Summit Beverage" }, { key: "unknown", name: "Unknown vendor" }]),
+  rows: ([["Jan 12, 2026", "unknown", 195], ["Feb 3, 2026", "summit", 210], ["Mar 9, 2026", "harbor", 200], ["May 1, 2026", "summit", 216.6667], ["Jun 18, 2026", "harbor", 225], ["Sep 2, 2026", "harbor", 250]] as const)
+    .map(([label, vendor, cents]) => ({ key: label, label, values: { [vendor]: cents } })),
+};
+const recorded = { solid: "Received", hollow: "Edited by Hand", hollowRows: new Set(["Jan 12, 2026", "Jun 18, 2026"]) };
 const mix: ReportData = foldSeries({
   category: "Month", unit: "money", totals: "sum",
   series: [...three, { key: "nonprofit", name: "Nonprofit" }, { key: "school", name: "School" }],
@@ -91,6 +98,8 @@ function Gallery() {
       <Named name="line"><ReportCard {...shared} title="Revenue by month" filters={["Weddings, Corporate, Social"]} status={value(98295000)} data={trend} chart={{ form: "line" }} summary="Revenue is $982,950, up $82,000 (9%) on 2025." /></Named>
       <Named name="line-target"><ReportCard {...shared} title="Margin by month" status={value(21)} data={margin} chart={{ form: "line" }} summary="Margin is 21.4%, down 1.2 points on 2025." /></Named>
       <Named name="line-single"><ReportCard {...shared} title="Average event value by month" basis="booking_date" status={value(740000)} data={average} chart={{ form: "line" }} summary="The average event is worth $7,400." /></Named>
+      <Named name="line-joined"><ReportCard {...shared} title="Vendor prices" basis="price_date" status={value(250, 6)} data={prices} chart={{ form: "line", joined: true, kinds: recorded }} summary="Prosecco is $2.50 per bottle, up $0.25 (11.1%) on the price before it."
+        controls={<button type="button" className="btn btn-outline">Prosecco</button>} /></Named>
       <Named name="grouped"><ReportCard {...shared} title="Revenue side by side" status={value(98295000)} data={{ ...trend, rows: trend.rows.slice(0, 4) }} chart={{ form: "bar" }} summary="Corporate led the first four months, at $94,500." /></Named>
       <Named name="bar"><ReportCard {...shared} title="Profit by month" status={value(3910000)} data={profit} chart={{ form: "bar" }} summary="Profit is $39,100, with a loss in February and November." /></Named>
       <Named name="stacked"><ReportCard {...shared} title="Revenue by event type" status={value(98295000)} data={mix} chart={{ form: "stacked" }} summary="Weddings are 40% of revenue." /></Named>

@@ -8,11 +8,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### analytics
 
-- `src/features/analytics/`: analytics, filters, pricing-simulator, tabs, vendor-price-history
+- `src/features/analytics/`: analytics, filters, pricing-simulator, proposal-picker, simulator-inputs, simulator-results, tabs, vendor-price-history, vendor-price-tables
 - `worker/routes/analytics/`: analytics, pricing-simulator, vendor-prices
-- `worker/records/analytics/`: facts, figures
-- Also owns: `shared/analytics.ts`, `shared/analytics-tabs.ts`, `shared/report-filters.ts`, `shared/report-periods.ts`, `tests/e2e/gallery/**`
-- Tests: `tests/analytics/` (6), `tests/db/analytics/` (1), `tests/e2e/analytics/` (2)
+- `worker/records/analytics/`: facts, figures, pricing-baseline, vendor-prices
+- Also owns: `shared/analytics.ts`, `shared/analytics-tabs.ts`, `shared/pricing-simulator.ts`, `src/services/pricing-simulator.ts`, `shared/report-filters.ts`, `shared/report-periods.ts`, `shared/vendor-prices.ts`, `src/services/vendor-prices.ts`, `tests/e2e/gallery/**`
+- Tests: `tests/analytics/` (10), `tests/db/analytics/` (3), `tests/e2e/analytics/` (4)
 
 ### beo
 
@@ -55,7 +55,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/inventory/`: allocations, approvals, associated-items, catalog, change-location, drink-packages, food-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
-- Tests: `tests/inventory/` (15), `tests/db/inventory/` (15), `tests/e2e/inventory/` (19)
+- Tests: `tests/inventory/` (16), `tests/db/inventory/` (15), `tests/e2e/inventory/` (19)
 
 ### kitchen
 

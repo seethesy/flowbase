@@ -39,12 +39,182 @@
     "analytics.period.this-year": [],
     "analytics.period.to": [],
     "analytics.period.too-long": [],
+    "analytics.pricing-simulator.choose-proposal": [],
+    "analytics.pricing-simulator.dish-not-costed": [],
+    "analytics.pricing-simulator.empty": [],
+    "analytics.pricing-simulator.enter-fixed": [],
+    "analytics.pricing-simulator.enter-guests": [],
+    "analytics.pricing-simulator.enter-price": [],
+    "analytics.pricing-simulator.enter-variable": [],
+    "analytics.pricing-simulator.fixed": [],
+    "analytics.pricing-simulator.fixed-cost": [],
+    "analytics.pricing-simulator.from-event-guests": [],
+    "analytics.pricing-simulator.from-lead-guests": [],
+    "analytics.pricing-simulator.from-recipes": [],
+    "analytics.pricing-simulator.from-recorded": [],
+    "analytics.pricing-simulator.from-recorded-fixed": [],
+    "analytics.pricing-simulator.from-revenue": [],
+    "analytics.pricing-simulator.from-total": [],
+    "analytics.pricing-simulator.guests": [],
+    "analytics.pricing-simulator.hint": [],
+    "analytics.pricing-simulator.internal": [],
+    "analytics.pricing-simulator.margin": [],
+    "analytics.pricing-simulator.needs-fixed": [],
+    "analytics.pricing-simulator.needs-guests": [],
+    "analytics.pricing-simulator.needs-price": [],
+    "analytics.pricing-simulator.needs-revenue": [],
+    "analytics.pricing-simulator.needs-variable": [],
+    "analytics.pricing-simulator.no-dishes": [],
+    "analytics.pricing-simulator.no-event-costs": [],
+    "analytics.pricing-simulator.no-event-guests": [],
+    "analytics.pricing-simulator.no-guests": [],
+    "analytics.pricing-simulator.no-proposal-costs": [],
+    "analytics.pricing-simulator.no-proposal-guests": [],
+    "analytics.pricing-simulator.no-total": [],
+    "analytics.pricing-simulator.not-negative": [],
+    "analytics.pricing-simulator.original": [],
+    "analytics.pricing-simulator.pick-event": [],
+    "analytics.pricing-simulator.pick-proposal": [],
+    "analytics.pricing-simulator.price": [],
+    "analytics.pricing-simulator.profit": [],
+    "analytics.pricing-simulator.profit-per-guest": [],
+    "analytics.pricing-simulator.proposal": [],
+    "analytics.pricing-simulator.proposal-label": [],
+    "analytics.pricing-simulator.reset": [],
+    "analytics.pricing-simulator.result": [],
+    "analytics.pricing-simulator.results": [],
+    "analytics.pricing-simulator.revenue": [],
+    "analytics.pricing-simulator.said": [
+      "profit"
+    ],
+    "analytics.pricing-simulator.said-changed": [
+      "change",
+      "profit"
+    ],
+    "analytics.pricing-simulator.said-unknown": [
+      "needs"
+    ],
+    "analytics.pricing-simulator.sandbox": [],
+    "analytics.pricing-simulator.servings-not-planned": [],
+    "analytics.pricing-simulator.start-event": [],
+    "analytics.pricing-simulator.start-from": [],
+    "analytics.pricing-simulator.start-proposal": [],
+    "analytics.pricing-simulator.start-typed": [],
     "analytics.pricing-simulator.title": [],
+    "analytics.pricing-simulator.too-large": [],
+    "analytics.pricing-simulator.type-original": [],
+    "analytics.pricing-simulator.variable": [],
+    "analytics.pricing-simulator.variable-cost": [],
+    "analytics.pricing-simulator.what-if": [],
+    "analytics.pricing-simulator.what-if-profit": [],
+    "analytics.pricing-simulator.whole-guests": [],
     "analytics.profitability.coming": [],
     "analytics.profitability.title": [],
     "analytics.sales.coming": [],
     "analytics.sales.title": [],
+    "analytics.vendor-prices.all-prices": [],
+    "analytics.vendor-prices.an-unknown-vendor": [],
+    "analytics.vendor-prices.by-hand-before": [],
+    "analytics.vendor-prices.counted.one": [
+      "count"
+    ],
+    "analytics.vendor-prices.counted.other": [
+      "count"
+    ],
+    "analytics.vendor-prices.date": [],
+    "analytics.vendor-prices.down": [
+      "amount",
+      "before"
+    ],
+    "analytics.vendor-prices.each": [],
+    "analytics.vendor-prices.each-column": [],
+    "analytics.vendor-prices.edited-by-hand": [],
+    "analytics.vendor-prices.full-recipe": [],
+    "analytics.vendor-prices.how-change": [],
+    "analytics.vendor-prices.how-flagged": [],
+    "analytics.vendor-prices.how-recipes": [],
+    "analytics.vendor-prices.how-recorded": [],
+    "analytics.vendor-prices.how-source": [],
+    "analytics.vendor-prices.how-unit": [],
+    "analytics.vendor-prices.item": [],
+    "analytics.vendor-prices.latest-by-hand": [
+      "item",
+      "price",
+      "unit",
+      "vendor"
+    ],
+    "analytics.vendor-prices.latest-price": [
+      "item",
+      "price",
+      "unit",
+      "vendor"
+    ],
+    "analytics.vendor-prices.latest-received": [
+      "item",
+      "price",
+      "unit",
+      "vendor"
+    ],
+    "analytics.vendor-prices.more-vendors.one": [
+      "count"
+    ],
+    "analytics.vendor-prices.more-vendors.other": [
+      "count"
+    ],
+    "analytics.vendor-prices.no-amount": [],
+    "analytics.vendor-prices.no-change": [],
+    "analytics.vendor-prices.no-difference": [],
+    "analytics.vendor-prices.no-recipes": [
+      "item"
+    ],
+    "analytics.vendor-prices.none": [],
+    "analytics.vendor-prices.none-by-hand": [
+      "item"
+    ],
+    "analytics.vendor-prices.none-received": [
+      "item"
+    ],
+    "analytics.vendor-prices.not-on-chart": [],
+    "analytics.vendor-prices.nothing-changes": [],
+    "analytics.vendor-prices.one-price": [],
+    "analytics.vendor-prices.only-by-hand": [],
+    "analytics.vendor-prices.only-price": [],
+    "analytics.vendor-prices.only-received": [],
+    "analytics.vendor-prices.pack": [],
+    "analytics.vendor-prices.per-serving": [],
+    "analytics.vendor-prices.per-unit": [
+      "unit"
+    ],
+    "analytics.vendor-prices.per-unit-column": [
+      "unit"
+    ],
+    "analytics.vendor-prices.price": [],
+    "analytics.vendor-prices.price-before": [],
+    "analytics.vendor-prices.prices-to-show": [],
+    "analytics.vendor-prices.received": [],
+    "analytics.vendor-prices.received-before": [],
+    "analytics.vendor-prices.recipe": [],
+    "analytics.vendor-prices.recipes": [],
+    "analytics.vendor-prices.same-as": [
+      "before"
+    ],
+    "analytics.vendor-prices.summary": [
+      "change",
+      "price"
+    ],
     "analytics.vendor-prices.title": [],
+    "analytics.vendor-prices.unit-not-comparable": [],
+    "analytics.vendor-prices.unknown-vendor": [],
+    "analytics.vendor-prices.up": [
+      "amount",
+      "before"
+    ],
+    "analytics.vendor-prices.vendor": [],
+    "analytics.vendor-prices.what-it-does": [
+      "change",
+      "item",
+      "unit"
+    ],
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [
       "crmName"
@@ -2525,12 +2695,13 @@
     ],
     "inventory-glance.on-request": [],
     "inventory-histories.cost-history.cost-history": [],
-    "inventory-histories.cost-history.cost-per": [
-      "unit"
-    ],
     "inventory-histories.cost-history.no-cost-changes-yet": [],
+    "inventory-histories.cost-history.pack": [],
     "inventory-histories.cost-history.show-older-changes": [],
     "inventory-histories.cost-history.source": [],
+    "inventory-histories.cost-history.unit-cost": [],
+    "inventory-histories.cost-history.unknown-vendor": [],
+    "inventory-histories.cost-history.vendor": [],
     "inventory-histories.cost-history.was": [],
     "inventory-histories.cost-history.when": [],
     "inventory-histories.movement-history.actions": [],
@@ -2652,6 +2823,8 @@
     ],
     "inventory-item-form.item-form-fields.vendor-cost-per-unit": [],
     "inventory-item-form.item-form-fields.vendor-directory": [],
+    "inventory-item-form.item-form-fields.vendor-for-this-price": [],
+    "inventory-item-form.item-form-fields.vendor-for-this-price-hint": [],
     "inventory-item-form.item-form-fields.where-it-sits-at-the": [],
     "inventory-item-form.new-item.create-bar-item": [],
     "inventory-item-form.new-item.create-ingredient": [],

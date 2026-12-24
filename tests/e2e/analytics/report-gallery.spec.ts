@@ -28,7 +28,7 @@ async function openGallery(page: Page, { dark = false } = {}) {
   // The charts come in after the page, with their library.
   for (const name of charts) await expect(plot(page, name)).toBeVisible();
 }
-const charts = ["line", "line-target", "line-single", "grouped", "bar", "stacked", "rows", "rows-grouped"];
+const charts = ["line", "line-target", "line-single", "line-joined", "grouped", "bar", "stacked", "rows", "rows-grouped"];
 const example = (page: Page, name: string) => page.locator(`[data-example="${name}"]`);
 const plot = (page: Page, name: string) => example(page, name).locator("svg.recharts-surface");
 const fitsAcross = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -102,7 +102,7 @@ test("a line's first and last labels are whole", async ({ page }) => {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 800 });
     await openGallery(page);
-    for (const name of ["line", "line-target", "line-single"])
+    for (const name of ["line", "line-target", "line-single", "line-joined"])
       expect(await plot(page, name).evaluate((svg) => {
         const box = svg.getBoundingClientRect();
         return [...svg.querySelectorAll(".recharts-cartesian-axis-tick-value")].filter((label) => {
