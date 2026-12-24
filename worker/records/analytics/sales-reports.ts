@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { eventTypeKey, leaves } from "../../../shared/analytics";
@@ -27,7 +27,7 @@ import {
   type ReplyTimesReport,
 } from "../../../shared/sales-reports";
 import { utcToBusinessTime } from "../../../shared/time";
-import { canSeePayments } from "../../../shared/visibility";
+import { seesLostBudgets } from "../../../shared/visibility";
 import type { DbLike } from "../../db/client";
 import { events, leads, leadStatusHistory, proposalMappings, proposals, proposalVersionMappings, proposalVersions } from "../../db/schema";
 import { forbidden } from "../../hono";
@@ -35,7 +35,7 @@ import { leadTitle } from "../leads/lead-columns";
 import { journeyCtes, workingHours } from "../leads/lead-journey";
 import { visibleLeads } from "../leads/leads";
 import { leadHasAnySalesperson } from "../sales/salespeople";
-import { bookedAt, during, stillBooked } from "./facts";
+import { bookedAt, during, movedSince, stillBooked } from "./facts";
 import { leadAccess } from "./figures";
 
 // The leads behind the reports of Analytics › Sales. What each report makes of
@@ -48,14 +48,17 @@ const named = (column: SQL, names: readonly string[]) =>
 const eventType = sql`coalesce(nullif(${events.eventType}, ''), ${leads.eventType})`;
 const ofTypes = (types: readonly string[]) => named(eventType, types);
 
-// A past record made by an import: it began at a later status, on the day of the
-// import, so neither the day it arrived nor its first response is known.
-const pastRecord = (db: DbLike) => exists(db.select({ one: sql`1` }).from(leadStatusHistory)
-  .where(and(eq(leadStatusHistory.leadId, leads.id), isNull(leadStatusHistory.fromStatus), sql`${leadStatusHistory.toStatus} <> 'inquiry'`)));
+// A past record made by an import: it was past Inquiry from the instant it
+// arrived, so neither the day it came in nor its first response is known.
+const pastRecord = sql`exists (select 1 from ${leadStatusHistory} h
+  where h.lead_id = ${leads.id} and h.to_status <> 'inquiry' and not ${movedSince})`;
+// Someone answered it: it is past Inquiry, or was before it was lost.
+const answered = sql`(${leads.status} not in ('inquiry', 'lost') or exists (select 1 from ${leadStatusHistory} h
+  where h.lead_id = ${leads.id} and h.to_status not in ('inquiry', 'lost')))`;
 
-type ReceivedLead = JourneyFact & { status: LeadStatus; source: string };
+type ReceivedLead = JourneyFact & { status: LeadStatus; source: string; answered: boolean };
 type ReceivedRow = {
-  status: LeadStatus; source: string; past: boolean; arrived_at: number; reply_hours: number | null;
+  status: LeadStatus; source: string; past: boolean; answered: boolean; arrived_at: number; reply_hours: number | null;
   steps: JourneyFact["steps"] | null;
 };
 // The leads received in the range, whatever became of them since, and how many
@@ -64,7 +67,7 @@ type ReceivedRow = {
 async function receivedLeads(db: DbLike, range: DateRange, where: SQL | undefined): Promise<{ leads: ReceivedLead[]; pastRecords: { source: string }[] }> {
   const rows = (await db.execute(sql`
     with cohort as (
-      select ${leads.id} as id, ${leads.status} as status, btrim(${leads.source}) as source, ${pastRecord(db)} as past,
+      select ${leads.id} as id, ${leads.status} as status, btrim(${leads.source}) as source, ${pastRecord} as past, ${answered} as answered,
              ${leads.receivedAt} as received_at, ${leads.firstRespondedAt} as responded_at
         from ${leads} left join ${events} on ${events.leadId} = ${leads.id}
        where ${and(isNull(leads.archivedAt), or(isNull(events.id), eq(events.internal, false)), during(leads.receivedAt, range), where)}
@@ -72,12 +75,12 @@ async function receivedLeads(db: DbLike, range: DateRange, where: SQL | undefine
       select lead_id, jsonb_object_agg(step, jsonb_build_object('at', extract(epoch from at) * 1000, 'move', move, 'moved', moved)) as steps
         from steps where ord > 0 group by lead_id
     )
-    select c.status, c.source, c.past, (extract(epoch from c.received_at) * 1000)::float8 as arrived_at,
+    select c.status, c.source, c.past, c.answered, (extract(epoch from c.received_at) * 1000)::float8 as arrived_at,
            case when c.responded_at is not null then ${workingHours(sql`c.received_at`, sql`c.responded_at`)}::float8 end as reply_hours, r.steps
       from cohort c left join reached r on r.lead_id = c.id`)) as unknown as ReceivedRow[];
   return {
     leads: rows.filter((row) => !row.past).map((row) => ({
-      status: row.status, source: row.source, lost: row.status === "lost", passed: statusStep[row.status] satisfies JourneyStep,
+      status: row.status, source: row.source, answered: row.answered, lost: row.status === "lost", passed: statusStep[row.status] satisfies JourneyStep,
       arrivedAt: row.arrived_at, replyHours: row.reply_hours, steps: row.steps ?? {},
     })),
     pastRecords: rows.filter((row) => row.past),
@@ -108,16 +111,14 @@ export async function journeyReport(db: DbLike, actor: Actor, query: z.output<ty
 }
 
 const outcomeOf = (status: LeadStatus): Outcome => (status === "closed" ? "booked" : status === "lost" ? "lost" : "open");
-// Never answered: still at Inquiry, or lost from it. Any other lead with no first
-// response on record was answered at a time the app doesn't have.
-const unanswered = (status: LeadStatus) => status === "inquiry" || status === "lost";
 
 export async function replyTimesReport(db: DbLike, actor: Actor, query: z.output<typeof replyTimesQuerySchema>): Promise<ReplyTimesReport> {
   const { scope, leads: own } = leadAccess(actor);
   const { from, to, types, sources } = query;
   const found = await receivedLeads(db, { from, to }, and(own, ofTypes(types)));
   const received = bySource(found.leads, sources);
-  const counted = received.filter((lead) => lead.replyHours !== null || unanswered(lead.status));
+  // One with no first response on record was never answered, or was at a time the app doesn't have.
+  const counted = received.filter((lead) => lead.replyHours !== null || !lead.answered);
   return {
     from, to, scope,
     leads: counted.length,
@@ -127,10 +128,10 @@ export async function replyTimesReport(db: DbLike, actor: Actor, query: z.output
   };
 }
 
-// The day a Lost lead was lost: the last time it moved there. One that started
-// out Lost (an imported past record) never moved, so its day isn't known.
+// The day a Lost lead was lost: the last time it moved there. One an import added
+// already Lost never moved, so its day isn't known.
 const lostAt = sql`(select max(h.created_at) from ${leadStatusHistory} h
-  where h.lead_id = ${leads.id} and h.to_status = 'lost' and h.from_status is not null)`;
+  where h.lead_id = ${leads.id} and h.to_status = 'lost' and ${movedSince})`;
 // What a lost lead was last quoted: the newest version of its proposals finished
 // by then, at its price or the total read from its file. Null with no version, or
 // one with no total.
@@ -151,8 +152,7 @@ const quotedCents = (db: DbLike) => sql<number | null>`${db.select({
 export async function lostReport(db: DbLike, actor: Actor, query: z.output<typeof lostQuerySchema>): Promise<LostReport> {
   const { scope, leads: own } = leadAccess(actor);
   const { from, to, types, by } = query;
-  // Budgets follow the rule for who sees a lead's financials; a salesperson sees their own leads'.
-  const budgets = scope === "own" || canSeePayments(actor);
+  const budgets = seesLostBudgets(actor);
   if (by === "budget" && !budgets) throw forbidden();
   const rows = await db.select({
     known: sql<boolean>`${lostAt} is not null`,

@@ -54,12 +54,18 @@ export async function eventFacts(db: DbLike, range: DateRange, where?: SQL): Pro
   };
 }
 
-// When a lead was first booked: the first time it moved to Closed. One that
-// started out Closed (an imported past record) never moved there, and the day it
-// was imported is not the day it was booked: it takes the day its event's
-// contract was signed, else its booking day isn't known.
+// Whether a row `h` of a lead's status history is a move made since it arrived.
+// An import adds a past record and sets its status in one change: as the lead's
+// first status, or as a move at the very instant it arrived. Neither is a day
+// anything happened on.
+export const movedSince = sql`(h.from_status is not null and not exists (select 1 from ${leadStatusHistory} a
+  where a.lead_id = h.lead_id and a.from_status is null and a.created_at = h.created_at))`;
+
+// When a lead was first booked: the first time it moved to Closed. The day an
+// import added one already Closed is not the day it was booked: that one takes
+// the day its event's contract was signed, else its booking day isn't known.
 export const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
-  where h.lead_id = ${leads.id} and h.to_status = 'closed' and h.from_status is not null), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
+  where h.lead_id = ${leads.id} and h.to_status = 'closed' and ${movedSince}), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
 
 // Booked now: Closed, with an event that is neither canceled, deleted nor internal.
 export const stillBooked = and(

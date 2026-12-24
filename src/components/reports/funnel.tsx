@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
 import { formatFigure } from "./format";
@@ -17,11 +17,13 @@ export function shareOfBefore(data: ReportData, index: number): number | null {
 
 // Steps in order, each with its number and the share that came on from the step
 // before. Every number is on its face, so there is nothing to point at for more:
-// with a `detail` the shares are buttons, and the one pressed has its detail
-// under the steps.
-export function Funnel({ data, label, detail }: { data: ReportData; label: string } & Pick<FunnelForm, "detail">) {
+// with a `detail` the shares are buttons, and the one pressed (`picked`, which
+// the card keeps) has its detail under the steps.
+export function Funnel({ data, label, detail, picked: chosen, onPick }: {
+  data: ReportData; label: string; picked: number | null; onPick: (row: number) => void;
+} & Pick<FunnelForm, "detail">) {
   const name = useCopy("shared.funnel.label", "{report}: steps", { report: label });
-  const [picked, setPicked] = useState(Math.max(1, data.rows.length - 2));
+  const picked = chosen ?? Math.max(1, data.rows.length - 2);
   const id = useId();
   return (
     <div>
@@ -31,7 +33,7 @@ export function Funnel({ data, label, detail }: { data: ReportData; label: strin
           return (
             <li key={row.key}>
               {index > 0 && (detail ? (
-                <button type="button" className="report-funnel__share" aria-pressed={picked === index} aria-controls={id} onClick={() => setPicked(index)}>
+                <button type="button" className="report-funnel__share" aria-pressed={picked === index} aria-controls={id} onClick={() => onPick(index)}>
                   <Share value={shareOfBefore(data, index)} between={{ from: data.rows[index - 1].label, to: row.label }} />
                 </button>
               ) : <span className="report-funnel__share"><Share value={shareOfBefore(data, index)} /></span>)}

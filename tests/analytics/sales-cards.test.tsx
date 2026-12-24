@@ -89,9 +89,9 @@ describe("From Inquiry to Booked", () => {
     ]);
   });
 
-  it("asks again for a lead source or a salesperson", async () => {
+  it("asks again for a lead source or a salesperson, and keeps the step chosen", async () => {
     open(<JourneyCard />);
-    await screen.findByText(/Inquiry to Closed/);
+    await user.click(await screen.findByRole("button", { name: /Inquiry to First Response/ }));
     expect(api.journey).toHaveBeenLastCalledWith({ ...range, types: [], sources: [], salespeople: [] });
     await user.click(screen.getByRole("button", { name: "More Filters" }));
     await user.click(screen.getByRole("combobox", { name: "Lead Source" }));
@@ -102,6 +102,7 @@ describe("From Inquiry to Booked", () => {
     await user.click(await screen.findByRole("option", { name: "Rae Example" }));
     await waitFor(() => expect(api.journey).toHaveBeenLastCalledWith({ ...range, types: [], sources: ["Bark"], salespeople: ["c1100000-0000-4000-8000-000000000004"] }));
     expect(cardText()).toContain("Bark · Rae Example · By date received");
+    expect(await screen.findByRole("button", { name: /Inquiry to First Response/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("tells a salesperson it is their own leads, and offers them no salesperson", async () => {
@@ -240,6 +241,13 @@ describe("Lost Business", () => {
     expect(screen.queryByRole("columnheader", { name: "Budget" })).toBeNull();
   });
 
+  it("offers them no budgets while the report loads either", async () => {
+    api.lost.mockReturnValue(new Promise(() => {}));
+    open(<LostCard />, { role: "marketing" });
+    await user.click(screen.getByRole("combobox", { name: "Group By" }));
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Reason", "Competitor", "Event Type"]);
+  });
+
   it("says so when no lead was lost", async () => {
     api.lost.mockResolvedValue({ ...base, totals: { leads: 0, quotedCents: 0, unquoted: 0, budgetCents: null }, unknown: { reason: 0, competitor: 0, budget: 0 } });
     open(<LostCard />);
@@ -299,12 +307,16 @@ describe("Lead Time: Booking to Event", () => {
     expect(api.leadTimes).toHaveBeenLastCalledWith({ ...range, types: [], by: "season" });
   });
 
-  it("lists the bookings left out by why, each opening its record", async () => {
+  it("lists the bookings left out by why, each opening its record, and stays open in another grouping", async () => {
     open(<LeadTimeCard />);
     await user.click(await screen.findByRole("button", { name: /Left Out/ }));
     const list = () => [...document.querySelectorAll(".report-left-out > div")].map((reason) => [...reason.children].map((each) => each.textContent));
     expect(list()).toEqual([["No event date", "Garden wedding"], ["Booked after the event", "Late booking1 not listed"]]);
     expect(screen.getByRole("link", { name: "Garden wedding" })).toHaveAttribute("href", "/leads/c1300000-0000-4000-8000-000000000001");
+    await user.click(screen.getByRole("combobox", { name: "Group By" }));
+    await user.click(await screen.findByRole("option", { name: "Season of the Event" }));
+    await chart("Median Lead Time by Season of the Event");
+    expect(screen.getByRole("link", { name: "Garden wedding" })).toBeVisible();
   });
 
   it("says when there are too few bookings for a median, none with a lead time, or none", async () => {

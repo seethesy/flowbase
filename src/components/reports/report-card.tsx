@@ -79,6 +79,8 @@ export function ReportCard({
 }) {
   const status = useSettled(given);
   const [view, setView] = useState<"chart" | "table">("chart");
+  // Kept here, so it stays chosen while other numbers load.
+  const [step, setStep] = useState<number | null>(null);
   const name = shownText(useLiveEdit(), title);
   const showAs = useCopy("shared.report-card.show-as", "Show as");
   const views = [
@@ -105,7 +107,7 @@ export function ReportCard({
         {hasNumber(status) && <p className="report-summary">{summary}</p>}
         {drawn ? (
           view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
-            : chart.form === "funnel" ? <Funnel data={drawn} label={name} detail={chart.detail} />
+            : chart.form === "funnel" ? <Funnel data={drawn} label={name} detail={chart.detail} picked={step} onPick={setStep} />
               : (
                 <Suspense fallback={<CardPlaceholder variant="chart" />}>
                   {second ? (
@@ -149,9 +151,13 @@ function PairedChart({ heading, data, chart }: { heading: ReactNode; data: Repor
   );
 }
 
-// A quiet button that opens what is under it, in place.
-export function Disclosure({ icon, name, count = 0, children }: { icon: ReactNode; name: ReactNode; count?: number; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+// A quiet button that opens what is under it, in place. `kept`: whether it is
+// open, for one that goes away while its card's numbers load.
+export function Disclosure({ icon, name, count = 0, kept, children }: {
+  icon: ReactNode; name: ReactNode; count?: number; kept?: readonly [open: boolean, setOpen: (open: boolean) => void]; children: ReactNode;
+}) {
+  const own = useState(false);
+  const [open, setOpen] = kept ?? own;
   const id = useId();
   return (
     <div className="report-disclosure">

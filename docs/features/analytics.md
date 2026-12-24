@@ -33,7 +33,7 @@ Money is whole cents. Dates are New York dates: an event that finishes at 11:30 
 | `average_event_value` | That divided by how many of them have a total | Booking date |
 
 - **What an event is worth** (`eventRevenueCents`) is what its Financials card shows: the revenue typed there, else its invoice's total once the invoice has lines, else its lead's deciding proposal's total (signed, else Active, else newest). With none of them it is unknown: the event is left out and counted as left out, never a zero. A booked lead is worth what its event is, or its deciding proposal's total when it has no event.
-- **An imported lead** that came in already Closed was not booked on the day it was imported. It takes the day its event's contract was signed (`events.booked_at`); with none, its booking day isn't known, and it is left out and counted as left out.
+- **An imported lead** that came in already Closed was not booked on the day it was imported, whether the import made it Closed or moved it there in the change that added it (`movedSince` in `facts.ts`). It takes the day its event's contract was signed (`events.booked_at`); with none, its booking day isn't known, and it is left out and counted as left out.
 - **Costs complete** is a check in the Financials card's Cost box ([Core records](core-records.md), Financials). Profit and margin count an event only once it is on, because costs that aren't all in would make the profit read too high.
 - **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`leftOutReasons`).
 - **A change** (`changeBetween`) is an amount and a percent of the earlier number. A percent of zero, or of nothing, is not enough data; a percentage moves in points only.
@@ -60,13 +60,13 @@ Each is a card of Analytics › Sales with a request of its own under `/api/anal
 **Booked Rate by First Reply Time** (`GET /reply-times`, also `source`) groups the leads *received* in the period by the working time from their arrival to their first response: Under 1 Hour, 1 to 4 Hours, 4 to 8 Hours, 1 to 2 Working Days (8 to 16 hours), Over 2 Working Days, and Not Answered.
 
 - **The rate** is the booked leads (Closed now) out of the *decided* ones, booked or lost. Open leads are counted beside it and are in no rate. A group with fewer than five decided leads (`MIN_DECIDED`) shows its counts and "too few to compare".
-- **Not Answered** is a lead still at Inquiry or lost from it. One that is past Inquiry with no first response on record (taken up again after it was lost) is left out and counted as left out (`no_reply_time`), as past records are.
+- **Not Answered** is a lead still at Inquiry or lost from it. One that has been past Inquiry with no first response on record (taken up again after it was lost) is left out and counted as left out (`no_reply_time`), as past records are.
 - **Its words describe what went together, never a cause.** The summary compares the leads answered within an hour with all the others; "How Is This Calculated" says the groups can differ in other ways.
 
 **Lost Business** (`GET /lost`, also `by`) is about the leads *lost* in the period: Lost now, by the day of their latest move to Lost. A reopened lead is out of it until it is lost again. `by` groups them by `reason` (the default), `competitor`, `budget` or `event_type`.
 
 - **Quoted value lost** is the total of the lead's last proposal version finished before the loss, across its proposals, once per lead: the version's own price, else the total read from its file. A lead with none, or whose last version has no total, is **unquoted**: it counts, and adds nothing to the value.
-- **The budget** is what was entered with the loss ([Leads](leads.md)). It decides the budget range and has a column of its own, and is never part of the quoted value. It follows the rule for who sees an event's payments: without it the answer has no budgets (`budgets: false`) and grouping by them is a 403.
+- **The budget** is what was entered with the loss ([Leads](leads.md)). It decides the budget range and has a column of its own, and is never part of the quoted value. It follows the rule for who sees an event's payments (`seesLostBudgets`): without it the answer has no budgets (`budgets: false`) and grouping by them is a 403.
 - **Unknown** holds the leads with nothing entered, last in every grouping; a lead with only a note is Unknown by reason. The card says how many have no reason, no competitor and no budget. Names match whatever their capitals, the group that lost the most comes first, and the budget ranges keep their order and are always listed.
 - **A lead imported as Lost** never moved there, so its day isn't known: it is left out and counted as left out (`no_lost_date`).
 

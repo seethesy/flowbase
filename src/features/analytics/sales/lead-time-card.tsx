@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { countOf, type Answer, type LeftOutReason } from "../../../../shared/analytics";
 import { leadTimeBands, MIN_BOOKINGS, UNKNOWN_GROUP, type LeadTimeBand, type LeadTimeGrouping, type LeadTimes, type LeadTimesReport } from "../../../../shared/sales-reports";
 import { fillCopy, Plural, T, useCopy } from "../../../app/copy";
@@ -38,6 +38,7 @@ const answerOf = ({ all, leftOut }: LeadTimesReport): Answer =>
 export function LeadTimeCard() {
   const { asked, period, covers } = useCardScope();
   const [by, setBy] = useState<LeadTimeGrouping>("event_type");
+  const leftOutOpen = useState(false);
   const query = { ...asked, by };
   const report = useResource(["analytics", "lead-times", query], () => analyticsApi.leadTimes(query));
   const groupings: Record<LeadTimeGrouping, string> = {
@@ -87,7 +88,7 @@ export function LeadTimeCard() {
       calculation={<T id="analytics.lead-time.calculation" values={{ few: MIN_BOOKINGS }}>
         {"Every booking made in the period, by the calendar days from the day its lead was first Closed to the date of its event; the same day is 0. The median is the middle booking: half were made earlier and half later. Fewer than {few} bookings have no median. A booking whose event has no date, or that was made after its event, has no lead time and is left out. A canceled event's booking isn't counted. Winter is December to February."}
       </T>}>
-      {report.data && report.data.leftOut.length > 0 && <LeftOut {...report.data} />}
+      {report.data && report.data.leftOut.length > 0 && <LeftOut {...report.data} kept={leftOutOpen} />}
     </ReportCard>
   );
 }
@@ -96,16 +97,16 @@ const Summary = ({ all: { bookings, medianDays } }: { all: LeadTimes }) => media
   ? <Plural id="analytics.lead-time.summary-few" count={bookings} one="{count} booking is too few for a median." other="{count} bookings are too few for a median." />
   : <T id="analytics.lead-time.summary" values={{ days: formatFigure(medianDays, "days") }}>{"The median booking was made {days} before its event."}</T>;
 
-const reasons: Partial<Record<LeftOutReason, React.ReactNode>> = {
+const reasons: Partial<Record<LeftOutReason, ReactNode>> = {
   no_event_date: <T id="analytics.lead-time.no-event-date">No event date</T>,
   after_event: <T id="analytics.lead-time.after-event">Booked after the event</T>,
   no_booking_date: <T id="analytics.lead-time.no-booking-date">Booking day not known</T>,
 };
 
 // The bookings with no lead time, by why, each opening its lead or event.
-function LeftOut({ leftOut, records }: LeadTimesReport) {
+function LeftOut({ leftOut, records, kept }: LeadTimesReport & Pick<ComponentProps<typeof Disclosure>, "kept">) {
   return (
-    <Disclosure icon={null} name={<T id="analytics.lead-time.left-out">Left Out</T>} count={leftOut.reduce((all, { count }) => all + count, 0)}>
+    <Disclosure icon={null} kept={kept} name={<T id="analytics.lead-time.left-out">Left Out</T>} count={leftOut.reduce((all, { count }) => all + count, 0)}>
       <dl className="report-left-out">
         {leftOut.map(({ reason, count }) => {
           const listed = records.filter((record) => record.reason === reason);

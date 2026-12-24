@@ -84,7 +84,7 @@ describe("From Inquiry to Booked", () => {
   it("recalculates every count for a lead source, a salesperson and an event type", async () => {
     await lead(arrived, booked, { source: "Bark", assignedSalespersonId: people.sam });
     const shared = await lead(arrived, booked.slice(0, 2), { source: "bark ", assignedSalespersonId: people.rae });
-    await db.insert(s.leadSalespeople).values([{ leadId: shared, userId: people.rae, position: 0 }, { leadId: shared, userId: people.sam, position: 1 }]);
+    await db.insert(s.leadSalespeople).values({ leadId: shared, userId: people.sam, position: 1 });
     await lead(arrived, booked.slice(0, 1), { source: "Referral", assignedSalespersonId: people.rae, eventType: "Corporate" });
     // The event's type stands before the lead's.
     const typed = await lead(arrived, booked, { source: "", eventType: "Wedding" });
@@ -107,7 +107,7 @@ describe("From Inquiry to Booked", () => {
   it("counts a salesperson's own leads only, shared ones included", async () => {
     await lead(arrived, booked, { assignedSalespersonId: people.sam });
     const shared = await lead(arrived, [], { assignedSalespersonId: people.rae });
-    await db.insert(s.leadSalespeople).values([{ leadId: shared, userId: people.rae, position: 0 }, { leadId: shared, userId: people.sam, position: 1 }]);
+    await db.insert(s.leadSalespeople).values({ leadId: shared, userId: people.sam, position: 1 });
     await lead(arrived, booked, { assignedSalespersonId: people.rae });
     const own = await journey("sam");
     expect(own.scope).toBe("own");
@@ -118,9 +118,11 @@ describe("From Inquiry to Booked", () => {
 
   it("leaves out past records an import made, and internal events' leads, and has no leads in an empty period", async () => {
     await lead(arrived, [["closed", arrived]], {}, { imported: true });
+    // The Events sheet's import moves a lead on in the change that adds it.
+    await lead(arrived, [["closed", arrived]]);
     const internal = await lead(arrived, booked);
     await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date("2026-08-01T18:00:00Z"), status: "preparation", leadId: internal, internal: true });
-    expect(await journey("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "past_record", count: 1 }] });
+    expect(await journey("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "past_record", count: 2 }] });
   });
 });
 
@@ -166,8 +168,10 @@ describe("Booked Rate by First Reply Time", () => {
 
   it("leaves out a lead answered at a time the app doesn't have", async () => {
     // Lost from Inquiry, then taken up again: its first response was never recorded.
-    await lead(arrived, [["lost", "2026-04-06T14:00:00Z"], ["pitching", "2026-04-08T14:00:00Z"]]);
-    expect(await replies("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "no_reply_time", count: 1 }] });
+    const again: LeadMoves = [["lost", "2026-04-06T14:00:00Z"], ["pitching", "2026-04-08T14:00:00Z"]];
+    await lead(arrived, again);
+    await lead(arrived, [...again, ["lost", "2026-04-20T14:00:00Z"]]);
+    expect(await replies("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "no_reply_time", count: 2 }] });
   });
 });
 
@@ -198,7 +202,7 @@ describe("Lost Business", () => {
     expect(groups(await lost("admin", "&by=competitor"))).toEqual([["Example Catering", 2, 0, 2], ["", 1, 0, 1]]);
     expect(groups(await lost("admin", "&by=budget"))).toEqual([["5000_to_9999", 1, 0, 1], ["", 2, 0, 2]]);
     expect(groups(await lost("admin", "&by=event_type"))).toEqual([["Wedding", 2, 0, 2], ["Corporate", 1, 0, 1]]);
-    expect(groups(await lost("admin", "&type=Corporate"))).toEqual([["Price", 1, 0, 1]]);
+    expect(groups(await lost("admin", "&type=Corporate"))).toEqual([["price", 1, 0, 1]]);
   });
 
   it("values a lead once, at its last version before it was lost", async () => {
@@ -224,9 +228,10 @@ describe("Lost Business", () => {
 
   it("leaves out a lead imported as Lost, and an internal event's", async () => {
     await lead(received, [["lost", "2026-04-20T14:00:00Z"]], {}, { imported: true });
+    await lead("2026-04-20T14:00:00Z", [["lost", "2026-04-20T14:00:00Z"]]);
     const internal = await lead(received, inApril);
     await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date("2026-08-01T18:00:00Z"), status: "canceled", leadId: internal, internal: true });
-    expect(await lost("admin")).toMatchObject({ totals: { leads: 0 }, leftOut: [{ reason: "no_lost_date", count: 1 }] });
+    expect(await lost("admin")).toMatchObject({ totals: { leads: 0 }, leftOut: [{ reason: "no_lost_date", count: 2 }] });
   });
 
   it("counts a salesperson's own leads only, with their budgets", async () => {
@@ -241,6 +246,9 @@ describe("Lost Business", () => {
     try {
       const ask = (by: "reason" | "budget") => lostReport(db, actor("mark"), { from: "2026-04-01", to: "2026-04-30", types: [], by });
       expect(await ask("reason")).toMatchObject({ budgets: false, totals: { leads: 1, budgetCents: null }, unknown: { reason: 1, budget: null } });
+      await expect(ask("budget")).rejects.toMatchObject({ status: 403 });
+      // Reading only their own leads' reports doesn't change that.
+      setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, analytics: "own" } });
       await expect(ask("budget")).rejects.toMatchObject({ status: 403 });
     } finally {
       setPolicyMatrix(null);
@@ -288,9 +296,10 @@ describe("Lead Time: Booking to Event", () => {
     await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date("2026-05-13T18:00:00Z"), status: "preparation", leadId: reopened });
     // Imported already Closed: the day it was booked isn't known.
     await lead(arrived, [["closed", arrived]], { eventName: "Old booking" }, { imported: true });
+    await lead(arrived, [["closed", arrived]], { eventName: "Old booking on the Events sheet" });
     const report = await times("admin");
     expect(report.all).toMatchObject({ bookings: 1, bands: { "0_to_30": 1 } });
-    expect(report.leftOut).toEqual([{ reason: "no_booking_date", count: 1 }]);
+    expect(report.leftOut).toEqual([{ reason: "no_booking_date", count: 2 }]);
     const { figures } = await figuresReport(db, actor("admin"), { from: "2026-04-01", to: "2026-04-30", figures: ["bookings"], types: [] });
     expect(figures.bookings).toMatchObject({ value: 1, leftOut: report.leftOut });
   });
