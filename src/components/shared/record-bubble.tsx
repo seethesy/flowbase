@@ -2,6 +2,7 @@ import { createContext, useContext, type MouseEvent, type ReactNode } from "reac
 import { Link } from "react-router-dom";
 import { BookOpen, Building2, CalendarDays, ChefHat, ClipboardList, FileText, Inbox, MapPin, Megaphone, Package, Receipt, SquareCheck, Truck, User, type LucideIcon } from "lucide-react";
 import { proposalPath } from "../../../shared/proposals";
+import { usePicture } from "../../app/profile-pictures";
 import "./record-bubble.css";
 
 // A record's name in a bubble that opens its page, the one look for
@@ -76,6 +77,17 @@ export function InsideRecordLink({ children }: { children: ReactNode }) {
   return <InsideLink.Provider value>{children}</InsideLink.Provider>;
 }
 
+// A person's profile picture in the icon's place, when they have one. The name
+// beside it says who it is.
+function BubblePicture({ id, name }: { id: string | undefined; name: string }) {
+  const picture = usePicture(id);
+  return picture && (
+    <span className="record-bubble__picture" aria-hidden="true">
+      <img className="avatar-picture" src={picture.url} alt={name} draggable={false} onError={picture.failed} />
+    </span>
+  );
+}
+
 type Target = { kind: Exclude<RecordKind, "beo">; id: string; to?: string } | { kind: RecordKind; to: string; id?: string };
 
 // `oneLine`: the name stays on one line and ends in "…" when it
@@ -89,16 +101,20 @@ export function RecordBubble({ children, className, oneLine, draggable, state, o
   const to = target.to ?? recordHref(target.kind as Exclude<RecordKind, "beo">, target.id!);
   const classes = ["record-bubble", oneLine && "record-bubble--one-line", className].filter(Boolean).join(" ");
   const title = oneLine && typeof children === "string" ? children : undefined;
+  const icon = <>
+    {target.kind === "person" && <BubblePicture id={target.id ?? to.match(/^\/staff\/([\w-]+)$/)?.[1]} name={typeof children === "string" ? children : ""} />}
+    <Icon aria-hidden="true" className="record-bubble__icon" />
+  </>;
   if (nested)
     return (
       <span className={classes} data-record-kind={target.kind} title={title}>
-        <Icon aria-hidden="true" className="record-bubble__icon" />
+        {icon}
         <span className="record-bubble__name">{children}</span>
       </span>
     );
   return (
     <Link to={to} className={classes} data-record-kind={target.kind} title={title} state={state} draggable={draggable} onClick={onClick}>
-      <Icon aria-hidden="true" className="record-bubble__icon" />
+      {icon}
       <span className="record-bubble__name">{children}</span>
     </Link>
   );

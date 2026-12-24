@@ -47,6 +47,7 @@ export const users = pgTable(
     activatedAt: timestamptz("activated_at"),
     // Staff directory: Admin's notes, the positions this person can work
     // (staff_position list labels) and when they opted in to SMS (null: not opted in).
+    // Unused: the notes about someone are notes_docs rows.
     notes: text("notes").notNull().default(""),
     positions: jsonb("positions").$type<string[]>().notNull().default([]),
     smsConsentAt: timestamptz("sms_consent_at"),
@@ -85,6 +86,12 @@ export const users = pgTable(
     // Whether the app shows its animations to this person (on by default),
     // on their user so it follows them to every device.
     animations: boolean("animations").notNull().default(true),
+    // Their profile picture: a random id, new with every upload, that names the
+    // stored file (worker/attachments/picture-key.ts). Null: their initials show.
+    pictureId: uuid("picture_id"),
+    // Whether this person sees people's pictures (on by default) or only
+    // initials, on their user so it follows them to every device.
+    showProfilePictures: boolean("show_profile_pictures").notNull().default(true),
     // The keyboard shortcuts this person changed (shared/shortcuts.ts), on
     // their user so they follow them to every device; {} is the defaults.
     shortcuts: jsonb("shortcuts").$type<ShortcutChanges>().notNull().default({}),

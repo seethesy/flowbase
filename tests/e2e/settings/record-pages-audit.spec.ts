@@ -42,7 +42,7 @@ test("the task page shows Status and Due once, in the header and At a glance", a
   await expectNoCrowding(block(page, "details"));
 });
 
-test("a long staff email stays on one line with the whole address on hover and a copy button; the profile doesn't repeat the glance", async ({ page }) => {
+test("a long staff email stays on one line with the whole address on hover and a copy button", async ({ page }) => {
   const email = "synthetic.banquet.captain.with.a.long.address@example-catering-company.com";
   const [member] = await browserDb((db) => db.insert(s.users).values({
     email, name: "Robin Example", mobile: "202-555-7715", role: "staff", status: "active", hasAccount: false,
@@ -50,7 +50,8 @@ test("a long staff email stays on one line with the whole address on hover and a
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page, `/#/staff/${member.id}`);
 
-  const tile = glance(page).locator('[data-glance="email"]');
+  const profile = block(page, "staff-facts");
+  const tile = profile.locator(".info-item").filter({ hasText: email });
   const value = tile.locator(".email-text__value");
   await expect(value).toHaveText(email);
   await expect(value).toHaveAttribute("title", email);
@@ -63,13 +64,12 @@ test("a long staff email stays on one line with the whole address on hover and a
   await expect(tile.getByRole("button", { name: `Copied ${email}`, exact: true })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(email);
 
-  // Name is the title; email and phone are in the glance.
-  const profile = block(page, "staff-facts");
-  for (const label of ["Name", "Primary email", "Phone number"])
-    await expect(profile.locator("dt").filter({ hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
-  await expect(profile).toContainText("Secondary email (optional)");
+  // Name is the title, so the card doesn't repeat it; each fact is there once.
+  const label = (text: string) => profile.locator(".field-label").filter({ hasText: new RegExp(`^${text}$`) });
+  await expect(label("Name")).toHaveCount(0);
+  for (const text of ["Phone", "Email", "Secondary email"]) await expect(label(text)).toHaveCount(1);
   await startEditing(page);
-  await expectNoCrowding(glance(page));
+  await expectNoCrowding(profile);
 });
 
 test("a client's Events and a venue's Event history are full width; the log form is open", async ({ page }) => {

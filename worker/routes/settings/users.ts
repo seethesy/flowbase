@@ -21,6 +21,8 @@ import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotic
 import { appearanceSchema } from "../../../shared/appearance";
 import { soundsChangeSchema } from "../../../shared/sounds";
 import { animationsSchema } from "../../../shared/animations";
+import { showPicturesSchema } from "../../../shared/profile-pictures";
+import { profilePictures, saveShowPictures } from "../../records/staff/profile-pictures";
 import { shortcuts, shortcutsSchema } from "../../../shared/shortcuts";
 import { badShortcut } from "../../../shared/shortcut-rules";
 import { versionNoticeDismissSchema } from "../../../shared/changelog";
@@ -217,6 +219,14 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/animations", requirePermission("auth.read"), async (c) => {
     const { animations } = await parseBody(c, animationsSchema);
     return c.json(await record(c, (db, actor) => saveAnimations(db, actor, animations)));
+  });
+  // Who has a profile picture, and the person's Show Profile Pictures switch.
+  routes.get("/profile-pictures", requirePermission("auth.read"), async (c) =>
+    c.json(await record(c, (db, actor) => profilePictures(db, actor))),
+  );
+  routes.put("/profile-pictures", requirePermission("auth.read"), async (c) => {
+    const { show } = await parseBody(c, showPicturesSchema);
+    return c.json(await record(c, (db, actor) => saveShowPictures(db, actor, show)));
   });
   // The person's own keyboard shortcuts.
   routes.get("/shortcuts", requirePermission("auth.read"), async (c) => {

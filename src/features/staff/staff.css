@@ -1,7 +1,17 @@
 /* Staff directory: positions as chips. */
 .staff-position-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 /* multi-line address and notes keep their line breaks. */
-.staff-address, .staff-notes { white-space: pre-line; }
-/* Settings › Profile has no record header: its Edit (Cancel and Save changes while
-   editing) sits at the right, above the cards. */
-.staff-profile-actions { justify-content: flex-end; margin-bottom: var(--space-3); }
+.staff-address { white-space: pre-line; }
+/* A profile's cards (staff-profile.tsx): one grid of facts whose columns are the
+   same width in every card, so labels and values line up from card to card. */
+.info-grid.profile-facts { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-4) var(--space-4); margin: 0; }
+.profile-facts .staff-consent { margin: 0; font-size: 12px; }
+.profile-facts .list-checkboxes { margin: 0; }
+.profile-facts .email-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.profile-facts .email-edit-row > input { flex: 1 1 200px; min-width: 0; }
+.profile-stack { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.profile-stack .settings-hint, .proposal-bio-live p { margin: 0; }
+.profile-stack .info-item--editing { display: grid; gap: 4px; }
+.proposal-bio-live { display: grid; gap: 4px; }
+.proposal-bio-text { white-space: pre-line; }
+.proposal-bio-pending { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }

@@ -226,7 +226,7 @@ export async function seedRecords(
 // A Company note as the app leaves it, with the first version its History reads.
 // The one a record's form and importer write has its source ("event:<id>").
 type SeedNote = {
-  title: string; text: string | JSONContent; eventId?: string; leadId?: string; proposalId?: string; source?: string;
+  title: string; text: string | JSONContent; eventId?: string; leadId?: string; proposalId?: string; staffId?: string; source?: string;
   by?: string; at?: Date; editRoles?: string[] | null; pinned?: boolean;
 };
 export async function insertNote(db: Db, { title, text, by, at = new Date(), ...rest }: SeedNote) {

@@ -65,7 +65,7 @@ test("a person sees their own on Settings › Profile, and not a colleague's", a
   page.on("request", (request) => { if (request.url().includes("/completed-tasks")) asked.push(request.url()); });
   await page.goto(`/#/staff/${staff.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(staff.name);
-  await expect(page.getByRole("heading", { name: "Employee profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   expect(asked).toEqual([]);
   await page.context().close();

@@ -141,7 +141,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("vendors.detail", "record", ["at-a-glance", "ordering-instructions", "vendor-marketing"]),
   ...parts("inventory.detail", "record", ["at-a-glance"]),
   ...parts("recipes.detail", "record", ["at-a-glance"]),
-  ...parts("staff.detail", "record", ["at-a-glance"]),
   ...parts("tasks.detail", "record", ["at-a-glance"]),
   ...parts("inventory.order-detail", "record", ["at-a-glance", "approval"]),
   ...parts("inventory.order-detail", "history", ["history"]),
@@ -306,17 +305,15 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sops.detail", "history", ["edit-history"]),
   ...parts("sops.detail", "notes", ["procedure"]),
   ...parts("sops.detail", "record", ["at-a-glance"]),
-  ...parts("staff.detail", "record", ["staff-details"]),
   ...parts("staff.detail", "notes", ["staff-notes"]),
-  ...parts("staff.detail", "no-source", ["staff-positions"]),
-  // The proposal title and bio card, edited in Edit mode or sent for approval.
+  // Work: positions, skills, drives and has a car, edited with the card's own Edit.
+  ...parts("staff.detail", "form", ["staff-positions"]),
+  // The proposal title and bio card, edited with its own Edit or sent for approval.
   ...parts("staff.detail", "form", ["staff-proposal"]),
   // The tasks the person finished, from the task records.
   ...parts("staff.detail", "report", ["completed-tasks"]),
   // The person's usual week and Unavailable entries.
   ...parts("staff.detail", "form", ["staff-availability"]),
-  // The person's skills, edited with the card's own Edit.
-  ...parts("staff.detail", "form", ["staff-skills"]),
   ...parts("tasks.detail", "record", ["assignments", "details"]),
   ...parts("tasks.detail", "files", ["attachments"]),
   ...parts("tasks.detail", "notes", ["comments", "notes"]),

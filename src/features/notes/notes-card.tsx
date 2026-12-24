@@ -47,7 +47,9 @@ export function NotesCard({ place }: { place: NotePlace }) {
   const listKey = placeKey(place);
   const listed = usePlaceNotes(place);
   const phone = usePhone();
-  const [space, setSpace] = useState<NoteSpace>("company");
+  const [chosenSpace, setSpace] = useState<NoteSpace>("company");
+  // Someone who may not read the place's Company notes has only their own.
+  const space = listed.data?.readsCompany === false ? "personal" : chosenSpace;
   // The note open in each space.
   const [chosen, setChosen] = useState<Partial<Record<NoteSpace, string>>>({});
   // The note just made here, whose title is ready to be typed over.

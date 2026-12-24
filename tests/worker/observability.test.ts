@@ -80,3 +80,11 @@ it.each(["reachable", "unreachable", "not_configured"] as const)(
     });
   },
 );
+it("names the field a refused form request is about, so the form can mark it", async () => {
+  const app = createApp({ resolveActor: async () => ({ userId: "36000000-0000-4000-8000-000000000003", role: "admin", employmentType: "full_time" }) });
+  const response = await app.request("/api/staff/36000000-0000-4000-8000-000000000003", {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secondaryEmail: "not an email" }),
+  });
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: "INVALID_REQUEST" }, field: "secondaryEmail" });
+});

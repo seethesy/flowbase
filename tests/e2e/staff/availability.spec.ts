@@ -159,7 +159,7 @@ test("staff pages: Admin sets a no-sign-in person's usual week and an entry, bot
   const staff = await context.newPage();
   await mockBrowserAuth(staff, { userId: staffUser.id });
   await staff.goto(`/#/staff/${kitchenStaff.id}`);
-  await expect(staff.getByRole("heading", { name: "Staff profile" })).toBeVisible();
+  await expect(staff.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
   await expect(staff.getByRole("heading", { name: "Availability", exact: true })).toHaveCount(0);
   await staff.goto(`/#/staff/${staffUser.id}`);
   await expect(staff.getByRole("heading", { name: "Availability", exact: true })).toBeVisible();

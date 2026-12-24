@@ -55,7 +55,7 @@ beforeEach(() => {
     if (path.endsWith("/roster")) return Response.json({ eventId: id, productionLead: null, assistantLeads: [], shifts: [], breakdown: [], openSlots: 0, canEdit: false, canNameLeads: false });
     if (path.endsWith("/timeline")) return Response.json({ eventId: id, days: [], suggestions: [], areas: [], canEdit: false });
     if (path.startsWith("/api/content/events/")) return Response.json({ items: [], mayAddFiles: false, mayAddMedia: false });
-    if (path.startsWith("/api/notes/places")) return Response.json({ company: empty, personal: empty, canAdd: false });
+    if (path.startsWith("/api/notes/places")) return Response.json({ company: empty, personal: empty, canAdd: false, readsCompany: true });
     if (path.startsWith("/api/layout")) return Response.json(path.includes("palette") ? { palette: null } : null);
     if (path.startsWith("/api/tasks/suggestions")) return Response.json({ eventId: id, count: 0, templates: 0, groups: [], alreadyOn: [] });
     if (path.startsWith("/api/settings")) return Response.json(fallbackSettings);

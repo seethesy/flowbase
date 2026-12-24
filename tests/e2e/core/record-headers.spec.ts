@@ -96,13 +96,13 @@ test("a recipe page shows Edit and More, which lists Kitchen card then Archive; 
   await expect(header(page).getByRole("link", { name: "Kitchen card" })).toHaveCount(0);
 });
 
-// The staff member page has the page-wide Edit before More.
-test("a staff member page shows the status beside the name, Edit and More, which lists Message then Deactivate", async ({ page }) => {
+// The staff member page has an Edit on each card, none in the header.
+test("a staff member page shows the status beside the name and More, which lists Message then Deactivate", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await open(page, `/#/staff/${member.id}`);
   await expect(header(page).locator(".record-title-line").getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
   await expect(header(page).getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
-  await expectHeader(page, { title: member.name, ids: ["staff.detail.edit", "record-header.more"], items: ["Message", "Deactivate"] });
+  await expectHeader(page, { title: member.name, ids: ["record-header.more"], items: ["Message", "Deactivate"] });
 });
 
 // More keeps each action's own permission check: someone who doesn't

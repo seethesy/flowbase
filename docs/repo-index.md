@@ -86,12 +86,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### staff
 
-- `src/features/staff/`: availability, completed-tasks, my-schedule, payroll, person-picker, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff, staffing-sheet, time-tracking
+- `src/features/staff/`: availability, completed-tasks, crop-square, my-schedule, own-profile-header, payroll, person-picker, picture-crop, profile-header, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff-labels, staff-profile, staff, staffing-sheet, time-tracking
 - `worker/routes/staff/`: schedule, skills, staff-pay, staff, time-tracking
-- `worker/records/staff/`: availability, completed-tasks, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
+- `worker/records/staff/`: availability, completed-tasks, profile-pictures, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
-- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/completed-tasks.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
-- Tests: `tests/staff/` (11), `tests/db/staff/` (10), `tests/e2e/staff/` (16)
+- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/profile-pictures.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/profile-pictures.ts`, `shared/picture-file.ts`, `shared/completed-tasks.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
+- Tests: `tests/staff/` (13), `tests/db/staff/` (11), `tests/e2e/staff/` (18)
 
 ### tasks
 
@@ -109,8 +109,8 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, reorder-list, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, page-search, page-transition, paging, permissions, profile-pictures, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/components/shared/`: add-form, auto-grow-textarea, card-edit, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, person-avatar, record-bubble, record-edit, record-header, record-placeholder, reorder-list, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
 - Tests: `tests/core/` (107), `tests/worker/` (70), `tests/e2e/core/` (40)
@@ -265,7 +265,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/vendors` | `VendorList` | `src/features/inventory/vendors.tsx` | inventory |
 | `/vendors/:id` | `VendorDetail` | `src/features/inventory/vendors.tsx` | inventory |
 | `/staff` | `StaffDirectory` | `src/features/staff/staff.tsx` | staff |
-| `/staff/:id` | `StaffDetail` | `src/features/staff/staff.tsx` | staff |
+| `/staff/:id` | `StaffDetail` | `src/features/staff/staff-profile.tsx` | staff |
 | `/staffing/my-schedule` | `MySchedulePage` | `src/features/staff/my-schedule.tsx` | staff |
 | `/staffing/schedule` | `StaffingSchedulePage` | `src/features/staff/schedule.tsx` | staff |
 | `/staffing/notes` | `NotesListPage` | `src/features/notes/notes-pages.tsx` | documents |

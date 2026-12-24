@@ -3,7 +3,7 @@ import { test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-
 import { seedUsers } from "../../../worker/db/seed";
 import type { GoogleCalendarStatus } from "../../../shared/google-calendar";
 import { eq } from "drizzle-orm";
-import { uiLayout } from "../../../worker/db/schema";
+import { settings, uiLayout } from "../../../worker/db/schema";
 import type { LayoutDoc } from "../../../shared/layout";
 import { browserDb } from "../database";
 import { blockTab, cancelEditing, saveAndExit, startEditing } from "../live-edit";
@@ -69,7 +69,7 @@ test("the profile menu is the name and role, Profile and Sign out, and Profile o
   await expect(menu).toHaveCount(0);
   await expect(openTab(page)).toHaveText("Profile");
   await expect(page.getByRole("heading", { name: "Test Admin", level: 1 })).toBeVisible();
-  await expect(viewBlock(page, "staff.detail", "at-a-glance")).toContainText(signedInUser.email);
+  await expect(viewBlock(page, "staff.detail", "staff-facts")).toContainText(signedInUser.email);
   // A reload stays on the tab, and Back returns to the one before.
   await page.reload();
   await expect(openTab(page)).toHaveText("Profile");
@@ -126,7 +126,7 @@ test("on a phone the tabs fit their strip and the page doesn't scroll sideways",
 test("the Settings tab is one General card, its title not showing, above My notifications", async ({ page }) => {
   await stubGoogle(page, () => notConnected);
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Google Calendar"]);
+  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
   await expect(cards(page)).toHaveText(["General", "My notifications"]);
   await expect(cards(page).first()).toBeHidden();
   const top = async (card: Locator) => (await card.boundingBox())!.y;
@@ -136,7 +136,7 @@ test("the Settings tab is one General card, its title not showing, above My noti
 test("without Google sign-in set up, General has no Google Calendar row", async ({ page }) => {
   // The test Worker has no Google secrets.
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations"]);
+  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"]);
 });
 
 test("a setting's name shows its hint on hover and on keyboard focus, and by touch on a phone", async ({ page, browser }) => {
@@ -165,7 +165,7 @@ test("a setting's name shows its hint on hover and on keyboard focus, and by tou
     await mockBrowserAuth(small);
     await stubGoogle(small, () => ({ ...notConnected, connected: true, needsReconnect: true }));
     await small.goto("/#/settings");
-    await expect(settingNames(small)).toHaveCount(5);
+    await expect(settingNames(small)).toHaveCount(6);
     await expect(settingRow(small, "Google Calendar").getByRole("button", { name: "Reconnect" })).toBeVisible();
     await expectNoCrowding(generalCard(small));
     expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -210,6 +210,8 @@ test("the theme, both sound switches and Animations apply at once and survive a 
 });
 
 test("Connect returns to Settings showing Connected, and Disconnect goes back", async ({ page }) => {
+  // The connected line names the CRM as it is named now.
+  await browserDb((db) => db.insert(settings).values({ key: "company", value: { name: "Example Catering", crmName: "Ace CRM" } }));
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings");
@@ -220,7 +222,7 @@ test("Connect returns to Settings showing Connected, and Disconnect goes back", 
   await expect(row.getByRole("status")).toContainText("Google Calendar connected.");
   // The result shows once: it leaves the address, so a reload doesn't repeat it.
   await expect(page).toHaveURL(/#\/settings$/);
-  await expect(row).toContainText("Connected. Your Flowbase events are copied");
+  await expect(row).toContainText("Connected. Your Ace CRM events are copied");
   await expect(row.getByRole("button", { name: "Connect", exact: true })).toHaveCount(0);
   status = notConnected;
   await row.getByRole("button", { name: "Disconnect" }).click();
@@ -266,7 +268,7 @@ test("Settings fits at 1280×800 with the editor open, and General's title can b
   await page.setViewportSize({ width: 1280, height: 800 });
   await stubGoogle(page, () => ({ ...notConnected, connected: true, needsReconnect: true }));
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveCount(5);
+  await expect(settingNames(page)).toHaveCount(6);
   await startEditing(page);
   await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Reconnect" })).toBeVisible();
   await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Disconnect" })).toBeVisible();

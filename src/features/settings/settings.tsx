@@ -7,6 +7,7 @@ import { usePermissions } from "../../app/permissions";
 import { CardPlaceholder, PageHeader, Tabs } from "../../components/shared";
 import { settingsAddress } from "../../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../../shared/visibility";
+import { OwnProfileHeader } from "../staff/own-profile-header";
 import { MySettingsPage } from "./tabs/my-settings";
 import "./settings.css";
 
@@ -41,8 +42,7 @@ export function SettingsPage() {
     {
       tab: "profile",
       name: "Profile",
-      header: <PageHeader pageKey="notifications.settings" title={user?.name ?? <T id="settings.my-profile.title">Profile</T>}
-        subtitle={<T id="settings.my-profile.subtitle">{"Your profile and how {crmName} reaches you"}</T>} />,
+      header: user ? <OwnProfileHeader user={user} /> : null,
       page: <MyProfile />,
     },
     ...(ownTemplates ? [{

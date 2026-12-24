@@ -1,6 +1,6 @@
 {
-  "id": "84819cfd-38a2-4937-a795-73e7ffc36862",
-  "prevId": "7eb1d061-2165-4b66-a388-1b37ca1fd52d",
+  "id": "a1772345-c1fc-402b-9e05-8329f8ce4dfd",
+  "prevId": "84819cfd-38a2-4937-a795-73e7ffc36862",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -688,6 +688,19 @@
         },
         "animations": {
           "name": "animations",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "picture_id": {
+          "name": "picture_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "show_profile_pictures": {
+          "name": "show_profile_pictures",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -23339,6 +23352,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -23403,6 +23422,21 @@
           "method": "btree",
           "with": {}
         },
+        "notes_docs_staff_idx": {
+          "name": "notes_docs_staff_idx",
+          "columns": [
+            {
+              "expression": "staff_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "notes_docs_owner_idx": {
           "name": "notes_docs_owner_idx",
           "columns": [
@@ -23442,7 +23476,7 @@
         },
         "notes_docs_place_check": {
           "name": "notes_docs_place_check",
-          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\") <= 1 end"
+          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") <= 1 end"
         },
         "notes_docs_personal_check": {
           "name": "notes_docs_personal_check",
@@ -23450,7 +23484,7 @@
         },
         "notes_docs_pinned_check": {
           "name": "notes_docs_pinned_check",
-          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\") = 0"
+          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\") = 0"
         }
       },
       "isRLSEnabled": true

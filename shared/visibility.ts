@@ -3,7 +3,7 @@ import { can, clientScope, leadScope } from "./policy";
 
 // Contact details and costs follow the Roles & permissions areas of
 // the same names, not the role's name.
-const seesContacts = (actor: Actor) => can(actor, "contacts.read");
+export const seesContacts = (actor: Actor) => can(actor, "contacts.read");
 const seesCosts = (actor: Actor) => can(actor, "costs.read");
 
 export const fieldGroups = [

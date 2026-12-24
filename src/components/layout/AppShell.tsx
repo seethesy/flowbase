@@ -71,6 +71,8 @@ import { myProfileLink } from "../../../shared/settings-tabs";
 import { useSavedAppearance } from "../../app/appearance";
 import { useSavedSounds } from "../../app/sound-setting";
 import { useSavedAnimations } from "../../app/animation-setting";
+import { useLoadProfilePictures } from "../../app/profile-pictures";
+import { AvatarFace, PersonAvatar } from "../shared/person-avatar";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
@@ -307,9 +309,9 @@ function Sidebar({
             className="profile"
             onClick={() => setMobile(false)}
           >
-            <span className="avatar">
+            <PersonAvatar id={auth?.user.id} name={displayName} quiet>
               {displayName.slice(0, 2).toUpperCase()}
-            </span>
+            </PersonAvatar>
             <span className="sidebar-text">
               <strong>{displayName}</strong>
               <small>{auth ? <RoleText role={auth.user.role} /> : ""}</small>
@@ -523,7 +525,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
               aria-expanded={profile}
               onClick={() => setProfile(!profile)}
             >
-              {displayName.slice(0, 2).toUpperCase()}
+              <AvatarFace id={auth?.user.id} name={displayName}>{displayName.slice(0, 2).toUpperCase()}</AvatarFace>
             </button>
             {profile && (
               <div className="dropdown profile-dropdown">
@@ -574,6 +576,8 @@ export function AppShell() {
   useSavedSounds();
   // The Animations switch saved on the person's user.
   useSavedAnimations();
+  // People's profile pictures, and whether this person sees them.
+  useLoadProfilePictures();
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();
