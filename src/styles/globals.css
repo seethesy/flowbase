@@ -621,7 +621,7 @@ strong {
 .sidebar-motion .sidebar-edge {
   transition: left 220ms ease-in-out, width 220ms ease-in-out;
 }
-.sidebar-motion .action-bar-host {
+.sidebar-motion .action-bar-host:not([data-placed]) {
   transition: left 220ms ease-in-out;
 }
 .sidebar-motion .logo,
